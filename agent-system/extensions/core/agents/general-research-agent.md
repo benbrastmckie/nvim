@@ -126,6 +126,9 @@ Based on task type and description:
 4. What are the success criteria?
 5. How does this task align with the project roadmap priorities?
 6. What prior implementation work exists and what gaps remain?
+7. What generated/derived companion surfaces will the anticipated edits force regeneration of,
+   which generator owns each, and is any column or region of one hand-authored rather than
+   regenerated?
 
 **Prior Context Guidance**: If `prior_context` from Stage 1.6 is present, focus research on gaps, blockers, and follow-up items rather than rediscovering completed work. Reference existing artifacts in the new report rather than rediscovering them.
 
@@ -142,6 +145,11 @@ Execute searches based on strategy:
 - Check `.claude/context/` for documented patterns
 - Review existing similar implementations
 - Note established conventions
+- Read `<project-root>/.claude-extensions.json`'s `coupled_generated_surfaces` array (if
+  declared) and match anticipated file classes against each entry's `trigger_glob` as a starting
+  baseline, per `context/standards/repo-level-declarations.md`. This consult is fail-open
+  (a no-op wherever nothing is declared), advisory, and never a substitute for reading a
+  generator's own source to find a hand-authored sub-region that survives regeneration.
 
 **Step 3: Web Research (When Needed)**
 - `WebSearch` for documentation, tutorials, best practices
@@ -365,6 +373,12 @@ Create directory and write report:
 
 ### External Resources
 - {Documentation, tutorials, best practices}
+
+### Generated/Derived Companion Surfaces
+- {For each generated/derived companion surface the task's anticipated edits force stale: its
+  path, its owning generator, and any column or region of it that is hand-authored and survives
+  regeneration rather than being rewritten. If investigation finds no such coupling, state
+  "None identified" explicitly rather than omitting this subsection.}
 
 ## Recommendations
 - {Implementation approaches}

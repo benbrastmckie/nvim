@@ -233,7 +233,7 @@ or `.json` schema surface appears in the diff.
 
 ---
 
-### Phase 2: Agent Contract Amendment, and the Lean `render_block` Fact Proposed to Its Own Owner [NOT STARTED]
+### Phase 2: Agent Contract Amendment, and the Lean `render_block` Fact Proposed to Its Own Owner [COMPLETED]
 
 **Goal**: `agents/general-research-agent.md` carries the same obligation at the three points its
 own execution flow reaches it, and the Lean/typst `render_block` Description-column fact is
@@ -242,22 +242,25 @@ contract file.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/agents/general-research-agent.md` immediately before
-      editing.
-- [ ] Add a research question to `### Stage 2: Analyze Task and Determine Search Strategy` ->
+- [x] Re-read `agent-system/extensions/core/agents/general-research-agent.md` immediately before
+      editing. *(completed)*
+- [x] Add a research question to `### Stage 2: Analyze Task and Determine Search Strategy` ->
       "**Identify Research Questions**" (as item 7), to the effect of: what generated/derived
       companion surfaces will the anticipated edits force regeneration of, which generator owns
       each, and is any column or region of one hand-authored rather than regenerated?
-- [ ] Add a step to `### Stage 3: Execute Primary Searches` -> "**Step 2: Context File Review**"
+      *(completed)*
+- [x] Add a step to `### Stage 3: Execute Primary Searches` -> "**Step 2: Context File Review**"
       instructing the agent to read `<project-root>/.claude-extensions.json`'s
       `coupled_generated_surfaces` array and match anticipated file classes against each entry's
       `trigger_glob` as a starting baseline — explicitly fail-open per
       `context/standards/repo-level-declarations.md`, explicitly advisory, and explicitly not a
       substitute for reading a generator's own source to find a hand-authored sub-region.
-- [ ] In the `### Stage 6: Create Research Report` skeleton, add the expected
+      *(completed)*
+- [x] In the `### Stage 6: Create Research Report` skeleton, add the expected
       `### Generated/Derived Companion Surfaces` subsection under `## Findings`, with a
       placeholder line making "none identified" a stated outcome rather than an empty section.
-- [ ] Write `specs/502_research_phase_doc_sync_companion_surface/records/01_lean-render-block-caveat-proposal.md`:
+      *(completed)*
+- [x] Write `specs/502_research_phase_doc_sync_companion_surface/records/01_lean-render-block-caveat-proposal.md`:
       a short, addressed proposal recording that `check-module-invariants.sh`'s `render_block`
       PRESERVES the Description column of an existing inventory block (only Lines are refreshed),
       so a hand edit to that cell SURVIVES regeneration — a mixed-provenance generated surface a
@@ -268,9 +271,10 @@ contract file.
       Before naming any receiving artifact, confirm it exists on disk and state what the
       implementer does if it does not: if `plan-authoring-gate-collisions.md` is absent, the
       proposal still lands as this task's own durable record and says so, naming the Lean
-      extension as the addressee instead of a specific file.
-- [ ] Review `git status --short` and `git diff --staged`, then stage and commit exactly this
-      phase's two declared files by explicit file list.
+      extension as the addressee instead of a specific file. *(completed: confirmed the receiving
+      file exists on disk at `agent-system/extensions/lean/context/project/lean4/patterns/plan-authoring-gate-collisions.md`)*
+- [x] Review `git status --short` and `git diff --staged`, then stage and commit exactly this
+      phase's two declared files by explicit file list. *(completed)*
 
 **Timing**: 1 hour
 
