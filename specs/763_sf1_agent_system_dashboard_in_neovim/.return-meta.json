@@ -1,20 +1,30 @@
 {
-  "status": "researched",
-  "dispatch_seq": 11,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/763_sf1_agent_system_dashboard_in_neovim/reports/01_sf1-agent-system-dashboard.md",
-      "summary": "Research on the SF-1 agent system dashboard: settled the export-vs-state.json question against the SF-1 kernel source (no prepared export exists), measured the direct cross-repo read at 33-46 ms for 20 repositories, measured a far wider state.json schema variance than anticipated (structured goals present in only 1 of 20 repositories, title absent in the majority of task entries, milestone batch ids resolvable only via the sibling archive, 12-value status vocabulary), established the dependency-injection seam that satisfies both the directory's liftability constraint and the required spec scenarios, and verified both live <leader>ad registrations with their established comment style."
+      "type": "plan",
+      "path": "specs/763_sf1_agent_system_dashboard_in_neovim/plans/01_sf1-agent-system-dashboard.md",
+      "summary": "5-phase, 6.5-hour plan for the SF-1 agent system dashboard on <leader>ad: additive module and specs, one atomic key swap keeping the Discord bindings commented and restorable, then documentation."
     }
   ],
-  "next_steps": "Run /orchestrate 763 to create the implementation plan",
   "metadata": {
     "session_id": "sess_1796461772_807633_763",
-    "agent_type": "neovim-research-agent",
-    "duration_seconds": 2700,
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "neovim-research-agent"],
-    "findings_count": 11
-  }
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 5,
+    "estimated_hours": 6.5,
+    "dependency_waves": 5
+  },
+  "memory_candidates": [
+    {
+      "content": "When a Neovim keymap must be swapped from one feature to another while keeping the old feature restorable, the blast radius is larger than the which-key table: this configuration registers a binding in TWO independent mechanisms, the which-key spec (which binds the key and renders the menu label) and the owning plugin's lazy.nvim `keys` table (which additionally creates the lazy-load trigger stub before the plugin loads). Handling only one leaves which-key and the plugin spec disagreeing. The swap must also be a single atomic multi-file commit, because commenting the old binding before the new command exists leaves the key dead, a worse state than either end. Grep both `--include=*.lua` for the key and for the command name before scoping such work.",
+      "category": "PATTERN",
+      "source_artifact": "specs/763_sf1_agent_system_dashboard_in_neovim/plans/01_sf1-agent-system-dashboard.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["which-key", "lazy.nvim", "keymap-swap", "atomic-batch", "neovim-plugin-spec", "dual-registration"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 763 to execute the plan",
+  "dispatch_seq": 13
 }

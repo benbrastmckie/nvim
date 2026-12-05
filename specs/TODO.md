@@ -68,7 +68,7 @@ next_project_number: 764
     └─ 720 [NOT STARTED] — Port the preserved email UI layer onto the notmuch adapter
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
         └─ 722 [NOT STARTED] — Port retained tests, verify, and retire the himalaya tree
-763 [PLANNING] — An SF-1 agent-system dashboard on leader-ad, discord...
+763 [PLANNED] — An SF-1 agent-system dashboard on leader-ad, discord...
 
 ### Orchestrator
 
@@ -122,11 +122,12 @@ next_project_number: 764
 ## Tasks
 
 ### 763. An SF-1 agent-system dashboard on leader-ad, discord commented out and kept
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: Task 758, Task 762
 - **Research**: [763_sf1_agent_system_dashboard_in_neovim/reports/01_sf1-agent-system-dashboard.md]
+- **Plan**: [763_sf1_agent_system_dashboard_in_neovim/plans/01_sf1-agent-system-dashboard.md]
 
 **Description**: EDIT TARGET: lua/** directly -- this repository's own deliverable tree, which is NOT a deploy artifact (unlike .claude/**, see rules/source-store-deploy-boundary.md). No task-number references and no record-versioning language in any file landing under lua/**; both are permitted in specs/**.
 
