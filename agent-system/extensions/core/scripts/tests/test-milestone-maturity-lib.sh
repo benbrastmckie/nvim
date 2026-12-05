@@ -55,8 +55,8 @@ write_fixture() {
   printf '%s %s\n' "$dir/state.json" "$dir/archive.json"
 }
 
-pass() { common_test_pass "$1"; PASSED=$((PASSED + 1)); }
-fail() { common_test_fail "$1"; FAILED=$((FAILED + 1)); }
+pass() { common_test_pass "$1"; }
+fail() { common_test_fail "$1"; }
 info() { common_test_info "$1"; }
 
 # ─── Case group 1: milestone_maturity_candidate -- array order, closed skipped ────────────────
