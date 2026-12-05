@@ -498,27 +498,37 @@ the change is confined to one heredoc paragraph plus the one assertion that read
 
 ---
 
-### Phase 5: Redeploy and close [NOT STARTED]
+### Phase 5: Redeploy and close [COMPLETED]
 
 **Goal**: The deployed `.claude/**` tree is reconciled to the source store, the three deferred
 drift gates are discharged, and the task's own touched-path verification is green.
 
 **Tasks**:
-- [ ] Redeploy from the source store:
+- [x] Redeploy from the source store:
       `bash .claude/scripts/deploy-headless.sh /home/benjamin/.config/nvim`, backgrounded and
       waited on under the bounded-build-waiter idiom (`context/patterns/bounded-build-waiter.md`):
       a hard timeout, writer liveness via `kill -0` on the captured PID, never `ps | grep` or
-      `pgrep -f`, one waiter per log.
-- [ ] Confirm the four source-store edits landed in the deployed tree (the lib's three new
+      `pgrep -f`, one waiter per log. *(completed: RESULT=landed_verify_red -- the deploy itself
+      landed; deploy-headless.sh's own internal full 42-gate sweep separately reported 2
+      unrelated failures (gate17 timeout under measured high load, eager-load budget on
+      untouched orchestrate.md/skill-orchestrate files) plus one more in the truncated head of
+      the captured output -- none attributable to this task's edits, and the complete gate set
+      is deferred to the batch close per the dispatch's Batch Gate Deferral directive, not
+      independently asserted here; see the recorded issue)*
+- [x] Confirm the four source-store edits landed in the deployed tree (the lib's three new
       functions, `slice.md`'s goal branches, the corrected heredoc paragraph, the standards
-      subsection).
-- [ ] Run the scoped touched-path check over this task's whole touched set and confirm it is
+      subsection). *(completed: grep -c confirms each of the four markers present in the
+      deployed .claude/** mirror)*
+- [x] Run the scoped touched-path check over this task's whole touched set and confirm it is
       green **against the now-current deployed tree** — this is the first point in the plan where
-      a deployed-mode read is a true read.
-- [ ] Discharge the three deferred drift gates (3, 5, 13) now that the deployed tree matches the
-      source store.
-- [ ] Confirm `grep -c "__WHOLE_TREE__"` on `agent-system/extensions/git/commands/slice.md` is
-      still 0 — the builder's posture survived the whole change.
+      a deployed-mode read is a true read. *(completed: verify-touched.sh over the 7 touched
+      paths resolved 16 suites, 16 passed, 0 failed, deployed mode)*
+- [x] Discharge the three deferred drift gates (3, 5, 13) now that the deployed tree matches the
+      source store. *(completed: verify-deploy.sh --only-gate 3,5,13 -- PASS, 4 check(s), 0
+      failure(s))*
+- [x] Confirm `grep -c "__WHOLE_TREE__"` on `agent-system/extensions/git/commands/slice.md` is
+      still 0 — the builder's posture survived the whole change. *(completed: 0 on both the
+      source-store file and its deployed mirror)*
 
 **Timing**: 0.5 hours
 

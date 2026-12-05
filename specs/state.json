@@ -8056,6 +8056,7 @@
         748
       ],
       "file_scope": [
+        ".claude-extensions.json",
         "__WHOLE_TREE__",
         "agent-system/extensions/core/context/standards/repo-level-declarations.md",
         "agent-system/extensions/core/index-entries.json",
