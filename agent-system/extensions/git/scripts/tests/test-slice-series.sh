@@ -1755,6 +1755,108 @@ else
   common_test_fail "static check: allowed-tools line missing, or names Agent or Skill" "$allowed_tools_line"
 fi
 
+# =====================================================================
+# Static assertions over commands/slice.md: the fifth "create prep task" STEP 4 arm, its
+# response-handling routing to STEP 4b, STEP 4b itself, the three new allowed-tools grants it
+# needs, a re-assertion that Agent/Skill are still absent after those grants landed, the
+# single-AskUserQuestion-object pin for STEP 4 (Phase 2's own hypothesis), and the dead-trigger
+# guard over trigger (A)'s reachable-refusal-set definition.
+# =====================================================================
+
+# 1. The new arm's option label appears inside STEP 4's AskUserQuestion options array.
+create_prep_label_hit="$(grep -n '"label": "create prep task"' "$CMD" || true)"
+if [ -n "$create_prep_label_hit" ]; then
+  common_test_pass "static check: commands/slice.md's STEP 4 options array carries the 'create prep task' label"
+else
+  common_test_fail "static check: 'create prep task' label not found in commands/slice.md" "$create_prep_label_hit"
+fi
+
+# 2. The response-handling list carries a bullet for it that routes to STEP 4b -- matched as a
+#    single-line CONTINUE clause, never merely "STEP 4b appears somewhere nearby", so a bullet
+#    that continues to the wrong step but still mentions STEP 4b in trailing prose is caught.
+create_prep_continue_line="$(grep -nE -- '\*\*"create prep task"\*\*: \*\*IMMEDIATELY CONTINUE\*\* to STEP 4b\b' "$CMD" || true)"
+if [ -n "$create_prep_continue_line" ]; then
+  common_test_pass "static check: the 'create prep task' response-handling bullet's own CONTINUE clause routes to STEP 4b"
+else
+  common_test_fail "static check: 'create prep task' response-handling bullet missing, or its CONTINUE clause does not name STEP 4b" "$create_prep_continue_line"
+fi
+
+# 3. A ### STEP 4b heading exists and names state-write.sh, --allocate-into, and --audit-verdict.
+step4b_heading_line="$(grep -n '^### STEP 4b:' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$step4b_heading_line" ]; then
+  next_heading_line="$(awk -v start="$step4b_heading_line" 'NR > start && /^### /{print NR; exit}' "$CMD")"
+  if [ -z "$next_heading_line" ]; then
+    next_heading_line="$(wc -l < "$CMD" | tr -d ' ')"
+  else
+    next_heading_line=$((next_heading_line - 1))
+  fi
+  step4b_body="$(sed -n "${step4b_heading_line},${next_heading_line}p" "$CMD")"
+  if printf '%s' "$step4b_body" | grep -q 'state-write.sh' \
+    && printf '%s' "$step4b_body" | grep -q -- '--allocate-into' \
+    && printf '%s' "$step4b_body" | grep -q -- '--audit-verdict'; then
+    common_test_pass "static check: STEP 4b exists and names state-write.sh, --allocate-into, and --audit-verdict"
+  else
+    common_test_fail "static check: STEP 4b body missing one of state-write.sh / --allocate-into / --audit-verdict" "$step4b_body"
+  fi
+else
+  common_test_fail "static check: no ### STEP 4b heading found in commands/slice.md" "$step4b_heading_line"
+fi
+
+# 4. The allowed-tools line now contains state-write.sh, manage-topics.sh, and
+#    audit-task-proposals.sh.
+if printf '%s' "$allowed_tools_line" | grep -q 'state-write.sh' \
+  && printf '%s' "$allowed_tools_line" | grep -q 'manage-topics.sh' \
+  && printf '%s' "$allowed_tools_line" | grep -q 'audit-task-proposals.sh'; then
+  common_test_pass "static check: allowed-tools line grants state-write.sh, manage-topics.sh, and audit-task-proposals.sh"
+else
+  common_test_fail "static check: allowed-tools line missing one of the three new grants" "$allowed_tools_line"
+fi
+
+# 5. Re-assert, after the three new grants above, that Agent/Skill are still absent (do not
+#    replace the earlier check above -- this is a second, independent assertion of the same
+#    property, written fresh so a regression introduced by this phase's own grants is caught by
+#    name here too).
+if [ -n "$allowed_tools_line" ] \
+  && ! printf '%s' "$allowed_tools_line" | grep -qE '\bAgent\b' \
+  && ! printf '%s' "$allowed_tools_line" | grep -qE '\bSkill\b'; then
+  common_test_pass "static check (re-asserted after the three new grants): allowed-tools line still names neither Agent nor Skill"
+else
+  common_test_fail "static check (re-asserted): allowed-tools line regressed to include Agent or Skill" "$allowed_tools_line"
+fi
+
+# 6. STEP 4 still contains exactly one AskUserQuestion call (Phase 2's own hypothesis, now
+#    pinned as a test rather than left as a one-time check).
+step4_start_line="$(grep -n '^### STEP 4: ' "$CMD" | head -1 | cut -d: -f1 || true)"
+step4_end_line="$(grep -n '^### STEP 4b:' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$step4_start_line" ] && [ -n "$step4_end_line" ]; then
+  step4_body="$(sed -n "${step4_start_line},$((step4_end_line - 1))p" "$CMD")"
+  step4_ask_count="$(printf '%s\n' "$step4_body" | grep -c 'Ask via `AskUserQuestion`:')"
+  if [ "$step4_ask_count" -eq 1 ]; then
+    common_test_pass "static check: STEP 4 still contains exactly one AskUserQuestion call"
+  else
+    common_test_fail "static check: STEP 4 AskUserQuestion call count is not 1" "count=${step4_ask_count}"
+  fi
+else
+  common_test_fail "static check: could not locate STEP 4 / STEP 4b heading bounds" "start=[${step4_start_line}] end=[${step4_end_line}]"
+fi
+
+# 7. Trigger (A)'s definition does not name path_unassigned as a reachable fresh-draft refusal
+#    (the dead-trigger guard).
+trigger_a_reachable_line="$(grep -n 'reachable refusal set here is exactly' "$CMD" || true)"
+if [ -n "$trigger_a_reachable_line" ]; then
+  trigger_a_window_start="$(printf '%s' "$trigger_a_reachable_line" | head -1 | cut -d: -f1)"
+  trigger_a_window="$(sed -n "${trigger_a_window_start},$((trigger_a_window_start + 2))p" "$CMD")"
+  if printf '%s' "$trigger_a_window" | grep -q 'path_in_two_slices' \
+    && printf '%s' "$trigger_a_window" | grep -q 'glob_empty' \
+    && ! printf '%s' "$trigger_a_window" | grep -q 'path_unassigned'; then
+    common_test_pass "static check: trigger (A)'s reachable-set definition names path_in_two_slices and glob_empty, and does not name path_unassigned as reachable (dead-trigger guard)"
+  else
+    common_test_fail "static check: trigger (A)'s reachable-set definition is missing expected codes, or wrongly names path_unassigned as reachable" "$trigger_a_window"
+  fi
+else
+  common_test_fail "static check: could not locate trigger (A)'s reachable-set definition in commands/slice.md" "$trigger_a_reachable_line"
+fi
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 

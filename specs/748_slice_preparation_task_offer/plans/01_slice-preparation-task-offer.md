@@ -431,15 +431,15 @@ passed / 0 failed under the default mode.
 
 ---
 
-### Phase 4: Suite coverage for the new arm [NOT STARTED]
+### Phase 4: Suite coverage for the new arm [COMPLETED]
 
 **Goal**: `test-slice-series.sh` fails if the new arm, its grants, or the user-only guarantee
 regress.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/git/scripts/tests/test-slice-series.sh` immediately before
-  editing.
-- [ ] Add new static assertions over `$CMD` in the SAME `grep`-based idiom as the existing
+- [x] Re-read `agent-system/extensions/git/scripts/tests/test-slice-series.sh` immediately before
+  editing. *(completed)*
+- [x] Add new static assertions over `$CMD` in the SAME `grep`-based idiom as the existing
   forge-body-file and `Agent`/`Skill`-absence checks, placed in that same static-assertion block
   near the end of the suite, using `common_test_pass`/`common_test_fail` (never a locally
   redefined `pass`/`fail`):
@@ -454,8 +454,12 @@ regress.
     a test rather than left as a one-time check);
   - trigger (A)'s definition does not name `path_unassigned` as a reachable fresh-draft refusal
     (the dead-trigger guard).
-- [ ] Add no new test harness, no new fixture directory, and no new resolution helper — reuse
-  `$CMD` as already resolved by `common_test_resolve_subject`.
+  *(completed: all seven assertions added; two (the STEP-4b-routing bullet and the STEP 4b
+  heading/STEP-4-boundary detection) were tightened during the deliberate-perturbation
+  verification pass below after an initial, too-loose regex let a perturbed case through — see
+  Verification notes)*
+- [x] Add no new test harness, no new fixture directory, and no new resolution helper — reuse
+  `$CMD` as already resolved by `common_test_resolve_subject`. *(completed)*
 
 **Timing**: 1 hour
 
