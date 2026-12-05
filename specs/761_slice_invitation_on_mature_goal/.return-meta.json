@@ -1,0 +1,41 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "task_number": 761,
+  "session_id": "sess_1796461772_807633_761",
+  "dispatch_seq": 16,
+  "phase": "research",
+  "findings_count": 11,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/761_slice_invitation_on_mature_goal/reports/01_slice-invitation-mature-goal.md",
+      "summary": "Research settling the goal-handoff trigger predicate, the supersede-vs-coexist rule, the landing path, the goal review object, and how the gate verdict is carried without becoming a gate."
+    }
+  ],
+  "next_steps": "Run /orchestrate 761 to create implementation plan",
+  "memory_candidates": [
+    {
+      "content": "The roadmap closing convention empties a closed milestone's batches array: all 8 closed milestones in this repo's specs/state.json declare zero batches. Any predicate or report that reads roadmap_milestones[].batches[].task_ids therefore goes vacuous exactly when an entry is most complete. This is why repo-level-declarations.md's D1 ruling defines milestone 'ready to cut' as dispatched-with-all-work-done rather than closed, and why a goal-level consumer cannot use closed-based maturity as a trigger if it needs to list member tasks.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/761_slice_invitation_on_mature_goal/reports/01_slice-invitation-mature-goal.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["roadmap", "milestone", "closing-convention", "batches", "maturity-predicate", "vacuity"]
+    },
+    {
+      "content": "/slice (agent-system/extensions/git/commands/slice.md) resolves only at milestone grain: STEP 1 calls milestone_maturity_candidate (first roadmap_milestones entry whose progress.status is not 'closed') and STEP 4 drafts one slice per ready milestone using milestone_maturity_member_file_scope. It never reads primary_goals. Any goal-level invitation that prints a bare /slice line invites a milestone-grain cut, and at closed-based goal maturity the resolved candidate is necessarily a milestone outside the goal.",
+      "category": "PATTERN",
+      "source_artifact": "specs/761_slice_invitation_on_mature_goal/reports/01_slice-invitation-mature-goal.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["slice", "goal-grain", "milestone-maturity-lib", "primary_goals", "git-extension"]
+    },
+    {
+      "content": "primary_goals items may be bare strings as well as objects, so any jq write targeting a goal must guard on type: '(.primary_goals[] | select(type == \"object\" and .id == $gid)).review = ...'. A bare select(.id == ...) aborts the jq program with 'Cannot index string with \"id\"'. roadmap-integration.sh's $pg filter and gate-evidence-lib.sh's _gel_load_entries both already guard this way. roadmapGoalEntry is additionalProperties:false, so any new goal field needs a state-schema.json change first.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/761_slice_invitation_on_mature_goal/reports/01_slice-invitation-mature-goal.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["jq", "primary_goals", "state-write", "state-schema", "additionalProperties"]
+    }
+  ]
+}

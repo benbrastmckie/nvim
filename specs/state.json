@@ -7701,7 +7701,7 @@
     {
       "project_number": 761,
       "project_name": "slice_invitation_on_mature_goal",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -7719,10 +7719,16 @@
         "agent-system/extensions/core/scripts/tests/test-milestone-review-handoff.sh"
       ],
       "created": "2026-12-05T08:10:31Z",
-      "last_updated": "2026-12-05T08:10:31Z",
-      "session_id": "sess_1796449000_dash01",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-05T12:20:56Z",
+      "session_id": "sess_1796461772_807633",
+      "artifacts": [
+        {
+          "path": "specs/761_slice_invitation_on_mature_goal/reports/01_slice-invitation-mature-goal.md",
+          "type": "report",
+          "summary": "Research settling the goal-handoff trigger predicate, the supersede-vs-coexist rule, the landing path, the goal review object, and how the gate verdict is carried without becoming a gate."
+        }
+      ],
+      "next_artifact_number": 2,
       "dependency_rationale": {
         "759": {
           "kind": "semantic",
