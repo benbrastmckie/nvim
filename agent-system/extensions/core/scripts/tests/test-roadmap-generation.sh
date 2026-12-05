@@ -1237,6 +1237,125 @@ EOF
   fi
 }
 
+# ─── Case group: primary_goals structured goal objects (maturity derivation) ────────────────
+#
+# Fixture: three milestones (GA, GB closed; GC active), batches referencing a dedicated,
+# four-item active_projects set so t/t_done are known exactly (items 1-3 completed, item 4
+# open). primary_goals carries four goal objects exercising the Done-When's (a) mature,
+# (b) partially-met and (c) dangling-milestone-id cases plus the (e)/D4 vacuity guard; (d),
+# the unmigrated-array regression lock, is checked separately below against $scratch_ms (the
+# milestone-render case group's own all-string primary_goals fixture) and the PRE-EDIT
+# renderer resolved from this task's recorded starting commit.
+
+write_state_fixture_goals() {
+  local scratch="$1"
+  cat >"$scratch/specs/state.json" <<'EOF'
+{
+  "roadmap_milestones": [
+    {"id": "GA", "title": "Goal milestone A", "aim": "First milestone, closed.",
+     "progress": {"status": "closed", "closed": "2026-11-01"},
+     "batches": [{"task_ids": [1, 2], "description": "Done work"}]},
+    {"id": "GB", "title": "Goal milestone B", "aim": "Second milestone, closed.",
+     "progress": {"status": "closed", "closed": "2026-11-02"},
+     "batches": [{"task_ids": [3], "description": "More done work"}]},
+    {"id": "GC", "title": "Goal milestone C", "aim": "Third milestone, active.",
+     "progress": {"status": "active"},
+     "batches": [{"task_ids": [4], "description": "In flight"}]}
+  ],
+  "active_projects": [
+    {"project_number": 1, "status": "completed", "title": "T1", "dependencies": []},
+    {"project_number": 2, "status": "completed", "title": "T2", "dependencies": []},
+    {"project_number": 3, "status": "completed", "title": "T3", "dependencies": []},
+    {"project_number": 4, "status": "not_started", "title": "T4", "dependencies": []}
+  ],
+  "primary_goals": [
+    {"id": "G1", "title": "Mature Goal", "aim": "This goal is met when GA and GB both close.",
+     "gate": "GA and GB both closed.", "milestone_ids": ["GA", "GB"]},
+    {"id": "G2", "title": "Partial Goal", "aim": "This goal needs GA and GC both done.",
+     "gate": "GA and GC both closed.", "milestone_ids": ["GA", "GC"]},
+    {"id": "G3", "title": "Dangling Goal", "aim": "This goal names a milestone that does not exist.",
+     "milestone_ids": ["GA", "NOPE"]},
+    {"id": "G4", "title": "Vacuous Goal", "aim": "This goal declares no members.",
+     "milestone_ids": []}
+  ]
+}
+EOF
+}
+
+scratch_goals="$(build_scratch)"
+write_state_fixture_goals "$scratch_goals"
+run_ri "$scratch_goals" --print >"$scratch_goals/print.md" 2>"$scratch_goals/stderr-goals.txt"
+goals_rc=$?
+
+if [[ "$goals_rc" -eq 0 ]]; then
+  common_test_pass "goal objects: --print exits 0"
+else
+  common_test_fail "goal objects: --print should exit 0 (got $goals_rc: $(cat "$scratch_goals/stderr-goals.txt"))"
+fi
+
+# (a) mature goal: both named milestones closed -- the literal 'mature --' prefix, the correct
+# fractions, and the Gate sub-bullet suppressed because a met goal no longer needs it.
+if grep -qxF -- '- **Mature Goal**: This goal is met when GA and GB both close.' "$scratch_goals/print.md" \
+    && grep -qxF -- '  - **Maturity**: mature -- 2/2 milestones closed, 3/3 tasks done' "$scratch_goals/print.md" \
+    && ! grep -qF -- '**Gate**: GA and GB both closed.' "$scratch_goals/print.md"; then
+  common_test_pass "goal objects (a): a mature goal renders 'mature --' with correct fractions and no Gate line"
+else
+  common_test_fail "goal objects (a): mature goal render wrong ($(grep -A2 -F -- '**Mature Goal**' "$scratch_goals/print.md" | tr '\n' ';'))"
+fi
+
+# (b) partially-met goal: fractions without the 'mature' literal, and the Gate line IS rendered
+# because the goal is not yet met.
+if grep -qxF -- '- **Partial Goal**: This goal needs GA and GC both done.' "$scratch_goals/print.md" \
+    && grep -qxF -- '  - **Maturity**: 1/2 milestones closed, 2/3 tasks done' "$scratch_goals/print.md" \
+    && ! grep -qF -- 'mature -- 1/2' "$scratch_goals/print.md" \
+    && grep -qxF -- '  - **Gate**: GA and GC both closed.' "$scratch_goals/print.md"; then
+  common_test_pass "goal objects (b): a partially-met goal renders fractions without 'mature' and keeps its Gate line"
+else
+  common_test_fail "goal objects (b): partially-met goal render wrong ($(grep -A2 -F -- '**Partial Goal**' "$scratch_goals/print.md" | tr '\n' ';'))"
+fi
+
+# (c) a goal naming a milestone that does not exist: the dangling id counts in the denominator
+# (n=2) and never in the numerator (c=1, from GA alone); never mature.
+if grep -qxF -- '- **Dangling Goal**: This goal names a milestone that does not exist.' "$scratch_goals/print.md" \
+    && grep -qxF -- '  - **Maturity**: 1/2 milestones closed, 2/2 tasks done' "$scratch_goals/print.md" \
+    && ! grep -qF -- 'mature -- 1/2' "$scratch_goals/print.md"; then
+  common_test_pass "goal objects (c): a dangling milestone id counts in the denominator, never the numerator, and the goal is never mature"
+else
+  common_test_fail "goal objects (c): dangling-id goal render wrong ($(grep -A2 -F -- '**Dangling Goal**' "$scratch_goals/print.md" | tr '\n' ';'))"
+fi
+
+# (e) D4 vacuity guard: milestone_ids: [] renders title and aim with no Maturity sub-bullet at
+# all -- a goal declaring no members makes no maturity claim.
+goal_vacuous_line="$(line_of "$scratch_goals/print.md" '- **Vacuous Goal**: This goal declares no members.')"
+if [[ -n "$goal_vacuous_line" ]] \
+    && [[ "$(sed -n "$((goal_vacuous_line + 1))p" "$scratch_goals/print.md")" != *'**Maturity**'* ]]; then
+  common_test_pass "goal objects (e/D4): a goal with milestone_ids: [] renders no Maturity sub-bullet at all"
+else
+  common_test_fail "goal objects (e/D4): vacuous goal should render with no Maturity line following it ($(sed -n "${goal_vacuous_line:-1},+1p" "$scratch_goals/print.md" | tr '\n' ';'))"
+fi
+
+# (d) unmigrated prose-only array: the pre-edit renderer (resolved at this task's recorded
+# starting commit) renders write_state_fixture_milestones's all-string primary_goals, and
+# every other section of that same fixture, byte-identically to what the now-edited renderer
+# under test already rendered for that SAME fixture earlier in this suite ($scratch_ms/print.md)
+# -- the regression lock for every unmigrated store.
+scratch_pre="$(build_scratch)"
+PRE_EDIT_COMMIT="d0175d27e3dd7240dda156556a1c942a5cc5dfc7"
+if git -C "$REPO_ROOT" cat-file -e "$PRE_EDIT_COMMIT" 2>/dev/null; then
+  git -C "$REPO_ROOT" show "$PRE_EDIT_COMMIT:agent-system/extensions/core/scripts/roadmap-integration.sh" \
+    >"$scratch_pre/.claude/scripts/roadmap-integration.sh"
+  chmod +x "$scratch_pre/.claude/scripts/roadmap-integration.sh"
+  write_state_fixture_milestones "$scratch_pre"
+  run_ri "$scratch_pre" --print >"$scratch_pre/print.md" 2>/dev/null
+  if cmp -s "$scratch_pre/print.md" "$scratch_ms/print.md"; then
+    common_test_pass "goal objects (d): unmigrated all-string primary_goals renders byte-identically to the pre-edit renderer"
+  else
+    common_test_fail "goal objects (d): unmigrated render diverged from the pre-edit renderer ($(diff "$scratch_pre/print.md" "$scratch_ms/print.md" | head -5 | tr '\n' ';'))"
+  fi
+else
+  common_test_fail "goal objects (d): pre-edit commit $PRE_EDIT_COMMIT not reachable in this repository -- cannot verify byte-identity"
+fi
+
 # ─── Live-tree isolation guard ─────────────────────────────────────────────────────────────
 
 REAL_ROADMAP_SUM_AFTER=""

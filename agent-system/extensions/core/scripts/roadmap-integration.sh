@@ -243,6 +243,38 @@ def review_text:
     + (if ($r.ref // "") == "" then "" else " on `" + ($r.ref | clean) + "`" end)
     + (if ($r.request // "") == "" then "" else ", " + ($r.request | clean) end)
     + (if ($r.updated // "") == "" then "" else " (updated " + ($r.updated | clean) + ")" end);
+# goal_render: renders one primary_goals[] entry. A bare string renders exactly as before
+# (byte-identical, no maturity annotation ever attached). A goal objects maturity is derived
+# here from the member milestones named by milestone_ids, resolved against the already-bound
+# $ms (no second jq invocation, no new library file): n = milestone_ids | length; c = the count
+# of those ids that resolve to an $ms[] entry AND carry .status == "closed"; td/tt sum
+# $ms[].t_done / $ms[].t over the resolving ids only. A dangling (unresolvable) id counts in n,
+# never in c (D5). n == 0 (absent/empty milestone_ids) omits the Maturity sub-bullet entirely
+# (D4, the vacuity guard).
+def goal_render($ms):
+  if type == "string" then L("- " + clean)
+  else
+    . as $g
+    | ($g.milestone_ids // []) as $mids
+    | ($mids | length) as $n
+    | ( [ $mids[] as $id | ($ms[] | select(.id == $id)) ] ) as $resolved
+    | ($resolved | length) as $rn
+    | ( [ $resolved[] | select(.status == "closed") ] | length ) as $c
+    | ( [ $resolved[].t_done ] | add // 0 ) as $td
+    | ( [ $resolved[].t ] | add // 0 ) as $tt
+    | ( $n > 0 and $c == $n ) as $mature
+    | L("- **" + ($g.title | clean) + "**: " + ($g.aim | clean)),
+      ( if $n == 0 then empty
+        else
+          L("  - **Maturity**: "
+            + (if $mature then "mature -- " else "" end)
+            + frac($c; $n) + " milestones closed"
+            + (if $rn == 0 then "" else ", " + frac($td; $tt) + " tasks done" end))
+        end),
+      ( if (($g.gate // "") != "") and ($mature | not) then
+          L("  - **Gate**: " + ($g.gate | clean))
+        else empty end)
+  end;
 def listsec(h; items):
   if (items | length) > 0
   then L("### " + h), L(""), (items[] | L("- " + clean)), L("")
@@ -357,14 +389,19 @@ def msection($titles):
         b_done: ([$bs[] | select((.open | length) == 0)] | length),
         t: ([$bs[].ids[]] | unique | length),
         t_done: ([$bs[].done[]] | unique | length) } ] as $ms
-| ( (.primary_goals // []) | if type == "array" then map(select(type == "string" and length > 0)) else [] end ) as $pg
+| ( (.primary_goals // [])
+    | if type == "array" then
+        map(select(
+          (type == "string" and length > 0)
+          or (type == "object" and ((.title // "") != "") and ((.aim // "") != ""))))
+      else [] end ) as $pg
 | ( if ($pg | length) > 0 then $pg
     else [(.active_goal // "") | select(type == "string" and length > 0)] end ) as $goals
 | (.roadmap_context // {}) as $c
 | (.roadmap_previous_batch // {}) as $pw
 | ( $open - [$ms[] | select(.status == "closed" | not) | .batches[].ids[]] | sort ) as $unscheduled
 | ( L($sentinel), L("# Roadmap"), L(""),
-    ($goals[] | L("- " + clean)),
+    ($goals[] | goal_render($ms)),
     (if ($goals | length) > 0 then L("") else empty end),
     ( if ($ms | length) > 0 then
         L("| Milestone | Status | Tasks done | Review |"),

@@ -293,7 +293,7 @@ is the only modified path.
 
 ---
 
-### Phase 2: Derive and render goal maturity, with its four fixtures [NOT STARTED]
+### Phase 2: Derive and render goal maturity, with its four fixtures [COMPLETED]
 
 **Goal**: `roadmap-integration.sh` renders an object goal with its derived maturity annotation
 while rendering a string goal byte-identically to today, and `test-roadmap-generation.sh` pins all
@@ -301,36 +301,44 @@ four cases the Done-When names.
 
 **Tasks**:
 
-- [ ] At `roadmap-integration.sh:360`, replace the `$pg` filter so it keeps **both** item shapes
+- [x] At `roadmap-integration.sh:360`, replace the `$pg` filter so it keeps **both** item shapes
       instead of dropping non-strings: a non-empty string, or an object carrying a non-empty
       `title` and `aim`. An object missing either is dropped (same posture the current filter
-      takes toward an empty string).
-- [ ] Keep the `active_goal` fallback semantics unchanged: the fallback fires only when the
-      surviving item list is empty, exactly as today.
-- [ ] Add one jq expression, after `$ms` is bound and inside the same pipeline, computing per
+      takes toward an empty string). *(completed)*
+- [x] Keep the `active_goal` fallback semantics unchanged: the fallback fires only when the
+      surviving item list is empty, exactly as today. *(completed: unchanged, confirmed by the
+      "falls back to active_goal when primary_goals is absent" fixture still passing)*
+- [x] Add one jq expression, after `$ms` is bound and inside the same pipeline, computing per
       object goal: `n`, `c`, `td`, `tt` per the normative rules in "The Rendered Shape" above,
       resolving each `milestone_ids[]` entry against `$ms[]` by `.id`. Reuse `$ms[].status`,
       `$ms[].t` and `$ms[].t_done` as already bound — add no second jq invocation, no new library
-      file, and no `milestone-maturity-lib.sh` call (D2).
-- [ ] Extend the `($goals[] | L("- " + clean))` emission at line ~367 to emit the string form
+      file, and no `milestone-maturity-lib.sh` call (D2). *(completed: `goal_render($ms)`)*
+- [x] Extend the `($goals[] | L("- " + clean))` emission at line ~367 to emit the string form
       unchanged and the object form per "The Rendered Shape", reusing the existing `frac` and
-      `clean` helpers rather than reimplementing either.
-- [ ] Add fixture **(a) mature goal**: a `primary_goals` object naming only closed milestones;
+      `clean` helpers rather than reimplementing either. *(completed: emission now calls
+      `goal_render($ms)`, which handles both shapes)*
+- [x] Add fixture **(a) mature goal**: a `primary_goals` object naming only closed milestones;
       assert the rendered intro carries `**Maturity**: mature -- ` with the expected fractions.
-- [ ] Add fixture **(b) partially-met goal**: an object naming one closed and one active
+      *(completed)*
+- [x] Add fixture **(b) partially-met goal**: an object naming one closed and one active
       milestone; assert the rendered line carries the fractions and does NOT carry the literal
-      `mature`.
-- [ ] Add fixture **(c) goal naming a milestone that does not exist**: assert `--print` exits 0,
+      `mature`. *(completed)*
+- [x] Add fixture **(c) goal naming a milestone that does not exist**: assert `--print` exits 0,
       the goal still renders, the dangling id counts in the denominator and never in the
-      numerator, and the line does not carry `mature` (D5).
-- [ ] Add fixture **(d) unmigrated prose-only array**: capture a `--print` of the existing
+      numerator, and the line does not carry `mature` (D5). *(completed)*
+- [x] Add fixture **(d) unmigrated prose-only array**: capture a `--print` of the existing
       all-string fixture BEFORE the renderer edit, then assert the post-edit render is
       byte-identical via `cmp -s`. This is the regression lock for every unmigrated store.
-- [ ] Add a fifth, cheap fixture for D4: an object goal with `milestone_ids: []` renders its
-      title and aim with no `**Maturity**` sub-bullet at all.
-- [ ] Follow the suite's existing idioms — `build_scratch`, a
+      *(completed: the "before" render is produced by git-show-ing roadmap-integration.sh at the
+      plan's recorded starting commit `d0175d27e` into a deploy-shaped scratch and running it
+      against the existing milestone fixture, compared via `cmp -s` against the post-edit
+      renderer's own earlier capture of that same fixture)*
+- [x] Add a fifth, cheap fixture for D4: an object goal with `milestone_ids: []` renders its
+      title and aim with no `**Maturity**` sub-bullet at all. *(completed)*
+- [x] Follow the suite's existing idioms — `build_scratch`, a
       `write_state_fixture_*` writer, `run_ri "$scratch" --print`, `line_of`, and
       `common_test_pass`/`common_test_fail` — rather than introducing a new harness shape.
+      *(completed)*
 
 **Timing**: 2 hours
 
