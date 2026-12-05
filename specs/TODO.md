@@ -30,7 +30,7 @@ next_project_number: 768
 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
-502 [RESEARCHED] — Require research reports to enumerate generated doc-sync surfaces
+502 [PLANNED] — Require research reports to enumerate generated doc-sync surfaces
   └─ 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
 521 [PARTIAL] — Fix the agent glob to match the -implement-agent.md variant
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
@@ -48,13 +48,13 @@ next_project_number: 768
 498 [HOLD] — Replace the email preference harvest tally substrate
 747 [NOT STARTED] — Bash-to-TypeScript port pipeline: study the sf1-engine port,...
   └─ 749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
-748 [RESEARCHED] — Offer to create a preparation task from /slice
+748 [PLANNING] — Offer to create a preparation task from /slice
   └─ 750 [NOT STARTED] — Define re-cutting a slice that already has an open pull request
     └─ 752 [NOT STARTED] — Give ss\_cmd\_next a series-order fallback when no slice id...
   └─ 756 [NOT STARTED] — Report per-slice gate greenness at /slice proposal time,...
   └─ 766 [NOT STARTED] — A goal-grain entry point for /slice, with the member...
     └─ 767 [NOT STARTED] — Open /slice with a review-and-revise pass over the branch...
-765 [RESEARCHED] — Rule on the maturity predicate family and give it one...
+765 [PLANNING] — Rule on the maturity predicate family and give it one...
   └─ 766 [NOT STARTED] — A goal-grain entry point for /slice, with the member... (see above)
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
@@ -86,7 +86,7 @@ next_project_number: 768
 
 ### Agent System
 
-511 [RESEARCHED] — Require git grep, not plain grep, for scope-hypothesis counts
+511 [PLANNING] — Require git grep, not plain grep, for scope-hypothesis counts
 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
@@ -169,7 +169,7 @@ SOURCE STORE IS THE EDIT TARGET: resolve the source_dir from <project-root>/.cla
 ---
 
 ### 765. Rule on the maturity predicate family and give it one documented home
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
@@ -652,7 +652,7 @@ NOTE FOR THE PLANNER: task 655 should gain a dependency edge onto THIS task rath
 ---
 
 ### 748. Offer to create a preparation task from /slice
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
@@ -4622,7 +4622,7 @@ BACKLOG RECONCILIATION: three open records name lint-agent-contracts.sh in their
 
 ### 511. Require git grep, not plain grep, for scope-hypothesis counts
 - **Effort**: small
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
@@ -4677,11 +4677,12 @@ MECHANICAL OVERLAP FROM BROAD-PREFIX DECLARATIONS, no edge filed: reword_dead_li
 
 ### 502. Require research reports to enumerate generated doc-sync surfaces
 - **Effort**: medium
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 - **Research**: [502_research_phase_doc_sync_companion_surface/reports/01_doc-sync-companion-surface-obligation.md]
+- **Plan**: [502_research_phase_doc_sync_companion_surface/plans/01_research-companion-surface-obligation.md]
 
 **Description**: MIGRATED FROM BimodalLogic 2026-11-05. This record was filed into ~/Projects/BimodalLogic/specs/
 by an /orchestrate conclusion-stage channel-(b) dispatch, which files into the repository it runs

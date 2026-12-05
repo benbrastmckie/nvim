@@ -1,0 +1,18 @@
+{
+  "task_number": 502,
+  "phase": "plan",
+  "status": "planned",
+  "session_id": "sess_1796489902_466cdd_502",
+  "dispatch_seq": 14,
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Authored a three-phase plan discharging the research report's decision: a mandatory prose companion-surface inventory obligation in research-workflow.md plus the matching obligation at general-research-agent.md's three reach points, with an advisory coupled_generated_surfaces consult as the mechanized assist and the harvester explicitly rejected. Plan-time measurement added the suite selector's per-phase single-call output (MIXED in both pre-redeploy phases, so both Tier Justifications name real suites only), the coupled line_count surface for research-workflow.md declared and corrected inside its own editing phase via the narrowed --write --only call, and baselines for gates 3 and 5. Both gates measured RED at starting commit b3ab2d2b4 with exactly one finding each, naming the same pre-existing committed deploy drift in a sibling's territory, so every criterion over them is phrased baseline-relative and deferred by name to the __WHOLE_TREE__ redeploy phase. Premise re-validation confirmed the description's file_scope note is inverted: agent-system/ is not a nested repo here and all three source-store paths are tracked, so phase commits can carry them.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/502_research_phase_doc_sync_companion_surface/plans/01_research-companion-surface-obligation.md",
+      "summary": "Three-phase plan: research-workflow.md prose obligation plus line_count correction; general-research-agent.md amendment plus the Lean render_block proposal; __WHOLE_TREE__ redeploy closing the deferred drift gates."
+    }
+  ]
+}

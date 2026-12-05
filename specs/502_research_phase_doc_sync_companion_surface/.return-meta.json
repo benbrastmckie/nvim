@@ -1,45 +1,29 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/502_research_phase_doc_sync_companion_surface/reports/01_doc-sync-companion-surface-obligation.md",
-      "summary": "Decides the research-phase obligation is discharged prose-first plus an optional coupled_generated_surfaces consult; rejects invoking plan-file-scope-harvest.sh at research time (no plan file exists yet, and its known surfaces are hard-coded to one repo's Lean/typst toolchain)."
+      "type": "plan",
+      "path": "specs/502_research_phase_doc_sync_companion_surface/plans/01_research-companion-surface-obligation.md",
+      "summary": "Three-phase plan adding a generated/derived companion-surface inventory obligation to the research-phase contract (research-workflow.md prose, general-research-agent.md at its three reach points), with the coupled index-entries.json line_count corrected in the editing phase, the Lean render_block fact written as an addressed proposal, and a __WHOLE_TREE__ redeploy closing the two deferred drift gates."
     }
   ],
-  "next_steps": "Run /orchestrate 502 to create implementation plan",
-  "proposed_file_scope": [
-    "agent-system/extensions/core/context/processes/research-workflow.md",
-    "agent-system/extensions/core/agents/general-research-agent.md"
-  ],
-  "landing_target": {
-    "resolved": true,
-    "kind": "document-or-manual-section",
-    "target": "agent-system/extensions/core/context/processes/research-workflow.md and agent-system/extensions/core/agents/general-research-agent.md",
-    "obstruction": null
-  },
-  "dispatch_seq": 10,
   "metadata": {
     "session_id": "sess_1796489902_466cdd_502",
-    "agent_type": "general-research-agent",
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "findings_count": 4
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 3,
+    "estimated_hours": 2.5,
+    "dependency_waves": 3
   },
   "memory_candidates": [
     {
-      "content": "plan-file-scope-harvest.sh's generated-surface stage cannot be reused at research time: (1) it requires a plan-file argument that does not exist before the plan phase, and (2) its known surfaces (typst/generated/status.typ, README inventory-block scan, automation-module-map.typ, machine-appendix.{jsonl,typ}) are hard-coded to one consumer repository's Lean/typst generator toolchain, not read from any generic declaration. Its capability guard (check-module-invariants.sh + typst-sync-check.sh existence) is repo-agnostic in that it fails soft elsewhere, but the output it would produce is not. The generic cross-repo mechanism for 'what generated path goes stale when source X changes' already exists as coupled_generated_surfaces (.claude-extensions.json, documented in repo-level-declarations.md), consumed today only by validate-artifact.sh at plan-acceptance time -- extending its readership to a new phase reuses an existing fail-open schema rather than inventing one.",
+      "content": "For the question 'which generated artifact goes stale when this source path is edited', the repo-agnostic mechanism in this system is coupled_generated_surfaces in .claude-extensions.json (trigger_glob -> generated_paths + commit_blocking + note, documented in context/standards/repo-level-declarations.md, fail-open on every absence case, read today only by validate-artifact.sh at plan-acceptance time). plan-file-scope-harvest.sh's generated-surface appending stage is NOT reusable for it: it requires a plan-file argument that does not exist before the plan phase, and the surfaces it appends (typst/generated/status.typ, the README inventory-block scan, automation-module-map.typ, machine-appendix.*) are hard-coded to one consumer repository's Lean/typst toolchain. Only its capability guard is repo-agnostic, and a guard with no generic surface set behind it yields nothing to extend. Separately: neither mechanism can express a hand-authored sub-region of an otherwise-generated file (generated_paths names whole files), so that class of fact is intrinsically prose discovered by reading the generator's own source.",
       "category": "INSIGHT",
-      "source_artifact": "specs/502_research_phase_doc_sync_companion_surface/reports/01_doc-sync-companion-surface-obligation.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["generated-surface", "coupled_generated_surfaces", "plan-file-scope-harvest", "repo-level-declarations", "research-phase-contract"]
-    },
-    {
-      "content": "coupled_generated_surfaces' schema (trigger_glob -> generated_paths) names whole generated files only; it has no field for a hand-authored sub-region inside an otherwise-generated file (e.g. a README inventory block whose Description column is preserved, not regenerated, by render_block). That class of fact is only discoverable by reading the generator's own source and must stay a prose/investigation instruction to an agent, never a schema field to populate.",
-      "category": "PATTERN",
-      "source_artifact": "specs/502_research_phase_doc_sync_companion_surface/reports/01_doc-sync-companion-surface-obligation.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["coupled_generated_surfaces", "hand-authored-region", "generated-surface", "schema-limitation"]
+      "source_artifact": "specs/502_research_phase_doc_sync_companion_surface/plans/01_research-companion-surface-obligation.md",
+      "confidence": 0.82,
+      "suggested_keywords": ["coupled_generated_surfaces", "generated-surface", "plan-file-scope-harvest", "repo-level-declarations", "doc-sync", "scope-inventory"]
     }
-  ]
+  ],
+  "dispatch_seq": 14
 }
