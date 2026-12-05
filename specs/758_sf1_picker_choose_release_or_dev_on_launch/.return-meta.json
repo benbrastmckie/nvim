@@ -1,15 +1,77 @@
 {
-  "status": "in_progress",
-  "started_at": "2026-12-05T09:37:12Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "resumed_dispatch_seq_7",
-    "details": "Stall re-prompt. Phases 1-3 committed; phase 4 edits present uncommitted; phase 5 pending. Re-running verification in foreground."
+  "status": "implemented",
+  "summary": "All five phases of the SF-1 release/dev picker plan are closed and committed. SF-1 now launches through a vim.ui.select picker between the release chat client (proxied, --project-scoped) and the dev OpenCode TUI (bare, working-directory-scoped), with smart toggle, mutual exclusion in the sidebar via a job-preserving backend.hide, and :Sf1Pick / <leader>aS as the stated way back to the picker. Terminal keymap classification was extracted into a pure classify_terminal function that also fixed a measured misclassification of the styled release terminal. Both spec files run green headless (14/0/0 and 10/0/0), startup is clean, and documentation was synced across five surfaces.",
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/758_sf1_picker_choose_release_or_dev_on_launch/summaries/01_sf1-release-dev-picker-summary.md",
+      "summary": "Implementation summary with decisions, deviations, measured verification, and the five-item by-hand acceptance checklist."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/sapience/init.lua",
+      "summary": "Per-variant command construction, show_picker, smart toggle, mutual exclusion, dev.cmd config key."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/config/keymaps.lua",
+      "summary": "Pure classify_terminal returning six labels, command-string-first precedence, new sf1_dev branch."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a vim.ui.select picker between SF-1 release and SF-1 dev, with smart toggle, sidebar mutual exclusion via a job-preserving hide, :Sf1Pick / <leader>aS re-entry, and a rewritten terminal classifier giving the dev TUI OpenCode-style keymaps while fixing a measured misclassification of the styled release terminal. 24 headless specs across two spec files, documentation synced across five surfaces.",
+    "roadmap_items": []
   },
+  "modified_files": [
+    "docs/AI_TOOLING.md",
+    "docs/MAPPINGS.md",
+    "lua/neotex/config/keymaps.lua",
+    "lua/neotex/config/keymaps_spec.lua",
+    "lua/neotex/plugins/ai/README.md",
+    "lua/neotex/plugins/ai/sapience-plugin.lua",
+    "lua/neotex/plugins/ai/sapience/README.md",
+    "lua/neotex/plugins/ai/sapience/init.lua",
+    "lua/neotex/plugins/ai/sapience/init_spec.lua",
+    "lua/neotex/plugins/ai/sapience/terminal.lua",
+    "lua/neotex/plugins/editor/which-key.lua"
+  ],
+  "sapience_notes": [
+    {
+      "subject": "snacks.nvim terminal buffer name embeds both cwd and full command",
+      "value": "A snacks terminal's buffer name has the shape term://<cwd>//<pid>:<cmd>, measured directly as term://~/.config/nvim//2710547:sh -c 'sleep 5'. Any unanchored buffer-name match for terminal classification therefore fires on the working directory as well as the command: a bufname:match(\"claude\") test classified every terminal opened anywhere under ~/.config/nvim/.claude/ as Claude Code. Classification must read the command string before the buffer name."
+    },
+    {
+      "subject": "a proxied command defeats a leading-anchor classifier match",
+      "value": "The SF-1 release terminal's styled command begins python3 '<path>/sf1_proxy.py' --separator blank -- sf1 ..., so the pre-existing cmd_str:match(\"^sf1\") never matched it at all. The terminal fell through to the generic branch and received all four <C-hjkl> maps, three of which collide with live readline bindings (accept-line, kill-line, clear-screen). Wrapping a command in a proxy silently invalidates every start-anchored classifier predicate written against the unwrapped form."
+    },
+    {
+      "subject": "snacks.win:close() not wiping a terminal buffer is incidental, not contractual",
+      "value": "snacks/win.lua decides wiping with `local wipe = opts.buf ~= false and self.buf == self.scratch_buf`. For a terminal those two buffers differ, so a bare close() happens not to wipe - but that is an incidental equality, not a guarantee. term:hide() is close({ buf = false }), which states the job-preserving intent directly and is the call to depend on when a hidden session must survive to be re-shown."
+    },
+    {
+      "subject": "snacks.terminal identity key vs. launched job working directory can disagree",
+      "value": "snacks.terminal computes a terminal's identity from cmd, cwd, env and count, falling back to the window-local vim.fn.getcwd(0), while the launched job with no explicit cwd option inherits Neovim's GLOBAL working directory. Under :lcd the two disagree, so a find() for an existing terminal can miss it and create a second one. Passing an explicit cwd fixes the identity but must then be threaded identically through every backend function or find/visible silently miss their target."
+    },
+    {
+      "subject": "decision: unavailable picker entry kept with reason rather than omitted",
+      "value": "For the SF-1 dev variant, the requirement admitted either hiding the entry when sf1-dev is not executable or showing why it cannot start. Chose to keep the entry with the reason appended to its label and warn on selection: a vanishing entry is indistinguishable from a bug, whereas a labelled one is self-explaining. Separately, executable() on PATH is not a launch guarantee here - the sf1-dev wrapper exits non-zero when its secret file is absent, and that stderr is deliberately left to surface in the terminal buffer rather than being pre-checked."
+    },
+    {
+      "subject": "attributing a shared-worktree test failure to a concurrent writer",
+      "value": "On a shared working tree with concurrent sibling dispatches, a suite's own failing-assertion COUNT moving between two runs while your task touched none of that suite's inputs is positive evidence of foreign ownership, and is stronger than the absence of a path match alone. Measured here: test-lint-agent-contracts.sh went from 1 to 23 failing assertions across two runs in one dispatch that edited only documentation files in between, and test-stall-reprompt-wiring.sh flipped FAIL to PASS with no action taken."
+    },
+    {
+      "subject": "lazy.nvim VeryLazy never fires in a bare headless session",
+      "value": "lazy.nvim gates its VeryLazy event on UIEnter, which nvim --headless never fires. A headless verification of any command or keymap registered in a VeryLazy-triggered config function therefore reports absent regardless of the config's content. Prepending -c \"doautocmd UIEnter\" makes the registration observable; without it the check is vacuous rather than failing."
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796461772_807633",
     "agent_type": "neovim-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"]
-  }
+    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"],
+    "phases_completed": 5,
+    "phases_total": 5
+  },
+  "next_steps": "Work through the five by-hand acceptance items in the summary, in particular <Esc> behavior in the dev TUI."
 }

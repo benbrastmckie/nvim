@@ -1,19 +1,24 @@
 {
-  "status": "planned",
+  "status": "implemented",
   "task_number": 758,
-  "phase": "plan",
-  "session_id": "sess_1796461772_807633_758",
-  "dispatch_seq": 4,
-  "phases_completed": 0,
+  "phase": "implement",
+  "session_id": "sess_1796461772_807633",
+  "dispatch_seq": 7,
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Wrote a five-phase implementation plan for the SF-1 release/dev launch picker, grounded in research report 01 with every carried claim re-validated live at the starting commit d0175d27e. Phases: two-variant command construction in sapience/init.lua plus a job-preserving backend.hide; the vim.ui.select picker with smart toggle, mutual exclusion and a dev-unavailable branch; a pure headless-testable terminal classifier that fixes a measured release-terminal misclassification and adds a dev branch; host wiring for :Sf1Pick and <leader>aS; and documentation sync across four files with the by-hand acceptance items recorded explicitly. The plan validates clean in both default and --strict mode with zero warnings.",
+  "summary": "All five phases of the SF-1 release/dev picker plan are closed and committed. This dispatch was a stall re-prompt: it found Phase 4 marked [COMPLETED] with its edits uncommitted after the prior agent's turn ended on a rate-limit error, re-verified that phase green and committed it, then executed and closed Phase 5. Verification was re-run from scratch in this dispatch, not inherited: init_spec 14/0/0, keymaps_spec 10/0/0, clean nvim startup, Sf1=2 Sf1Pick=2 after UIEnter, check-task-references PASS, and a scoped verify-touched.sh discharge (19 SELECT suites, 17 passed; 102 OWED free suites, 101 passed). The two failing suites were established foreign to this task by three independent measurements rather than waived.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/758_sf1_picker_choose_release_or_dev_on_launch/summaries/01_sf1-release-dev-picker-summary.md",
+      "summary": "Implementation summary: decisions, deviations, measured verification, and the five-item by-hand acceptance checklist."
+    },
+    {
       "type": "plan",
       "path": "specs/758_sf1_picker_choose_release_or_dev_on_launch/plans/01_sf1-release-dev-picker.md",
-      "summary": "Five-phase plan, 5.5h estimated, 4 dependency waves, covering the SF-1 release/dev picker, keymap classification fix, host wiring and documentation sync."
+      "summary": "Five-phase plan, all phases now [COMPLETED]; validates clean in --strict mode with zero warnings."
     }
   ],
-  "next_steps": "Run /orchestrate 758 to execute the plan"
+  "next_steps": "Task is ready for completion. The complete gate set remains deferred to this invocation's once-per-batch close, per the dispatch's Batch Gate Deferral directive. Five by-hand acceptance items are recorded in the summary for the user."
 }
