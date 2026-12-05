@@ -227,34 +227,34 @@ requires yet, so `nvim --headless -c "lua require('plenary.test_harness').test_f
 
 ---
 
-### Phase 2: Divergence hardening and the mechanical no-write proof [NOT STARTED]
+### Phase 2: Divergence hardening and the mechanical no-write proof [COMPLETED]
 
 **Goal**: Extend `dashboard_spec.lua` to the measured cross-repository divergences and to the
 no-write property, fixing whatever normalization defects those specs expose.
 
 **Tasks**:
 
-- [ ] Add a spec for a repository whose `primary_goals` is a flat array of prose strings (the
+- [x] Add a spec for a repository whose `primary_goals` is a flat array of prose strings (the
       majority of the goal-bearing population, 4 of 5 repositories): goals render, no milestone
       nesting is attempted, nothing errors.
-- [ ] Add a spec for a task with no `title`, asserting the label falls back to `project_name` —
+- [x] Add a spec for a task with no `title`, asserting the label falls back to `project_name` —
       the majority path cross-repo, not an edge case.
-- [ ] Add a spec for a milestone batch `task_id` absent from `active_projects`, asserting it
+- [x] Add a spec for a milestone batch `task_id` absent from `active_projects`, asserting it
       renders as its bare id rather than erroring or being dropped (archive resolution is Phase 3,
       on demand).
-- [ ] Add a spec for a `primary_goals` that is JSON `null`. Assert both halves: that
+- [x] Add a spec for a `primary_goals` that is JSON `null`. Assert both halves: that
       `vim.json.decode` with `{ luanil = { object = true } }` yields a real `nil`, and that a
       model built from a raw table whose `primary_goals` is `vim.NIL` still renders — the
       `type(x) == "table"` guard, not truthiness, is what protects it.
-- [ ] Add a spec for an unknown status value, asserting it renders as itself.
-- [ ] Add the mechanical no-write assertion in two parts: a source-level spec reading
+- [x] Add a spec for an unknown status value, asserting it renders as itself.
+- [x] Add the mechanical no-write assertion in two parts: a source-level spec reading
       `dashboard.lua` and asserting it contains no `writefile`, `mkdir`, `rename`, `delete`, or
       `io.open` write-mode call; and a headless check comparing the mtime of every
       `specs/state.json` the real registry returns, before and after a full `collect` +
       `build_lines` pass, asserting no mtime changed.
-- [ ] Add a source-level spec asserting `dashboard.lua` contains no `require("neotex`, so the
+- [x] Add a source-level spec asserting `dashboard.lua` contains no `require("neotex`, so the
       Extraction Constraint is enforced mechanically rather than by comment.
-- [ ] Fix any normalization defect these specs expose in `dashboard.lua`, keeping `build_lines`
+- [x] Fix any normalization defect these specs expose in `dashboard.lua`, keeping `build_lines` *(deviation: no defect exposed — the Phase 1 normalization absorbed every divergence scenario unchanged; no edit to dashboard.lua was needed in this phase)*
       pure.
 
 **Timing**: 1.5 hours

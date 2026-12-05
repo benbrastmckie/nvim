@@ -272,4 +272,377 @@ describe("sapience.dashboard", function()
       assert.equals(0, #model.repos[1].tasks[2].dependencies)
     end)
   end)
+
+  -- Every scenario below comes from a shape MEASURED in another repository, not
+  -- from invention. This repository is the single structured-goal outlier with
+  -- near-complete `title` coverage -- the least representative sample
+  -- available -- so a renderer written against it alone silently breaks on the
+  -- others.
+  describe("measured cross-repository divergences", function()
+    it("renders a primary_goals that is a flat array of prose strings", function()
+      local dashboard = fresh_dashboard()
+      local model = dashboard.collect({
+        list_repos = repos("/r/prose"),
+        read_state = state_source({
+          ["/r/prose"] = {
+            primary_goals = {
+              "Ship the thing that matters",
+              "Delete the surfaces nobody uses",
+            },
+            roadmap_milestones = {
+              { id = "M1", title = "Sibling milestone", batches = { { task_ids = { 3 } } } },
+            },
+            active_projects = { { project_number = 3, title = "Prose-repo task", status = "planned" } },
+          },
+        }),
+      })
+      local repo = model.repos[1]
+      local lines = dashboard.build_lines(model)
+
+      assert.equals(2, #repo.goals)
+      assert.is_true(repo.goals[1].prose)
+      assert.equals("Ship the thing that matters", repo.goals[1].title)
+      -- No milestone nesting is attempted under a prose goal: the milestone
+      -- stays a sibling.
+      assert.equals(0, #repo.goals[1].milestones)
+      assert.equals(1, #repo.unlinked_milestones)
+      assert.is_true(has_line(lines, "Ship the thing that matters"))
+      assert.is_true(has_line(lines, "Delete the surfaces nobody uses"))
+      assert.is_true(has_line(lines, "Sibling milestone"))
+    end)
+
+    it("falls back to project_name when a task has no title", function()
+      -- The MAJORITY path outside this repository, not an edge case: `title` is
+      -- absent for every measured entry in some repositories.
+      local dashboard = fresh_dashboard()
+      local model = dashboard.collect({
+        list_repos = repos("/r/notitle"),
+        read_state = state_source({
+          ["/r/notitle"] = {
+            active_projects = {
+              { project_number = 12, project_name = "fix_the_parser_bug", status = "completed" },
+            },
+          },
+        }),
+      })
+      local lines = dashboard.build_lines(model)
+
+      assert.equals("fix_the_parser_bug", model.repos[1].tasks[1].label)
+      assert.is_true(has_line(lines, "fix_the_parser_bug"))
+    end)
+
+    it("falls back to the bare number when neither title nor project_name exists", function()
+      local dashboard = fresh_dashboard()
+      local model = dashboard.collect({
+        list_repos = repos("/r/bare"),
+        read_state = state_source({
+          ["/r/bare"] = { active_projects = { { project_number = 99, status = "planned" } } },
+        }),
+      })
+
+      assert.equals("99", model.repos[1].tasks[1].label)
+    end)
+
+    it("renders a dangling milestone member as its bare id", function()
+      -- The sibling `specs/archive/state.json` is the only resolver for a
+      -- member absent from `active_projects`, and it is read lazily on expand
+      -- (never at open), so the unresolved member renders as its id.
+      local dashboard = fresh_dashboard()
+      local model = dashboard.collect({
+        list_repos = repos("/r/dangle"),
+        read_state = state_source({
+          ["/r/dangle"] = {
+            primary_goals = { { id = "G1", title = "A goal", milestone_ids = { "M1" } } },
+            roadmap_milestones = {
+              { id = "M1", title = "Has a dangling member", batches = { { task_ids = { 404, 7 } } } },
+            },
+            active_projects = { { project_number = 7, title = "Live member", status = "planned" } },
+          },
+        }),
+      })
+      local lines = dashboard.build_lines(model)
+
+      assert.is_true(has_line(lines, "Live member"))
+      assert.is_true(has_line(lines, "#404"))
+      -- Rendered, not dropped, and nothing errored.
+      local dangling_line = nil
+      for _, line in ipairs(lines) do
+        if line:find("#404", 1, true) then
+          dangling_line = line
+        end
+      end
+      assert.is_not_nil(dangling_line)
+    end)
+
+    it("renders a milestone whose goal reference names no existing milestone", function()
+      local dashboard = fresh_dashboard()
+      local model = dashboard.collect({
+        list_repos = repos("/r/ghost"),
+        read_state = state_source({
+          ["/r/ghost"] = {
+            primary_goals = { { id = "G1", title = "Claims a ghost", milestone_ids = { "M99" } } },
+            roadmap_milestones = {},
+            active_projects = {},
+          },
+        }),
+      })
+      local lines = dashboard.build_lines(model)
+
+      assert.equals(1, #model.repos[1].goals[1].milestones)
+      assert.is_true(model.repos[1].goals[1].milestones[1].dangling)
+      assert.is_true(has_line(lines, "M99"))
+    end)
+
+    it("treats a JSON null primary_goals correctly in both halves", function()
+      local dashboard = fresh_dashboard()
+
+      -- Half one: the decode contract. `luanil = { object = true }` turns the
+      -- null into a real absent key. WITHOUT it the value is `vim.NIL`
+      -- userdata, for which `if x then` is TRUE -- which is exactly the trap
+      -- the module's `type(x) == "table"` guard exists to avoid.
+      local raw = '{"primary_goals":null,"active_projects":[]}'
+      local guarded = vim.json.decode(raw, { luanil = { object = true } })
+      assert.is_nil(guarded.primary_goals)
+
+      local unguarded = vim.json.decode(raw)
+      assert.is_not_nil(unguarded.primary_goals)
+      assert.equals(vim.NIL, unguarded.primary_goals)
+      assert.is_true(unguarded.primary_goals and true or false)
+
+      -- Half two: a model built from a raw table whose `primary_goals` is
+      -- `vim.NIL` still renders. Truthiness would have passed the userdata
+      -- straight into `ipairs`; the type guard is what protects it.
+      local model = dashboard.collect({
+        list_repos = repos("/r/null"),
+        read_state = state_source({
+          ["/r/null"] = {
+            primary_goals = vim.NIL,
+            roadmap_milestones = vim.NIL,
+            active_projects = { { project_number = 1, title = "Still here", status = "planned" } },
+          },
+        }),
+      })
+      local lines = dashboard.build_lines(model)
+
+      assert.equals(0, #model.repos[1].goals)
+      assert.equals(0, #model.repos[1].milestones)
+      assert.is_true(has_line(lines, "Still here"))
+    end)
+
+    it("tolerates a vim.NIL dependencies list on a task", function()
+      local dashboard = fresh_dashboard()
+      local model = dashboard.collect({
+        list_repos = repos("/r/nildeps"),
+        read_state = state_source({
+          ["/r/nildeps"] = {
+            active_projects = {
+              { project_number = 5, title = "Null deps", status = "planned", dependencies = vim.NIL },
+            },
+          },
+        }),
+      })
+
+      assert.equals(0, #model.repos[1].tasks[1].dependencies)
+      assert.is_true(has_line(dashboard.build_lines(model), "Null deps"))
+    end)
+
+    it("passes an unknown status value through verbatim", function()
+      local dashboard = fresh_dashboard()
+      local model = dashboard.collect({
+        list_repos = repos("/r/status"),
+        read_state = state_source({
+          ["/r/status"] = {
+            active_projects = {
+              { project_number = 1, title = "Odd one", status = "awaiting_vibes" },
+              { project_number = 2, title = "No status at all" },
+            },
+          },
+        }),
+      })
+      local lines = dashboard.build_lines(model)
+
+      assert.equals("awaiting_vibes", model.repos[1].tasks[1].status)
+      assert.is_true(has_line(lines, "awaiting_vibes"))
+      -- An absent status is labelled rather than rendered as an empty bracket.
+      assert.equals("unknown", model.repos[1].tasks[2].status)
+    end)
+
+    it("makes no M<digits> assumption about milestone ids and applies no numeric sort", function()
+      local dashboard = fresh_dashboard()
+      local model = dashboard.collect({
+        list_repos = repos("/r/ids"),
+        read_state = state_source({
+          ["/r/ids"] = {
+            primary_goals = {
+              { id = "goal-one", title = "Arbitrary ids", milestone_ids = { "zeta", "alpha", "3" } },
+            },
+            roadmap_milestones = {
+              { id = "zeta", title = "Zeta milestone" },
+              { id = "alpha", title = "Alpha milestone" },
+              { id = "3", title = "Numeric-looking milestone" },
+            },
+            active_projects = {},
+          },
+        }),
+      })
+
+      local nested = model.repos[1].goals[1].milestones
+      assert.equals(3, #nested)
+      -- Declaration order is preserved exactly; no sort of any kind is applied.
+      assert.equals("zeta", nested[1].id)
+      assert.equals("alpha", nested[2].id)
+      assert.equals("3", nested[3].id)
+    end)
+
+    it("ignores a non-table entry inside any container rather than erroring", function()
+      local dashboard = fresh_dashboard()
+      local model = dashboard.collect({
+        list_repos = repos("/r/junk"),
+        read_state = state_source({
+          ["/r/junk"] = {
+            primary_goals = { 42, true },
+            roadmap_milestones = { 7 },
+            active_projects = { "not a task", { project_number = 1, title = "Real", status = "planned" } },
+          },
+        }),
+      })
+
+      assert.equals(0, #model.repos[1].goals)
+      assert.equals(0, #model.repos[1].milestones)
+      assert.equals(1, #model.repos[1].tasks)
+      assert.equals("Real", model.repos[1].tasks[1].label)
+    end)
+
+    it("renders a goal's maturity when present and omits the line when absent", function()
+      local dashboard = fresh_dashboard()
+      local model = dashboard.collect({
+        list_repos = repos("/r/mat"),
+        read_state = state_source({
+          ["/r/mat"] = {
+            primary_goals = {
+              { id = "G1", title = "With maturity", maturity = "emerging" },
+              { id = "G2", title = "Without maturity" },
+            },
+            active_projects = {},
+          },
+        }),
+      })
+      local lines = dashboard.build_lines(model)
+
+      assert.equals("emerging", model.repos[1].goals[1].maturity)
+      assert.is_nil(model.repos[1].goals[2].maturity)
+      assert.is_true(has_line(lines, "maturity: emerging"))
+      local maturity_lines = 0
+      for _, line in ipairs(lines) do
+        if line:find("maturity:", 1, true) then
+          maturity_lines = maturity_lines + 1
+        end
+      end
+      assert.equals(1, maturity_lines)
+    end)
+  end)
+
+  describe("the no-write property, proven mechanically", function()
+    --- Absolute path of `dashboard.lua`, taken from the loaded chunk itself so
+    --- the assertion does not depend on the working directory.
+    local function dashboard_source_path()
+      local dashboard = fresh_dashboard()
+      local info = debug.getinfo(dashboard.collect, "S")
+      local source = info and info.source or ""
+      return (source:gsub("^@", ""))
+    end
+
+    it("contains no write call anywhere in its source", function()
+      local path = dashboard_source_path()
+      assert.equals(1, vim.fn.filereadable(path))
+      local source = table.concat(vim.fn.readfile(path), "\n")
+
+      -- Plain-substring search, so a mention inside a comment counts as a hit
+      -- too. The module is written so none of these strings appears at all.
+      for _, forbidden in ipairs({
+        "writefile",
+        "mkdir",
+        "rename",
+        "delete",
+        "io.open",
+        "os.remove",
+        "os.rename",
+        "nvim_buf_set_lines",
+        "system(",
+        "jobstart",
+      }) do
+        assert.is_nil(
+          source:find(forbidden, 1, true),
+          "dashboard.lua must contain no " .. forbidden .. " call"
+        )
+      end
+    end)
+
+    it("leaves a state file's mtime untouched across a full collect + build_lines pass", function()
+      -- Uses the module's own DEFAULT `read_state` against a fixture the spec
+      -- itself writes, so the real read path -- not an injected stub -- is the
+      -- thing under test.
+      local dashboard = fresh_dashboard()
+      local root = vim.fn.tempname()
+      vim.fn.mkdir(root .. "/specs", "p")
+      local state_path = root .. "/specs/state.json"
+      vim.fn.writefile({
+        vim.json.encode({
+          primary_goals = { { id = "G1", title = "Fixture goal", milestone_ids = { "M1" } } },
+          roadmap_milestones = { { id = "M1", title = "Fixture milestone", batches = { { task_ids = { 1 } } } } },
+          active_projects = { { project_number = 1, title = "Fixture task", status = "planned" } },
+        }),
+      }, state_path)
+
+      local before = vim.fn.getftime(state_path)
+      local before_size = vim.fn.getfsize(state_path)
+
+      local model = dashboard.collect({ list_repos = repos(root) })
+      local lines = dashboard.build_lines(model)
+
+      assert.is_true(model.repos[1].readable)
+      assert.is_true(has_line(lines, "Fixture task"))
+      assert.equals(before, vim.fn.getftime(state_path))
+      assert.equals(before_size, vim.fn.getfsize(state_path))
+
+      vim.fn.delete(root, "rf")
+    end)
+
+    it("returns nil from the default read_state for an unreadable directory", function()
+      local dashboard = fresh_dashboard()
+      local model = dashboard.collect({ list_repos = repos(vim.fn.tempname() .. "/nope") })
+
+      assert.equals(1, #model.repos)
+      assert.is_false(model.repos[1].readable)
+    end)
+
+    it("returns nil from the default read_state for undecodable JSON", function()
+      local dashboard = fresh_dashboard()
+      local root = vim.fn.tempname()
+      vim.fn.mkdir(root .. "/specs", "p")
+      vim.fn.writefile({ "{ this is not json" }, root .. "/specs/state.json")
+
+      local model = dashboard.collect({ list_repos = repos(root) })
+
+      assert.is_false(model.repos[1].readable)
+      vim.fn.delete(root, "rf")
+    end)
+  end)
+
+  describe("the directory's extraction constraint, proven mechanically", function()
+    it("contains no neotex require, so the directory stays liftable", function()
+      local dashboard = fresh_dashboard()
+      local info = debug.getinfo(dashboard.collect, "S")
+      local path = ((info and info.source or ""):gsub("^@", ""))
+      local source = table.concat(vim.fn.readfile(path), "\n")
+
+      assert.is_nil(source:find('require("neotex', 1, true))
+      assert.is_nil(source:find("require('neotex", 1, true))
+      assert.is_nil(source:find("require(\"neotex", 1, true))
+      -- No `luanil.array`: it would collapse a null array element and silently
+      -- shorten arrays.
+      assert.is_not_nil(source:find("object = true", 1, true))
+      assert.is_nil(source:find("array = true", 1, true))
+    end)
+  end)
 end)
