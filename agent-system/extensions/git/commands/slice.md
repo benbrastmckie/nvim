@@ -375,6 +375,10 @@ Once `check` succeeds, print the proposal:
 
  approve / adjust bar / revise (say what to change) / cancel
 ```
+(Append ` / create prep task` to this footer line whenever trigger (A) or trigger (B) holds. This
+footer is a rendering of the `AskUserQuestion` options below, never a second source of truth for
+which arms are offered — the options array below is what actually determines what the operator
+can choose.)
 Every one of the six fixed lines (`assigned`, `not landing`, `specs excluded`, `defect`,
 `generated`, `cost`) is always printed, with zeros shown as zeros — never omitted for a zero
 count. `specs excluded` is `slice-series.sh`'s own standing `not_landing_standing=` count,
@@ -406,6 +410,11 @@ Omit either line when its count is zero. This block is shown on both a succeedin
 `check` (see the staleness bullets above) — on a refusing `check` it accompanies the refusal
 itself, not the table.
 
+**Visibility rule**: the fifth option below (`"create prep task"`) is included in the options
+array only when trigger (A) holds (this loop was entered from a fresh-draft `check` refusal
+above) or trigger (B) holds (`check` succeeded and `defect > 0`); it is omitted otherwise, so a
+clean proposal with no refusal and no defect still shows exactly the original four options.
+
 Ask via `AskUserQuestion`:
 ```json
 {
@@ -416,10 +425,13 @@ Ask via `AskUserQuestion`:
     {"label": "approve", "description": "Write the series file and build the next slice"},
     {"label": "adjust bar", "description": "Set a different lines/files bar and redraw the table"},
     {"label": "revise", "description": "Say what to change (regrouping, a different bar, dependencies, over_bar_reason)"},
-    {"label": "cancel", "description": "Abort. Nothing is written."}
+    {"label": "cancel", "description": "Abort. Nothing is written."},
+    {"label": "create prep task", "description": "Only when trigger (A) or (B) holds: create an ordinary task carrying this series' state instead of fixing it by hand now"}
   ]
 }
 ```
+Never add a second `AskUserQuestion` call anywhere in STEP 4 for this arm — it is one more entry
+on this same question, per the visibility rule above, not a separate prompt.
 
 **Response handling**:
 - **"approve"**: with `--plan` on this invocation, **IMMEDIATELY CONTINUE** to STEP 4a.
@@ -435,6 +447,31 @@ Ask via `AskUserQuestion`:
   the top of this step. The bar, if replaced here, is recorded as `chosen at prompt` in the
   series document once written. Revise never writes anything either.
 - **"cancel"**: print "Cancelled. Nothing was written." and **STOP**.
+- **"create prep task"**: **IMMEDIATELY CONTINUE** to STEP 4b. Nothing about the series is
+  written by choosing this arm: no series document, no `plan_dir` write, no ref — STEP 4b writes
+  only the new task.
+
+**The created task's description payload** (consumed only by STEP 4b below; this arm itself
+writes nothing). The created task's `description` must carry, as a named, enumerated list,
+everything the preparation work needs without ever re-running `/slice`:
+1. The series' `target` (`<remote>/<branch>`) and `work_ref` (name and the resolved short sha),
+   exactly as STEP 1 printed them.
+2. The trigger kind that caused this offer — `(A)` or `(B)`.
+3. **For trigger (A)**: `check`'s own refusal reason and message verbatim, plus the implicated
+   slice id(s) and the milestone id(s) they derive from.
+4. **For trigger (B)**: the full `not_landing`-folded defect path list, plus `diff_total`.
+5. The derived `series_id`.
+6. A closing statement of what "prepared" means for this trigger: for (A), a corrected
+   `file_scope` declaration on the implicated task(s); for (B), a stated disposition for every
+   listed defect path.
+
+**Acceptance bar**: a reader of the created task must need no `/slice` re-run to act on it — this
+is the task description's own DONE WHEN clause for this payload, and every item above exists only
+to satisfy it.
+
+The description carries no task-number reference to this task or to any other task-management
+metadata beyond the milestone/task ids items 3 and 4 above name as data (per
+`rules/no-task-references-in-deliverables.md`).
 
 ---
 

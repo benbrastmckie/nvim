@@ -244,37 +244,41 @@ passed / 0 failed under the default mode.
 
 ---
 
-### Phase 2: The fifth prompt arm and the created task's description payload [NOT STARTED]
+### Phase 2: The fifth prompt arm and the created task's description payload [COMPLETED]
 
 **Goal**: The offer exists as one new option on STEP 4's existing question, and what the created
 task's description must carry is specified exactly.
 
 **Tasks**:
-- [ ] Re-read the file immediately before editing.
-- [ ] Add a fifth entry to STEP 4's existing `AskUserQuestion` options array — `{"label": "create
+- [x] Re-read the file immediately before editing. *(completed)*
+- [x] Add a fifth entry to STEP 4's existing `AskUserQuestion` options array — `{"label": "create
   prep task", "description": "..."}` — alongside `approve`, `adjust bar`, `revise`, `cancel`.
   Add no second `AskUserQuestion` call anywhere in STEP 4. Keep the label short enough for
-  `AskUserQuestion`'s own label constraints and keep `multiSelect: false`.
-- [ ] State the arm's **visibility rule**: the fifth option is offered when trigger (A) holds (the
+  `AskUserQuestion`'s own label constraints and keep `multiSelect: false`. *(completed)*
+- [x] State the arm's **visibility rule**: the fifth option is offered when trigger (A) holds (the
   loop was entered from a fresh-draft refusal) OR trigger (B) holds (`check` succeeded and
   `defect > 0`), and is omitted otherwise, so a clean proposal still shows exactly four options.
-- [ ] Update the printed `approve / adjust bar / revise (say what to change) / cancel` footer line
+  *(completed)*
+- [x] Update the printed `approve / adjust bar / revise (say what to change) / cancel` footer line
   in the proposal table block so it renders the fifth arm when offered, and say explicitly that
   the footer is a reflection of the question's options, never a second source of truth.
-- [ ] Add the response-handling bullet for the new arm, placed with the existing four, which
+  *(completed)*
+- [x] Add the response-handling bullet for the new arm, placed with the existing four, which
   **IMMEDIATELY CONTINUES** to the new STEP 4b (Phase 3) and states that nothing about the series
-  is written by this arm: no series document, no `plan_dir` write, no ref.
-- [ ] Specify the created task's description payload as a named, enumerated list: the series
+  is written by this arm: no series document, no `plan_dir` write, no ref. *(completed)*
+- [x] Specify the created task's description payload as a named, enumerated list: the series
   `target` (remote and branch) and `work_ref` (name and resolved sha) exactly as STEP 1 printed
   them; the trigger kind (A or B); for (A) `check`'s own refusal reason and message verbatim plus
   the implicated slice id(s) and the milestone id(s) they derive from; for (B) the full defect
   path list plus `diff_total`; the derived `series_id`; and a closing statement of what "prepared"
   means for that trigger (a corrected `file_scope` declaration for (A); a disposition for every
-  listed defect path for (B)).
-- [ ] State the payload's acceptance bar inline: a reader of the created task must need no
+  listed defect path for (B)). *(completed)*
+- [x] State the payload's acceptance bar inline: a reader of the created task must need no
   `/slice` re-run to act, which is the task description's own DONE WHEN clause for this point.
-- [ ] State explicitly that the description carries no task-number reference to task 748 or any
+  *(completed)*
+- [x] State explicitly that the description carries no task-number reference to task 748 or any
   other task-management metadata beyond the milestone/task ids the payload names as data.
+  *(completed)*
 
 **Timing**: 1.5 hours
 
