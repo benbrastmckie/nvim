@@ -1,32 +1,37 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796489902_466cdd_765",
-  "dispatch_seq": 13,
-  "findings_count": 3,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/765_maturity_predicate_family_one_home/reports/01_maturity-predicate-family.md",
-      "summary": "Verifies all three maturity-shaped predicates (milestone ready-to-cut, rendered goal maturity, goal review-readiness) against live code and live state.json, confirms the 8-closed/0-batches claim, finds two of three already documented in repo-level-declarations.md, and recommends adding a family comparison table plus explicit forbidden-substitution list there (no predicate collapse warranted)."
+      "type": "plan",
+      "path": "specs/765_maturity_predicate_family_one_home/plans/01_maturity-predicate-family.md",
+      "summary": "3-phase plan implementing the ruling that all three maturity predicates stay: land the family comparison table and forbidden-substitution list on repo-level-declarations.md, cross-reference it from the schema reference and all three implementations, then redeploy."
     }
   ],
+  "metadata": {
+    "session_id": "sess_1796489902_466cdd_765",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 3,
+    "estimated_hours": 3,
+    "dependency_waves": 3
+  },
   "memory_candidates": [
     {
-      "content": "The milestone/goal maturity predicate family in agent-system/extensions/core (milestone_maturity_evaluate, MS_RENDER_JQ's goal_render closed-based maturity, GOAL_DERIVE_JQ's review-readiness) are three genuinely distinct questions over the same milestone ids, not duplicative: milestone-grain ready-to-cut is deliberately weaker than closed (a cut precedes closing); rendered goal maturity is closed-only because it is the only signal still available once closing empties a milestone's batches; goal review-readiness adds an open-but-fully-done disjunct because the handoff must list member landing proofs, impossible once batches are emptied. No unification is warranted; the divergences are load-bearing in opposite directions for the (2)/(3) pair.",
+      "content": "Subject-resolution mode decides whether a pre-redeploy verification of an indexed context file's derived line_count is trustworthy. In this agent system, test-generate-context-line-counts.sh and test-index-entries-schema.sh both resolve their subject in source-store mode (common_test_resolve_subject ... \"source-store\"), so a line_count reconciled in the same phase as the prose edit that moved it is genuinely verifiable BEFORE the redeploy phase runs, using generate-context-line-counts.sh --write --only PATH (the narrowed form, which avoids rewriting a count a concurrent sibling moved). test-context-reachability.sh by contrast resolves deploy-tree-first. The practical consequence for plan authoring: a doc-only meta phase can discharge its coupled-generated-surface obligation in-phase rather than deferring it, while the deployed-vs-source drift gate (gate 3, input_corpus naming both @extensions and .claude) still must be deferred by name to the __WHOLE_TREE__ redeploy phase. Check the suite's own resolution mode rather than assuming a uniform deployed-tree read.",
       "category": "INSIGHT",
-      "source_artifact": "specs/765_maturity_predicate_family_one_home/reports/01_maturity-predicate-family.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["maturity-predicate", "roadmap-milestones", "goal-review-readiness", "milestone-maturity-lib", "repo-level-declarations"]
-    },
-    {
-      "content": "context/standards/repo-level-declarations.md is the established durable home for roadmap-milestone/goal predicate decision records with grounds (see its 'The Maturity Predicate' and 'The Goal Review-Readiness Predicate' sections) -- a new predicate-family decision belongs there, not in state-management-schema.md, which should only carry the field-level schema description and cross-reference the decision record.",
-      "category": "PATTERN",
-      "source_artifact": "specs/765_maturity_predicate_family_one_home/reports/01_maturity-predicate-family.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["repo-level-declarations", "decision-record", "documentation-home", "roadmap"]
+      "source_artifact": "specs/765_maturity_predicate_family_one_home/plans/01_maturity-predicate-family.md",
+      "confidence": 0.7,
+      "suggested_keywords": [
+        "subject-resolution",
+        "source-store",
+        "line-count",
+        "coupled-generated-surface",
+        "pre-redeploy",
+        "plan-authoring"
+      ]
     }
   ],
-  "next_steps": "Run /orchestrate 765 to create implementation plan"
+  "next_steps": "Run /orchestrate 765 to execute the plan",
+  "dispatch_seq": 17
 }

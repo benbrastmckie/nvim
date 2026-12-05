@@ -7971,15 +7971,20 @@
       "audit_override": "Upstream backlog audit cleared this proposal as genuinely new, but passed its result to meta-builder-agent as a PROSE SUMMARY rather than an audit-task-proposals.sh verdict document, so no --audit-verdict object keyed on project_name \"landing_verify_gitignored_specs_exemption\" exists to record. Recorded as an explicit override rather than a fabricated verdict object; meta-builder-agent is forbidden from re-running the audit itself. Upstream result, verbatim: \"ran at /home/benjamin/.config/nvim via audit-task-proposals.sh; backlog-prompt-filter.sh returned prompt_worthy_verdicts=0, counts {corroborated: 0, weakly_corroborated: 5, uncorroborated: 46}. No prompt fired; proposal is genuinely new. No file_scope overlap: zero existing tasks declare task-landing-verify.sh or any ref-plumbing/landing-proof path.\""
     },
     {
-      "status": "planning",
+      "status": "planned",
       "created": "2026-12-05T16:50:59Z",
-      "last_updated": "2026-12-05T17:09:10Z",
-      "session_id": "sess_1796489902_466cdd_765",
+      "last_updated": "2026-12-05T17:24:02Z",
+      "session_id": "sess_1796489902_466cdd",
       "artifacts": [
         {
           "path": "specs/765_maturity_predicate_family_one_home/reports/01_maturity-predicate-family.md",
           "type": "report",
           "summary": "Verifies all three maturity-shaped predicates (milestone ready-to-cut, rendered goal maturity, goal review-readiness) against live code and live state.json, confirms the 8-closed/0-batches claim, finds two of three already documented in repo-level-declarations.md, and recommends adding a family comparison table plus explicit forbidden-substitution list there (no predicate collapse warranted)."
+        },
+        {
+          "path": "specs/765_maturity_predicate_family_one_home/plans/01_maturity-predicate-family.md",
+          "type": "plan",
+          "summary": "3-phase documentation-consolidation plan: keep all three predicates, land the family comparison table plus forbidden-substitution list on repo-level-declarations.md, cross-reference from the schema and the three implementations, then redeploy."
         }
       ],
       "next_artifact_number": 2,
@@ -7990,9 +7995,14 @@
       "topic": "extensions",
       "dependencies": [],
       "file_scope": [
-        "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
-        "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/context/patterns/roadmap-update.md",
+        "agent-system/extensions/core/context/reference/state-management-schema.md",
+        "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
+        "agent-system/extensions/core/scripts/milestone-review-handoff.sh",
+        "agent-system/extensions/core/scripts/roadmap-integration.sh",
         "agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh"
       ],
       "description": "GOAL. Three predicates now range over the same milestone ids, each with its own consumer, and no single surface states all three side by side. Rule on which (if any) can collapse, and give the family one documented home with a comparison table a future reader can check against the code. REDUCING COMPLEXITY IS THE POINT -- but a ruling of 'all three stay, now documented together' is an ACCEPTABLE AND POSSIBLY CORRECT OUTCOME, not a failure to converge. Do not force a unification the evidence does not support.\n\nTHE THREE, MEASURED PRESENT:\n(1) `milestone_maturity_evaluate` in scripts/lib/milestone-maturity-lib.sh -- 'ready to cut' = dispatched with all declared work done. Consumer: /slice (commands/slice.md STEP 1/STEP 4). Its own header already records WHY it is deliberately weaker than closed: a milestone is cut BEFORE it closes, since closing follows the merge, so requiring closed would make it false for exactly the milestones a cut targets.\n(2) Rendered goal maturity -- `progress.status == \"closed\"`, computed inside roadmap-integration.sh's MS_RENDER_JQ. Consumer: specs/ROADMAP.md.\n(3) Goal review-readiness -- every member `closed OR (b >= 1 AND b_done == b)`, in scripts/milestone-review-handoff.sh's GOAL_DERIVE_JQ. Consumer: the goal review handoff. Its divergence from (2) is deliberate and already reasoned in that script's own header: the roadmap closing convention EMPTIES a closed milestone's `batches`, so a closed-based goal trigger would be structurally unable to list a single member task -- and the per-task landing-proof listing is the whole substance of the handoff. VERIFY this still holds (all 8 closed milestones declared zero batches when last measured) rather than carrying it.\n\nDELIVERABLE. A comparison table naming, per predicate: its rule, its home, its consumers, and the one sentence saying why it is not one of the others. Landed in a durable standards surface, not only in shell comments. State explicitly which substitutions are FORBIDDEN, so a future agent reaching for the wrong one is stopped by a document rather than by a reviewer.\n\nDONE WHEN: every predicate's rule, home and consumer set is verified against live code, not quoted from a comment; the table exists on one durable surface; each kept divergence carries its own measured justification; any collapse that IS warranted is implemented with its consumers' suites green; and the forbidden-substitution list is explicit.\n\nSOURCE STORE IS THE EDIT TARGET: resolve the source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md).",
