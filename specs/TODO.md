@@ -1,19 +1,19 @@
 ---
-next_project_number: 758
+next_project_number: 759
 ---
 
 # TODO
 
 ## Task Order
 
-*Updated 2026-12-03. Generated from state.json dependency graph.*
+*Updated 2026-12-05. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754,757 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754,757,758 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 523,540,542,548,566,576,594,663,719,728,731,749,750,755,756 | 439,480,511,530,533,536,583,593,718,730,747,748,754 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,605,720,729,752 | 506,523,542,548,586,594,719,728,750 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
@@ -110,6 +110,7 @@ next_project_number: 758
 679 [NOT STARTED] — Give a collaborator who does not use this extension picker a...
 730 [NOT STARTED] — Make the Sapience capture/activation coupling seed once...
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
+758 [NOT STARTED] — SF-1 picker: choose release or dev when launching SF-1
 
 ### Agent System Git Surface
 
@@ -117,6 +118,30 @@ next_project_number: 758
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
 
 ## Tasks
+
+### 758. SF-1 picker: choose release or dev when launching SF-1
+- **Status**: [NOT STARTED]
+- **Task Type**: neovim
+- **Topic**: sapience
+- **Dependencies**: None
+
+**Description**: Give the SF-1 launch in Neovim a picker between the release and the dev SF-1, in the manner of the Claude Code / OpenCode tool picker.
+
+Today `:Sf1` (`<leader>as`, `lua/neotex/plugins/ai/sapience-plugin.lua`, `lua/neotex/plugins/ai/sapience/init.lua`) toggles one terminal running `sf1`, wrapped in `sf1_proxy.py`. Two different programs now exist on this machine and they share no code path:
+- release: `sf1`, the vendor's line-based chat with the hosted vault (`~/.sapience/sf1.py`, a readline REPL), scoped with `--project <name>`.
+- dev: `sf1-dev`, the OpenCode TUI with the SF-1 plugin and the task engine loaded, run from the mutable sf1-engine checkout on the Anthropic key and the local store. It is provided by `~/.dotfiles/packages/sf1-dev.nix` and takes its project from the working directory.
+
+What:
+1. Launching SF-1 with nothing running shows a `vim.ui.select` picker, in the style of stage one of `lua/neotex/plugins/ai/shared/picker/ai-tool-picker.lua`, with "SF-1 release" and "SF-1 dev". With one variant's terminal alive the same key toggles that terminal with no picker (the `smart_toggle` behaviour), and there is a stated way to reach the picker again to start the other one.
+2. The dev variant runs `sf1-dev` in the project's working directory, never through `sf1_proxy.py` (the proxy inserts turn separators into the line REPL's output and has no meaning for a full-screen TUI). Whether it should pass any argument is settled by reading `sf1-v2/bin/sf1.ts` in `~/Projects/Sapience/sf1-engine`, not assumed.
+3. Terminal keymaps (`lua/neotex/config/keymaps.lua`, `set_terminal_keymaps`): `is_sf1` is `cmd_str:match("^sf1")`, which also matches `sf1-dev` and would apply the readline rules to a TUI. The dev terminal needs the OpenCode-style handling (`<C-j>`/`<C-k>` as menu arrows, `<Esc>` behaviour checked against the TUI). While there, establish whether `^sf1` matches the styled release command at all, since that command begins with `python3 .../sf1_proxy.py`, and fix the classification if it does not.
+4. The dev entry is absent, or says why it cannot start, when `sf1-dev` is not executable.
+5. The `on_open` hook that hides a visible coding agent applies to both variants, and the two variants never share the sidebar at once.
+6. `lua/neotex/plugins/ai/sapience/` stays free of any `neotex.*` require beyond the one backend line, so the directory remains liftable; host wiring stays in `sapience-plugin.lua`. `init_spec.lua`, the directory's `README.md`, the which-key description and the keymap table in `keymaps.lua` are brought up to date.
+
+Acceptance: headless specs cover the command built for each variant (release proxied and project-scoped, dev unproxied) and the keymap classification of both terminals; by hand, the picker appears, each variant opens in the 40 percent right sidebar, toggling hides and re-shows a live session without restarting it, and `<C-h>` leaves either terminal to the left.
+
+---
 
 ### 757. Fix backlog prompt filter arg strlen
 - **Status**: [NOT STARTED]
