@@ -1,43 +1,30 @@
 {
-  "status": "researched",
-  "dispatch_seq": 12,
-  "summary": "Defined the two mechanical STEP 4 trigger conditions for /slice's 'preparation required' offer (a check refusal on the fresh-draft branch, restricted to path_in_two_slices/glob_empty since path_unassigned/depends_on_* cannot fire there by construction; and a non-zero 'defect' count on a succeeding check) and specified how the new arm attaches to the existing approve/adjust-bar/revise/cancel question, how the task must be created directly via state-write.sh (Agent/Skill are statically forbidden in slice.md's allowed-tools), and what series state the created task's description must carry.",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/748_slice_preparation_task_offer/reports/01_slice-preparation-task-offer.md",
-      "summary": "Research report defining /slice's preparation-required trigger conditions, the STEP 4 attachment point, the direct (non-dispatching) task-creation mechanism, and description-content requirements."
-    }
-  ],
-  "findings_count": 7,
-  "memory_candidates": [
-    {
-      "content": "/slice's STEP 4 printed 'defect' count (paths attributable to no task) is NOT a slice-series.sh field -- it is computed by slice.md's own prose 'diff is a defect detector' drafting step (folding every diff path unmatched by an included slice into the candidate document's not_landing array before check runs), which is exactly why check succeeds even when defect paths exist: they were already reclassified into not_landing by the time check validates the document.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/748_slice_preparation_task_offer/reports/01_slice-preparation-task-offer.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["slice", "slice-series.sh", "not_landing", "defect", "check refusal"]
-    },
-    {
-      "content": "commands/*.md files that are Layer-1 direct-execution and user-only (e.g. /slice) can statically forbid Agent and Skill in their own allowed-tools frontmatter, enforced by a grep-based assertion in the extension's own test suite (test-slice-series.sh lines ~1748-1757). Any new capability such a command needs (e.g. creating a task) must be added as a direct Bash(<script>:*) grant and call the underlying script (state-write.sh) itself, never by delegating to a Skill/Agent or to another command's own flow.",
-      "category": "PATTERN",
-      "source_artifact": "specs/748_slice_preparation_task_offer/reports/01_slice-preparation-task-offer.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["allowed-tools", "direct-execution", "state-write.sh", "Agent", "Skill", "static-assertion"]
-    },
-    {
-      "content": "topic-assignment-pattern.md's Mode B (Inherit) is the right fit whenever a new task is created programmatically from inside another command's own flow and a natural parent/source task already carries a topic -- it avoids adding a second AskUserQuestion prompt, which matters when the calling command (e.g. /slice) is directed to add a new option to an EXISTING approval question rather than invent a separate one.",
-      "category": "PATTERN",
-      "source_artifact": "specs/748_slice_preparation_task_offer/reports/01_slice-preparation-task-offer.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["topic-assignment-pattern", "Mode B", "inherit", "task creation", "single prompt"]
+      "type": "plan",
+      "path": "specs/748_slice_preparation_task_offer/plans/01_slice-preparation-task-offer.md",
+      "summary": "Five-phase, fully sequential plan adding a fifth 'create prep task' arm to /slice STEP 4's existing approve/adjust-bar/revise/cancel prompt, with two mechanically-defined trigger conditions, a state-write.sh creation path, and suite coverage."
     }
   ],
   "metadata": {
     "session_id": "sess_1796489902_466cdd_748",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 5,
+    "estimated_hours": 6.25,
+    "dependency_waves": [[1], [2], [3], [4], [5]]
   },
-  "next_steps": "Run /orchestrate 748 to create an implementation plan"
+  "memory_candidates": [
+    {
+      "content": "suite_selection_select returns different output for the same touched path depending on WHICH copy of the byte-identical suite-selection-lib.sh is sourced. The library anchors suite discovery to _SSL_SELF_DIR, its own enclosing scripts root. The DEPLOYED copy (.claude/scripts/lib/) sees the whole merged, all-extensions tree; an extension's source-store copy (agent-system/extensions/<ext>/scripts/lib/) sees only that one extension's tests/. Measured: agent-system/extensions/git/commands/slice.md maps to test-slice-series.sh under the deployed library but returns the __FULL_SWEEP__ sentinel under core's source-store copy, with an empty diff between the two files. A plan-time Tier Justification measured with a source-store copy therefore records a FALSE sentinel claim; validate-artifact.sh uses the deployed library and will flag it. Always measure the selector with the deployed library. Second-order consequence: a markdown path that DOES map to a suite inherits the deploy-tree-first true-read obligation, so a pre-redeploy phase editing it must export CORE_TEST_SUBJECT_MODE=source-store.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/748_slice_preparation_task_offer/plans/01_slice-preparation-task-offer.md",
+      "confidence": 0.88,
+      "suggested_keywords": ["suite-selection", "tier-justification", "full-sweep-sentinel", "deployed-vs-source-store", "plan-authoring", "true-read"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 748 to execute the plan",
+  "dispatch_seq": 16
 }

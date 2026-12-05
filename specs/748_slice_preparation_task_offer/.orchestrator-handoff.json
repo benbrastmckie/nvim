@@ -1,0 +1,18 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "Authored a five-phase, fully sequential plan adding a fifth 'create prep task' arm to /slice STEP 4's existing approve/adjust-bar/revise/cancel prompt. Both trigger conditions are pinned mechanically (a fresh-draft check refusal, reachable only as exit 24 or slice-kind 25; and a succeeding check with defect > 0), the fresh-draft refusal branch converges onto the plan-sourced branch's existing refusal loop rather than a second prompt, and creation routes through state-write.sh --allocate-into with real audit-task-proposals.sh evidence, never an Agent or Skill dispatch. Measured at plan time: the premise's zero-create-a-task-path claim holds; gate 3 doc-lint is non-green at the starting commit with exactly one pre-existing issue belonging to sibling task 765, so phase criteria are phrased baseline-relative; test-slice-series.sh is 102/0 in source-store mode and test-slice-greenness.sh exits 2 in that mode but 41/0 by default, so the true-read mode is pinned per suite.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/748_slice_preparation_task_offer/plans/01_slice-preparation-task-offer.md",
+      "summary": "Five-phase plan: trigger definitions and refusal-branch convergence; the fifth prompt arm and created-task payload; the state-write.sh creation mechanism and allowed-tools grants; suite coverage; redeploy and close."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 5,
+  "blockers": [],
+  "next_action_hint": "Dispatch the implement phase; Phases 1-3 all edit agent-system/extensions/git/commands/slice.md in order and each must export CORE_TEST_SUBJECT_MODE=source-store for its suite run, since the suite resolves that file deploy-tree-first.",
+  "plan_markers_verified": true,
+  "dispatch_seq": 16
+}

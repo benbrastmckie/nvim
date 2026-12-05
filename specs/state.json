@@ -7143,24 +7143,31 @@
     {
       "project_name": "slice_preparation_task_offer",
       "title": "Offer to create a preparation task from /slice",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "priority": "medium",
       "topic": "extensions",
       "description": "When /slice determines that preparation is required before a reviewable series can be cut, it must OFFER to create a task for the user to research and prepare the slice, rather than stopping at a refusal or emitting a series the user then has to repair by hand. MEASURED ABSENT 2026-12-01: agent-system/extensions/git/commands/slice.md has zero occurrences of any create-a-task path (searched for \"create a task\", \"/task\", \"preparation\", \"prepare\"), so this is new surface, not a repair. The offer belongs in the existing STEP 4 prompt family, which already offers approve / adjust bar / revise / cancel and already records a replaced bar as \"chosen at prompt\"; add the task-creation arm alongside those rather than introducing a separate prompt. /slice is user-only, so the offer is always a prompt and the created task is an ordinary task: /slice never creates one on its own initiative and never dispatches work. DONE WHEN: the trigger conditions for \"preparation required\" are defined and implemented; the new prompt arm exists alongside the four existing arms; the created task's description is specified to carry enough series state that the preparation work is actionable without re-deriving it; and the suite covers the new arm. SOURCE STORE IS THE EDIT TARGET: resolve .extensions.git.source_dir and edit there; never hand-author under any .claude/** deploy tree, and redeploy afterwards under the bounded-wait idiom.\n\n== WHY THIS SET AND NOT MORE (GROUNDING ALREADY ESTABLISHED -- DO NOT RE-DERIVE) ==\n\nThe originating request was to redesign /slice to fix hub-file fusion, order_cycle misdiagnosis and closed-milestone selection. Grounding established that ALL THREE were properties of review-stack-prepare.sh, which the closed record git_extension_extraction's successor work DELETED OUTRIGHT from the source store; the copy that produced those measurements is a stale deploy artifact in another repository dated 2026-11-25. The current builder (agent-system/extensions/git/scripts/slice-series.sh) has ZERO occurrences of union-find or shared_paths grouping. The over-bar refusal is already demoted to an advisory, and the interactive size sign-off already exists at STEP 4. Partly-merged-stack handling already exists (slices[].state, content-based merged test, ss_resolve_unmerged_base, base re-derivation on dependency merge, the continue-series resume path, the stale-plan prompt). None of that is to be rebuilt.",
       "dependencies": [],
       "file_scope": [
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
         "agent-system/extensions/git/commands/slice.md",
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
       "created": "2026-12-01T16:46:29Z",
-      "last_updated": "2026-12-05T17:09:02Z",
-      "session_id": "sess_1796489902_466cdd_748",
+      "last_updated": "2026-12-05T17:23:23Z",
+      "session_id": "sess_1796489902_466cdd",
       "artifacts": [
         {
           "path": "specs/748_slice_preparation_task_offer/reports/01_slice-preparation-task-offer.md",
           "type": "report",
           "summary": "Research report defining /slice's preparation-required trigger conditions, the STEP 4 attachment point, the direct (non-dispatching) task-creation mechanism, and description-content requirements."
+        },
+        {
+          "path": "specs/748_slice_preparation_task_offer/plans/01_slice-preparation-task-offer.md",
+          "type": "plan",
+          "summary": "Five-phase plan: trigger definitions and refusal-branch convergence; the fifth prompt arm and created-task payload; the state-write.sh creation mechanism and allowed-tools grants; suite coverage; redeploy and close."
         }
       ],
       "next_artifact_number": 2,
