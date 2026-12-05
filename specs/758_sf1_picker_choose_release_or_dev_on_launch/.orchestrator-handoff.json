@@ -1,0 +1,19 @@
+{
+  "status": "planned",
+  "task_number": 758,
+  "phase": "plan",
+  "session_id": "sess_1796461772_807633_758",
+  "dispatch_seq": 4,
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Wrote a five-phase implementation plan for the SF-1 release/dev launch picker, grounded in research report 01 with every carried claim re-validated live at the starting commit d0175d27e. Phases: two-variant command construction in sapience/init.lua plus a job-preserving backend.hide; the vim.ui.select picker with smart toggle, mutual exclusion and a dev-unavailable branch; a pure headless-testable terminal classifier that fixes a measured release-terminal misclassification and adds a dev branch; host wiring for :Sf1Pick and <leader>aS; and documentation sync across four files with the by-hand acceptance items recorded explicitly. The plan validates clean in both default and --strict mode with zero warnings.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/758_sf1_picker_choose_release_or_dev_on_launch/plans/01_sf1-release-dev-picker.md",
+      "summary": "Five-phase plan, 5.5h estimated, 4 dependency waves, covering the SF-1 release/dev picker, keymap classification fix, host wiring and documentation sync."
+    }
+  ],
+  "next_steps": "Run /orchestrate 758 to execute the plan"
+}

@@ -6,12 +6,12 @@
       "project_number": 758,
       "project_name": "sf1_picker_choose_release_or_dev_on_launch",
       "title": "SF-1 picker: choose release or dev when launching SF-1",
-      "status": "researched",
+      "status": "planned",
       "task_type": "neovim",
       "description": "Give the SF-1 launch in Neovim a picker between the release and the dev SF-1, in the manner of the Claude Code / OpenCode tool picker.\n\nToday `:Sf1` (`<leader>as`, `lua/neotex/plugins/ai/sapience-plugin.lua`, `lua/neotex/plugins/ai/sapience/init.lua`) toggles one terminal running `sf1`, wrapped in `sf1_proxy.py`. Two different programs now exist on this machine and they share no code path:\n- release: `sf1`, the vendor's line-based chat with the hosted vault (`~/.sapience/sf1.py`, a readline REPL), scoped with `--project <name>`.\n- dev: `sf1-dev`, the OpenCode TUI with the SF-1 plugin and the task engine loaded, run from the mutable sf1-engine checkout on the Anthropic key and the local store. It is provided by `~/.dotfiles/packages/sf1-dev.nix` and takes its project from the working directory.\n\nWhat:\n1. Launching SF-1 with nothing running shows a `vim.ui.select` picker, in the style of stage one of `lua/neotex/plugins/ai/shared/picker/ai-tool-picker.lua`, with \"SF-1 release\" and \"SF-1 dev\". With one variant's terminal alive the same key toggles that terminal with no picker (the `smart_toggle` behaviour), and there is a stated way to reach the picker again to start the other one.\n2. The dev variant runs `sf1-dev` in the project's working directory, never through `sf1_proxy.py` (the proxy inserts turn separators into the line REPL's output and has no meaning for a full-screen TUI). Whether it should pass any argument is settled by reading `sf1-v2/bin/sf1.ts` in `~/Projects/Sapience/sf1-engine`, not assumed.\n3. Terminal keymaps (`lua/neotex/config/keymaps.lua`, `set_terminal_keymaps`): `is_sf1` is `cmd_str:match(\"^sf1\")`, which also matches `sf1-dev` and would apply the readline rules to a TUI. The dev terminal needs the OpenCode-style handling (`<C-j>`/`<C-k>` as menu arrows, `<Esc>` behaviour checked against the TUI). While there, establish whether `^sf1` matches the styled release command at all, since that command begins with `python3 .../sf1_proxy.py`, and fix the classification if it does not.\n4. The dev entry is absent, or says why it cannot start, when `sf1-dev` is not executable.\n5. The `on_open` hook that hides a visible coding agent applies to both variants, and the two variants never share the sidebar at once.\n6. `lua/neotex/plugins/ai/sapience/` stays free of any `neotex.*` require beyond the one backend line, so the directory remains liftable; host wiring stays in `sapience-plugin.lua`. `init_spec.lua`, the directory's `README.md`, the which-key description and the keymap table in `keymaps.lua` are brought up to date.\n\nAcceptance: headless specs cover the command built for each variant (release proxied and project-scoped, dev unproxied) and the keymap classification of both terminals; by hand, the picker appears, each variant opens in the 40 percent right sidebar, toggling hides and re-shows a live session without restarting it, and `<C-h>` leaves either terminal to the left.",
       "topic": "sapience",
       "created": "2026-12-05T04:57:01Z",
-      "last_updated": "2026-12-05T09:20:07Z",
+      "last_updated": "2026-12-05T09:35:32Z",
       "audit_verdict": {
         "proposal": {
           "id": "sf1_picker_choose_release_or_dev_on_launch",
@@ -30,11 +30,16 @@
         "degradations_count": 46
       },
       "file_scope": [
-        "lua/neotex/plugins/ai/sapience-plugin.lua",
-        "lua/neotex/plugins/ai/sapience/init.lua",
-        "lua/neotex/plugins/ai/sapience/README.md",
-        "lua/neotex/plugins/ai/sapience/init_spec.lua",
+        "docs/AI_TOOLING.md",
+        "docs/MAPPINGS.md",
         "lua/neotex/config/keymaps.lua",
+        "lua/neotex/config/keymaps_spec.lua",
+        "lua/neotex/plugins/ai/README.md",
+        "lua/neotex/plugins/ai/sapience-plugin.lua",
+        "lua/neotex/plugins/ai/sapience/README.md",
+        "lua/neotex/plugins/ai/sapience/init.lua",
+        "lua/neotex/plugins/ai/sapience/init_spec.lua",
+        "lua/neotex/plugins/ai/sapience/terminal.lua",
         "lua/neotex/plugins/editor/which-key.lua"
       ],
       "session_id": "sess_1796461772_807633",
@@ -43,6 +48,11 @@
           "path": "specs/758_sf1_picker_choose_release_or_dev_on_launch/reports/01_sf1-release-dev-picker.md",
           "type": "report",
           "summary": "Research on the SF-1 release-vs-dev launch picker: confirmed dev-launcher argument-free project scoping, found a pre-existing is_sf1 keymap-classification bug, mapped the directory-purity split for the picker/variant logic, and inventoried free <leader>a keys."
+        },
+        {
+          "path": "specs/758_sf1_picker_choose_release_or_dev_on_launch/plans/01_sf1-release-dev-picker.md",
+          "type": "plan",
+          "summary": "Five-phase plan, 5.5h estimated, 4 dependency waves, covering the SF-1 release/dev picker, keymap classification fix, host wiring and documentation sync."
         }
       ],
       "next_artifact_number": 2
@@ -7544,7 +7554,7 @@
     {
       "project_number": 759,
       "project_name": "structured_goals_with_derived_maturity",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -7561,8 +7571,8 @@
         "agent-system/extensions/core/scripts/tests/test-roadmap-integration.sh"
       ],
       "created": "2026-12-05T08:10:11Z",
-      "last_updated": "2026-12-05T09:20:22Z",
-      "session_id": "sess_1796461772_807633",
+      "last_updated": "2026-12-05T09:21:08Z",
+      "session_id": "sess_1796461772_807633_759",
       "artifacts": [
         {
           "path": "specs/759_structured_goals_with_derived_maturity/reports/01_structured-goals-derived-maturity.md",
@@ -7684,7 +7694,7 @@
     {
       "project_number": 762,
       "project_name": "trustworthy_repo_registry_for_dashboard",
-      "status": "researched",
+      "status": "planning",
       "task_type": "neovim",
       "priority": "medium",
       "topic": "neovim",
@@ -7697,8 +7707,8 @@
         "specs/registry-contract.md"
       ],
       "created": "2026-12-05T08:10:38Z",
-      "last_updated": "2026-12-05T09:20:37Z",
-      "session_id": "sess_1796461772_807633",
+      "last_updated": "2026-12-05T09:21:16Z",
+      "session_id": "sess_1796461772_807633_762",
       "artifacts": [
         {
           "path": "specs/762_trustworthy_repo_registry_for_dashboard/reports/01_registry-trust-mechanism.md",
