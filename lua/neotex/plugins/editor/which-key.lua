@@ -296,8 +296,9 @@ return {
       -- OpenCode AI commands
       -- { "<leader>aa", function() require("opencode").ask() end, desc = "opencode ask", icon = "󰘳", mode = { "n", "v" } },
       -- { "<leader>ab", function() require("opencode").prompt("@buffer") end, desc = "opencode buffer context", icon = "󰈙" },
-      { "<leader>ad", "<cmd>DiscordSessions<CR>", desc = "discord sessions", icon = "󰙯" },
+      -- { "<leader>ad", "<cmd>DiscordSessions<CR>", desc = "discord sessions", icon = "󰙯" },
       { "<leader>ai", function() require("opencode").prompt("@diagnostics") end, desc = "opencode info", icon = "󰒓" },
+      { "<leader>ad", "<cmd>Sf1Dashboard<CR>", desc = "sf1 agent system dashboard", icon = "󰓫" },
       { "<leader>as", "<cmd>Sf1<CR>", desc = "sf1 sapience chat (toggle, or pick release/dev)", icon = "󰭻" },
       { "<leader>aS", "<cmd>Sf1Pick<CR>", desc = "sf1 sapience chat: pick variant (release/dev)", icon = "󰭻" },
       { "<leader>ar", "<cmd>OpenCodeLinkDiscord<CR>", desc = "link discord", icon = "󰙯" },

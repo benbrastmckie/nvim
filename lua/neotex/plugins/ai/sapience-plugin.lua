@@ -100,5 +100,16 @@ return {
     vim.api.nvim_create_user_command('Sf1Pick', function()
       sapience.show_picker()
     end, { desc = 'Pick the sf1 Sapience chat variant (release or dev)' })
+
+    -- The dashboard's two data sources are injected from here, never required
+    -- inside `ai/sapience/`: the repo registry lives in the neotex namespace,
+    -- so reaching for it from the module itself would break the directory's
+    -- Extraction Constraint. `read_state` is left to the module's own default
+    -- (each repository's `specs/state.json`), which needs no host wiring.
+    vim.api.nvim_create_user_command('Sf1Dashboard', function()
+      local dashboard = require('neotex.plugins.ai.sapience.dashboard')
+      local registry = require('neotex.plugins.ai.shared.extensions.repo_registry')
+      dashboard.open({ list_repos = registry.list_tracked_repos })
+    end, { desc = 'Open the sf1 agent system dashboard (read-only)' })
   end,
 }

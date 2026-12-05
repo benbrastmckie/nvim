@@ -339,28 +339,28 @@ plus one headless `require(...).open()` smoke invocation cover the phase's whole
 
 ---
 
-### Phase 4: The atomic swap [NOT STARTED]
+### Phase 4: The atomic swap [COMPLETED]
 
 **Goal**: `<leader>ad` opens the dashboard and both Discord registrations are commented and kept —
 all in one indivisible change, so the key is never dead.
 
 **Tasks**:
 
-- [ ] Register `:Sf1Dashboard` in `sapience-plugin.lua`'s `config` function alongside `:Sf1` and
+- [x] Register `:Sf1Dashboard` in `sapience-plugin.lua`'s `config` function alongside `:Sf1` and
       `:Sf1Pick`, injecting
       `require("neotex.plugins.ai.shared.extensions.repo_registry").list_tracked_repos` as
       `list_repos`. All host wiring lives here, never inside `sapience/`.
-- [ ] Comment out `which-key.lua:299` in place with a `-- ` prefix, matching the already-commented
+- [x] Comment out `which-key.lua:299` in place with a `-- ` prefix, matching the already-commented
       single-line entries at lines 297, 298, 304 and 305 exactly in form and indentation. Keep the
       line verbatim otherwise, so uncommenting restores it byte-for-byte.
-- [ ] Comment out `opencode.lua:100` in place with the same `-- ` prefix inside the lazy.nvim
+- [x] Comment out `opencode.lua:100` in place with the same `-- ` prefix inside the lazy.nvim
       `keys` table. Leave the `DiscordSessions` command registration at `opencode.lua:93-96`
       untouched and the sibling `<leader>ar` entry live.
-- [ ] Add the new which-key entry beside `<leader>as` / `<leader>aS`:
+- [x] Add the new which-key entry beside `<leader>as` / `<leader>aS`:
       `{ "<leader>ad", "<cmd>Sf1Dashboard<CR>", desc = "sf1 agent system dashboard", icon = "󰓫" }`.
       It belongs in `which-key.lua` only — not in `opencode.lua`'s `keys`, since the dashboard is
       not an OpenCode feature.
-- [ ] Re-read each of the three files immediately before editing it (declared concurrency with
+- [x] Re-read each of the three files immediately before editing it (declared concurrency with
       sibling task 760) and stage only this task's own hunks.
 
 **Timing**: 1 hour
@@ -390,10 +390,16 @@ rather than leaving the key half-swapped.
 - `lua/neotex/plugins/ai/opencode.lua` - comment line 100 only
 
 **Verification**:
-- Headless startup shows `<leader>ad` mapped to `Sf1Dashboard`:
-  `nvim --headless -c "lua vim.defer_fn(function() print(vim.fn.maparg('<leader>ad')) end, 500)"`
-  (or an equivalent `nvim_get_keymap("n")` filter) reports the `Sf1Dashboard` command and no
-  `DiscordSessions`.
+- Headless startup shows `<leader>ad` mapped to `Sf1Dashboard`. *(deviation: altered
+  instrument — neither `maparg` nor an `nvim_get_keymap` filter can answer this. Measured:
+  `maparg('<leader>as')` is EMPTY for the shipped, working SF-1 binding, because this config
+  registers `<leader>a` leaves through `wk.add()` into which-key's own tree rather than as vim
+  keymaps, and which-key dispatches them itself. A tree query via `which-key.buf` hung without a
+  UI. The decisive UI-free instrument used instead: stub the `which-key` module, run
+  `which-key.lua`'s own `config` function, and capture every spec handed to `wk.add()`. Result:
+  exactly ONE `<leader>ad` entry, `-> <cmd>Sf1Dashboard<CR>`, desc `sf1 agent system dashboard`,
+  and ZERO entries mentioning `DiscordSessions`. Separately confirmed no normal-mode keymap
+  anywhere resolves to `DiscordSessions`.)*
 - `:DiscordSessions` still exists as a user command after startup, and
   `lua/neotex/plugins/ai/opencode/discord-session-picker.lua` is unmodified
   (`git status --short` shows it absent).
