@@ -1,15 +1,35 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Wrote a three-phase plan: add an additive, scan-derived M.list_tracked_repos to repo_registry.lua (readdir-based bounded walk, three explicit predicates, structurally independent of the stored JSON file); pin both known-bad registry populations plus liveness, depth-bound, hidden-but-real and non-interference cases in repo_registry_spec.lua; record the contract in shared/README.md. The existing write path and M.list are untouched by design. Two research positions were corrected by plan-time measurement: scan_directory_recursive is glob-based and unbounded, not the reusable readdir walker the report described; and Projects/Sapience/specs/state.json was created by a concurrent process at 01:28:11 PST DURING this dispatch, so the parent the report called a non-repository is now itself task-tracked and 'parent-and-child double registration' is reclassified from a defect to two legitimately-nesting repositories (the predicate still correctly excludes the pure container Projects/Logos). Baselines measured green at starting commit d0175d27e: the existing spec 12/12, verify-deploy --only-gate 4 PASS; the record-versioning lint was measured NOT green (3 BLOCKING / 955 ADVISORY) so that criterion is phrased baseline-relative.",
+  "summary": "All three phases closed. Added an additive, scan-derived M.list_tracked_repos() to lua/neotex/plugins/ai/shared/extensions/repo_registry.lua that derives membership from the filesystem on every call and never reads or writes the stored registry JSON, making the liveness guarantee structural and the historical test-fixture write path unable to affect a dashboard consumer; pinned both known-bad populations plus liveness, depth-bound, hidden-but-real and non-interference cases in the spec (12 -> 20 cases); recorded the full contract in shared/README.md. Verification re-measured in the foreground this dispatch: spec 20/0/0, live enumeration 20 rows vs find's 24 with the difference exactly the four OpenCode trees, all five named non-member classes absent, zero /tmp paths, 2.276 ms mean per call, live registry file byte-identical, record-versioning 0 BLOCKING on the touched path, verify-deploy --only-gate 4 PASS. Scoped verify-touched returned SELECT 17/19 and OWED 101/102; both failures are non-attributable (test-gate-cache-equivalence.sh is flagged EXPECTED by the runner, and test-lint-agent-contracts.sh is sibling-759-caused -- its corpus contains zero references to any of this task's three touched paths, while sibling 759 committed fae5cb8f5 into that corpus mid-dispatch). The complete gate set is deferred by name to the once-per-batch close, never forgiven.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/shared/extensions/repo_registry.lua",
+      "summary": "Scan-derived dashboard read path: TRACKED_ROOT_MAX_DEPTH, default_tracked_roots(), M.is_tracked_repo, M.is_opencode_tree, a readdir-based walker, and M.list_tracked_repos. Every pre-existing function unchanged."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/shared/extensions/repo_registry_spec.lua",
+      "summary": "Fixtures A and B plus liveness, depth-bound, hidden-but-real and non-interference cases; 20 cases, 0 failed, 0 errors."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/shared/README.md",
+      "summary": "The '### Repository Registry' contract subsection recording shape, three predicates, roots and depth bound, host-repo membership, liveness and staleness semantics, and write-path independence."
+    },
+    {
       "type": "plan",
       "path": "specs/762_trustworthy_repo_registry_for_dashboard/plans/01_trustworthy-repo-registry.md",
-      "summary": "Three-phase plan for the scan-derived tracked-repo enumeration, its fixture-pinned spec coverage, and the recorded registry contract."
+      "summary": "All three phase headings [COMPLETED]; carries the Phase 3 Verification Record and the per-clause DONE WHEN discharge table."
+    },
+    {
+      "type": "summary",
+      "path": "specs/762_trustworthy_repo_registry_for_dashboard/summaries/01_trustworthy-repo-registry-summary.md",
+      "summary": "Implementation summary with decisions, plan deviations, re-measured verification figures and follow-ups."
     }
   ],
-  "dispatch_seq": 6
+  "dispatch_seq": 9
 }

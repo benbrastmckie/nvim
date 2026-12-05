@@ -7720,7 +7720,7 @@
     {
       "project_number": 762,
       "project_name": "trustworthy_repo_registry_for_dashboard",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "neovim",
       "priority": "medium",
       "topic": "neovim",
@@ -7734,7 +7734,7 @@
         "specs/registry-contract.md"
       ],
       "created": "2026-12-05T08:10:38Z",
-      "last_updated": "2026-12-05T09:36:42Z",
+      "last_updated": "2026-12-05T10:48:36Z",
       "session_id": "sess_1796461772_807633",
       "artifacts": [
         {
@@ -7746,6 +7746,11 @@
           "path": "specs/762_trustworthy_repo_registry_for_dashboard/plans/01_trustworthy-repo-registry.md",
           "type": "plan",
           "summary": "Three-phase plan for the scan-derived tracked-repo enumeration, its fixture-pinned spec coverage, and the recorded registry contract."
+        },
+        {
+          "path": "lua/neotex/plugins/ai/shared/extensions/repo_registry.lua",
+          "type": "implementation",
+          "summary": "Scan-derived dashboard read path: TRACKED_ROOT_MAX_DEPTH, default_tracked_roots(), M.is_tracked_repo, M.is_opencode_tree, a readdir-based walker, and M.list_tracked_repos. Every pre-existing function unchanged."
         }
       ],
       "next_artifact_number": 2,
@@ -7762,7 +7767,8 @@
           "semantic": true
         },
         "degradations_count": 0
-      }
+      },
+      "completion_summary": "Added a scan-derived M.list_tracked_repos() to the shared extensions repo registry that enumerates task-tracked Claude-Code repositories from the filesystem at call time, structurally independent of the stored registry JSON. Pinned both known-bad registry populations and the liveness, depth-bound, hidden-but-real and non-interference cases in the headless spec (12 -> 20 cases), and recorded the consumer-facing contract in shared/README.md."
     },
     {
       "project_number": 763,

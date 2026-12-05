@@ -1,17 +1,79 @@
 {
-  "status": "in_progress",
-  "started_at": "2026-12-05T10:20:00Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "resuming_phase_3",
-    "details": "Stall re-prompt (dispatch_seq 9). Phases 1 and 2 already [COMPLETED] and committed. Resuming at Phase 3: README contract prose + verification close-out.",
-    "phases_completed": 2,
-    "phases_total": 3
+  "status": "implemented",
+  "summary": "Added an additive, scan-derived M.list_tracked_repos() to repo_registry.lua that derives membership from the filesystem on every call and never reads or writes the stored registry JSON, so no write path can poison what a dashboard consumer sees. Pinned both known-bad registry populations plus liveness, depth-bound, hidden-but-real and non-interference cases in the spec (12 -> 20 cases). Recorded the full contract (shape, three predicates, two tuning knobs, liveness and staleness semantics) in shared/README.md. Live re-measurement this dispatch: 20 tracked repositories vs find's 24, the difference exactly the four OpenCode trees, all five named non-member classes absent, zero /tmp paths, 2.276 ms mean per call.",
+  "artifacts": [
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/shared/extensions/repo_registry.lua",
+      "summary": "Scan-derived dashboard read path: TRACKED_ROOT_MAX_DEPTH, default_tracked_roots(), M.is_tracked_repo, M.is_opencode_tree, a readdir-based walker, and M.list_tracked_repos. Every pre-existing function unchanged."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/shared/extensions/repo_registry_spec.lua",
+      "summary": "Fixture A (drifted-shape membership, one assertion per non-member class), Fixture B (both known-bad populations with demonstrated reduction), plus liveness, depth-bound, hidden-but-real and non-interference cases. 20 cases, 0 failed."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/shared/README.md",
+      "summary": "The '### Repository Registry' contract subsection: two consumers and their populations, returned shape, three membership predicates with reasons, roots and depth bound, host-repo membership, liveness guarantee, staleness semantics with measured cost, and write-path independence."
+    },
+    {
+      "type": "summary",
+      "path": "specs/762_trustworthy_repo_registry_for_dashboard/summaries/01_trustworthy-repo-registry-summary.md",
+      "summary": "Implementation summary with decisions, plan deviations, re-measured verification figures and the per-clause DONE WHEN discharge."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a scan-derived M.list_tracked_repos() to the shared extensions repo registry that enumerates task-tracked Claude-Code repositories from the filesystem at call time, structurally independent of the stored registry JSON. Pinned both known-bad registry populations and the liveness, depth-bound, hidden-but-real and non-interference cases in the headless spec (12 -> 20 cases), and recorded the consumer-facing contract in shared/README.md.",
+    "roadmap_items": []
   },
+  "modified_files": [
+    "lua/neotex/plugins/ai/shared/extensions/repo_registry.lua",
+    "lua/neotex/plugins/ai/shared/extensions/repo_registry_spec.lua",
+    "lua/neotex/plugins/ai/shared/README.md"
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Trustworthy enumeration from an untrustworthy registry",
+      "value": "When a registered-on-deploy index has drifted (under-coverage, non-repository entries, out-of-root entries), deriving the answer from the filesystem at call time is strictly better than filtering the stored index. Derivation makes the liveness guarantee structural rather than a prune step: nothing is remembered between calls, so a path that has gone away cannot be returned, and no write to the stored file -- including historical test-fixture residue -- can reach the consumer. Chosen over write-time /tmp filtering and read-time liveness predicates layered on the stored file."
+    },
+    {
+      "subject": "specs/state.json is the task-tracking predicate, not .claude-extensions.json",
+      "value": "Measured fact correcting a plausible assumption: .claude-extensions.json presence is NOT implied by task-tracking. The repositories Literature and protocol are genuinely task-tracked yet carry no .claude-extensions.json at all, so that file cannot stand in as a discriminator. Presence of specs/state.json is the predicate that actually holds."
+    },
+    {
+      "subject": "readdir vs glob for a pinnable dotfile predicate",
+      "value": "vim.fn.glob's default * expansion silently skips dotted entries, so an exclusion built on it rests on an accident of glob's behavior rather than on a stated rule. vim.fn.readdir returns dotted entries, which makes an OpenCode-tree exclusion an explicit, testable predicate. Measured cost of the readdir-based bounded walk: 2.276-2.608 ms mean over 10 calls across two dispatches against 23 candidate trees -- cheap enough that caching would reintroduce staleness for no benefit."
+    },
+    {
+      "subject": "OpenCode tree detection needs a segment prefix, not an exact segment match",
+      "value": "Two shapes exist in the live corpus and only a ^%.opencode PREFIX match covers both: a nested <repo>/.opencode/specs/state.json tree, and a root-level .opencode_OLD/specs/state.json tree that contains no exact .opencode segment at all. Separately measured: the two candidate discriminators disagree -- Projects/OpenAgents/.opencode matches the segment predicate but carries neither _schema_version nor schema_info, unlike the other three OpenCode trees, so a state.json key-shape discriminator would miss it."
+    },
+    {
+      "subject": "A killed run's exit status can be unrecoverable by path but readable through /proc",
+      "value": "A detached command whose log file inode is unlinked while still open leaves its output reachable only via /proc/<pid>/fd/1. Reading it there is what distinguished a run killed at its timeout (exit 124, no tally produced) from a clean pass -- by path alone the truncated log looked identical to a run still in progress. An exit code without the accompanying failure inventory is not a usable verification result; re-run to a stable log path rather than inferring from the code."
+    },
+    {
+      "subject": "Process-name liveness checks self-match inside the checking shell",
+      "value": "A guard that scans /proc/*/cmdline for its own target's name matches the scanning shell itself, because the search pattern is part of that shell's argv. Both the [b]racket trick and ordinary quoting fail here. Two workarounds that do work: build the pattern at runtime from pieces so the literal never appears in argv, or key liveness on a captured PID / kernel-held flock instead of a name. A flock fd inherited by children also keeps /proc/locks attributing the lock to an already-dead opener PID, so the lock record alone does not identify the live holder."
+    },
+    {
+      "subject": "Concurrent siblings running the identical narrowed suite battery",
+      "value": "Under a multi-task /orchestrate batch on one shared working tree, two dispatches whose touched paths resolve to the same suite set will each run that full set, with no mutex between them (a narrowed --only run deliberately does not take specs/.gate-lock). Measured: ~9 run-all.sh instances alive simultaneously, pushing a 19-suite scoped run past both a 540s bound and the harness's own 180s foreground-call ceiling. Attribution discipline matters more than the failure count here -- check whether the failing suite's corpus references any of your own touched paths before treating a red suite as your regression."
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796461772_807633",
     "agent_type": "neovim-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"]
-  }
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "neovim-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3,
+    "dispatch_seq": 9
+  },
+  "next_steps": "The complete gate set, and the two .lua paths classified OWED by verify-touched.sh, are deferred to the once-per-invocation batch close at the end of this /orchestrate run. A dashboard consumer can call M.list_tracked_repos() per the contract in lua/neotex/plugins/ai/shared/README.md."
 }
