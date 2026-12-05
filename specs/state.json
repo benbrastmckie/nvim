@@ -7150,7 +7150,7 @@
     {
       "project_name": "slice_preparation_task_offer",
       "title": "Offer to create a preparation task from /slice",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "priority": "medium",
       "topic": "extensions",
@@ -7163,7 +7163,7 @@
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
       "created": "2026-12-01T16:46:29Z",
-      "last_updated": "2026-12-05T18:29:15Z",
+      "last_updated": "2026-12-05T19:08:46Z",
       "session_id": "sess_1796489902_466cdd",
       "artifacts": [
         {
@@ -7175,6 +7175,11 @@
           "path": "specs/748_slice_preparation_task_offer/plans/01_slice-preparation-task-offer.md",
           "type": "plan",
           "summary": "Five-phase plan: trigger definitions and refusal-branch convergence; the fifth prompt arm and created-task payload; the state-write.sh creation mechanism and allowed-tools grants; suite coverage; redeploy and close."
+        },
+        {
+          "path": "specs/748_slice_preparation_task_offer/summaries/01_slice-preparation-task-offer-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering all five phases, decisions, deviations, and verification evidence."
         }
       ],
       "next_artifact_number": 2,
@@ -7195,7 +7200,8 @@
           "semantic": true
         },
         "degradations_count": 45
-      }
+      },
+      "completion_summary": "Added a fifth \"create prep task\" option to /slice's STEP 4 proposal prompt, defined two mechanical trigger conditions (a fresh-draft check refusal, and a succeeding check with nonzero defect), and wired a new STEP 4b that creates an ordinary preparation task carrying full series state via state-write.sh --allocate-into, with real audit evidence and no agent/skill dispatch. Extended test-slice-series.sh with seven new static assertions, all confirmed to bite under deliberate perturbation, and redeployed clean (109/0 and 41/0 suite results, gates 3/4/5/13 all PASS)."
     },
     {
       "project_name": "slice_coherence_governs_amendment",

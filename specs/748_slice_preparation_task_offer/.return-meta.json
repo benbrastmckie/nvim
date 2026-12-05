@@ -1,10 +1,122 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 20,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/748_slice_preparation_task_offer/summaries/01_slice-preparation-task-offer-summary.md",
+      "summary": "Implementation summary: added the fifth \"create prep task\" STEP 4 arm to /slice, defined trigger (A)/(B), wired STEP 4b's state-write.sh/manage-topics.sh/audit-task-proposals.sh creation mechanism, extended suite coverage with seven new assertions, and redeployed clean."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a fifth \"create prep task\" option to /slice's STEP 4 proposal prompt, defined two mechanical trigger conditions (a fresh-draft check refusal, and a succeeding check with nonzero defect), and wired a new STEP 4b that creates an ordinary preparation task carrying full series state via state-write.sh --allocate-into, with real audit evidence and no agent/skill dispatch. Extended test-slice-series.sh with seven new static assertions, all confirmed to bite under deliberate perturbation, and redeployed clean (109/0 and 41/0 suite results, gates 3/4/5/13 all PASS)."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "test-slice-series.sh's whole-file static check for an inline forge body literal uses the regex `--body \"|--description \"[^$]` over the ENTIRE commands/slice.md file, not just forge (gh/glab) call lines. Any flag write-up anywhere in the file matching `--description \"<literal>\"` (first char after the quote not a `$`) trips it, even on an unrelated script invocation (e.g. audit-task-proposals.sh --description). Write such call-shape documentation using a shell-variable form (`--description \"$desc\"`) to avoid a false positive.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/748_slice_preparation_task_offer/summaries/01_slice-preparation-task-offer-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "static-assertion",
+        "grep-idiom",
+        "inline-body-literal",
+        "test-slice-series",
+        "command-markdown"
+      ]
+    },
+    {
+      "content": "When adding a new grep-based heading-match static assertion over a markdown command file (e.g. `grep -n '^### STEP 4b'`), anchor the match precisely (trailing colon or word boundary) -- an unanchored prefix match will silently pass against a perturbed/renamed heading that merely starts with the same text (e.g. '### STEP 4bee:' still matches '^### STEP 4b'). Discovered via the mandated deliberate-perturbation verification pass for a new test assertion; the fix generalizes to any new heading-existence static check.",
+      "category": "PATTERN",
+      "source_artifact": "specs/748_slice_preparation_task_offer/summaries/01_slice-preparation-task-offer-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "static-assertion",
+        "regex-anchoring",
+        "perturbation-testing",
+        "heading-match",
+        "test-quality"
+      ]
+    },
+    {
+      "content": "state-write.sh's `--allocate-into NAME` primitive (membership-based task-number allocation under the same mutex as the write) had, before this task, exactly zero production call sites -- only test-state-write-concurrency.sh cases 10-15 exercised it. /slice's new STEP 4b is the first production consumer. The call shape: `.active_projects += [{project_number: $new_num, ...}]` with `--allocate-into new_num`, recording the allocated value somewhere the in-use set can see (the recording assertion refuses otherwise).",
+      "category": "INSIGHT",
+      "source_artifact": "specs/748_slice_preparation_task_offer/summaries/01_slice-preparation-task-offer-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "state-write.sh",
+        "allocate-into",
+        "task-creation",
+        "mutex",
+        "production-consumer"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "test-slice-series.sh's deployed-script-content-drift gate (gate 3)",
+      "value": "check-extension-docs.sh's deployed-vs-source content-drift check fires only for files under scripts/** (and similar script paths), never for a commands/*.md file. Editing agent-system/extensions/git/commands/slice.md across three phases, pre-redeploy, produced zero gate-3 drift issues; editing agent-system/extensions/git/scripts/tests/test-slice-series.sh (a script) immediately produced exactly one drift entry pre-redeploy. This asymmetry is worth knowing when phrasing a plan's baseline-relative gate-3 criterion across phases that touch a mix of command docs and scripts.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+    },
+    {
+      "subject": "/slice STEP 4's fresh-draft check refusal",
+      "value": "Decision: a refusing check on the fresh-draft branch (no plan matched) converges onto the SAME adjust-bar/revise/approve/cancel response-handling loop the plan-sourced --plan branch already uses on its own refusal, rather than getting a second, parallel prompt shape. This keeps exactly one AskUserQuestion object in STEP 4 regardless of which branch (plan-sourced or fresh-draft) triggered the refusal.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/git/commands/slice.md"
+    },
+    {
+      "subject": "slice-series.sh's ss_check_assignment_and_globs refusal reachability on a freshly-drafted candidate",
+      "value": "On the fresh-draft branch (STEP 4's candidate document drafted from roadmap_milestones, not read from a plan file), the reachable check refusal set is exactly {24 path_in_two_slices, slice-kind 25 glob_empty}. Codes 20/21/22 are already resolved at STEP 1/STEP 2; 23 path_unassigned is pre-empted by STEP 4's own defect-detector fold (every unmatched diff path is declared into not_landing before check runs); 26/27 are impossible by construction since the drafter declares at most one depends_on edge, to the immediately preceding slice. Derived by reading the function's control flow directly, not by empirical trace.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh"
+    },
+    {
+      "subject": "manage-topics.sh set ordering constraint",
+      "value": "manage-topics.sh set exits 4 if the named task number is not yet present in active_projects. Any task-creation flow using state-write.sh --allocate-into followed by a topic registration MUST run the state-write.sh call first and manage-topics.sh set strictly after -- never merged into the same call, never reordered.",
+      "predicate": "constraint is",
+      "ko_type": "constraint",
+      "confidence": 0.9,
+      "source_loc": ".claude/scripts/manage-topics.sh"
+    },
+    {
+      "subject": "state-write.sh --allocate-into's first production consumer",
+      "value": "Before this task, --allocate-into (membership-based task-number allocation under the write's own mutex) had zero production call sites -- only test-state-write-concurrency.sh cases 10-15 exercised it. /slice's new STEP 4b (the preparation-task creation arm) is now its first production consumer.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": ".claude/scripts/state-write.sh"
+    },
+    {
+      "subject": "A seven-assertion batch of new grep-based static tests added in one phase",
+      "value": "All seven new static assertions added to test-slice-series.sh were deliberately perturbed one at a time (on the real source file, restored byte-identical via diff -q after each) to confirm each actually bites rather than passing vacuously. Two of the seven needed tightening after an initial too-loose regex let a perturbation through (a multi-line grep window matched unrelated trailing prose; a heading-prefix match lacked a trailing-colon anchor). This is a useful template for the 'confirm each assertion bites under perturbation' verification step named in plans going forward.",
+      "predicate": "technique is",
+      "ko_type": "technique",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796489902_466cdd",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 5,
+    "phases_total": 5
   }
 }
