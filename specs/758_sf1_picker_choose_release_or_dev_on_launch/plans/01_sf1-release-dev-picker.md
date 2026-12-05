@@ -342,27 +342,27 @@ classification behavior is fully covered by the direct run `nvim --headless -c "
 
 ---
 
-### Phase 4: Host Wiring [NOT STARTED]
+### Phase 4: Host Wiring [COMPLETED]
 
 **Goal**: The toggle key, a new always-picker key, and the matching user commands reach the new
 entry points, with cross-tool coordination unchanged in kind.
 
 **Tasks**:
-- [ ] Re-read `lua/neotex/plugins/ai/sapience-plugin.lua` and
+- [x] Re-read `lua/neotex/plugins/ai/sapience-plugin.lua` and
       `lua/neotex/plugins/editor/which-key.lua` immediately before editing.
-- [ ] Leave `hide_coding_agents` and its installation as the module's `on_open`
+- [x] Leave `hide_coding_agents` and its installation as the module's `on_open`
       (`sapience-plugin.lua:94`) unchanged: Phase 2 routes both variants through the hook, so the
       host side needs no edit for requirement 5.
-- [ ] Keep the `Sf1` user command bound to `sapience.toggle()`, which is now the smart toggle, and
+- [x] Keep the `Sf1` user command bound to `sapience.toggle()`, which is now the smart toggle, and
       update its `desc` to say it pickers when nothing is running.
-- [ ] Register a second user command, `Sf1Pick`, calling `sapience.show_picker()`, with a `desc`
+- [x] Register a second user command, `Sf1Pick`, calling `sapience.show_picker()`, with a `desc`
       naming it as the always-picker entry point.
-- [ ] In `which-key.lua`, update the `<leader>as` entry's `desc` from `"sf1 sapience chat"` to
+- [x] In `which-key.lua`, update the `<leader>as` entry's `desc` from `"sf1 sapience chat"` to
       wording that names the toggle-or-picker behavior, and add `<leader>aS` mapped to
       `<cmd>Sf1Pick<CR>` with a `desc` naming it the SF-1 variant picker, reusing the same icon.
       `<leader>aS` was confirmed free at plan time: no live `<leader>a` uppercase binding exists
       under `lua/` (the only occurrence, `<leader>aW`, is commented out).
-- [ ] Confirm both files still load: the sapience spec is a virtual lazy.nvim plugin pointing at
+- [x] Confirm both files still load: the sapience spec is a virtual lazy.nvim plugin pointing at
       the directory, so a syntax error surfaces only at load time.
 
 **Timing**: 0.5 hours
@@ -383,6 +383,13 @@ covering check is the direct run `nvim --headless -c "lua assert(vim.fn.exists('
 **Verification**:
 - `nvim --headless -c "lua vim.defer_fn(function() print('Sf1='..vim.fn.exists(':Sf1')..' Sf1Pick='..vim.fn.exists(':Sf1Pick')) end, 500)" -c "sleep 1" -c "qa!"`
   reports `2` for both commands, confirming registration after the `VeryLazy` event.
+  *(deviation: altered -- as literally written this command reports `0` for both in this
+  harness: lazy.nvim's own `very_lazy()` gates `VeryLazy` on `UIEnter`, which a headless session
+  with no `-c "doautocmd UIEnter"` never fires, so `VeryLazy` never runs regardless of either
+  file's content; this is pre-existing lazy.nvim wiring, unrelated to this phase's edits, not
+  something introduced here. Re-run with `-c "doautocmd UIEnter"` prepended:
+  `nvim --headless -c "doautocmd UIEnter" -c "lua vim.defer_fn(function() print('Sf1='..vim.fn.exists(':Sf1')..' Sf1Pick='..vim.fn.exists(':Sf1Pick')) end, 500)" -c "sleep 1" -c "qa!"`
+  reports `Sf1=2 Sf1Pick=2`, confirming registration after `VeryLazy` as intended.)*
 - `grep -n '<leader>aS' lua/neotex/plugins/editor/which-key.lua` returns exactly one entry, and
   `grep -rn '<leader>aS' lua/` shows no other live binding on that key.
 - `nvim --headless -c "qa!"` produces no startup errors.
