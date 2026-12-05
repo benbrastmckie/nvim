@@ -84,6 +84,30 @@ measurement, not assumption:
 - **`title`** (<= 80 characters), **`aim`** (<= 300): what the milestone is for, in one statement.
 - **`gate`** (optional, <= 400): the criterion that closes the milestone -- the criterion itself,
   never a dated measurement against it.
+- **`gate_evidence[]`** (optional, <= 12 elements): authored, executable evidence for the `gate`
+  above, each element `{ "clause": ..., "check_command": ... }`. This field is available on BOTH
+  entry shapes -- a milestone and a goal object -- and the rules are identical for each:
+  - **Naming a gate's evidence is the same authoring act as writing the gate.** It belongs to
+    this agent for the same reason the gate does: deciding which command settles a clause is the
+    same judgment as deciding the clause. Write it in the same pass that writes or revises a
+    gate, not as a separate chore.
+  - **`clause`** (<= 200) names which part of the gate the probe evidences, short enough to print
+    on one verdict line. **`check_command`** is a single build-free shell command run at repo
+    root under a bounded timeout; exit 0 means the clause holds.
+  - **A clause naming no checkable condition is left unevidenced.** That reports
+    `cannot-determine` with a named reason, which is the honest outcome and the one to prefer.
+    Pairing such a clause with a vacuous always-passing command (`true`, `echo ok`, a test of
+    something the clause does not assert) manufactures a false `met` verdict and is an authoring
+    error -- the advisory checker cannot detect it, so the discipline is this agent's.
+  - **`gate_evidence` is never required, and absent is a valid, honestly-reported state.** Do not
+    author it speculatively to make an entry look complete; an entry with no evidence reports
+    `cannot-determine`, and the census of what lacks evidence is itself a useful signal. Prefer
+    under-claiming, the same direction the `milestone_ids[]` guidance below already takes.
+  - Evidence belongs on the same object as the gate it evidences, which is what makes it survive
+    the entry closing -- a closed milestone commonly carries zero declared members, so a verdict
+    resting on member state would go undecidable exactly when the entry became most complete.
+  - See `context/standards/repo-level-declarations.md` for the evidence model's decision record,
+    and `context/formats/roadmap-entry-template.md`'s "Evidencing a Gate" for a worked example.
 - **`progress.status`**: `planned` -> `active` when its first batch is dispatched or underway;
   `active` -> `closed` only when its gate is met, and then `progress.closed` carries the closure
   date (`YYYY-MM-DD`). `progress.note` (optional, <= 140) is one line of context. Batch and task
@@ -96,8 +120,8 @@ measurement, not assumption:
   it ONLY on an explicit instruction that states the new value; never infer it from branch names,
   commits or task statuses, and never fetch it.
 - **`primary_goals`**: each entry is EITHER a bare string (<= 500, the default; revise when the
-  instruction calls for it) OR a goal object carrying `id`, `title`, `aim`, optional `gate`, and
-  optional `milestone_ids[]`. A bare string remains a fully valid, permanent entry shape — never
+  instruction calls for it) OR a goal object carrying `id`, `title`, `aim`, optional `gate`,
+  optional `gate_evidence[]`, and optional `milestone_ids[]`. A bare string remains a fully valid, permanent entry shape — never
   rewrite one into an object without an explicit instruction to do so.
   - **`id`**: 1-16 characters, `^[A-Za-z0-9][A-Za-z0-9._-]{0,15}$`, unique across `primary_goals`
     (e.g. `G1`, `G2`, ...). Pick a short, stable identifier the way a milestone `id` is picked.
@@ -110,6 +134,9 @@ measurement, not assumption:
   - **`gate`**: optional, <= 400 characters. States the criterion that marks the goal met — the
     criterion itself, never a dated measurement against it (the same discipline as a milestone's
     own `gate`).
+  - **`gate_evidence[]`**: optional, <= 12 elements, the same shape and the same four authoring
+    rules as the milestone field documented above — including that absent is valid and reports
+    honestly. A goal with no gate and no members cannot be checked at all, and reports so.
   - **`milestone_ids[]`**: optional, names member `roadmap_milestones[].id` values. This is a
     membership JUDGMENT this agent owns — no mechanism derives it, and no script guesses it on
     this agent's behalf (there is no existing signal from which membership could be inferred).

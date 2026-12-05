@@ -7625,7 +7625,7 @@
     {
       "project_number": 760,
       "project_name": "maturity_gate_evidence_check",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -7656,7 +7656,7 @@
         "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh"
       ],
       "created": "2026-12-05T08:10:20Z",
-      "last_updated": "2026-12-05T11:13:28Z",
+      "last_updated": "2026-12-05T11:14:03Z",
       "session_id": "sess_1796461772_807633",
       "artifacts": [
         {
@@ -7798,7 +7798,7 @@
     {
       "project_number": 763,
       "project_name": "sf1_agent_system_dashboard_in_neovim",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "neovim",
       "priority": "medium",
       "topic": "neovim",
@@ -7821,7 +7821,7 @@
         "lua/neotex/plugins/editor/which-key.lua"
       ],
       "created": "2026-12-05T08:10:49Z",
-      "last_updated": "2026-12-05T11:13:43Z",
+      "last_updated": "2026-12-05T11:14:12Z",
       "session_id": "sess_1796461772_807633",
       "artifacts": [
         {

@@ -667,6 +667,32 @@
           "maxLength": 400,
           "description": "Optional. The criterion that closes the milestone -- the criterion itself, never a dated measurement against it."
         },
+        "gate_evidence": {
+          "type": "array",
+          "maxItems": 12,
+          "description": "Optional. Authored, executable evidence for the gate above: each element pairs one clause of that gate with a command that checks it. Absent is a valid and honestly-reported state -- an entry carrying no evidence reports cannot-determine, never a pass. Read by check-gate-evidence.sh as an advisory surface that affects no exit code and no status.",
+          "items": {
+            "type": "object",
+            "required": [
+              "clause",
+              "check_command"
+            ],
+            "properties": {
+              "clause": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "Names which part of the gate this probe evidences, short enough to print on one verdict line beside the entry's own id."
+              },
+              "check_command": {
+                "type": "string",
+                "minLength": 1,
+                "description": "A single build-free shell command string, run at repo root under a bounded timeout. Exit 0 means the clause holds. Pairing a clause with a vacuous always-passing command manufactures a false met verdict and is an authoring error."
+              }
+            },
+            "additionalProperties": false
+          }
+        },
         "progress": {
           "type": "object",
           "required": [
@@ -770,6 +796,32 @@
           "description": "Optional. Names member roadmap_milestones[].id values. Absent or empty means this goal asserts no maturity. An id that resolves to no roadmap_milestones[] entry never counts toward maturity.",
           "items": {
             "type": "string"
+          }
+        },
+        "gate_evidence": {
+          "type": "array",
+          "maxItems": 12,
+          "description": "Optional. Authored, executable evidence for the gate above: each element pairs one clause of that gate with a command that checks it. Absent is a valid and honestly-reported state -- an entry carrying no evidence reports cannot-determine, never a pass. Read by check-gate-evidence.sh as an advisory surface that affects no exit code and no status.",
+          "items": {
+            "type": "object",
+            "required": [
+              "clause",
+              "check_command"
+            ],
+            "properties": {
+              "clause": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "Names which part of the gate this probe evidences, short enough to print on one verdict line beside the entry's own id."
+              },
+              "check_command": {
+                "type": "string",
+                "minLength": 1,
+                "description": "A single build-free shell command string, run at repo root under a bounded timeout. Exit 0 means the clause holds. Pairing a clause with a vacuous always-passing command manufactures a false met verdict and is an authoring error."
+              }
+            },
+            "additionalProperties": false
           }
         }
       },

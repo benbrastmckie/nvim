@@ -1,7 +1,7 @@
 # Implementation Plan: Task #760
 
 - **Task**: 760 - A mechanical check that a goal or milestone gate is met by named evidence
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7.5 hours
 - **Dependencies**: 759 (structured primary_goals with derived maturity) -- COMPLETED
 - **Research Inputs**: specs/760_maturity_gate_evidence_check/reports/01_gate-evidence-check-model.md
@@ -185,33 +185,33 @@ disjoint files (`manifest.json` + `scripts/**` versus `index-entries.json` + `co
 
 ---
 
-### Phase 1: Declare `gate_evidence[]` on both roadmap entry shapes [NOT STARTED]
+### Phase 1: Declare `gate_evidence[]` on both roadmap entry shapes [COMPLETED]
 
 **Goal**: The field exists, is bounded, and its authoring act is documented -- so that a later
 phase's checker has something real to read and an author has guidance for writing it.
 
 **Tasks**:
 
-- [ ] Add an optional `gate_evidence` array to `definitions.roadmapMilestoneEntry` **and**
+- [x] Add an optional `gate_evidence` array to `definitions.roadmapMilestoneEntry` **and**
       `definitions.roadmapGoalEntry` in `context/schemas/state-schema.json`. Both carry
-      `additionalProperties: false`, so both need the change or an authored entry is schema-invalid.
-- [ ] Shape each element as an object with required `clause` (short non-empty string, bounded
-      length) and required `check_command` (non-empty string), `additionalProperties: false`.
-- [ ] Set a `maxItems` ceiling on the array so a gate cannot declare an unbounded probe battery.
-- [ ] Write each field's `description` in the schema's established voice: `clause` names which part
+      `additionalProperties: false`, so both need the change or an authored entry is schema-invalid. *(completed)*
+- [x] Shape each element as an object with required `clause` (short non-empty string, bounded
+      length) and required `check_command` (non-empty string), `additionalProperties: false`. *(completed)*
+- [x] Set a `maxItems` ceiling on the array so a gate cannot declare an unbounded probe battery. *(completed: maxItems 12)*
+- [x] Write each field's `description` in the schema's established voice: `clause` names which part
       of the gate the probe evidences; `check_command` is a single build-free shell command string
-      run at repo root under a bounded timeout.
-- [ ] Add `gate_evidence` to the field tables for **both** entry shapes in
-      `context/formats/roadmap-entry-template.md`.
-- [ ] Add authoring guidance to `agents/roadmap-agent.md`: naming a gate's evidence is the same
+      run at repo root under a bounded timeout. *(completed)*
+- [x] Add `gate_evidence` to the field tables for **both** entry shapes in
+      `context/formats/roadmap-entry-template.md`. *(completed: plus a new "Evidencing a Gate" section both rows point to)*
+- [x] Add authoring guidance to `agents/roadmap-agent.md`: naming a gate's evidence is the same
       authoring act as writing the gate; a clause with no checkable condition is left unevidenced,
       producing an honest `cannot-determine`, never paired with a vacuous `true`-like command;
-      `gate_evidence` is never required, and absent is a valid, honestly-reported state.
-- [ ] Regenerate `line_count` for the edited context file:
+      `gate_evidence` is never required, and absent is a valid, honestly-reported state. *(completed)*
+- [x] Regenerate `line_count` for the edited context files:
       `bash .claude/scripts/generate-context-line-counts.sh --write --only formats/roadmap-entry-template.md`
-      (the deployed copy; it repairs the **source** `index-entries.json`).
-- [ ] Grep this phase's own new `+` lines for record-versioning phrasing
-      (`no longer`, `previously`, `formerly`, `supersedes`) and for task-number references.
+      (the deployed copy; it repairs the **source** `index-entries.json`). *(deviation: altered — two rows needed regeneration, schema + template, and the `--only` token resolves against the repo root, so the full source-store path is required)*
+- [x] Grep this phase's own new `+` lines for record-versioning phrasing
+      (`no longer`, `previously`, `formerly`, `supersedes`) and for task-number references. *(completed: clean)*
 
 **Timing**: 1 hour
 

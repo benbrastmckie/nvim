@@ -32,6 +32,7 @@ A `roadmap_milestones` array entry:
 | `title` | string | Yes | <= 80 characters. |
 | `aim` | string | Yes | <= 300 characters. What the milestone aims to achieve, in one statement. |
 | `gate` | string | No | <= 400 characters. The criterion that closes the milestone — the criterion itself, never a dated measurement against it. |
+| `gate_evidence` | array of objects | No | <= 12 elements. Authored, executable evidence for `gate`: each element is `{ "clause": "<which part of the gate>", "check_command": "<build-free shell command>" }`. Absent is valid and reports honestly — see "Evidencing a Gate" below. |
 | `progress.status` | enum | Yes | `planned`, `active` or `closed`. |
 | `progress.closed` | string | Iff closed | The closure date, `YYYY-MM-DD`. |
 | `progress.note` | string | No | <= 140 characters, one line. |
@@ -99,6 +100,7 @@ stored, deriving no maturity) OR a goal object:
 | `aim` | string | Yes | <= 500 characters. The operator's own ranking and reasoning — the same prose a bare-string entry holds. A separate property definition from `roadmap_milestones[].aim`, not a `$ref` onto it: the bounds differ (500 here, 300 there). |
 | `gate` | string | No | <= 400 characters. The criterion that marks the goal met — the criterion itself, never a dated measurement against it. |
 | `milestone_ids` | array of strings | No | Names member `roadmap_milestones[].id` values. Absent or empty means the goal asserts no maturity (the vacuity guard); an id that resolves to no milestone never counts toward maturity. |
+| `gate_evidence` | array of objects | No | <= 12 elements, identical shape to the milestone field of the same name. Authored, executable evidence for the goal's own `gate` — see "Evidencing a Gate" below. |
 
 **Maturity is derived, never stored.** `roadmap-integration.sh` computes it at render time from
 the named milestones' own `progress.status == "closed"`, reusing the same `$ms` array the
@@ -144,6 +146,42 @@ followed by a fenced block holding `/orchestrate 41, 40 --hard` and one status l
 A batch whose members are all done is the single line `**Batch N** (done) -- {description}`; a
 closed milestone is its heading plus one `Closed {date} ...` line (see `roadmap-format.md`'s
 Part 2).
+
+## Evidencing a Gate
+
+A `gate` states in prose what closing the entry requires. Derived done-ness counts batches, which
+is a different question: an entry whose every batch is terminal can still have a gate naming a
+condition no member established. `gate_evidence` closes that distance by pairing each clause of
+the gate with a command that checks it:
+
+```json
+"gate": "A second regenerate is byte-identical and the roadmap suites pass from the deployed tree.",
+"gate_evidence": [
+  { "clause": "second regenerate is byte-identical", "check_command": "bash .claude/scripts/verify-deploy.sh --only-gate 2" },
+  { "clause": "roadmap suites pass from the deployed tree", "check_command": "bash .claude/scripts/tests/run-all.sh --only test-roadmap-integration.sh" }
+]
+```
+
+Four rules govern the field:
+
+- **Naming a gate's evidence is the same authoring act as writing the gate.** It belongs to
+  whoever decides the gate, because deciding which command settles a clause is the same judgment
+  as deciding the clause.
+- **Evidence lives on the same object as the gate it evidences**, so it survives the entry
+  closing. A member-derived signal does not: a closed milestone commonly carries zero declared
+  members, and a verdict resting on members would go undecidable exactly when the entry became
+  most complete.
+- **A clause naming no checkable condition is left unevidenced.** That reports
+  `cannot-determine` with a named reason, which is the honest outcome. Pairing such a clause with
+  a vacuous always-passing command manufactures a false `met` and is an authoring error.
+- **`gate_evidence` is never required.** Absent is a valid, honestly-reported state; the census
+  of what lacks evidence is itself a useful signal.
+
+Each `check_command` is one build-free shell command run at repo root under a bounded timeout.
+Exit 0 means the clause holds; any non-zero exit or a timeout makes the whole entry `unmet` and
+names the failing clause. `check-gate-evidence.sh` reads the field and reports; it affects no
+exit code and no status. For the evidence model's full decision record and its rejected
+alternatives, see `context/standards/repo-level-declarations.md`.
 
 ## The Anti-Fluff Rule
 

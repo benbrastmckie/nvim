@@ -382,7 +382,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "The roadmap milestone and nested-batch entry/rendered-shape templates for /roadmap: field references with bounds, the 100-character batch description bound, and a worked compliant/non-compliant example pair",
-      "line_count": 191,
+      "line_count": 229,
       "keywords": [
         "anti-fluff",
         "batch",
@@ -1603,7 +1603,7 @@
       "domain": "core",
       "subdomain": "schemas",
       "summary": "Draft-07 JSON Schema for specs/state.json, and the single machine-readable anchor for the closed 13-value task-status enum",
-      "line_count": 811,
+      "line_count": 863,
       "keywords": [
         "state",
         "schema",

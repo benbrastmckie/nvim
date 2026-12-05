@@ -1,29 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/760_maturity_gate_evidence_check/plans/01_gate-evidence-advisory-checker.md",
-      "summary": "Six-phase plan for an advisory gate-evidence checker: declare gate_evidence[] on both roadmap entry shapes, build a shared library plus a check-*.sh CLI with --json, wire a third advisory block after the review-handoff block, record the evidence model with its five rejected alternatives, then redeploy and verify."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 14,
   "metadata": {
-    "session_id": "sess_1796461772_807633_760",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 6,
-    "estimated_hours": 7.5,
-    "dependency_waves": 5
-  },
-  "memory_candidates": [
-    {
-      "content": "A test suite in this repo that resolves its subject via common_test_resolve_subject with mode 'deploy-tree-first' will exercise the STALE DEPLOYED copy when run before a redeploy, silently passing while never touching the source-store edit just made. This is the default mode (an unset CORE_TEST_SUBJECT_MODE means deploy-tree-first), and it is deliberate: the pre/post asymmetry is the Inter-Cycle Redeploy Checkpoint's divergence signal. The sanctioned override for a pre-redeploy true read is CORE_TEST_SUBJECT_MODE=source-store, one of exactly three recognized mode values; it overrides only the deploy-tree-first preference case and never a caller that hard-selected 'deployed' or 'source-store'. Any plan phase that edits a source-store script and verifies it with a deploy-tree-first suite before the plan's redeploy phase must declare this override, or its verification is vacuous.",
-      "category": "PATTERN",
-      "source_artifact": "specs/760_maturity_gate_evidence_check/plans/01_gate-evidence-advisory-checker.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["true-read", "deploy-tree-first", "CORE_TEST_SUBJECT_MODE", "source-store", "pre-redeploy-verification", "plan-authoring"]
-    }
-  ],
-  "dispatch_seq": 12
+    "session_id": "sess_1796461772_807633",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
