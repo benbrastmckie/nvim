@@ -1,7 +1,7 @@
 ---
 description: Propose, build, and track a stack of reviewable slices cut from the current work ref against a chosen target (user-only)
-allowed-tools: Bash(git:*), Bash(gh:*), Bash(glab:*), Bash(.claude/scripts/slice-series.sh:*), Bash(.claude/scripts/state-write.sh:*), Bash(.claude/scripts/manage-topics.sh:*), Bash(.claude/scripts/audit-task-proposals.sh:*), AskUserQuestion, Read, Write, Glob
-argument-hint: "[--plan] [free-text description of what to slice]"
+allowed-tools: Bash(git:*), Bash(gh:*), Bash(glab:*), Bash(.claude/scripts/slice-series.sh:*), Bash(.claude/scripts/state-write.sh:*), Bash(.claude/scripts/manage-topics.sh:*), Bash(.claude/scripts/audit-task-proposals.sh:*), Bash(.claude/scripts/git-commit-scoped.sh:*), AskUserQuestion, Read, Write, Edit, Glob
+argument-hint: "[--plan] [--skip-review] [free-text description of what to slice]"
 model: sonnet
 ---
 
@@ -39,7 +39,7 @@ forge CLI for the one call that opens a pull request.
 ## Usage
 
 ```
-/slice [--plan] [free-text description of what to slice]
+/slice [--plan] [--skip-review] [free-text description of what to slice]
 ```
 
 A description is optional and never required. When given, it steers both prompts: if it names
@@ -53,6 +53,10 @@ step" below. Without `--plan`, a plan present for the current work-ref/target pa
 STEP 4's proposal source instead of being re-derived from milestones; with no plan present,
 behaviour is exactly as if `--plan` had never been added to this command.
 
+`--skip-review` composes with `--plan` and with a free-text description exactly as `--plan`
+already does. It suppresses STEP 2.5 (the review-and-revise pass) entirely rather than
+pre-answering its question — the step is not reached at all, not reached-and-skipped.
+
 ---
 
 ## Execution
@@ -62,8 +66,10 @@ actually perform each step.
 
 **Argument parsing (before STEP 1)**: if the invocation's argument text contains a `--plan`
 token as its own word, this is a `--plan` invocation; strip that token from the argument text.
-Whatever free text remains, if any, is still the optional description that steers STEP 2's
-prompt 1, exactly as without `--plan`.
+If the invocation's argument text also contains a `--skip-review` token as its own word, this is
+a `--skip-review` invocation; strip that token too, by the same mechanics, in the same place.
+Whatever free text remains after both strips, if any, is still the optional description that
+steers STEP 2's prompt 1, exactly as without `--plan`.
 
 ### STEP 1: Resolution (printed, no question)
 

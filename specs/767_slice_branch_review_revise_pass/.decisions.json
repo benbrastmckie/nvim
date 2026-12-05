@@ -1,0 +1,10 @@
+[
+  {
+    "question": "The research phase recommended dispatching code-reviewer-agent via a new Agent grant on commands/slice.md. Planning then measured two independent, currently-green static assertions in test-slice-series.sh that pin that allowed-tools line to contain neither Agent nor Skill. Should the review run in-command on existing read grants, or should the Agent grant be added and both assertions retired?",
+    "answer": "In-command review, no Agent grant - both existing assertions stay green; reuses code-reviewer-agent's severity vocabulary and output shape by citation only. (Taken on the planner's own recommendation: the decision was recorded non-blocking, so /orchestrate proceeded without gating. Surfaced in the batch conclusion for operator override.)",
+    "cycle": 11,
+    "timestamp": "2026-12-05T21:32:55Z",
+    "description_fingerprint": "de2b461b69cc26343eadfa80809652578b420ec6d629bb50c78aaf726b248c6b",
+    "obligation": "The task's REUSE BEFORE BUILDING clause: establish by measurement whether an existing reviewer surface can be invoked here rather than authoring a second review path, and record the finding either way. The recommended route discharges it by measuring that the existing surface exists but is not invokable without retiring two deliberately duplicated green guards, and by authoring no new reviewer agent, skill, or script either way."
+  }
+]

@@ -8077,9 +8077,9 @@
       "completion_summary": "Added a goal_maturity_candidate/_evaluate/_member_groups pair to milestone-maturity-lib.sh (reusing the shared done-ness rule, with an overlap-merge union-find grouping sibling and its required merge/disjoint fixtures), goal branches in commands/slice.md's STEP 1 and STEP 4, the recorded goal-level file_scope union ruling in repo-level-declarations.md, and the corrected milestone-review-handoff.sh Next Step text with its coupled test assertion. A goal id is now a valid /slice candidate end to end; the deployed tree was redeployed and the three deferred drift gates (3, 5, 13) discharged green."
     },
     {
-      "status": "planned",
+      "status": "implementing",
       "created": "2026-12-05T16:50:59Z",
-      "last_updated": "2026-12-05T21:32:23Z",
+      "last_updated": "2026-12-05T21:33:04Z",
       "session_id": "sess_1796489902_466cdd",
       "artifacts": [
         {

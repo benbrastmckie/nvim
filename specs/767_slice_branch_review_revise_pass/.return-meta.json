@@ -1,40 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/767_slice_branch_review_revise_pass/plans/01_slice-branch-review-revise-pass.md",
-      "summary": "5-phase plan inserting STEP 2.5 (a gated, skippable, in-command review-and-revise pass) into commands/slice.md before any division, with static-assertion coverage and a redeploy close."
-    }
-  ],
-  "next_steps": "Run /orchestrate 767 to execute the plan",
-  "user_decision": {
-    "question": "The research phase recommended dispatching code-reviewer-agent via a new Agent grant on commands/slice.md. Planning then measured two independent, currently-green static assertions in test-slice-series.sh that pin that allowed-tools line to contain neither Agent nor Skill. Should the review run in-command on existing read grants, or should the Agent grant be added and both assertions retired?",
-    "options": [
-      "In-command review, no Agent grant - both existing assertions stay green; reuses code-reviewer-agent's severity vocabulary and output shape by citation only",
-      "Add the Agent grant and retire both assertions - dispatches code-reviewer-agent, isolating a large diff review from the operator's own session context"
-    ],
-    "recommended": "In-command review, no Agent grant - both existing assertions stay green; reuses code-reviewer-agent's severity vocabulary and output shape by citation only",
-    "blocking": false,
-    "obligation": "The task's REUSE BEFORE BUILDING clause: establish by measurement whether an existing reviewer surface can be invoked here rather than authoring a second review path, and record the finding either way. The recommended route discharges it by measuring that the existing surface exists but is not invokable without retiring two deliberately duplicated green guards, and by authoring no new reviewer agent, skill, or script either way."
-  },
-  "memory_candidates": [
-    {
-      "content": "In this repository a command file's `allowed-tools` frontmatter line can be pinned NEGATIVELY by static test assertions -- test-slice-series.sh carries two independent, deliberately duplicated assertions that commands/slice.md's allowed-tools line contains neither `Agent` nor `Skill`, the second written explicitly 'fresh so a regression introduced by this phase's own grants is caught by name here too'. Consequence for planning: a research recommendation to add a tool grant to any command file must be checked against that file's own test suite BEFORE the plan adopts it, because a tool-grant addition can be a tested-invariant breach rather than the one-line frontmatter edit it appears to be. Grep the suites for the command file's path and for `allowed-tools` as a routine plan-phase step.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/767_slice_branch_review_revise_pass/plans/01_slice-branch-review-revise-pass.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["allowed-tools", "static-assertion", "tool-grant", "plan-authoring", "gate-collision", "negative-invariant"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796489902_466cdd_767",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 4.5,
-    "dependency_waves": 5
+    "session_id": "sess_1796489902_466cdd",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 26
+  "dispatch_seq": 27
 }

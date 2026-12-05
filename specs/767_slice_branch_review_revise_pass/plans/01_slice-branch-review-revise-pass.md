@@ -1,7 +1,7 @@
 # Implementation Plan: Task #767
 
 - **Task**: 767 - Open /slice with a review-and-revise pass over the branch before any division
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4.5 hours
 - **Dependencies**: None open (predecessor adding STEP 4b is already landed and live in the file)
 - **Research Inputs**: specs/767_slice_branch_review_revise_pass/reports/01_slice_branch_review_revise_pass.md
@@ -250,24 +250,24 @@ phase through 4 edits one of two files, and phases 2-4 each depend on text the p
 
 ---
 
-### Phase 1: Frontmatter grants, usage, and `--skip-review` parsing [NOT STARTED]
+### Phase 1: Frontmatter grants, usage, and `--skip-review` parsing [COMPLETED]
 
 **Goal**: `commands/slice.md` carries the two new local-only grants and accepts a
 `--skip-review` token, with the existing `Agent`/`Skill` absence invariant intact.
 
 **Tasks**:
-- [ ] Add `Edit` and `Bash(.claude/scripts/git-commit-scoped.sh:*)` to the `allowed-tools`
-      frontmatter line. Add neither `Agent` nor `Skill` (D2/D3).
-- [ ] Extend the `argument-hint` frontmatter value to `"[--plan] [--skip-review] [free-text
-      description of what to slice]"`.
-- [ ] Extend the `## Usage` block's invocation line to match, and add one sentence stating that
+- [x] Add `Edit` and `Bash(.claude/scripts/git-commit-scoped.sh:*)` to the `allowed-tools`
+      frontmatter line. Add neither `Agent` nor `Skill` (D2/D3). *(completed)*
+- [x] Extend the `argument-hint` frontmatter value to `"[--plan] [--skip-review] [free-text
+      description of what to slice]"`. *(completed)*
+- [x] Extend the `## Usage` block's invocation line to match, and add one sentence stating that
       `--skip-review` composes with `--plan` and with a free-text description exactly as `--plan`
       already does, and that it suppresses STEP 2.5 entirely rather than pre-answering its
-      question.
-- [ ] In the "Argument parsing (before STEP 1)" paragraph, add the `--skip-review` token strip
+      question. *(completed)*
+- [x] In the "Argument parsing (before STEP 1)" paragraph, add the `--skip-review` token strip
       alongside the existing `--plan` strip: same mechanics, same place, and state that whatever
       free text remains after both strips is still the optional description that steers STEP 2's
-      prompt 1.
+      prompt 1. *(completed)*
 
 **Timing**: 0.5 hours
 
