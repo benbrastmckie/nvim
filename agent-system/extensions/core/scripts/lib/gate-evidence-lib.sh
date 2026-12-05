@@ -63,6 +63,7 @@ GATE_EVIDENCE_TIMEOUT_SECONDS=30
 # caller can report an over-long array without re-reading the schema; the library itself reads and
 # runs whatever is present rather than refusing at the boundary, because a schema-invalid state
 # file is validate-state.sh's finding to report, not this advisory surface's.
+# shellcheck disable=SC2034  # result variable, read by the sourcing caller
 GATE_EVIDENCE_MAX_ITEMS=12
 
 # ─── _gel_load_entries <state_file> <kind> ─────────────────────────────────────────────────────
@@ -272,6 +273,7 @@ gate_evidence_evaluate() {
   if [ -z "$gate" ]; then
     GATE_EVIDENCE_VERDICT="cannot-determine"
     GATE_EVIDENCE_REASON="no_gate"
+    # shellcheck disable=SC2034  # result variable, read by the sourcing caller
     GATE_EVIDENCE_SEGMENTS=0
     return 0
   fi
@@ -314,6 +316,7 @@ gate_evidence_evaluate() {
       fi
     fi
   done
+  # shellcheck disable=SC2034  # result variable, read by the sourcing caller
   GATE_EVIDENCE_PROBES_FAILED="$failed"
 
   if [ "$failed" -eq 0 ] && [ "$GATE_EVIDENCE_PROBES_RUN" -gt 0 ]; then
@@ -330,7 +333,9 @@ gate_evidence_evaluate() {
   # Unreachable by construction: validated_count > 0 means at least one probe ran, so one of the
   # two branches above decided. Kept as the explicit floor that an unrecognised state resolves to
   # cannot-determine with a reason -- never to met.
+  # shellcheck disable=SC2034  # result variable, read by the sourcing caller
   GATE_EVIDENCE_VERDICT="cannot-determine"
+  # shellcheck disable=SC2034  # result variable, read by the sourcing caller
   GATE_EVIDENCE_REASON="no_authored_evidence"
   return 0
 }

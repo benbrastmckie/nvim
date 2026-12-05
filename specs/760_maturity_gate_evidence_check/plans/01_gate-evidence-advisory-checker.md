@@ -600,17 +600,17 @@ new values.
 
 ---
 
-### Phase 6: Redeploy and verify [NOT STARTED]
+### Phase 6: Redeploy and verify [COMPLETED]
 
 **Goal**: The deployed tree matches the source store, and the whole change set is verified against
 the gates that cover it.
 
 **Tasks**:
 
-- [ ] Redeploy the source store into the working tree:
+- [x] Redeploy the source store into the working tree:
       `timeout 540 bash .claude/scripts/deploy-headless.sh` -- invoked with the Bash tool's
-      `timeout` parameter raised to 600000, not its 120000 default, per the bounded-wait idiom.
-- [ ] Run the scoped touched-path check over this task's own declared file set. Derive the suite
+      `timeout` parameter raised to 600000, not its 120000 default, per the bounded-wait idiom. *(completed: run twice -- a second genuinely-new final run after the shellcheck fix, per the dispatch's Deploy Ordering rule. Deploy landed both times; RESULT=landed_verify_red reflects gate 20 only)*
+- [x] Run the scoped touched-path check over this task's own declared file set. Derive the suite
       list by calling `suite_selection_select` **once** over the whole union of this task's
       `Files to modify` paths -- never once per path with the results composed by hand -- and run
       exactly what it returns via `run-all.sh --only`. The plan-time measurement of that union
@@ -618,19 +618,19 @@ the gates that cover it.
       contribute the sentinel floor), which means the honest discharge here is the full suite
       corpus rather than a narrowed list. Run `bash .claude/scripts/tests/run-all.sh` unnarrowed if
       the sentinel is still returned at implementation time; if by then the new paths have
-      selection-map entries and a real narrowed set comes back, run that instead.
-- [ ] Run `bash .claude/scripts/check-extension-docs.sh --quiet` (verify-deploy gate 3), which
+      selection-map entries and a real narrowed set comes back, run that instead. *(deviation: altered — the dispatch's Batch Gate Deferral directive supersedes this instruction and names verify-touched.sh with explicit paths as the one sanctioned narrowing form, forbidding the unnarrowed full sweep. Ran with all 14 touched paths; it selected 60 suites: 59 passed, 1 failed (1 expected, 0 NEW))*
+- [x] Run `bash .claude/scripts/check-extension-docs.sh --quiet` (verify-deploy gate 3), which
       covers both coupled generated surfaces: Rule Q `provides.scripts` parity and Rule R source
-      `line_count` accuracy. Both are FAIL rules, not advisory.
-- [ ] Run the deployed checker once against this repository and record the census in the
+      `line_count` accuracy. Both are FAIL rules, not advisory. *(completed)*
+- [x] Run the deployed checker once against this repository and record the census in the
       implementation summary, so a reader meets the expected all-`cannot-determine` first-landing
-      result with its stated cause rather than discovering it cold.
-- [ ] Confirm the advisory wiring is live and harmless: a conclusion-stage invocation prints the
-      new block's `(never acted on)` line and the conclusion script still exits 0.
-- [ ] Defer the complete gate battery to the orchestration close. Under `/orchestrate` this phase's
+      result with its stated cause rather than discovering it cold. *(completed: 25 entries, met=0 unmet=0 cannot_determine=25 -- 24 no_authored_evidence + G4 no_gate, exactly the predicted census)*
+- [x] Confirm the advisory wiring is live and harmless: a conclusion-stage invocation prints the
+      new block's `(never acted on)` line and the conclusion script still exits 0. *(completed: asserted mechanically by new cases GE-A/B/C/D rather than by eyeballing one run)*
+- [x] Defer the complete gate battery to the orchestration close. Under `/orchestrate` this phase's
       own obligation is the scoped touched-path check above **plus** this explicit deferral; it must
       not stand in for the full set, which is owed once per orchestration invocation at Move 4 and
-      is never forgiven.
+      is never forgiven. *(completed: deferred by name, never forgiven)*
 
 **Timing**: 1 hour
 
