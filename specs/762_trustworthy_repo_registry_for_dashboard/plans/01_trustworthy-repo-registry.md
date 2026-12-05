@@ -272,21 +272,21 @@ is the gate subset that does cover it.
 
 ---
 
-### Phase 2: Fixture-Pinned Spec Coverage [NOT STARTED]
+### Phase 2: Fixture-Pinned Spec Coverage [COMPLETED]
 
 **Goal**: Pin every membership predicate, both known-bad populations, structural liveness, and
 structural immunity to the write path, in `repo_registry_spec.lua`'s existing isolated-fixture
 house style.
 
 **Tasks**:
-- [ ] Re-read the spec file immediately before editing.
-- [ ] Add a `describe("M.list_tracked_repos", ...)` block. Every case passes an explicit
+- [x] Re-read the spec file immediately before editing.
+- [x] Add a `describe("M.list_tracked_repos", ...)` block. Every case passes an explicit
       `opts.roots` pointing at a fresh temp root built on the file's existing
       `temp_projects_root` convention (a non-`tempname()`-derived, non-fixture-shaped path), so
       no case ever scans the operator's real `~/Projects` or `~/.config/nvim`. Reuse the file's
       existing `XDG_DATA_HOME` redirect and `before_each`/`after_each` purge-and-re-require
       shape unchanged.
-- [ ] **Fixture A — the 2026-12-05 drifted shape.** Build one tree under the injected root
+- [x] **Fixture A — the 2026-12-05 drifted shape.** Build one tree under the injected root
       containing, as directories: a plain tracked repo (`specs/state.json` present); a
       source-store-shaped subdirectory with no `specs/` at all; a PURE CONTAINER parent with no
       `specs/` whose two children each hold `specs/state.json`; a TRACKED PARENT that holds
@@ -297,11 +297,11 @@ house style.
       absent by name. Assert the tracked parent IS returned alongside its children and the pure
       container is NOT — the two halves of this plan's nesting decision, pinned so a future flip
       is one predicate line plus these two assertions.
-- [ ] **Fixture A, hidden-but-real case.** Place a `.hidden-repo/specs/state.json` under the
+- [x] **Fixture A, hidden-but-real case.** Place a `.hidden-repo/specs/state.json` under the
       injected root and assert it IS returned. This is the case that fails under a `glob`-based
       implementation and passes under `readdir`, so it pins the OpenCode exclusion as keyed on
       the `.opencode` prefix rather than on "is a dotted directory".
-- [ ] **Fixture B — the 2026-11-08 313-entry `/tmp` shape.** Write a registry JSON file into the
+- [x] **Fixture B — the 2026-11-08 313-entry `/tmp` shape.** Write a registry JSON file into the
       redirected data home holding 313 rows: 311 generated across the three measured generator
       patterns (`tmp.` + exactly 10 alphanumerics; a `claude-<digits>` scratchpad segment; an
       `nvim.<user>` segment) and 2 real-looking paths. Assert BOTH reductions the task asks for:
@@ -310,21 +310,21 @@ house style.
       (b) `M.list_tracked_repos(opts)` returns a byte-identical result with that poisoned file
       present and with it absent — the structural immunity that makes "the existing test-fixture
       write path can no longer poison it" true by construction rather than by filtering.
-- [ ] **Fixture B, drifted-shape immunity.** Write a registry file holding the 2026-12-05
+- [x] **Fixture B, drifted-shape immunity.** Write a registry file holding the 2026-12-05
       object-keyed 15-row drifted shape (a source-store subdirectory row, a parent row, three
       out-of-root rows) and assert `M.list_tracked_repos(opts)` output is unchanged by its
       presence — the same immunity assertion against the second known-bad population.
-- [ ] **Liveness case.** Call `M.list_tracked_repos(opts)`, delete one fixture repo's directory,
+- [x] **Liveness case.** Call `M.list_tracked_repos(opts)`, delete one fixture repo's directory,
       call again, and assert that path is absent from the second result — with no
       `prune_unreachable` call and no mutation of the registry file (assert its mtime, or its
       absence, is unchanged across both calls).
-- [ ] **Depth-bound case.** Assert a repo at exactly `max_depth` is returned and one a level
+- [x] **Depth-bound case.** Assert a repo at exactly `max_depth` is returned and one a level
       deeper is not, and that passing a smaller `opts.max_depth` narrows the result
       correspondingly — pinning the bound as a real parameter rather than an accident.
-- [ ] **Non-interference case.** Assert that calling `M.list_tracked_repos` neither creates nor
+- [x] **Non-interference case.** Assert that calling `M.list_tracked_repos` neither creates nor
       modifies the registry file, and that the existing `M.list()` result over the same fixture
       state is unaffected by anything the new function does.
-- [ ] Add no task-number reference and no record-versioning language to any assertion,
+- [x] Add no task-number reference and no record-versioning language to any assertion,
       description string, or comment (`rules/no-task-references-in-deliverables.md`,
       `rules/no-record-versioning-in-deliverables.md`): cite the module, the function, or the
       measured shape, never a task number or a draft lineage. Dates naming a measured population

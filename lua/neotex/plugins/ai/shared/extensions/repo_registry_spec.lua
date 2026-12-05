@@ -187,4 +187,320 @@ describe("shared.extensions.repo_registry", function()
         assert.equals(mtime_before, mtime_after)
       end)
   end)
+
+  describe("M.list_tracked_repos", function()
+    -- Every case below passes an explicit `opts.roots` pointing at `temp_projects_root` (the
+    -- outer `before_each`'s fresh, non-`tempname()`-derived root) or a dedicated root built on
+    -- the same convention, so no case ever scans the operator's real `~/Projects` or
+    -- `~/.config/nvim`.
+
+    local function write_state_json(dir)
+      vim.fn.mkdir(dir .. "/specs", "p")
+      vim.fn.writefile({ "{}" }, dir .. "/specs/state.json")
+    end
+
+    describe("Fixture A: 2026-12-05 drifted-shape membership", function()
+      it("returns exactly the intended members and excludes each non-member class", function()
+        local root = temp_projects_root
+
+        local plain_repo = root .. "/plain-repo"
+        vim.fn.mkdir(plain_repo, "p")
+        write_state_json(plain_repo)
+
+        local source_store = root .. "/source-store-shaped"
+        vim.fn.mkdir(source_store, "p")
+        -- deliberately no `specs/` directory at all -- mirrors
+        -- `agent-system/extensions/core`, a source-store subdirectory that holds no
+        -- `specs/state.json` and is not a repository.
+
+        local container = root .. "/pure-container"
+        vim.fn.mkdir(container, "p")
+        local container_child_a = container .. "/child-a"
+        vim.fn.mkdir(container_child_a, "p")
+        write_state_json(container_child_a)
+        local container_child_b = container .. "/child-b"
+        vim.fn.mkdir(container_child_b, "p")
+        write_state_json(container_child_b)
+        -- `container` itself carries no `specs/state.json` -- a PURE CONTAINER, the
+        -- `/home/benjamin/Projects/Logos` shape.
+
+        local tracked_parent = root .. "/tracked-parent"
+        vim.fn.mkdir(tracked_parent, "p")
+        write_state_json(tracked_parent)
+        local parent_child_a = tracked_parent .. "/child-a"
+        vim.fn.mkdir(parent_child_a, "p")
+        write_state_json(parent_child_a)
+        local parent_child_b = tracked_parent .. "/child-b"
+        vim.fn.mkdir(parent_child_b, "p")
+        write_state_json(parent_child_b)
+        -- `tracked_parent` DOES carry `specs/state.json` -- a TRACKED PARENT, the
+        -- `/home/benjamin/Projects/Sapience` shape: it and both children are all members.
+
+        local opencode_nested_repo = root .. "/some-repo"
+        vim.fn.mkdir(opencode_nested_repo .. "/.opencode", "p")
+        write_state_json(opencode_nested_repo .. "/.opencode")
+
+        local opencode_old = root .. "/.opencode_OLD"
+        vim.fn.mkdir(opencode_old, "p")
+        write_state_json(opencode_old)
+
+        local too_deep = root .. "/too-deep-a/too-deep-b/too-deep-c"
+        vim.fn.mkdir(too_deep, "p")
+        write_state_json(too_deep)
+        -- Three intermediate directories below `root` -- one level deeper than
+        -- `TRACKED_ROOT_MAX_DEPTH`'s default two-intermediate-directory bound allows.
+
+        local outside_root = "/tmp/repo-registry-spec-outside-" .. tostring(os.time())
+          .. "-" .. tostring(math.random(100000, 999999))
+        vim.fn.mkdir(outside_root, "p")
+        write_state_json(outside_root)
+
+        local rows = repo_registry.list_tracked_repos({ roots = { root } })
+        local present = {}
+        for _, row in ipairs(rows) do
+          present[row.project_dir] = true
+        end
+
+        assert.is_true(present[vim.fn.resolve(plain_repo)])
+        assert.is_true(present[vim.fn.resolve(tracked_parent)])
+        assert.is_true(present[vim.fn.resolve(parent_child_a)])
+        assert.is_true(present[vim.fn.resolve(parent_child_b)])
+        assert.is_true(present[vim.fn.resolve(container_child_a)])
+        assert.is_true(present[vim.fn.resolve(container_child_b)])
+
+        assert.is_nil(present[vim.fn.resolve(source_store)])
+        assert.is_nil(present[vim.fn.resolve(container)])
+        assert.is_nil(present[vim.fn.resolve(opencode_nested_repo .. "/.opencode")])
+        assert.is_nil(present[vim.fn.resolve(opencode_old)])
+        assert.is_nil(present[vim.fn.resolve(too_deep)])
+        assert.is_nil(present[vim.fn.resolve(outside_root)])
+
+        vim.fn.delete(outside_root, "rf")
+      end)
+    end)
+
+    describe("Fixture A: hidden-but-real directory", function()
+      it("a dotted directory that is not an OpenCode tree is returned "
+        .. "(pins readdir's dotfile visibility over glob's)", function()
+        local root = temp_projects_root
+        local hidden = root .. "/.hidden-repo"
+        write_state_json(hidden)
+
+        local rows = repo_registry.list_tracked_repos({ roots = { root } })
+        local present = false
+        for _, row in ipairs(rows) do
+          if row.project_dir == vim.fn.resolve(hidden) then
+            present = true
+          end
+        end
+        assert.is_true(present)
+      end)
+    end)
+
+    describe("Fixture B: 2026-11-08 313-row /tmp shape", function()
+      -- Historical figures (311 fixture-shaped + 2 real rows) are carried from the closed
+      -- prior ruling, not re-measured -- the live registry today holds no `/tmp` row at all.
+      -- What is confirmed at spec-authoring time is that the three generator patterns below are
+      -- exactly the three `M.is_test_fixture` implements (read above): pattern (a) `tmp.` plus
+      -- exactly 10 alphanumeric characters, pattern (b) a `claude-<digits>` segment, pattern
+      -- (c) an `nvim.<anything>` segment.
+      local function fixture_suffix(i)
+        return tostring(100000000000 + i):sub(-10)
+      end
+
+      local function build_poisoned_registry()
+        local registry = { repos = {} }
+        local fixture_paths = {}
+
+        for i = 1, 200 do
+          local path = "/tmp/tmp." .. fixture_suffix(i) .. "/deployed"
+          registry.repos[path] = { extensions = { "core" }, last_seen = "2026-11-08T00:00:00Z" }
+          table.insert(fixture_paths, path)
+        end
+        for i = 1, 100 do
+          local path = "/tmp/claude-" .. tostring(1000 + i)
+            .. "/-home-benjamin--config-nvim/session/scratchpad/project"
+          registry.repos[path] = { extensions = { "core" }, last_seen = "2026-11-08T00:00:00Z" }
+          table.insert(fixture_paths, path)
+        end
+        for i = 1, 11 do
+          local path = "/tmp/nvim.benjamin" .. tostring(i) .. "/abc123/project"
+          registry.repos[path] = { extensions = { "core" }, last_seen = "2026-11-08T00:00:00Z" }
+          table.insert(fixture_paths, path)
+        end
+
+        local real_paths = {
+          "/home/benjamin/Projects/BimodalLogic",
+          "/home/benjamin/Projects/Logos/Theory",
+        }
+        for _, path in ipairs(real_paths) do
+          registry.repos[path] = { extensions = { "core" }, last_seen = "2026-11-08T00:00:00Z" }
+        end
+
+        return registry, fixture_paths, real_paths
+      end
+
+      it("M.is_test_fixture refuses all 311 fixture-shaped rows and accepts both real rows",
+        function()
+          local _, fixture_paths, real_paths = build_poisoned_registry()
+          assert.equals(311, #fixture_paths)
+          for _, path in ipairs(fixture_paths) do
+            assert.is_true(repo_registry.is_test_fixture(path), path)
+          end
+          for _, path in ipairs(real_paths) do
+            assert.is_false(repo_registry.is_test_fixture(path), path)
+          end
+        end)
+
+      it("M.list_tracked_repos is structurally immune: byte-identical with the poisoned "
+        .. "file present and with it absent", function()
+          local root = temp_projects_root
+          local legit = root .. "/legit-project"
+          write_state_json(legit)
+
+          local registry, _, _ = build_poisoned_registry()
+          local registry_dir = temp_data_home .. "/neotex-ai"
+          vim.fn.mkdir(registry_dir, "p")
+          local registry_file = registry_dir .. "/extension-repo-registry.json"
+          vim.fn.writefile({ vim.json.encode(registry) }, registry_file)
+
+          local rows_with_poison = repo_registry.list_tracked_repos({ roots = { root } })
+          vim.fn.delete(registry_file)
+          local rows_without_poison = repo_registry.list_tracked_repos({ roots = { root } })
+
+          assert.same(rows_with_poison, rows_without_poison)
+        end)
+    end)
+
+    describe("Fixture B: 2026-12-05 drifted 15-row shape, immunity", function()
+      it("M.list_tracked_repos output is unchanged by the drifted shape's presence", function()
+        local root = temp_projects_root
+        local legit = root .. "/legit-project-drifted"
+        write_state_json(legit)
+
+        local registry = { repos = {} }
+        local drifted_paths = {
+          "/home/benjamin/.config/nvim/agent-system/extensions/core", -- source-store subdirectory
+          "/home/benjamin/Projects/Sapience", -- tracked-parent-shaped row
+          "/home/benjamin/.dotfiles", -- out-of-root
+          "/home/benjamin/Documents/Personal/Wedding", -- out-of-root
+          "/home/benjamin/Philosophy/Papers/PossibleWorlds", -- out-of-root
+        }
+        for _, path in ipairs(drifted_paths) do
+          registry.repos[path] = { extensions = { "core" }, last_seen = "2026-12-05T08:10:38Z" }
+        end
+        for i = 1, 10 do
+          local path = "/home/benjamin/Projects/fake-drifted-repo-" .. tostring(i)
+          registry.repos[path] = { extensions = { "core" }, last_seen = "2026-12-05T08:10:38Z" }
+        end
+        assert.equals(15, vim.tbl_count(registry.repos))
+
+        local registry_dir = temp_data_home .. "/neotex-ai"
+        vim.fn.mkdir(registry_dir, "p")
+        local registry_file = registry_dir .. "/extension-repo-registry.json"
+        vim.fn.writefile({ vim.json.encode(registry) }, registry_file)
+
+        local rows_with_drift = repo_registry.list_tracked_repos({ roots = { root } })
+        vim.fn.delete(registry_file)
+        local rows_without_drift = repo_registry.list_tracked_repos({ roots = { root } })
+
+        assert.same(rows_with_drift, rows_without_drift)
+      end)
+    end)
+
+    describe("liveness", function()
+      it("a path that has gone away is absent from the next call, with no registry write",
+        function()
+          local root = temp_projects_root
+          local live_repo = root .. "/live-repo"
+          vim.fn.mkdir(live_repo, "p")
+          write_state_json(live_repo)
+          local gone_repo = root .. "/gone-repo"
+          vim.fn.mkdir(gone_repo, "p")
+          write_state_json(gone_repo)
+
+          local registry_file = temp_data_home .. "/neotex-ai/extension-repo-registry.json"
+          local file_existed_before = vim.fn.filereadable(registry_file) == 1
+
+          local rows_before = repo_registry.list_tracked_repos({ roots = { root } })
+          local present_before = {}
+          for _, row in ipairs(rows_before) do
+            present_before[row.project_dir] = true
+          end
+          assert.is_true(present_before[vim.fn.resolve(gone_repo)])
+
+          vim.fn.delete(gone_repo, "rf")
+
+          local rows_after = repo_registry.list_tracked_repos({ roots = { root } })
+          local present_after = {}
+          for _, row in ipairs(rows_after) do
+            present_after[row.project_dir] = true
+          end
+          assert.is_nil(present_after[vim.fn.resolve(gone_repo)])
+          assert.is_true(present_after[vim.fn.resolve(live_repo)])
+
+          local file_exists_after = vim.fn.filereadable(registry_file) == 1
+          assert.equals(file_existed_before, file_exists_after)
+        end)
+    end)
+
+    describe("depth bound", function()
+      it("a repo at exactly max_depth is returned, one level deeper is not, "
+        .. "and a smaller max_depth narrows the result correspondingly", function()
+        local root = temp_projects_root
+
+        local at_bound = root .. "/depth-a/depth-b"
+        vim.fn.mkdir(at_bound, "p")
+        write_state_json(at_bound)
+
+        local one_deeper = root .. "/depth-a/depth-b/depth-c"
+        vim.fn.mkdir(one_deeper, "p")
+        write_state_json(one_deeper)
+
+        local rows_default = repo_registry.list_tracked_repos({ roots = { root } })
+        local present_default = {}
+        for _, row in ipairs(rows_default) do
+          present_default[row.project_dir] = true
+        end
+        assert.is_true(present_default[vim.fn.resolve(at_bound)])
+        assert.is_nil(present_default[vim.fn.resolve(one_deeper)])
+
+        local rows_narrow = repo_registry.list_tracked_repos({ roots = { root }, max_depth = 3 })
+        local present_narrow = {}
+        for _, row in ipairs(rows_narrow) do
+          present_narrow[row.project_dir] = true
+        end
+        assert.is_nil(present_narrow[vim.fn.resolve(at_bound)])
+      end)
+    end)
+
+    describe("non-interference", function()
+      it("creates no registry file write, and M.list()'s own result is unaffected", function()
+        local root = temp_projects_root
+        local project = root .. "/non-interference-project"
+        vim.fn.mkdir(project, "p")
+        write_state_json(project)
+
+        local upserted_dir = root .. "/upserted-project"
+        vim.fn.mkdir(upserted_dir, "p")
+        repo_registry.upsert(upserted_dir, "core")
+
+        local registry_file = temp_data_home .. "/neotex-ai/extension-repo-registry.json"
+        local existed_before = vim.fn.filereadable(registry_file) == 1
+        local mtime_before = existed_before and vim.fn.getftime(registry_file) or nil
+
+        local list_before = repo_registry.list()
+
+        repo_registry.list_tracked_repos({ roots = { root } })
+
+        local existed_after = vim.fn.filereadable(registry_file) == 1
+        local mtime_after = existed_after and vim.fn.getftime(registry_file) or nil
+        assert.equals(existed_before, existed_after)
+        assert.equals(mtime_before, mtime_after)
+
+        local list_after = repo_registry.list()
+        assert.same(list_before, list_after)
+      end)
+    end)
+  end)
 end)
