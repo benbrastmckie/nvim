@@ -14,7 +14,7 @@ next_project_number: 764
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
 | 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754,757,758,759,762 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 523,540,542,548,566,576,594,663,719,728,731,749,750,755,756,760,763 | 439,480,511,530,533,536,583,593,718,730,747,748,754,759,762 | core-agent-system, extensions, neovim, ... |
+| 2 | 523,540,542,548,566,576,594,663,719,728,731,749,750,755,756,760,763 | 439,480,511,530,533,536,583,593,718,730,747,748,754,758,759,762 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,605,720,729,752,761 | 506,523,542,548,586,594,719,728,750,760 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
@@ -35,7 +35,7 @@ next_project_number: 764
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
-759 [NOT STARTED] — Structured primary\_goals with maturity derived from member...
+759 [RESEARCHING] — Structured primary\_goals with maturity derived from member...
   └─ 760 [NOT STARTED] — A mechanical check that a goal or milestone gate is met by...
     └─ 761 [NOT STARTED] — Extend the review handoff from mature milestones to mature goals
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
@@ -69,7 +69,7 @@ next_project_number: 764
     └─ 720 [NOT STARTED] — Port the preserved email UI layer onto the notmuch adapter
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
         └─ 722 [NOT STARTED] — Port retained tests, verify, and retire the himalaya tree
-762 [NOT STARTED] — A repo registry the app dashboard can walk
+762 [RESEARCHING] — A repo registry the app dashboard can walk
   └─ 763 [NOT STARTED] — An SF-1 agent-system dashboard on leader-ad, discord...
 
 ### Orchestrator
@@ -115,7 +115,7 @@ next_project_number: 764
 679 [NOT STARTED] — Give a collaborator who does not use this extension picker a...
 730 [NOT STARTED] — Make the Sapience capture/activation coupling seed once...
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
-758 [NOT STARTED] — SF-1 picker: choose release or dev when launching SF-1
+758 [RESEARCHED] — SF-1 picker: choose release or dev when launching SF-1
 
 ### Agent System Git Surface
 
@@ -128,7 +128,7 @@ next_project_number: 764
 - **Status**: [NOT STARTED]
 - **Task Type**: neovim
 - **Topic**: neovim
-- **Dependencies**: Task 762
+- **Dependencies**: Task 758, Task 762
 
 **Description**: EDIT TARGET: lua/** directly -- this repository's own deliverable tree, which is NOT a deploy artifact (unlike .claude/**, see rules/source-store-deploy-boundary.md). No task-number references and no record-versioning language in any file landing under lua/**; both are permitted in specs/**.
 
@@ -153,7 +153,7 @@ DONE WHEN: `<leader>ad` opens the dashboard; both discord registrations are comm
 ---
 
 ### 762. A repo registry the app dashboard can walk
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: None
@@ -223,7 +223,7 @@ DONE WHEN: the checker runs over every goal and milestone in a repository and em
 ---
 
 ### 759. Structured primary_goals with maturity derived from member milestones
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -245,10 +245,11 @@ DONE WHEN: a goal carries id/title/gate/milestone_ids plus its preserved prose; 
 ---
 
 ### 758. SF-1 picker: choose release or dev when launching SF-1
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: neovim
 - **Topic**: sapience
 - **Dependencies**: None
+- **Research**: [758_sf1_picker_choose_release_or_dev_on_launch/reports/01_sf1-release-dev-picker.md]
 
 **Description**: Give the SF-1 launch in Neovim a picker between the release and the dev SF-1, in the manner of the Claude Code / OpenCode tool picker.
 

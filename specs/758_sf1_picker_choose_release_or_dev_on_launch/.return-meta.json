@@ -1,0 +1,20 @@
+{
+  "status": "researched",
+  "dispatch_seq": 1,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/758_sf1_picker_choose_release_or_dev_on_launch/reports/01_sf1-release-dev-picker.md",
+      "summary": "Research on the SF-1 release-vs-dev launch picker: confirmed dev-launcher argument-free project scoping, found a pre-existing is_sf1 keymap-classification bug, mapped the directory-purity split for the picker/variant logic, and inventoried free <leader>a keys."
+    }
+  ],
+  "next_steps": "Run /orchestrate 758 to create an implementation plan",
+  "metadata": {
+    "session_id": "sess_1796461772_807633_758",
+    "agent_type": "neovim-research-agent",
+    "duration_seconds": 960,
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "neovim-research-agent"],
+    "findings_count": 7
+  }
+}
