@@ -7625,7 +7625,7 @@
     {
       "project_number": 760,
       "project_name": "maturity_gate_evidence_check",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -7642,10 +7642,16 @@
         "agent-system/extensions/core/scripts/tests/test-lint-maturity-gate-evidence.sh"
       ],
       "created": "2026-12-05T08:10:20Z",
-      "last_updated": "2026-12-05T08:10:20Z",
-      "session_id": "sess_1796449000_dash01",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-05T11:00:27Z",
+      "session_id": "sess_1796461772_807633",
+      "artifacts": [
+        {
+          "path": "specs/760_maturity_gate_evidence_check/reports/01_gate-evidence-check-model.md",
+          "type": "report",
+          "summary": "Settles the gate-evidence model: an authored gate_evidence[] array of {clause, check_command} pairs on both roadmapMilestoneEntry and roadmapGoalEntry, executed under derived-artifact-probe-lib.sh's existing bounded-probe contract, emitting met/unmet/cannot-determine and wired as a third advisory block in orchestrate-conclusion-roadmap.sh after the review-handoff block. Keeps all five candidate alternatives on their own merits with measured rejection grounds."
+        }
+      ],
+      "next_artifact_number": 2,
       "dependency_rationale": {
         "759": {
           "kind": "semantic",
@@ -7773,7 +7779,7 @@
     {
       "project_number": 763,
       "project_name": "sf1_agent_system_dashboard_in_neovim",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "neovim",
       "priority": "medium",
       "topic": "neovim",
@@ -7791,8 +7797,8 @@
         "lua/neotex/plugins/ai/sapience/init.lua"
       ],
       "created": "2026-12-05T08:10:49Z",
-      "last_updated": "2026-12-05T08:10:49Z",
-      "session_id": "sess_1796449000_dash01",
+      "last_updated": "2026-12-05T10:49:19Z",
+      "session_id": "sess_1796461772_807633_763",
       "artifacts": [],
       "next_artifact_number": 1,
       "dependency_rationale": {

@@ -35,7 +35,7 @@ next_project_number: 764
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
-760 [NOT STARTED] — A mechanical check that a goal or milestone gate is met by...
+760 [RESEARCHED] — A mechanical check that a goal or milestone gate is met by...
   └─ 761 [NOT STARTED] — Extend the review handoff from mature milestones to mature goals
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
@@ -68,7 +68,7 @@ next_project_number: 764
     └─ 720 [NOT STARTED] — Port the preserved email UI layer onto the notmuch adapter
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
         └─ 722 [NOT STARTED] — Port retained tests, verify, and retire the himalaya tree
-763 [NOT STARTED] — An SF-1 agent-system dashboard on leader-ad, discord...
+763 [RESEARCHING] — An SF-1 agent-system dashboard on leader-ad, discord...
 
 ### Orchestrator
 
@@ -122,7 +122,7 @@ next_project_number: 764
 ## Tasks
 
 ### 763. An SF-1 agent-system dashboard on leader-ad, discord commented out and kept
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: Task 758, Task 762
@@ -201,10 +201,11 @@ DONE WHEN: a goal's maturity transition prepares exactly one invitation carrying
 ---
 
 ### 760. A mechanical check that a goal or milestone gate is met by named evidence
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 759
+- **Research**: [760_maturity_gate_evidence_check/reports/01_gate-evidence-check-model.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: edit agent-system/extensions/core/** and never a deployed .claude/** tree (see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted in specs/**.
 
