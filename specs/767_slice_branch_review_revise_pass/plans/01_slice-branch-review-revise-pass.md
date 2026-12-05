@@ -387,19 +387,19 @@ no other `CONTINUE to STEP` clause is modified.
 
 ---
 
-### Phase 3: The STEP 4b boundary sentence [NOT STARTED]
+### Phase 3: The STEP 4b boundary sentence [COMPLETED]
 
 **Goal**: A reader encountering STEP 4b cannot merge it with STEP 2.5.
 
 **Tasks**:
-- [ ] Locate STEP 4's existing sentence ending "...is a created task, never an in-command fix."
+- [x] Locate STEP 4's existing sentence ending "...is a created task, never an in-command fix."
       This is the anchor; the sentence is confirmed present in the live file and is the
-      correction-target for this phase.
-- [ ] Immediately after it, add one sentence stating the boundary (D8): STEP 2.5 reviews the
+      correction-target for this phase. *(completed)*
+- [x] Immediately after it, add one sentence stating the boundary (D8): STEP 2.5 reviews the
       branch's own code before any division is proposed; STEP 4b answers a task-declaration-layer
       `file_scope` defect discovered while computing a division. They are distinct surfaces, share
-      no code, and neither is folded into the other.
-- [ ] Reference STEP 2.5 by its heading name, not by a line number.
+      no code, and neither is folded into the other. *(completed)*
+- [x] Reference STEP 2.5 by its heading name, not by a line number. *(completed)*
 
 **Timing**: 0.5 hours
 

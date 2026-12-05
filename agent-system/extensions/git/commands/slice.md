@@ -500,7 +500,10 @@ itself should fix in place: `24` means another task's recorded `file_scope` over
 milestone's own member also claims, and `25` means a declared slice's milestone member
 `file_scope` has gone stale against the live diff. Resolving either means editing a task's own
 `file_scope` declaration — work outside this command's remit, which is why the remedy offered
-below (STEP 4's new "create prep task" arm) is a created task, never an in-command fix.
+below (STEP 4's new "create prep task" arm) is a created task, never an in-command fix. STEP 4b
+and STEP 2.5 are distinct surfaces: STEP 2.5 reviews the branch's own code before any division
+is proposed; STEP 4b answers a task-declaration-layer `file_scope` defect discovered while
+computing a division. They share no code, and neither is folded into the other.
 
 **Behavior**: print `check`'s own refusal verbatim, then enter STEP 4's own response-handling
 loop below (the adjust-bar / revise / approve / cancel loop, five-armed once the arm below
