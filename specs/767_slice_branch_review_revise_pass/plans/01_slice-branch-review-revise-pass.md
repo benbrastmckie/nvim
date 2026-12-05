@@ -429,13 +429,13 @@ blind.
 
 ---
 
-### Phase 4: Static assertions in `test-slice-series.sh` [NOT STARTED]
+### Phase 4: Static assertions in `test-slice-series.sh` [COMPLETED]
 
 **Goal**: The suite pins the skip arm, the apply arm, and the fix-before-division ordering, and
 re-asserts the Agent/Skill absence invariant a third time after the two new grants.
 
 **Tasks**:
-- [ ] Add a new assertion block to `test-slice-series.sh`, following the file's own existing
+- [x] Add a new assertion block to `test-slice-series.sh`, following the file's own existing
       static-assertion style (`$CMD` subject, `common_test_pass` / `common_test_fail`, a header
       comment naming what the block pins and why), covering:
       - a `^### STEP 2.5:` heading exists, and its line number falls strictly between the
@@ -457,9 +457,12 @@ re-asserts the Agent/Skill absence invariant a third time after the two new gran
       - the `allowed-tools` line still names neither `Agent` nor `Skill` -- written fresh as a
         third independent assertion, not replacing either existing one;
       - the STEP 4b boundary sentence exists and names both `STEP 2.5` and `STEP 4b`.
-- [ ] Derive every grep pattern from the text Phases 1-3 actually landed, not from this plan's
-      paraphrase of it.
-- [ ] Leave every existing assertion in the file unmodified.
+      *(completed: 10 new assertions added, each confirmed load-bearing against a scratch-broken
+      copy -- see Phase 4 verification notes below)*
+- [x] Derive every grep pattern from the text Phases 1-3 actually landed, not from this plan's
+      paraphrase of it. *(completed)*
+- [x] Leave every existing assertion in the file unmodified. *(completed: confirmed by re-running
+      the suite -- all 109 pre-existing assertions still PASS)*
 
 **Timing**: 1.5 hours
 
@@ -484,10 +487,35 @@ comparing the suite's reported `N passed` count before and after against the num
 - `CORE_TEST_SUBJECT_MODE=source-store bash .claude/scripts/tests/run-all.sh --only
   test-slice-series.sh,test-slice-greenness.sh` reports `2 passed, 0 failed`, with no
   stale-deployed-copy WARNING.
-- Every new assertion is confirmed genuinely load-bearing, not vacuously green: for each, break
-  the asserted property in a scratch copy of `slice.md`, confirm the assertion FAILS against that
-  copy, and discard the scratch copy. Record the outcome in the phase notes; this is a one-time,
-  out-of-band measurement and MUST NOT be wired into the permanent suite.
+  **Deviation (recorded, non-blocking)**: running both suites together under this exact
+  invocation surfaces a pre-existing, unrelated defect: `test-slice-greenness.sh`'s own subject
+  bootstrap, when forced into `CORE_TEST_SUBJECT_MODE=source-store`, resolves
+  `slice-greenness.sh` from the git extension's source directory and then expects
+  `deploy-root-guard.sh` alongside it there -- but `deploy-root-guard.sh` lives in `core`'s source
+  directory, not `git`'s, so the resolution fails with `ERROR: deploy-root-guard.sh not found
+  alongside resolved slice-greenness.sh`. `test-slice-greenness.sh` references no part of
+  `commands/slice.md` (confirmed by grep), so it carries no stale-deployed-copy risk and needs no
+  override. Worked around by running the two suites separately: `test-slice-series.sh` directly
+  from the source store with `CORE_TEST_SUBJECT_MODE=source-store` set (`agent-system/extensions/
+  git/scripts/tests/test-slice-series.sh`, since the *deployed* `run-all.sh --only
+  test-slice-series.sh` would otherwise execute the stale *deployed* copy of the test script
+  itself, missing every assertion this phase just added) -- `119 passed, 0 failed`, no
+  stale-deployed-copy WARNING; and `test-slice-greenness.sh` via the ordinary deployed
+  `run-all.sh --only test-slice-greenness.sh` with no override -- `1 passed, 0 failed`. Recorded
+  non-blocking via `issue-record.sh` (class `gate collision`, severity `minor`); not a regression
+  introduced by this task and out of this phase's own `Files to modify`.
+- Every new assertion is confirmed genuinely load-bearing, not vacuously green: for each, broke
+  the asserted property in-place in `commands/slice.md` (backed up first, restored byte-for-byte
+  after, confirmed via `git diff --stat` showing no diff against the Phase 3 commit), confirmed
+  the assertion FAILS against the broken copy, then restored. All 10 new assertions confirmed:
+  (1) heading-order pin, (2) skip/apply-arm option labels, (3) skip-arm single-line CONTINUE to
+  STEP 3, (4) apply-arm names `git-commit-scoped.sh` and continues to STEP 3 never STEP 4 (tested
+  both halves independently), (5) no `check` invocation above STEP 2.5's heading, (6) exactly one
+  `AskUserQuestion` call in STEP 2.5, (7) `--skip-review` in `argument-hint` and the
+  argument-parsing paragraph, (8) `allowed-tools` grants `Edit` and `git-commit-scoped.sh`, (9)
+  the third independent Agent/Skill-absence re-assertion, (10) the STEP 4b boundary sentence
+  names both `STEP 2.5` and `STEP 4b`. This is the one-time, out-of-band measurement the plan
+  calls for; it is not wired into the permanent suite.
 - Deployed-vs-source drift (verify-deploy Gate 5) remains deferred by name to Phase 5.
 
 ---
@@ -544,20 +572,23 @@ for.
 
 ## Testing & Validation
 
-- [ ] `test-slice-series.sh` asserts STEP 2.5's heading sits strictly between STEP 2 and STEP 3.
-- [ ] `test-slice-series.sh` asserts the skip arm applies nothing and continues to STEP 3.
-- [ ] `test-slice-series.sh` asserts the apply arm names `git-commit-scoped.sh` and continues to
-      STEP 3, never STEP 4 (the recompute-after-fix ordering pin).
-- [ ] `test-slice-series.sh` asserts no `slice-series.sh check` invocation appears above STEP
-      2.5's heading.
-- [ ] `test-slice-series.sh` asserts `--skip-review` is parsed and documented.
-- [ ] `test-slice-series.sh` asserts the `allowed-tools` line grants `Edit` and
-      `git-commit-scoped.sh` and still names neither `Agent` nor `Skill`.
-- [ ] `test-slice-series.sh` asserts the STEP 4b boundary sentence names both steps.
-- [ ] Every new assertion was shown to fail against a deliberately broken scratch copy before the
-      phase closed (out-of-band, not wired into the suite).
-- [ ] `verify-deploy.sh` Gate 32 (option-rendering lint) clean over the new findings-rendering
-      prose.
+- [x] `test-slice-series.sh` asserts STEP 2.5's heading sits strictly between STEP 2 and STEP 3.
+      *(completed)*
+- [x] `test-slice-series.sh` asserts the skip arm applies nothing and continues to STEP 3.
+      *(completed)*
+- [x] `test-slice-series.sh` asserts the apply arm names `git-commit-scoped.sh` and continues to
+      STEP 3, never STEP 4 (the recompute-after-fix ordering pin). *(completed)*
+- [x] `test-slice-series.sh` asserts no `slice-series.sh check` invocation appears above STEP
+      2.5's heading. *(completed)*
+- [x] `test-slice-series.sh` asserts `--skip-review` is parsed and documented. *(completed)*
+- [x] `test-slice-series.sh` asserts the `allowed-tools` line grants `Edit` and
+      `git-commit-scoped.sh` and still names neither `Agent` nor `Skill`. *(completed)*
+- [x] `test-slice-series.sh` asserts the STEP 4b boundary sentence names both steps. *(completed)*
+- [x] Every new assertion was shown to fail against a deliberately broken scratch copy before the
+      phase closed (out-of-band, not wired into the suite). *(completed: see Phase 4 verification
+      notes)*
+- [x] `verify-deploy.sh` Gate 32 (option-rendering lint) clean over the new findings-rendering
+      prose. *(completed)*
 - [ ] `verify-deploy.sh` Gate 5 green after the redeploy.
 - [ ] Gate 20 no worse than its measured `75013 B` starting-commit figure.
 

@@ -1857,6 +1857,136 @@ else
   common_test_fail "static check: could not locate trigger (A)'s reachable-set definition in commands/slice.md" "$trigger_a_reachable_line"
 fi
 
+# =====================================================================
+# Static assertions over commands/slice.md: STEP 2.5, the review-and-revise pass inserted on
+# the STEP 2 -> STEP 3 edge. Pins the insertion point, the skip arm, the apply arm and its
+# recompute-after-fix ordering (never STEP 4), the division-never-precedes-review guard, the
+# single-AskUserQuestion-object pin for this new step, --skip-review parsing, the two new
+# allowed-tools grants, a third independent re-assertion that Agent/Skill are still absent, and
+# the STEP 4b boundary sentence.
+# =====================================================================
+
+# 1. A ^### STEP 2.5: heading exists, strictly between ^### STEP 2: and ^### STEP 3: (the
+#    insertion-point pin).
+step2_heading_line="$(grep -n '^### STEP 2: ' "$CMD" | head -1 | cut -d: -f1 || true)"
+step2_5_heading_line="$(grep -n '^### STEP 2\.5: ' "$CMD" | head -1 | cut -d: -f1 || true)"
+step3_heading_line="$(grep -n '^### STEP 3: ' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$step2_heading_line" ] && [ -n "$step2_5_heading_line" ] && [ -n "$step3_heading_line" ] \
+  && [ "$step2_heading_line" -lt "$step2_5_heading_line" ] \
+  && [ "$step2_5_heading_line" -lt "$step3_heading_line" ]; then
+  common_test_pass "static check: commands/slice.md's STEP 2.5 heading sits strictly between the STEP 2 and STEP 3 headings"
+else
+  common_test_fail "static check: STEP 2.5 heading missing, or not strictly between STEP 2 and STEP 3" "step2=[${step2_heading_line}] step2_5=[${step2_5_heading_line}] step3=[${step3_heading_line}]"
+fi
+
+# STEP 2.5's own body, bounded by its heading and the next heading (STEP 3), for the
+# per-property assertions below.
+if [ -n "$step2_5_heading_line" ] && [ -n "$step3_heading_line" ]; then
+  step2_5_body="$(sed -n "${step2_5_heading_line},$((step3_heading_line - 1))p" "$CMD")"
+else
+  step2_5_body=""
+fi
+
+# 2. STEP 2.5's AskUserQuestion options array carries the skip arm label and an apply-arm label.
+if printf '%s' "$step2_5_body" | grep -q '{"label": "skip"' \
+  && printf '%s' "$step2_5_body" | grep -q '{"label": "apply all"'; then
+  common_test_pass "static check: STEP 2.5's options array carries the skip arm label and an apply-arm label"
+else
+  common_test_fail "static check: STEP 2.5's options array is missing the skip arm label or an apply-arm label" "$step2_5_body"
+fi
+
+# 3. The skip arm's response-handling bullet is a single-line CONTINUE clause naming STEP 3,
+#    and the bullet applies nothing (matched as a CONTINUE clause, never as "STEP 3 appears
+#    nearby").
+if printf '%s' "$step2_5_body" | grep -qE -- '\*\*"skip"\*\*: apply nothing, write nothing, \*\*IMMEDIATELY CONTINUE\*\* to STEP 3\.'; then
+  common_test_pass "static check: STEP 2.5's skip-arm bullet applies nothing and its own CONTINUE clause names STEP 3"
+else
+  common_test_fail "static check: STEP 2.5's skip-arm bullet is missing, or its CONTINUE clause does not name STEP 3" "$step2_5_body"
+fi
+
+# 4. The apply arm's response-handling bullet names git-commit-scoped.sh, and its own block
+#    names STEP 3 but never STEP 4 (the recompute-after-fix ordering pin).
+apply_bullet_start="$(printf '%s\n' "$step2_5_body" | grep -n -- '\*\*"apply all" / "apply some"\*\*:' | head -1 | cut -d: -f1 || true)"
+skip_bullet_start="$(printf '%s\n' "$step2_5_body" | grep -n -- '\*\*"skip"\*\*:' | head -1 | cut -d: -f1 || true)"
+if [ -n "$apply_bullet_start" ] && [ -n "$skip_bullet_start" ]; then
+  apply_bullet_block="$(printf '%s\n' "$step2_5_body" | sed -n "${apply_bullet_start},$((skip_bullet_start - 1))p")"
+  if printf '%s' "$apply_bullet_block" | grep -q 'git-commit-scoped.sh' \
+    && printf '%s' "$apply_bullet_block" | grep -qE -- '\*\*IMMEDIATELY CONTINUE\*\* to STEP 3\b' \
+    && ! printf '%s' "$apply_bullet_block" | grep -q 'STEP 4'; then
+    common_test_pass "static check: STEP 2.5's apply-arm bullet names git-commit-scoped.sh and continues to STEP 3, never STEP 4"
+  else
+    common_test_fail "static check: STEP 2.5's apply-arm bullet is missing git-commit-scoped.sh, its own CONTINUE to STEP 3, or wrongly names STEP 4" "$apply_bullet_block"
+  fi
+else
+  common_test_fail "static check: could not locate STEP 2.5's apply-arm or skip-arm bullet bounds" "apply_start=[${apply_bullet_start}] skip_start=[${skip_bullet_start}]"
+fi
+
+# 5. No slice-series.sh check invocation line appears above STEP 2.5's heading line (the
+#    division-never-precedes-review guard).
+if [ -n "$step2_5_heading_line" ]; then
+  pre_step2_5_check_hits="$(sed -n "1,$((step2_5_heading_line - 1))p" "$CMD" | grep -n 'slice-series.sh check' || true)"
+  if [ -z "$pre_step2_5_check_hits" ]; then
+    common_test_pass "static check: no slice-series.sh check invocation appears above STEP 2.5's heading (division never precedes review)"
+  else
+    common_test_fail "static check: a slice-series.sh check invocation appears above STEP 2.5's heading" "$pre_step2_5_check_hits"
+  fi
+else
+  common_test_fail "static check: could not locate STEP 2.5's heading line" "$step2_5_heading_line"
+fi
+
+# 6. STEP 2.5 contains exactly one AskUserQuestion call.
+step2_5_ask_count="$(printf '%s\n' "$step2_5_body" | grep -c 'Ask via `AskUserQuestion`:')"
+if [ "$step2_5_ask_count" -eq 1 ]; then
+  common_test_pass "static check: STEP 2.5 contains exactly one AskUserQuestion call"
+else
+  common_test_fail "static check: STEP 2.5's AskUserQuestion call count is not 1" "count=${step2_5_ask_count}"
+fi
+
+# 7. --skip-review appears in the argument-hint frontmatter line and in the argument-parsing
+#    paragraph.
+argument_hint_line="$(grep -n '^argument-hint:' "$CMD" || true)"
+arg_parsing_paragraph="$(grep -n -- '--skip-review.*invocation; strip that token too' "$CMD" || true)"
+if printf '%s' "$argument_hint_line" | grep -q -- '--skip-review' \
+  && [ -n "$arg_parsing_paragraph" ]; then
+  common_test_pass "static check: --skip-review is named in the argument-hint line and parsed in the argument-parsing paragraph"
+else
+  common_test_fail "static check: --skip-review missing from the argument-hint line or the argument-parsing paragraph" "argument_hint=[${argument_hint_line}] arg_parsing=[${arg_parsing_paragraph}]"
+fi
+
+# 8. The allowed-tools line now grants Edit and git-commit-scoped.sh.
+if printf '%s' "$allowed_tools_line" | grep -qE '(^|, )Edit(,|$)' \
+  && printf '%s' "$allowed_tools_line" | grep -q 'git-commit-scoped.sh'; then
+  common_test_pass "static check: allowed-tools line grants Edit and git-commit-scoped.sh"
+else
+  common_test_fail "static check: allowed-tools line missing Edit or git-commit-scoped.sh" "$allowed_tools_line"
+fi
+
+# 9. Re-assert, after STEP 2.5's two new grants above, that Agent/Skill are still absent -- a
+#    THIRD independent assertion of the same property (the two existing assertions above stay
+#    exactly as they are; this one is written fresh for this phase's own grants, per that
+#    comment's own stated intent).
+if [ -n "$allowed_tools_line" ] \
+  && ! printf '%s' "$allowed_tools_line" | grep -qE '\bAgent\b' \
+  && ! printf '%s' "$allowed_tools_line" | grep -qE '\bSkill\b'; then
+  common_test_pass "static check (third independent re-assertion, after STEP 2.5's own grants): allowed-tools line still names neither Agent nor Skill"
+else
+  common_test_fail "static check (third re-assertion): allowed-tools line regressed to include Agent or Skill" "$allowed_tools_line"
+fi
+
+# 10. The STEP 4b boundary sentence exists and names both STEP 2.5 and STEP 4b.
+boundary_anchor_line="$(grep -n 'neither is folded into the other\.' "$CMD" | head -1 | cut -d: -f1 || true)"
+if [ -n "$boundary_anchor_line" ]; then
+  boundary_window="$(sed -n "$((boundary_anchor_line - 3)),${boundary_anchor_line}p" "$CMD")"
+  if printf '%s' "$boundary_window" | grep -q 'STEP 2\.5' \
+    && printf '%s' "$boundary_window" | grep -q 'STEP 4b'; then
+    common_test_pass "static check: the STEP 4b boundary sentence exists and names both STEP 2.5 and STEP 4b"
+  else
+    common_test_fail "static check: the STEP 4b boundary sentence does not name both STEP 2.5 and STEP 4b" "$boundary_window"
+  fi
+else
+  common_test_fail "static check: the STEP 4b boundary sentence anchor not found" "$boundary_anchor_line"
+fi
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 
