@@ -53,6 +53,10 @@
 #
 # Consumers (all MUST source this file, never re-implement any part of its algorithm):
 #   - scripts/check-gate-evidence.sh (the advisory CLI, human report plus --json stream)
+#   - scripts/milestone-review-handoff.sh (carries the verdict for a goal and each of its member
+#     milestones into the drafted goal review handoff, as rendered evidence the operator weighs;
+#     it gates on none of it, and the placement of its fetch after every skip arm in that
+#     script's goal loop is what makes the non-gating property structural)
 
 # Single named bound. An authored `check_command` is build-free by the author's own declaration,
 # so this is headroom against incidental slowness, not a budget for a genuinely slow command. A

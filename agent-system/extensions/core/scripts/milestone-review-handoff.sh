@@ -92,6 +92,20 @@
 # uniqueness constraint, so a colliding id in the milestones directory would silently overwrite a
 # milestone's own handoff.
 #
+# THE CARRIED GATE VERDICTS
+# --------------------------
+# The goal handoff RENDERS the gate-evidence check's verdict for the goal and for each member
+# milestone, so the operator reads "every batch done, the gate reports unmet, here is the
+# evidence" before running the invitation command. It GATES ON NONE OF IT: that check is advisory
+# by its own record, and this consumer does not promote it to blocking. The non-gating property
+# is structural, not prose-borne -- the verdict fetch sits after the LAST skip arm in the goal
+# loop, so no branch can consume a verdict, and the test suite asserts that placement statically.
+#
+# DISCLOSED COST, not optimized away: the conclusion stage's own advisory gate-evidence block
+# already runs every addressable entry's probes, and this block runs 1 + |milestone_ids| more --
+# at most a handful in practice, each under the library's own 30-second per-probe bound. No
+# shared verdict cache is introduced; the duplication is stated here rather than hidden.
+#
 # STDOUT CONTRACT
 # ----------------
 # Every diagnostic above is written to STDERR; stdout carries only these machine-readable
@@ -145,7 +159,7 @@ if ! command -v jq >/dev/null 2>&1; then
   exit 0
 fi
 
-for lib in task-lookup-lib.sh runtime-file-patterns.sh batch-admission-lib.sh milestone-maturity-lib.sh; do
+for lib in task-lookup-lib.sh runtime-file-patterns.sh batch-admission-lib.sh milestone-maturity-lib.sh gate-evidence-lib.sh; do
   if [ ! -f "${SCRIPT_DIR}/lib/${lib}" ]; then
     echo "WARNING: [milestone-review-handoff] required library lib/${lib} is missing; nothing prepared." >&2
     exit 0
@@ -159,6 +173,12 @@ source "${SCRIPT_DIR}/lib/runtime-file-patterns.sh"
 source "${SCRIPT_DIR}/lib/batch-admission-lib.sh"
 # shellcheck source=lib/milestone-maturity-lib.sh disable=SC1091
 source "${SCRIPT_DIR}/lib/milestone-maturity-lib.sh"
+# gate-evidence-lib.sh is SOURCED, never executed: it defines functions only, sets no shell
+# options this caller inherits, and never calls `exit`, so it cannot terminate this script. Its
+# verdicts are CARRIED into the goal handoff and gated on by nothing -- see the gate-verdict
+# block in the goal loop below.
+# shellcheck source=lib/gate-evidence-lib.sh disable=SC1091
+source "${SCRIPT_DIR}/lib/gate-evidence-lib.sh"
 
 archive_arg="specs/archive/state.json"
 [ -f "$ARCHIVE_STATE_FILE" ] || archive_arg="/dev/null"
@@ -443,6 +463,39 @@ while [ "$gi" -lt "$goal_count" ]; do
     continue
   fi
 
+  # ================================ CARRIED GATE VERDICTS ================================
+  # PLACEMENT IS THE REQUIREMENT, not an implementation note. Everything from here to the end of
+  # this loop body is structurally downstream of EVERY skip arm above -- the four guard arms and
+  # the integration-branch resolution alike -- so no branch can consume a verdict and quietly
+  # promote this advisory check to a gate. The suite asserts statically that no skip-shaped or
+  # early-leave token appears anywhere in this region.
+  gate_entries="$(gate_evidence_entries "$STATE_FILE")"
+  g_goal_entry="$(echo "$gate_entries" | jq -c --arg id "$gid" \
+    '[.[] | select(.kind == "goal" and (.id | tostring) == $id)] | (.[0] // {id: $id, kind: "goal"})')"
+  gate_evidence_evaluate "$PROJECT_ROOT" "$STATE_FILE" "$g_goal_entry"
+  g_verdict="$GATE_EVIDENCE_VERDICT"
+  g_verdict_reason="$GATE_EVIDENCE_REASON"
+  g_verdict_run="$GATE_EVIDENCE_PROBES_RUN"
+  g_verdict_failed="$GATE_EVIDENCE_PROBES_FAILED"
+  g_verdict_failing="$GATE_EVIDENCE_FAILING_CLAUSES"
+  g_verdict_gate="$(echo "$g_goal_entry" | jq -r '.gate // ""')"
+
+  declare -A g_member_verdict=()
+  declare -A g_member_reason=()
+  declare -A g_member_failing=()
+  declare -A g_member_counts=()
+  while IFS= read -r mem_id; do
+    [ -n "$mem_id" ] && {
+      mem_entry="$(echo "$gate_entries" | jq -c --arg id "$mem_id" \
+        '[.[] | select(.kind == "milestone" and (.id | tostring) == $id)] | (.[0] // {id: $id, kind: "milestone"})')"
+      gate_evidence_evaluate "$PROJECT_ROOT" "$STATE_FILE" "$mem_entry"
+      g_member_verdict["$mem_id"]="$GATE_EVIDENCE_VERDICT"
+      g_member_reason["$mem_id"]="$GATE_EVIDENCE_REASON"
+      g_member_failing["$mem_id"]="$GATE_EVIDENCE_FAILING_CLAUSES"
+      g_member_counts["$mem_id"]="${GATE_EVIDENCE_PROBES_FAILED} of ${GATE_EVIDENCE_PROBES_RUN}"
+    }
+  done < <(echo "$g" | jq -r '.members[].id')
+
   g_task_lines=""
   g_shared_tasks=""
   for task in ${g_task_ids[@]+"${g_task_ids[@]}"}; do
@@ -469,14 +522,20 @@ while [ "$gi" -lt "$goal_count" ]; do
     echo ""
     echo "## Member Milestones"
     echo ""
-    echo "| Member | Review-ready because | Its own review state |"
-    echo "|---|---|---|"
-    echo "$g" | jq -r '.members[] | "| \(.id) | " + (if .status == "closed" then "progress.status is closed" else "\(.b_done)/\(.b) batch(es) done" end) + " | \(.review_state) |"'
+    echo "| Member | Review-ready because | Its own review state | Gate verdict |"
+    echo "|---|---|---|---|"
+    while IFS=$'\t' read -r row_id row_reason row_rev; do
+      [ -n "$row_id" ] && {
+        row_verdict="${g_member_verdict[$row_id]:-cannot-determine}"
+        row_why="${g_member_reason[$row_id]:-}"
+        echo "| ${row_id} | ${row_reason} | ${row_rev} | \`${row_verdict}\`${row_why:+ (${row_why})} |"
+      }
+    done < <(echo "$g" | jq -r '.members[] | [.id, (if .status == "closed" then "progress.status is closed" else "\(.b_done)/\(.b) batch(es) done" end), .review_state] | @tsv')
     echo ""
     echo "## Already Prepared"
     echo ""
     while IFS=$'\t' read -r mem_id mem_status mem_rev; do
-      [ -n "$mem_id" ] || continue
+      [ -n "$mem_id" ] && {
       mem_path="specs/milestones/${mem_id}-review-handoff.md"
       if [ -f "$mem_path" ]; then
         echo "- \`${mem_path}\` -- ${mem_id}'s own handoff, prepared earlier (its review state: ${mem_rev})."
@@ -487,7 +546,51 @@ while [ "$gi" -lt "$goal_count" ]; do
       else
         echo "- ${mem_id}: no handoff file prepared (its review state: ${mem_rev})."
       fi
+      }
     done < <(echo "$g" | jq -r '.members[] | [.id, .status, .review_state] | @tsv')
+    echo ""
+    echo "## Gate Verdicts"
+    echo ""
+    echo "Every batch of every member milestone is done. The gate-evidence check reports the"
+    echo "following, and THIS HANDOFF WAS PREPARED REGARDLESS OF IT: that check is advisory by its"
+    echo "own record, and this consumer does not promote it to blocking. Read the verdict as"
+    echo "evidence to weigh before running the command in \`## Next Step\`, never as a permission"
+    echo "to do so."
+    echo ""
+    echo "### Goal ${gid}"
+    echo ""
+    echo "- Verdict: \`${g_verdict}\`${g_verdict_reason:+ -- reason \`${g_verdict_reason}\`}"
+    echo "- Probes: ${g_verdict_failed} of ${g_verdict_run} failed"
+    if [ -n "$g_verdict_failing" ]; then
+      echo "- Failing clause(s):"
+      printf '%s' "$g_verdict_failing" | while IFS= read -r fc; do
+        [ -n "$fc" ] && echo "  - ${fc}"
+      done
+    else
+      echo "- Failing clause(s): none reported"
+    fi
+    if [ -n "$g_verdict_gate" ]; then
+      echo "- Gate: ${g_verdict_gate}"
+    else
+      echo "- Gate: none declared on this goal"
+    fi
+    echo ""
+    echo "### Member milestones"
+    echo ""
+    while IFS= read -r mv_id; do
+      [ -n "$mv_id" ] && {
+        mv_v="${g_member_verdict[$mv_id]:-cannot-determine}"
+        mv_r="${g_member_reason[$mv_id]:-}"
+        mv_c="${g_member_counts[$mv_id]:-0 of 0}"
+        mv_f="${g_member_failing[$mv_id]:-}"
+        echo "- ${mv_id}: \`${mv_v}\`${mv_r:+ -- reason \`${mv_r}\`}; ${mv_c} probe(s) failed"
+        if [ -n "$mv_f" ]; then
+          printf '%s' "$mv_f" | while IFS= read -r fc; do
+            [ -n "$fc" ] && echo "  - failing clause: ${fc}"
+          done
+        fi
+      }
+    done < <(echo "$g" | jq -r '.members[].id')
     echo ""
     echo "## Review Unit"
     echo ""

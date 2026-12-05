@@ -353,7 +353,7 @@ measurably fails under a source-store override for an unrelated missing `deploy-
 
 ---
 
-### Phase 3: Gate-Verdict Rendering, Structurally Downstream of Every Skip [NOT STARTED]
+### Phase 3: Gate-Verdict Rendering, Structurally Downstream of Every Skip [COMPLETED]
 
 **Goal**: render the maturity-gate check's verdict for the goal and each member milestone into
 the handoff, so the operator sees "every batch done, gate reports unmet, here is the evidence"
@@ -361,42 +361,42 @@ before running `/slice` — and make the non-gating property structural rather t
 prose-borne.
 
 **Tasks**:
-- [ ] Add `gate-evidence-lib.sh` to the script's required-library presence loop (currently
+- [x] Add `gate-evidence-lib.sh` to the script's required-library presence loop (currently *(completed)*
       `task-lookup-lib.sh runtime-file-patterns.sh batch-admission-lib.sh
       milestone-maturity-lib.sh`) and source it beside the existing four. The library is
       sourced-never-executed, defines functions only, and never calls `exit`, so it cannot
       terminate the caller.
-- [ ] Add `scripts/milestone-review-handoff.sh` to that library's own header consumer list
+- [x] Add `scripts/milestone-review-handoff.sh` to that library's own header consumer list *(completed)*
       (which today names only `scripts/check-gate-evidence.sh`), so the record stays accurate.
-- [ ] Obtain verdicts via `gate_evidence_entries <state_file>` filtered to the goal plus its
+- [x] Obtain verdicts via `gate_evidence_entries <state_file>` filtered to the goal plus its *(completed)*
       resolved members, then `gate_evidence_evaluate <repo_root> <state_file> <entry_json>` per
       entry, reading `GATE_EVIDENCE_VERDICT`, `GATE_EVIDENCE_REASON`,
       `GATE_EVIDENCE_PROBES_RUN`, `GATE_EVIDENCE_PROBES_FAILED` and
       `GATE_EVIDENCE_FAILING_CLAUSES`. Never shell out to `check-gate-evidence.sh --json`: that
       CLI evaluates every entry in the corpus (25 live) at up to 30 s per probe, where this
       renders at most `1 + |milestone_ids|` (at most 6 live).
-- [ ] **Placement is the requirement, not an implementation note**: the verdict fetch goes
+- [x] **Placement is the requirement, not an implementation note**: the verdict fetch goes *(completed)*
       AFTER the last `continue` in the goal loop body — after every guard arm AND after the
       integration-branch resolution — so no branch can consume a verdict. This replaces the
       positional non-gating guarantee the conclusion script's third advisory block provides for
       the milestone path, which no longer covers verdicts fetched inside the handoff.
-- [ ] Render `## Gate Verdicts` into the goal handoff: the goal's own verdict, its named reason
+- [x] Render `## Gate Verdicts` into the goal handoff: the goal's own verdict, its named reason *(completed)*
       when `cannot-determine` (`no_gate`, `no_authored_evidence`, `malformed_evidence`), its
       probe counts, its failing clauses, and its `gate` prose. Add the per-member verdict column
       to Phase 2's `## Member Milestones` table.
-- [ ] Render an explicit non-gating statement in that section: every batch done, the verdict as
+- [x] Render an explicit non-gating statement in that section: every batch done, the verdict as *(completed)*
       reported, the evidence — and that this handoff was prepared regardless, because the
       gate-evidence check is advisory by its own record and this consumer does not promote it to
       blocking.
-- [ ] Add a static test asserting no `continue`, `return` or `exit` token appears between the
+- [x] Add a static test asserting no `continue`, `return` or `exit` token appears between the *(completed)*
       verdict-fetch call site and the end of the goal loop body.
-- [ ] Add three behavioural fixtures, one per verdict: `met` (a `check_command` of `true`),
+- [x] Add three behavioural fixtures, one per verdict: `met` (a `check_command` of `true`), *(deviation: altered -- the fixtures landed as planned, but the claim that "the existing harness already copies the whole lib/ directory into the sandbox" holds only for test-milestone-review-handoff.sh; test-orchestrate-conclusion-roadmap.sh copies libs individually and omitted gate-evidence-lib.sh, so its generic sandbox builder gained that copy in this phase rather than Phase 4)*
       `unmet` (`false`), and `cannot-determine` (`gate_evidence` omitted, pinning
       `no_authored_evidence`). Each asserts the handoff IS prepared, `review.state` becomes
       `prepared`, and the verdict string is rendered in the drafted file. The existing harness
       already copies the whole `lib/` directory into the sandbox, so `gate-evidence-lib.sh`
       arrives with no new install line.
-- [ ] Disclose the duplicated probe execution in the script header: the conclusion stage's own
+- [x] Disclose the duplicated probe execution in the script header: the conclusion stage's own *(completed)*
       third advisory block already runs every entry's probes, and this adds
       `1 + |milestone_ids|` more under the library's 30 s bound. Disclose it; introduce no
       cache.

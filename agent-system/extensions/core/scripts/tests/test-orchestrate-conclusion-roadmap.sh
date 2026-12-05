@@ -131,6 +131,10 @@ build_sandbox() {
   cp "$SCOPE_OVERLAP_SRC" "$scratch/.claude/scripts/lib/file-scope-overlap.sh"
   cp "$ROADMAP_INTEGRATION_SRC" "$scratch/.claude/scripts/roadmap-integration.sh"
   cp "$MATURITY_SRC" "$scratch/.claude/scripts/lib/milestone-maturity-lib.sh"
+  # milestone-review-handoff.sh names gate-evidence-lib.sh in its required-library presence loop
+  # and exits early with a named warning without it, so every sandbox that runs the handoff needs
+  # it -- not only the one case that reads a verdict directly.
+  cp "$GATE_EVIDENCE_LIB_SRC" "$scratch/.claude/scripts/lib/gate-evidence-lib.sh"
   cp "$GTO_SRC" "$scratch/.claude/scripts/generate-task-order.sh"
   cp "$LINT_SRC" "$scratch/.claude/scripts/lint/lint-roadmap-batch-proposals.sh"
   cp "$TASK_CLASSIFICATION_SRC" "$scratch/.claude/scripts/lib/task-classification-lib.sh"

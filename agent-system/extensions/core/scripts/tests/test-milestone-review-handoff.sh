@@ -494,6 +494,73 @@ else
 fi
 # task-ref-ok:end
 
+# =====================================================================
+# Case 17: the carried verdict is structurally incapable of becoming a gate -- no skip-shaped or
+# early-leave token appears anywhere between the verdict fetch and the end of the goal loop body.
+# A `continue` there would let an advisory verdict suppress a handoff, which is the single
+# failure this placement exists to prevent.
+# =====================================================================
+fetch_line="$(grep -n 'gate_entries="\$(gate_evidence_entries' "$HANDOFF" | head -1 | cut -d: -f1)"
+loop_end_line="$(grep -n '^done$' "$HANDOFF" | tail -1 | cut -d: -f1)"
+if [ -n "$fetch_line" ] && [ -n "$loop_end_line" ] && [ "$loop_end_line" -gt "$fetch_line" ]; then
+  branch_hits="$(sed -n "${fetch_line},${loop_end_line}p" "$HANDOFF" | grep -nE '\b(continue|return|exit)\b' || true)"
+  if [ -z "$branch_hits" ]; then
+    common_test_pass "static check: no continue/return/exit token between the gate-verdict fetch and the end of the goal loop body (the verdict cannot gate)"
+  else
+    common_test_fail "static check: a skip-shaped token appears after the gate-verdict fetch, so a verdict could suppress a handoff: $branch_hits"
+  fi
+else
+  common_test_fail "static check: could not locate the gate-verdict fetch and goal-loop end in $HANDOFF (fetch='$fetch_line' end='$loop_end_line')"
+fi
+
+# =====================================================================
+# Cases 18-20: all three verdicts prepare the handoff. A fixture asserting a refusal on `unmet`
+# or `cannot-determine` would mean the advisory check had been promoted to blocking.
+# =====================================================================
+# verdict_case <label> <goal_json_extra> <expected_verdict> -- builds a goal naming M1, runs the
+# handoff, and asserts the handoff IS prepared with the expected verdict string rendered.
+verdict_case() {
+  local label="$1" extra="$2" want="$3"
+  local repo state summary
+  repo="$(make_fixture_repo "yes" '[]' "[{\"id\":\"GV\",\"title\":\"Verdict goal\",\"aim\":\"Fixture aim\",\"milestone_ids\":[\"M1\"],\"review\":{\"state\":\"none\"}${extra}}]")"
+  run_handoff "$repo"
+  state="$(goal_review_of "$repo" "GV" | jq -r '.state')"
+  summary="$(goal_summary_of "$repo" "GV")"
+  rm -rf "$repo"
+  if [ "$state" = "prepared" ] && grep -qF -- "- Verdict: \`${want}\`" <<< "$summary"; then
+    common_test_pass "gate verdict ${label}: the handoff IS prepared and renders verdict ${want}"
+  else
+    common_test_fail "gate verdict ${label}: expected review state prepared and verdict ${want} rendered -- got state='$state' summary=$summary"
+  fi
+  if grep -q "PREPARED REGARDLESS OF IT" <<< "$summary" \
+     && grep -q "advisory by its" <<< "$summary"; then
+    common_test_pass "gate verdict ${label}: the non-gating statement is rendered beside the verdict"
+  else
+    common_test_fail "gate verdict ${label}: expected the explicit non-gating statement -- got: $summary"
+  fi
+}
+
+verdict_case "met" ',"gate":"Fixture gate prose","gate_evidence":[{"clause":"always holds","check_command":"true"}]' "met"
+verdict_case "unmet" ',"gate":"Fixture gate prose","gate_evidence":[{"clause":"never holds","check_command":"false"}]' "unmet"
+# A gate with gate_evidence OMITTED pins `no_authored_evidence`. Omitting the gate as well would
+# pin `no_gate` instead, which is a different reason; the gate is present deliberately.
+verdict_case "cannot-determine" ',"gate":"Fixture gate prose with no authored evidence"' "cannot-determine"
+
+cd_repo="$(make_fixture_repo "yes" '[]' '[{"id":"GV","title":"Verdict goal","aim":"Fixture aim","milestone_ids":["M1"],"review":{"state":"none"},"gate":"Fixture gate prose with no authored evidence"}]')"
+run_handoff "$cd_repo"
+cd_summary="$(goal_summary_of "$cd_repo" "GV")"
+rm -rf "$cd_repo"
+if grep -q 'reason `no_authored_evidence`' <<< "$cd_summary"; then
+  common_test_pass "gate verdict cannot-determine: the named reason no_authored_evidence is rendered, never an unnamed undecided state"
+else
+  common_test_fail "gate verdict cannot-determine: expected the no_authored_evidence reason rendered -- got: $cd_summary"
+fi
+if grep -q "| M1 | 1/1 batch(es) done | none | \`cannot-determine\` (no_gate) |" <<< "$cd_summary"; then
+  common_test_pass "gate verdict: the member table carries a per-member verdict column with its named reason"
+else
+  common_test_fail "gate verdict: expected the member verdict column for M1 -- got: $cd_summary"
+fi
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 
