@@ -95,6 +95,10 @@ return {
 
     vim.api.nvim_create_user_command('Sf1', function()
       sapience.toggle()
-    end, { desc = 'Toggle sf1 Sapience chat terminal' })
+    end, { desc = 'Toggle sf1 Sapience chat (pickers release/dev when neither is running)' })
+
+    vim.api.nvim_create_user_command('Sf1Pick', function()
+      sapience.show_picker()
+    end, { desc = 'Pick the sf1 Sapience chat variant (release or dev)' })
   end,
 }
