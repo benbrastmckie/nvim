@@ -8029,12 +8029,18 @@
       "completion_summary": "Ruled that all three maturity-shaped predicates over roadmap_milestones ids stay distinct (no unification warranted), re-verifying each against live code. Landed a comparison table, predicate 2's first dedicated writeup, and an explicit 5-item forbidden-substitution list on repo-level-declarations.md, cross-referenced from the schema reference and all three implementations (comment-only edits), then redeployed and confirmed the deployed tree, gate 3, and gate 4 all green."
     },
     {
-      "status": "not_started",
+      "status": "researched",
       "created": "2026-12-05T16:50:59Z",
-      "last_updated": "2026-12-05T16:50:59Z",
-      "session_id": "sess_1796461772_807633",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-05T20:13:25Z",
+      "session_id": "sess_1796489902_466cdd",
+      "artifacts": [
+        {
+          "path": "specs/766_slice_goal_grain_entry_point/reports/01_goal_grain_slice_entry_point.md",
+          "type": "report",
+          "summary": "Confirms the goal-grain file_scope overlap ruling is mechanically forced (merge, not order, by slice-series.sh's path_in_two_slices refusal), confirms the new goal_maturity_* pair must reuse the goal review-readiness predicate (predicate 3) already built on milestone_maturity_done_open, and names the exact insertion points in commands/slice.md STEP 1/STEP 4 plus the Next Step text to correct in milestone-review-handoff.sh."
+        }
+      ],
+      "next_artifact_number": 2,
       "project_name": "slice_goal_grain_entry_point",
       "title": "A goal-grain entry point for /slice, with the member file_scope union ruled on",
       "task_type": "meta",

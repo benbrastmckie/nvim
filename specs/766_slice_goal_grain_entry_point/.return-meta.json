@@ -1,0 +1,34 @@
+{
+  "status": "researched",
+  "dispatch_seq": 22,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/766_slice_goal_grain_entry_point/reports/01_goal_grain_slice_entry_point.md",
+      "summary": "Confirms the goal-grain file_scope overlap ruling is mechanically forced (merge, not order, by slice-series.sh's path_in_two_slices refusal), confirms the new goal_maturity_* pair must reuse the goal review-readiness predicate (predicate 3) already built on milestone_maturity_done_open, and names the exact insertion points in commands/slice.md STEP 1/STEP 4 plus the Next Step text to correct in milestone-review-handoff.sh."
+    }
+  ],
+  "next_steps": "Run /orchestrate 766 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1796489902_466cdd_766",
+    "agent_type": "general-research-agent",
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "findings_count": 9,
+  "memory_candidates": [
+    {
+      "content": "In this repo's /slice mechanism, slice-series.sh's ss_check_assignment_and_globs refuses with path_in_two_slices (exit 24) the instant one diff path matches more than one declared slice's paths glob, independent of any depends_on edge. This means any future goal-grain (or other multi-source) slice-drafting feature whose sources can have overlapping declared path sets MUST merge overlapping sources into one slice (plain set union; dedup resolves the shared path) rather than attempt to resolve the overlap via dependency ordering -- ordering cannot satisfy an exclusivity test that doesn't consider order at all.",
+      "category": "PATTERN",
+      "source_artifact": "specs/766_slice_goal_grain_entry_point/reports/01_goal_grain_slice_entry_point.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["slice-series.sh", "path_in_two_slices", "file_scope union", "overlap merge", "connected components"]
+    },
+    {
+      "content": "This repo's roadmap closing convention empties a closed milestone's batches array. Any derivation reading batches[].task_ids for a milestone (e.g. milestone_maturity_member_file_scope) therefore naturally returns empty for an already-closed member with zero extra conditionals -- a goal-level aggregation over several member milestones' scopes needs no special-case to exclude closed members; the existing per-milestone derivation already degrades to nothing for them by construction.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/766_slice_goal_grain_entry_point/reports/01_goal_grain_slice_entry_point.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["roadmap closing convention", "milestone_maturity_lib", "batches emptied", "goal aggregation"]
+    }
+  ]
+}
