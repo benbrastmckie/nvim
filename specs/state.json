@@ -8077,12 +8077,18 @@
       "completion_summary": "Added a goal_maturity_candidate/_evaluate/_member_groups pair to milestone-maturity-lib.sh (reusing the shared done-ness rule, with an overlap-merge union-find grouping sibling and its required merge/disjoint fixtures), goal branches in commands/slice.md's STEP 1 and STEP 4, the recorded goal-level file_scope union ruling in repo-level-declarations.md, and the corrected milestone-review-handoff.sh Next Step text with its coupled test assertion. A goal id is now a valid /slice candidate end to end; the deployed tree was redeployed and the three deferred drift gates (3, 5, 13) discharged green."
     },
     {
-      "status": "not_started",
+      "status": "researched",
       "created": "2026-12-05T16:50:59Z",
-      "last_updated": "2026-12-05T16:50:59Z",
-      "session_id": "sess_1796461772_807633",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-05T21:21:35Z",
+      "session_id": "sess_1796489902_466cdd",
+      "artifacts": [
+        {
+          "path": "specs/767_slice_branch_review_revise_pass/reports/01_slice_branch_review_revise_pass.md",
+          "type": "report",
+          "summary": "Confirms the branch-review-and-revise pass is genuinely absent from commands/slice.md; recommends reusing code-reviewer-agent (via the Agent tool, mirroring /review's scout-agent dispatch) plus three new allowed-tools grants (Agent, Edit, Bash(git-commit-scoped.sh)); recommends inserting the pass between STEP 2 and STEP 3 so the division is computed post-fix with no slice-series.sh change; documents the STEP 4b boundary and the skip-mechanism options for the plan phase to rule on."
+        }
+      ],
+      "next_artifact_number": 2,
       "project_name": "slice_branch_review_revise_pass",
       "title": "Open /slice with a review-and-revise pass over the branch before any division",
       "task_type": "meta",

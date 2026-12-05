@@ -1,0 +1,33 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "task_number": 767,
+  "session_id": "sess_1796489902_466cdd_767",
+  "dispatch_seq": 25,
+  "findings_count": 14,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/767_slice_branch_review_revise_pass/reports/01_slice_branch_review_revise_pass.md",
+      "summary": "Confirms the branch-review-and-revise pass is genuinely absent from commands/slice.md; recommends reusing code-reviewer-agent (via the Agent tool, mirroring /review's scout-agent dispatch) plus three new allowed-tools grants (Agent, Edit, Bash(git-commit-scoped.sh)); recommends inserting the pass between STEP 2 and STEP 3 so the division is computed post-fix with no slice-series.sh change; documents the STEP 4b boundary and the skip-mechanism options for the plan phase to rule on."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "code-reviewer-agent.md carries no `tools:` frontmatter key, so the harness's live Agent-tool registry grants it full tool access despite its own documented Read/Glob/Grep-only contract. A dispatch prompt relying on the documented restriction (e.g. to keep an agent read-only) should not assume the restriction is mechanically enforced.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/767_slice_branch_review_revise_pass/reports/01_slice_branch_review_revise_pass.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["code-reviewer-agent", "tools frontmatter", "agent tool enforcement", "frontmatter gap"]
+    },
+    {
+      "content": "/slice (commands/slice.md) has never, across its whole lifecycle to date, committed anything onto the operator's own checked-out work branch -- every existing write targets a series/plan JSON document, a state.json task row, or a slice-series.sh-built plumbing ref (no checkout, no merge). Any future /slice feature that edits the live branch's files is a genuinely new mutation category for this command, not an extension of an existing one, and should go through git-commit-scoped.sh with no --task argument (confirmed opt-in in that script's own header contract), following the same un-task-scoped call shape /review Section 7 and /todo's archive commits already use.",
+      "category": "PATTERN",
+      "source_artifact": "specs/767_slice_branch_review_revise_pass/reports/01_slice_branch_review_revise_pass.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["slice command", "git-commit-scoped.sh", "work branch commit", "slice-series.sh plumbing"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 767 to create implementation plan"
+}
