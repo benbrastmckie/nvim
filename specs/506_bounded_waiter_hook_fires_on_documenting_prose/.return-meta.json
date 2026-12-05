@@ -1,10 +1,93 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 28,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/506_bounded_waiter_hook_fires_on_documenting_prose/summaries/01_heredoc-aware-waiter-detector-summary.md",
+      "summary": "Implemented heredoc-aware body stripping in validate-bounded-waiter.sh (3 phases): a conservative awk stripper plus header decision record and 8 fixtures, a bail-path Write/Edit stderr hint plus 2 fixtures, then redeploy and a scoped gate discharge per the dispatch's Batch Gate Deferral directive."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a conservative heredoc-body stripper to validate-bounded-waiter.sh so a Bash command whose heredoc documents the forbidden waiter shape is allowed while a live self-match waiter stays blocked, plus a bail-path stderr hint redirecting documentation authors to Write/Edit; redeployed and verified against the deployed tree. 10 new test assertions (33 total) all pass."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/hooks/validate-bounded-waiter.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-bounded-waiter.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "For a PreToolUse Bash-matcher hook that pattern-matches the raw command string and needs to distinguish heredoc BODY text (inert data) from live control flow, a conservative single-pass awk stripper works well: buffer both an 'original' and a 'filtered' (body-blanked) line array per record, and decide at END which buffer to emit based on a final 'ambiguous' flag set by any case the stripper cannot parse with confidence (a second opener, a non-identifier-charset delimiter, an unterminated heredoc at EOF). This guarantees ambiguity always resolves toward the pre-stripping verdict, never toward a blanket allow, because the END-time decision sees the FULL command's ambiguity state before committing to either buffer -- a line-by-line streaming decision could not do this, since a later line's second-opener could retroactively invalidate an earlier line's already-emitted blanking decision.",
+      "category": "PATTERN",
+      "source_artifact": "specs/506_bounded_waiter_hook_fires_on_documenting_prose/summaries/01_heredoc-aware-waiter-detector-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "awk",
+        "heredoc-stripping",
+        "PreToolUse",
+        "conservative-parser",
+        "ambiguous-bail",
+        "region-stripping"
+      ]
+    },
+    {
+      "content": "To surface a secondary boolean/enum signal from a single awk pass without running a second pass over the same input, prepend a literal sentinel first line (e.g. 'AMBIGUOUS:0'/'AMBIGUOUS:1') to the awk program's stdout in its END block, then split it off in the calling shell via a `case \"$OUTPUT\" in \"SENTINEL:0\"$'\\n'*) ... ;; \"SENTINEL:1\"$'\\n'*) ... ;; esac` -- an exact-literal-prefix case match, not a parameter-expansion split, so an unrecognized/malformed/missing sentinel falls through to a safe default with no special-casing needed. Also: generate quote characters needed inside an awk program (single quote, double quote, backslash) via `sprintf(\"%c\", N)` in awk's own BEGIN block rather than injecting them from the calling shell via `-v`, entirely avoiding shell/awk quote-nesting hazards when the awk script itself is wrapped in single quotes in the calling shell command.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/506_bounded_waiter_hook_fires_on_documenting_prose/summaries/01_heredoc-aware-waiter-detector-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "awk",
+        "sentinel-line",
+        "shell-awk-quoting",
+        "sprintf",
+        "signal-surfacing"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Claude Code PreToolUse Bash hook tool_input.command payload",
+      "value": "Claude Code's PreToolUse hook JSON payload preserves a multi-line Bash heredoc's literal newlines verbatim inside tool_input.command, so a raw-text pattern-matching hook (grep -qE against the whole string) sees a heredoc BODY's text exactly as if it were live command text -- there is no structural distinction in the payload between data being written to a file and shell control flow. This is why a textual-shape detector family with a Bash matcher needs heredoc-awareness and a Write|Edit-matcher family never does: the latter's payload is already the complete target file content, not a shell command string with an embedded sub-document.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/hooks/validate-bounded-waiter.sh"
+    },
+    {
+      "subject": "validate-bounded-waiter.sh heredoc-aware stripping design",
+      "value": "Decision: rejected narrowing the loop-keyword or sleep-call leg of a 3-leg textual conjunction to require command-position placement, as a fix for a heredoc-body false positive, because a quoted shell example documenting the forbidden shape genuinely sits in command position inside the heredoc body -- the real distinction is data-written-to-a-file versus control-flow-the-shell-executes, not where a keyword sits on the line. Adopted instead: strip heredoc BODY lines (blank them) before testing the unchanged conjunction, falling back to the unstripped text on any heredoc shape not parsed with high confidence.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/hooks/validate-bounded-waiter.sh"
+    },
+    {
+      "subject": "deploy-headless.sh fast-gate check 20 (orchestrator eager-load context budget)",
+      "value": "On a repository where multiple /orchestrate tasks land commits concurrently to commands/orchestrate.md and skills/skill-orchestrate/SKILL.md, deploy-headless.sh's post-deploy fast-gate eager-load-context-budget check can go FAIL through pre-existing drift from several already-landed sibling commits, with no uncommitted change present in the working tree at all -- i.e. the gate failure long outlives the specific commit that tipped it over baseline, and git log/git status are the right tools to confirm a failing gate belongs to a path outside the current task's own file_scope before attempting any fix.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/506_bounded_waiter_hook_fires_on_documenting_prose/issues.jsonl"
+    },
+    {
+      "subject": "verify-touched.sh scoped narrowing under a Batch Gate Deferral directive",
+      "value": "verify-touched.sh --task-dir <dir> <explicit touched paths> reliably discharges a plan phase declaring Verification Tier: full under a multi-task /orchestrate batch's Batch Gate Deferral directive: passing explicit PATH arguments overrides its default branch-wide derivation entirely, so it stays scoped to exactly the paths named rather than picking up every sibling's edits on the shared tree. Its OWED-NOT-PAID fallback (recorded to the task's own records/full-sweep-owed.jsonl) means a touched path with no mapped suite is never silently treated as satisfied -- it is deferred to the once-per-batch close by name, not forgiven.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/506_bounded_waiter_hook_fires_on_documenting_prose/plans/01_heredoc-aware-waiter-detector.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796489902_466cdd",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 28
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
+  }
 }

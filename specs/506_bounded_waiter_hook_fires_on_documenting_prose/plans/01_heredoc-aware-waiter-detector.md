@@ -1,7 +1,7 @@
 # Implementation Plan: Task #506
 
 - **Task**: 506 - Stop the bounded-waiter hook refusing a write whose prose documents the anti-pattern the hook enforces
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/506_bounded_waiter_hook_fires_on_documenting_prose/reports/01_heredoc-aware-hook-detector.md

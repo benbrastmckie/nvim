@@ -13,9 +13,9 @@ next_project_number: 768
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,506,521,523,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,750,753,754,756,757,764 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,750,753,754,756,757,764 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 540,542,548,566,576,594,605,663,719,728,731,749,752,755 | 439,480,523,530,533,536,583,586,593,718,730,747,750,754 | core-agent-system, extensions, neovim, ... |
-| 3 | 552,553,595,720,729 | 506,542,548,594,719,728 | extensions, neovim, agent-system |
+| 3 | 552,553,595,720,729 | 542,548,594,719,728 | extensions, neovim, agent-system |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
 | 6 | 641,751 | 454,655 | orchestrator, agent-system |
@@ -28,7 +28,6 @@ next_project_number: 768
 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
-506 [IMPLEMENTING] — Stop the bounded-waiter hook refusing a write whose prose...
 521 [PARTIAL] — Fix the agent glob to match the -implement-agent.md variant
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
@@ -4636,12 +4635,13 @@ BACKLOG RECONCILIATION: three open records name lint-agent-contracts.sh in their
 ---
 
 ### 506. Stop the bounded-waiter hook refusing a write whose prose documents the anti-pattern the hook enforces
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 502, Task 511, Task 767
 - **Research**: [506_bounded_waiter_hook_fires_on_documenting_prose/reports/01_heredoc-aware-hook-detector.md]
 - **Plan**: [506_bounded_waiter_hook_fires_on_documenting_prose/plans/01_heredoc-aware-waiter-detector.md]
+- **Summary**: [506_bounded_waiter_hook_fires_on_documenting_prose/summaries/01_heredoc-aware-waiter-detector-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

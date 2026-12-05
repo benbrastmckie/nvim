@@ -1,15 +1,15 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Wrote a 3-phase plan adopting the research report's Option 1: a self-contained, conservative awk heredoc-body stripper inside validate-bounded-waiter.sh, feeding the three-leg conjunction unchanged, bailing to the unstripped command on anything it cannot parse confidently. Phase 1 lands the stripper, the header decision record, and 8 new fixtures as an atomic batch; Phase 2 adds a Write/Edit hint to the refusal message on the bail path only; Phase 3 redeploys and runs the full gate set. Options 2 and 3 are rejected with reasoning recorded in the plan and destined for the hook's own header; no shared library is introduced and the conjunction's own regexes are untouched.",
+  "summary": "Implemented all 3 phases of the heredoc-aware waiter-detector plan: validate-bounded-waiter.sh now strips a single well-formed heredoc's body before testing the unchanged three-leg conjunction, falling back to the unstripped command on anything ambiguous, with a bail-path stderr hint pointing documentation authors at Write/Edit. Redeployed via deploy-headless.sh and confirmed the deployed hook behaves identically (33/33 assertions green in both source-store and deployed mode, settings.json registers it bare). This phase's own Batch Gate Deferral directive was honored: Phase 3 discharged against a scoped verify-touched.sh narrowing rather than an independent full verify-deploy.sh sweep; deploy-headless.sh's embedded fast-gate check did surface one unrelated FAIL (an orchestrator eager-load context-budget check outside this task's file_scope, confirmed via git log to be pre-existing drift from other concurrent tasks' already-landed commits) which was recorded via issue-record.sh rather than treated as a regression of this task.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/506_bounded_waiter_hook_fires_on_documenting_prose/plans/01_heredoc-aware-waiter-detector.md",
-      "summary": "3-phase plan: heredoc-aware stripper plus fixtures, bail-path refusal hint, redeploy and full gate."
+      "type": "summary",
+      "path": "specs/506_bounded_waiter_hook_fires_on_documenting_prose/summaries/01_heredoc-aware-waiter-detector-summary.md",
+      "summary": "Implementation summary covering all 3 phases: heredoc-aware stripper and fixtures, bail-path refusal hint, redeploy and scoped gate discharge."
     }
   ],
-  "dispatch_seq": 9
+  "dispatch_seq": 28
 }
