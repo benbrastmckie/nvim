@@ -1,29 +1,15 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/758_sf1_picker_choose_release_or_dev_on_launch/plans/01_sf1-release-dev-picker.md",
-      "summary": "Five-phase plan for the SF-1 release/dev launch picker: two-variant command construction, vim.ui.select picker with smart toggle and mutual exclusion, terminal keymap classification refactor and fix, host wiring, documentation sync."
-    }
-  ],
-  "metadata": {
-    "session_id": "sess_1796461772_807633_758",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 5.5,
-    "dependency_waves": 4
+  "status": "in_progress",
+  "started_at": "2026-12-05T09:37:12Z",
+  "artifacts": [],
+  "partial_progress": {
+    "stage": "initializing",
+    "details": "Agent started, beginning work"
   },
-  "memory_candidates": [
-    {
-      "content": "A snacks.nvim terminal buffer name has the shape term://<cwd>//<pid>:<cmd> -- it embeds BOTH the working directory and the entire command string. Any terminal-classification predicate that pattern-matches an unanchored substring against the buffer name (e.g. bufname:match(\"claude\")) therefore also fires on the cwd and on the command, so a terminal opened anywhere beneath a directory whose path contains that substring is misclassified. The robust ordering is to derive the label from vim.b.snacks_terminal.cmd first and fall back to the buffer name only when no command-derived label matches; tools that manage their own terminal (claude-code.nvim) have no snacks_terminal variable, so they still reach the buffer-name branch correctly. Separately, snacks.win:close() computes 'wipe = opts.buf ~= false and self.buf == self.scratch_buf', which is incidentally false for a terminal, so a bare close() happens not to kill the job -- but term:hide() (close({buf=false})) is the path to use when preserving a running job is a requirement rather than a coincidence.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/758_sf1_picker_choose_release_or_dev_on_launch/plans/01_sf1-release-dev-picker.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["snacks-nvim", "terminal-classification", "bufname", "keymaps", "neovim", "win-close-semantics"]
-    }
-  ],
-  "dispatch_seq": 4
+  "metadata": {
+    "session_id": "sess_1796461772_807633",
+    "agent_type": "neovim-implementation-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"]
+  }
 }

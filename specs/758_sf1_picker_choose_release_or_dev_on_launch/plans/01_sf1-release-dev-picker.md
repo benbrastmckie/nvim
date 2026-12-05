@@ -1,7 +1,7 @@
 # Implementation Plan: Task #758
 
 - **Task**: 758 - Give the SF-1 launch in Neovim a picker between the release and the dev SF-1
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/758_sf1_picker_choose_release_or_dev_on_launch/reports/01_sf1-release-dev-picker.md
@@ -158,36 +158,36 @@ unmappable-criterion case, so each phase names its spec run directly as its scop
 
 ---
 
-### Phase 1: Two-Variant Command Construction and State [NOT STARTED]
+### Phase 1: Two-Variant Command Construction and State [COMPLETED]
 
 **Goal**: `sapience/init.lua` can build and interrogate both variants' commands independently,
 with the release variant's command byte-for-byte unchanged.
 
 **Tasks**:
-- [ ] Re-read `lua/neotex/plugins/ai/sapience/init.lua` immediately before editing.
-- [ ] Add a `dev` sub-table to the config schema: `dev = { cmd = "sf1-dev" }`, with a
+- [x] Re-read `lua/neotex/plugins/ai/sapience/init.lua` immediately before editing.
+- [x] Add a `dev` sub-table to the config schema: `dev = { cmd = "sf1-dev" }`, with a
       `SapienceDevConfig` LuaDoc class and an `_is_valid_dev` predicate wired into `M.setup`'s
       `vim.validate` block alongside the existing `styling` validation.
-- [ ] Generalize `_command()` to `_command(variant)` where `variant` is `"release"` (the default
+- [x] Generalize `_command()` to `_command(variant)` where `variant` is `"release"` (the default
       when the argument is absent) or `"dev"`. The release branch keeps its current body
       unchanged. The dev branch returns `config.dev.cmd` alone: no proxy, no `--project`, no
       arguments, per the re-validated `sf1.ts:868` finding.
-- [ ] Add a module-local `_variants()` returning the ordered variant list with each one's label
+- [x] Add a module-local `_variants()` returning the ordered variant list with each one's label
       (`"SF-1 release"`, `"SF-1 dev"`), value, and command, so the picker and the specs read one
       source rather than duplicating the label strings.
-- [ ] Add module-local `_exists(variant)` (`backend.find(_command(variant)) ~= nil`) and
+- [x] Add module-local `_exists(variant)` (`backend.find(_command(variant)) ~= nil`) and
       `_shown(variant)` (`backend.visible(_command(variant))`). Re-derive state on every call via
       the backend; cache nothing, mirroring `M.is_visible()`'s existing approach.
-- [ ] Give `M.is_visible`, `M.open`, `M.close`, and `M.set_position` an optional `variant`
+- [x] Give `M.is_visible`, `M.open`, `M.close`, and `M.set_position` an optional `variant`
       parameter defaulting to `"release"`, leaving every existing zero-argument call behaving
       exactly as it does now. Do not change `M.toggle` in this phase.
-- [ ] Add `M.hide(cmd)` to `lua/neotex/plugins/ai/sapience/terminal.lua`, implemented as
+- [x] Add `M.hide(cmd)` to `lua/neotex/plugins/ai/sapience/terminal.lua`, implemented as
       `local term = M.find(cmd); if term then term:hide() end`, with a header comment recording
       why `hide()` rather than `close()` is used here (Decision 2, citing the `wipe` predicate).
-- [ ] Extend `init_spec.lua`: assert the dev command equals `"sf1-dev"` exactly, contains no
+- [x] Extend `init_spec.lua`: assert the dev command equals `"sf1-dev"` exactly, contains no
       `sf1_proxy.py` substring and no `--project` substring; re-assert the release command's two
       existing shapes unchanged; assert `setup` rejects a non-string `dev.cmd`.
-- [ ] Confirm no new `neotex.*` require was introduced in either file.
+- [x] Confirm no new `neotex.*` require was introduced in either file.
 
 **Timing**: 1.5 hours
 

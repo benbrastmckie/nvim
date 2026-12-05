@@ -80,5 +80,92 @@ describe("sapience.init", function()
         sapience.setup({})
       end)
     end)
+
+    it("rejects a non-string dev.cmd value", function()
+      local sapience = fresh_init()
+      assert.has_error(function()
+        sapience.setup({ dev = { cmd = 123 } })
+      end)
+    end)
+  end)
+
+  describe("dev variant command (via is_visible('dev'))", function()
+    it("is exactly 'sf1-dev', with no proxy and no --project", function()
+      local sapience = fresh_init()
+      sapience.setup({ project = "cwd" })
+
+      local backend = require("neotex.plugins.ai.sapience.terminal")
+      local seen_cmd = nil
+      local orig_visible = backend.visible
+      backend.visible = function(cmd)
+        seen_cmd = cmd
+        return false
+      end
+
+      sapience.is_visible("dev")
+      backend.visible = orig_visible
+
+      assert.equals("sf1-dev", seen_cmd)
+      assert.is_nil(seen_cmd:match("sf1_proxy%.py"))
+      assert.is_nil(seen_cmd:match("%-%-project"))
+    end)
+
+    it("respects a configured dev.cmd override", function()
+      local sapience = fresh_init()
+      sapience.setup({ dev = { cmd = "sf1-dev-custom" } })
+
+      local backend = require("neotex.plugins.ai.sapience.terminal")
+      local seen_cmd = nil
+      local orig_visible = backend.visible
+      backend.visible = function(cmd)
+        seen_cmd = cmd
+        return false
+      end
+
+      sapience.is_visible("dev")
+      backend.visible = orig_visible
+
+      assert.equals("sf1-dev-custom", seen_cmd)
+    end)
+  end)
+
+  describe("release variant command (via is_visible()/is_visible('release')), unchanged", function()
+    it("still proxies when styling is enabled (default), with no explicit variant", function()
+      local sapience = fresh_init()
+      sapience.setup({ project = false })
+
+      local backend = require("neotex.plugins.ai.sapience.terminal")
+      local seen_cmd = nil
+      local orig_visible = backend.visible
+      backend.visible = function(cmd)
+        seen_cmd = cmd
+        return false
+      end
+
+      sapience.is_visible()
+      backend.visible = orig_visible
+
+      assert.is_not_nil(seen_cmd)
+      assert.truthy(seen_cmd:match("sf1_proxy%.py"))
+    end)
+
+    it("returns the bare sf1 command when styling is disabled, explicit 'release' variant", function()
+      local sapience = fresh_init()
+      sapience.setup({ project = "cwd", styling = { enabled = false, separator = "blank" } })
+
+      local backend = require("neotex.plugins.ai.sapience.terminal")
+      local seen_cmd = nil
+      local orig_visible = backend.visible
+      backend.visible = function(cmd)
+        seen_cmd = cmd
+        return false
+      end
+
+      sapience.is_visible("release")
+      backend.visible = orig_visible
+
+      local expected_project = vim.fn.fnamemodify(vim.fn.getcwd(), ":t")
+      assert.equals("sf1 --project " .. vim.fn.shellescape(expected_project), seen_cmd)
+    end)
   end)
 end)

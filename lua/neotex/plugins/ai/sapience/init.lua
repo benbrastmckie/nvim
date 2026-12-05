@@ -17,6 +17,9 @@ local backend = require("neotex.plugins.ai.sapience.terminal")
 --- @field enabled boolean Proxy sf1 through sf1_proxy.py to insert turn separators
 --- @field separator "blank"|"rule"|"none" Separator rendering passed to the proxy
 
+--- @class SapienceDevConfig
+--- @field cmd string Executable name used to launch the dev (sf1-dev) variant
+
 --- @class SapienceConfig
 --- @field cmd string Executable name used to launch sf1
 --- @field position "bottom"|"right"|"left"|"float" Window placement
@@ -25,6 +28,7 @@ local backend = require("neotex.plugins.ai.sapience.terminal")
 --- @field on_open fun()|nil Called immediately before a hidden window is shown
 --- @field on_close fun()|nil Called immediately after a visible window is hidden
 --- @field styling SapienceStyling Pane-separator proxy configuration
+--- @field dev SapienceDevConfig Dev (sf1-dev) variant configuration
 
 ---@type SapienceConfig
 local config = {
@@ -39,6 +43,9 @@ local config = {
   styling = {
     enabled = true,
     separator = "blank",
+  },
+  dev = {
+    cmd = "sf1-dev",
   },
 }
 
@@ -89,6 +96,12 @@ local function _is_valid_styling(v)
     return false
   end
   return type(v.separator) == "string" and VALID_SEPARATORS[v.separator] == true
+end
+
+---@param v any
+---@return boolean
+local function _is_valid_dev(v)
+  return type(v) == "table" and type(v.cmd) == "string"
 end
 
 --- Derive `sf1_proxy.py`'s absolute path from this file's own source location, never from
@@ -149,9 +162,20 @@ local function _resolve_project()
   return nil
 end
 
---- Build the full sf1 command string, including `--project` when scoped.
+--- Build the full command string for a variant.
+---
+--- The dev variant (`sf1-dev`, the OpenCode TUI) is returned bare: no
+--- `--project` scoping (it resolves its project from the process's working
+--- directory, per `sf1.ts`'s `process.cwd()` read) and never proxied (the
+--- proxy inserts turn separators meaningful only to the release REPL's
+--- line-based stdout, not to a full-screen TUI).
+---@param variant "release"|"dev"|nil Defaults to "release"
 ---@return string command
-local function _command()
+local function _command(variant)
+  if variant == "dev" then
+    return config.dev.cmd
+  end
+
   local name = _resolve_project()
   local sf1_cmd = config.cmd
   if name ~= nil then
@@ -178,6 +202,32 @@ local function _command()
     .. config.styling.separator
     .. " -- "
     .. sf1_cmd
+end
+
+--- Ordered list of the two launchable variants, each carrying its picker
+--- label, its identifying value, and its command -- the single source the
+--- picker and the specs both read, rather than duplicating the label
+--- strings at each call site.
+---@return { label: string, value: "release"|"dev", command: string }[] variants
+local function _variants()
+  return {
+    { label = "SF-1 release", value = "release", command = _command("release") },
+    { label = "SF-1 dev", value = "dev", command = _command("dev") },
+  }
+end
+
+--- Report whether a variant's terminal currently exists (running or hidden).
+---@param variant "release"|"dev"
+---@return boolean exists
+local function _exists(variant)
+  return backend.find(_command(variant)) ~= nil
+end
+
+--- Report whether a variant's terminal window is currently displayed.
+---@param variant "release"|"dev"
+---@return boolean shown
+local function _shown(variant)
+  return backend.visible(_command(variant))
 end
 
 --- Configure the sf1 integration. Safe to call with no arguments.
@@ -208,6 +258,7 @@ function M.setup(opts)
     _is_valid_styling,
     'a table with enabled:boolean and separator one of "blank", "rule", "none"'
   )
+  vim.validate("dev", config.dev, _is_valid_dev, "a table with cmd:string")
 end
 
 --- Run one of the two lifecycle hooks, if configured. A hook that errors
@@ -225,15 +276,17 @@ local function _run_hook(name)
   end
 end
 
---- Report whether an sf1 window is currently displayed.
+--- Report whether a variant's window is currently displayed.
+---@param variant "release"|"dev"|nil Defaults to "release"
 ---@return boolean visible
-function M.is_visible()
-  return backend.visible(_command())
+function M.is_visible(variant)
+  return backend.visible(_command(variant))
 end
 
---- Open (or re-focus) the sf1 terminal window.
-function M.open()
-  local cmd = _command()
+--- Open (or re-focus) a variant's terminal window.
+---@param variant "release"|"dev"|nil Defaults to "release"
+function M.open(variant)
+  local cmd = _command(variant)
   local was_visible = backend.visible(cmd)
   if not was_visible then
     _run_hook("on_open")
@@ -241,9 +294,10 @@ function M.open()
   backend.show(cmd, config.position, config.size)
 end
 
---- Close the sf1 terminal window, if one is open.
-function M.close()
-  local cmd = _command()
+--- Close a variant's terminal window, if one is open.
+---@param variant "release"|"dev"|nil Defaults to "release"
+function M.close(variant)
+  local cmd = _command(variant)
   local was_visible = backend.visible(cmd)
   backend.close(cmd)
   if was_visible then
@@ -266,7 +320,8 @@ end
 --- Change the sf1 window's position, re-placing a live window immediately
 --- without restarting its REPL.
 ---@param pos "bottom"|"right"|"left"|"float"
-function M.set_position(pos)
+---@param variant "release"|"dev"|nil Defaults to "release"
+function M.set_position(pos, variant)
   vim.validate(
     "pos",
     pos,
@@ -275,7 +330,7 @@ function M.set_position(pos)
   )
   config.position = pos
 
-  local cmd = _command()
+  local cmd = _command(variant)
   if backend.find(cmd) then
     backend.reposition(cmd, config.position, config.size)
   end

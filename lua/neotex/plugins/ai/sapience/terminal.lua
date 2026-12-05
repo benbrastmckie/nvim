@@ -163,4 +163,24 @@ function M.reposition(cmd, position, size)
   end
 end
 
+--- Hide an sf1 terminal window without killing its underlying job.
+---
+--- Deliberately `term:hide()` rather than `term:close()`: `snacks.win:close()`
+--- decides whether to wipe the buffer with
+--- `local wipe = opts.buf ~= false and self.buf == self.scratch_buf`
+--- (`snacks/win.lua`). For a terminal, `self.buf` is the jobstart buffer and
+--- `self.scratch_buf` is a different buffer, so that equality happens to be
+--- false today and a bare `close()` happens not to wipe -- relying on that
+--- incidental equality would be fragile. `term:hide()` is
+--- `close({ buf = false })`, which states "preserve the job" directly and is
+--- the same call `_reposition` above already depends on for the identical
+--- property.
+---@param cmd string The shell command the terminal was opened with
+function M.hide(cmd)
+  local term = M.find(cmd)
+  if term then
+    term:hide()
+  end
+end
+
 return M
