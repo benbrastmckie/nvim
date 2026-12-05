@@ -1,25 +1,43 @@
 {
-  "status": "tasks_created",
-  "summary": "Created 3 meta tasks in /home/benjamin/.config/nvim for the /slice work: #748 preparation-task offer, #749 coherence-governs criterion amendment, #750 open-PR re-cut disposition. #750 carries a serialization edge onto #748 for shared write territory.",
+  "status": "researched",
+  "dispatch_seq": 12,
+  "summary": "Defined the two mechanical STEP 4 trigger conditions for /slice's 'preparation required' offer (a check refusal on the fresh-draft branch, restricted to path_in_two_slices/glob_empty since path_unassigned/depends_on_* cannot fire there by construction; and a non-zero 'defect' count on a succeeding check) and specified how the new arm attaches to the existing approve/adjust-bar/revise/cancel question, how the task must be created directly via state-write.sh (Agent/Skill are statically forbidden in slice.md's allowed-tools), and what series state the created task's description must carry.",
   "artifacts": [
-    {"type": "task_entry", "path": "/home/benjamin/.config/nvim/specs/TODO.md", "summary": "Tasks #748, #749, #750 added to TODO.md"},
-    {"type": "task_entry", "path": "/home/benjamin/.config/nvim/specs/state.json", "summary": "Three active_projects entries with audit_verdict evidence recorded"},
-    {"type": "task_directory", "path": "/home/benjamin/.config/nvim/specs/748_slice_preparation_task_offer/", "summary": "Task directory created"},
-    {"type": "task_directory", "path": "/home/benjamin/.config/nvim/specs/749_slice_coherence_governs_amendment/", "summary": "Task directory created"},
-    {"type": "task_directory", "path": "/home/benjamin/.config/nvim/specs/750_slice_recut_with_open_pull_request/", "summary": "Task directory created"}
+    {
+      "type": "report",
+      "path": "specs/748_slice_preparation_task_offer/reports/01_slice-preparation-task-offer.md",
+      "summary": "Research report defining /slice's preparation-required trigger conditions, the STEP 4 attachment point, the direct (non-dispatching) task-creation mechanism, and description-content requirements."
+    }
+  ],
+  "findings_count": 7,
+  "memory_candidates": [
+    {
+      "content": "/slice's STEP 4 printed 'defect' count (paths attributable to no task) is NOT a slice-series.sh field -- it is computed by slice.md's own prose 'diff is a defect detector' drafting step (folding every diff path unmatched by an included slice into the candidate document's not_landing array before check runs), which is exactly why check succeeds even when defect paths exist: they were already reclassified into not_landing by the time check validates the document.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/748_slice_preparation_task_offer/reports/01_slice-preparation-task-offer.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["slice", "slice-series.sh", "not_landing", "defect", "check refusal"]
+    },
+    {
+      "content": "commands/*.md files that are Layer-1 direct-execution and user-only (e.g. /slice) can statically forbid Agent and Skill in their own allowed-tools frontmatter, enforced by a grep-based assertion in the extension's own test suite (test-slice-series.sh lines ~1748-1757). Any new capability such a command needs (e.g. creating a task) must be added as a direct Bash(<script>:*) grant and call the underlying script (state-write.sh) itself, never by delegating to a Skill/Agent or to another command's own flow.",
+      "category": "PATTERN",
+      "source_artifact": "specs/748_slice_preparation_task_offer/reports/01_slice-preparation-task-offer.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["allowed-tools", "direct-execution", "state-write.sh", "Agent", "Skill", "static-assertion"]
+    },
+    {
+      "content": "topic-assignment-pattern.md's Mode B (Inherit) is the right fit whenever a new task is created programmatically from inside another command's own flow and a natural parent/source task already carries a topic -- it avoids adding a second AskUserQuestion prompt, which matters when the calling command (e.g. /slice) is directed to add a new option to an EXISTING approval question rather than invent a separate one.",
+      "category": "PATTERN",
+      "source_artifact": "specs/748_slice_preparation_task_offer/reports/01_slice-preparation-task-offer.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["topic-assignment-pattern", "Mode B", "inherit", "task creation", "single prompt"]
+    }
   ],
   "metadata": {
-    "session_id": "sess_1796135934_68d4b4",
-    "agent_type": "meta-builder-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
-    "mode": "prompt",
-    "mode_target": "global",
-    "target_root": "/home/benjamin/.config/nvim",
-    "tasks_created": 3,
-    "task_numbers": [748, 749, 750],
-    "topic": "extensions",
-    "commit": "2a3fdad22"
+    "session_id": "sess_1796489902_466cdd_748",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
   },
-  "next_steps": "Run /orchestrate 748,750 to batch the two shared-territory tasks serialized by the dependency edge; /orchestrate 749 independently."
+  "next_steps": "Run /orchestrate 748 to create an implementation plan"
 }

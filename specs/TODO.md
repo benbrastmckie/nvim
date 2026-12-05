@@ -48,7 +48,7 @@ next_project_number: 768
 498 [HOLD] — Replace the email preference harvest tally substrate
 747 [NOT STARTED] — Bash-to-TypeScript port pipeline: study the sf1-engine port,...
   └─ 749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
-748 [RESEARCHING] — Offer to create a preparation task from /slice
+748 [RESEARCHED] — Offer to create a preparation task from /slice
   └─ 750 [NOT STARTED] — Define re-cutting a slice that already has an open pull request
     └─ 752 [NOT STARTED] — Give ss\_cmd\_next a series-order fallback when no slice id...
   └─ 756 [NOT STARTED] — Report per-slice gate greenness at /slice proposal time,...
@@ -651,10 +651,11 @@ NOTE FOR THE PLANNER: task 655 should gain a dependency edge onto THIS task rath
 ---
 
 ### 748. Offer to create a preparation task from /slice
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: None
+- **Research**: [748_slice_preparation_task_offer/reports/01_slice-preparation-task-offer.md]
 
 **Description**: When /slice determines that preparation is required before a reviewable series can be cut, it must OFFER to create a task for the user to research and prepare the slice, rather than stopping at a refusal or emitting a series the user then has to repair by hand. MEASURED ABSENT 2026-12-01: agent-system/extensions/git/commands/slice.md has zero occurrences of any create-a-task path (searched for "create a task", "/task", "preparation", "prepare"), so this is new surface, not a repair. The offer belongs in the existing STEP 4 prompt family, which already offers approve / adjust bar / revise / cancel and already records a replaced bar as "chosen at prompt"; add the task-creation arm alongside those rather than introducing a separate prompt. /slice is user-only, so the offer is always a prompt and the created task is an ordinary task: /slice never creates one on its own initiative and never dispatches work. DONE WHEN: the trigger conditions for "preparation required" are defined and implemented; the new prompt arm exists alongside the four existing arms; the created task's description is specified to carry enough series state that the preparation work is actionable without re-deriving it; and the suite covers the new arm. SOURCE STORE IS THE EDIT TARGET: resolve .extensions.git.source_dir and edit there; never hand-author under any .claude/** deploy tree, and redeploy afterwards under the bounded-wait idiom.
 

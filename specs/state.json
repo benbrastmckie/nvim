@@ -7123,7 +7123,7 @@
     {
       "project_name": "slice_preparation_task_offer",
       "title": "Offer to create a preparation task from /slice",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "priority": "medium",
       "topic": "extensions",
@@ -7134,10 +7134,16 @@
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
       "created": "2026-12-01T16:46:29Z",
-      "last_updated": "2026-12-05T16:59:07Z",
-      "session_id": "sess_1796489902_466cdd_748",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-05T17:08:04Z",
+      "session_id": "sess_1796489902_466cdd",
+      "artifacts": [
+        {
+          "path": "specs/748_slice_preparation_task_offer/reports/01_slice-preparation-task-offer.md",
+          "type": "report",
+          "summary": "Research report defining /slice's preparation-required trigger conditions, the STEP 4 attachment point, the direct (non-dispatching) task-creation mechanism, and description-content requirements."
+        }
+      ],
+      "next_artifact_number": 2,
       "project_number": 748,
       "audit_verdict": {
         "proposal": {
