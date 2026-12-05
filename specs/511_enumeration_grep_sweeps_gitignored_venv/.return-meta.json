@@ -1,33 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796489902_466cdd_511",
-  "dispatch_seq": 11,
-  "task_number": 511,
-  "findings_count": 7,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/511_enumeration_grep_sweeps_gitignored_venv/reports/01_git-grep-enumeration-standard.md",
-      "summary": "Confirms the gitignored-venv grep-sweep incident; identifies context/standards/census-methodology.md's 'Three Bug Classes' as the authoritative home for a new fourth bug class, already cross-referenced from shell-script-testing.md ('the testing standard'); finds census-count.sh's own occurrences subcommand has a live instance of the same defect (plain find, no corpus call sites); recommends new pointers from plan-format.md and report-format.md."
+      "type": "plan",
+      "path": "specs/511_enumeration_grep_sweeps_gitignored_venv/plans/01_git-grep-enumeration-standard.md",
+      "summary": "4-phase plan: make census-count.sh occurrences git-aware on a directory --path, author bug class 4 in census-methodology.md, point plan-format.md and report-format.md at it, redeploy and verify."
     }
   ],
+  "metadata": {
+    "session_id": "sess_1796489902_466cdd_511",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 4,
+    "estimated_hours": 5,
+    "dependency_waves": 4
+  },
   "memory_candidates": [
     {
-      "content": "This repo's context-store architecture puts cross-cutting measurement-discipline rules in exactly ONE authoritative doc with pointers from elsewhere, never duplicated prose (established precedent: report-format.md's Carried-Figure Discipline, pointed to by plan-format.md). For repo-wide counts specifically, context/standards/census-methodology.md ('the standard method for producing and trusting any repo-wide count') is that single home, already documenting Three Bug Classes with an 'Addressed by' shape per class, and is already cross-referenced from context/standards/shell-script-testing.md's own Related section -- so a new count-measurement rule authored inside census-methodology.md is automatically discoverable from the testing standard with zero extra pointer there, while still needing new pointers added FROM plan-format.md's Scope Hypothesis field and report-format.md's Carried-Figure Discipline section, neither of which references it today.",
+      "content": "When enumerating a repository corpus to exclude gitignored/vendored content, `git ls-files --cached --others --exclude-standard -- <path>` strictly dominates bare `git ls-files`: it excludes everything .gitignore covers (the actual goal) while still including a new untracked-but-not-ignored file, so it closes the 'a plain find would have caught my uncommitted new file' risk instead of documenting it as accepted. A second, non-obvious consequence for test fixtures: a `mktemp -d` sandbox is OUTSIDE any git working tree, so a fixture meant to exercise a git-aware walk silently exercises the find fallback unless it `git init`s a throwaway repo inside the workdir first.",
       "category": "PATTERN",
-      "source_artifact": "specs/511_enumeration_grep_sweeps_gitignored_venv/reports/01_git-grep-enumeration-standard.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["census-methodology", "scope-hypothesis", "cross-reference", "documentation-architecture", "testing-standard"]
-    },
-    {
-      "content": "census-count.sh's own 'occurrences' subcommand resolves a directory --path via plain `find \"$path\" -type f -name \"$file_glob\"` (scripts/census-count.sh, cmd_occurrences) with no gitignore awareness at all -- the exact same bug class (gitignored/vendored content inflating a repo-wide count) the tool exists to prevent, baked into the tool itself. cmd_membership() is NOT similarly affected, since its --tree-cmd/--declared-cmd are caller-supplied shell commands, not an internal filesystem walk. No existing corpus call site passes occurrences a directory --path (only the script's own usage text and self-describing produced_cmd string reference the flag), so switching that one internal walk to git ls-files when inside a git working tree, with a plain-find fallback outside one, is low-risk.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/511_enumeration_grep_sweeps_gitignored_venv/reports/01_git-grep-enumeration-standard.md",
+      "source_artifact": "specs/511_enumeration_grep_sweeps_gitignored_venv/plans/01_git-grep-enumeration-standard.md",
       "confidence": 0.8,
-      "suggested_keywords": ["census-count.sh", "gitignore", "find", "git-ls-files", "tooling-defect"]
+      "suggested_keywords": ["git-ls-files", "enumeration", "gitignore", "corpus-measurement", "fixture-sandbox", "census"]
     }
   ],
-  "next_steps": "Run /orchestrate 511 to create implementation plan"
+  "next_steps": "Run /orchestrate 511 to execute the plan",
+  "dispatch_seq": 15
 }

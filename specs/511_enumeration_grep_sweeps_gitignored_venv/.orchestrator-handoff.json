@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Authored a 4-phase plan establishing git-aware enumeration as the standard for any count backing a scope hypothesis, audit table, or verification criterion. Phase 1 fixes the live instance of the bug class inside census-count.sh itself (a --walk auto|git|find option, git ls-files --cached --others --exclude-standard replacing the plain find directory walk, a walk_mode record field, plus the first fixture coverage the directory branch has ever had). Phases 2-3 author the rule as a fourth named bug class in census-methodology.md and add one pointer each from plan-format.md and report-format.md; Phase 4 redeploys. Four gate baselines were measured at plan time against starting commit b3ab2d2b4: line_count --check and the 19 selector-returned suites are green (absolute criteria used), while doc-lint gate 3 and drift gate 5 each carry exactly one pre-existing finding on a concurrent sibling's file, so those criteria are phrased baseline-relative and the drift gate is deferred by name to Phase 4.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/511_enumeration_grep_sweeps_gitignored_venv/plans/01_git-grep-enumeration-standard.md",
+      "summary": "4-phase plan: git-aware census-count.sh directory walk, bug class 4 in census-methodology.md, two format-document pointers, redeploy and verify."
+    }
+  ],
+  "dispatch_seq": 15
+}

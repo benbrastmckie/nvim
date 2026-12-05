@@ -2529,7 +2529,7 @@
     {
       "project_number": 511,
       "project_name": "enumeration_grep_sweeps_gitignored_venv",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "description": "A plain recursive grep used to enumerate a corpus transiently swept in 24+ vendored third-party package files from the literature extension's gitignored, environment-local venv, inflating a measured scope hypothesis from 3 expected files to a count including files nothing tracks. The measurement was corrected by re-running under git grep, which respects gitignore. Establish the enumeration standard so the next measurement does not repeat it: prefer git grep, or an explicit prune of gitignored and vendored paths, wherever a count or file set is measured for a scope hypothesis, an audit-result table, or a verification criterion; and record where that rule lives so it is discoverable from the testing standard. Evidence: specs/419_enforce_state_write_convention_python_channel/issues.jsonl entry iss_1793956472656_kB4iUI.",
       "effort": "small",
@@ -2537,15 +2537,27 @@
       "topic": "agent-system",
       "dependencies": [],
       "file_scope": [
-        "agent-system/extensions/core/context/standards/shell-script-testing.md"
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/formats/plan-format.md",
+        "agent-system/extensions/core/context/formats/report-format.md",
+        "agent-system/extensions/core/context/standards/census-methodology.md",
+        "agent-system/extensions/core/context/standards/shell-script-testing.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/census-count.sh",
+        "agent-system/extensions/core/scripts/tests/test-census-count.sh"
       ],
       "created": "2026-11-06T11:32:47Z",
-      "last_updated": "2026-12-05T17:08:53Z",
+      "last_updated": "2026-12-05T17:22:50Z",
       "artifacts": [
         {
           "path": "specs/511_enumeration_grep_sweeps_gitignored_venv/reports/01_git-grep-enumeration-standard.md",
           "type": "report",
           "summary": "Confirms the gitignored-venv grep-sweep incident; identifies context/standards/census-methodology.md's 'Three Bug Classes' as the authoritative home for a new fourth bug class, already cross-referenced from shell-script-testing.md ('the testing standard'); finds census-count.sh's own occurrences subcommand has a live instance of the same defect (plain find, no corpus call sites); recommends new pointers from plan-format.md and report-format.md."
+        },
+        {
+          "path": "specs/511_enumeration_grep_sweeps_gitignored_venv/plans/01_git-grep-enumeration-standard.md",
+          "type": "plan",
+          "summary": "4-phase plan: git-aware census-count.sh directory walk, bug class 4 in census-methodology.md, two format-document pointers, redeploy and verify."
         }
       ],
       "audit_verdict": {
@@ -2615,7 +2627,7 @@
         "degradations_count": 41
       },
       "title": "Require git grep, not plain grep, for scope-hypothesis counts",
-      "session_id": "sess_1796489902_466cdd_511",
+      "session_id": "sess_1796489902_466cdd",
       "next_artifact_number": 2
     },
     {
