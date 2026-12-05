@@ -69,7 +69,7 @@ next_project_number: 764
     └─ 720 [NOT STARTED] — Port the preserved email UI layer onto the notmuch adapter
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
         └─ 722 [NOT STARTED] — Port retained tests, verify, and retire the himalaya tree
-762 [PLANNING] — A repo registry the app dashboard can walk
+762 [PLANNED] — A repo registry the app dashboard can walk
   └─ 763 [NOT STARTED] — An SF-1 agent-system dashboard on leader-ad, discord...
 
 ### Orchestrator
@@ -153,11 +153,12 @@ DONE WHEN: `<leader>ad` opens the dashboard; both discord registrations are comm
 ---
 
 ### 762. A repo registry the app dashboard can walk
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: None
 - **Research**: [762_trustworthy_repo_registry_for_dashboard/reports/01_registry-trust-mechanism.md]
+- **Plan**: [762_trustworthy_repo_registry_for_dashboard/plans/01_trustworthy-repo-registry.md]
 
 **Description**: EDIT TARGET: lua/** directly -- this repository's own deliverable tree, which is NOT a deploy artifact (unlike .claude/**, see rules/source-store-deploy-boundary.md). No task-number references and no record-versioning language in any file landing under lua/**; both are permitted in specs/**.
 

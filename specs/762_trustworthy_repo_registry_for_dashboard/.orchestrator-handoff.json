@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a three-phase plan: add an additive, scan-derived M.list_tracked_repos to repo_registry.lua (readdir-based bounded walk, three explicit predicates, structurally independent of the stored JSON file); pin both known-bad registry populations plus liveness, depth-bound, hidden-but-real and non-interference cases in repo_registry_spec.lua; record the contract in shared/README.md. The existing write path and M.list are untouched by design. Two research positions were corrected by plan-time measurement: scan_directory_recursive is glob-based and unbounded, not the reusable readdir walker the report described; and Projects/Sapience/specs/state.json was created by a concurrent process at 01:28:11 PST DURING this dispatch, so the parent the report called a non-repository is now itself task-tracked and 'parent-and-child double registration' is reclassified from a defect to two legitimately-nesting repositories (the predicate still correctly excludes the pure container Projects/Logos). Baselines measured green at starting commit d0175d27e: the existing spec 12/12, verify-deploy --only-gate 4 PASS; the record-versioning lint was measured NOT green (3 BLOCKING / 955 ADVISORY) so that criterion is phrased baseline-relative.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/762_trustworthy_repo_registry_for_dashboard/plans/01_trustworthy-repo-registry.md",
+      "summary": "Three-phase plan for the scan-derived tracked-repo enumeration, its fixture-pinned spec coverage, and the recorded registry contract."
+    }
+  ],
+  "dispatch_seq": 6
+}
