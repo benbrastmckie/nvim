@@ -1,7 +1,7 @@
 # Implementation Plan: Task #502
 
 - **Task**: 502 - Require research reports to enumerate generated doc-sync companion surfaces
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.5 hours
 - **Dependencies**: None blocking. Scope-adjacent open records (not owned here): the harvester's
   own augmentation SET and Scope-Hypothesis contingency sourcing; the LEAN extension's
@@ -148,7 +148,7 @@ final phase (highest-numbered, terminal node, transitively dependent on both oth
 
 ---
 
-### Phase 1: Prose Obligation in the Research-Workflow Process Contract [NOT STARTED]
+### Phase 1: Prose Obligation in the Research-Workflow Process Contract [COMPLETED]
 
 **Goal**: `context/processes/research-workflow.md` requires a research report to inventory the
 generated/derived companion surfaces its anticipated edits force, and the coupled `line_count`
@@ -156,35 +156,37 @@ surface that edit moves is corrected in this same phase.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/context/processes/research-workflow.md` immediately
-      before editing (concurrent siblings share this tree).
-- [ ] Under `### Step 2: Conduct Research` -> `#### For General Research:` -> item 4
+- [x] Re-read `agent-system/extensions/core/context/processes/research-workflow.md` immediately
+      before editing (concurrent siblings share this tree). *(completed)*
+- [x] Under `### Step 2: Conduct Research` -> `#### For General Research:` -> item 4
       "Synthesize findings", add a sub-bullet requiring the agent to identify the
       generated/derived companion surfaces the task's anticipated edits force stale, naming for
       each: the surface's path, its owning generator, and any column or region of it that is
-      hand-authored and survives regeneration rather than being rewritten.
-- [ ] In the same place, state that where `<project-root>/.claude-extensions.json` declares a
+      hand-authored and survives regeneration rather than being rewritten. *(completed)*
+- [x] In the same place, state that where `<project-root>/.claude-extensions.json` declares a
       non-empty `coupled_generated_surfaces` array, the agent consults it first as a starting
       baseline — matching anticipated file classes against each entry's `trigger_glob` with the
       same bash-glob semantics `scripts/validate-artifact.sh` already uses — and that this
       consult is advisory, never a substitute for the prose judgment call, and a no-op wherever
       nothing is declared. Cite `context/standards/repo-level-declarations.md` for the schema and
-      its fail-open table rather than restating either.
-- [ ] Under `### Step 3: Create Research Report` -> "2. Write report sections" -> the
+      its fail-open table rather than restating either. *(completed)*
+- [x] Under `### Step 3: Create Research Report` -> "2. Write report sections" -> the
       **Findings** bullet, note that this inventory belongs under `## Findings` as a named
       subsection (e.g. `### Generated/Derived Companion Surfaces`), with an explicit
       "none identified" note when investigation finds no coupling. Do NOT add a new top-level
-      required heading.
-- [ ] Add one bullet to BOTH identical quality lists — "**Report Quality Standards**" inside
+      required heading. *(completed)*
+- [x] Add one bullet to BOTH identical quality lists — "**Report Quality Standards**" inside
       Step 3 and `### Research Report Quality` under `## Quality Standards` — reading to the
       effect of "Generated/derived companion-surface coverage documented, or explicitly recorded
       as none identified". Verify the two lists remain byte-identical to each other afterward.
-- [ ] Correct the coupled `line_count` surface this edit moves, narrowed so no sibling's drift is
+      *(completed: both lists confirmed byte-identical after the edit)*
+- [x] Correct the coupled `line_count` surface this edit moves, narrowed so no sibling's drift is
       swept in: `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/processes/research-workflow.md`.
       A malformed `--only` exits 2 and writes nothing; a nonzero exit here is a stop, not a
-      warning.
-- [ ] Review `git status --short` and `git diff --staged`, then stage and commit exactly the two
+      warning. *(completed: 570 -> 586, exactly 1 changed entry)*
+- [x] Review `git status --short` and `git diff --staged`, then stage and commit exactly the two
       files this phase declares — explicit file list, never a directory or glob pathspec.
+      *(completed)*
 
 **Timing**: 1 hour
 

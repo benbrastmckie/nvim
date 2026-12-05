@@ -1,29 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/502_research_phase_doc_sync_companion_surface/plans/01_research-companion-surface-obligation.md",
-      "summary": "Three-phase plan adding a generated/derived companion-surface inventory obligation to the research-phase contract (research-workflow.md prose, general-research-agent.md at its three reach points), with the coupled index-entries.json line_count corrected in the editing phase, the Lean render_block fact written as an addressed proposal, and a __WHOLE_TREE__ redeploy closing the two deferred drift gates."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 18,
   "metadata": {
-    "session_id": "sess_1796489902_466cdd_502",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 2.5,
-    "dependency_waves": 3
-  },
-  "memory_candidates": [
-    {
-      "content": "For the question 'which generated artifact goes stale when this source path is edited', the repo-agnostic mechanism in this system is coupled_generated_surfaces in .claude-extensions.json (trigger_glob -> generated_paths + commit_blocking + note, documented in context/standards/repo-level-declarations.md, fail-open on every absence case, read today only by validate-artifact.sh at plan-acceptance time). plan-file-scope-harvest.sh's generated-surface appending stage is NOT reusable for it: it requires a plan-file argument that does not exist before the plan phase, and the surfaces it appends (typst/generated/status.typ, the README inventory-block scan, automation-module-map.typ, machine-appendix.*) are hard-coded to one consumer repository's Lean/typst toolchain. Only its capability guard is repo-agnostic, and a guard with no generic surface set behind it yields nothing to extend. Separately: neither mechanism can express a hand-authored sub-region of an otherwise-generated file (generated_paths names whole files), so that class of fact is intrinsically prose discovered by reading the generator's own source.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/502_research_phase_doc_sync_companion_surface/plans/01_research-companion-surface-obligation.md",
-      "confidence": 0.82,
-      "suggested_keywords": ["coupled_generated_surfaces", "generated-surface", "plan-file-scope-harvest", "repo-level-declarations", "doc-sync", "scope-inventory"]
-    }
-  ],
-  "dispatch_seq": 14
+    "session_id": "sess_1796489902_466cdd",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

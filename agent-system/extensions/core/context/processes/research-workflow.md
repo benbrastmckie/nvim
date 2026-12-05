@@ -117,6 +117,15 @@ grep -A 20 "^### ${task_number}\." specs/TODO.md | grep "Language" | sed 's/\*\*
    - Implementation approaches
    - Best practices
    - Potential pitfalls
+   - Generated/derived companion surfaces the task's anticipated edits force stale: for each,
+     name its path, its owning generator, and any column or region of it that is hand-authored
+     and survives regeneration rather than being rewritten. Where
+     `<project-root>/.claude-extensions.json` declares a non-empty `coupled_generated_surfaces`
+     array, consult it first as a starting baseline -- matching anticipated file classes against
+     each entry's `trigger_glob` with the same bash-glob semantics `scripts/validate-artifact.sh`
+     already uses. This consult is advisory, never a substitute for the judgment call above, and
+     a no-op wherever nothing is declared (see `context/standards/repo-level-declarations.md` for
+     the schema and its fail-open table).
 
 #### For Extension-Specific Research:
 
@@ -140,7 +149,10 @@ overrides it; see `context/contracts/deliverable-file-mandate.md`.
 2. Write report sections:
    - **Overview**: Research objective and scope
    - **Research Questions**: Questions addressed
-   - **Findings**: Key discoveries organized by topic
+   - **Findings**: Key discoveries organized by topic. Include the generated/derived
+     companion-surface inventory identified in Step 2 as a named subsection under this heading
+     (e.g. `### Generated/Derived Companion Surfaces`), with an explicit "none identified" note
+     when no coupling is found. This does not add a new top-level required heading.
    - **Relevant Documentation**: Links and references
    - **Recommendations**: Suggested approach for implementation
    - **Technical Details**: Specific APIs, functions, theorems, etc.
@@ -159,6 +171,8 @@ overrides it; see `context/contracts/deliverable-file-mandate.md`.
 - Relevant documentation and references cited
 - Clear recommendations for implementation
 - Technical details and considerations documented
+- Generated/derived companion-surface coverage documented, or explicitly recorded as none
+  identified
 - NO EMOJI (per documentation-standards.md)
 
 **Checkpoint**: Research report created
@@ -481,6 +495,8 @@ Error: {git_error}
 - Relevant documentation and references cited
 - Clear recommendations for implementation
 - Technical details and considerations documented
+- Generated/derived companion-surface coverage documented, or explicitly recorded as none
+  identified
 - NO EMOJI (per documentation-standards.md)
 
 ### Status Marker Compliance
