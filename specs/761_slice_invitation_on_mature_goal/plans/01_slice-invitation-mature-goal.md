@@ -607,31 +607,31 @@ phase's edited files are stale until Phase 6.
 
 ---
 
-### Phase 6: Redeploy and Close the Deferred Gates [NOT STARTED]
+### Phase 6: Redeploy and Close the Deferred Gates [COMPLETED]
 
 **Goal**: regenerate the deployed tree from the source store so every earlier phase's edit is
 live, discharge the deployed-vs-source drift gates Phases 1-5 deferred here by name, and defer
 the complete gate set to the orchestration close.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/**` tree
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/**` tree *(completed)*
       from the source store. Confirm the script's own usage header for required arguments before
       invoking it rather than assuming the bare form.
-- [ ] Re-run the handoff and conclusion suites from the DEPLOYED tree with NO subject-mode
+- [x] Re-run the handoff and conclusion suites from the DEPLOYED tree with NO subject-mode *(completed)*
       override — the first point in this plan where the deployed copies are the edited ones:
       `bash .claude/scripts/tests/run-all.sh --only test-milestone-review-handoff.sh,test-orchestrate-conclusion-roadmap.sh,test-orchestrate-recap.sh,test-slice-greenness.sh,test-slice-series.sh`.
-- [ ] Discharge the deferred deployed-vs-source drift gates:
+- [x] Discharge the deferred deployed-vs-source drift gates: *(completed)*
       `bash .claude/scripts/verify-deploy.sh --only-gate 3,5,13 /home/benjamin/.config/nvim`.
       Pass the repository root explicitly as `TARGET`: a source-store directory has no `.claude/`
       subdirectory and gate0 would exit 2 before gate selection is consulted.
-- [ ] Run `bash .claude/scripts/verify-touched.sh` over this task's touched paths. It is a true
+- [x] Run `bash .claude/scripts/verify-touched.sh` over this task's touched paths. It is a true *(completed)*
       read only here, because the deployed `run-all.sh` it resolves first is now current.
-- [ ] Run `bash .claude/scripts/validate-state.sh` and confirm a goal carrying a `review` object
+- [x] Run `bash .claude/scripts/validate-state.sh` and confirm a goal carrying a `review` object *(completed)*
       is accepted (0 failures), so the Phase 1 schema change and the Phase 2 write agree.
-- [ ] Final whole-task grep over every `+` line landing under `agent-system/**` for the
+- [x] Final whole-task grep over every `+` line landing under `agent-system/**` for the *(completed)*
       `no longer`/`previously`/`formerly`/`used to`/`supersedes`/`withdrawn` family and for
       task-number references, before the last commit.
-- [ ] State explicitly in this dispatch's wrap-up that the complete gate set
+- [x] State explicitly in this dispatch's wrap-up that the complete gate set *(completed)*
       (`bash .claude/scripts/verify-deploy.sh`) is DEFERRED to the orchestration close's
       once-per-invocation batch gate stage, and is not run independently here.
 
@@ -665,24 +665,24 @@ the complete gate set to the orchestration close.
 
 ## Testing & Validation
 
-- [ ] A goal whose every member is review-ready prepares exactly ONE
+- [x] A goal whose every member is review-ready prepares exactly ONE *(completed: verified, suite Case 12)*
       `specs/goals/<gid>-review-handoff.md`, carrying its own and every member's gate verdict.
-- [ ] `review.state` transitions `none -> prepared` exactly once per goal; a second invocation
+- [x] `review.state` transitions `none -> prepared` exactly once per goal; a second invocation *(completed: verified, suite Case 15)*
       prepares nothing.
-- [ ] A goal with no `milestone_ids` (the live `G4` shape) prepares nothing.
-- [ ] A goal with a dangling member id prepares nothing and warns.
-- [ ] A goal with one closed member and one all-batches-done member prepares — the `closed`
+- [x] A goal with no `milestone_ids` (the live `G4` shape) prepares nothing. *(completed: verified, suite Case 13)*
+- [x] A goal with a dangling member id prepares nothing and warns. *(completed: verified, suite Case 14)*
+- [x] A goal with one closed member and one all-batches-done member prepares — the `closed` *(completed: verified, suite Case 16)*
       disjunct holds.
-- [ ] All three verdicts (`met`, `unmet`, `cannot-determine`) prepare the handoff; none refuses.
-- [ ] No `continue`/`return`/`exit` appears between the verdict fetch and the end of the goal
+- [x] All three verdicts (`met`, `unmet`, `cannot-determine`) prepare the handoff; none refuses. *(completed: verified, suite Cases 18-20)*
+- [x] No `continue`/`return`/`exit` appears between the verdict fetch and the end of the goal *(completed: verified, suite Case 17 (static))*
       loop body.
-- [ ] A milestone maturing alone with no goal naming it behaves exactly as before.
-- [ ] A mixed pass prints exactly one `/slice` line and writes both files.
-- [ ] The suite's no-push static assertion (Case 10) and its retired-command assertion (Case 11)
+- [x] A milestone maturing alone with no goal naming it behaves exactly as before. *(completed: verified, suite Case 21)*
+- [x] A mixed pass prints exactly one `/slice` line and writes both files. *(completed: verified, suite Case 22 and conclusion-suite Case H2)*
+- [x] The suite's no-push static assertion (Case 10) and its retired-command assertion (Case 11) *(completed: verified, both still pass)*
       both still pass — R8 prepare-only is intact.
-- [ ] `validate-state.sh` accepts a goal carrying a `review` object.
-- [ ] A `specs/goals/<gid>-review-handoff.md` is classified Class B, not unclassified residue.
-- [ ] Drift gates 3, 5 and 13 pass after the Phase 6 redeploy.
+- [x] `validate-state.sh` accepts a goal carrying a `review` object. *(completed: verified, 0 failures on a goal carrying review)*
+- [x] A `specs/goals/<gid>-review-handoff.md` is classified Class B, not unclassified residue. *(completed: verified by probe, counted class-b not unattributed)*
+- [x] Drift gates 3, 5 and 13 pass after the Phase 6 redeploy. *(completed: verified, 4 checks 0 failures no SKIP)*
 
 ## Artifacts & Outputs
 
