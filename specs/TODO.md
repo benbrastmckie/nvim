@@ -1,5 +1,5 @@
 ---
-next_project_number: 765
+next_project_number: 768
 ---
 
 # TODO
@@ -13,13 +13,15 @@ next_project_number: 765
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754,757,764 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 523,540,542,548,566,576,594,663,719,728,731,749,750,755,756 | 439,480,511,530,533,536,583,593,718,730,747,748,754 | core-agent-system, extensions, neovim, ... |
-| 3 | 552,553,595,605,720,729,752 | 506,523,542,548,586,594,719,728,750 | core-agent-system, extensions, neovim, ... |
-| 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
-| 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
-| 6 | 641,751 | 454,655 | orchestrator, agent-system |
-| 7 | 642 | 641 | agent-system |
+| 1 | 342,384,437,439,480,498,502,511,521,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754,757,764,765 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 523,540,542,548,566,576,594,663,719,728,731,749,750,755,756,766 | 439,480,511,530,533,536,583,593,718,730,747,748,754,765 | core-agent-system, extensions, neovim, ... |
+| 3 | 553,595,605,720,729,752,767 | 523,548,586,594,719,728,750,766 | core-agent-system, extensions, neovim, ... |
+| 4 | 506,596,598,670,721 | 502,511,553,595,720,767 | core-agent-system, neovim, orchestrator, ... |
+| 5 | 552,655,672,722 | 506,542,598,670,721 | neovim, orchestrator, agent-system |
+| 6 | 561,751 | 552,655 | orchestrator, agent-system |
+| 7 | 454 | 561 | core-agent-system |
+| 8 | 641 | 454 | agent-system |
+| 9 | 642 | 641 | agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -29,7 +31,7 @@ next_project_number: 765
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 502 [NOT STARTED] — Require research reports to enumerate generated doc-sync surfaces
-506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
+  └─ 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
 521 [PARTIAL] — Fix the agent glob to match the -implement-agent.md variant
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
@@ -50,6 +52,10 @@ next_project_number: 765
   └─ 750 [NOT STARTED] — Define re-cutting a slice that already has an open pull request
     └─ 752 [NOT STARTED] — Give ss\_cmd\_next a series-order fallback when no slice id...
   └─ 756 [NOT STARTED] — Report per-slice gate greenness at /slice proposal time,...
+  └─ 766 [NOT STARTED] — A goal-grain entry point for /slice, with the member...
+    └─ 767 [NOT STARTED] — Open /slice with a review-and-revise pass over the branch...
+765 [NOT STARTED] — Rule on the maturity predicate family and give it one...
+  └─ 766 [NOT STARTED] — A goal-grain entry point for /slice, with the member... (see above)
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -118,6 +124,70 @@ next_project_number: 765
 764 [NOT STARTED] — Carve out the gitignored-specs case in...
 
 ## Tasks
+
+### 767. Open /slice with a review-and-revise pass over the branch before any division
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: extensions
+- **Dependencies**: Task 766
+
+**Description**: GOAL. Make reviewing and revising the accumulated branch work the FIRST move of /slice, before any division into slices is proposed -- so final improvements land on the branch while it is still one body of work, rather than being discovered per-PR after the stack is cut and then needing a repair spread across several open requests.
+
+MEASURED ABSENT. Every `revise` arm in commands/slice.md today revises the DIVISION PLAN, never the code: STEP 4's approve / adjust bar / revise / cancel family regroups slices, changes the bar or edits dependencies, and STEP 6's revise arm edits a request body. No step reviews the branch's own diff for defects, and no step applies a fix to it. This is new surface, not a repair.
+
+SHAPE. The pass runs once per invocation against the (work ref, target) diff, surfaces what it found, and -- since /slice is USER-ONLY -- always gates any application behind an explicit prompt. It never applies a fix unprompted, never pushes, never opens a request, and never mints a push grant. Rule on and record: whether the pass is skippable and how (an operator with a already-reviewed branch must not be forced through it); whether its fixes land as one commit or several; and what happens when a fix changes the file territory the division was about to be computed from -- the division MUST be computed after the fixes land, not before, or the stack is cut from a ref that no longer exists.
+
+RELATIONSHIP TO THE PREPARATION-TASK OFFER. The sibling work that adds a create-a-preparation-task arm to STEP 4 answers a DIFFERENT question: what to do when preparation is required before a series can be cut at all. This pass is the ordinary opening move on a branch that IS sliceable. Keep them distinct surfaces; do not fold one into the other, and state the boundary in slice.md so a future reader does not merge them.
+
+REUSE BEFORE BUILDING. The repository already has review machinery. Establish by measurement whether an existing reviewer surface can be invoked here rather than authoring a second review path, and record the finding either way -- a new bespoke reviewer is justified only if the measurement shows no existing one fits.
+
+DONE WHEN: the pass is slice.md's documented first step; it is gated, skippable and never self-applying; the division is provably computed from the post-fix ref; the boundary against the preparation-task arm is written down; the reuse question is answered by measurement; and the suite covers the skip arm, the apply arm and the recompute-after-fix ordering.
+
+SOURCE STORE IS THE EDIT TARGET: resolve the source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md).
+
+---
+
+### 766. A goal-grain entry point for /slice, with the member file_scope union ruled on
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: extensions
+- **Dependencies**: Task 765, Task 748
+
+**Description**: GOAL. Close the gap that makes the goal review handoff's own invitation misleading. The handoff drafts specs/goals/<gid>-review-handoff.md and prints a `/slice` line, but that line invites a MILESTONE-grain cut, because /slice has no goal-grain entry point. MEASURED: commands/slice.md resolves its candidate through `milestone_maturity_candidate` (around line 82), drafts one slice per ready milestone at STEP 4, and reads `primary_goals` NOWHERE in the file. The handoff already states this limit in its own `## Next Step` section rather than hiding it -- this task removes the limit.
+
+WHAT IT NEEDS (enumerated in specs/761_slice_invitation_on_mature_goal/records/slice-goal-grain-followup.md -- READ THAT FIRST; it is the prior ruling, not a hint):
+1. A `goal_maturity_*` sibling pair in scripts/lib/milestone-maturity-lib.sh (candidate resolver + predicate), built the way the milestone-grain pair is built and REUSING the shared member done-ness rule rather than restating it. Which predicate it reuses is settled by the predicate-family ruling this task depends on -- consume that ruling, never re-litigate it.
+2. Goal branches in commands/slice.md's STEP 1 (candidate resolution) and STEP 4 (slice drafting), so a goal resolves to a slice or an ordered stack of slices.
+3. THE HARD PART, with no existing analogue: a goal-level `file_scope` union across every member milestone's tasks. A milestone-grain slice unions ONE milestone's members' scopes; a goal spans several milestones whose scopes may overlap or outright conflict. Rule on the union's semantics explicitly -- what happens to an overlapping path, and whether an overlap orders the stack or merges slices -- and record the ruling. Do not leave it to the implementer's judgment at drafting time.
+
+BOUNDARIES. /slice is user-only: it never creates a task on its own initiative and never dispatches work. Preserve every existing STEP 4 arm and the partly-merged-stack handling; this is additive. The `__WHOLE_TREE__`-free, plumbing-only, never-rebase posture of the builder stands unchanged.
+
+DONE WHEN: a goal id is a valid /slice candidate end to end; the goal predicate reuses the shared done-ness rule with no second copy; the file_scope union semantics are ruled on, implemented and covered by a fixture pinning at least one overlapping-path case; the goal handoff's `## Next Step` text is corrected to match the capability that now exists; and both touched suites are green.
+
+SOURCE STORE IS THE EDIT TARGET: resolve the source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md).
+
+---
+
+### 765. Rule on the maturity predicate family and give it one documented home
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: extensions
+- **Dependencies**: None
+
+**Description**: GOAL. Three predicates now range over the same milestone ids, each with its own consumer, and no single surface states all three side by side. Rule on which (if any) can collapse, and give the family one documented home with a comparison table a future reader can check against the code. REDUCING COMPLEXITY IS THE POINT -- but a ruling of 'all three stay, now documented together' is an ACCEPTABLE AND POSSIBLY CORRECT OUTCOME, not a failure to converge. Do not force a unification the evidence does not support.
+
+THE THREE, MEASURED PRESENT:
+(1) `milestone_maturity_evaluate` in scripts/lib/milestone-maturity-lib.sh -- 'ready to cut' = dispatched with all declared work done. Consumer: /slice (commands/slice.md STEP 1/STEP 4). Its own header already records WHY it is deliberately weaker than closed: a milestone is cut BEFORE it closes, since closing follows the merge, so requiring closed would make it false for exactly the milestones a cut targets.
+(2) Rendered goal maturity -- `progress.status == "closed"`, computed inside roadmap-integration.sh's MS_RENDER_JQ. Consumer: specs/ROADMAP.md.
+(3) Goal review-readiness -- every member `closed OR (b >= 1 AND b_done == b)`, in scripts/milestone-review-handoff.sh's GOAL_DERIVE_JQ. Consumer: the goal review handoff. Its divergence from (2) is deliberate and already reasoned in that script's own header: the roadmap closing convention EMPTIES a closed milestone's `batches`, so a closed-based goal trigger would be structurally unable to list a single member task -- and the per-task landing-proof listing is the whole substance of the handoff. VERIFY this still holds (all 8 closed milestones declared zero batches when last measured) rather than carrying it.
+
+DELIVERABLE. A comparison table naming, per predicate: its rule, its home, its consumers, and the one sentence saying why it is not one of the others. Landed in a durable standards surface, not only in shell comments. State explicitly which substitutions are FORBIDDEN, so a future agent reaching for the wrong one is stopped by a document rather than by a reviewer.
+
+DONE WHEN: every predicate's rule, home and consumer set is verified against live code, not quoted from a comment; the table exists on one durable surface; each kept divergence carries its own measured justification; any collapse that IS warranted is implemented with its consumers' suites green; and the forbidden-substitution list is explicit.
+
+SOURCE STORE IS THE EDIT TARGET: resolve the source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md).
+
+---
 
 ### 764. Carve out the gitignored-specs case in task-landing-verify.sh's V2 attribution predicate
 - **Status**: [NOT STARTED]
@@ -4564,7 +4634,7 @@ BACKLOG RECONCILIATION: three open records name lint-agent-contracts.sh in their
 - **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 502, Task 511, Task 767
 - **Research**: [506_bounded_waiter_hook_fires_on_documenting_prose/reports/01_heredoc-aware-hook-detector.md]
 - **Plan**: [506_bounded_waiter_hook_fires_on_documenting_prose/plans/01_heredoc-aware-waiter-detector.md]
 
