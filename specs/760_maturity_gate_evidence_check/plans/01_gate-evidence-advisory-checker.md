@@ -258,50 +258,50 @@ and reports any divergence rather than assuming these figures.
 
 ---
 
-### Phase 2: `scripts/lib/gate-evidence-lib.sh` -- reader, validator, runner, verdict [NOT STARTED]
+### Phase 2: `scripts/lib/gate-evidence-lib.sh` -- reader, validator, runner, verdict [COMPLETED]
 
 **Goal**: One sourced library that turns a `specs/state.json` into a per-entry verdict, so the CLI
 and task 761 share one implementation rather than two.
 
 **Tasks**:
 
-- [ ] Create `scripts/lib/gate-evidence-lib.sh` following `milestone-maturity-lib.sh`'s established
+- [x] Create `scripts/lib/gate-evidence-lib.sh` following `milestone-maturity-lib.sh`'s established
       shape: a header stating the contract and the consumer list, sourced and never executed, calls
-      no `exit`, sets no shell options a caller inherits, exports nothing a caller must guess at.
-- [ ] Reader/validator: enumerate every `primary_goals[]` entry gated on `select(type == "object")`
+      no `exit`, sets no shell options a caller inherits, exports nothing a caller must guess at. *(completed)*
+- [x] Reader/validator: enumerate every `primary_goals[]` entry gated on `select(type == "object")`
       (a bare string item is skipped, matching `validate-state.sh`'s own goal-shape convention) and
       every `roadmap_milestones[]` entry. Validate each `gate_evidence` element: `clause` and
       `check_command` both present, both non-empty strings. A malformed element is **dropped with
-      one named warning on stderr**, never aborting the read.
-- [ ] Runner: copy the adopted posture verbatim in shape --
+      one named warning on stderr**, never aborting the read. *(completed)*
+- [x] Runner: copy the adopted posture verbatim in shape --
       `( cd "$repo_root" && timeout "$BOUND" bash -c "$check_command" )` with output discarded,
       exit code captured; `124` reported as a named timeout naming the bound. Declare the bound as
-      a named constant in this library rather than reaching into the probe library's own.
-- [ ] Verdict function implementing D2's table exactly: `met` iff `gate_evidence` is non-empty and
+      a named constant in this library rather than reaching into the probe library's own. *(completed: GATE_EVIDENCE_TIMEOUT_SECONDS=30, declared locally)*
+- [x] Verdict function implementing D2's table exactly: `met` iff `gate_evidence` is non-empty and
       **every** probe exited 0; `unmet` iff non-empty and **at least one** probe exited non-zero or
       timed out; `cannot-determine` otherwise, always with one of the named reasons `no_gate`,
-      `no_authored_evidence`, `malformed_evidence`.
-- [ ] Make `cannot-determine` structurally incapable of rendering as `met`: a single verdict-string
+      `no_authored_evidence`, `malformed_evidence`. *(completed)*
+- [x] Make `cannot-determine` structurally incapable of rendering as `met`: a single verdict-string
       producer with no fallthrough path from an undecided state to `met`, and an unrecognised
-      internal state resolving to `cannot-determine` with a reason rather than to a pass.
-- [ ] Disclosure helper: compute the gate's clause-segment count for printing beside the probe
+      internal state resolving to `cannot-determine` with a reason rather than to a pass. *(completed)*
+- [x] Disclosure helper: compute the gate's clause-segment count for printing beside the probe
       count, with a comment stating it never changes a verdict and naming the measured reason both
-      candidate thresholds were rejected.
-- [ ] Create `scripts/tests/test-gate-evidence-lib.sh` in this directory's house convention
+      candidate thresholds were rejected. *(completed)*
+- [x] Create `scripts/tests/test-gate-evidence-lib.sh` in this directory's house convention
       (`common_test_pass/_fail/_info`, `PASSED`/`FAILED` counters, `mktemp -d` workdir with a
       `trap EXIT` cleanup, scratch `state.json` fixtures read directly by the library's functions,
-      a loud refusal if the library file is missing).
-- [ ] Pin all six fixtures: a met gate; an unmet gate on an all-batches-done milestone; a gate
+      a loud refusal if the library file is missing). *(deviation: altered — the named model suite's pass()/fail() wrappers double-increment the counters common_test_pass/_fail already increment; the second increment is dropped so the reported count matches the assertions run)*
+- [x] Pin all six fixtures: a met gate; an unmet gate on an all-batches-done milestone; a gate
       naming no checkable condition (`no_authored_evidence`); a goal with no milestones; a closed
       milestone with zero batches but authored evidence returning a real verdict (the Finding 3
       case that every rejected alternative could not serve); and a probe that times out, asserting
-      a loud `unmet` naming exit 124 rather than a silent pass.
-- [ ] Name fixture entities "member N", never "task N", per this test directory's own stated
-      convention.
-- [ ] Add the suite's classification row to `scripts/tests/suite-classification.data`
-      (`unit`, matching `test-milestone-maturity-lib.sh`'s row: no git repository is needed).
-- [ ] Add both new script paths to `manifest.json`'s `provides.scripts` via
-      `bash scripts/sync-manifest-scripts.sh --write`.
+      a loud `unmet` naming exit 124 rather than a silent pass. *(completed: six plus malformed_evidence, absence handling and a structural no-met-for-undecided sweep; 29 assertions, 0 failed)*
+- [x] Name fixture entities "member N", never "task N", per this test directory's own stated
+      convention. *(completed)*
+- [x] Add the suite's classification row to `scripts/tests/suite-classification.data`
+      (`unit`, matching `test-milestone-maturity-lib.sh`'s row: no git repository is needed). *(completed: unit, matching the named precedent)*
+- [x] Add both new script paths to `manifest.json`'s `provides.scripts` via
+      `bash scripts/sync-manifest-scripts.sh --write`. *(deviation: altered — new files staged first; the enumeration is git ls-files-based, not a filesystem walk, so an untracked file is invisible to --check)*
 
 **Timing**: 2 hours
 
