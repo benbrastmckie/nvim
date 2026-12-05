@@ -7625,7 +7625,7 @@
     {
       "project_number": 760,
       "project_name": "maturity_gate_evidence_check",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -7656,7 +7656,7 @@
         "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh"
       ],
       "created": "2026-12-05T08:10:20Z",
-      "last_updated": "2026-12-05T11:14:03Z",
+      "last_updated": "2026-12-05T12:10:22Z",
       "session_id": "sess_1796461772_807633",
       "artifacts": [
         {
@@ -7668,6 +7668,11 @@
           "path": "specs/760_maturity_gate_evidence_check/plans/01_gate-evidence-advisory-checker.md",
           "type": "plan",
           "summary": "Six-phase, 7.5-hour plan: schema field declaration, shared library plus six fixtures, advisory CLI with --json for the downstream slice-invitation task, third advisory block wired after the review-handoff block, the D1-D5 decision record with all five rejected alternatives, then redeploy and verify."
+        },
+        {
+          "path": "specs/760_maturity_gate_evidence_check/summaries/01_gate-evidence-advisory-checker-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary: the evidence model, the library and CLI, the conclusion-stage wiring, the decision record, five plan deviations, and the verification record including the one pre-existing gate failure."
         }
       ],
       "next_artifact_number": 2,
@@ -7690,7 +7695,8 @@
           "semantic": true
         },
         "degradations_count": 0
-      }
+      },
+      "completion_summary": "Built an advisory gate-evidence checker across all six plan phases: gate_evidence[] declared on both roadmap entry shapes, gate-evidence-lib.sh holding the three-state verdict rule under a bounded probe posture, check-gate-evidence.sh as the advisory CLI with a --json stream, a third advisory block wired after the review-handoff block so the non-blocking guarantee is positional, and the evidence model recorded with all five rejected alternatives on their own merits. 74 new assertions across three suites, all passing; the deployed checker reports the predicted 25-entry all-cannot-determine census with met=0."
     },
     {
       "project_number": 761,

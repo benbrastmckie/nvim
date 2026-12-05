@@ -1,7 +1,7 @@
 # Implementation Plan: Task #760
 
 - **Task**: 760 - A mechanical check that a goal or milestone gate is met by named evidence
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7.5 hours
 - **Dependencies**: 759 (structured primary_goals with derived maturity) -- COMPLETED
 - **Research Inputs**: specs/760_maturity_gate_evidence_check/reports/01_gate-evidence-check-model.md
