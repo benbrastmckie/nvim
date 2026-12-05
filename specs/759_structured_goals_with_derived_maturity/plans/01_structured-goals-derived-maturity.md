@@ -536,25 +536,47 @@ task-reference lint), run with this repository root as TARGET because it holds t
 
 ---
 
-### Phase 5: Redeploy the source store into the working tree [NOT STARTED]
+### Phase 5: Redeploy the source store into the working tree [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: the deployed `.claude/**` tree carries the Phases 1-4 changes, which closes the drift
 every earlier phase deferred and makes the live migration in Phase 6 a true read.
 
 **Tasks**:
 
-- [ ] Re-read `git status --short` first. Confirm the only modified source-store paths are the
+- [x] Re-read `git status --short` first. Confirm the only modified source-store paths are the
       nine declared by Phases 1-4, and that any other modification belongs to a concurrent
       sibling task (check `git log` before concluding anything is your own). If a foreign commit,
       a foreign uncommitted modification, or a build you did not start is observed, STOP and
-      report it rather than redeploying over it.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` in its default non-destructive resync mode.
+      report it rather than redeploying over it. *(deviation: altered -- ten source-store paths,
+      not nine: the predicted nine plus `index-entries.json`, the derived line-count surface
+      Phase 4's doc edits staled. Confirmed by per-commit provenance over this task's own commit
+      SHAs, not a diff against the moving branch tip. Foreign uncommitted modifications observed
+      and attributed before redeploying: `docs/AI_TOOLING.md`, `docs/MAPPINGS.md`,
+      `lua/neotex/config/keymaps.lua`, three `lua/**/README.md` files and `which-key.lua`
+      (siblings 758/762, matching their declared file_scope); `specs/central-errors.jsonl` and
+      `specs/events.jsonl` (orchestrator runtime stores); `.claude-extensions.json` (the deploy
+      manifest `deploy-headless.sh` writes itself -- its active-extension set is identical to
+      HEAD's, so it is bookkeeping, not a load-set change). None lies in the deployed `.claude/**`
+      tree this phase regenerates.)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` in its default non-destructive resync mode.
       Do not pass `--minimal-init` (this repository is the nvim config repo and needs no
-      escape hatch).
-- [ ] Confirm the regeneration landed by content hash, not by inspection: gate 5 must pass.
-- [ ] Spot-check that the deployed copies now match source for the two scripts whose behavior
+      escape hatch). *(completed: ran in bounded foreground, `timeout 540`; `RESULT=landed_verify_red`
+      -- the deploy landed, see the Reasoned Exclusions record below for the exit code)*
+- [x] Confirm the regeneration landed by content hash, not by inspection: gate 5 must pass.
+      *(completed: `verify-deploy.sh --only-gate 3,4,5 .` reports `PASS -- 4 check(s), 0 failure(s)`,
+      gate 5 `[PASS] declared-vs-deployed parity and content-hash equality (all loaded extensions)`)*
+- [x] Spot-check that the deployed copies now match source for the two scripts whose behavior
       Phase 6 depends on: `cmp -s` of `.claude/scripts/roadmap-integration.sh` and
       `.claude/scripts/validate-state.sh` against their source-store originals.
+      *(completed: both `cmp` PASS, plus three extra `cmp` PASSes on
+      `tests/test-roadmap-generation.sh`, `tests/test-validate-state.sh` and
+      `context/schemas/state-schema.json`)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| Verification criterion "`bash .claude/scripts/deploy-headless.sh` exits 0" | The deploy itself landed; the non-zero exit (3, `RESULT=landed_verify_red`) comes from `deploy-headless.sh`'s own post-deploy fast-gate sweep flagging gate 20 (orchestrator context budget), a condition measurably not created by this task. Every eager-load input is byte-identical to this task's starting commit `d0175d27e`, no extension `merge-sources/claudemd.md` changed, and the active extension set matches HEAD -- so the eager-load total was already 75013 B against the 72700 B baseline before this task's first edit. None of this task's ten source-store paths is in the eager-load set. The baseline is documented in `context/config/orchestrator-context-budget.json` as "the regression ceiling, not a rolling target", re-derived only as a deliberate reviewed decision, so re-deriving it is neither this phase's work nor a future dispatch's. The criterion's substance -- that the regeneration landed -- is independently and more strongly evidenced by gate 5. | `deploy-headless.sh` output: `[verify-deploy] FAIL -- 1 of 42 check(s) failed`, whose sole `[FAIL]` line is `eager-load total (75013 B) exceeds recorded baseline (72700 B)`. `measure-eager-context.sh` breakdown: `TOTAL 75013` from `parent_chain 2982` + `claudemd 35101` + `rules 36930`, none of which is a path this task touched. Byte-identity check over all ten eager-load inputs against `d0175d27e` printed no `CHANGED` line; `git diff --stat d0175d27e..HEAD -- 'agent-system/extensions/*/merge-sources/claudemd.md'` is empty. Substance evidence: `verify-deploy.sh --only-gate 3,4,5 .` -> `PASS -- 4 check(s), 0 failure(s)`, plus five `cmp -s` PASSes. |
 
 **Timing**: 0.5 hours
 
