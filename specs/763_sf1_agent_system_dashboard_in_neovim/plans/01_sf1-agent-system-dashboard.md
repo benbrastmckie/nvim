@@ -1,7 +1,7 @@
 # Implementation Plan: Task #763
 
 - **Task**: 763 - SF-1 agent system dashboard in Neovim on `<leader>ad`
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6.5 hours
 - **Dependencies**: None blocking (task 762 repo-registry read path and task 758 SF-1 variant picker both landed)
 - **Research Inputs**: specs/763_sf1_agent_system_dashboard_in_neovim/reports/01_sf1-agent-system-dashboard.md

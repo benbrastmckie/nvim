@@ -7804,7 +7804,7 @@
     {
       "project_number": 763,
       "project_name": "sf1_agent_system_dashboard_in_neovim",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "neovim",
       "priority": "medium",
       "topic": "neovim",
@@ -7827,7 +7827,7 @@
         "lua/neotex/plugins/editor/which-key.lua"
       ],
       "created": "2026-12-05T08:10:49Z",
-      "last_updated": "2026-12-05T11:14:12Z",
+      "last_updated": "2026-12-05T12:10:54Z",
       "session_id": "sess_1796461772_807633",
       "artifacts": [
         {
@@ -7839,6 +7839,11 @@
           "path": "specs/763_sf1_agent_system_dashboard_in_neovim/plans/01_sf1-agent-system-dashboard.md",
           "type": "plan",
           "summary": "5-phase plan: additive dashboard module and specs, one atomic key swap preserving the commented Discord bindings, then documentation."
+        },
+        {
+          "path": "lua/neotex/plugins/ai/sapience/dashboard.lua",
+          "type": "implementation",
+          "summary": "New read-only dashboard module with injected data sources, pure renderer, collapse policy and lazy archive resolution."
         }
       ],
       "next_artifact_number": 2,
@@ -7864,7 +7869,8 @@
           "semantic": true
         },
         "degradations_count": 0
-      }
+      },
+      "completion_summary": "Added a read-only SF-1 agent system dashboard on <leader>ad rendering per-repository goals, milestones and tasks with statuses and inline dependency edges, built as injected-dependency collect/build_lines/open layers inside the liftable sapience/ directory. Replaced the Discord sessions binding by commenting out both live registrations in place (byte-identically restorable, command and picker intact) in one atomic commit. 39 headless specs, with the no-write and zero-neotex-require properties asserted mechanically."
     },
     {
       "project_number": 764,

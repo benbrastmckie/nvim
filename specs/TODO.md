@@ -13,7 +13,7 @@ next_project_number: 765
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754,757,761,763,764 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754,757,761,764 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 523,540,542,548,566,576,594,663,719,728,731,749,750,755,756 | 439,480,511,530,533,536,583,593,718,730,747,748,754 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,605,720,729,752 | 506,523,542,548,586,594,719,728,750 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
@@ -67,7 +67,6 @@ next_project_number: 765
     └─ 720 [NOT STARTED] — Port the preserved email UI layer onto the notmuch adapter
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
         └─ 722 [NOT STARTED] — Port retained tests, verify, and retire the himalaya tree
-763 [IMPLEMENTING] — An SF-1 agent-system dashboard on leader-ad, discord...
 
 ### Orchestrator
 
@@ -156,12 +155,13 @@ DONE WHEN
 ---
 
 ### 763. An SF-1 agent-system dashboard on leader-ad, discord commented out and kept
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: Task 758, Task 762
 - **Research**: [763_sf1_agent_system_dashboard_in_neovim/reports/01_sf1-agent-system-dashboard.md]
 - **Plan**: [763_sf1_agent_system_dashboard_in_neovim/plans/01_sf1-agent-system-dashboard.md]
+- **Summary**: [lua/neotex/plugins/ai/sapience/dashboard.lua]
 
 **Description**: EDIT TARGET: lua/** directly -- this repository's own deliverable tree, which is NOT a deploy artifact (unlike .claude/**, see rules/source-store-deploy-boundary.md). No task-number references and no record-versioning language in any file landing under lua/**; both are permitted in specs/**.
 
