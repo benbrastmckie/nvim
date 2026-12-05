@@ -1,0 +1,28 @@
+{
+  "status": "tasks_created",
+  "summary": "Created 1 task for porting the test-suite git guard into core common.sh.",
+  "artifacts": [
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/TODO.md",
+      "summary": "Task #768 added to TODO.md"
+    },
+    {
+      "type": "task_directory",
+      "path": "/home/benjamin/.config/nvim/specs/768_port_test_git_guard_to_core_common_lib/",
+      "summary": "Task directory for #768"
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1796501200_m768a1",
+    "agent_type": "meta-builder-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "meta", "skill-meta", "meta-builder-agent"],
+    "mode": "prompt",
+    "mode_target": "global",
+    "target_root": "/home/benjamin/.config/nvim",
+    "tasks_created": 1,
+    "task_numbers": [768]
+  },
+  "next_steps": "Run /orchestrate 768 to begin work on the task"
+}

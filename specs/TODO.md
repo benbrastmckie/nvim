@@ -1,5 +1,5 @@
 ---
-next_project_number: 768
+next_project_number: 769
 ---
 
 # TODO
@@ -13,8 +13,8 @@ next_project_number: 768
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,750,753,754,756,757,764 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 540,542,548,566,576,594,605,663,719,728,731,749,752,755 | 439,480,523,530,533,536,583,586,593,718,730,747,750,754 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,750,753,754,757,764,768 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 540,542,548,566,576,594,605,663,719,728,731,749,752,755,756 | 439,480,523,530,533,536,583,586,593,718,730,747,750,754 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729 | 542,548,594,719,728 | extensions, neovim, agent-system |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
@@ -35,6 +35,7 @@ next_project_number: 768
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite... (see above)
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
+768 [NOT STARTED] — Port the test-suite git guard into core common.sh
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 
 ### Extensions
@@ -46,7 +47,7 @@ next_project_number: 768
   └─ 749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
 750 [NOT STARTED] — Define re-cutting a slice that already has an open pull request
   └─ 752 [NOT STARTED] — Give ss\_cmd\_next a series-order fallback when no slice id...
-756 [NOT STARTED] — Report per-slice gate greenness at /slice proposal time,...
+  └─ 756 [NOT STARTED] — Report per-slice gate greenness at /slice proposal time,...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -114,6 +115,16 @@ next_project_number: 768
 764 [NOT STARTED] — Carve out the gitignored-specs case in...
 
 ## Tasks
+
+### 768. Port the test-suite git guard into core common.sh
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: Port the test-suite git guard into the core extension's shared test library (agent-system/extensions/core/scripts/lib/common.sh) so no deployed test can write a fixture identity into a real repository. Root cause, verified 2026-12-05: fixtures build a scratch repo as repo="$(mktemp -d -p "$WORKDIR")" and then run git -C "$repo" config user.email / user.name with a fixture identity; when the scratch dir is missing (e.g. the documented WORKDIR="$(common_test_workdir_init)" misuse deletes it), repo is empty and git -C "" acts on the current directory's repository. This leaked the fixture identity 'Test Suite' into the local .git/config of both ~/.config/nvim (where a test also committed a stray 'base' commit, 505fbe03f, 2026-11-28 14:21) and the sf1-engine repository, authoring every later commit there. The narrow fix in agent-system/extensions/git/scripts/tests/test-slice-greenness.sh's make_repo covers one helper only. The fix already exists in sf1-engine's own tracked copy (/home/benjamin/Projects/Sapience/sf1-engine, commit 13521526: extensions/core/scripts/lib/common.sh plus extensions/core/scripts/tests/test-common-git-guard.sh): a _common_test_git_guard function installed as git() only when the top-level sourcing script is test-*.sh, refusing (return 97, FATAL on stderr) an empty -C path and a repo-local user.name/user.email write (including --unset/--replace-all/--add) whose target git dir is outside $TMPDIR (else /tmp); reads and every other command pass through, and production scripts sourcing common.sh keep the real git. Port that function, its activation case, and its 8-case regression suite (which isolates by pointing TMPDIR inside its own WORKDIR so a broken guard can only touch scratch repos) into the source store; prove red-then-green once against the pre-change common.sh; run every suite across agent-system/extensions/*/scripts/tests that sets a fixture identity (git config user.name/user.email) and confirm zero false refusals (note: test-git-commit-scoped.sh needs more than 300s); then redeploy so each deployed .claude/scripts/lib/common.sh carries the guard (sf1-engine's deployed copy runs 215 tests and has no guard today). Landing target: agent-system/extensions/core/scripts/lib/common.sh and the new agent-system/extensions/core/scripts/tests/test-common-git-guard.sh.
+
+---
 
 ### 767. Open /slice with a review-and-revise pass over the branch before any division
 - **Status**: [COMPLETED]
@@ -422,7 +433,7 @@ CONFIRMING CONTRAST, same script and same caller, only document size differing. 
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: extensions
-- **Dependencies**: Task 748
+- **Dependencies**: Task 748, Task 750
 
 **Description**: /slice evaluates greenness only AFTER each build: STEP 5 runs slice-greenness.sh per built slice. Nothing at proposal time tells the operator which slices will be red, so a division that cannot be green is approved and built before anyone learns it. TWO PARTS. (a) STEP 3/STEP 4 must state explicitly when greenness is UNVERIFIABLE in the current repository because `verification_scope.project_gates`/`closing_gate` is undeclared, instead of that surfacing later as a post-build exit-20 skipped-no-command report. (b) STEP 4's proposal table must report, per proposed slice, which declared gates would be red given `coupled_generated_surfaces` trigger matches, so the division can be revised BEFORE any ref is built -- the existing STEP 4 prompt family already offers approve / adjust bar / revise / cancel, and the report belongs beside the table those arms act on.
 
