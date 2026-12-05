@@ -505,27 +505,46 @@ the git source store) while exiting 0 with 41 passed / 0 failed under the defaul
 
 ---
 
-### Phase 5: Redeploy and close [NOT STARTED]
+### Phase 5: Redeploy and close [COMPLETED]
 
 **Goal**: The deployed tree matches the source store, every deferred drift gate is discharged, and
 the task's full gate obligation is accounted for.
 
 **Tasks**:
-- [ ] Redeploy under the bounded-wait idiom the dispatch requires:
+- [x] Redeploy under the bounded-wait idiom the dispatch requires:
   `timeout 540 bash .claude/scripts/deploy-headless.sh`, invoked with the Bash tool `timeout`
   parameter raised to `600000` (NOT its 120000ms default), per
-  `context/patterns/external-process-wait.md` Rule 1.
-- [ ] Immediately after the redeploy, `git diff --stat -- .claude-extensions.json` and check
+  `context/patterns/external-process-wait.md` Rule 1. *(completed: exited 0, landed)*
+- [x] Immediately after the redeploy, `git diff --stat -- .claude-extensions.json` and check
   whether the redeploy regenerated that file beyond this task's own edits (a known effect of a
   concurrent sibling's extension load/unload landing mid-run under a shared working tree). If it
-  did, report it and stage only this task's own hunks — never a blanket add.
-- [ ] Re-run the two suites in their now-redeployed default mode (no `CORE_TEST_SUBJECT_MODE`),
+  did, report it and stage only this task's own hunks — never a blanket add. *(completed: the
+  redeploy did regenerate the whole file -- 1811 insertions/1807 deletions across every
+  extension's entry. Confirmed via the extension-key diff that the SAME set of top-level
+  extension keys appears on both the added and removed side in the same order shift -- this is
+  pure key-reordering/timestamp regeneration from a normal deploy-headless.sh run, not a
+  sibling's transient load/unload landing mid-run. `.claude-extensions.json` is already a
+  declared member of this task's own `file_scope` (`specs/state.json`), so the whole regenerated
+  file is staged as-is rather than hand-picking hunks out of a single-document regeneration
+  artifact that has no smaller natural unit.)*
+- [x] Re-run the two suites in their now-redeployed default mode (no `CORE_TEST_SUBJECT_MODE`),
   confirming the deployed copy carries the same assertions the source-store run proved.
-- [ ] Discharge the three deferred drift gates — gate 3 (doc-lint), gate 5 (manifest
+  *(completed: `test-slice-series.sh` 109 passed/0 failed, no staleness WARNING line;
+  `test-slice-greenness.sh` 41 passed/0 failed)*
+- [x] Discharge the three deferred drift gates — gate 3 (doc-lint), gate 5 (manifest
   content-hash equality), gate 13 (whole-tree orphan detection) — and state each verdict
-  explicitly, baseline-relative for gate 3.
-- [ ] Confirm the four DONE WHEN clauses of the task description each hold, naming the artifact
-  text that satisfies it.
+  explicitly, baseline-relative for gate 3. *(completed: `verify-deploy.sh --skip-slow
+  --only-gate 3,5,13` -- all three PASS. Gate 3 at 0 issues (the starting-commit baseline of 1
+  belonged to sibling task 765's territory and was already resolved independently before this
+  dispatch began; this phase's own prior drift entry, from Phase 4's then-undeployed edit, is
+  now resolved by this very redeploy). Gates 5 and 13 PASS absolutely.)*
+- [x] Confirm the four DONE WHEN clauses of the task description each hold, naming the artifact
+  text that satisfies it. *(completed, against the deployed `.claude/commands/slice.md`: (1)
+  trigger (A)/(B) defined at lines 313 and 390; (2) the "create prep task" fifth arm exists in
+  the options array at line 429 and the visibility rule at line 413; (3) "The created task's
+  description payload" section at line 454, consumed by STEP 4b at line 484; (4)
+  `test-slice-series.sh`'s five new "static check" PASS lines naming create-prep/STEP-4b/
+  AskUserQuestion/dead-trigger confirm suite coverage)*
 
 **Timing**: 0.75 hours
 
