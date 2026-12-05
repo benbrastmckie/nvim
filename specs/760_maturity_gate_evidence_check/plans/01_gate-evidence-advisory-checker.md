@@ -517,22 +517,22 @@ case. The suite MUST NOT be accepted on a bare pre-redeploy run.
 
 ---
 
-### Phase 5: Record the evidence model and its rejected alternatives [NOT STARTED]
+### Phase 5: Record the evidence model and its rejected alternatives [COMPLETED]
 
 **Goal**: The decision survives the people who made it -- D1 through D5 recorded where the adjacent
 ruling already lives, with every rejected alternative kept on its own merits.
 
 **Tasks**:
 
-- [ ] Add a section to `context/standards/repo-level-declarations.md`, anchored off its existing
+- [x] Add a section to `context/standards/repo-level-declarations.md`, anchored off its existing
       "The Maturity Predicate" section whose own ruling states that the predicate "never verifies
       that the free-prose `gate` field is semantically satisfied" -- the sentence that names
-      exactly the hole this work fills. The two rulings must read as one story.
-- [ ] Record the chosen model (authored `gate_evidence[]`, executed under the adopted bounded-probe
+      exactly the hole this work fills. The two rulings must read as one story. *(deviation: altered — the anchor section's own closing clause was restated in present tense with a forward pointer, since leaving it would have had the two rulings contradict each other)*
+- [x] Record the chosen model (authored `gate_evidence[]`, executed under the adopted bounded-probe
       posture) with its grounds in the research's stated order of weight: it survives closing; it
       is the only model that can produce `met` at all; authorship sits where the judgment sits; the
-      execution posture is already built and tested.
-- [ ] Keep all five rejected alternatives, each stated **on its own merits** with its genuine merit
+      execution posture is already built and tested. *(completed: four grounds, in the stated order of weight)*
+- [x] Keep all five rejected alternatives, each stated **on its own merits** with its genuine merit
       named, not merely dismissed: the member landing proof (vacuous for closed milestones,
       transient otherwise -- but the right input for the different question it already answers);
       member summary-artifact existence (semantically weaker than the count already known
@@ -541,24 +541,24 @@ ruling already lives, with every rejected alternative kept on its own merits.
       -- but its *mechanism* is adopted wholesale, which is why it is reused rather than
       discarded); a named test suite's pass (a strict special case of the chosen model, fully
       preserved inside it rather than lost); and parsing the gate prose (semantic predicates, same
-      output at greater cost with a real risk of a confident wrong answer).
-- [ ] Record D3/D5: coverage is disclosed never asserted, with the measured reason both candidate
+      output at greater cost with a real risk of a confident wrong answer). *(completed: all five, each with its genuine merit named in its own table row)*
+- [x] Record D3/D5: coverage is disclosed never asserted, with the measured reason both candidate
       thresholds were rejected; and verdicts are not rendered into `specs/ROADMAP.md` in this form,
       because render-time probe execution would break the renderer's stated offline-and-
-      deterministic contract.
-- [ ] Record the advisory posture and its named promotion criterion, in the same shape
+      deterministic contract. *(completed: "Coverage Is Disclosed, Never Asserted" and "Verdicts Are Not Rendered Into the Roadmap")*
+- [x] Record the advisory posture and its named promotion criterion, in the same shape
       `validate-state.sh`'s own advisory checks already use: whether this ever becomes blocking is
       a later, separate decision, and the stated reason it starts advisory is that a false "gate
-      unmet" on a genuinely closed milestone would block a path that currently works.
-- [ ] Add the `gate_evidence` field reference to `context/reference/state-management-schema.md`
+      unmet" on a genuinely closed milestone would block a path that currently works. *(completed: "Gate Strength: Advisory Only", including the structural placement argument and the no-validate-state.sh-wiring reason)*
+- [x] Add the `gate_evidence` field reference to `context/reference/state-management-schema.md`
       beside the `primary_goals` / `roadmap_milestones` rows, with the standards section carrying
-      the decision record and this row carrying the pointer.
-- [ ] Regenerate `line_count` for both edited context files:
-      `bash .claude/scripts/generate-context-line-counts.sh --write --only standards/repo-level-declarations.md,reference/state-management-schema.md`
-- [ ] Grep this phase's own new `+` lines for record-versioning phrasing. This phase writes the
+      the decision record and this row carrying the pointer. *(completed: both the primary_goals and roadmap_milestones rows)*
+- [x] Regenerate `line_count` for both edited context files:
+      `bash .claude/scripts/generate-context-line-counts.sh --write --only standards/repo-level-declarations.md,reference/state-management-schema.md` *(completed: repo-level-declarations 591->697; state-management-schema unchanged at 854, the edits being inside existing table rows)*
+- [x] Grep this phase's own new `+` lines for record-versioning phrasing. This phase writes the
       most prose of any, and the rule is advisory-only under `agent-system/**` with no gate to
       catch it -- the grep is the only check there is. State rejected alternatives on their own
-      merits, never as "the earlier approach" or "previously considered".
+      merits, never as "the earlier approach" or "previously considered". *(completed: clean)*
 
 **Timing**: 1 hour
 

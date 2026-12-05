@@ -426,7 +426,113 @@ closed". A milestone is cut into a slice *before* it closes; the closing convent
 closed milestone's completed members' batches once it closes, which would make the member clause
 vacuously true for whatever remained if `closed` were required here instead. The predicate
 verifies that the declared work is done; it never verifies that the free-prose `gate` field is
-semantically satisfied, and nothing here mechanically checks that prose against anything.
+semantically satisfied, and nothing in this predicate checks that prose against anything. The
+distance that leaves is what the gate-evidence check below measures, from a separate signal the
+entry's own author writes. The two read as one story: this predicate answers "is the declared
+work done", the check below answers "is the gate met", and neither answers the other's question.
+
+## The Gate-Evidence Check
+
+Derived done-ness counts batches. A `gate` states in prose what closing the entry actually
+requires. These can disagree, and the disagreement has a direction that matters: a milestone
+whose every batch is terminal can still carry a gate naming a condition no member established —
+the batches were dispatched and completed, but nothing established the thing the gate asks for.
+Without a check, a `review.state: none -> prepared` transition can fire, and a slice be invited,
+on a count alone.
+
+**The evidence model: authored, executable, co-located.** A roadmap entry — a
+`roadmapMilestoneEntry` or a `roadmapGoalEntry` — may carry an optional `gate_evidence[]` array
+of `{clause, check_command}` objects beside the `gate` it evidences. `clause` names which part of
+the gate the probe evidences; `check_command` is a single build-free shell command run at repo
+root under a bounded timeout, where exit 0 means the clause holds. `scripts/lib/gate-evidence-lib.sh`
+holds the whole model; `scripts/check-gate-evidence.sh` is its CLI.
+
+Four grounds, in the order of weight they actually carry:
+
+1. **It survives the entry closing.** This is the decisive ground. The closing convention drops
+   a closed milestone's completed members' batches, so a closed milestone commonly declares zero
+   members. Evidence living on the same object as the gate is unaffected by that; any signal
+   derived from members goes undecidable exactly when the entry becomes most complete.
+2. **It is the only model that can produce `met` at all.** A gate's predicates are semantic
+   assertions about behaviour. Nothing derivable from member state asserts them, so a
+   member-derived model can only ever report inability.
+3. **Authorship sits where the judgment sits.** Deciding which command settles a clause is the
+   same judgment as deciding the clause, so it belongs to the gate's own author, in the same
+   authoring pass.
+4. **The execution contract already exists.** The bounded-probe posture is
+   `scripts/lib/derived-artifact-probe-lib.sh`'s, reused in shape: bounded `timeout`, cwd at repo
+   root, output discarded, exit code captured, `124` reported as a named timeout, a malformed
+   entry dropped with one named warning. The mechanism is shared; the declaration point is not.
+
+**The three verdicts.** `met` iff `gate_evidence` is non-empty and every probe exited 0; `unmet`
+iff non-empty and at least one probe exited non-zero or timed out; `cannot-determine` otherwise,
+always carrying one of three named reasons — `no_gate`, `no_authored_evidence`, or
+`malformed_evidence`.
+
+**A `cannot-determine` is never a pass, structurally.** One function produces the verdict string,
+it has no fallthrough path from an undecided state to `met`, and an unrecognised internal state
+resolves to `cannot-determine` with a reason. A timeout takes the same direction: a probe that did
+not demonstrably succeed is reported as a failure naming its exit code, never as success. A gate
+whose prose names no checkable condition is left unevidenced by its author and reports
+`cannot-determine` saying why — the honest outcome, and the one to prefer over a vacuous
+always-passing command that would manufacture a false `met`.
+
+### Alternatives Considered
+
+Each of these is a real signal with a real merit. They are set out on their own terms, because the
+grounds for choosing between them are the useful part of this record.
+
+| Alternative | Its genuine merit | Why the chosen model is used instead |
+|---|---|---|
+| A member task's landing proof (attributed commit count and end commit) | Precise, mechanically derived, already written by `scripts/task-landing-verify.sh`, and the right input for the question it already answers: did this member's work actually land | Vacuous for a closed milestone, which declares no members; transient for an open one, since the proof describes a member's landing rather than the gate's condition |
+| A member task's summary-artifact existence | Free to compute and durable on disk | Semantically weaker than the batch count already known insufficient — a summary exists because a task finished, which is the same fact the count reports. A reasonable reporting adjunct, not a verdict input |
+| A declared `derived_artifact_probes` `check_command` | A built, tested, bounded execution mechanism with a settled fail-open posture | Its entries live in `.claude-extensions.json` with no per-roadmap-entry addressing, so it cannot say which gate a probe evidences. Its *mechanism* is adopted wholesale rather than discarded; only its declaration point is declined |
+| A named test suite's pass | Unambiguous and cheap to state | A strict special case of the chosen model: `check_command` can be exactly a suite invocation. It is preserved inside the model rather than lost to it |
+| Parsing the `gate` prose into checkable conditions | Needs no authoring act at all, so it would work on the existing corpus immediately | The predicates are semantic assertions about behaviour, not patterns. It yields the same output at greater cost with a real risk of a confident wrong answer, which is the one failure this check must not have |
+
+### Coverage Is Disclosed, Never Asserted
+
+Each verdict line prints the gate's clause-segment count beside the probe count, so evidence
+thinner than the gate it claims to cover is visible. That comparison is never promoted to a
+threshold. Both candidate thresholds — a probe-per-segment floor, and a fractional-coverage floor
+— were measured against the live corpus of authored gates and behave unevenly across it: one
+probe can legitimately settle several segments, while an elaborate gate decomposes into segments
+no author would evidence separately. A threshold would manufacture findings on well-evidenced
+entries and miss thin evidence on terse ones. Disclosure reports the same information without
+asserting a conclusion the measurement does not support.
+
+### Verdicts Are Not Rendered Into the Roadmap
+
+`specs/ROADMAP.md` is generated offline and deterministically from stored state, which is why
+`review` is a stored field rather than a fetched one. Rendering a gate verdict would require
+executing probes at render time, breaking both properties: the same state would render
+differently depending on what the probes found, and the renderer would stop being offline. The
+verdicts are a check surface, read when asked for.
+
+### Gate Strength: Advisory Only
+
+The check affects no exit code and no status. `check-gate-evidence.sh` exits 0 on any successful
+run regardless of findings, reserving a non-zero exit strictly for its own failure to run; the
+conclusion-stage caller captures its output, prints it to stderr, and acts on nothing.
+
+The placement is what makes this structural rather than a promise: the advisory block in
+`scripts/orchestrate-conclusion-roadmap.sh` sits **after** the `milestone-review-handoff.sh`
+block, which is what writes any `review.state` transition and prepares any handoff file. By the
+time a verdict is reported, the decision it might otherwise have influenced is already made and
+committed, so it cannot gate that transition even in principle.
+
+The reason it starts advisory is stated because it is load-bearing: a false "gate unmet" verdict
+on a genuinely closed milestone would block the slice path that works today, which is a worse
+failure than the one this check exists to surface. There is also deliberately **no**
+`validate-state.sh` wiring — that script's `--strict` mode promotes a WARN into its exit-blocking
+finding total, which would make this surface exit-blocking in exactly the mode most likely to run
+in CI.
+
+**Promotion criterion.** Whether this ever becomes blocking is a later, separate decision this
+record does not pre-empt. What would have to hold first: a corpus with enough authored
+`gate_evidence` that a `met` verdict is the common case rather than the rare one, and no observed
+instance of a `met`-eligible entry reporting `unmet` or `cannot-determine` for a reason traceable
+to the checker rather than to the declaration.
 
 ## The `worktree_isolation` Declaration
 
