@@ -483,6 +483,232 @@ else
   fail "regression: ready verdict/clause/message changed -- got $MILESTONE_MATURITY_VERDICT/$MILESTONE_MATURITY_CLAUSE: $MILESTONE_MATURITY_MESSAGE"
 fi
 
+# ─── Case group 12: goal_maturity_candidate -- first OBJECT entry, bare strings filtered ──────
+info "=== Case group 12: goal_maturity_candidate ==="
+
+STATE_G1='{
+  "primary_goals": [
+    "GBARE",
+    {"id": "G1"},
+    {"id": "G2"}
+  ]
+}'
+read -r SG1 _ < <(write_fixture caseg1 "$STATE_G1")
+gcand="$(goal_maturity_candidate "$SG1")"
+if [ "$gcand" = "G1" ]; then
+  pass "goal_maturity_candidate: skips a bare-string entry and returns the first OBJECT entry"
+else
+  fail "goal_maturity_candidate: expected 'G1', got '$gcand'"
+fi
+
+gcand_missing="$(goal_maturity_candidate "$TOP_WORKDIR/does-not-exist.json")"
+if [ -z "$gcand_missing" ]; then
+  pass "goal_maturity_candidate: a missing state file prints nothing"
+else
+  fail "goal_maturity_candidate: expected empty output for a missing file, got '$gcand_missing'"
+fi
+
+STATE_G_BARE_ONLY='{"primary_goals": ["GBARE1", "GBARE2"]}'
+read -r SG_BARE _ < <(write_fixture caseg1b "$STATE_G_BARE_ONLY")
+gcand_bare="$(goal_maturity_candidate "$SG_BARE")"
+if [ -z "$gcand_bare" ]; then
+  pass "goal_maturity_candidate: every entry a bare string prints nothing (no object entry exists)"
+else
+  fail "goal_maturity_candidate: expected empty output when every entry is a bare string, got '$gcand_bare'"
+fi
+
+# ─── Case group 13: goal_maturity_evaluate -- the clause ladder, each verdict ──────────────────
+info "=== Case group 13: goal_maturity_evaluate clause ladder ==="
+
+# goal_not_found
+STATE_G2='{"primary_goals": [{"id": "G2"}]}'
+read -r SG2 AG2 < <(write_fixture caseg2 "$STATE_G2")
+goal_maturity_evaluate "$SG2" "$AG2" "GNONE"
+if [ "$GOAL_MATURITY_VERDICT" = "refuse" ] && [ "$GOAL_MATURITY_CLAUSE" = "goal_not_found" ]; then
+  pass "goal_maturity_evaluate: an id matching no primary_goals entry refuses goal_not_found"
+else
+  fail "goal_maturity_evaluate: expected refuse/goal_not_found, got $GOAL_MATURITY_VERDICT/$GOAL_MATURITY_CLAUSE"
+fi
+
+goal_maturity_evaluate "$TOP_WORKDIR/does-not-exist.json" "$AG2" "G2"
+if [ "$GOAL_MATURITY_VERDICT" = "refuse" ] && [ "$GOAL_MATURITY_CLAUSE" = "goal_not_found" ] && [ -n "$GOAL_MATURITY_MESSAGE" ]; then
+  pass "goal_maturity_evaluate: a missing state file degrades to refuse/goal_not_found with a named message"
+else
+  fail "goal_maturity_evaluate: expected a degraded refuse/goal_not_found for a missing state file"
+fi
+
+# no_declared_members (the vacuity guard: an empty or absent milestone_ids)
+STATE_G3='{"primary_goals": [{"id": "G3"}]}'
+read -r SG3 AG3 < <(write_fixture caseg3 "$STATE_G3")
+goal_maturity_evaluate "$SG3" "$AG3" "G3"
+if [ "$GOAL_MATURITY_VERDICT" = "refuse" ] && [ "$GOAL_MATURITY_CLAUSE" = "no_declared_members" ]; then
+  pass "goal_maturity_evaluate: a goal with no milestone_ids refuses no_declared_members"
+else
+  fail "goal_maturity_evaluate: expected refuse/no_declared_members, got $GOAL_MATURITY_VERDICT/$GOAL_MATURITY_CLAUSE"
+fi
+
+# milestone_id_unresolved -- a dangling milestone_ids entry, named in the message
+STATE_G4='{
+  "primary_goals": [{"id": "G4", "milestone_ids": ["MZZZ", "M80"]}],
+  "roadmap_milestones": [
+    {"id": "M80", "progress": {"status": "active"}, "batches": [{"task_ids": [80]}]}
+  ],
+  "active_projects": [{"project_number": 80, "status": "completed"}]
+}'
+read -r SG4 AG4 < <(write_fixture caseg4 "$STATE_G4")
+goal_maturity_evaluate "$SG4" "$AG4" "G4"
+if [ "$GOAL_MATURITY_VERDICT" = "refuse" ] && [ "$GOAL_MATURITY_CLAUSE" = "milestone_id_unresolved" ] \
+   && printf '%s' "$GOAL_MATURITY_MESSAGE" | grep -q "MZZZ"; then
+  pass "goal_maturity_evaluate: a dangling milestone_ids entry refuses milestone_id_unresolved, naming it"
+else
+  fail "goal_maturity_evaluate: expected refuse/milestone_id_unresolved naming MZZZ, got $GOAL_MATURITY_VERDICT/$GOAL_MATURITY_CLAUSE: $GOAL_MATURITY_MESSAGE"
+fi
+
+# member_not_review_ready -- a declared member that is neither closed nor fully done
+STATE_G5='{
+  "primary_goals": [{"id": "G5", "milestone_ids": ["M90"]}],
+  "roadmap_milestones": [
+    {"id": "M90", "progress": {"status": "active"}, "batches": [{"task_ids": [90]}]}
+  ],
+  "active_projects": [{"project_number": 90, "status": "implementing"}]
+}'
+read -r SG5 AG5 < <(write_fixture caseg5 "$STATE_G5")
+goal_maturity_evaluate "$SG5" "$AG5" "G5"
+if [ "$GOAL_MATURITY_VERDICT" = "refuse" ] && [ "$GOAL_MATURITY_CLAUSE" = "member_not_review_ready" ] \
+   && printf '%s' "$GOAL_MATURITY_MESSAGE" | grep -q "M90"; then
+  pass "goal_maturity_evaluate: a not-review-ready member refuses member_not_review_ready, naming it"
+else
+  fail "goal_maturity_evaluate: expected refuse/member_not_review_ready naming M90, got $GOAL_MATURITY_VERDICT/$GOAL_MATURITY_CLAUSE: $GOAL_MATURITY_MESSAGE"
+fi
+
+# ready -- every member either closed or fully done (the closed disjunct is load-bearing)
+STATE_G6='{
+  "primary_goals": [{"id": "G6", "milestone_ids": ["M91", "M92"]}],
+  "roadmap_milestones": [
+    {"id": "M91", "progress": {"status": "closed"}, "batches": []},
+    {"id": "M92", "progress": {"status": "active"}, "batches": [{"task_ids": [92]}]}
+  ],
+  "active_projects": [{"project_number": 92, "status": "completed"}]
+}'
+read -r SG6 AG6 < <(write_fixture caseg6 "$STATE_G6")
+goal_maturity_evaluate "$SG6" "$AG6" "G6"
+if [ "$GOAL_MATURITY_VERDICT" = "ready" ] && [ -z "$GOAL_MATURITY_CLAUSE" ] && [ -z "$GOAL_MATURITY_MESSAGE" ]; then
+  pass "goal_maturity_evaluate: a closed member plus a fully-done member -> ready, clause and message both empty"
+else
+  fail "goal_maturity_evaluate: expected ready with empty clause/message, got $GOAL_MATURITY_VERDICT/$GOAL_MATURITY_CLAUSE: $GOAL_MATURITY_MESSAGE"
+fi
+
+# Safety under set -euo pipefail.
+(
+  set -euo pipefail
+  # shellcheck disable=SC1090
+  source "$LIB_PATH"
+  goal_maturity_evaluate "$SG6" "$AG6" "G6"
+  [ "$GOAL_MATURITY_VERDICT" = "ready" ]
+)
+if [ $? -eq 0 ]; then
+  pass "goal_maturity_evaluate: caller survives set -euo pipefail"
+else
+  fail "goal_maturity_evaluate: should not kill a caller under set -euo pipefail"
+fi
+
+# ─── Case group 14: goal_maturity_member_groups -- the overlap-merge fixture (REQUIRED) ───────
+info "=== Case group 14: goal_maturity_member_groups overlap-merge and disjoint counter-fixture ==="
+
+# REQUIRED fixture: two member milestones whose member tasks' file_scope sets share exactly one
+# path. No live goal exercises this case, so this fixture is synthetic by necessity. Asserts
+# goal_maturity_member_groups returns ONE group (not two) whose paths are the union with the
+# shared path appearing once.
+STATE_G7='{
+  "primary_goals": [{"id": "G7", "milestone_ids": ["MOV1", "MOV2"]}],
+  "roadmap_milestones": [
+    {"id": "MOV1", "progress": {"status": "active"}, "batches": [{"task_ids": [100]}]},
+    {"id": "MOV2", "progress": {"status": "active"}, "batches": [{"task_ids": [101]}]}
+  ],
+  "active_projects": [
+    {"project_number": 100, "status": "completed", "file_scope": ["shared/overlap.txt", "ov1/only.txt"]},
+    {"project_number": 101, "status": "completed", "file_scope": ["shared/overlap.txt", "ov2/only.txt"]}
+  ]
+}'
+read -r SG7 AG7 < <(write_fixture caseg7 "$STATE_G7")
+groups_g7="$(goal_maturity_member_groups "$SG7" "$AG7" "G7")"
+groups_g7_count="$(printf '%s\n' "$groups_g7" | sed '/^$/d' | wc -l | tr -d ' ')"
+members_g7="$(printf '%s' "$groups_g7" | jq -r '.members | sort | join(",")')"
+paths_g7="$(printf '%s' "$groups_g7" | jq -r '.paths | sort | join(",")')"
+if [ "$groups_g7_count" = "1" ] && [ "$members_g7" = "MOV1,MOV2" ] \
+   && [ "$paths_g7" = "ov1/only.txt,ov2/only.txt,shared/overlap.txt" ]; then
+  pass "goal_maturity_member_groups: an overlapping shared path merges two members into ONE group, paths unioned with the shared path appearing once"
+else
+  fail "goal_maturity_member_groups: expected one merged group MOV1,MOV2 with paths ov1/only.txt,ov2/only.txt,shared/overlap.txt -- got $groups_g7_count group(s): $groups_g7"
+fi
+
+# Disjoint-scope counter-fixture: two members with no path overlap stay in TWO separate groups,
+# so the merge fixture above cannot pass by a function that merges unconditionally.
+STATE_G8='{
+  "primary_goals": [{"id": "G8", "milestone_ids": ["MDJ1", "MDJ2"]}],
+  "roadmap_milestones": [
+    {"id": "MDJ1", "progress": {"status": "active"}, "batches": [{"task_ids": [110]}]},
+    {"id": "MDJ2", "progress": {"status": "active"}, "batches": [{"task_ids": [111]}]}
+  ],
+  "active_projects": [
+    {"project_number": 110, "status": "completed", "file_scope": ["dj1/only.txt"]},
+    {"project_number": 111, "status": "completed", "file_scope": ["dj2/only.txt"]}
+  ]
+}'
+read -r SG8 AG8 < <(write_fixture caseg8 "$STATE_G8")
+groups_g8="$(goal_maturity_member_groups "$SG8" "$AG8" "G8")"
+groups_g8_count="$(printf '%s\n' "$groups_g8" | sed '/^$/d' | wc -l | tr -d ' ')"
+if [ "$groups_g8_count" = "2" ]; then
+  pass "goal_maturity_member_groups: disjoint-scope members stay in TWO separate groups (counter-fixture)"
+else
+  fail "goal_maturity_member_groups: expected 2 groups for disjoint scopes, got $groups_g8_count: $groups_g8"
+fi
+
+# Stack order: groups are ordered by each group's lowest member's declared milestone_ids
+# position. Three members, declared order M_A, M_B, M_C; M_B and M_C overlap (merge), M_A is
+# disjoint -- expect group order [M_A], [M_B, M_C] (M_A's group first, since M_A is position 0).
+STATE_G9='{
+  "primary_goals": [{"id": "G9", "milestone_ids": ["MOA", "MOB", "MOC"]}],
+  "roadmap_milestones": [
+    {"id": "MOA", "progress": {"status": "active"}, "batches": [{"task_ids": [120]}]},
+    {"id": "MOB", "progress": {"status": "active"}, "batches": [{"task_ids": [121]}]},
+    {"id": "MOC", "progress": {"status": "active"}, "batches": [{"task_ids": [122]}]}
+  ],
+  "active_projects": [
+    {"project_number": 120, "status": "completed", "file_scope": ["a/only.txt"]},
+    {"project_number": 121, "status": "completed", "file_scope": ["shared/x.txt"]},
+    {"project_number": 122, "status": "completed", "file_scope": ["shared/x.txt"]}
+  ]
+}'
+read -r SG9 AG9 < <(write_fixture caseg9 "$STATE_G9")
+groups_g9_members="$(goal_maturity_member_groups "$SG9" "$AG9" "G9" | jq -r '.members | join(",")')"
+expected_g9="$(printf 'MOA\nMOB,MOC')"
+if [ "$groups_g9_members" = "$expected_g9" ]; then
+  pass "goal_maturity_member_groups: groups are ordered by each group's lowest member's declared position"
+else
+  fail "goal_maturity_member_groups: expected group order 'MOA' then 'MOB,MOC', got: $groups_g9_members"
+fi
+
+# Degrade path: a goal with no declared milestone_ids yields empty output and exit 0.
+STATE_G10='{"primary_goals": [{"id": "G10"}]}'
+read -r SG10 AG10 < <(write_fixture caseg10 "$STATE_G10")
+out_g10="$(goal_maturity_member_groups "$SG10" "$AG10" "G10")"
+rc_g10=$?
+if [ -z "$out_g10" ] && [ "$rc_g10" -eq 0 ]; then
+  pass "goal_maturity_member_groups: a goal with no declared milestone_ids yields empty output and exit 0"
+else
+  fail "goal_maturity_member_groups: expected empty output and exit 0, got '$out_g10' (rc=$rc_g10)"
+fi
+
+# Degrade path: an unknown goal id yields empty output and exit 0.
+out_g11="$(goal_maturity_member_groups "$SG10" "$AG10" "G_UNKNOWN")"
+rc_g11=$?
+if [ -z "$out_g11" ] && [ "$rc_g11" -eq 0 ]; then
+  pass "goal_maturity_member_groups: an unknown goal id yields empty output and exit 0"
+else
+  fail "goal_maturity_member_groups: expected empty output and exit 0 for an unknown goal id, got '$out_g11' (rc=$rc_g11)"
+fi
+
 echo
 echo "========================================"
 echo "test-milestone-maturity-lib.sh Summary"

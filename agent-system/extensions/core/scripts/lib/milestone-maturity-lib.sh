@@ -110,6 +110,67 @@
 #       an abort of the calling shell -- on: a missing/unparseable state file, a missing/
 #       unparseable archive file, and an id matching no milestone (a milestone with no declared
 #       members simply prints nothing, matching an empty `$mids` list).
+#
+# THE GOAL-GRAIN PAIR (the `/slice` goal-level entry point)
+# -----------------------------------------------------------
+# goal_maturity_candidate and goal_maturity_evaluate below restate predicate 3 (goal
+# review-readiness, `milestone-review-handoff.sh`'s GOAL_DERIVE_JQ) on the SAME
+# `milestone_maturity_done_open` def this file already shares with the milestone-grain pair --
+# never a fourth, independently-derived done-ness rule. See
+# context/standards/repo-level-declarations.md's "## The Milestone Maturity Predicate Family"
+# section for why predicate 3, not predicate 1 (wrong arity over a milestone_ids set) or
+# predicate 2 (vacuous for an open-but-done goal), is the one reused here.
+#
+#   goal_maturity_candidate <state_file>
+#       Prints the `id` of the first `primary_goals` OBJECT entry in array order (a bare-string
+#       entry derives nothing and is filtered out, mirroring GOAL_DERIVE_JQ); prints nothing when
+#       no object entry exists, the goal layer is absent, or the file is missing/unparseable. No
+#       richer pre-filter: no "goal closing" convention exists in the schema, so there is no
+#       goal-grain analogue of the milestone candidate's `!= "closed"` test.
+#
+#   goal_maturity_evaluate <state_file> <archive_file> <goal_id>
+#       The goal-grain predicate, mirroring `milestone_maturity_evaluate`'s result-variable
+#       contract exactly. Sets, always returning 0:
+#         GOAL_MATURITY_VERDICT  `ready` or `refuse`
+#         GOAL_MATURITY_CLAUSE   empty on `ready`; else the one clause that decided it:
+#           goal_not_found           -- no primary_goals entry has this id
+#           no_declared_members      -- the goal's milestone_ids is empty (the vacuity guard)
+#           milestone_id_unresolved  -- a declared milestone_ids entry resolves to no
+#                                       roadmap_milestones entry (resolved_n != declared_n, with
+#                                       the specific dangling id(s) named in the message -- never
+#                                       silently dropped, mirroring the handoff's own guard (b))
+#           member_not_review_ready  -- a member fails predicate 3's own test,
+#                                       `(status == "closed") or (b >= 1 and b_done == b)`,
+#                                       naming the specific unready member
+#         GOAL_MATURITY_MESSAGE  empty on `ready`; else the one-line operator-facing refusal
+#                                 naming the specific id/member that decided it
+#       Each clause is reached only when the one before it did not decide. Degrades gracefully: a
+#       missing/unparseable state file, archive file, or an id matching nothing all resolve to a
+#       named `refuse` clause, never a non-zero function return and never a terminated caller.
+#
+#   goal_maturity_member_groups <state_file> <archive_file> <goal_id>
+#       A reporting-only sibling, mirroring `milestone_maturity_member_file_scope`'s own
+#       precedent: sets no verdict variable, is never consulted by `goal_maturity_evaluate` or
+#       `goal_maturity_candidate` above, and degrades to empty output. Resolves the goal's
+#       `milestone_ids` in DECLARED array order, calls `milestone_maturity_member_file_scope` per
+#       resolved member, and groups members whose file_scope path sets intersect into one group
+#       each -- the goal-level `file_scope` union ruling in
+#       context/standards/repo-level-declarations.md's union/overlap subsection: MERGE, never
+#       order, because `ss_check_assignment_and_globs`'s `path_in_two_slices` refusal
+#       (slice-series.sh:381, exit 24) is independent of any `depends_on` edge, so ordering
+#       cannot resolve a shared path. A group's paths are the plain set union of its members'
+#       paths (so the shared path is deduped); members whose scopes are disjoint stay in
+#       separate groups. Prints one compact JSON object per line,
+#       `{"members": [...], "paths": [...]}` -- `members` in declared order, `paths`
+#       deduplicated and sorted -- and the groups themselves are ordered by each group's lowest
+#       member's position in the goal's declared `milestone_ids` order, so the stack order is
+#       deterministic and author-declared. The union-find is MODELED on
+#       `generate-task-order.sh:502-543` (`cc_find` with path compression, `cc_union`) --
+#       reimplemented here, never called there, since that script's functions group by
+#       dependency edges, never by path overlap.
+#       Degrades to empty output with a zero return -- never a non-zero function return and never
+#       an abort of the calling shell -- on: a missing/unparseable state file, a missing/
+#       unparseable archive file, an id matching no goal, and a goal with no declared members.
 # shellcheck disable=SC2016  # $-prefixed names below are jq variables, not shell expansions
 MILESTONE_MATURITY_JQ_DEFS='
 def milestone_maturity_done_open($archive_obj; $active; $terminal):
@@ -316,5 +377,210 @@ milestone_maturity_member_report() {
         | "\($mid) status=\($row.status) title=\($row.title)"
       end
   ' "$state_file" 2>/dev/null
+  return 0
+}
+
+# goal_maturity_candidate <state_file>
+goal_maturity_candidate() {
+  local state_file="${1:-}"
+  [ -n "$state_file" ] && [ -f "$state_file" ] || return 0
+  jq -r '(.primary_goals // [])[] | select(type == "object") | (.id | tostring)' \
+    "$state_file" 2>/dev/null | head -1
+  return 0
+}
+
+# goal_maturity_evaluate <state_file> <archive_file> <goal_id>
+goal_maturity_evaluate() {
+  local state_file="${1:-}" archive_file="${2:-}" goal_id="${3:-}"
+  local arch_arg g_json eval_json declared_n resolved_n dangling_csv not_ready_id
+
+  GOAL_MATURITY_VERDICT="refuse"
+  GOAL_MATURITY_CLAUSE="goal_not_found"
+  GOAL_MATURITY_MESSAGE="Refused: no state file to resolve goal '${goal_id}' against."
+
+  if [ -z "$state_file" ] || [ ! -f "$state_file" ] || \
+     ! jq -e 'type == "object"' "$state_file" >/dev/null 2>&1; then
+    return 0
+  fi
+
+  arch_arg="/dev/null"
+  if [ -n "$archive_file" ] && [ -f "$archive_file" ] && \
+     jq -e 'type == "object"' "$archive_file" >/dev/null 2>&1; then
+    arch_arg="$archive_file"
+  fi
+
+  # Clause 1: goal_not_found
+  g_json="$(jq -c --arg id "$goal_id" \
+    '(.primary_goals // [])[] | select(type == "object") | select((.id | tostring) == $id)' \
+    "$state_file" 2>/dev/null | head -1)"
+  if [ -z "$g_json" ]; then
+    GOAL_MATURITY_MESSAGE="Refused: no primary_goals entry has id '${goal_id}'."
+    return 0
+  fi
+
+  # Clause 2: no_declared_members (the vacuity guard)
+  declared_n="$(printf '%s' "$g_json" | jq -r '(.milestone_ids // []) | length')"
+  if [ -z "$declared_n" ] || [ "$declared_n" -eq 0 ] 2>/dev/null; then
+    GOAL_MATURITY_CLAUSE="no_declared_members"
+    GOAL_MATURITY_MESSAGE="Refused: goal '${goal_id}' declares no milestone_ids."
+    return 0
+  fi
+
+  # Clauses 3 & 4 need the shared done-ness rule plus each resolved member's batch counts --
+  # predicate 3's own rule (milestone-review-handoff.sh's GOAL_DERIVE_JQ guard (c)), restated on
+  # milestone_maturity_done_open, never a fourth independently-derived done-ness rule.
+  eval_json="$(jq -c --slurpfile arch "$arch_arg" --argjson g "$g_json" \
+    "${MILESTONE_MATURITY_JQ_DEFS}"'
+    ($arch[0] // {}) as $a
+    | (.active_projects // []) as $ap
+    | milestone_maturity_done_open($a; $ap; '"$_mml_terminal"') as $mm
+    | $mm.done as $done
+    | (.roadmap_milestones // []) as $ms
+    | ($g.milestone_ids // [] | map(tostring)) as $mids
+    | [ $mids[] | . as $mid | select(($ms | map(.id | tostring) | index($mid)) == null) ] as $dangling
+    | [ $mids[] as $mid
+        | ($ms[] | select((.id | tostring) == $mid)) as $m
+        | ( [ ($m.batches // [])[] | (.task_ids // []) as $ids
+              | { ids: $ids, open: [$ids[] | select(IN($done[]) | not)] } ] ) as $bs
+        | { id: $mid,
+            status: ($m.progress.status // "none"),
+            b: ($bs | length),
+            b_done: ([$bs[] | select((.open | length) == 0)] | length) } ] as $members
+    | { declared_n: ($mids | length),
+        resolved_n: ($members | length),
+        dangling: $dangling,
+        not_ready: [ $members[] | select(((.status == "closed") or (.b >= 1 and .b_done == .b)) | not) | .id ] }
+  ' "$state_file" 2>/dev/null)"
+
+  if [ -z "$eval_json" ] || [ "$eval_json" = "null" ]; then
+    GOAL_MATURITY_CLAUSE="goal_not_found"
+    GOAL_MATURITY_MESSAGE="Refused: could not evaluate goal '${goal_id}' members against roadmap_milestones/active_projects/archive."
+    return 0
+  fi
+
+  declared_n="$(printf '%s' "$eval_json" | jq -r '.declared_n')"
+  resolved_n="$(printf '%s' "$eval_json" | jq -r '.resolved_n')"
+
+  # Clause 3: milestone_id_unresolved -- a dangling milestone_ids entry, named, never silently
+  # dropped (mirrors the handoff's own guard (b)).
+  if [ "$resolved_n" -ne "$declared_n" ]; then
+    dangling_csv="$(printf '%s' "$eval_json" | jq -r '.dangling | join(", ")')"
+    GOAL_MATURITY_CLAUSE="milestone_id_unresolved"
+    GOAL_MATURITY_MESSAGE="Refused: goal '${goal_id}' names ${declared_n} milestone id(s) but only ${resolved_n} resolve to a roadmap_milestones entry (unresolved: ${dangling_csv})."
+    return 0
+  fi
+
+  # Clause 4: member_not_review_ready
+  not_ready_id="$(printf '%s' "$eval_json" | jq -r '.not_ready[0] // empty')"
+  if [ -n "$not_ready_id" ]; then
+    GOAL_MATURITY_CLAUSE="member_not_review_ready"
+    GOAL_MATURITY_MESSAGE="Refused: goal '${goal_id}' member ${not_ready_id} is not review-ready; finish its declared batches or close it before this goal is ready to cut."
+    return 0
+  fi
+
+  # shellcheck disable=SC2034  # result variable, read by the sourcing caller
+  GOAL_MATURITY_VERDICT="ready"
+  # shellcheck disable=SC2034  # result variable, read by the sourcing caller
+  GOAL_MATURITY_CLAUSE=""
+  # shellcheck disable=SC2034  # result variable, read by the sourcing caller
+  GOAL_MATURITY_MESSAGE=""
+  return 0
+}
+
+# _mml_gmg_parent -- union-find parent map for goal_maturity_member_groups below, reset at the
+# start of each call. MODELED on generate-task-order.sh:502-543's cc_parent/cc_find/cc_union
+# (path-compressed union-find) -- reimplemented, never called, because that script's functions
+# group by dependency edges, never by path overlap.
+declare -A _mml_gmg_parent
+
+# _mml_gmg_find <x> -- find root representative with path compression.
+_mml_gmg_find() {
+  local x="$1" gp
+  while [[ "${_mml_gmg_parent[$x]:-$x}" != "$x" ]]; do
+    gp="${_mml_gmg_parent[${_mml_gmg_parent[$x]}]:-${_mml_gmg_parent[$x]}}"
+    _mml_gmg_parent["$x"]="$gp"
+    x="${_mml_gmg_parent[$x]}"
+  done
+  echo "$x"
+}
+
+# _mml_gmg_union <x> <y> -- merge two components.
+_mml_gmg_union() {
+  local rx ry
+  rx="$(_mml_gmg_find "$1")"
+  ry="$(_mml_gmg_find "$2")"
+  [[ "$rx" != "$ry" ]] && _mml_gmg_parent["$rx"]="$ry"
+  return 0
+}
+
+# goal_maturity_member_groups <state_file> <archive_file> <goal_id>
+goal_maturity_member_groups() {
+  local state_file="${1:-}" archive_file="${2:-}" goal_id="${3:-}"
+  local g_json mid i j mi mj root
+  local -a mids=() group_roots=() group_members=() group_paths=()
+  declare -A paths_of
+  declare -A root_seen
+
+  [ -n "$state_file" ] && [ -f "$state_file" ] || return 0
+  jq -e 'type == "object"' "$state_file" >/dev/null 2>&1 || return 0
+
+  g_json="$(jq -c --arg id "$goal_id" \
+    '(.primary_goals // [])[] | select(type == "object") | select((.id | tostring) == $id)' \
+    "$state_file" 2>/dev/null | head -1)"
+  [ -n "$g_json" ] || return 0
+
+  mapfile -t mids < <(printf '%s' "$g_json" | jq -r '(.milestone_ids // [])[] | tostring')
+  [ "${#mids[@]}" -gt 0 ] || return 0
+
+  # Reset the shared union-find state for this call, then initialize each member as its own
+  # component.
+  _mml_gmg_parent=()
+  for mid in "${mids[@]}"; do
+    _mml_gmg_parent["$mid"]="$mid"
+  done
+
+  # Fetch each member's file_scope paths exactly once.
+  for mid in "${mids[@]}"; do
+    paths_of["$mid"]="$(milestone_maturity_member_file_scope "$state_file" "$archive_file" "$mid")"
+  done
+
+  # Union every pair of members whose path sets intersect.
+  for ((i = 0; i < ${#mids[@]}; i++)); do
+    mi="${mids[$i]}"
+    [ -n "${paths_of[$mi]}" ] || continue
+    for ((j = i + 1; j < ${#mids[@]}; j++)); do
+      mj="${mids[$j]}"
+      [ -n "${paths_of[$mj]}" ] || continue
+      if comm -12 <(printf '%s\n' "${paths_of[$mi]}" | sort -u) \
+                   <(printf '%s\n' "${paths_of[$mj]}" | sort -u) | grep -q .; then
+        _mml_gmg_union "$mi" "$mj"
+      fi
+    done
+  done
+
+  # Group by root, in declared order -- a group's position is its first (lowest) member's
+  # declared-order position, so group_roots is already stack-ordered as it is built.
+  for mid in "${mids[@]}"; do
+    root="$(_mml_gmg_find "$mid")"
+    if [ -z "${root_seen[$root]:-}" ]; then
+      root_seen["$root"]=1
+      group_roots+=("$root")
+    fi
+  done
+
+  for root in "${group_roots[@]}"; do
+    group_members=()
+    group_paths=()
+    for mid in "${mids[@]}"; do
+      [ "$(_mml_gmg_find "$mid")" = "$root" ] || continue
+      group_members+=("$mid")
+      while IFS= read -r p; do
+        [ -n "$p" ] && group_paths+=("$p")
+      done <<< "${paths_of[$mid]}"
+    done
+    jq -nc --argjson members "$(printf '%s\n' "${group_members[@]}" | jq -R . | jq -s .)" \
+      --argjson paths "$(printf '%s\n' "${group_paths[@]+"${group_paths[@]}"}" | sed '/^$/d' | sort -u | jq -R . | jq -s .)" \
+      '{members: $members, paths: $paths}'
+  done
   return 0
 }

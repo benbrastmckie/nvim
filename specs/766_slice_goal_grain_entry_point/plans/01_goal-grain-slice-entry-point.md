@@ -277,30 +277,30 @@ regenerated index entry.
 
 ---
 
-### Phase 2: The `goal_maturity_*` pair, the grouping sibling, and the overlap fixture [NOT STARTED]
+### Phase 2: The `goal_maturity_*` pair, the grouping sibling, and the overlap fixture [COMPLETED]
 
 **Goal**: A goal id can be resolved and judged at library level, and the merge rule is implemented
 in a unit-testable function with the overlapping-path case pinned by a fixture.
 
 **Tasks**:
-- [ ] Add `goal_maturity_candidate <state_file>`: the trivial first-OBJECT-entry selector over
+- [x] Add `goal_maturity_candidate <state_file>`: the trivial first-OBJECT-entry selector over
       `primary_goals` (bare-string entries filtered via `select(type == "object")`, mirroring
       `GOAL_DERIVE_JQ`). No richer pre-filter — no "goal closing" convention exists in the schema,
-      so there is no goal-grain analogue of the milestone's `!= "closed"` test.
-- [ ] Add `goal_maturity_evaluate <state_file> <archive_file> <goal_id>`, built on the SAME
+      so there is no goal-grain analogue of the milestone's `!= "closed"` test. *(completed)*
+- [x] Add `goal_maturity_evaluate <state_file> <archive_file> <goal_id>`, built on the SAME
       `MILESTONE_MATURITY_JQ_DEFS` / `milestone_maturity_done_open` the milestone-grain pair
       already shares — never a second copy of the done-ness rule. Mirror
       `milestone_maturity_evaluate`'s contract exactly: set
       `GOAL_MATURITY_VERDICT`/`_CLAUSE`/`_MESSAGE`, always `return 0`, never terminate the caller,
-      degrade safely on a missing/unparseable state file.
-- [ ] Implement the clause ladder, each clause reached only if the prior one did not decide:
+      degrade safely on a missing/unparseable state file. *(completed)*
+- [x] Implement the clause ladder, each clause reached only if the prior one did not decide:
       `goal_not_found`; `no_declared_members` (the vacuity guard — zero declared `milestone_ids`);
       `milestone_id_unresolved` (a dangling `milestone_ids` entry, detected as
       `resolved_n != declared_n` and named in the message — **never silently dropped**, mirroring
       the handoff's own guard (b)); `member_not_review_ready` (any member failing
       `(status == "closed") or (b >= 1 and b_done == b)`, naming the specific unready member(s));
-      then `ready`.
-- [ ] Add the reporting-only sibling `goal_maturity_member_groups <state_file> <archive_file>
+      then `ready`. *(completed)*
+- [x] Add the reporting-only sibling `goal_maturity_member_groups <state_file> <archive_file>
       <goal_id>`: resolve the goal's `milestone_ids` in **declared array order**, call
       `milestone_maturity_member_file_scope` per resolved member, union-find the members whose
       path sets intersect, and print one line per resulting group — its member milestone ids (in
@@ -308,18 +308,18 @@ in a unit-testable function with the overlapping-path case pinned by a fixture.
       `generate-task-order.sh:502-543` (`cc_find` with path compression, `cc_union`); do not call
       that script's functions, which group by dependency edges rather than path overlap. Set no
       verdict variable and degrade to empty output, exactly like
-      `milestone_maturity_member_file_scope`.
-- [ ] Order the emitted groups by each group's lowest member position in the goal's declared
-      `milestone_ids` order, so the stack order is deterministic and author-declared.
-- [ ] Add fixtures to `test-milestone-maturity-lib.sh`: the clause ladder (each of the five
+      `milestone_maturity_member_file_scope`. *(completed)*
+- [x] Order the emitted groups by each group's lowest member position in the goal's declared
+      `milestone_ids` order, so the stack order is deterministic and author-declared. *(completed)*
+- [x] Add fixtures to `test-milestone-maturity-lib.sh`: the clause ladder (each of the five
       verdicts), and — **required by DONE WHEN** — a synthetic goal with two member milestones
       whose member tasks' `file_scope` sets share exactly one path, asserting
       `goal_maturity_member_groups` returns **ONE** group (not two) whose paths are the union with
       the shared path appearing once. No live goal exercises this case (`G1`/`G2` each have one
       active member, `G3` has only `M23`, `G4` has `milestone_ids: null`), so the fixture must be
-      synthetic — that is expected, not a shortcut.
-- [ ] Add a disjoint-scope counter-fixture asserting TWO groups, so the merge fixture cannot pass
-      by a function that merges unconditionally.
+      synthetic — that is expected, not a shortcut. *(completed)*
+- [x] Add a disjoint-scope counter-fixture asserting TWO groups, so the merge fixture cannot pass
+      by a function that merges unconditionally. *(completed)*
 
 **Timing**: 2.5 hours
 
