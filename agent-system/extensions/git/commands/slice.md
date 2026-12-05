@@ -283,7 +283,82 @@ If a free-text description was given and it names exactly one candidate unambigu
 the resolved target line directly and skip the question.
 
 **If "continue ..." was chosen**: **IMMEDIATELY CONTINUE** to STEP 6.
-**Otherwise**: record the chosen target, **IMMEDIATELY CONTINUE** to STEP 3.
+**Otherwise**: record the chosen target, **IMMEDIATELY CONTINUE** to STEP 2.5.
+
+---
+
+### STEP 2.5: The review-and-revise pass
+
+**EXECUTE NOW** (reached only from STEP 2's `**Otherwise**:` branch above — never from the
+`continue` branch, which goes straight to STEP 6 and never reaches this step, so every
+invocation after the series-creating one bypasses this step for free).
+
+**`--skip-review` early exit**: if the `--skip-review` token was stripped in argument parsing,
+print one line — `review skipped by request (--skip-review)` — and **IMMEDIATELY CONTINUE** to
+STEP 3, running nothing else in this step.
+
+**Resolve the review subject**, with the existing `Bash(git:*)` grant:
+```bash
+git diff --name-status <target> ${work_ref}   # the path set
+git diff <target> ${work_ref}                  # the content
+```
+Uncommitted paths are outside this pass's subject, consistent with STEP 1's own `tree <n>
+uncommitted paths are not sliced` line — this pass reviews only what is already committed on the
+work ref relative to the target.
+
+**Review the diff in-command** — **no subagent dispatch and no `Skill` call**. This step
+dispatches no subagent because `commands/slice.md`'s `allowed-tools` line is asserted, twice and
+independently, to carry neither `Agent` nor `Skill`; the review therefore runs on this command's
+own existing read grants, never a second review path. Cite
+`agent-system/extensions/core/agents/code-reviewer-agent.md` for the severity vocabulary
+(`Critical`/`High`/`Medium`/`Low`) and the `Issues Found` / `Recommendations` output shape, and
+cite `context/standards/interactive-selection.md`'s `## Option Rendering Helper` section by name
+for how each finding is rendered — never inline a truncation width literal or a lowercase
+severity token.
+
+**Zero findings**: print one line — `reviewed <target>..<work_ref>; nothing found.` — ask no
+question at all, and **IMMEDIATELY CONTINUE** to STEP 3.
+
+**One or more findings**: print a block, one line per finding (id, Title-Case severity,
+location, one-clause description), followed by a footer line:
+```
+ 1  High    path/to/file.ext:42    One-clause description of the finding
+ 2  Medium  path/to/other.ext      One-clause description of the finding
+
+ apply all / apply some (say which) / skip / cancel
+```
+This footer is a rendering of the `AskUserQuestion` options below, never a second source of
+truth for which arms are offered — the options array below is what actually determines what the
+operator can choose.
+
+Ask via `AskUserQuestion`:
+```json
+{
+  "question": "Apply any of these fixes before dividing the branch?",
+  "header": "Review Branch",
+  "multiSelect": false,
+  "options": [
+    {"label": "apply all", "description": "Apply every finding above with Edit, then commit once"},
+    {"label": "apply some", "description": "Say which findings to apply (free text)"},
+    {"label": "skip", "description": "Apply nothing; continue to the division"},
+    {"label": "cancel", "description": "Stop. Nothing is written or applied."}
+  ]
+}
+```
+
+**Response handling**:
+- **"apply all" / "apply some"**: apply the selected fixes with `Edit`; confirm each edited file
+  exists and is non-empty before committing. Commit **once**, via
+  `bash .claude/scripts/git-commit-scoped.sh`, with an **explicit file list** of only the edited
+  paths and **no** `--task` argument, message `slice: apply review fixes (<n> findings, <m>
+  files)`. Recompute `work_sha="$(git rev-parse --short HEAD)"` and reprint `work ref
+  <work_ref> at <work_sha>`; then **IMMEDIATELY CONTINUE** to STEP 3. On a commit failure, print
+  the failure and **STOP** — never continue to STEP 3 on a half-applied tree.
+- **"skip"**: apply nothing, write nothing, **IMMEDIATELY CONTINUE** to STEP 3.
+- **"cancel"**: **STOP**, writing nothing and applying nothing.
+
+**Local only**: this step's commit is local. STEP 2.5 never pushes, never opens a request, and
+never mints a push grant — the push stays with `/please` and the forge call stays in STEP 7.
 
 ---
 
@@ -1051,7 +1126,9 @@ user-typed invocation, never autonomously. STEP 4b's task-creation write is the 
 only inside this command's own user-typed invocation, writes one ordinary task row via
 `state-write.sh`, and never dispatches or schedules work on the task it creates — the created
 task follows the ordinary task lifecycle like any other, started by a separate, later invocation
-of some other command.
+of some other command. STEP 2.5's two new grants (`Edit` and the scoped committer) are
+local-only: STEP 2.5 participates in no push, no forge call, and no grant mint, so its write
+capability is not an extension of STEP 7's outward-facing path.
 
 ## Related Commands
 

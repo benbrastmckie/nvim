@@ -298,43 +298,43 @@ suite carrying static assertions over that file's `allowed-tools` line and argum
 
 ---
 
-### Phase 2: STEP 2.5 -- the review-and-revise pass [NOT STARTED]
+### Phase 2: STEP 2.5 -- the review-and-revise pass [COMPLETED]
 
 **Goal**: The pass exists as `### STEP 2.5`, reached only from STEP 2's non-`continue` branch,
 gated behind one `AskUserQuestion`, landing approved fixes as one commit before STEP 3.
 
 **Tasks**:
-- [ ] Insert `### STEP 2.5: The review-and-revise pass` between the STEP 3 heading and STEP 2's
+- [x] Insert `### STEP 2.5: The review-and-revise pass` between the STEP 3 heading and STEP 2's
       closing CONTINUE clauses, and change **only** STEP 2's `**Otherwise**:` clause to
       `**IMMEDIATELY CONTINUE** to STEP 2.5`. Leave STEP 2's `**If "continue ..." was chosen**:
-      ... CONTINUE to STEP 6` clause untouched (D4a).
-- [ ] Open STEP 2.5 with the `--skip-review` early exit: when that token was stripped in
+      ... CONTINUE to STEP 6` clause untouched (D4a). *(completed)*
+- [x] Open STEP 2.5 with the `--skip-review` early exit: when that token was stripped in
       argument parsing, print one line naming that the review pass was skipped by request and
-      **IMMEDIATELY CONTINUE** to STEP 3, running nothing else in this step.
-- [ ] Resolve the review subject with the existing `Bash(git:*)` grant:
+      **IMMEDIATELY CONTINUE** to STEP 3, running nothing else in this step. *(completed)*
+- [x] Resolve the review subject with the existing `Bash(git:*)` grant:
       `git diff --name-status <target> ${work_ref}` for the path set and `git diff <target>
       ${work_ref}` for the content. State that uncommitted paths are outside the pass's subject,
-      consistent with STEP 1's own `tree <n> uncommitted paths are not sliced` line.
-- [ ] Write the review instruction: review the resolved diff in-command, using **no subagent
+      consistent with STEP 1's own `tree <n> uncommitted paths are not sliced` line. *(completed)*
+- [x] Write the review instruction: review the resolved diff in-command, using **no subagent
       dispatch and no `Skill` call**. Cite `agent-system/extensions/core/agents/code-reviewer-agent.md`
       for the severity vocabulary and the `Issues Found` / `Recommendations` output shape, and
       cite `context/standards/interactive-selection.md`'s `## Option Rendering Helper` section by
       name for how each finding is rendered -- never inline a truncation width literal or a
-      lowercase severity token (D2).
-- [ ] Add the one-sentence rationale note (D2/D10): this step dispatches no subagent because
+      lowercase severity token (D2). *(completed)*
+- [x] Add the one-sentence rationale note (D2/D10): this step dispatches no subagent because
       `commands/slice.md`'s `allowed-tools` line is asserted, twice and independently, to carry
       neither `Agent` nor `Skill`; the review therefore runs on this command's own existing
-      read grants.
-- [ ] Render the findings as a printed block (one line per finding: id, Title-Case severity,
+      read grants. *(completed)*
+- [x] Render the findings as a printed block (one line per finding: id, Title-Case severity,
       location, one-clause description) with a footer line
       `apply all / apply some (say which) / skip / cancel`, following STEP 4's own
       print-then-ask shape. State explicitly that the footer is a rendering of the options array
-      below and never a second source of truth for which arms are offered.
-- [ ] State the zero-findings case: print one line saying the diff was reviewed and nothing was
-      found, ask **no** question at all, and **IMMEDIATELY CONTINUE** to STEP 3.
-- [ ] Add exactly one `AskUserQuestion` object with the four fixed arms of D9. `apply some` takes
-      free text naming which findings; no finding ever becomes an option (D9).
-- [ ] Write the four response-handling bullets:
+      below and never a second source of truth for which arms are offered. *(completed)*
+- [x] State the zero-findings case: print one line saying the diff was reviewed and nothing was
+      found, ask **no** question at all, and **IMMEDIATELY CONTINUE** to STEP 3. *(completed)*
+- [x] Add exactly one `AskUserQuestion` object with the four fixed arms of D9. `apply some` takes
+      free text naming which findings; no finding ever becomes an option (D9). *(completed)*
+- [x] Write the four response-handling bullets:
       - `apply all` / `apply some` -> apply the selected fixes with `Edit`; confirm each edited
         file exists and is non-empty before committing; commit **once** via
         `bash .claude/scripts/git-commit-scoped.sh` with an **explicit file list** of only the
@@ -346,9 +346,11 @@ gated behind one `AskUserQuestion`, landing approved fixes as one commit before 
         half-applied tree.
       - `skip` -> apply nothing, write nothing, **IMMEDIATELY CONTINUE** to STEP 3 (D4c).
       - `cancel` -> **STOP**, writing nothing and applying nothing.
-- [ ] Add the local-only sentence (D10): STEP 2.5's commit is local; this step never pushes,
+      *(completed: "apply all" and "apply some" share one response-handling bullet, as the plan's
+      own task text above groups them)*
+- [x] Add the local-only sentence (D10): STEP 2.5's commit is local; this step never pushes,
       never opens a request, and never mints a push grant -- the push stays with `/please` and
-      the forge call stays in STEP 7.
+      the forge call stays in STEP 7. *(completed)*
 
 **Timing**: 1.5 hours
 
