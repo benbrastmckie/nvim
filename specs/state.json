@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 759,
+  "next_project_number": 764,
   "active_projects": [
     {
       "project_number": 758,
@@ -28,7 +28,15 @@
           "semantic": true
         },
         "degradations_count": 46
-      }
+      },
+      "file_scope": [
+        "lua/neotex/plugins/ai/sapience-plugin.lua",
+        "lua/neotex/plugins/ai/sapience/init.lua",
+        "lua/neotex/plugins/ai/sapience/README.md",
+        "lua/neotex/plugins/ai/sapience/init_spec.lua",
+        "lua/neotex/config/keymaps.lua",
+        "lua/neotex/plugins/editor/which-key.lua"
+      ]
     },
     {
       "project_number": 757,
@@ -17240,6 +17248,220 @@
           "semantic": true
         },
         "degradations_count": 45
+      }
+    },
+    {
+      "project_number": 759,
+      "project_name": "structured_goals_with_derived_maturity",
+      "status": "not_started",
+      "task_type": "meta",
+      "priority": "medium",
+      "topic": "core-agent-system",
+      "title": "Structured primary_goals with maturity derived from member milestones",
+      "description": "SOURCE STORE IS THE EDIT TARGET: edit agent-system/extensions/core/** and never a deployed .claude/** tree (see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted in specs/**.\n\nTHE GAP, MEASURED 2026-12-05: `primary_goals` in specs/state.json is a flat JSON array of prose strings. Measured in this repository: 4 entries, each a paragraph, carrying no id, no title, no gate, no member milestones and no state. `roadmap_milestones[]` by contrast carries id, title, aim, gate, batches[], progress and review. So a milestone's maturity is derivable and a goal's is not: there is no mechanism by which \"a goal is fully met\" can be computed, asserted or monitored, and nothing can slice or act on a met goal.\n\nWHAT TO BUILD: give each goal the same shape class a milestone already has -- `id`, `title`, `gate` (the prose completion criterion, the same role it plays on a milestone), and `milestone_ids[]` naming its member milestones. Derive goal maturity from its members' OWN already-derived done-ness, reusing roadmap-integration.sh's MS_RENDER_JQ derivation rule rather than writing a second copy: a goal is mature when every milestone it names is done by that same rule. This is one new layer over an existing derivation, never a parallel mechanism.\n\nPRESERVE: the existing prose. A goal's paragraph is the operator's own ranking and reasoning and must survive the migration as a field, not be discarded in favour of a terse title. Research must decide whether it becomes `aim` (the name a milestone already uses for the same role) or a new field, and state the choice.\n\nMIGRATION IS THE HARD PART, NOT THE SCHEMA: 18 repositories hold a specs/state.json with a `primary_goals` array. Research must establish and the plan must state: whether the reader tolerates both shapes during rollout or whether a one-shot migration script converts each repo; what `validate-state.sh` does with an unmigrated repo, which must not newly fail one, since a repo that has not been regenerated yet is not defective; and whether the roadmap-agent authors the new fields or a migration derives `milestone_ids[]` from existing membership. Fail-open on absence, consistent with every other repo-level declaration.\n\nEXISTING MACHINERY THAT MUST NOT BE REBUILT: `roadmap_milestones[]` already carries `gate` (prose completion criterion), `progress.status` and `review.state`. `roadmap-integration.sh --regenerate` renders specs/ROADMAP.md from state and its MS_RENDER_JQ owns the done-ness derivation rule. `validate-state.sh` validates the schema. Extend these; do not duplicate them.\n\nDONE WHEN: a goal carries id/title/gate/milestone_ids plus its preserved prose; goal maturity is computed from member milestones by the single shared derivation rule with no second copy; specs/ROADMAP.md renders goal maturity; validate-state.sh accepts both the migrated and unmigrated shapes without failing either; and test-roadmap-integration.sh pins a mature goal, a partially-met goal, a goal naming a milestone that does not exist, and an unmigrated prose-only array.",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/lib/roadmap-preflight-lib.sh",
+        "agent-system/extensions/core/scripts/roadmap-integration.sh",
+        "agent-system/extensions/core/scripts/validate-state.sh",
+        "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+        "agent-system/extensions/core/context/patterns/roadmap-update.md",
+        "agent-system/extensions/core/agents/roadmap-agent.md",
+        "agent-system/extensions/core/scripts/tests/test-roadmap-integration.sh"
+      ],
+      "created": "2026-12-05T08:10:11Z",
+      "last_updated": "2026-12-05T08:10:11Z",
+      "session_id": "sess_1796449000_dash01",
+      "artifacts": [],
+      "next_artifact_number": 1,
+      "audit_verdict": {
+        "proposal": {
+          "id": "structured_goals_with_derived_maturity",
+          "project_number": null,
+          "title": "Structured primary_goals with maturity derived from member milestones"
+        },
+        "verdict_counts": {},
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 0
+      }
+    },
+    {
+      "project_number": 760,
+      "project_name": "maturity_gate_evidence_check",
+      "status": "not_started",
+      "task_type": "meta",
+      "priority": "medium",
+      "topic": "core-agent-system",
+      "title": "A mechanical check that a goal or milestone gate is met by named evidence",
+      "description": "SOURCE STORE IS THE EDIT TARGET: edit agent-system/extensions/core/** and never a deployed .claude/** tree (see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted in specs/**.\n\nTHE PROBLEM THIS EXISTS TO SOLVE: derived done-ness counts batches, and a `gate` states in prose what closing the milestone actually requires. These can disagree. A milestone whose every batch is terminal can still have an unmet gate -- the batches were dispatched and completed, but the gate names a condition no task actually established. Today nothing tests that disagreement, so `review.state: none -> prepared` can fire, and a slice be invited, on a count alone.\n\nWHAT TO BUILD: a checker that, for each goal and milestone, tests its `gate` prose against NAMED EVIDENCE and reports agreement, disagreement, or inability to tell. Research MUST settle the evidence model first and state it before any code: a gate is prose today and mechanising prose is the research problem, not an implementation detail. Candidate evidence sources already in the repository, to be evaluated rather than assumed: a member task's landing proof (attributed commit count and end commit, appended by scripts/task-landing-verify.sh to the batch record); a member task's own summary artifact existence; a declared `derived_artifact_probes` check_command; a named test suite's pass; and an explicitly authored `gate_evidence[]` field the roadmap-agent writes alongside the gate. Choose one on stated grounds and keep the rejected alternatives on their own merits.\n\nADVISORY, NOT BLOCKING, IN ITS FIRST FORM: this check must NOT gate `review.state`'s transition or refuse anything on its first landing. It reports. The reason is stated and load-bearing: a false \"gate unmet\" verdict on a genuinely closed milestone would block the slice path that currently works, which is a worse failure than the one being fixed. Whether it ever becomes blocking is a later, separate decision this record does not pre-empt.\n\nMUST REPORT INABILITY HONESTLY: a gate whose prose names no checkable condition must report \"cannot determine\" and say why -- never a pass. This is the same fail-loud-not-silent posture `skipped_no_command` already takes elsewhere in this system.\n\nDEPENDS ON STRUCTURED GOALS: this checker runs over goals as well as milestones, so it requires the goal shape (id/title/gate/milestone_ids) that the structured-goals record establishes. A goal with no gate and no members cannot be checked.\n\nDONE WHEN: the checker runs over every goal and milestone in a repository and emits one verdict per entry from {met, unmet, cannot-determine} with the evidence it used named; a cannot-determine never renders as met; the evidence model is recorded with its rejected alternatives; it is wired as an advisory surface that affects no exit code and no status; and fixtures pin a met gate, an unmet gate on an all-batches-done milestone, a gate naming no checkable condition, and a goal with no milestones.",
+      "dependencies": [
+        759
+      ],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/lint/lint-maturity-gate-evidence.sh",
+        "agent-system/extensions/core/scripts/lib/roadmap-preflight-lib.sh",
+        "agent-system/extensions/core/context/patterns/roadmap-update.md",
+        "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+        "agent-system/extensions/core/scripts/tests/test-lint-maturity-gate-evidence.sh"
+      ],
+      "created": "2026-12-05T08:10:20Z",
+      "last_updated": "2026-12-05T08:10:20Z",
+      "session_id": "sess_1796449000_dash01",
+      "artifacts": [],
+      "next_artifact_number": 1,
+      "dependency_rationale": {
+        "759": {
+          "kind": "semantic",
+          "consumes": "The structured goal shape -- id, title, gate, milestone_ids[] -- and the derived goal-maturity rule. This checker tests a gate against named evidence for goals as well as milestones, so it cannot run over goals until goals carry a gate and member milestones at all."
+        }
+      },
+      "audit_verdict": {
+        "proposal": {
+          "id": "maturity_gate_evidence_check",
+          "project_number": null,
+          "title": "A mechanical check that a goal or milestone gate is met by named evidence"
+        },
+        "verdict_counts": {},
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 0
+      }
+    },
+    {
+      "project_number": 761,
+      "project_name": "slice_invitation_on_mature_goal",
+      "status": "not_started",
+      "task_type": "meta",
+      "priority": "medium",
+      "topic": "core-agent-system",
+      "title": "Extend the review handoff from mature milestones to mature goals",
+      "description": "SOURCE STORE IS THE EDIT TARGET: edit agent-system/extensions/core/** and never a deployed .claude/** tree (see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted in specs/**.\n\nWHAT IS ALREADY BUILT AND MUST NOT BE REBUILT: milestone-review-handoff.sh's whole mechanism -- the monotonic `none -> prepared` transition that fires once when a milestone's derived batch-done count reaches its batch count, the integration-branch resolution with its three fallbacks and its detached-HEAD warning, the per-task landing-proof listing (attributed commit count plus end commit, as appended by scripts/task-landing-verify.sh to the batch record), the drafted specs/milestones/<id>-review-handoff.md, the printed `/slice` line, and the R8 ruling it honors (prepares only; never pushes, never opens a PR/MR, never mints a push grant). The second scoped commit that lands its output is owned by orchestrate-conclusion-roadmap.sh parsing its `PREPARED:` stdout lines. None of this changes.\n\nTHE GAP: that mechanism is keyed to a milestone. With goals structured and goal maturity derivable, a GOAL reaching maturity is equally a moment to invite a slice -- and is the coarser, more valuable one, since a goal spans several milestones and is what the operator actually ranks by. Nothing fires on it.\n\nWHAT TO BUILD: the same prepare-and-invite behaviour on a goal's own maturity transition, reusing the existing script rather than adding a second one. Research must settle: whether a goal handoff supersedes or coexists with its member milestones' own handoffs (a goal maturing means every member milestone already matured, so the operator would otherwise receive several invitations for one body of work); where a goal's drafted handoff lands; and whether the goal transition needs its own `review` object or derives from its members'.\n\nCARRY THE GATE VERDICT, DO NOT GATE ON IT: the handoff must RENDER the maturity-gate check's verdict for the goal and each member milestone, so the operator sees \"every batch done, gate reports unmet, here is the evidence\" before running `/slice`. It must not refuse to prepare on an unmet or cannot-determine verdict -- that check is advisory by its own record and this consumer must not quietly promote it to blocking.\n\nDONE WHEN: a goal's maturity transition prepares exactly one invitation carrying its own and its members' gate verdicts; duplicate invitations for one body of work are prevented by a stated rule; the R8 prepare-only posture is intact and the test suite's no-push assertion still passes; and fixtures pin a goal maturing with all gates met, with a gate unmet, with a gate cannot-determine, and a milestone maturing alone with no goal naming it.",
+      "dependencies": [
+        759,
+        760
+      ],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/milestone-review-handoff.sh",
+        "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh",
+        "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+        "agent-system/extensions/core/context/standards/working-tree-residue-disposition.md",
+        "agent-system/extensions/core/scripts/tests/test-milestone-review-handoff.sh"
+      ],
+      "created": "2026-12-05T08:10:31Z",
+      "last_updated": "2026-12-05T08:10:31Z",
+      "session_id": "sess_1796449000_dash01",
+      "artifacts": [],
+      "next_artifact_number": 1,
+      "dependency_rationale": {
+        "759": {
+          "kind": "semantic",
+          "consumes": "The derived goal-maturity transition itself. This record fires the existing prepare-and-invite mechanism on a goal reaching maturity, which does not exist as a computable event until goals carry milestone_ids[] and a maturity rule derived from them."
+        },
+        "760": {
+          "kind": "semantic",
+          "consumes": "The per-entry gate verdict from {met, unmet, cannot-determine} with its named evidence. The handoff must RENDER that verdict for the goal and each member milestone, so the verdict vocabulary and its evidence reporting must exist first -- while deliberately NOT gating on it, since the check is advisory by its own record."
+        }
+      },
+      "audit_verdict": {
+        "proposal": {
+          "id": "slice_invitation_on_mature_goal",
+          "project_number": null,
+          "title": "Extend the review handoff from mature milestones to mature goals"
+        },
+        "verdict_counts": {},
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 0
+      }
+    },
+    {
+      "project_number": 762,
+      "project_name": "trustworthy_repo_registry_for_dashboard",
+      "status": "not_started",
+      "task_type": "neovim",
+      "priority": "medium",
+      "topic": "neovim",
+      "title": "A repo registry the app dashboard can walk",
+      "description": "EDIT TARGET: lua/** directly -- this repository's own deliverable tree, which is NOT a deploy artifact (unlike .claude/**, see rules/source-store-deploy-boundary.md). No task-number references and no record-versioning language in any file landing under lua/**; both are permitted in specs/**.\n\nResearch must FIRST locate the registry's real writer and reader paths in this repository and correct this record's assumed file_scope if it is wrong; the paths in file_scope are a starting hypothesis, not a finding.\n\nLOCATED 2026-12-05, file_scope ALREADY CORRECTED ONCE: the record was proposed against lua/neotex/plugins/ai/claude/core/registry.lua and lua/neotex/util/repo-registry.lua, and NEITHER EXISTS. The only module in this repository referencing extension-repo-registry is lua/neotex/plugins/ai/shared/extensions/repo_registry.lua, with its headless spec alongside at lua/neotex/plugins/ai/shared/extensions/repo_registry_spec.lua; file_scope now names those two plus the contract file. This is a located starting point, not a completed survey -- research must still establish who WRITES the registry (the deploy path that registers an extension load) as distinct from who READS it, and widen file_scope if the writer lives elsewhere.\n\nTHE MEASURED DEFECT, from the closed ruling extension_repo_registry_deploy_enumeration: the cross-repo registry at ~/.local/share/nvim/neotex-ai/extension-repo-registry.json is unusable as an enumeration source. Measured 2026-11-08: 313 entries, of which 311 are /tmp paths and only 2 are real repositories (/home/benjamin/Projects/BimodalLogic and /home/benjamin/Projects/Logos/Theory). The /tmp entries are genuine test-fixture residue -- agent scratchpad trees and `mktemp -d` deploy fixtures -- written by test runs that loaded an extension into a temporary project directory.\n\nRE-MEASURED 2026-12-05, AND THE DEFECT HAS CHANGED SHAPE -- READ THIS BEFORE TRUSTING THE 2026-11-08 FIGURES: the registry file is 2298 bytes and its shape is an OBJECT keyed by absolute path, `{\"repos\": {\"<abs-path>\": {\"last_seen\": \"<iso8601>\", \"extensions\": [...]}}}`, not a flat array. It holds 15 entries and ZERO /tmp or scratchpad paths, so the 311-entry /tmp residue described above is no longer present. The enumeration defect is nevertheless REAL and still blocking, for different reasons that research must treat as the current ground truth: (a) UNDER-COVERAGE -- 15 registered entries against a true population of 23 (below), missing BimodalHarness, cslib, Literature, Logos/Hardware, Logos/ModelChecker, ModelChecker, PersonalWebsite, protocol and SPSDemo; (b) NON-REPOSITORY ENTRIES -- it registers /home/benjamin/.config/nvim/agent-system/extensions/core, a source-store subdirectory that holds no specs/state.json and is not a repository, while the nvim repository root /home/benjamin/.config/nvim itself is ABSENT; (c) PARENT-AND-CHILD DOUBLE REGISTRATION -- /home/benjamin/Projects/Sapience is registered alongside its three real children (sapience-app, sapience-pitch, sf1-engine); and (d) OUT-OF-ROOT ENTRIES -- it includes /home/benjamin/.dotfiles, /home/benjamin/Documents/Personal/Wedding and /home/benjamin/Philosophy/Papers/PossibleWorlds, outside the two roots the population below names. A registry that is registered-on-deploy rather than derived from presence of specs/state.json produces exactly this drift, which is the same root cause the /tmp residue had.\n\nWHY THIS IS NOW BLOCKING RATHER THAN A NUISANCE: the operator has ruled that the Sapience app dashboard reaches repository data by PULLING -- walking a registry and reading each repository's prepared export. The registry is therefore the dashboard's index. An index that neither covers nor correctly identifies the real repositories makes the dashboard impossible, so this record blocks the dashboard view and the SF-1 preparer alike.\n\nWHAT TO BUILD: a registry a consumer can trust. Research must settle the mechanism on stated grounds, evaluating at least: a write-time filter rejecting a path under /tmp or a scratchpad root; a liveness predicate applied at read time rather than write time (a registered path that no longer exists, or holds no specs/state.json, is not returned); repositories self-announcing on orchestration rather than being discovered by deploy; and a bounded filesystem scan as the registry's source of truth with the stored file as a cache. The closed ruling measured a bounded `find $HOME` scan as a working comparison and that measurement should be read before choosing. Note that the re-measurement above makes the read-time liveness predicate and the is-this-actually-a-repository predicate load-bearing in their own right, independent of /tmp filtering: a source-store subdirectory and a parent directory are both live paths that are not repositories.\n\nMEASURED TODAY, THE TRUE POPULATION: the closed ruling recorded 18 directories under /home/benjamin/Projects and /home/benjamin/.config/nvim holding a specs/state.json, carrying 476 active tasks between them. Re-measured 2026-12-05 by `find` at maxdepth 4 over those same two roots: 23 paths hold a specs/state.json, of which 4 are OpenCode trees (Frame/.opencode, ModelBuilder/.opencode, OpenAgents/.opencode, .opencode_OLD) leaving 19 Claude-Code repositories, and the 23 carry 764 active tasks between them. The discrepancy against 18/476 is itself a finding: research must settle whether OpenCode trees and nested repositories (Sapience/sapience-app, Sapience/sapience-pitch, Sapience/sf1-engine, Logos/*) belong in the returned set before pinning any number as a fixture, and must re-enumerate at implementation time rather than trusting either figure in this record.\n\nTHE CONTRACT IS PART OF THE DELIVERABLE: the registry is consumed by a reader outside this repository, so its shape, its liveness guarantee and its staleness semantics must be written down where that reader can read them, not left implicit in Lua.\n\nDONE WHEN: the registry returns exactly the real repositories as settled by research, and zero /tmp, scratchpad, source-store-subdirectory or parent-of-repository paths; a registered path that has gone away is not returned; a fixture pins a known-bad population (the 2026-11-08 313-entry /tmp shape and the 2026-12-05 15-entry drifted shape are both worth pinning) and shows each reduced correctly; the contract is recorded; and the existing test-fixture write path can no longer poison it.",
+      "dependencies": [],
+      "file_scope": [
+        "lua/neotex/plugins/ai/shared/extensions/repo_registry.lua",
+        "lua/neotex/plugins/ai/shared/extensions/repo_registry_spec.lua",
+        "specs/registry-contract.md"
+      ],
+      "created": "2026-12-05T08:10:38Z",
+      "last_updated": "2026-12-05T08:10:38Z",
+      "session_id": "sess_1796449000_dash01",
+      "artifacts": [],
+      "next_artifact_number": 1,
+      "audit_verdict": {
+        "proposal": {
+          "id": "trustworthy_repo_registry_for_dashboard",
+          "project_number": null,
+          "title": "A repo registry the app dashboard can walk"
+        },
+        "verdict_counts": {},
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 0
+      }
+    },
+    {
+      "project_number": 763,
+      "project_name": "sf1_agent_system_dashboard_in_neovim",
+      "status": "not_started",
+      "task_type": "neovim",
+      "priority": "medium",
+      "topic": "neovim",
+      "title": "An SF-1 agent-system dashboard on leader-ad, discord commented out and kept",
+      "description": "EDIT TARGET: lua/** directly -- this repository's own deliverable tree, which is NOT a deploy artifact (unlike .claude/**, see rules/source-store-deploy-boundary.md). No task-number references and no record-versioning language in any file landing under lua/**; both are permitted in specs/**.\n\nWHAT THE OPERATOR ASKED FOR, VERBATIM IN SUBSTANCE: a dashboard for the SF-1 agent system displayed in Neovim on `<leader>ad`, replacing the discord sessions binding, which is to be COMMENTED OUT AND KEPT -- not deleted.\n\nMEASURED CURRENT STATE 2026-12-05, RE-VERIFIED: `<leader>ad` is bound to `<cmd>DiscordSessions<CR>` in TWO places and both must be handled, or which-key and the plugin spec will disagree: lua/neotex/plugins/editor/which-key.lua line 299 (with icon, `desc = \"discord sessions\"`, `icon = \"\"`) and lua/neotex/plugins/ai/opencode.lua line 100 (the plugin's own `keys` table, `desc = \"discord sessions\"`). Both line numbers confirmed present as described. The command itself is registered in opencode.lua at line 94 via nvim_create_user_command(\"DiscordSessions\") onto lua/neotex/plugins/ai/opencode/discord-session-picker.lua. The adjacent `<leader>ar` `OpenCodeLinkDiscord` binding is NOT in scope and stays live. A third, already-commented reference exists at lua/neotex/plugins/ai/claude/core/worktree.lua line 1323 and needs nothing.\n\nKEEP MEANS KEEP: comment out both live `<leader>ad` registrations in place, in the established style of the neighbouring commented bindings in that same which-key block, leaving the DiscordSessions command registration and discord-session-picker.lua untouched and functional so the feature can be restored by uncommenting. Do not delete any discord file.\n\nTHE SWAP IS ATOMIC, AND THAT IS DELIBERATE: the comment-out and the new binding land together in one phase. Commenting discord out before the dashboard exists would leave `<leader>ad` dead, which is a worse state than either end.\n\nWHAT THE DASHBOARD SHOWS: the living model this system already holds, read per repository and separated by repository -- goals, their milestones, and the tasks under each with their status and their dependency edges. It is a READER, never a writer: it must not mutate state.json, must not create or transition a task, and must not dispatch anything.\n\nWHERE ITS DATA COMES FROM: the repo registry this record depends on supplies which repositories exist; each repository's own specs/state.json supplies goals, milestones, tasks, states and dependencies. Research must establish whether the dashboard reads state.json directly or reads the prepared export the SF-1 harness writes, and must state the consequence either way -- reading the export shows only repositories SF-1 has prepared, reading state.json shows every registered repository but duplicates derivation the export already does.\n\nNOTE ON THE GOALS IT RENDERS: structured goals with derived maturity are being established separately in the core agent system, and the goal shape this dashboard renders (id, title, gate, member milestones, derived maturity) comes from that work. This record does not depend on it mechanically -- the dashboard must render whatever shape it finds, and must not fail on a repository whose primary_goals is still a flat array of prose strings.\n\nHOUSE STYLE CONSTRAINT: lua/neotex/plugins/ai/sapience/ stays free of any `neotex.*` require beyond the one backend line so the directory remains liftable; host wiring belongs in sapience-plugin.lua. The directory's README.md, its spec file, the which-key description and the keymap table are brought up to date, exactly as the sibling SF-1 picker record requires. Note the directory today contains init.lua, init_spec.lua, README.md, terminal.lua, sf1_proxy.py and sf1_proxy_test.py; dashboard.lua is new.\n\nDONE WHEN: `<leader>ad` opens the dashboard; both discord registrations are commented and the discord files are intact and restorable by uncommenting; the dashboard renders goals, milestones and tasks with states and dependencies grouped by repository; it performs no write of any kind; headless specs cover the render with a registry returning several repositories, with one repository absent, and with a repository holding no goals; and which-key shows the new description.",
+      "dependencies": [
+        762
+      ],
+      "file_scope": [
+        "lua/neotex/plugins/editor/which-key.lua",
+        "lua/neotex/plugins/ai/opencode.lua",
+        "lua/neotex/plugins/ai/sapience/dashboard.lua",
+        "lua/neotex/plugins/ai/sapience/README.md",
+        "lua/neotex/plugins/ai/sapience/init.lua"
+      ],
+      "created": "2026-12-05T08:10:49Z",
+      "last_updated": "2026-12-05T08:10:49Z",
+      "session_id": "sess_1796449000_dash01",
+      "artifacts": [],
+      "next_artifact_number": 1,
+      "dependency_rationale": {
+        "762": {
+          "kind": "semantic",
+          "consumes": "The trustworthy repo enumeration itself -- which repositories exist, with the liveness and is-actually-a-repository guarantees, plus the recorded contract for shape and staleness semantics. The dashboard is a pull-model reader whose index IS the registry: it cannot group by repository, and cannot be specced against a registry returning several repositories, until the registry returns the real set rather than drifted or non-repository paths."
+        }
+      },
+      "audit_verdict": {
+        "proposal": {
+          "id": "sf1_agent_system_dashboard_in_neovim",
+          "project_number": null,
+          "title": "An SF-1 agent-system dashboard on leader-ad, discord commented out and kept"
+        },
+        "verdict_counts": {},
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 0
       }
     }
   ],
