@@ -1,10 +1,84 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 19,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/511_enumeration_grep_sweeps_gitignored_venv/summaries/01_git-grep-enumeration-standard-summary.md",
+      "summary": "4-phase implementation complete: census-count.sh occurrences gained a git-aware --walk option (closing the gitignored-venv sweep bug); census-methodology.md gained a fourth named bug class; plan-format.md and report-format.md each gained one cross-reference pointer; redeployed and verified against the scoped touched-path check."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added census-count.sh occurrences' --walk auto|git|find option (git-aware enumeration by default, with a tested fixture group), authored the corresponding fourth bug class in census-methodology.md, added one cross-reference each from plan-format.md and report-format.md, and redeployed/verified the whole change set. All 4 plan phases closed [COMPLETED]."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/formats/plan-format.md",
+    "agent-system/extensions/core/context/formats/report-format.md",
+    "agent-system/extensions/core/context/standards/census-methodology.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/census-count.sh",
+    "agent-system/extensions/core/scripts/tests/test-census-count.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When adding a 'which method actually ran' record field to a tool with an auto-resolving mode (e.g. --walk auto|git|find), report the RESOLVED method, not the literal requested flag value, whenever resolution can diverge from the request -- this is what makes the field 'recorded rather than inferred' instead of a redundant echo of the input. Keep a SEPARATE field (or the produced reproducible command string) for the literal requested value, since re-running the exact same invocation is a different concern from knowing which branch it took.",
+      "category": "PATTERN",
+      "source_artifact": "specs/511_enumeration_grep_sweeps_gitignored_venv/summaries/01_git-grep-enumeration-standard-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["record-block", "walk-mode", "resolved-vs-requested", "census-count", "tool-design"]
+    },
+    {
+      "content": "Before attributing a touched-path verification check's failing suite to your own task's edits, rule out parallel-execution flakiness FIRST when: (a) the failing suite's own files were not touched by your edits, (b) the suite passes cleanly when run standalone, and (c) the specific failure differs across repeated identical invocations of the full parallel run. A --jobs 1 serial re-run of the same suite set is the cheap confirming test: if it passes 100% serially, the parallel failure is almost certainly a shared-resource race in that specific suite under load, not a real regression -- worth recording as infrastructure flakiness rather than chasing as a task-caused break.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/511_enumeration_grep_sweeps_gitignored_venv/summaries/01_git-grep-enumeration-standard-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["flaky-test", "parallel-execution", "verify-touched", "diagnostic-technique", "run-all"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "census-count.sh occurrences --walk option",
+      "predicate": "decision is",
+      "value": "The git-aware directory walk uses `git ls-files --cached --others --exclude-standard` rather than bare `git ls-files`, so a new file that is untracked but not yet gitignored is still counted while everything .gitignore covers is excluded -- bare `git ls-files` alone would silently miss that untracked file, reintroducing a smaller version of the same undercounting risk the fix exists to close.",
+      "ko_type": "decision",
+      "confidence": 0.85
+    },
+    {
+      "subject": "literature extension venv enumeration bug",
+      "predicate": "finding is",
+      "value": "A plain `find agent-system/extensions/literature -type f -name '*.py'` over this repository returns 1483 files; the git-aware `git ls-files --cached --others --exclude-standard` enumeration over the identical path returns 7 -- the 1476-file difference is entirely the extension's gitignored `scripts/literature-pyenv/venv/`. This concrete before/after pair is the live reproduction of the bug class this task closes.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/census-count.sh"
+    },
+    {
+      "subject": "orchestrator-context-budget.json Gate 20 eager-load drift",
+      "predicate": "finding is",
+      "value": "On 2026-12-05, a deploy-headless.sh run found the eager-load total at 75013 B against a recorded baseline of 72700 B (last measured 72664 B on 2026-11-30), a ~2349 B drift accumulated from a cause outside any file in the measured eager-load set (parent CLAUDE.md, predicted assembled .claude/CLAUDE.md, 8 eager rule files) -- confirmed via git log that no commit since a given starting commit touched that set either.",
+      "ko_type": "finding",
+      "confidence": 0.8
+    },
+    {
+      "subject": "verify-touched.sh OWED free-cost-class fallback suite set",
+      "predicate": "finding is",
+      "value": "The free-cost-class suite set (102 suites) run by verify-touched.sh's OWED fallback produces non-reproducible failures (different failing suite, different internal failure count) across repeated identical invocations under its default parallel job count, but passes 102/0 when re-run with --jobs 1 (serial). This is parallel-execution race-condition flakiness in specific suites (test-lint-agent-contracts.sh, test-lint-state-writer-boundary.sh observed), not a signal about the touched paths under test.",
+      "ko_type": "finding",
+      "confidence": 0.75
+    },
+    {
+      "subject": "test fixture for a git-aware filesystem walk",
+      "predicate": "finding is",
+      "value": "A test fixture built under bash's `mktemp -d` is outside any git work tree by construction -- a fixture meant to exercise a git-aware enumeration (e.g. `git ls-files`) must `git init` a throwaway repository inside that workdir first, or it silently exercises the non-git fallback path instead of the code path it was meant to test.",
+      "ko_type": "insight",
+      "confidence": 0.85
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796489902_466cdd",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }

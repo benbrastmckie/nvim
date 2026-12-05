@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Authored a 4-phase plan establishing git-aware enumeration as the standard for any count backing a scope hypothesis, audit table, or verification criterion. Phase 1 fixes the live instance of the bug class inside census-count.sh itself (a --walk auto|git|find option, git ls-files --cached --others --exclude-standard replacing the plain find directory walk, a walk_mode record field, plus the first fixture coverage the directory branch has ever had). Phases 2-3 author the rule as a fourth named bug class in census-methodology.md and add one pointer each from plan-format.md and report-format.md; Phase 4 redeploys. Four gate baselines were measured at plan time against starting commit b3ab2d2b4: line_count --check and the 19 selector-returned suites are green (absolute criteria used), while doc-lint gate 3 and drift gate 5 each carry exactly one pre-existing finding on a concurrent sibling's file, so those criteria are phrased baseline-relative and the drift gate is deferred by name to Phase 4.",
+  "summary": "Implemented all 4 phases of the git-grep-enumeration-standard plan. Added census-count.sh occurrences' --walk auto|git|find option (git-aware directory enumeration by default via git ls-files --cached --others --exclude-standard, with a tested fixture group covering the inflated-vs-correct counts, the loud --walk git refusal outside a work tree, and the pinned auto-outside-a-work-tree find fallback). Authored the corresponding fourth bug class in census-methodology.md (correcting its own three-bug-class count to four) and added one cross-reference each from plan-format.md and report-format.md. Redeployed and verified: the 19 selector-returned suites pass, generate-context-line-counts.sh --check is clean, check-extension-docs.sh and verify-deploy.sh --only-gate 5 are both clean post-redeploy. Two out-of-scope findings were investigated and confirmed unrelated to this task's edits (Gate 20 eager-load drift; parallel-execution flakiness in the OWED free-cost-class fallback suite set) and recorded via issue-record.sh rather than actioned.",
   "blockers": [],
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/511_enumeration_grep_sweeps_gitignored_venv/plans/01_git-grep-enumeration-standard.md",
-      "summary": "4-phase plan: git-aware census-count.sh directory walk, bug class 4 in census-methodology.md, two format-document pointers, redeploy and verify."
+      "summary": "4-phase plan, all phases [COMPLETED]: git-aware census-count.sh directory walk, bug class 4 in census-methodology.md, two format-document pointers, redeploy and verify."
+    },
+    {
+      "type": "summary",
+      "path": "specs/511_enumeration_grep_sweeps_gitignored_venv/summaries/01_git-grep-enumeration-standard-summary.md",
+      "summary": "Implementation summary covering all 4 phases, decisions, plan deviations, and verification results."
     }
   ],
-  "dispatch_seq": 15
+  "dispatch_seq": 19
 }
