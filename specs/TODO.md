@@ -13,8 +13,8 @@ next_project_number: 764
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754,757,758,759,762 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 523,540,542,548,566,576,594,663,719,728,731,749,750,755,756,760,763 | 439,480,511,530,533,536,583,593,718,730,747,748,754,758,759,762 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754,757,759,762 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 523,540,542,548,566,576,594,663,719,728,731,749,750,755,756,760,763 | 439,480,511,530,533,536,583,593,718,730,747,748,754,759,762 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,605,720,729,752,761 | 506,523,542,548,586,594,719,728,750,760 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
@@ -115,7 +115,6 @@ next_project_number: 764
 679 [NOT STARTED] — Give a collaborator who does not use this extension picker a...
 730 [NOT STARTED] — Make the Sapience capture/activation coupling seed once...
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
-758 [IMPLEMENTING] — SF-1 picker: choose release or dev when launching SF-1
 
 ### Agent System Git Surface
 
@@ -249,12 +248,13 @@ DONE WHEN: a goal carries id/title/gate/milestone_ids plus its preserved prose; 
 ---
 
 ### 758. SF-1 picker: choose release or dev when launching SF-1
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: neovim
 - **Topic**: sapience
 - **Dependencies**: None
 - **Research**: [758_sf1_picker_choose_release_or_dev_on_launch/reports/01_sf1-release-dev-picker.md]
 - **Plan**: [758_sf1_picker_choose_release_or_dev_on_launch/plans/01_sf1-release-dev-picker.md]
+- **Summary**: [758_sf1_picker_choose_release_or_dev_on_launch/summaries/01_sf1-release-dev-picker-summary.md]
 
 **Description**: Give the SF-1 launch in Neovim a picker between the release and the dev SF-1, in the manner of the Claude Code / OpenCode tool picker.
 

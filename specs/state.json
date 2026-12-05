@@ -6,12 +6,12 @@
       "project_number": 758,
       "project_name": "sf1_picker_choose_release_or_dev_on_launch",
       "title": "SF-1 picker: choose release or dev when launching SF-1",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "neovim",
       "description": "Give the SF-1 launch in Neovim a picker between the release and the dev SF-1, in the manner of the Claude Code / OpenCode tool picker.\n\nToday `:Sf1` (`<leader>as`, `lua/neotex/plugins/ai/sapience-plugin.lua`, `lua/neotex/plugins/ai/sapience/init.lua`) toggles one terminal running `sf1`, wrapped in `sf1_proxy.py`. Two different programs now exist on this machine and they share no code path:\n- release: `sf1`, the vendor's line-based chat with the hosted vault (`~/.sapience/sf1.py`, a readline REPL), scoped with `--project <name>`.\n- dev: `sf1-dev`, the OpenCode TUI with the SF-1 plugin and the task engine loaded, run from the mutable sf1-engine checkout on the Anthropic key and the local store. It is provided by `~/.dotfiles/packages/sf1-dev.nix` and takes its project from the working directory.\n\nWhat:\n1. Launching SF-1 with nothing running shows a `vim.ui.select` picker, in the style of stage one of `lua/neotex/plugins/ai/shared/picker/ai-tool-picker.lua`, with \"SF-1 release\" and \"SF-1 dev\". With one variant's terminal alive the same key toggles that terminal with no picker (the `smart_toggle` behaviour), and there is a stated way to reach the picker again to start the other one.\n2. The dev variant runs `sf1-dev` in the project's working directory, never through `sf1_proxy.py` (the proxy inserts turn separators into the line REPL's output and has no meaning for a full-screen TUI). Whether it should pass any argument is settled by reading `sf1-v2/bin/sf1.ts` in `~/Projects/Sapience/sf1-engine`, not assumed.\n3. Terminal keymaps (`lua/neotex/config/keymaps.lua`, `set_terminal_keymaps`): `is_sf1` is `cmd_str:match(\"^sf1\")`, which also matches `sf1-dev` and would apply the readline rules to a TUI. The dev terminal needs the OpenCode-style handling (`<C-j>`/`<C-k>` as menu arrows, `<Esc>` behaviour checked against the TUI). While there, establish whether `^sf1` matches the styled release command at all, since that command begins with `python3 .../sf1_proxy.py`, and fix the classification if it does not.\n4. The dev entry is absent, or says why it cannot start, when `sf1-dev` is not executable.\n5. The `on_open` hook that hides a visible coding agent applies to both variants, and the two variants never share the sidebar at once.\n6. `lua/neotex/plugins/ai/sapience/` stays free of any `neotex.*` require beyond the one backend line, so the directory remains liftable; host wiring stays in `sapience-plugin.lua`. `init_spec.lua`, the directory's `README.md`, the which-key description and the keymap table in `keymaps.lua` are brought up to date.\n\nAcceptance: headless specs cover the command built for each variant (release proxied and project-scoped, dev unproxied) and the keymap classification of both terminals; by hand, the picker appears, each variant opens in the 40 percent right sidebar, toggling hides and re-shows a live session without restarting it, and `<C-h>` leaves either terminal to the left.",
       "topic": "sapience",
       "created": "2026-12-05T04:57:01Z",
-      "last_updated": "2026-12-05T09:36:24Z",
+      "last_updated": "2026-12-05T10:47:38Z",
       "audit_verdict": {
         "proposal": {
           "id": "sf1_picker_choose_release_or_dev_on_launch",
@@ -53,9 +53,15 @@
           "path": "specs/758_sf1_picker_choose_release_or_dev_on_launch/plans/01_sf1-release-dev-picker.md",
           "type": "plan",
           "summary": "Five-phase plan, 5.5h estimated, 4 dependency waves, covering the SF-1 release/dev picker, keymap classification fix, host wiring and documentation sync."
+        },
+        {
+          "path": "specs/758_sf1_picker_choose_release_or_dev_on_launch/summaries/01_sf1-release-dev-picker-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary: decisions, deviations, measured verification, and the five-item by-hand acceptance checklist."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Added a vim.ui.select picker between SF-1 release and SF-1 dev, with smart toggle, sidebar mutual exclusion via a job-preserving hide, :Sf1Pick / <leader>aS re-entry, and a rewritten terminal classifier giving the dev TUI OpenCode-style keymaps while fixing a measured misclassification of the styled release terminal. 24 headless specs across two spec files, documentation synced across five surfaces."
     },
     {
       "project_number": 757,
@@ -7840,21 +7846,33 @@
       "title": "/slice is the only review path, and dead surfaces are deleted",
       "aim": "`/slice` is the only path from a work branch to review, and the surfaces the system no longer needs are deleted. What comes first now is the containment and commit-layer chain most of the open backlog waits behind, and the residue that deletion left: `skill-email-cleanup`'s Stage 7 harvest still reads a substrate the memory extension owned. A net deletion counts as progress.",
       "gate": "Every route from a work branch to review except /slice is deleted, the containment and commit-layer chain the open backlog waits behind is closed, and the residue deletion left -- skill-email-cleanup's Stage 7 harvest still reading a substrate the memory extension owned -- is gone.",
-      "milestone_ids": ["M5", "M9", "M10", "M8", "M4"]
+      "milestone_ids": [
+        "M5",
+        "M9",
+        "M10",
+        "M8",
+        "M4"
+      ]
     },
     {
       "id": "G2",
       "title": "/orchestrate is the only lifecycle entry point, and token-cheap",
       "aim": "`/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.",
       "gate": "No lifecycle entry point except /orchestrate remains; a cycle delegates, reads back compact verdicts, and asks the user only when a decision is genuinely the user's; no dispatch strands or is paid for and returns nothing; and MAX_TASKS stays bounded at 8, enforced in commands/orchestrate.md.",
-      "milestone_ids": ["M15", "M6", "M17"]
+      "milestone_ids": [
+        "M15",
+        "M6",
+        "M17"
+      ]
     },
     {
       "id": "G3",
       "title": "Counts and rosters are generated, never transcribed",
       "aim": "Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.",
       "gate": "Every count and roster a reader needs is produced by its own generator -- generate-task-order.sh --print, roadmap-integration.sh --regenerate, orchestrate-suggest-next-batch.sh --next-batch -- and read from the generated dashboard, with no transcribed figure standing in for one.",
-      "milestone_ids": ["M23"]
+      "milestone_ids": [
+        "M23"
+      ]
     },
     {
       "id": "G4",

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #758
 
 - **Task**: 758 - Give the SF-1 launch in Neovim a picker between the release and the dev SF-1
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/758_sf1_picker_choose_release_or_dev_on_launch/reports/01_sf1-release-dev-picker.md
