@@ -1,7 +1,7 @@
 # Implementation Plan: Task #511
 
 - **Task**: 511 - Require git grep, not plain grep, for scope-hypothesis counts
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/511_enumeration_grep_sweeps_gitignored_venv/reports/01_git-grep-enumeration-standard.md

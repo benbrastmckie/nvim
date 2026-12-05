@@ -13,10 +13,10 @@ next_project_number: 768
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,511,521,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754,757,764,765 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 523,540,542,548,566,576,594,663,719,728,731,749,750,755,756,766 | 439,480,511,530,533,536,583,593,718,730,747,748,754,765 | core-agent-system, extensions, neovim, ... |
-| 3 | 553,595,605,720,729,752,767 | 523,548,586,594,719,728,750,766 | core-agent-system, extensions, neovim, ... |
-| 4 | 506,596,598,670,721 | 511,553,595,720,767 | core-agent-system, neovim, orchestrator, ... |
+| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754,757,764,765 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 540,542,548,566,576,594,605,663,719,728,731,749,750,755,756,766 | 439,480,523,530,533,536,583,586,593,718,730,747,748,754,765 | core-agent-system, extensions, neovim, ... |
+| 3 | 553,595,720,729,752,767 | 548,594,719,728,750,766 | extensions, neovim, agent-system |
+| 4 | 506,596,598,670,721 | 553,595,720,767 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 552,655,672,722 | 506,542,598,670,721 | neovim, orchestrator, agent-system |
 | 6 | 561,751 | 552,655 | orchestrator, agent-system |
 | 7 | 454 | 561 | core-agent-system |
@@ -31,14 +31,14 @@ next_project_number: 768
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 521 [PARTIAL] — Fix the agent glob to match the -implement-agent.md variant
-586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
+523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
+586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
+  └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite... (see above)
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
-523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
-  └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite... (see above)
 
 ### Extensions
 
@@ -85,7 +85,6 @@ next_project_number: 768
 
 ### Agent System
 
-511 [IMPLEMENTING] — Require git grep, not plain grep, for scope-hypothesis counts
 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
@@ -4623,7 +4622,7 @@ BACKLOG RECONCILIATION: three open records name lint-agent-contracts.sh in their
 
 ### 511. Require git grep, not plain grep, for scope-hypothesis counts
 - **Effort**: small
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None

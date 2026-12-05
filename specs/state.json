@@ -2535,7 +2535,7 @@
     {
       "project_number": 511,
       "project_name": "enumeration_grep_sweeps_gitignored_venv",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "description": "A plain recursive grep used to enumerate a corpus transiently swept in 24+ vendored third-party package files from the literature extension's gitignored, environment-local venv, inflating a measured scope hypothesis from 3 expected files to a count including files nothing tracks. The measurement was corrected by re-running under git grep, which respects gitignore. Establish the enumeration standard so the next measurement does not repeat it: prefer git grep, or an explicit prune of gitignored and vendored paths, wherever a count or file set is measured for a scope hypothesis, an audit-result table, or a verification criterion; and record where that rule lives so it is discoverable from the testing standard. Evidence: specs/419_enforce_state_write_convention_python_channel/issues.jsonl entry iss_1793956472656_kB4iUI.",
       "effort": "small",
@@ -2553,7 +2553,7 @@
         "agent-system/extensions/core/scripts/tests/test-census-count.sh"
       ],
       "created": "2026-11-06T11:32:47Z",
-      "last_updated": "2026-12-05T17:50:56Z",
+      "last_updated": "2026-12-05T18:28:23Z",
       "artifacts": [
         {
           "path": "specs/511_enumeration_grep_sweeps_gitignored_venv/reports/01_git-grep-enumeration-standard.md",
@@ -2563,7 +2563,7 @@
         {
           "path": "specs/511_enumeration_grep_sweeps_gitignored_venv/plans/01_git-grep-enumeration-standard.md",
           "type": "plan",
-          "summary": "4-phase plan: git-aware census-count.sh directory walk, bug class 4 in census-methodology.md, two format-document pointers, redeploy and verify."
+          "summary": "4-phase plan, all phases [COMPLETED]: git-aware census-count.sh directory walk, bug class 4 in census-methodology.md, two format-document pointers, redeploy and verify."
         }
       ],
       "audit_verdict": {
@@ -2634,7 +2634,8 @@
       },
       "title": "Require git grep, not plain grep, for scope-hypothesis counts",
       "session_id": "sess_1796489902_466cdd",
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Added census-count.sh occurrences' --walk auto|git|find option (git-aware enumeration by default, with a tested fixture group), authored the corresponding fourth bug class in census-methodology.md, added one cross-reference each from plan-format.md and report-format.md, and redeployed/verified the whole change set. All 4 plan phases closed [COMPLETED]."
     },
     {
       "project_number": 521,
