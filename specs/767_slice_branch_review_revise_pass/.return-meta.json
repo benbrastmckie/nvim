@@ -1,10 +1,101 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 27,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/767_slice_branch_review_revise_pass/summaries/01_slice-branch-review-revise-pass-summary.md",
+      "summary": "Implementation summary: STEP 2.5 review-and-revise pass inserted into commands/slice.md on the STEP 2 -> STEP 3 edge, ten new static assertions, a mid-phase Gate 17 fix, and a successful redeploy with Gate 20 unchanged at baseline."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Inserted a gated, skippable STEP 2.5 review-and-revise pass into commands/slice.md before any division step, added ten load-bearing static assertions to test-slice-series.sh, fixed a Gate 17 regression the new assertions surfaced, and redeployed with Gate 5 green and Gate 20 unchanged at its recorded baseline."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "lint-scoped-commit-boundary.sh's piped-invocation rule (Gate 17) is a purely line-oriented regex check: any line naming git-commit-scoped.sh/git-commit-phase.sh AND carrying a bare (non-||) pipe character is flagged, regardless of whether the pipe is an actual script invocation or a content check over captured text (e.g. `printf '%s' \"$text\" | grep -q 'git-commit-scoped.sh'` checking that text *names* the script). When authoring a test assertion that checks whether some captured string contains the literal text 'git-commit-scoped.sh' or 'git-commit-phase.sh', prefer a native bash `[[ \"$var\" == *'git-commit-scoped.sh'* ]]` substring test over a piped grep, to avoid tripping this gate.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/767_slice_branch_review_revise_pass/summaries/01_slice-branch-review-revise-pass-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "lint-scoped-commit-boundary",
+        "gate17",
+        "piped-grep",
+        "git-commit-scoped.sh",
+        "test-authoring"
+      ]
+    },
+    {
+      "content": "lint-scoped-commit-boundary.sh's file-level pipefail exemption for the piped-invocation rule is a literal `grep -qF 'set -o pipefail'` substring match against the whole file. It does NOT recognize a combined-flag form like `set -uo pipefail` or `set -eo pipefail` as equivalent -- a file using the combined form gets no exemption credit even though pipefail IS in effect. A file relying on this exemption should declare pipefail as its own separate `set -o pipefail` line (or accept that any piped-and-script-naming line in it needs restructuring instead), rather than assuming a combined `set -xo pipefail` form is recognized.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/767_slice_branch_review_revise_pass/summaries/01_slice-branch-review-revise-pass-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "lint-scoped-commit-boundary",
+        "set -o pipefail",
+        "combined-flags",
+        "exemption",
+        "gate17"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "lint-scoped-commit-boundary.sh (Gate 17) piped-invocation detection",
+      "predicate": "finding is",
+      "value": "A purely line-oriented regex check: any line naming git-commit-scoped.sh/git-commit-phase.sh AND carrying a bare (non-||) pipe is flagged as a violation, with no distinction between an actual piped script invocation and a content/text check (e.g. a test assertion's `grep -q 'git-commit-scoped.sh'` over captured prose). Fix for the false-positive case: use a native bash `[[ \"$var\" == *pattern* ]]` substring test instead of a piped grep.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-scoped-commit-boundary.sh"
+    },
+    {
+      "subject": "lint-scoped-commit-boundary.sh's set -o pipefail exemption check",
+      "predicate": "finding is",
+      "value": "The file-level exemption that waives the piped-invocation rule checks for the literal substring 'set -o pipefail' via grep -qF. A file declaring the combined form `set -uo pipefail` (or any other combined short-flag cluster ending in pipefail) does NOT match that literal substring, so the exemption silently fails to fire even though pipefail is genuinely in effect for that file.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-scoped-commit-boundary.sh"
+    },
+    {
+      "subject": "commands/slice.md's STEP 2.5 review-and-revise pass, reviewer-surface reuse decision",
+      "predicate": "decision is",
+      "value": "The in-command review (no subagent dispatch, no Agent/Skill grant) was chosen over dispatching code-reviewer-agent because test-slice-series.sh already carried two independent, deliberately duplicated static assertions pinning commands/slice.md's allowed-tools line to exclude both Agent and Skill -- adding the grant would have required retiring both guards. The severity vocabulary and output shape are reused from code-reviewer-agent.md by citation only, never duplicated inline.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/commands/slice.md"
+    },
+    {
+      "subject": "test-slice-greenness.sh subject-resolution bootstrap under CORE_TEST_SUBJECT_MODE=source-store",
+      "predicate": "finding is",
+      "value": "Fails with 'ERROR: deploy-root-guard.sh not found alongside resolved slice-greenness.sh' when forced into source-store mode: it resolves slice-greenness.sh from the git extension's own source directory but expects deploy-root-guard.sh (which lives in the core extension's source directory) alongside it there. test-slice-greenness.sh has no dependency on commands/slice.md, so it needs no override and can be run via the ordinary deployed run-all.sh instead when CORE_TEST_SUBJECT_MODE=source-store is otherwise required for a sibling suite.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/git/scripts/tests/test-slice-greenness.sh"
+    },
+    {
+      "subject": "Batch-gate-pending marker under a multi-task /orchestrate batch",
+      "predicate": "finding is",
+      "value": "A standalone, unflagged `bash .claude/scripts/verify-deploy.sh` invocation during an active multi-task /orchestrate batch is correctly refused with 'DEFERRED: a batch-gate-pending marker exists and this invocation is unfiltered -- the complete gate set is already owed to that session's own once-per-invocation batch-gate stage.' Confirmed live and enforced (not merely documented): the only way to get gate results during such a dispatch is deploy-headless.sh's own built-in --skip-slow verify-deploy call, or a flagged/scoped invocation (--only-gate, --gate8-touched).",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "scripts/verify-deploy.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796489902_466cdd",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 27
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 5,
+    "phases_total": 5
+  }
 }

@@ -1,25 +1,16 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 27,
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Planned a 5-phase insertion of STEP 2.5 into commands/slice.md: a gated, skippable, in-command review-and-revise pass on the STEP 2 -> STEP 3 edge, with approved fixes landing as one un-task-scoped commit before STEP 3 so STEP 4's check and STEP 5's build (both live working-tree reads) compute the division from the post-fix ref with no slice-series.sh change. Two research recommendations were reversed on measurements the research pass did not make: test-slice-series.sh carries two independent green assertions pinning slice.md's allowed-tools line to contain neither Agent nor Skill, so code-reviewer-agent cannot be dispatched (the review runs in-command, reusing that agent's severity vocabulary and output shape by citation); and verify-deploy Gate 20 is already RED at the starting commit bbddaffcb (eager-load 75013 B vs baseline 72700 B), so no row is added to the eager-loaded rules/git-workflow.md. Baselines measured: both slice suites green at bbddaffcb, Gate 20 red pre-existing, Gate 5 deferred by name to the redeploy phase, and the CORE_TEST_SUBJECT_MODE=source-store true-read override required in every pre-redeploy phase because the suite resolves its slice.md subject deploy-tree-first. Two issue-log entries recorded as they arose (the gate collision and the pre-existing Gate 20 failure).",
+  "summary": "Inserted a gated, skippable STEP 2.5 review-and-revise pass into commands/slice.md on the STEP 2 -> STEP 3 edge, with ten new load-bearing static assertions in test-slice-series.sh (insertion point, skip/apply arms, never-STEP-4 ordering, --skip-review, grants, STEP 4b boundary sentence). A first redeploy surfaced an unrelated Gate 17 regression caused by two piped-grep assertions; fixed in place with a native bash substring test and re-verified. Redeployed successfully: Gate 5 and Gate 32 PASS, Gate 20 unchanged at its recorded baseline (75013 B), both suites green post-redeploy.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/767_slice_branch_review_revise_pass/plans/01_slice-branch-review-revise-pass.md",
-      "summary": "5-phase plan inserting STEP 2.5 (a gated, skippable, in-command review-and-revise pass) into commands/slice.md before any division, with static-assertion coverage and a redeploy close."
+      "type": "summary",
+      "path": "specs/767_slice_branch_review_revise_pass/summaries/01_slice-branch-review-revise-pass-summary.md",
+      "summary": "Implementation summary: STEP 2.5 review-and-revise pass inserted into commands/slice.md, ten new static assertions, a mid-phase Gate 17 fix, and a successful redeploy."
     }
-  ],
-  "user_decision": {
-    "question": "The research phase recommended dispatching code-reviewer-agent via a new Agent grant on commands/slice.md. Planning then measured two independent, currently-green static assertions in test-slice-series.sh that pin that allowed-tools line to contain neither Agent nor Skill. Should the review run in-command on existing read grants, or should the Agent grant be added and both assertions retired?",
-    "options": [
-      "In-command review, no Agent grant - both existing assertions stay green; reuses code-reviewer-agent's severity vocabulary and output shape by citation only",
-      "Add the Agent grant and retire both assertions - dispatches code-reviewer-agent, isolating a large diff review from the operator's own session context"
-    ],
-    "recommended": "In-command review, no Agent grant - both existing assertions stay green; reuses code-reviewer-agent's severity vocabulary and output shape by citation only",
-    "blocking": false,
-    "obligation": "The task's REUSE BEFORE BUILDING clause: establish by measurement whether an existing reviewer surface can be invoked here rather than authoring a second review path, and record the finding either way. The recommended route discharges it by measuring that the existing surface exists but is not invokable without retiring two deliberately duplicated green guards, and by authoring no new reviewer agent, skill, or script either way."
-  },
-  "dispatch_seq": 26
+  ]
 }

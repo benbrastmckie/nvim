@@ -1,7 +1,7 @@
 # Implementation Plan: Task #767
 
 - **Task**: 767 - Open /slice with a review-and-revise pass over the branch before any division
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4.5 hours
 - **Dependencies**: None open (predecessor adding STEP 4b is already landed and live in the file)
 - **Research Inputs**: specs/767_slice_branch_review_revise_pass/reports/01_slice_branch_review_revise_pass.md

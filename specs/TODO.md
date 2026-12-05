@@ -13,8 +13,8 @@ next_project_number: 768
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,750,753,754,756,757,764,767 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 506,540,542,548,566,576,594,605,663,719,728,731,749,752,755 | 439,480,523,530,533,536,583,586,593,718,730,747,750,754,767 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,439,480,498,506,521,523,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,750,753,754,756,757,764 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 540,542,548,566,576,594,605,663,719,728,731,749,752,755 | 439,480,523,530,533,536,583,586,593,718,730,747,750,754 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729 | 506,542,548,594,719,728 | extensions, neovim, agent-system |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
@@ -28,6 +28,7 @@ next_project_number: 768
 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
+506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
 521 [PARTIAL] — Fix the agent glob to match the -implement-agent.md variant
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
@@ -36,7 +37,6 @@ next_project_number: 768
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
-506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
 
 ### Extensions
 
@@ -48,7 +48,6 @@ next_project_number: 768
 750 [NOT STARTED] — Define re-cutting a slice that already has an open pull request
   └─ 752 [NOT STARTED] — Give ss\_cmd\_next a series-order fallback when no slice id...
 756 [NOT STARTED] — Report per-slice gate greenness at /slice proposal time,...
-767 [IMPLEMENTING] — Open /slice with a review-and-revise pass over the branch...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -118,12 +117,13 @@ next_project_number: 768
 ## Tasks
 
 ### 767. Open /slice with a review-and-revise pass over the branch before any division
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 766
 - **Research**: [767_slice_branch_review_revise_pass/reports/01_slice_branch_review_revise_pass.md]
 - **Plan**: [767_slice_branch_review_revise_pass/plans/01_slice-branch-review-revise-pass.md]
+- **Summary**: [767_slice_branch_review_revise_pass/summaries/01_slice-branch-review-revise-pass-summary.md]
 
 **Description**: GOAL. Make reviewing and revising the accumulated branch work the FIRST move of /slice, before any division into slices is proposed -- so final improvements land on the branch while it is still one body of work, rather than being discovered per-PR after the stack is cut and then needing a repair spread across several open requests.
 

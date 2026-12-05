@@ -8077,9 +8077,9 @@
       "completion_summary": "Added a goal_maturity_candidate/_evaluate/_member_groups pair to milestone-maturity-lib.sh (reusing the shared done-ness rule, with an overlap-merge union-find grouping sibling and its required merge/disjoint fixtures), goal branches in commands/slice.md's STEP 1 and STEP 4, the recorded goal-level file_scope union ruling in repo-level-declarations.md, and the corrected milestone-review-handoff.sh Next Step text with its coupled test assertion. A goal id is now a valid /slice candidate end to end; the deployed tree was redeployed and the three deferred drift gates (3, 5, 13) discharged green."
     },
     {
-      "status": "implementing",
+      "status": "completed",
       "created": "2026-12-05T16:50:59Z",
-      "last_updated": "2026-12-05T21:33:04Z",
+      "last_updated": "2026-12-05T22:02:14Z",
       "session_id": "sess_1796489902_466cdd",
       "artifacts": [
         {
@@ -8091,6 +8091,11 @@
           "path": "specs/767_slice_branch_review_revise_pass/plans/01_slice-branch-review-revise-pass.md",
           "type": "plan",
           "summary": "5-phase plan inserting STEP 2.5 (a gated, skippable, in-command review-and-revise pass) into commands/slice.md before any division, with static-assertion coverage and a redeploy close."
+        },
+        {
+          "path": "specs/767_slice_branch_review_revise_pass/summaries/01_slice-branch-review-revise-pass-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary: STEP 2.5 review-and-revise pass inserted into commands/slice.md, ten new static assertions, a mid-phase Gate 17 fix, and a successful redeploy."
         }
       ],
       "next_artifact_number": 2,
@@ -8109,7 +8114,8 @@
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
       "description": "GOAL. Make reviewing and revising the accumulated branch work the FIRST move of /slice, before any division into slices is proposed -- so final improvements land on the branch while it is still one body of work, rather than being discovered per-PR after the stack is cut and then needing a repair spread across several open requests.\n\nMEASURED ABSENT. Every `revise` arm in commands/slice.md today revises the DIVISION PLAN, never the code: STEP 4's approve / adjust bar / revise / cancel family regroups slices, changes the bar or edits dependencies, and STEP 6's revise arm edits a request body. No step reviews the branch's own diff for defects, and no step applies a fix to it. This is new surface, not a repair.\n\nSHAPE. The pass runs once per invocation against the (work ref, target) diff, surfaces what it found, and -- since /slice is USER-ONLY -- always gates any application behind an explicit prompt. It never applies a fix unprompted, never pushes, never opens a request, and never mints a push grant. Rule on and record: whether the pass is skippable and how (an operator with a already-reviewed branch must not be forced through it); whether its fixes land as one commit or several; and what happens when a fix changes the file territory the division was about to be computed from -- the division MUST be computed after the fixes land, not before, or the stack is cut from a ref that no longer exists.\n\nRELATIONSHIP TO THE PREPARATION-TASK OFFER. The sibling work that adds a create-a-preparation-task arm to STEP 4 answers a DIFFERENT question: what to do when preparation is required before a series can be cut at all. This pass is the ordinary opening move on a branch that IS sliceable. Keep them distinct surfaces; do not fold one into the other, and state the boundary in slice.md so a future reader does not merge them.\n\nREUSE BEFORE BUILDING. The repository already has review machinery. Establish by measurement whether an existing reviewer surface can be invoked here rather than authoring a second review path, and record the finding either way -- a new bespoke reviewer is justified only if the measurement shows no existing one fits.\n\nDONE WHEN: the pass is slice.md's documented first step; it is gated, skippable and never self-applying; the division is provably computed from the post-fix ref; the boundary against the preparation-task arm is written down; the reuse question is answered by measurement; and the suite covers the skip arm, the apply arm and the recompute-after-fix ordering.\n\nSOURCE STORE IS THE EDIT TARGET: resolve the source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. Never hand-author under a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (rules/source-store-deploy-boundary.md). REDEPLOY afterwards via deploy-headless.sh under the bounded-wait idiom. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md).",
-      "project_number": 767
+      "project_number": 767,
+      "completion_summary": "Inserted a gated, skippable STEP 2.5 review-and-revise pass into commands/slice.md before any division step, added ten load-bearing static assertions to test-slice-series.sh, fixed a Gate 17 regression the new assertions surfaced, and redeployed with Gate 5 green and Gate 20 unchanged at its recorded baseline."
     }
   ],
   "completed_projects": [],
