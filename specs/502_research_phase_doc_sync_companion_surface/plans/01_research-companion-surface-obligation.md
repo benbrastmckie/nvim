@@ -1,7 +1,7 @@
 # Implementation Plan: Task #502
 
 - **Task**: 502 - Require research reports to enumerate generated doc-sync companion surfaces
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.5 hours
 - **Dependencies**: None blocking. Scope-adjacent open records (not owned here): the harvester's
   own augmentation SET and Scope-Hypothesis contingency sourcing; the LEAN extension's

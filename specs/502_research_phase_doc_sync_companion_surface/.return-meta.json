@@ -1,10 +1,100 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 18,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/502_research_phase_doc_sync_companion_surface/summaries/01_research-companion-surface-obligation-summary.md",
+      "summary": "All three phases completed: mandatory companion-surface inventory obligation added to research-workflow.md and general-research-agent.md, the coupled line_count surface corrected, the Lean render_block fact proposed to its own owner, and a final redeploy closing gates 3 and 5 (both measured clean, 0 findings)."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a mandatory generated/derived companion-surface inventory obligation to the research-phase contract (research-workflow.md prose plus general-research-agent.md's three reach points), with an optional advisory coupled_generated_surfaces consult, corrected the coupled index-entries.json line_count, wrote the Lean render_block fact as an addressed proposal to its own owner, and redeployed to close the two deferred drift gates (3 and 5), both now clean."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/processes/research-workflow.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/agents/general-research-agent.md",
+    "specs/502_research_phase_doc_sync_companion_surface/records/01_lean-render-block-caveat-proposal.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "To distinguish 'this suite failure was caused by my edit' from 'this suite failure is pre-existing/unrelated', check whether the failing test suite builds its own isolated scratch REPO_ROOT and invokes the tool under test against fixtures there (grep the test for 'REPO_ROOT=' / 'mktemp -d' / 'mirror the real repo layout'). If so, the suite's real-repo file content is structurally irrelevant to its pass/fail outcome, and a failure there cannot be attributed to an edit made to the real file of the same name.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/502_research_phase_doc_sync_companion_surface/summaries/01_research-companion-surface-obligation-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "fixture-driven-test",
+        "scratch-repo-root",
+        "false-attribution",
+        "baseline-relative-verification"
+      ]
+    },
+    {
+      "content": "generate-context-line-counts.sh --write --only <path> narrows the line_count correction to exactly one declared context-index entry, so a phase that moves one file's length does not sweep a concurrent sibling's unrelated line_count drift into its own commit. A malformed --only exits 2 and writes nothing.",
+      "category": "PATTERN",
+      "source_artifact": "specs/502_research_phase_doc_sync_companion_surface/summaries/01_research-companion-surface-obligation-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "generate-context-line-counts",
+        "narrowed-correction",
+        "index-entries.json",
+        "scoped-staging"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "check-module-invariants.sh render_block",
+      "predicate": "measured behavior is",
+      "value": "render_block preserves an existing module-inventory block's Description column verbatim across regeneration; only the Lines column is refreshed from live measurement. A hand-authored Description cell survives regeneration, making the block a mixed-provenance generated surface.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "specs/502_research_phase_doc_sync_companion_surface/records/01_lean-render-block-caveat-proposal.md"
+    },
+    {
+      "subject": "research-phase companion-surface obligation",
+      "predicate": "decision is",
+      "value": "Discharged as a mandatory prose obligation (name the generated surface, its owning generator, and any hand-authored sub-region, or 'none identified') plus an optional advisory consult of .claude-extensions.json's coupled_generated_surfaces where populated. plan-file-scope-harvest.sh was explicitly rejected as the mechanism because it takes a plan-file argument that does not exist at research time and its appended surfaces are hard-coded to one repository's Lean/typst toolchain.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "specs/502_research_phase_doc_sync_companion_surface/plans/01_research-companion-surface-obligation.md"
+    },
+    {
+      "subject": "test-lint-agent-contracts.sh",
+      "predicate": "measured fact is",
+      "value": "This suite builds its own isolated scratch REPO_ROOT and runs lint-agent-contracts.sh against fixtures there via REPO_ROOT=<scratch>. It never reads any real repository agent file, so its pass/fail outcome is structurally independent of edits made to real agent files of the same basename.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh"
+    },
+    {
+      "subject": ".claude-extensions.json source_dir resolution",
+      "predicate": "constraint is",
+      "value": "source_dir lives per-extension at .extensions.<name>.source_dir, not as a top-level key. A top-level jq -r '.source_dir' returning null must not be read as the key being absent -- re-derive with jq -r '.extensions.<name>.source_dir' .claude-extensions.json.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": ".claude-extensions.json"
+    },
+    {
+      "subject": "verify-deploy.sh Gate 20 eager-load budget",
+      "predicate": "constraint is",
+      "value": "The baseline_bytes value in orchestrator-context-budget.json is a fixed historical regression ceiling (dated 2026-09-02), not a rolling target -- it is re-derived only deliberately when growth is reviewed, so a measured eager-load total exceeding it signals accumulated drift across sibling commits, not necessarily a defect in the most recent edit.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796489902_466cdd",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }

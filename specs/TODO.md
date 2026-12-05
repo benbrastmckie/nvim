@@ -13,10 +13,10 @@ next_project_number: 768
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,502,511,521,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754,757,764,765 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,511,521,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754,757,764,765 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 523,540,542,548,566,576,594,663,719,728,731,749,750,755,756,766 | 439,480,511,530,533,536,583,593,718,730,747,748,754,765 | core-agent-system, extensions, neovim, ... |
 | 3 | 553,595,605,720,729,752,767 | 523,548,586,594,719,728,750,766 | core-agent-system, extensions, neovim, ... |
-| 4 | 506,596,598,670,721 | 502,511,553,595,720,767 | core-agent-system, neovim, orchestrator, ... |
+| 4 | 506,596,598,670,721 | 511,553,595,720,767 | core-agent-system, neovim, orchestrator, ... |
 | 5 | 552,655,672,722 | 506,542,598,670,721 | neovim, orchestrator, agent-system |
 | 6 | 561,751 | 552,655 | orchestrator, agent-system |
 | 7 | 454 | 561 | core-agent-system |
@@ -30,14 +30,13 @@ next_project_number: 768
 439 [NOT STARTED] — Rule on the propagation model for the bounded-wait agent contract
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
-502 [IMPLEMENTING] — Require research reports to enumerate generated doc-sync surfaces
-  └─ 506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
 521 [PARTIAL] — Fix the agent glob to match the -implement-agent.md variant
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
+506 [PLANNED] — Stop the bounded-waiter hook refusing a write whose prose...
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite... (see above)
 
@@ -4680,12 +4679,13 @@ MECHANICAL OVERLAP FROM BROAD-PREFIX DECLARATIONS, no edge filed: reword_dead_li
 
 ### 502. Require research reports to enumerate generated doc-sync surfaces
 - **Effort**: medium
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 - **Research**: [502_research_phase_doc_sync_companion_surface/reports/01_doc-sync-companion-surface-obligation.md]
 - **Plan**: [502_research_phase_doc_sync_companion_surface/plans/01_research-companion-surface-obligation.md]
+- **Summary**: [502_research_phase_doc_sync_companion_surface/summaries/01_research-companion-surface-obligation-summary.md]
 
 **Description**: MIGRATED FROM BimodalLogic 2026-11-05. This record was filed into ~/Projects/BimodalLogic/specs/
 by an /orchestrate conclusion-stage channel-(b) dispatch, which files into the repository it runs
