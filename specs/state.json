@@ -7835,10 +7835,32 @@
   ],
   "active_goal": "Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.",
   "primary_goals": [
-    "`/slice` is the only path from a work branch to review, and the surfaces the system no longer needs are deleted. What comes first now is the containment and commit-layer chain most of the open backlog waits behind, and the residue that deletion left: `skill-email-cleanup`'s Stage 7 harvest still reads a substrate the memory extension owned. A net deletion counts as progress.",
-    "`/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.",
-    "Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.",
-    "Rank by what a defect costs. First: work the system stops recording, or records falsely. Then work lost unrecoverably by a dropped path. Then a gate or validator refusing conforming input. Then prevention of a recurrence nothing is currently hitting. Then the quality of what gets filed and chosen. Documents alone are last, and saying so plainly beats promoting them for being cheap. A bounded blast radius ranks below a lifecycle-wide one."
+    {
+      "id": "G1",
+      "title": "/slice is the only review path, and dead surfaces are deleted",
+      "aim": "`/slice` is the only path from a work branch to review, and the surfaces the system no longer needs are deleted. What comes first now is the containment and commit-layer chain most of the open backlog waits behind, and the residue that deletion left: `skill-email-cleanup`'s Stage 7 harvest still reads a substrate the memory extension owned. A net deletion counts as progress.",
+      "gate": "Every route from a work branch to review except /slice is deleted, the containment and commit-layer chain the open backlog waits behind is closed, and the residue deletion left -- skill-email-cleanup's Stage 7 harvest still reading a substrate the memory extension owned -- is gone.",
+      "milestone_ids": ["M5", "M9", "M10", "M8", "M4"]
+    },
+    {
+      "id": "G2",
+      "title": "/orchestrate is the only lifecycle entry point, and token-cheap",
+      "aim": "`/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.",
+      "gate": "No lifecycle entry point except /orchestrate remains; a cycle delegates, reads back compact verdicts, and asks the user only when a decision is genuinely the user's; no dispatch strands or is paid for and returns nothing; and MAX_TASKS stays bounded at 8, enforced in commands/orchestrate.md.",
+      "milestone_ids": ["M15", "M6", "M17"]
+    },
+    {
+      "id": "G3",
+      "title": "Counts and rosters are generated, never transcribed",
+      "aim": "Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.",
+      "gate": "Every count and roster a reader needs is produced by its own generator -- generate-task-order.sh --print, roadmap-integration.sh --regenerate, orchestrate-suggest-next-batch.sh --next-batch -- and read from the generated dashboard, with no transcribed figure standing in for one.",
+      "milestone_ids": ["M23"]
+    },
+    {
+      "id": "G4",
+      "title": "Rank work by what a defect costs",
+      "aim": "Rank by what a defect costs. First: work the system stops recording, or records falsely. Then work lost unrecoverably by a dropped path. Then a gate or validator refusing conforming input. Then prevention of a recurrence nothing is currently hitting. Then the quality of what gets filed and chosen. Documents alone are last, and saying so plainly beats promoting them for being cheap. A bounded blast radius ranks below a lifecycle-wide one."
+    }
   ],
   "roadmap_context": {
     "rules": [

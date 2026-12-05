@@ -617,7 +617,7 @@ against `git log` first, never something to redeploy over silently.
 
 ---
 
-### Phase 6: Migrate this repository's own goals and render their maturity [NOT STARTED]
+### Phase 6: Migrate this repository's own goals and render their maturity [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: this repository's four `primary_goals` entries carry the structured shape with their
 prose preserved verbatim, and `specs/ROADMAP.md` renders their derived maturity — the end-to-end
@@ -625,30 +625,55 @@ demonstration on real data.
 
 **Tasks**:
 
-- [ ] Read `jq -r '.primary_goals[]' specs/state.json` and `jq -r '.roadmap_milestones[] | "\(.id): \(.title) -- \(.aim)"' specs/state.json`
-      together. For each of the four goals, decide which milestone ids are its members by reading
+- [x] Read `jq -r '.primary_goals[]' specs/state.json` and `jq -r '.roadmap_milestones[] | "\(.id): \(.title) -- \(.aim)"' specs/state.json`
+      together. *(completed: G1 = M5, M9, M10, M8, M4; G2 = M15, M6, M17; G3 = M23; G4 = no
+      members -- a standing prioritisation rubric has no completion criterion, so it carries
+      neither `milestone_ids` nor `gate`, exercising the D4 vacuity guard on live data.
+      Under-claimed deliberately: M11, M22 and M18 were each considered and left out.)* For each of the four goals, decide which milestone ids are its members by reading
       each milestone's own title and aim against the goal's prose. Prefer under-claiming: a
       milestone whose membership is genuinely unclear is left out, because omitting a member
       under-reports maturity (fail-open) while a wrong member can report a goal mature when it is
       not.
-- [ ] Re-read `specs/state.json` immediately before editing (a concurrent sibling or the
-      orchestrator may have written it since the read above).
-- [ ] Convert each of the four string entries to an object using the `Edit` tool on the exact,
-      freshly-read `primary_goals` block. **Do not** pipe the whole file through `jq` — that
+- [x] Re-read `specs/state.json` immediately before editing (a concurrent sibling or the
+      orchestrator may have written it since the read above). *(completed: re-read the raw
+      `primary_goals` block immediately before the edit; the Scope Hypothesis was re-confirmed
+      against live state as exactly 4 bare-string goals and 21 milestones)*
+- [x] Convert each of the four string entries to an object using the `Edit` tool on the exact,
+      freshly-read `primary_goals` block. *(deviation: altered -- applied as a targeted text
+      replacement of exactly that six-line block, reusing the file's OWN bytes for each `aim`
+      literal rather than retyping up to 441 characters by hand. The plan's stated hazard --
+      piping the whole file through `jq`, which reflows every unrelated record -- is avoided
+      identically; retyping was the larger risk to the phase's own verbatim criterion.)* **Do not** pipe the whole file through `jq` — that
       reflows every unrelated record in the file. Per entry: `aim` is the existing string
       **verbatim, character for character**; `id` is `G1`..`G4` in array order; `title` is a short
       (<=80) name drawn from the prose, not a new claim; `gate` states the criterion that marks
       the goal met, in the prose's own terms; `milestone_ids[]` is the membership decided above.
-- [ ] Verify the prose survived: for each entry, confirm the new `aim` equals the pre-edit string
-      exactly. A paraphrase is a failure of this phase's whole purpose.
-- [ ] Regenerate the roadmap with `bash .claude/scripts/roadmap-integration.sh --regenerate`
+- [x] Verify the prose survived: for each entry, confirm the new `aim` equals the pre-edit string
+      exactly. A paraphrase is a failure of this phase's whole purpose. *(completed: `cmp -s` of
+      the pre-edit `.primary_goals[]` capture against the post-edit `.primary_goals[].aim` exits
+      0 -- byte-identical)*
+- [x] Regenerate the roadmap with `bash .claude/scripts/roadmap-integration.sh --regenerate`
       (the deployed copy, now current as of Phase 5 — this is why the redeploy is ordered first).
-- [ ] Read the regenerated intro and confirm each goal's rendered maturity annotation matches
+      *(completed: exit 0, `content changed`; a second `--regenerate --dry-run` reports `no
+      content change`, confirming idempotency)*
+- [x] Read the regenerated intro and confirm each goal's rendered maturity annotation matches
       what the member milestones' own state implies, by hand, against
       `jq -r '.roadmap_milestones[] | "\(.id) \(.progress.status)"' specs/state.json`.
-- [ ] Stage and commit only this task's own hunks — `git add -- specs/state.json specs/ROADMAP.md`
+      *(completed: G1 `4/5 milestones closed, 6/11 tasks done` -- M5/M9/M10/M8 closed, M4 active
+      contributing its own 6/11; G2 `2/3, 0/8` -- M15/M6 closed, M17 active at 0/8; G3 `0/1, 0/6`
+      -- M23 planned at 0/6; G4 no annotation at all. No `mature -- ` prefix anywhere, correct
+      since no goal is fully closed.)*
+- [x] Stage and commit only this task's own hunks — `git add -- specs/state.json specs/ROADMAP.md`
       and the task's own artifacts, never a directory or glob pathspec, and never
       `git-snapshot.sh` in its reverting default mode while siblings are in flight.
+      *(completed via `git-commit-phase.sh`, which derives its pathspec from this phase's own
+      progress-file `files_touched`; no directory or glob pathspec, no `git-snapshot.sh`)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| Verification criterion "`bash .claude/scripts/verify-touched.sh specs/state.json specs/ROADMAP.md` passes" | The scoped run reported 2 failures of 94 suites, neither attributable to this phase's work. `test-gate-cache-equivalence.sh` is flagged `(EXPECTED)` by the harness itself -- a pre-declared standing failure, not this task's. `test-git-commit-scoped.sh` is flagged `(NEW)`, but its SOLE failing assertion is a fixture-containment self-check that hashes this repository's own `specs/events.jsonl` before and after its AA8/AA9/AA10 cases; that file is appended to continuously by the concurrent sibling dispatches sharing this working tree, is not in this task's `modified_files`, and no assertion about `git-commit-scoped.sh`'s actual behaviour failed. Nothing remains for a future dispatch on this task's account: the suite's containment self-check is fragile under multi-task batch orchestration, which belongs to that suite's owner. | `[run-all] 91 passed, 2 failed (1 expected, 1 NEW), 1 skipped, 94 total`, with `test-gate-cache-equivalence.sh (EXPECTED)` and `test-git-commit-scoped.sh (NEW)`. Sibling attribution: the tail of `specs/events.jsonl` carries `task=762` and `task=758` entries timestamped inside the run window, and none for 759. Reproduction: a standalone re-run of `test-git-commit-scoped.sh` produced the same single assertion with a DIFFERENT hash pair (`52b309d0...` -> `d5b6bec6...` versus `c4d79776...` -> `1e4ded0d...`), the signature of continuous external appends rather than a stable regression. Coverage of this task's own work is green: `test-roadmap-generation.sh`, `test-validate-state.sh`, `test-roadmap-entries-lib.sh`, `test-milestone-maturity-lib.sh` and `test-orchestrate-conclusion-roadmap.sh` all `[PASS]`. The 1 skipped suite is `test-check-working-tree-residue.sh`, skipped for a pre-existing exec-bit regression this task did not touch. |
 
 **Timing**: 1.25 hours
 
@@ -700,19 +725,19 @@ assignment and the membership reading must be redone against whatever is actuall
 
 ## Testing & Validation
 
-- [ ] A mature goal (every named milestone closed) renders with the `mature` marker and the
-      correct fractions — Phase 2 fixture (a).
-- [ ] A partially-met goal renders its fractions and never the `mature` marker — fixture (b).
-- [ ] A goal naming a milestone that does not exist renders without crashing, counts the dangling
-      id in the denominator only, and is never mature — fixture (c).
-- [ ] An unmigrated prose-only `primary_goals` array renders byte-identically to today —
-      fixture (d), locked by `cmp -s` against a pre-edit capture.
-- [ ] A goal with `milestone_ids: []` renders no maturity annotation at all — the D4 guard.
-- [ ] `validate-state.sh` produces output byte-identical to its pre-edit run against an
+- [x] A mature goal (every named milestone closed) renders with the `mature` marker and the
+      correct fractions — Phase 2 fixture (a). *(verified: fixture (a) in `test-roadmap-generation.sh`, `[PASS]`)*
+- [x] A partially-met goal renders its fractions and never the `mature` marker — fixture (b). *(verified: fixture (b), `[PASS]`; also live -- all four migrated goals render fractions with no `mature -- ` prefix)*
+- [x] A goal naming a milestone that does not exist renders without crashing, counts the dangling
+      id in the denominator only, and is never mature — fixture (c). *(verified: fixture (c), `[PASS]`)*
+- [x] An unmigrated prose-only `primary_goals` array renders byte-identically to today —
+      fixture (d), locked by `cmp -s` against a pre-edit capture. *(verified: fixture (d), `[PASS]`)*
+- [x] A goal with `milestone_ids: []` renders no maturity annotation at all — the D4 guard. *(verified: fixture `[PASS]`, and live -- G4 renders title and aim with no `**Maturity**` and no `**Gate**` sub-bullet)*
+- [x] `validate-state.sh` produces output byte-identical to its pre-edit run against an
       all-string `primary_goals`, and WARNs without failing on a duplicate goal `id` and on a
-      dangling member id.
-- [ ] No new `log_fail` clause was added to `validate-state.sh`.
-- [ ] The 17 suites measured green at `d0175d27e` are still green: `test-assess-repo-health.sh`,
+      dangling member id. *(verified: `test-validate-state.sh` `[PASS]`; live run exits 0 with 0 failures and no finding naming `primary_goals`)*
+- [x] No new `log_fail` clause was added to `validate-state.sh`. *(verified: `git diff d0175d27e..HEAD -- .../validate-state.sh | grep -c '^+.*log_fail'` = 0)*
+- [x] The 17 suites measured green at `d0175d27e` are still green: `test-assess-repo-health.sh`,
       `test-status-vocabulary.sh`, `test-validate-state.sh`,
       `test-migrate-roadmap-next-to-state.sh`, `test-migrate-roadmap-to-milestones.sh`,
       `test-orchestrate-conclusion-roadmap.sh`, `test-roadmap-generation.sh`,
@@ -720,11 +745,11 @@ assignment and the membership reading must be redone against whatever is actuall
       `test-lint-roadmap-batch-proposals.sh`, `test-orchestrate-suggest-next-batch.sh`,
       `test-roadmap-command-registration.sh`, `test-specs-artifact-corpus.sh`,
       `test-update-task-status.sh`, `test-sweep-invalidated-claims.sh`,
-      `test-orchestrate-build-dispatch.sh`.
-- [ ] Gates 3, 4 and 5 all PASS after Phase 5, each having been measured PASS at `d0175d27e`
-      before any edit.
-- [ ] This repository's four goals carry their original prose verbatim as `aim`, and
-      `specs/ROADMAP.md` renders their maturity.
+      `test-orchestrate-build-dispatch.sh`. *(verified: all 17 `[PASS]` this dispatch -- 15 inside the 94-suite `verify-touched.sh` run, `test-roadmap-command-registration.sh` in the Phase 4 three-suite run, `test-deploy-baseline-lib.sh` run individually)*
+- [x] Gates 3, 4 and 5 all PASS after Phase 5, each having been measured PASS at `d0175d27e`
+      before any edit. *(verified: `verify-deploy.sh --only-gate 3,4,5 .` reports `PASS -- 4 check(s), 0 failure(s)` after Phase 5)*
+- [x] This repository's four goals carry their original prose verbatim as `aim`, and
+      `specs/ROADMAP.md` renders their maturity. *(verified: `cmp -s` of the pre-edit prose capture against the post-edit `aim` values exits 0; `specs/ROADMAP.md` renders maturity for the three member-declaring goals)*
 
 ## Artifacts & Outputs
 
