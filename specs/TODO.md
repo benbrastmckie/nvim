@@ -1,5 +1,5 @@
 ---
-next_project_number: 764
+next_project_number: 765
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 764
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754,757,760,763 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,502,506,511,521,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,748,753,754,757,760,763,764 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 523,540,542,548,566,576,594,663,719,728,731,749,750,755,756,761 | 439,480,511,530,533,536,583,593,718,730,747,748,754,760 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,605,720,729,752 | 506,523,542,548,586,594,719,728,750 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
@@ -118,8 +118,43 @@ next_project_number: 764
 
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
+764 [NOT STARTED] — Carve out the gitignored-specs case in...
 
 ## Tasks
+
+### 764. Carve out the gitignored-specs case in task-landing-verify.sh's V2 attribution predicate
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: None
+
+**Description**: Carve out the gitignored-specs case in task-landing-verify.sh's V2 attribution predicate
+
+META TASK. ONE defect, ONE record.
+
+THE DEFECT. task-landing-verify.sh's V2 attribution check requires a non-merge commit on the integration branch whose subject starts "task {N}:" or "task {N} phase ". A task whose entire attributable deliverable in a given repository lives inside that repository's own gitignored specs/ tree can never satisfy it: there is nothing committable, so no qualifying commit can ever exist, and the check refuses with exit 11 forever. The task's work is complete and correct; only the postflight completion write is blocked.
+
+REPRODUCED, NOT INFERRED. Confirmed independently by two separate implement dispatches in a consumer repository whose .gitignore carries a whole-tree /specs/ entry, each running `task-landing-verify.sh <N> --check` directly and observing exit 11. The triggering shape is a pure task-creation task: its deliverable is state.json entries plus its own specs/ artifacts, and nothing else.
+
+PRECEDENT THE FIX SHOULD FOLLOW. git-commit-scoped.sh already treats this exact condition as legitimate rather than erroneous, reporting a non-failure skip (exit 8/9) for a gitignored pathspec and naming it the repository's own configuration, not a staging failure. The landing predicate does not yet share that posture. Re-derive this claim from the script rather than trusting this note.
+
+EDIT TARGET, binding. Per rules/source-store-deploy-boundary.md a deployed .claude/ tree is a gitignored, disposable deploy artifact regenerated from a source store; a hand-authored file landing under .claude/** is silently wiped by the next regeneration -- the edit appears to succeed and has no lasting effect. The edit target is the core extension source store path mirroring the deployed .claude/scripts/task-landing-verify.sh. RE-DERIVE the store rather than trusting this note: source_dir lives PER-EXTENSION at .extensions.<name>.source_dir in <project-root>/.claude-extensions.json, never as a top-level key, so a top-level `jq -r '.source_dir'` returns null and must NOT be read as the key being absent. Re-derive with `jq -r '.extensions.core.source_dir' .claude-extensions.json`. The owning extension is core. REDEPLOY via deploy-headless.sh after the edit. No task-number references and no record-versioning language under agent-system/**.
+
+WHAT TO BUILD. A narrow carve-out, not a weakening. V2 must still demand a qualifying commit whenever one could exist. Only when every path that could carry this task's attributable work in this repository is matched by the repository's own ignore rules may the predicate report satisfied-by-exemption, and it must report that verdict distinctly from satisfied-by-commit so an operator reading the output can tell the two apart.
+
+The exemption MUST ALSO be recorded in the landing proof itself (user ruling, taken at creation time over the narrower predicate-only alternative), so a later reader of a completed state-only task can see why no commit backs it. Without that record a completed task silently carries no attribution and a future reader cannot distinguish an exempt task from a defect. See context/patterns/ref-plumbing-landing.md's "The Landing Mechanism" section for how the proof is currently built and verified, and design the added field to fit that shape rather than beside it.
+
+CONSTRAINTS. Repo-agnostic: no literal branch name and no consumer-repo-specific path in any deliverable. The carve-out must be inert in a repository that tracks specs/ normally. git push and pull-request creation stay prohibited for agents (rules/pr-prohibition.md).
+
+DONE WHEN
+- task-landing-verify.sh's V2 predicate distinguishes satisfied-by-exemption from satisfied-by-commit, and reports which applied.
+- A task whose attributable work in a repository lies entirely under that repository's own gitignored paths passes V2 instead of exiting 11.
+- The landing proof records the exemption and its reason for such a task.
+- A task that has committable work and simply has not committed it still exits 11 -- proven by a negative control that is observed to bite, never by inspection.
+- In a repository that tracks specs/ normally, behaviour is unchanged.
+- The change lands in the core extension source store and survives a redeploy.
+
+---
 
 ### 763. An SF-1 agent-system dashboard on leader-ad, discord commented out and kept
 - **Status**: [IMPLEMENTING]
