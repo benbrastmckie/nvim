@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/774_recap_distilled_accomplished_why_next/plans/01_distill-recap-word-bound.md",
-      "summary": "Four-phase plan distilling the orchestration recap to accomplished/why/next under a mechanically checked 60-word bound at the --write chokepoint, with the fallback prose distilled and honestly annotated."
-    }
-  ],
-  "next_steps": "Run /orchestrate 774 to execute the plan",
-  "phase_count": 4,
-  "estimated_hours": 2.5,
-  "dependency_waves": [[1], [2, 3], [4]],
-  "memory_candidates": [
-    {
-      "content": "Planning hazard for any task editing a core source-store script and testing it before redeploy: core's shell test suites resolve their subject through common_test_resolve_subject in deploy-tree-first mode, so a pre-redeploy suite run exercises the STALE deployed .claude/scripts/ copy, not the source-store edit just made. The suite passes vacuously and the new behavior is never exercised. Detection is cheap and positive: the suite prints its own [SUBJECT] lines, so a run naming .claude/scripts/... instead of agent-system/extensions/core/scripts/... is the tell. Remedy is the sanctioned env override CORE_TEST_SUBJECT_MODE=source-store, which deploy-tree-first mode consults (and which is permitted mechanism (ii) of plan-format.md's True-read obligation). Corollary for phase decomposition: a plan whose redeploy phase is last must carry this override on EVERY pre-redeploy suite invocation, not only the one that looks most at risk.",
-      "category": "PATTERN",
-      "source_artifact": "specs/774_recap_distilled_accomplished_why_next/plans/01_distill-recap-word-bound.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["source-store", "deploy-tree-first", "CORE_TEST_SUBJECT_MODE", "true-read", "stale-deployed-subject", "plan-authoring"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796530985_5c3d63_774",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1796530985_5c3d63",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 10
+  "dispatch_seq": 16
 }

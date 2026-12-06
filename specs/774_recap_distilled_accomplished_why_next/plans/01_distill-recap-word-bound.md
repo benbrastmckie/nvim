@@ -1,7 +1,7 @@
 # Implementation Plan: Task #774
 
 - **Task**: 774 - Distill the orchestration recap to accomplished, why, and next under a checked word bound
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/774_recap_distilled_accomplished_why_next/reports/01_recap-distillation-contract.md
@@ -214,7 +214,7 @@ every other phase.
 
 ---
 
-### Phase 1: Mechanically Checked Word Bound at the `--write` Chokepoint [NOT STARTED]
+### Phase 1: Mechanically Checked Word Bound at the `--write` Chokepoint [COMPLETED]
 
 **Goal**: `orchestrate-recap.sh --write` refuses a recap text over 60 words with a loud,
 distinguishable, non-zero exit and writes no file, and the regression suite pins both edges of
@@ -222,29 +222,29 @@ that bound.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-recap.sh` immediately before
-      editing (concurrent siblings share this tree).
-- [ ] Add a `RECAP_WORD_BOUND=60` constant near `GENERIC_SENTENCE`, so the number has exactly one
-      home in the script.
-- [ ] In `cmd_write()`, directly after the existing empty-stdin refusal, add the bound guard:
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-recap.sh` immediately before
+      editing (concurrent siblings share this tree). *(completed)*
+- [x] Add a `RECAP_WORD_BOUND=60` constant near `GENERIC_SENTENCE`, so the number has exactly one
+      home in the script. *(completed)*
+- [x] In `cmd_write()`, directly after the existing empty-stdin refusal, add the bound guard:
       count with `word_count="$(printf '%s' "$text" | wc -w | tr -d '[:space:]')"`, and when it
       exceeds `RECAP_WORD_BOUND`, emit a stderr refusal naming the actual count and the bound and
       `exit 3`. The guard precedes the `runtime_recap_path`/`mkdir -p`/`jq -n`/`mv` sequence, so a
-      refusal writes no file and creates no directory.
-- [ ] Add the exit code to the header's `Exit codes:` block:
-      `3 - --write refused: the recap text exceeds the word bound`.
-- [ ] Record the D3 distinction inline, as a comment on the new guard: the on-screen why-account
+      refusal writes no file and creates no directory. *(completed)*
+- [x] Add the exit code to the header's `Exit codes:` block:
+      `3 - --write refused: the recap text exceeds the word bound`. *(completed)*
+- [x] Record the D3 distinction inline, as a comment on the new guard: the on-screen why-account
       paragraph is prose-enforced because it is composed fresh at Move 4 and never persisted,
       whereas this text IS durably persisted as the `text` field of
       `specs/.orchestration/.recap-*.json` and passes through this one chokepoint — so checking it
-      is additive to disposition D3, not a reversal of it.
-- [ ] Update `usage()`'s `--write mode:` paragraph to state the bound and the refusal, keeping its
-      existing non-fatal caller-contract sentence intact.
-- [ ] Re-read `agent-system/extensions/core/scripts/tests/test-orchestrate-recap.sh`, then append
+      is additive to disposition D3, not a reversal of it. *(completed)*
+- [x] Update `usage()`'s `--write mode:` paragraph to state the bound and the refusal, keeping its
+      existing non-fatal caller-contract sentence intact. *(completed)*
+- [x] Re-read `agent-system/extensions/core/scripts/tests/test-orchestrate-recap.sh`, then append
       two cases in the established `build_sandbox`/`run_recap` idiom: one piping a text at exactly
       60 words (expect exit 0, the recap file present, `.text` byte-identical to stdin), one
       piping a text over 60 words (expect exit 3, a non-empty stderr refusal, and **no**
-      `.recap-*.json` written for that session).
+      `.recap-*.json` written for that session). *(completed: suite now 11 passed, 0 failed)*
 
 **Timing**: 45 minutes
 

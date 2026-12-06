@@ -47,6 +47,7 @@
 #   0 - ran to completion (every speak-mode branch, including every fallback)
 #   1 - --write usage error or empty stdin refusal
 #   2 - usage error (unrecognized arguments)
+#   3 - --write refused: the recap text exceeds the word bound
 
 set -euo pipefail
 
@@ -67,6 +68,10 @@ PIPER_VOICE="${PIPER_VOICE:-$HOME/.local/share/piper/en_US-lessac-medium.onnx}"
 
 GENERIC_SENTENCE="No recent orchestration recap is available right now."
 
+# RECAP_WORD_BOUND - the single home for the --write word bound (see cmd_write()'s guard below
+# and context/contracts/conclusion-stage.md Step 6, which states this same number).
+RECAP_WORD_BOUND=60
+
 usage() {
   cat <<'USAGE'
 Usage:
@@ -76,7 +81,8 @@ Usage:
 
 --write mode:
   Reads the recap text from STDIN and writes it, with the session id and a creation
-  timestamp, to the per-session recap file under specs/.orchestration/. Non-fatal caller
+  timestamp, to the per-session recap file under specs/.orchestration/. Refuses (exit 3,
+  nothing stored) when the text exceeds the RECAP_WORD_BOUND-word bound. Non-fatal caller
   contract: the conclusion stage warns on stderr and proceeds on a non-zero exit here.
 
 Default (speak) mode:
@@ -133,6 +139,22 @@ cmd_write() {
   if [ -z "$text" ]; then
     echo "orchestrate-recap.sh --write: refused -- stdin was empty; the recap text must be piped in on stdin" >&2
     exit 1
+  fi
+
+  # Word-bound guard. This is distinct from, and additive to, disposition D3 in
+  # context/contracts/conclusion-stage.md: D3 refused a mechanical check on the on-screen
+  # why-account paragraph precisely because that paragraph is composed fresh at Move 4 and never
+  # persisted. This recap `text` is different -- it IS durably persisted, as the `text` field of
+  # specs/.orchestration/.recap-*.json, and it passes through exactly this one chokepoint on
+  # stdin -- so a mechanical check here is not a reversal of D3. Refusal is deliberate
+  # (warn-and-refuse-to-store, decision D-B): it writes no file and creates no directory, so the
+  # over-bound text never reaches the recap store. The conclusion stage's own non-fatal caller
+  # contract is unchanged by this -- it still warns on stderr and proceeds on any non-zero exit.
+  local word_count
+  word_count="$(printf '%s' "$text" | wc -w | tr -d '[:space:]')"
+  if [ "$word_count" -gt "$RECAP_WORD_BOUND" ]; then
+    echo "orchestrate-recap.sh --write: refused -- recap text is ${word_count} words, over the ${RECAP_WORD_BOUND}-word bound; nothing was stored" >&2
+    exit 3
   fi
 
   local recap_path

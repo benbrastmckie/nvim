@@ -316,6 +316,46 @@ fi
 rm -rf "$SCRATCH9"
 
 # =====================================================================
+# Case 10: --write with text at exactly the 60-word bound succeeds (exit 0), the recap file is
+# present, and its `.text` is byte-identical to stdin.
+# =====================================================================
+SCRATCH10="$(build_sandbox)"
+TEXT10="$(for i in $(seq 1 60); do printf 'word%d ' "$i"; done)"
+TEXT10="${TEXT10% }"
+printf '%s' "$TEXT10" | bash "$SCRATCH10/.claude/scripts/orchestrate-recap.sh" --write --session "sess_case10" \
+  >"$SCRATCH10/write.out" 2>"$SCRATCH10/write.err"
+WRITE_EXIT10=$?
+RECAP_FILE10="$SCRATCH10/specs/.orchestration/.recap-sess_case10.json"
+WORDCOUNT10="$(printf '%s' "$TEXT10" | wc -w | tr -d '[:space:]')"
+if [ "$WORDCOUNT10" -eq 60 ] && [ "$WRITE_EXIT10" -eq 0 ] && [ -f "$RECAP_FILE10" ] \
+  && [ "$(jq -r '.text' "$RECAP_FILE10")" = "$TEXT10" ]; then
+  common_test_pass "Case 10: --write at exactly the 60-word bound succeeds, text byte-identical"
+else
+  common_test_fail "Case 10: expected exit 0 and persisted text at 60 words (measured ${WORDCOUNT10}), got exit=$WRITE_EXIT10" "$(cat "$SCRATCH10/write.err" 2>/dev/null)"
+fi
+rm -rf "$SCRATCH10"
+
+# =====================================================================
+# Case 11: --write with text over the 60-word bound refuses (exit 3), with a non-empty stderr
+# refusal, and writes no recap file for that session.
+# =====================================================================
+SCRATCH11="$(build_sandbox)"
+TEXT11="$(for i in $(seq 1 61); do printf 'word%d ' "$i"; done)"
+TEXT11="${TEXT11% }"
+printf '%s' "$TEXT11" | bash "$SCRATCH11/.claude/scripts/orchestrate-recap.sh" --write --session "sess_case11" \
+  >"$SCRATCH11/write.out" 2>"$SCRATCH11/write.err"
+WRITE_EXIT11=$?
+RECAP_FILE11="$SCRATCH11/specs/.orchestration/.recap-sess_case11.json"
+WORDCOUNT11="$(printf '%s' "$TEXT11" | wc -w | tr -d '[:space:]')"
+if [ "$WORDCOUNT11" -eq 61 ] && [ "$WRITE_EXIT11" -eq 3 ] && [ -n "$(cat "$SCRATCH11/write.err" 2>/dev/null)" ] \
+  && [ ! -f "$RECAP_FILE11" ]; then
+  common_test_pass "Case 11: --write over the 60-word bound refuses with exit 3, no file written"
+else
+  common_test_fail "Case 11: expected exit 3, non-empty stderr, and no recap file (measured ${WORDCOUNT11} words), got exit=$WRITE_EXIT11, file_exists=$([ -f "$RECAP_FILE11" ] && echo yes || echo no)" "$(cat "$SCRATCH11/write.err" 2>/dev/null)"
+fi
+rm -rf "$SCRATCH11"
+
+# =====================================================================
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -gt 0 ]; then
