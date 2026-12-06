@@ -1,40 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796575885_7ed420_784",
-  "dispatch_seq": 3,
-  "task_number": 784,
-  "findings_count": 6,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/784_roadmap_change_and_next_milestone/reports/01_roadmap_change_and_next_milestone.md",
-      "summary": "Maps the gap between the four existing file_scope targets (conclusion-roadmap script, suggester, lint, roadmap-update.md) and the task's three DONE WHEN behaviors; finds milestone_maturity_candidate() as a reusable 'next natural milestone' primitive, confirms route-verdict/task-spawn tracking has no existing data source, and re-measures the lint's stale '92 findings' figure (live: 58)."
+      "type": "plan",
+      "path": "specs/784_roadmap_change_and_next_milestone/plans/01_roadmap-change-next-milestone.md",
+      "summary": "Six-phase plan over four source-store targets: milestone-attributed changes line and next-milestone line on the conclusion outcome block, default touched-milestone plus remedy-bearing lint scoping with a --full escape, a milestone-completing batch preference in the suggester, roadmap-update.md documentation, and a redeploy phase closing the deferred drift gates."
     }
   ],
+  "metadata": {
+    "session_id": "sess_1796575885_7ed420_784",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 7,
+    "dependency_waves": [[1, 2, 3], [4], [5], [6]]
+  },
   "memory_candidates": [
     {
-      "content": "scripts/lib/milestone-maturity-lib.sh's milestone_maturity_candidate(state_file) already computes 'the first non-closed roadmap_milestones entry in array order' -- exactly the 'next natural milestone' concept several orchestration-series tasks need, but it is sourced only by roadmap-integration.sh and milestone-review-handoff.sh today. Any task needing 'next natural milestone' should reuse this function rather than re-deriving a second first-non-closed-milestone predicate.",
-      "category": "PATTERN",
-      "source_artifact": "specs/784_roadmap_change_and_next_milestone/reports/01_roadmap_change_and_next_milestone.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["milestone", "roadmap", "next-milestone", "milestone-maturity-lib", "orchestrate-conclusion"]
-    },
-    {
-      "content": "No durable, machine-readable record exists anywhere in this codebase for either 'a route verdict re-routed work' or 'a new task was spawned during an /orchestrate invocation': events.jsonl's live event-type vocabulary has no such type, and no field on mt_state_file/roadmap_previous_batch/issues.jsonl tracks either. A task whose GOAL references either concept (e.g. a per-run roadmap changes line) must either design the consuming surface to degrade gracefully when the field is absent, or explicitly depend on the sibling task that would introduce it (route_verdict_contract / research_agents_emit_route_verdict for route verdicts; nothing currently owns task-spawn tracking).",
+      "content": "Pre-redeploy verification of a source-store script change has TWO independent staleness layers, and closing only one gives a vacuous pass. Layer 1 (the subject under test): a suite calling common_test_resolve_subject with 'deploy-tree-first' resolves the STALE DEPLOYED copy after a source-store edit; because that mode is documented as a PREFERENCE rather than a correctness requirement, CORE_TEST_SUBJECT_MODE=source-store overrides exactly that case. Layer 2 (the suite file itself): tests/run-all.sh auto-detects its mode from its own on-disk location, and verify-touched.sh resolves the DEPLOYED runner first, so a deployed-mode run discovers only deployed suite FILES - a phase's own newly added fixture in a source-store suite file never runs at all, and no environment override can help. Consequence for plan authoring: a phase that edits both a script and its suite pre-redeploy must invoke its own source-store suite file DIRECTLY under the override (the 'Unmappable criterion' rung of the verification-tier contract), and defer verify-touched.sh by name to the redeploy phase. Naming verify-touched.sh as a pre-redeploy in-phase check for such a phase produces a green result that proves nothing.",
       "category": "INSIGHT",
-      "source_artifact": "specs/784_roadmap_change_and_next_milestone/reports/01_roadmap_change_and_next_milestone.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["route-verdict", "events.jsonl", "task-spawn", "roadmap-previous-batch", "degrade-gracefully"]
-    },
-    {
-      "content": "lint-roadmap-batch-proposals.sh's six finding classes split cleanly into remedy-bearing (a: add absent task to batch, c: trim MAX_TASKS-first, f: fix unresolved path citation, i: reorder milestone) versus purely diagnostic with no actionable fix (g: zero-ready-member batch, h: non-dependency-closed batch -- both just describe a wait-state). Any 'remedy-bearing findings only' default scoping should filter at this class level, not per-instance. Live measurement against a 19-batch, 72-active-task state.json gave 58 findings (53 a / 3 g / 2 h / 0 c,f,i) -- figures cited in task descriptions for this lint should always be re-measured, not trusted, since the corpus (active_projects, roadmap_milestones) changes every /orchestrate and /todo run.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/784_roadmap_change_and_next_milestone/reports/01_roadmap_change_and_next_milestone.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["lint-roadmap-batch-proposals", "remedy-bearing", "finding-classes", "carried-figure", "roadmap-lint"]
+      "source_artifact": "specs/784_roadmap_change_and_next_milestone/plans/01_roadmap-change-next-milestone.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["verification-tier", "source-store-deploy-boundary", "true-read", "CORE_TEST_SUBJECT_MODE", "verify-touched", "run-all-mode-detection"]
     }
   ],
-  "next_steps": "Run /orchestrate 784 to create implementation plan"
+  "next_steps": "Run /orchestrate 784 to execute the plan",
+  "dispatch_seq": 6
 }

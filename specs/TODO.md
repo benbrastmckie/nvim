@@ -79,7 +79,7 @@ next_project_number: 787
       └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
 783 [PLANNED] — Faster sequencing: rolling dispatch and shared-record territory
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
-784 [PLANNING] — Roadmap tracks what changed and names the next natural milestone
+784 [PLANNED] — Roadmap tracks what changed and names the next natural milestone
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
 785 [NOT STARTED] — Loop robustness: quota failures and watchdog reaping
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
@@ -166,11 +166,12 @@ DONE WHEN: fixtures for a quota failure (status preserved, infra classification,
 ---
 
 ### 784. Roadmap tracks what changed and names the next natural milestone
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [784_roadmap_change_and_next_milestone/reports/01_roadmap_change_and_next_milestone.md]
+- **Plan**: [784_roadmap_change_and_next_milestone/plans/01_roadmap-change-next-milestone.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
 

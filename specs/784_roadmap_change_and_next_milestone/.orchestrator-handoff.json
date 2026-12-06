@@ -1,0 +1,18 @@
+{
+  "status": "planned",
+  "task_number": 784,
+  "phase": "plan",
+  "session_id": "sess_1796575885_7ed420_784",
+  "dispatch_seq": 6,
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Authored a six-phase plan over the four declared source-store targets, with three scope rulings the research report deferred plus one the planning measurement surfaced. Phases 1-3 are parallel-safe (lint scoping, suggester milestone preference, conclusion changes/next-milestone lines); Phase 4 wires the scoped lint into the conclusion stage, Phase 5 documents in roadmap-update.md and reconciles its index-entries.json line_count, Phase 6 redeploys and discharges the drift gates deferred by name. Re-measured the description's stale 92-finding figure as 58 (53 (a), 3 (g), 2 (h)) at starting commit 3c4124e90, and recorded the three target suites green at 70/25/40 as the plan's baseline. Strict plan validation passes with zero warnings and the file_scope harvest returns all nine declared entries including the __WHOLE_TREE__ sentinel.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/784_roadmap_change_and_next_milestone/plans/01_roadmap-change-next-milestone.md",
+      "summary": "Six-phase plan: milestone-attributed changes line and next-milestone line on the conclusion outcome block, default touched-milestone plus remedy-bearing lint scoping with a --full escape, a milestone-completing batch preference in the suggester, roadmap-update.md documentation, and a redeploy phase closing the deferred drift gates."
+    }
+  ]
+}
