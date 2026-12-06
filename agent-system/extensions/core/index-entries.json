@@ -1230,7 +1230,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Caller contract for roadmap-integration.sh: the --print/--regenerate mode contracts, --prune as a deprecated --regenerate alias, the five-verdict refusal predicate and preflight obligation, the four live callers, the batch-proposal lint's disposition (reads state; call site), and the stderr marker",
-      "line_count": 201,
+      "line_count": 263,
       "keywords": [
         "caller-contract",
         "patterns",

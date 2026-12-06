@@ -547,7 +547,7 @@ lands here together with a re-run of Phase 1's own suite rather than being silen
 
 ---
 
-### Phase 5: Document the behavior in `roadmap-update.md` [NOT STARTED]
+### Phase 5: Document the behavior in `roadmap-update.md` [COMPLETED]
 
 **Goal**: `context/patterns/roadmap-update.md` documents the changes line, the next-milestone
 line, and the lint's new default scope in its existing idiom, with its `index-entries.json`
@@ -555,35 +555,40 @@ line, and the lint's new default scope in its existing idiom, with its `index-en
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/context/patterns/roadmap-update.md` in full
-      immediately before editing.
-- [ ] Extend the existing `## The Advisory Batch Lint's Disposition` section with the new default
+- [x] Re-read `agent-system/extensions/core/context/patterns/roadmap-update.md` in full
+      immediately before editing. *(completed)*
+- [x] Extend the existing `## The Advisory Batch Lint's Disposition` section with the new default
       scope, the remedy-bearing class filter and Decision 2's grounds, and the `--full` escape —
       this section already owns the lint's disposition, so no new section is created for it.
-- [ ] Add one new subsection documenting the conclusion stage's `changes:` and `next milestone:`
+      *(completed)*
+- [x] Add one new subsection documenting the conclusion stage's `changes:` and `next milestone:`
       lines and the `roadmap_previous_batch` fields backing them, following the file's existing
-      per-mode / caller-contract style.
-- [ ] Preserve the existing cross-reference division of labor with
+      per-mode / caller-contract style. *(completed: "## The `changes:` and `next milestone:`
+      Outcome Lines")*
+- [x] Preserve the existing cross-reference division of labor with
       `context/contracts/conclusion-stage.md`: this file states caller contracts,
       `conclusion-stage.md` states the step's place in the four-move loop. Point at
       `conclusion-stage.md`'s Step 5 by name; do not duplicate its narrative here. No edit to
-      `conclusion-stage.md` is owed and none is made.
-- [ ] Update `## Related` with pointers to `scripts/lib/milestone-maturity-lib.sh` and
-      `scripts/lib/task-readiness-lib.sh` as the two reused primitives.
-- [ ] Write no task-number reference and no record-versioning language: this file lands under
+      `conclusion-stage.md` is owed and none is made. *(completed — not edited)*
+- [x] Update `## Related` with pointers to `scripts/lib/milestone-maturity-lib.sh` and
+      `scripts/lib/task-readiness-lib.sh` as the two reused primitives. *(completed)*
+- [x] Write no task-number reference and no record-versioning language: this file lands under
       `agent-system/**`, where both `no-task-references-in-deliverables.md` and
       `no-record-versioning-in-deliverables.md` apply in full. State the current design only —
-      never "previously", "no longer", or a supersession note.
-- [ ] Re-read `agent-system/extensions/core/index-entries.json` immediately before touching it
+      never "previously", "no longer", or a supersession note. *(completed — confirmed via grep
+      over the diff)*
+- [x] Re-read `agent-system/extensions/core/index-entries.json` immediately before touching it
       (shared territory — both concurrent siblings edit indexed `context/**` files and therefore
-      move their own rows in this same file).
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile the
+      move their own rows in this same file). *(completed)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile the
       `line_count` row for `patterns/roadmap-update.md` (201 at the starting commit). This writes
       to the source store and needs only the already-deployed `scripts/` tree, so it works
-      pre-redeploy — the carve-out Decision 4 names.
-- [ ] Review that script's diff hunk-by-hunk and stage **only** this task's own row. The script
+      pre-redeploy — the carve-out Decision 4 names. *(completed: 201 -> 263)*
+- [x] Review that script's diff hunk-by-hunk and stage **only** this task's own row. The script
       rewrites every indexed file's count in one pass, so a sibling's already-landed context edit
       would otherwise be swept into this task's commit; never a directory or glob `git add`.
+      *(completed — the full-file diff confirmed exactly one row changed, matching the Scope
+      Hypothesis)*
 
 **Timing**: 1 hour
 

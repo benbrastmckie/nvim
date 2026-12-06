@@ -191,6 +191,63 @@ is caught at dispatch time by the admission gate regardless, but only the lint r
 the batch is authored, and that finding is as meaningful over state entries as it was over
 rendered lines.
 
+**Default scope and remedy-bearing class filter.** Findings split into two groups: (a)
+territory under-inclusion, (c) `MAX_TASKS` overflow, (f) unresolved path citation, and (i)
+milestone-ordering each state an action a reader can take directly from the finding text
+(remedy-bearing); (g) zero-ready-member and (h) non-dependency-closed each describe a
+structural state the batch is in, with nothing to do about it but wait (diagnostic). The
+ruling is at class level, never per instance: a per-instance remedy heuristic would be
+unfalsifiable, where a fixed class list is auditable in one read. The grounds are the defect
+this scoping exists to fix — a findings wall nobody acted on.
+
+- **Default (no flag)**: emits only remedy-bearing findings ((a)/(c)/(f)/(i)), and only for a
+  milestone named in `--touched-milestones`. Omitting `--touched-milestones` entirely means "no
+  milestone touched": the default run then emits zero findings — not "every milestone", which
+  would silently reproduce the unscoped wall. A finding with no determinable milestone (a
+  citation in `primary_goals`, `roadmap_context.*`, or a task's `roadmap_annotation` for a task
+  outside every milestone's batches) is never "in the touched set" either, so it is excluded
+  from every scoped run regardless.
+- **`--touched-milestones <csv>`**: the caller's own touched-milestone set (see "The `changes:`
+  and `next milestone:` Outcome Lines" below for how `orchestrate-conclusion-roadmap.sh` derives
+  it). An id absent from the store's `roadmap_milestones` is refused loudly, never silently
+  matched against nothing.
+- **`--full`**: restores the unconditional whole-state, all-classes scan byte-for-byte —
+  (g)/(h) included, no milestone filter — exactly the lint's pre-scoping behavior. The diagnostic
+  classes (g)/(h) are suppressed by default regardless of scope; only `--full` shows them.
+- The `Scan complete.` summary line always names the active `scope=` and `classes=` so a reader
+  can never mistake a scoped count for a full one.
+
+## The `changes:` and `next milestone:` Outcome Lines
+
+`orchestrate-conclusion-roadmap.sh` renders two additional lines inside its outcome block, on
+every verdict arm alike (including the degrade arms, since both read authored
+`roadmap_milestones` entries in `specs/state.json` directly, exactly like the advisory lint
+above, never the rendered file):
+
+- **`changes:`** names what this invocation changed: tasks completed, route verdicts that
+  re-routed work, and new tasks spawned, each attributed to a milestone where one applies.
+  Route verdicts and spawned tasks are read defensively from the multi-task state file (absent
+  means an empty array, never a failure) — neither has a durable machine-readable record
+  elsewhere in this codebase yet, so this line renders "none recorded this invocation" for
+  either ingredient until a producer exists. The backing record is `roadmap_previous_batch`
+  (written via `state-write.sh`, as already described under caller 1 above), extended with a
+  `milestones` field (the touched set) and a per-task `milestone` attribution, alongside the
+  `route_verdicts`/`spawned_tasks` arrays.
+- **`next milestone:`** resolves `scripts/lib/milestone-maturity-lib.sh`'s
+  `milestone_maturity_candidate()` — the roadmap's own "first non-closed milestone in array
+  order" predicate, never re-derived a second time — and classifies that milestone's remaining
+  members through `scripts/lib/task-readiness-lib.sh`'s `task_is_ready()`/
+  `task_readiness_reason()` into a ready list and a blocked list naming each blocked member's
+  reason. A terminal or stale-roadmap-member is rendered in neither list (not "remaining"
+  work). When every milestone is closed, this line reads `next milestone: none (every milestone
+  closed)`.
+
+The touched-milestone set backing both the `changes:` line's attribution and the lint's
+`--touched-milestones` call above is derived once, from this invocation's own dispatch roster
+joined against the task-to-milestone map (`roadmap_milestones[].batches[].task_ids` inverted —
+the same derivation the lint's own finding (i) uses), and reused at both sites rather than
+re-derived.
+
 ---
 
 ## Related
@@ -199,3 +256,8 @@ rendered lines.
   the pruning ledger, the migration. This file is the caller contract only.
 - `context/contracts/conclusion-stage.md` — Step 5, the non-interactive caller.
 - `scripts/roadmap-integration.sh` — the generator.
+- `scripts/lib/milestone-maturity-lib.sh` — the candidate-milestone predicate the suggester, the
+  conclusion stage's `next milestone:` line, and the roadmap renderer's own done-ness rule all
+  share.
+- `scripts/lib/task-readiness-lib.sh` — the readiness predicate the suggester, the advisory
+  lint's (g)/(h) findings, and the conclusion stage's `next milestone:` line all share.
