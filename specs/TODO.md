@@ -13,7 +13,7 @@ next_project_number: 776
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,586,593,640,663,671,674,679,686,718,745,747,750,753,754,757,764,768,770,771,772,773,774,775 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,586,593,640,671,674,679,686,718,745,747,750,753,754,757,764,768,770,771,772,773,774,775 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 540,542,548,566,576,594,605,719,728,749,752,755,756 | 439,480,523,530,533,536,586,593,718,747,750,754 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729,769 | 542,548,594,719,728,755 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
@@ -62,7 +62,6 @@ next_project_number: 776
 
 ### Neovim
 
-663 [IMPLEMENTING] — Resolve the extension loader's project\_dir to the git...
 718 [NOT STARTED] — Audit the himalaya UI tree and settle the notmuch.nvim...
   └─ 719 [NOT STARTED] — Install notmuch.nvim and build the notmuch data-layer adapter
     └─ 720 [NOT STARTED] — Port the preserved email UI layer onto the notmuch adapter
@@ -1601,12 +1600,13 @@ VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION b
 ---
 
 ### 663. Resolve the extension loader's project_dir to the git toplevel and refuse a load rooted in a source store
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: Task 583
 - **Research**: [663_loader_project_dir_root_resolution/reports/01_project-dir-root-resolution.md]
 - **Plan**: [663_loader_project_dir_root_resolution/plans/01_project-dir-root-resolution.md]
+- **Summary**: [663_loader_project_dir_root_resolution/summaries/01_project-dir-root-resolution-summary.md]
 
 **Description**: Resolve the extension loader's project_dir to the git toplevel instead of vim.fn.getcwd(), and refuse a load whose cwd resolves under an agent-system source store.
 

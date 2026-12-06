@@ -1,7 +1,7 @@
 # Implementation Plan: Loader project_dir Root Resolution
 
 - **Task**: 663 - Resolve the extension loader's project_dir to the git toplevel instead of vim.fn.getcwd(), and refuse a load whose cwd resolves under an agent-system source store.
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/663_loader_project_dir_root_resolution/reports/01_project-dir-root-resolution.md
