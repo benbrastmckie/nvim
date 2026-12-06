@@ -6,7 +6,7 @@
 # orchestrate-triage-classify.sh cannot silently drift back into two copies.
 #
 # Structural model: test-skill-base-lifecycle.sh / test-validate-return-meta.sh (mktemp -d
-# WORKDIR with an EXIT-trap cleanup, explicit-mode resolve-subject-helper resolution for
+# WORKDIR with an EXIT-trap cleanup, explicit-mode common_test_resolve_subject resolution for
 # TRIAGE_CLASSIFY/CONT_LIB (mode=deploy-tree-first), pass()/fail()/info() helpers with integer
 # counters, exit 0 all-pass / 1 any-fail / 2 environment error). The SUT itself uses
 # mode=source-store -- see the CANDIDATE-RESOLUTION comment at its own resolution call below for

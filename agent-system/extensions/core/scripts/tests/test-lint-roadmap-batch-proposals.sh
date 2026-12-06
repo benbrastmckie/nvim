@@ -13,7 +13,7 @@
 # by validate-state.sh Check 13), a clean store, the flat-shape fallback, a closed milestone
 # being skipped, the removed --roadmap flag, and the advisory exit-code contract.
 #
-# Structural model: test-lint-json-channel-discipline.sh's resolve-subject helper call
+# Structural model: test-lint-json-channel-discipline.sh's common_test_resolve_subject call
 # (mode=deploy-tree-first) and WORKDIR-fixture conventions. Class B strict mode (`set -uo
 # pipefail`, no `-e`): this suite accumulates a PASSED/FAILED counter across many independent
 # cases and must keep going past an individual case's failure to report everything that's wrong.

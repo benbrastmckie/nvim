@@ -247,24 +247,27 @@ and carries the live-corpus assertion that the gate is not red on the real tree.
 
 ---
 
-### Phase 2: Restore the De-Identified Prose to Name the Helpers Directly [NOT STARTED]
+### Phase 2: Restore the De-Identified Prose to Name the Helpers Directly [COMPLETED]
 
 **Goal**: Remove the standing trap by rewording the comments that were de-identified as a
 workaround, so they name `common_test_resolve_subject` and `common_test_declare_subject`
 literally — and prove on the real corpus that doing so no longer trips Gate 27.
 
 **Tasks**:
-- [ ] Re-derive the occurrence set by grep immediately before editing (the plan-time set is below
+- [x] Re-derive the occurrence set by grep immediately before editing (the plan-time set is below
       in the Scope Hypothesis, but a sibling may have moved lines, and the description's own
-      enumeration was already found incomplete).
-- [ ] Re-read each occurrence in its surrounding context, not just the matched line, before
+      enumeration was already found incomplete). *(completed: re-derived set matched the plan's
+      7-file/9-occurrence Scope Hypothesis exactly)*
+- [x] Re-read each occurrence in its surrounding context, not just the matched line, before
       rewording it — a few are structural-model notes whose meaning depends on the sentence around
-      them.
-- [ ] Reword each to name the identifier directly where naming it is the natural phrasing. Leave
+      them. *(completed)*
+- [x] Reword each to name the identifier directly where naming it is the natural phrasing. Leave
       any occurrence where de-identified phrasing is genuinely the clearer wording, and say which
-      and why in the phase's completion notes.
-- [ ] Re-run the lint over the live corpus — 0 violations after rewording is the end-to-end proof
-      that the trap is gone.
+      and why in the phase's completion notes. *(completed: all 9 occurrences reworded; none left
+      de-identified)*
+- [x] Re-run the lint over the live corpus — 0 violations after rewording is the end-to-end proof
+      that the trap is gone. *(completed: 201 checked, 4 exempted, 0 violations, exit 0, via
+      CORE_TEST_SUBJECT_MODE=source-store)*
 
 **Timing**: 45 minutes
 

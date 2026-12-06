@@ -42,7 +42,7 @@ source "$SCRIPT_DIR/../lib/common.sh"
 # REPO_ROOT resolution must work from BOTH invocation sites this harness supports:
 # the source-store copy (agent-system/extensions/core/scripts/tests/, 5 directories
 # below repo root) and the deployed copy (.claude/scripts/tests/, only 3 directories
-# below repo root) -- see the resolve-subject call below, which already treats the
+# below repo root) -- see the common_test_resolve_subject call below, which already treats the
 # deployed copy as the preferred resolution path (mode=deploy-tree-first). A single fixed
 # levels-up count cannot be correct for both depths at once, so resolve via the git worktree
 # root first (depth-independent) and only fall back to the fixed-depth guess (matching the

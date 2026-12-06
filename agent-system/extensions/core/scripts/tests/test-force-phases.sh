@@ -22,7 +22,7 @@
 # source-store regression. So for exactly the four files this task edits --
 # scripts/skill-base.sh, scripts/lib/status-vocabulary.sh,
 # scripts/orchestrate-stage5-postflight.sh, and scripts/parse-command-args.sh -- resolution below
-# uses the shared resolve-subject helper (lib/common.sh) with mode=source-store, a hard
+# uses common_test_resolve_subject (lib/common.sh) with mode=source-store, a hard
 # correctness requirement never overridden by CORE_TEST_SUBJECT_MODE. Every OTHER fixture
 # dependency
 # (update-task-status.sh, state-write.sh, task-lock.sh, generate-todo.sh, deploy-root-guard.sh,
@@ -46,8 +46,8 @@ REPO_ROOT="$(common_test_repo_root "$SCRIPT_DIR")"
 SOURCE_STORE_SCRIPTS="$REPO_ROOT/agent-system/extensions/core/scripts"
 DEPLOY_SCRIPTS_SRC="$REPO_ROOT/.claude/scripts"
 
-# resolve_inverted (source-store first, deploy fallback) is replaced by the shared
-# resolve-subject helper's mode=source-store below: this suite's own harness-sanity check
+# resolve_inverted (source-store first, deploy fallback) is replaced by
+# common_test_resolve_subject's mode=source-store below: this suite's own harness-sanity check
 # (further down) already requires a source-store-only resolution and exits 2 on anything else,
 # so mode=source-store's strict no-fallback semantics are equivalent in observable behavior --
 # a missing source-store copy fails loudly either way, never silently substituting the deployed
@@ -87,7 +87,7 @@ FAILED=0
 common_test_workdir_init
 
 # ─── build the isolated fixture repo: deployed dependency chain, THEN overlay the four ────────
-# task-edited files with the source-store copy the shared resolve-subject helper
+# task-edited files with the source-store copy common_test_resolve_subject
 # (mode=source-store) resolved above.
 mkdir -p "$WORKDIR/.claude/scripts/lib" "$WORKDIR/specs" "$WORKDIR/specs/.orchestration"
 for f in update-task-status.sh state-write.sh task-lock.sh generate-todo.sh deploy-root-guard.sh \
