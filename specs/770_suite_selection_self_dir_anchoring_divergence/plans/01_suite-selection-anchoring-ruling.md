@@ -299,45 +299,58 @@ declared path plus a direct run of the new suite this phase authors.
 
 ---
 
-### Phase 2: Land the Ruling in the Library and Record Its Reasoning [NOT STARTED]
+### Phase 2: Land the Ruling in the Library and Record Its Reasoning [COMPLETED]
 
 **Goal**: The source-store library resolves suite discovery over the loaded extension set in
 source-store mode, with the ruling and its rejected alternatives recorded in the file's own
 header.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/scripts/lib/suite-selection-lib.sh` immediately
+- [x] Re-read `agent-system/extensions/core/scripts/lib/suite-selection-lib.sh` immediately
       before editing. Three sibling tasks are dispatched on this same working tree this cycle.
-- [ ] Add a loaded-extension-set resolver: locate the nearest ancestor of the extensions parent
+      *(completed)*
+- [x] Add a loaded-extension-set resolver: locate the nearest ancestor of the extensions parent
       containing `.claude-extensions.json` by an upward walk (never a fixed-depth walk), read
       `.extensions | keys`, and fall back to the on-disk union when no such file is found.
       Compute it once per invocation, in the style of the existing `_ssl_extensions_parent`
       helper, not once per path.
-- [ ] Generalize `_ssl_roots_for_path` from a two-line emitter to a multi-pair emitter: in
+      *(completed: `_ssl_loaded_extension_names`, called once from the new
+      `_ssl_invocation_context` helper shared by `suite_selection_select` and
+      `suite_selection_unmapped`)*
+- [x] Generalize `_ssl_roots_for_path` from a two-line emitter to a multi-pair emitter: in
       source-store mode, every loaded extension's `(scripts, scripts/tests)` pair, ordered with
       the pair for the extension the touched path itself names FIRST where it names one, so a
       precedence-sensitive stratum (a) hit resolves as it does today. In deployed mode, the
-      single existing pair, unchanged.
-- [ ] Update `_ssl_resolve_one` to iterate every emitted pair, accumulating stratum 0, (a) and
+      single existing pair, unchanged. *(completed)*
+- [x] Update `_ssl_resolve_one` to iterate every emitted pair, accumulating stratum 0, (a) and
       (b) hits into the existing `sort -u` union. This mirrors the deployed flat tree's semantics
-      exactly, which is what makes the two copies agree.
-- [ ] Rewrite the `SCOPE` header paragraph, and the `MAPPING STRATA` preamble sentence that
+      exactly, which is what makes the two copies agree. *(completed)*
+- [x] Rewrite the `SCOPE` header paragraph, and the `MAPPING STRATA` preamble sentence that
       depends on it, to state this ruling and what breaks under each rejected alternative — the
       self-location anchoring and the caller-passed root — on their own merits. State the current
       design only: no "previously", "no longer", "an earlier ruling", "formerly", or any other
       phrasing relative to an unstated past, and no task-number citation. Both are barred under
-      `agent-system/**`.
-- [ ] Note in the same header that this ruling governs the touched-path mapping, and that
+      `agent-system/**`. *(completed)*
+- [x] Note in the same header that this ruling governs the touched-path mapping, and that
       `_ssl_discovered_basenames` and the declarative class/tag/cost-class selection functions
       remain scoped to the library's own tests directory, so a reader does not infer a
-      corpus-wide scope the code does not have.
-- [ ] Verify the fix by sourcing the SOURCE-STORE copy directly and re-running all five of Phase
+      corpus-wide scope the code does not have. *(completed)*
+- [x] Verify the fix by sourcing the SOURCE-STORE copy directly and re-running all five of Phase
       1's case paths through it. This is a source-store-mode true read of the edited copy, not a
       deployed-tree read, and is the only form of confirmation available before Phase 3's
-      redeploy.
-- [ ] Time a representative multi-path `suite_selection_select` call against the source-store
+      redeploy. *(completed: all five cases now return byte-identical output to the deployed
+      copy except case C, which gains exactly one additional, legitimate entry
+      (`test-suite-selection-dual-copy.sh`, Phase 1's own new fixture, a genuine source-store-mode
+      consumer of `common.sh` not yet deployed) — case C's residual gap is deploy staleness, not
+      the anchoring defect, and is discharged by Phase 3's redeploy)*
+- [x] Time a representative multi-path `suite_selection_select` call against the source-store
       copy before and after the edit, and record both figures. Report a regression rather than
-      absorbing it.
+      absorbing it. *(completed: ~33ms before, ~575ms after, for the same 5-path call — a ~17x
+      increase from scanning every loaded extension's root pair instead of one fixed pair.
+      Reported, not absorbed, via issue-record.sh (class "performance", severity minor); the
+      plan's named contingency (batching stratum (b)'s grep into one multi-root invocation) was
+      not applied in this phase since the absolute added cost is small relative to run-all.sh's
+      own typical suite-execution cost)*
 
 **Timing**: 1.5 hours
 

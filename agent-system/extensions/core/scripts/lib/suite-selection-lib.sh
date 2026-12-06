@@ -36,40 +36,65 @@
 # ground, not this library's job.
 #
 # ─── SCOPE ───────────────────────────────────────────────────────────────────────────────────
-# This library's DEFAULT scripts tree is the one this file itself currently lives under (resolved
-# from its own location two directories up: scripts/lib/THIS_FILE -> scripts/). That is
-# agent-system/extensions/core/scripts when sourced from the source store, and .claude/scripts
-# when sourced from a deploy (where every extension's scripts merge into one flat tree, so
-# "core-only" and "the whole deployed tree" become the same population -- see run-all.sh header's
-# own source-store/deployed dual-mode note for the general pattern this mirrors).
+# Suite discovery for the touched-path mapping below anchors on REPOSITORY STRUCTURE, resolved by
+# MODE -- never on the directory the sourced copy of this file happens to live in. Mode is the
+# same marker run-all.sh itself already uses (<extensions-parent>/core/manifest.json exists),
+# derived once per call via the shared _ssl_extensions_parent helper.
 #
-# A touched path naming a literal agent-system/extensions/<ext>/scripts/ segment is resolved
-# against THAT extension's own scripts/ + scripts/tests/ instead -- but ONLY when two conditions
-# both hold: this library is running from the source store (detected by the same marker run-all.sh
-# itself already uses: <extensions-parent>/core/manifest.json exists -- derived once per call via
-# the shared _ssl_extensions_parent helper, never a second detection idiom), AND that named
-# extension's own scripts/ directory actually exists on disk. Failing either condition falls
-# through unchanged to this library's own default tree above -- the fall-through is why a core
-# path, a deployed-mode path (the marker never exists there, since a deploy has no per-extension
-# source-store layout to find), and an unrecognized path shape all behave exactly as they did
-# before this per-extension resolution existed. Resolution is scoped to the ONE extension the
-# touched path itself names, never a corpus-wide search across every extension -- broadening the
-# existing stratum (b) grep to scan every extension's suites would risk a coincidental
-# cross-extension basename collision, which would be a behavior change for core paths too.
+#   DEPLOYED mode (the marker is absent): the one flat merged tree this file itself currently
+#   lives under (resolved from its own location two directories up: scripts/lib/THIS_FILE ->
+#   scripts/ -- .claude/scripts when sourced from a deploy). Every loaded extension's suites
+#   already live in that one directory, so this already IS the union the next paragraph names.
 #
-# `suite_selection_classify`'s suite-FILE lookup (not the touched-path mapping above) is widened
-# the same way: a suite basename not found in this library's own two fixed locations is probed
-# against every extension's own scripts/tests/ then scripts/ in turn, first match wins, but again
+#   SOURCE-STORE mode (the marker is present): the UNION of every LOADED extension's own
+#   scripts/ + scripts/tests/ -- "loaded" meaning the set .claude-extensions.json declares
+#   (.extensions | keys), resolved by an upward walk from the extensions parent to the nearest
+#   ancestor directory holding that file, NEVER a fixed-depth walk (depth differs by caller
+#   location; scripts/lib/common.sh's common_repo_root() takes an explicit levels argument for
+#   exactly this reason, and its own doc-comment records a root-resolution repair in
+#   lint-agent-contracts.sh caused by a fixed-depth walk meeting this same source-store/deployed
+#   asymmetry). When no such file is found, the fallback is the on-disk union of every extension
+#   directory present -- strictly more inclusive, and over-selection is the conservative direction
+#   here. A path naming a literal agent-system/extensions/<ext>/scripts/ segment has that
+#   extension's own pair checked first within the union (precedence continuity for a
+#   stratum-(a)-sensitive caller), but the union itself still covers every other loaded extension
+#   too -- resolution is never narrowed to that one extension alone.
+#
+# This is the one ruling this library makes for the touched-path mapping: the population is the
+# DECLARED/LOADED set, never the on-disk set. The declared set is exactly what the deployed
+# tree's flat merge already contains; unioning over on-disk directories instead would make
+# source-store mode a strict superset of deployed mode and name suites that cannot run in a
+# deploy-consumer tree at all -- reproducing the very disagreement this ruling exists to close,
+# with its sign flipped.
+#
+# Two alternatives were weighed and rejected:
+#   - Anchoring to the location of the SOURCED COPY (resolving from the sourcing file's own
+#     directory) is the mechanism of the defect this ruling fixes, not a candidate for it: the
+#     same byte-identical file then answers differently depending on which copy a caller happened
+#     to source, with no caller-facing signal that anything is wrong.
+#   - An EXPLICIT CALLER-PASSED ROOT would break this library's zero-extra-argument public API at
+#     every call site, duplicate the mode detection this library and run-all.sh each already
+#     implement, and still would not guarantee two callers agree -- it trades one centralized
+#     hazard for many decentralized ones.
+#
+# A corpus-wide stratum (b) grep carries a coincidental cross-extension basename collision risk.
+# This is not a reason to keep source-store mode narrower than deployed mode: deployed mode
+# already bears exactly this risk and always has, since its flat merged tree puts every loaded
+# extension's suites in one directory. Narrowing source-store mode does not avoid the collision;
+# it only makes the two copies disagree about it. The collision's consequence is also asymmetric
+# with the defect it would avoid: an extra suite selected is conservative over-coverage, while a
+# missing suite is a false full-sweep-or-silence claim.
+#
+# This ruling governs the touched-path mapping below ONLY. `_ssl_discovered_basenames` and the
+# declarative `suite_selection_by_class` / `by_tag` / `by_cost_class` functions further down
+# remain scoped to this library's own fixed tests directory -- a narrower, separately-scoped axis
+# this ruling does not widen.
+#
+# `suite_selection_classify`'s suite-FILE lookup (a separate axis from the touched-path mapping
+# above) probes every extension's own scripts/tests/ then scripts/ in turn, first match wins,
 # only in source-store mode (the identical marker). This reaches every real non-core suite, not
 # core's alone -- see RESOLUTION-ORDER CLASSIFICATION below for why this half is EXTENDED rather
-# than staying core-only.
-#
-# Known limitation: a touched path given as a bare relative path with no
-# agent-system/extensions/<ext>/scripts/ segment at all (e.g. a caller that already `cd`'d into an
-# extension directory and passed a path relative to it, such as plain `scripts/foo.sh`) still
-# resolves against this library's own default tree, never against the path's actual extension.
-# This is a known gap, not a silent miss: such a path is never wrongly classified as unmappable,
-# it simply does not benefit from the per-extension resolution this file otherwise provides.
+# than staying core-only. This axis is unaffected by the ruling above.
 #
 # ─── MAPPING STRATA (in order; first hit wins per path) ─────────────────────────────────────────
 #   (a) Strict basename pairing: NAME.sh -> test-NAME.sh (covers lint/lint-*.sh and flat
@@ -222,40 +247,108 @@ _ssl_extensions_parent() {
   return 0
 }
 
-# _ssl_roots_for_path PATH -- stdout: exactly two lines, the scripts root then the tests
-# directory that PATH's strata should be resolved against. When PATH names a literal
-# agent-system/extensions/<ext>/scripts/ path segment, this library is running from the source
-# store (per _ssl_extensions_parent above), and <ext>'s own scripts/ directory actually exists,
-# emits that extension's own two roots (<parent>/<ext>/scripts and
-# <parent>/<ext>/scripts/tests). In every other case -- a core path, deployed mode (where the
-# marker never exists), an unrecognized path shape, or a named extension that does not actually
-# have a scripts/ directory -- falls through unchanged to this library's own fixed
-# _SSL_SCRIPTS_ROOT / _SSL_TESTS_DIR, exactly as every caller already resolved before this
-# function existed. This is the one place the touched-path argument's directory structure (not
-# just its basename) is consulted. Internal; not part of the public API.
-_ssl_roots_for_path() {
-  local _ssl_path="$1"
-  local _ssl_parent _ssl_rest _ssl_ext _ssl_ext_scripts
-  local _ssl_out_scripts="${_SSL_SCRIPTS_ROOT}"
-  local _ssl_out_tests="${_SSL_TESTS_DIR}"
+# _ssl_loaded_extension_names PARENT -- stdout: every extension name in the LOADED set, one per
+# line, sorted unique. PARENT is the already-resolved extensions parent (_ssl_extensions_parent's
+# own output; this function does no marker detection of its own). Resolution: an upward walk from
+# PARENT to the nearest ancestor directory holding .claude-extensions.json (never a fixed-depth
+# walk -- see the SCOPE header above for why), reading `.extensions | keys`. Falls back to the
+# on-disk union of every extension directory actually present under PARENT when no such file is
+# found (or it names no extensions) -- strictly more inclusive, and over-selection is the
+# conservative direction. Internal; not part of the public API. The caller computes PARENT and
+# calls this ONCE per top-level invocation (suite_selection_select / suite_selection_unmapped),
+# never once per touched path -- the upward walk and the jq parse are both cheap individually but
+# needless to repeat for every path in a multi-path call.
+_ssl_loaded_extension_names() {
+  local _ssl_parent="$1"
+  local _ssl_dir _ssl_json="" _ssl_name _ssl_d
+  local -a _ssl_names=()
 
-  _ssl_parent="$(_ssl_extensions_parent)"
-  if [ -n "${_ssl_parent}" ]; then
-    case "${_ssl_path}" in
-      *agent-system/extensions/*/scripts/*)
-        _ssl_rest="${_ssl_path#*agent-system/extensions/}"
-        _ssl_ext="${_ssl_rest%%/scripts/*}"
-        _ssl_ext_scripts="${_ssl_parent}/${_ssl_ext}/scripts"
-        if [ -d "${_ssl_ext_scripts}" ]; then
-          _ssl_out_scripts="${_ssl_ext_scripts}"
-          _ssl_out_tests="${_ssl_ext_scripts}/tests"
-        fi
-        ;;
-    esac
+  _ssl_dir="${_ssl_parent}"
+  while [ -n "${_ssl_dir}" ] && [ "${_ssl_dir}" != "/" ]; do
+    if [ -f "${_ssl_dir}/.claude-extensions.json" ]; then
+      _ssl_json="${_ssl_dir}/.claude-extensions.json"
+      break
+    fi
+    _ssl_dir="$(dirname "${_ssl_dir}")"
+  done
+
+  if [ -n "${_ssl_json}" ] && command -v jq >/dev/null 2>&1; then
+    while IFS= read -r _ssl_name; do
+      [ -n "${_ssl_name}" ] && _ssl_names+=("${_ssl_name}")
+    done < <(jq -r '.extensions | keys[]' "${_ssl_json}" 2>/dev/null)
   fi
 
-  printf '%s\n%s\n' "${_ssl_out_scripts}" "${_ssl_out_tests}"
-  unset _ssl_path _ssl_parent _ssl_rest _ssl_ext _ssl_ext_scripts _ssl_out_scripts _ssl_out_tests
+  if [ "${#_ssl_names[@]}" -eq 0 ]; then
+    for _ssl_d in "${_ssl_parent}"/*/; do
+      [ -d "${_ssl_d}" ] || continue
+      _ssl_names+=("$(basename "${_ssl_d}")")
+    done
+  fi
+
+  if [ "${#_ssl_names[@]}" -gt 0 ]; then
+    printf '%s\n' "${_ssl_names[@]}" | sort -u
+  fi
+  unset _ssl_parent _ssl_dir _ssl_json _ssl_name _ssl_d _ssl_names
+  return 0
+}
+
+# _ssl_roots_for_path PATH PARENT LOADED_CSV -- stdout: one scripts-root line then one
+# tests-directory line, repeated once per root pair PATH's strata should be resolved against.
+# PARENT and LOADED_CSV are the caller's already-computed _ssl_extensions_parent output and
+# comma-joined _ssl_loaded_extension_names output (both precomputed ONCE per invocation, per
+# that function's own doc-comment -- never re-derived here).
+#
+# PARENT empty (deployed mode, or source-store detection failed): exactly one pair, this
+# library's own fixed _SSL_SCRIPTS_ROOT / _SSL_TESTS_DIR, unchanged from every caller's own
+# resolution before this function existed -- deployed mode's flat merged tree already is the
+# union the source-store branch below computes explicitly.
+#
+# PARENT non-empty (source-store mode): one pair per name in LOADED_CSV whose own
+# <PARENT>/<name>/scripts directory actually exists, ordered with PATH's own named extension
+# (when it names one via a literal agent-system/extensions/<ext>/scripts/ segment) FIRST --
+# precedence continuity for a stratum-(a)-sensitive caller, though strata (a)/(b)/0 below union
+# every pair's hits regardless of order, so this ordering does not itself change the final set.
+# Internal; not part of the public API.
+_ssl_roots_for_path() {
+  local _ssl_path="$1" _ssl_parent="$2" _ssl_loaded_csv="$3"
+  local _ssl_rest _ssl_touched_ext="" _ssl_e _ssl_ext_scripts
+  local -a _ssl_loaded_arr=() _ssl_ordered=()
+
+  if [ -z "${_ssl_parent}" ]; then
+    printf '%s\n%s\n' "${_SSL_SCRIPTS_ROOT}" "${_SSL_TESTS_DIR}"
+    unset _ssl_path _ssl_parent _ssl_loaded_csv _ssl_rest _ssl_touched_ext _ssl_e _ssl_ext_scripts
+    unset _ssl_loaded_arr _ssl_ordered
+    return 0
+  fi
+
+  case "${_ssl_path}" in
+    *agent-system/extensions/*/scripts/*)
+      _ssl_rest="${_ssl_path#*agent-system/extensions/}"
+      _ssl_touched_ext="${_ssl_rest%%/scripts/*}"
+      ;;
+  esac
+
+  IFS=',' read -r -a _ssl_loaded_arr <<< "${_ssl_loaded_csv}"
+
+  if [ -n "${_ssl_touched_ext}" ]; then
+    for _ssl_e in "${_ssl_loaded_arr[@]}"; do
+      [ "${_ssl_e}" = "${_ssl_touched_ext}" ] && _ssl_ordered+=("${_ssl_e}")
+    done
+  fi
+  for _ssl_e in "${_ssl_loaded_arr[@]}"; do
+    [ -n "${_ssl_e}" ] || continue
+    [ "${_ssl_e}" = "${_ssl_touched_ext}" ] && continue
+    _ssl_ordered+=("${_ssl_e}")
+  done
+
+  for _ssl_e in "${_ssl_ordered[@]}"; do
+    _ssl_ext_scripts="${_ssl_parent}/${_ssl_e}/scripts"
+    [ -d "${_ssl_ext_scripts}" ] || continue
+    printf '%s\n%s\n' "${_ssl_ext_scripts}" "${_ssl_ext_scripts}/tests"
+  done
+
+  unset _ssl_path _ssl_parent _ssl_loaded_csv _ssl_rest _ssl_touched_ext _ssl_e _ssl_ext_scripts
+  unset _ssl_loaded_arr _ssl_ordered
   return 0
 }
 
@@ -280,77 +373,110 @@ _ssl_discovered_basenames() {
   return 0
 }
 
-# _ssl_resolve_one PATH -- stdout: resolved suite basenames for ONE touched path, one per line,
-# de-duplicated. Empty output means UNMAPPABLE (strata a+b both missed). Resolves all three
-# strata against the root pair _ssl_roots_for_path derives for PATH -- that extension's own
-# scripts/ + scripts/tests/ for a recognized non-core source-store path, this library's own
-# fixed roots for everything else (a core path, deployed mode, or an unrecognized path shape).
-# Internal; not part of the public API.
+# _ssl_resolve_one PATH PARENT LOADED_CSV -- stdout: resolved suite basenames for ONE touched
+# path, one per line, de-duplicated. Empty output means UNMAPPABLE (strata a+b both missed
+# against EVERY emitted root pair). PARENT and LOADED_CSV are the caller's precomputed
+# _ssl_extensions_parent / _ssl_loaded_extension_names output, passed straight through to
+# _ssl_roots_for_path. Iterates every root pair that function emits, accumulating stratum 0, (a)
+# and (b) hits into one running union -- in deployed mode this is the single fixed pair
+# unchanged; in source-store mode this is every loaded extension's own pair, which is what makes
+# the two copies agree. Internal; not part of the public API.
 _ssl_resolve_one() {
-  local _ssl_path="$1"
-  local _ssl_base _ssl_noext _ssl_hit _ssl_cand1 _ssl_cand2 _ssl_f
+  local _ssl_path="$1" _ssl_parent="$2" _ssl_loaded_csv="$3"
+  local _ssl_base _ssl_noext _ssl_cand1 _ssl_cand2 _ssl_f _ssl_i
   local _ssl_scripts_root _ssl_tests_dir
-  local -a _ssl_hits=() _ssl_roots=()
+  local -a _ssl_hits=() _ssl_pairs=()
 
-  mapfile -t _ssl_roots < <(_ssl_roots_for_path "${_ssl_path}")
-  _ssl_scripts_root="${_ssl_roots[0]:-${_SSL_SCRIPTS_ROOT}}"
-  _ssl_tests_dir="${_ssl_roots[1]:-${_SSL_TESTS_DIR}}"
+  mapfile -t _ssl_pairs < <(_ssl_roots_for_path "${_ssl_path}" "${_ssl_parent}" "${_ssl_loaded_csv}")
 
   _ssl_base="$(basename "${_ssl_path}")"
   _ssl_noext="${_ssl_base%.sh}"
-
-  # Stratum 0: self-identity -- the touched path IS already a discovered suite.
-  if [ -f "${_ssl_tests_dir}/${_ssl_base}" ] || [ -f "${_ssl_scripts_root}/${_ssl_base}" ]; then
-    case "${_ssl_base}" in
-      test-*.sh) _ssl_hits+=("${_ssl_base}") ;;
-    esac
-  fi
-
-  # Stratum (a): strict basename pairing, plus the lib/ "-lib.sh" suffix variant.
   _ssl_cand1="test-${_ssl_base}"
   _ssl_cand2="test-${_ssl_noext}-lib.sh"
-  if [ -f "${_ssl_tests_dir}/${_ssl_cand1}" ]; then
-    _ssl_hits+=("${_ssl_cand1}")
-  fi
-  if [ -f "${_ssl_scripts_root}/${_ssl_cand1}" ]; then
-    _ssl_hits+=("${_ssl_cand1}")
-  fi
-  if [ "${_ssl_cand2}" != "${_ssl_cand1}" ] && [ -f "${_ssl_tests_dir}/${_ssl_cand2}" ]; then
-    _ssl_hits+=("${_ssl_cand2}")
-  fi
 
-  # Stratum (b): grep-based reference lookup, every suite that textually references the touched
-  # basename. Many-to-one allowed.
-  if [ -d "${_ssl_tests_dir}" ]; then
-    while IFS= read -r _ssl_f; do
-      [ -n "${_ssl_f}" ] || continue
-      _ssl_hits+=("$(basename "${_ssl_f}")")
-    done < <(grep -l -F -- "${_ssl_base}" "${_ssl_tests_dir}"/test-*.sh 2>/dev/null)
-  fi
-  if [ -d "${_ssl_scripts_root}" ]; then
-    while IFS= read -r _ssl_f; do
-      [ -n "${_ssl_f}" ] || continue
-      _ssl_hits+=("$(basename "${_ssl_f}")")
-    done < <(grep -l -F -- "${_ssl_base}" "${_ssl_scripts_root}"/test-*.sh 2>/dev/null)
-  fi
+  _ssl_i=0
+  while [ "${_ssl_i}" -lt "${#_ssl_pairs[@]}" ]; do
+    _ssl_scripts_root="${_ssl_pairs[${_ssl_i}]}"
+    _ssl_tests_dir="${_ssl_pairs[$((_ssl_i + 1))]}"
+    _ssl_i=$((_ssl_i + 2))
+
+    # Stratum 0: self-identity -- the touched path IS already a discovered suite.
+    if [ -f "${_ssl_tests_dir}/${_ssl_base}" ] || [ -f "${_ssl_scripts_root}/${_ssl_base}" ]; then
+      case "${_ssl_base}" in
+        test-*.sh) _ssl_hits+=("${_ssl_base}") ;;
+      esac
+    fi
+
+    # Stratum (a): strict basename pairing, plus the lib/ "-lib.sh" suffix variant.
+    if [ -f "${_ssl_tests_dir}/${_ssl_cand1}" ]; then
+      _ssl_hits+=("${_ssl_cand1}")
+    fi
+    if [ -f "${_ssl_scripts_root}/${_ssl_cand1}" ]; then
+      _ssl_hits+=("${_ssl_cand1}")
+    fi
+    if [ "${_ssl_cand2}" != "${_ssl_cand1}" ] && [ -f "${_ssl_tests_dir}/${_ssl_cand2}" ]; then
+      _ssl_hits+=("${_ssl_cand2}")
+    fi
+
+    # Stratum (b): grep-based reference lookup, every suite that textually references the
+    # touched basename. Many-to-one allowed.
+    if [ -d "${_ssl_tests_dir}" ]; then
+      while IFS= read -r _ssl_f; do
+        [ -n "${_ssl_f}" ] || continue
+        _ssl_hits+=("$(basename "${_ssl_f}")")
+      done < <(grep -l -F -- "${_ssl_base}" "${_ssl_tests_dir}"/test-*.sh 2>/dev/null)
+    fi
+    if [ -d "${_ssl_scripts_root}" ]; then
+      while IFS= read -r _ssl_f; do
+        [ -n "${_ssl_f}" ] || continue
+        _ssl_hits+=("$(basename "${_ssl_f}")")
+      done < <(grep -l -F -- "${_ssl_base}" "${_ssl_scripts_root}"/test-*.sh 2>/dev/null)
+    fi
+  done
 
   if [ "${#_ssl_hits[@]}" -gt 0 ]; then
     printf '%s\n' "${_ssl_hits[@]}" | sort -u
   fi
 
-  unset _ssl_path _ssl_base _ssl_noext _ssl_hit _ssl_cand1 _ssl_cand2 _ssl_f _ssl_hits
-  unset _ssl_scripts_root _ssl_tests_dir _ssl_roots
+  unset _ssl_path _ssl_parent _ssl_loaded_csv _ssl_base _ssl_noext _ssl_cand1 _ssl_cand2 _ssl_f
+  unset _ssl_i _ssl_scripts_root _ssl_tests_dir _ssl_hits _ssl_pairs
+  return 0
+}
+
+# _ssl_invocation_context -- stdout: exactly two lines, the extensions parent (possibly empty,
+# meaning deployed mode) then the comma-joined loaded-extension-name list (possibly empty).
+# Computed ONCE per call and shared by suite_selection_select / suite_selection_unmapped so
+# neither re-derives the loaded-extension set once per touched path in a multi-path call.
+# Internal; not part of the public API.
+_ssl_invocation_context() {
+  local _ssl_parent _ssl_csv
+  local -a _ssl_loaded_arr=()
+
+  _ssl_parent="$(_ssl_extensions_parent)"
+  if [ -n "${_ssl_parent}" ]; then
+    mapfile -t _ssl_loaded_arr < <(_ssl_loaded_extension_names "${_ssl_parent}")
+    _ssl_csv="$(IFS=,; echo "${_ssl_loaded_arr[*]}")"
+  else
+    _ssl_csv=""
+  fi
+
+  printf '%s\n%s\n' "${_ssl_parent}" "${_ssl_csv}"
+  unset _ssl_parent _ssl_csv _ssl_loaded_arr
   return 0
 }
 
 # suite_selection_select PATH [PATH...] -- see PUBLIC API header above.
 suite_selection_select() {
   local -a _ssl_args=("$@")
-  local _ssl_p _ssl_resolved
-  local -a _ssl_all=()
+  local _ssl_p _ssl_resolved _ssl_parent _ssl_loaded_csv
+  local -a _ssl_all=() _ssl_ctx=()
+
+  mapfile -t _ssl_ctx < <(_ssl_invocation_context)
+  _ssl_parent="${_ssl_ctx[0]:-}"
+  _ssl_loaded_csv="${_ssl_ctx[1]:-}"
 
   for _ssl_p in "${_ssl_args[@]}"; do
-    _ssl_resolved="$(_ssl_resolve_one "${_ssl_p}")"
+    _ssl_resolved="$(_ssl_resolve_one "${_ssl_p}" "${_ssl_parent}" "${_ssl_loaded_csv}")"
     if [ -z "${_ssl_resolved}" ]; then
       # Compositional accumulation: an unmappable path contributes the sentinel as one more
       # member of the running union rather than short-circuiting the whole call -- the sentinel
@@ -368,23 +494,28 @@ suite_selection_select() {
     printf '%s\n' "${_ssl_all[@]}" | sort -u
   fi
 
-  unset _ssl_args _ssl_p _ssl_resolved _ssl_all
+  unset _ssl_args _ssl_p _ssl_resolved _ssl_parent _ssl_loaded_csv _ssl_all _ssl_ctx
   return 0
 }
 
 # suite_selection_unmapped PATH [PATH...] -- see PUBLIC API header above.
 suite_selection_unmapped() {
   local -a _ssl_args=("$@")
-  local _ssl_p _ssl_resolved
+  local _ssl_p _ssl_resolved _ssl_parent _ssl_loaded_csv
+  local -a _ssl_ctx=()
+
+  mapfile -t _ssl_ctx < <(_ssl_invocation_context)
+  _ssl_parent="${_ssl_ctx[0]:-}"
+  _ssl_loaded_csv="${_ssl_ctx[1]:-}"
 
   for _ssl_p in "${_ssl_args[@]}"; do
-    _ssl_resolved="$(_ssl_resolve_one "${_ssl_p}")"
+    _ssl_resolved="$(_ssl_resolve_one "${_ssl_p}" "${_ssl_parent}" "${_ssl_loaded_csv}")"
     if [ -z "${_ssl_resolved}" ]; then
       echo "${_ssl_p}"
     fi
   done
 
-  unset _ssl_args _ssl_p _ssl_resolved
+  unset _ssl_args _ssl_p _ssl_resolved _ssl_parent _ssl_loaded_csv _ssl_ctx
   return 0
 }
 
