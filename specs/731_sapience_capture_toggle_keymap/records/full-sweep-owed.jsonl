@@ -1,0 +1,5 @@
+{"path":"lua/neotex/plugins/ai/shared/picker/ai-tool-picker.lua","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-06T03:29:59Z","discharged_ts":null}
+{"path":"lua/neotex/plugins/ai/sapience/init_spec.lua","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-06T03:37:23Z","discharged_ts":null}
+{"path":"lua/neotex/plugins/editor/which-key.lua","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-06T03:37:23Z","discharged_ts":null}
+{"path":"docs/MAPPINGS.md","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-06T03:37:23Z","discharged_ts":null}
+{"path":"docs/AI_TOOLING.md","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-06T03:37:23Z","discharged_ts":null}

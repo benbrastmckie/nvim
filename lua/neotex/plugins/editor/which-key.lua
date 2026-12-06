@@ -301,6 +301,14 @@ return {
       { "<leader>ad", "<cmd>Sf1Dashboard<CR>", desc = "sf1 agent system dashboard", icon = "󰓫" },
       { "<leader>as", "<cmd>Sf1<CR>", desc = "sf1 sapience chat (toggle, or pick release/dev)", icon = "󰭻" },
       { "<leader>aS", "<cmd>Sf1Pick<CR>", desc = "sf1 sapience chat: pick variant (release/dev)", icon = "󰭻" },
+      { "<leader>aP", function()
+        local ok, picker = pcall(require, "neotex.plugins.ai.shared.picker.ai-tool-picker")
+        if not ok then
+          vim.notify("AI tool picker module not loaded", vim.log.levels.WARN)
+          return
+        end
+        picker.show_sapience_capture_picker()
+      end, desc = "sapience capture: toggle for this repo", icon = "󰔡" },
       { "<leader>ar", "<cmd>OpenCodeLinkDiscord<CR>", desc = "link discord", icon = "󰙯" },
       -- { "<leader>ah", function() require("opencode").command("session.list") end, desc = "opencode history", icon = "󰆼" },
       -- { "<leader>ap", function() require("opencode").prompt("@this") end, desc = "opencode prompt", icon = "󰏪", mode = { "n", "v" } },

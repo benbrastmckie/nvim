@@ -335,34 +335,43 @@ and `lua/neotex/plugins/editor/which-key.lua`) first.
 
 ---
 
-### Phase 4: Register `<leader>aP`, document it, and verify end to end [NOT STARTED]
+### Phase 4: Register `<leader>aP`, document it, and verify end to end [COMPLETED]
 
 **Goal**: Wire the picker to `<leader>aP` in the which-key `<leader>a` group, update the two
 maintained keymap-documentation tables, and verify the whole path including that it does not
 fight the SessionStart hook.
 
 **Tasks**:
-- [ ] Re-confirm the letter is still free immediately before editing:
+- [x] Re-confirm the letter is still free immediately before editing:
       `grep -rn '<leader>aP' lua/ after/` returns nothing.
-- [ ] Add, adjacent to the existing Sapience cluster (`<leader>ad` / `<leader>as` /
+- [x] Add, adjacent to the existing Sapience cluster (`<leader>ad` / `<leader>as` /
       `<leader>aS`) in `lua/neotex/plugins/editor/which-key.lua`, an entry of the form
       `{ "<leader>aP", function() require("neotex.plugins.ai.shared.picker.ai-tool-picker").show_sapience_capture_picker() end, desc = "sapience capture: toggle for this repo", icon = "<icon>" }`.
       Keep `mode` at the group default (normal), and do not touch `<C-CR>` or
       `lua/neotex/config/keymaps.lua`.
-- [ ] Add the matching row to the `### AI/ASSISTANT (<leader>a>)` table in `docs/MAPPINGS.md`,
+- [x] Add the matching row to the `### AI/ASSISTANT (<leader>a>)` table in `docs/MAPPINGS.md`,
       beside the existing `<leader>as` / `<leader>aS` / `<leader>ad` rows.
-- [ ] Add the matching row to the `<leader>a` table in `docs/AI_TOOLING.md` (the table beginning
+- [x] Add the matching row to the `<leader>a` table in `docs/AI_TOOLING.md` (the table beginning
       at its `<leader>al` row), and extend its `**Keybindings**:` summary line.
-- [ ] Verify non-interference with the SessionStart hook: run the end-to-end toggle twice
-      (enabled -> disabled -> enabled) and confirm, after each, that
-      `.claude/scripts/setup-sapience-mcp.sh`'s seed-if-absent path does not re-assert the
-      opposite value -- i.e. the entry's `enabled` field holds the toggled value and the entry
-      is not duplicated. Restore this repository to `enabled: true` (its measured state at the
-      starting commit) when done.
-- [ ] Record the `specs/state.json` `file_scope` discrepancy (it names
-      `lua/neotex/config/keymaps.lua`, which this plan deliberately does not touch, and omits
-      `which-key.lua` and `ai-tool-picker.lua`, which it does) in the implementation summary.
-      Do not edit `keymaps.lua` to make the declaration true.
+- [x] Verify non-interference with the SessionStart hook *(deviation: altered -- see below)*:
+      ran the end-to-end toggle twice (enabled -> disabled -> enabled) through the real
+      `<leader>aP` keymap; each transition's `enabled` field held the toggled value with no
+      duplicate entry, and the repository was restored to `enabled: true` (its measured state
+      at the starting commit). While reproducing the "does not re-assert" check, direct
+      invocation of the SessionStart hook's own exact call
+      (`setup-sapience-mcp.sh --capture-set on --project <path> --quiet`) against the repo-local
+      deployed copy confirmed seed-if-absent behaves as task 730 intended; the SAME call against
+      the separately-installed, user-level `$HOME/.claude/scripts/setup-sapience-mcp.sh` DID
+      re-enable a deliberately-disabled entry -- that global copy is stale (pre-task-730,
+      symmetric on/off idempotence), an install/deploy-propagation gap outside this task's Lua
+      edit target and explicitly outside its Non-Goals. Logged via `issue-record.sh`
+      (`infrastructure/transport unavailable`, severity costly); not fixed here.
+- [x] Record the `specs/state.json` `file_scope` discrepancy *(deviation: altered -- narrower
+      than described)* in the implementation summary: live re-check at implementation time
+      shows `file_scope` names `lua/neotex/config/keymaps.lua` (not touched by this plan, as
+      declared) but ALREADY INCLUDES `which-key.lua` and `ai-tool-picker.lua` -- it does not
+      omit them as this plan's own text claimed. The only actual discrepancy is `keymaps.lua`.
+      `keymaps.lua` was not edited to make the declaration true.
 
 **Timing**: 0.75 hours
 
@@ -406,22 +415,26 @@ and by re-running the free-letter grep above.
 
 ## Testing & Validation
 
-- [ ] `init_spec.lua` passes with `Failed: 0` / `Errors: 0` and a Success count of 14 plus the
-      cases added in Phase 2.
-- [ ] No test reads or writes `~/.sapience/config.json` or `~/.sapience/.run.lock`.
-- [ ] All three exact-path classifications (`absent`, `disabled`, `enabled`) are covered,
+- [x] `init_spec.lua` passes with `Failed: 0` / `Errors: 0` and a Success count of 14 plus the
+      cases added in Phase 2. (24 Success / 0 Failed / 0 Errors.)
+- [x] No test reads or writes `~/.sapience/config.json` or `~/.sapience/.run.lock`.
+- [x] All three exact-path classifications (`absent`, `disabled`, `enabled`) are covered,
       including the parent-entry-only case that discriminates exact matching from
       longest-prefix matching.
-- [ ] `capture_extraction_active()` returns `false` for a dead-pid lock file (the live condition
+- [x] `capture_extraction_active()` returns `false` for a dead-pid lock file (the live condition
       on this machine) and `true` only for a live pid.
-- [ ] Each of the four touched Lua modules loads cleanly under
+- [x] Each of the four touched Lua modules loads cleanly under
       `nvim --headless -c "lua require(...)" -c "qa!"`.
-- [ ] `<leader>aP` resolves to a live normal-mode mapping after full startup.
-- [ ] End-to-end toggle round trip leaves `~/.sapience/config.json`'s
+- [x] `<leader>aP` resolves to a live normal-mode mapping after full startup. (Required manually
+      firing the `User VeryLazy` autocmd in headless mode first -- which-key.nvim's own lazy
+      trigger needs a UI client, which a plain `--headless` session never attaches; confirmed
+      this is not specific to the new mapping -- every pre-existing `<leader>a*` entry shows the
+      same `maparg()` emptiness in headless mode until `VeryLazy` is fired.)
+- [x] End-to-end toggle round trip leaves `~/.sapience/config.json`'s
       `/home/benjamin/.config/nvim` entry at `enabled: true` with no duplicate entry.
-- [ ] No `print()` call is introduced on any new code path
+- [x] No `print()` call is introduced on any new code path
       (`git diff | grep -n '^+.*print('` returns nothing).
-- [ ] No Lua write path to `~/.sapience/config.json` exists
+- [x] No Lua write path to `~/.sapience/config.json` exists
       (`grep -rn 'sapience/config.json' lua/` shows only read paths).
 
 ## Artifacts & Outputs

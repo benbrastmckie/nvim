@@ -127,6 +127,7 @@ All leader-based mappings use `<Space>` as the leader key and are organized into
 | `<leader>al` | Visual | Send selection with prompt |
 | `<leader>as` | Normal | Toggle SF-1 Sapience chat; picks release/dev when neither is running |
 | `<leader>aS` | Normal | SF-1 variant picker (release/dev), whatever is already running |
+| `<leader>aP` | Normal | Sapience capture: toggle on/off for this repository (confirmation picker) |
 | `<C-h>` | Terminal (SF-1) | Navigate left out of the SF-1 sidebar (either variant) |
 | `<leader>ad` | Normal | SF-1 agent system dashboard: goals, milestones and tasks per repository (read-only) |
 | `<leader>ai` | Normal | OpenCode info (send diagnostics as context) |

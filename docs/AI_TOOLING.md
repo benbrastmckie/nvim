@@ -35,7 +35,7 @@ Claude Code provides official Claude AI integration with sophisticated session m
 - Projects requiring sophisticated session state management
 - Teams using Claude as primary AI provider
 
-**Keybindings**: `<C-CR>` (unified AI tool picker), `<leader>al` (commands/agent loading), `<leader>as` (SF-1 Sapience chat toggle), `<leader>aS` (SF-1 variant picker), `<leader>aw` (worktrees)
+**Keybindings**: `<C-CR>` (unified AI tool picker), `<leader>al` (commands/agent loading), `<leader>as` (SF-1 Sapience chat toggle), `<leader>aS` (SF-1 variant picker), `<leader>aP` (Sapience capture toggle for this repo), `<leader>aw` (worktrees)
 
 ## Unified AI Tool Picker
 
@@ -56,6 +56,7 @@ Pressing `<C-CR>` invokes the unified two-stage AI tool picker:
 | `<leader>al` | AI commands/agent loader picker |
 | `<leader>as` | Toggle SF-1 Sapience chat; picks release/dev when neither is running |
 | `<leader>aS` | SF-1 variant picker (release/dev), whatever is already running |
+| `<leader>aP` | Sapience capture: toggle on/off for this repository (confirmation picker) |
 
 ## Feature Comparison Matrix
 
