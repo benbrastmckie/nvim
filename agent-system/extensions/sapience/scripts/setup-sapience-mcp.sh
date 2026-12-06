@@ -343,12 +343,19 @@ capture_state_for_path() {
 }
 
 # process_capture_set VALUE -- the --capture-set on|off action body. Resolves the target path
-# (--project, default pwd); reads its current EXACT-PATH capture state; exits silently when it
-# already matches VALUE (steady state); otherwise calls sapience_cli, then RE-READS the state
-# and emits the one-line --quiet notice only when it actually changed -- so a refused
-# set_project() call is reported truthfully regardless of the CLI's own exit convention.
-# --dry-run reports the transition it would make (against the pre-call state) and returns
-# without calling sapience_cli at all.
+# (--project, default pwd); reads its current EXACT-PATH capture state. The two branches are
+# asymmetric by design: the `off` branch exits silently when it already matches VALUE (steady
+# state), but the `on` branch is seed-if-absent -- it exits silently whenever an exact-path
+# entry EXISTS AT ALL, `enabled` or `disabled`, and only calls sapience_cli to seed a fresh
+# `enabled` entry when none exists yet. This makes session-start re-assertion never overwrite a
+# deliberately `disabled` entry; the consequence (owner decision) is that a repository whose
+# entry was turned off stays off across every later reload of the extension, because the entry
+# still exists -- re-enabling it is then an explicit act (the CLI, the app panel, or the
+# companion keymap), never something a session start does on the repository's behalf. Otherwise
+# calls sapience_cli, then RE-READS the state and emits the one-line --quiet notice only when it
+# actually changed -- so a refused set_project() call is reported truthfully regardless of the
+# CLI's own exit convention. --dry-run reports the transition it would make (against the
+# pre-call state) and returns without calling sapience_cli at all.
 process_capture_set() {
     local value="$1" target before after
 
@@ -356,8 +363,8 @@ process_capture_set() {
     before="$(capture_state_for_path "$target" 2>/dev/null || echo "")"
     [ -z "$before" ] && before="absent"
 
-    if [ "$value" = "on" ] && [ "$before" = "enabled" ]; then
-        log "sapience capture already enabled for $target. No changes needed."
+    if [ "$value" = "on" ] && [ "$before" != "absent" ]; then
+        log "sapience capture: seed-if-absent -- $target already has an exact-path entry (${before}); leaving it untouched."
         return 0
     fi
     if [ "$value" = "off" ] && { [ "$before" = "disabled" ] || [ "$before" = "absent" ]; }; then

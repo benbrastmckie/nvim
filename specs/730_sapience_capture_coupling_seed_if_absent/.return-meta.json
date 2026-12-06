@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/730_sapience_capture_coupling_seed_if_absent/plans/01_capture-coupling-seed-if-absent.md",
-      "summary": "Four-phase plan narrowing process_capture_set()'s on branch to seed-if-absent, pinning it with net-new writer- and hook-level test cases, amending the reconciliation ruling with its line-count surface, and recording the cross-repo dotfiles handover."
-    }
-  ],
-  "next_steps": "Run /orchestrate 730 to execute the plan",
-  "memory_candidates": [
-    {
-      "content": "verify-touched.sh resolves run-all.sh DEPLOYED-MIRROR-FIRST (its own DUAL-MODE, PER-ROOT run-all.sh RESOLUTION header: '<root>/.claude/scripts/tests/run-all.sh' first, then '<root>/agent-system/extensions/core/scripts/tests/run-all.sh' second). Any shell test suite that resolves its subject-under-test relative to its own location -- e.g. test-sapience-mcp-registration.sh's WRITER_SRC=\"$SCRIPT_DIR/../setup-sapience-mcp.sh\" -- therefore exercises the DEPLOYED subject when invoked through verify-touched.sh, carrying none of a task's source-store edits, and goes green whether or not the edit exists. A plan whose edits are source-store-only and whose covering suite is self-locating must name the source-store form (bash agent-system/extensions/core/scripts/tests/run-all.sh --only SUITE, which reports 'Mode: source-store') as the AUTHORITATIVE pass, and say explicitly that a deployed-mode pass is not evidence. This is a false-green hazard independent of the plan-format pre-redeploy rules, which bind only when the plan contains a __WHOLE_TREE__ phase.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/730_sapience_capture_coupling_seed_if_absent/plans/01_capture-coupling-seed-if-absent.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["verify-touched", "run-all", "source-store", "deployed-first", "false-green", "self-locating-suite"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 5,
   "metadata": {
-    "session_id": "sess_1796522124_cd4690_730",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 3,
-    "dependency_waves": [[1], [2, 3], [4]]
-  },
-  "dispatch_seq": 3
+    "session_id": "sess_1796522124_cd4690",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

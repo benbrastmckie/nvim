@@ -1,7 +1,7 @@
 # Implementation Plan: Task #730
 
 - **Task**: 730 - sapience capture coupling: seed-if-absent
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/730_sapience_capture_coupling_seed_if_absent/reports/01_capture-coupling-seed-if-absent.md
@@ -154,30 +154,32 @@ roadmap phases are included.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Seed-If-Absent in the Capture Writer [NOT STARTED]
+### Phase 1: Seed-If-Absent in the Capture Writer [COMPLETED]
 
 **Goal**: The `on` branch of `process_capture_set()` returns early for any existing exact-path
 entry, seeding only when none exists, with the function's own header description kept truthful.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/sapience/scripts/setup-sapience-mcp.sh` immediately before
-      editing (a sibling task is dispatched this same cycle on this shared tree).
-- [ ] Confirm line 359 still reads `if [ "$value" = "on" ] && [ "$before" = "enabled" ]; then`.
+- [x] Re-read `agent-system/extensions/sapience/scripts/setup-sapience-mcp.sh` immediately before
+      editing (a sibling task is dispatched this same cycle on this shared tree). *(completed)*
+- [x] Confirm line 359 still reads `if [ "$value" = "on" ] && [ "$before" = "enabled" ]; then`.
       If it has moved or changed, locate the `on`-branch steady-state test by content rather than
-      by line number and proceed against what is actually there.
-- [ ] Change that condition's second clause from `[ "$before" = "enabled" ]` to
-      `[ "$before" != "absent" ]`.
-- [ ] Update that branch's `log` text so an operator reading non-`--quiet` output learns the rule,
+      by line number and proceed against what is actually there. *(completed: confirmed at line 359)*
+- [x] Change that condition's second clause from `[ "$before" = "enabled" ]` to
+      `[ "$before" != "absent" ]`. *(completed)*
+- [x] Update that branch's `log` text so an operator reading non-`--quiet` output learns the rule,
       not just the outcome — it must name the seed-if-absent behavior and report the entry's actual
       state (`enabled` or `disabled`), not assert "already enabled" for a `disabled` entry.
-- [ ] Update `process_capture_set`'s own header comment (immediately above the function,
+      *(completed)*
+- [x] Update `process_capture_set`'s own header comment (immediately above the function,
       currently "exits silently when it already matches VALUE (steady state)"). That description
       is accurate for the `off` branch but becomes false for the `on` branch, which now exits
       silently whenever an entry EXISTS, matching or not. State the asymmetry explicitly, and
       state owner decision (b)'s consequence: a repository whose entry was deliberately turned
       off stays off across a reload of the extension, and re-enabling is an explicit act.
-- [ ] Leave `capture_state_for_path` and its header entirely untouched.
-- [ ] Leave the `off` branch entirely untouched.
+      *(completed)*
+- [x] Leave `capture_state_for_path` and its header entirely untouched. *(completed: confirmed via git diff)*
+- [x] Leave the `off` branch entirely untouched. *(completed: confirmed via git diff)*
 
 **Timing**: 0.5 hours
 
