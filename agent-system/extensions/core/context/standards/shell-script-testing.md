@@ -385,6 +385,45 @@ This is cheap insurance for any assignment where failure is an expected, checkab
 suite-ending event — apply it wherever a case deliberately exercises a failing code path through
 a direct `var="$(...)"` assignment.
 
+## `pipefail` and an early-exiting consumer: a load-dependent assertion miss
+
+**Hazard shape**: `producer | grep -q pattern`, or any pipeline whose consumer can exit before
+fully draining the producer's stdout — most commonly `echo "$captured_output" | grep -qF
+"substring"` inside an `if` condition. Under `set -o pipefail` (declared by every suite in this
+convention), the pipeline's exit status is the last non-zero status among its stages, not just
+the final stage's status in isolation.
+
+**Why it is load-dependent**: `grep -q` exits the instant it finds a match, without reading the
+rest of its stdin. If `echo`'s output needs more than one `write()` call to fully reach the pipe
+(true for any output past a few KB, which an `--verbose` lint or test run's captured output
+routinely exceeds), and the kernel schedules `grep`'s exit before `echo` has finished writing,
+`echo` receives `SIGPIPE` on its next `write()` and exits 141. `pipefail` promotes that 141 into
+the pipeline's own exit status — even though `grep` found the pattern a moment before. This
+scheduling race is effectively invisible on an idle, single-task host (there is rarely scheduling
+pressure to interleave the writer and reader that tightly) and presents almost exclusively under
+concurrent/parallel load: a suite that is always green run alone can still flake under `--jobs`
+greater than 1, or under any other source of host contention.
+
+**Diagnostic signature**: an assertion reports its target substring "not found in output" against
+output that, when captured and grepped directly with a pipe-free command, plainly contains the
+substring. The underlying pipeline's own exit status, if captured, is 141 — not the 0 or 1 a
+normal `grep -q` result would set. A suite presenting this way standalone immediately after a
+flaky parallel run is not evidence the flake was spurious; the race is strictly rarer, not absent,
+at low contention.
+
+**Fix**: eliminate the pipe, not the assertion.
+
+- For an already-captured variable, replace `echo "$var" | grep -qF "pattern"` with a herestring:
+  `grep -qF "pattern" <<<"$var"`. No pipe, no consumer that can out-race a producer's writes.
+- For a producer invoked live inside the conditional (rather than pre-captured into a variable),
+  capture its output into a variable first, then test the variable the same way.
+- For a two-stage filter (`producer | grep -F "fixed" | grep -q "pattern"`), capture the first
+  stage's result into a variable before testing it against the second pattern, rather than piping
+  a second time — a second pipe stage carries the identical hazard one stage later. A small local
+  helper that takes the haystack as an argument, filters it with a non-piped `grep -F ... <<<
+  "$haystack"`, and then tests the filtered result the same way keeps the two-stage shape without
+  ever draining a live pipe.
+
 ## Fixture convention
 
 Fixtures are constructed inline via heredocs into the `mktemp -d` workdir created at suite

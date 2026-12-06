@@ -227,14 +227,16 @@ asserts every behavior this phase changes.
 
 ---
 
-### Phase 2: Document the hazard in the core shell-testing standard [NOT STARTED]
+### Phase 2: Document the hazard in the core shell-testing standard [IN PROGRESS]
 
 **Goal**: `context/standards/shell-script-testing.md` carries a section a future suite author (or
 a future flake diagnosis) can be pointed at, its `line_count` index entry matches, and the
 unfixed files sharing the idiom are recorded as a follow-up rather than left as folklore.
 
 **Tasks**:
-- [ ] Add a new section to
+- [x] Add a new section to *(completed: inserted `## pipefail and an early-exiting consumer: a
+      load-dependent assertion miss` between the SHELLOPTS and Fixture-convention sections,
+      1564 -> 1603 lines)*
       `agent-system/extensions/core/context/standards/shell-script-testing.md`, inserted
       immediately after the existing `## Inherited SHELLOPTS and the errexit trap` section
       (which spans lines 350-387) and before `## Fixture convention` (line 388) — the two
