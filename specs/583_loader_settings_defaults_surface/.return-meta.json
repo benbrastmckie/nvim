@@ -1,0 +1,20 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/583_loader_settings_defaults_surface/reports/02_governed-defaults-picker-decisions.md",
+      "summary": "Resolves all six owed decisions: picker shape (heading-grouped [Defaults] section), governed-key-list location (stays a Lua table in loader.lua, enriched with per-key metadata), per-key allowed values/validation, final governed-key set (model + enableAllProjectMcpServers added, permissions/enabledMcpjsonServers left ungoverned), honest propagation-scope wording, and a traced confirmation that the manager.wipe ordering hazard is not live (no code fix needed). Also re-confirms the registry-enumeration hazard is still live despite two completed-looking TODO.md tasks, via a fresh read of the live registry file."
+    }
+  ],
+  "next_steps": "Run /orchestrate 583 --plan to create an implementation plan from this report (and the seed report), per the Recommendations section.",
+  "metadata": {
+    "session_id": "sess_1796522124_cd4690_583",
+    "agent_type": "neovim-research-agent",
+    "duration_seconds": 3900,
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "neovim-research-agent"],
+    "findings_count": 9
+  },
+  "dispatch_seq": 2
+}

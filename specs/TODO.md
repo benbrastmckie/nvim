@@ -61,7 +61,7 @@ next_project_number: 773
 
 ### Neovim
 
-583 [RESEARCHING] — Add a settings-defaults surface to the agent system loader picker
+583 [RESEARCHED] — Add a settings-defaults surface to the agent system loader picker
   └─ 663 [NOT STARTED] — Resolve the extension loader's project\_dir to the git...
 718 [NOT STARTED] — Audit the himalaya UI tree and settle the notmuch.nvim...
   └─ 719 [NOT STARTED] — Install notmuch.nvim and build the notmuch data-layer adapter
@@ -2553,11 +2553,11 @@ named explicitly. Converting a slow check into a silent one is the failure mode 
 ---
 
 ### 583. Add a settings-defaults surface to the agent system loader picker
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: Task 369, Task 563
-- **Research**: [583_loader_settings_defaults_surface/reports/01_loader-settings-defaults-seed.md]
+- **Research**: [583_loader_settings_defaults_surface/reports/02_governed-defaults-picker-decisions.md]
 
 **Description**: GOAL. Extend the `<leader>al` agent system loader picker so it is the single control surface for
 agent-system-governed session defaults -- not only which extensions are loaded, but the default

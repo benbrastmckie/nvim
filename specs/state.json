@@ -4051,7 +4051,7 @@
     {
       "project_number": 583,
       "project_name": "loader_settings_defaults_surface",
-      "status": "researching",
+      "status": "researched",
       "task_type": "neovim",
       "topic": "neovim",
       "priority": "high",
@@ -4297,13 +4297,14 @@
       },
       "artifacts": [
         {
+          "path": "specs/583_loader_settings_defaults_surface/reports/02_governed-defaults-picker-decisions.md",
           "type": "report",
-          "path": "specs/583_loader_settings_defaults_surface/reports/01_loader-settings-defaults-seed.md"
+          "summary": "Resolves all six owed decisions: picker shape (heading-grouped [Defaults] section), governed-key-list location (stays a Lua table in loader.lua, enriched with per-key metadata), per-key allowed values/validation, final governed-key set (model + enableAllProjectMcpServers added, permissions/enabledMcpjsonServers left ungoverned), honest propagation-scope wording, and a traced confirmation that the manager.wipe ordering hazard is not live (no code fix needed). Also re-confirms the registry-enumeration hazard is still live despite two completed-looking TODO.md tasks, via a fresh read of the live registry file."
         }
       ],
-      "next_artifact_number": 2,
-      "last_updated": "2026-12-06T01:58:18Z",
-      "session_id": "sess_1796522124_cd4690_583"
+      "next_artifact_number": 3,
+      "last_updated": "2026-12-06T02:06:48Z",
+      "session_id": "sess_1796522124_cd4690"
     },
     {
       "project_number": 586,
