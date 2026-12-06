@@ -38,6 +38,24 @@ common_test_workdir_init
 
 run_lint() {
   # Usage: run_lint <state_path> [extra args...]
+  # --full is included by default: every existing case below exercises a single finding class's
+  # own emission logic and predates the touched-milestone scope / remedy-bearing class filter,
+  # so --full disables both of that filter's predicates and reproduces the pre-change
+  # unconditional whole-state, all-classes scan byte-for-byte. The dedicated scope/filter cases
+  # further down call run_lint_scoped instead, which omits --full.
+  local stdout_file stderr_file state="$1"
+  shift
+  stdout_file="$(mktemp)"; stderr_file="$(mktemp)"
+  bash "$LINT_SCRIPT" --verbose --full --state "$state" "$@" >"$stdout_file" 2>"$stderr_file"
+  LAST_EXIT=$?
+  LAST_STDOUT="$(cat "$stdout_file")"
+  LAST_STDERR="$(cat "$stderr_file")"
+  rm -f "$stdout_file" "$stderr_file"
+}
+
+run_lint_scoped() {
+  # Usage: run_lint_scoped <state_path> [extra args...] -- no --full, so the default scope
+  # (nothing touched) and any --touched-milestones argument actually take effect.
   local stdout_file stderr_file state="$1"
   shift
   stdout_file="$(mktemp)"; stderr_file="$(mktemp)"
@@ -197,15 +215,15 @@ write_state "$WORKDIR/clean.json" '[
   {"project_number":61,"status":"not_started","file_scope":["a/two.sh"]}
 ]' "$(one_ms M1 '[{"task_ids":[60],"description":"one"},{"task_ids":[61],"description":"two"}]')"
 run_lint "$WORKDIR/clean.json"
-if [ "$LAST_EXIT" -eq 0 ] && echo "$LAST_STDOUT" | grep -qx 'Scan complete. shape=milestones batches=2 findings=0'; then
-  common_test_pass "clean store: 'Scan complete. shape=milestones batches=2 findings=0'"
+if [ "$LAST_EXIT" -eq 0 ] && echo "$LAST_STDOUT" | grep -qx 'Scan complete. shape=milestones batches=2 findings=0 scope=full classes=all'; then
+  common_test_pass "clean store: 'Scan complete. shape=milestones batches=2 findings=0 scope=full classes=all'"
 else
   common_test_fail "clean store: expected a zero-finding scan line" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
 fi
 
 echo '{"active_projects": []}' > "$WORKDIR/empty.json"
 run_lint "$WORKDIR/empty.json"
-if [ "$LAST_EXIT" -eq 0 ] && echo "$LAST_STDOUT" | grep -qx 'Scan complete. shape=none batches=0 findings=0'; then
+if [ "$LAST_EXIT" -eq 0 ] && echo "$LAST_STDOUT" | grep -qx 'Scan complete. shape=none batches=0 findings=0 scope=full classes=all'; then
   common_test_pass "empty store: completes with shape=none, zero batches, zero findings"
 else
   common_test_fail "empty store: expected shape=none and zero findings" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
@@ -219,7 +237,7 @@ jq -n '{active_projects: [
 run_lint "$WORKDIR/flat.json"
 if [ "$LAST_EXIT" -eq 0 ] \
    && echo "$LAST_STDOUT" | grep -q '^\[batch 1\] FINDING (a): task 11 ' \
-   && echo "$LAST_STDOUT" | grep -qx 'Scan complete. shape=flat batches=1 findings=1'; then
+   && echo "$LAST_STDOUT" | grep -qx 'Scan complete. shape=flat batches=1 findings=1 scope=full classes=all'; then
   common_test_pass "flat fallback: finding labelled [batch 1], scan line reports shape=flat"
 else
   common_test_fail "flat fallback: expected a [batch 1] finding and shape=flat" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
@@ -233,7 +251,7 @@ write_state "$WORKDIR/closed.json" '[
 ]' '[{"id":"M0","title":"T","aim":"A","progress":{"status":"closed","closed":"2026-01-01"},"batches":[{"task_ids":[10],"description":"closed work"}]},
      {"id":"M1","title":"T","aim":"A","progress":{"status":"active"},"batches":[{"task_ids":[70],"description":"open work"}]}]'
 run_lint "$WORKDIR/closed.json"
-if [ "$LAST_EXIT" -eq 0 ] && echo "$LAST_STDOUT" | grep -qx 'Scan complete. shape=milestones batches=1 findings=0'; then
+if [ "$LAST_EXIT" -eq 0 ] && echo "$LAST_STDOUT" | grep -qx 'Scan complete. shape=milestones batches=1 findings=0 scope=full classes=all'; then
   common_test_pass "closed milestone: only the open milestone's batch is scanned"
 else
   common_test_fail "closed milestone: expected batches=1 findings=0" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
@@ -333,6 +351,77 @@ if [ "$LAST_EXIT" -eq 0 ] && ! echo "$LAST_STDOUT" | grep -q 'FINDING (i)'; then
   common_test_pass "finding (i) stays silent: predecessor milestone already sits first"
 else
   common_test_fail "finding (i) should stay silent when array order already matches the dependency graph" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Default scope and remedy-bearing class filter, with a --full escape. Every fire/clean case
+# above already demonstrates that --full reproduces the pre-change unscoped, all-classes output
+# byte-for-byte (each passes run_lint, which always supplies --full, and matches the same finding
+# text and counts the pre-change scan produced). This section covers the new behavior itself:
+# the no-flag default, --touched-milestones scoping, the unconditional (g)/(h) class suppression,
+# and the unknown-milestone-id refusal.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Default scope: no --touched-milestones means 'no milestone touched' -- zero scoped findings, even with real territory overlaps present"
+write_state "$WORKDIR/scope-fire.json" '[
+  {"project_number":90,"status":"not_started","file_scope":["z/shared1.txt"]},
+  {"project_number":91,"status":"not_started","file_scope":["z/shared1.txt"]},
+  {"project_number":92,"status":"not_started","file_scope":["z/shared2.txt"]},
+  {"project_number":93,"status":"not_started","file_scope":["z/shared2.txt"]}
+]' "$(jq -n -c '[
+  {id:"SC1", title:"T", aim:"A", progress:{status:"active"}, batches:[{task_ids:[90], description:"d"}]},
+  {id:"SC2", title:"T", aim:"A", progress:{status:"active"}, batches:[{task_ids:[92], description:"d"}]}
+]')"
+run_lint_scoped "$WORKDIR/scope-fire.json"
+if [ "$LAST_EXIT" -eq 0 ] && [ "$(echo "$LAST_STDOUT" | grep -c 'FINDING')" -eq 0 ] \
+   && echo "$LAST_STDOUT" | grep -qx 'Scan complete. shape=milestones batches=2 findings=0 scope=none classes=remedy-bearing'; then
+  common_test_pass "default scope: zero scoped findings and the scan line names scope=none"
+else
+  common_test_fail "default scope: expected zero findings and scope=none" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
+fi
+
+common_test_info "--touched-milestones scoping: only the named milestone's remedy-bearing finding is emitted"
+run_lint_scoped "$WORKDIR/scope-fire.json" --touched-milestones SC1
+if [ "$LAST_EXIT" -eq 0 ] && [ "$(echo "$LAST_STDOUT" | grep -c 'FINDING (a)')" -eq 1 ] \
+   && echo "$LAST_STDOUT" | grep -q '^\[milestone SC1 batch 1\] FINDING (a): task 91 ' \
+   && ! echo "$LAST_STDOUT" | grep -q 'milestone SC2' \
+   && echo "$LAST_STDOUT" | grep -qx 'Scan complete. shape=milestones batches=2 findings=1 scope=touched:SC1 classes=remedy-bearing'; then
+  common_test_pass "scoped run: SC1's finding (a) is emitted, SC2's is not"
+else
+  common_test_fail "scoped run: expected exactly SC1's FINDING (a) and none from SC2" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
+fi
+
+common_test_info "(g)/(h)-only fixture: suppressed by default even when its milestone IS touched; both appear under --full"
+run_lint_scoped "$WORKDIR/g-fire.json" --touched-milestones G1
+if [ "$LAST_EXIT" -eq 0 ] && [ "$(echo "$LAST_STDOUT" | grep -c 'FINDING')" -eq 0 ]; then
+  common_test_pass "finding (g) stays suppressed by default even with its own milestone touched"
+else
+  common_test_fail "finding (g) should stay suppressed by default regardless of scope" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
+fi
+run_lint_scoped "$WORKDIR/g-fire.json" --full
+if [ "$LAST_EXIT" -eq 0 ] && echo "$LAST_STDOUT" | grep -q '^\[milestone G1 batch 1\] FINDING (g):'; then
+  common_test_pass "finding (g) reappears under --full"
+else
+  common_test_fail "finding (g) should reappear under --full" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
+fi
+run_lint_scoped "$WORKDIR/h-fire.json" --touched-milestones H1
+if [ "$LAST_EXIT" -eq 0 ] && [ "$(echo "$LAST_STDOUT" | grep -c 'FINDING')" -eq 0 ]; then
+  common_test_pass "finding (h) stays suppressed by default even with its own milestone touched"
+else
+  common_test_fail "finding (h) should stay suppressed by default regardless of scope" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
+fi
+run_lint_scoped "$WORKDIR/h-fire.json" --full
+if [ "$LAST_EXIT" -eq 0 ] && echo "$LAST_STDOUT" | grep -q '^\[milestone H1 batch 1\] FINDING (h):.*83'; then
+  common_test_pass "finding (h) reappears under --full"
+else
+  common_test_fail "finding (h) should reappear under --full" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
+fi
+
+common_test_info "Unknown milestone id in --touched-milestones is refused loudly, never silently matched against nothing"
+run_lint_scoped "$WORKDIR/scope-fire.json" --touched-milestones ZZZ
+if [ "$LAST_EXIT" -eq 2 ] && echo "$LAST_STDERR" | grep -q 'unknown milestone id in --touched-milestones: ZZZ'; then
+  common_test_pass "unknown milestone id: refused with exit 2 naming the bad id"
+else
+  common_test_fail "unknown milestone id: expected exit 2 naming ZZZ" "exit=$LAST_EXIT stderr=$LAST_STDERR"
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════

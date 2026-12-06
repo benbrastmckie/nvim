@@ -1,7 +1,7 @@
 # Implementation Plan: Task #784
 
 - **Task**: 784 - Roadmap tracks what changed and names the next natural milestone
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7 hours
 - **Dependencies**: None. The route-verdict infrastructure this task's GOAL mentions is a
   concurrent sibling in the same orchestration route-policy series; see Decision 1 below for why
@@ -224,7 +224,7 @@ them together.
 
 ---
 
-### Phase 1: Default-scoped, remedy-filtered lint with a `--full` escape [NOT STARTED]
+### Phase 1: Default-scoped, remedy-filtered lint with a `--full` escape [COMPLETED]
 
 **Goal**: `lint-roadmap-batch-proposals.sh` accepts a touched-milestone scope and emits only
 remedy-bearing classes by default, with `--full` restoring today's unconditional whole-state
@@ -232,27 +232,27 @@ all-classes scan byte-for-byte.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh` in full
-      immediately before editing (concurrency discipline — see this dispatch's Territory block).
-- [ ] Add a `--touched-milestones <csv>` option and a `--full` flag to the existing option parser
+- [x] Re-read `agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh` in full
+      immediately before editing (concurrency discipline — see this dispatch's Territory block). *(completed)*
+- [x] Add a `--touched-milestones <csv>` option and a `--full` flag to the existing option parser
       (which today handles only `--verbose` and `--state`), keeping both spellings' error
-      handling consistent with the existing refusal style.
-- [ ] Introduce one named array constant holding the remedy-bearing finding classes
+      handling consistent with the existing refusal style. *(completed)*
+- [x] Introduce one named array constant holding the remedy-bearing finding classes
       (`a`, `c`, `f`, `i`) so Decision 2's ruling is enforced in a single auditable place; derive
-      the suppressed set as its complement rather than listing it twice.
-- [ ] Gate each finding's emission on both predicates: its class is remedy-bearing, and its
-      milestone is in the touched set. `--full` disables both predicates together.
-- [ ] Make the default behavior with NO `--touched-milestones` argument explicit and documented
+      the suppressed set as its complement rather than listing it twice. *(completed: `REMEDY_BEARING_CLASSES=(a c f i)`)*
+- [x] Gate each finding's emission on both predicates: its class is remedy-bearing, and its
+      milestone is in the touched set. `--full` disables both predicates together. *(completed: `finding_emit_allowed()` gates all six finding sites — (a),(c),(f),(g),(h),(i))*
+- [x] Make the default behavior with NO `--touched-milestones` argument explicit and documented
       in the script's own usage header: an absent scope argument means "no milestone touched", so
       the scoped run emits no scoped findings — not "every milestone", which would silently
-      reproduce today's wall. The caller supplies the scope; see Phase 4.
-- [ ] Update the `Scan complete.` summary line to report which scope and class filter were in
-      effect, so a reader can never mistake a scoped count for a full one.
-- [ ] Extend `agent-system/extensions/core/scripts/tests/test-lint-roadmap-batch-proposals.sh`
+      reproduce today's wall. The caller supplies the scope; see Phase 4. *(completed)*
+- [x] Update the `Scan complete.` summary line to report which scope and class filter were in
+      effect, so a reader can never mistake a scoped count for a full one. *(completed: `scope=full|touched:CSV|none classes=all|remedy-bearing`)*
+- [x] Extend `agent-system/extensions/core/scripts/tests/test-lint-roadmap-batch-proposals.sh`
       with cases over its existing synthetic scratch fixtures: `--full` reproduces the pre-change
       output; a scoped run emits only in-scope remedy-bearing findings; a (g)/(h)-only fixture
       emits nothing by default and both findings under `--full`; an unknown milestone id in the
-      scope csv is refused loudly rather than silently matching nothing.
+      scope csv is refused loudly rather than silently matching nothing. *(completed: 7 new cases, 32 passed / 0 failed total)*
 
 **Timing**: 1.5 hours
 

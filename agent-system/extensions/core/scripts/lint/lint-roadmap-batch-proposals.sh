@@ -81,15 +81,34 @@
 # 1-based position inside its milestone), or `[batch N]` for the flat shape. A finding (f) is
 # prefixed with the state path of the field carrying the citation.
 #
-# Usage: lint-roadmap-batch-proposals.sh [--verbose] [--state PATH]
-#   --verbose     Print additional diagnostic detail (per-finding path detail, finding (f)'s
-#                 skipped-cross-repo and skipped-shorthand counts).
-#   --state PATH  Path to state.json (default: specs/state.json under the resolved repo root).
+# Usage: lint-roadmap-batch-proposals.sh [--verbose] [--state PATH] [--touched-milestones CSV] [--full]
+#   --verbose              Print additional diagnostic detail (per-finding path detail, finding
+#                          (f)'s skipped-cross-repo and skipped-shorthand counts).
+#   --state PATH           Path to state.json (default: specs/state.json under the resolved repo
+#                          root).
+#   --touched-milestones CSV
+#                          Comma-separated milestone ids this invocation touched. DEFAULT SCOPE
+#                          AND CLASS FILTER (no flag needed): only findings of a remedy-bearing
+#                          class -- (a), (c), (f), (i); never the diagnostic (g)/(h) -- whose
+#                          milestone is in this set are emitted. A finding with no determinable
+#                          milestone (a citation in primary_goals, roadmap_context.*, or a task's
+#                          roadmap_annotation for a task outside every milestone's batches) is
+#                          never "in the touched set" and so is never emitted in scoped mode.
+#                          Omitting this flag means "no milestone touched": the scoped run then
+#                          emits NO scoped findings at all -- not "every milestone", which would
+#                          silently reproduce the unscoped findings wall this flag exists to
+#                          avoid. An id not found among the state file's roadmap_milestones is
+#                          refused loudly (exit 2), never silently matched against nothing.
+#   --full                 Restore today's unconditional whole-state, all-classes scan,
+#                          byte-for-byte: both the milestone-scope and the remedy-bearing-class
+#                          predicates are disabled together. Mutually exclusive with
+#                          --touched-milestones having any effect (accepted together without
+#                          error; --full simply wins).
 #
 # Exit codes:
 #   0 - the scan completed (findings or not -- see the Advisory Contract above).
-#   2 - usage or environment error only (missing jq, unreadable state file). There is no
-#       exit 1.
+#   2 - usage or environment error only (missing jq, unreadable state file, or an unknown
+#       --touched-milestones id). There is no exit 1.
 
 set -euo pipefail
 
@@ -195,6 +214,8 @@ resolve_project_root() {
 PROJECT_ROOT="$(resolve_project_root)"
 STATE_PATH="${PROJECT_ROOT}/specs/state.json"
 VERBOSE=false
+FULL_MODE=false
+TOUCHED_MILESTONES_CSV=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -206,8 +227,16 @@ while [[ $# -gt 0 ]]; do
       STATE_PATH="$2"
       shift 2
       ;;
+    --touched-milestones)
+      TOUCHED_MILESTONES_CSV="$2"
+      shift 2
+      ;;
+    --full)
+      FULL_MODE=true
+      shift
+      ;;
     --help|-h)
-      sed -n '2,73p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+      sed -n '2,111p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *)
@@ -225,6 +254,79 @@ if ! jq empty "$STATE_PATH" >/dev/null 2>&1; then
   echo "ERROR: state file is not valid JSON: $STATE_PATH" >&2
   exit 2
 fi
+
+# ---------------------------------------------------------------------------
+# Default scope / remedy-bearing class filter. REMEDY_BEARING_CLASSES is the one named,
+# auditable place this ruling lives: (a)/(c)/(f)/(i) each state an action a reader can take
+# directly from the finding text; (g)/(h) are diagnostic (nothing to do but wait) and are
+# suppressed by default REGARDLESS of scope. The suppressed set is this array's complement,
+# never listed a second time.
+# ---------------------------------------------------------------------------
+REMEDY_BEARING_CLASSES=(a c f i)
+
+class_is_remedy_bearing() {
+  local cls="$1" c
+  for c in "${REMEDY_BEARING_CLASSES[@]}"; do
+    [[ "$c" == "$cls" ]] && return 0
+  done
+  return 1
+}
+
+# An unknown milestone id in --touched-milestones is refused loudly (exit 2), never silently
+# matched against nothing -- the plan's own stated requirement.
+declare -A KNOWN_MILESTONE_IDS=()
+while IFS= read -r km_id; do
+  [[ -z "$km_id" ]] && continue
+  KNOWN_MILESTONE_IDS["$km_id"]=1
+done < <(jq -r '(.roadmap_milestones // [])[].id // empty' "$STATE_PATH" 2>/dev/null)
+
+declare -A TOUCHED_SET=()
+if [[ -n "$TOUCHED_MILESTONES_CSV" ]]; then
+  IFS=',' read -ra _touched_ids <<< "$TOUCHED_MILESTONES_CSV"
+  for _tid in "${_touched_ids[@]}"; do
+    [[ -z "$_tid" ]] && continue
+    if [[ -z "${KNOWN_MILESTONE_IDS[$_tid]:-}" ]]; then
+      echo "ERROR: unknown milestone id in --touched-milestones: $_tid" >&2
+      exit 2
+    fi
+    TOUCHED_SET["$_tid"]=1
+  done
+fi
+
+# milestone_in_scope: true under --full unconditionally; false for a finding with no
+# determinable milestone (mid=""); otherwise membership in TOUCHED_SET. An absent
+# --touched-milestones flag leaves TOUCHED_SET empty, so every milestone-attributed finding is
+# out of scope by construction -- "no milestone touched" means the scoped run emits nothing, by
+# design, never "every milestone".
+milestone_in_scope() {
+  local mid="$1"
+  $FULL_MODE && return 0
+  [[ -z "$mid" ]] && return 1
+  [[ -n "${TOUCHED_SET[$mid]:-}" ]] && return 0
+  return 1
+}
+
+# finding_emit_allowed: the single gate every finding site below calls. --full disables both
+# predicates together, byte-for-byte reproducing the pre-change unscoped, all-classes scan.
+finding_emit_allowed() {
+  local cls="$1" mid="$2"
+  $FULL_MODE && return 0
+  class_is_remedy_bearing "$cls" || return 1
+  milestone_in_scope "$mid" || return 1
+  return 0
+}
+
+# batch_milestone_id: extracts "M18" from a "milestone M18 batch 1" label, or "" from the flat
+# shape's "batch N" label (no milestone attribution -- excluded from scoped mode by construction
+# via milestone_in_scope above).
+batch_milestone_id() {
+  local label="$1"
+  if [[ "$label" =~ ^milestone[[:space:]]+([^[:space:]]+)[[:space:]]+batch ]]; then
+    printf '%s\n' "${BASH_REMATCH[1]}"
+  else
+    printf ''
+  fi
+}
 
 MAX_TASKS=8
 SHAPE="$(roadmap_entries_shape "$STATE_PATH")"
@@ -275,8 +377,11 @@ FINDINGS_TOTAL=0
 for i in "${!BATCH_IDS[@]}"; do
   count="$(jq -n --argjson ids "${BATCH_IDS[$i]}" '$ids | length')"
   if [[ "$count" -gt "$MAX_TASKS" ]]; then
-    FINDINGS_TOTAL=$((FINDINGS_TOTAL + 1))
-    echo "[${BATCH_LABELS[$i]}] FINDING (c): batch has $count tasks, exceeds MAX_TASKS=$MAX_TASKS. Any trim must list territory-mandatory groups first so the cut never splits one off the end (see context/patterns/batch-orchestration-guardrails.md's truncation-precedence rule). This lint does not propose a trimmed batch."
+    c_mid="$(batch_milestone_id "${BATCH_LABELS[$i]}")"
+    if finding_emit_allowed c "$c_mid"; then
+      FINDINGS_TOTAL=$((FINDINGS_TOTAL + 1))
+      echo "[${BATCH_LABELS[$i]}] FINDING (c): batch has $count tasks, exceeds MAX_TASKS=$MAX_TASKS. Any trim must list territory-mandatory groups first so the cut never splits one off the end (see context/patterns/batch-orchestration-guardrails.md's truncation-precedence rule). This lint does not propose a trimmed batch."
+    fi
   fi
 done
 
@@ -315,8 +420,11 @@ for i in "${!BATCH_IDS[@]}"; do
     fi
   done < <(jq -r '.[]' <<<"${BATCH_IDS[$i]}")
   if [[ "$g_any_open" == true && "$g_any_ready" == false ]]; then
+    g_mid="$(batch_milestone_id "${BATCH_LABELS[$i]}")"
+    if finding_emit_allowed g "$g_mid"; then
     FINDINGS_TOTAL=$((FINDINGS_TOTAL + 1))
     echo "[${BATCH_LABELS[$i]}] FINDING (g): no member of this batch satisfies the readiness predicate (every dependency pending, or every member itself hold/implementing/blocked/partial); this batch renders a command that cannot run. This lint does not propose a replacement batch."
+    fi
   fi
 done
 
@@ -349,9 +457,12 @@ for i in "${!BATCH_IDS[@]}"; do
     ] | unique | sort')"
   h_count="$(jq 'length' <<<"$h_hits_json" 2>/dev/null)" || h_count=0
   if [[ "$h_count" -gt 0 ]]; then
-    FINDINGS_TOTAL=$((FINDINGS_TOTAL + 1))
-    h_hits_list="$(jq -r 'map(tostring) | join(", ")' <<<"$h_hits_json")"
-    echo "[${BATCH_LABELS[$i]}] FINDING (h): batch has a non-terminal predecessor outside this batch, not covered by any closed milestone: $h_hits_list. An intra-batch dependencies[] edge is still never flagged -- only an out-of-batch, non-terminal predecessor is. This lint does not propose a replacement batch."
+    h_mid="$(batch_milestone_id "${BATCH_LABELS[$i]}")"
+    if finding_emit_allowed h "$h_mid"; then
+      FINDINGS_TOTAL=$((FINDINGS_TOTAL + 1))
+      h_hits_list="$(jq -r 'map(tostring) | join(", ")' <<<"$h_hits_json")"
+      echo "[${BATCH_LABELS[$i]}] FINDING (h): batch has a non-terminal predecessor outside this batch, not covered by any closed milestone: $h_hits_list. An intra-batch dependencies[] edge is still never flagged -- only an out-of-batch, non-terminal predecessor is. This lint does not propose a replacement batch."
+    fi
   fi
 done
 
@@ -413,8 +524,10 @@ if [[ -n "$finding_i_results" && "$finding_i_results" != "[]" ]]; then
     i_pred_mid="$(jq -r '.pred_mid' <<<"$i_hit")"
     i_member="$(jq -r '.member' <<<"$i_hit")"
     i_pred_task="$(jq -r '.pred_task' <<<"$i_hit")"
-    FINDINGS_TOTAL=$((FINDINGS_TOTAL + 1))
-    echo "[milestone $i_mid] FINDING (i): sits before milestone $i_pred_mid in array order, but $i_pred_mid is a transitive predecessor of this milestone (member $i_member depends, directly or indirectly, on $i_pred_task in $i_pred_mid). Array order is checked against the dependency graph, never constrained by it; this lint does not reorder anything."
+    if finding_emit_allowed i "$i_mid"; then
+      FINDINGS_TOTAL=$((FINDINGS_TOTAL + 1))
+      echo "[milestone $i_mid] FINDING (i): sits before milestone $i_pred_mid in array order, but $i_pred_mid is a transitive predecessor of this milestone (member $i_member depends, directly or indirectly, on $i_pred_task in $i_pred_mid). Array order is checked against the dependency graph, never constrained by it; this lint does not reorder anything."
+    fi
   done < <(jq -c '.[]' <<<"$finding_i_results")
 fi
 
@@ -444,6 +557,27 @@ candidate_resolves() {
     [[ -e "${root}/${cand}" ]] && return 0
   done
   return 1
+}
+
+# field_path_milestone_id: a finding (f) field_path of the shape "roadmap_milestones[N].field"
+# carries the milestone's authored-array INDEX, not its id -- MILESTONE_ID_BY_INDEX maps that
+# index to the milestone's own id for scope gating. Every other field_path shape
+# (primary_goals[...], roadmap_context.*, active_projects[...].roadmap_annotation) has no
+# milestone to attribute to and returns "" -- excluded from scoped mode by construction via
+# milestone_in_scope, shown only under --full.
+declare -A MILESTONE_ID_BY_INDEX=()
+while IFS=$'\t' read -r mi_idx mi_id; do
+  [[ -z "$mi_idx" ]] && continue
+  MILESTONE_ID_BY_INDEX["$mi_idx"]="$mi_id"
+done < <(jq -r '(.roadmap_milestones // []) | to_entries[] | [(.key|tostring), (.value.id|tostring)] | @tsv' "$STATE_PATH" 2>/dev/null)
+
+field_path_milestone_id() {
+  local fp="$1"
+  if [[ "$fp" =~ ^roadmap_milestones\[([0-9]+)\] ]]; then
+    printf '%s\n' "${MILESTONE_ID_BY_INDEX[${BASH_REMATCH[1]}]:-}"
+  else
+    printf ''
+  fi
 }
 
 # shellcheck disable=SC2016  # $-prefixed names below are jq variables, not shell expansions
@@ -508,8 +642,11 @@ while IFS=$'\t' read -r field_path line; do
     esac
 
     if ! candidate_resolves "$candidate"; then
-      FINDINGS_TOTAL=$((FINDINGS_TOTAL + 1))
-      echo "[$field_path] FINDING (f): cited path does not resolve: \`$candidate\`"
+      f_mid="$(field_path_milestone_id "$field_path")"
+      if finding_emit_allowed f "$f_mid"; then
+        FINDINGS_TOTAL=$((FINDINGS_TOTAL + 1))
+        echo "[$field_path] FINDING (f): cited path does not resolve: \`$candidate\`"
+      fi
     fi
   done
 done < <(jq -r "$ROADMAP_FIELDS_JQ" "$STATE_PATH" 2>/dev/null)
@@ -587,16 +724,19 @@ select(($hits | length) > 0) |
       first_bnum="$(echo "$result_line" | jq -r '.hits[0].bnum')"
       first_path="$(echo "$result_line" | jq -r '.hits[0].path')"
       batch_label="${BATCH_LABELS[$run_line_index]}"
-      FINDINGS_TOTAL=$((FINDINGS_TOTAL + 1))
-      echo "[$batch_label] FINDING (a): task $absent_task is absent from this batch but its declared file_scope overlaps in-batch task $first_bnum at \`$first_path\`. Rule 1 (shared file territory) is unconditional and does not depend on topic cohesion; an intra-batch dependencies[] edge is never grounds to exclude a task."
-      if $VERBOSE; then
-        hit_count="$(echo "$result_line" | jq '.hits | length')"
-        if [[ "$hit_count" -gt 1 ]]; then
-          echo "$result_line" | jq -c '.hits[1:][]' | while IFS= read -r extra_hit; do
-            extra_bnum="$(echo "$extra_hit" | jq -r '.bnum')"
-            extra_path="$(echo "$extra_hit" | jq -r '.path')"
-            echo "  [verbose] also overlaps in-batch task $extra_bnum at \`$extra_path\`"
-          done
+      a_mid="$(batch_milestone_id "$batch_label")"
+      if finding_emit_allowed a "$a_mid"; then
+        FINDINGS_TOTAL=$((FINDINGS_TOTAL + 1))
+        echo "[$batch_label] FINDING (a): task $absent_task is absent from this batch but its declared file_scope overlaps in-batch task $first_bnum at \`$first_path\`. Rule 1 (shared file territory) is unconditional and does not depend on topic cohesion; an intra-batch dependencies[] edge is never grounds to exclude a task."
+        if $VERBOSE; then
+          hit_count="$(echo "$result_line" | jq '.hits | length')"
+          if [[ "$hit_count" -gt 1 ]]; then
+            echo "$result_line" | jq -c '.hits[1:][]' | while IFS= read -r extra_hit; do
+              extra_bnum="$(echo "$extra_hit" | jq -r '.bnum')"
+              extra_path="$(echo "$extra_hit" | jq -r '.path')"
+              echo "  [verbose] also overlaps in-batch task $extra_bnum at \`$extra_path\`"
+            done
+          fi
         fi
       fi
     done <<< "$finding_a_results"
@@ -604,5 +744,15 @@ select(($hits | length) > 0) |
 fi
 
 echo "---"
-echo "Scan complete. shape=$SHAPE batches=${#BATCH_IDS[@]} findings=$FINDINGS_TOTAL"
+if $FULL_MODE; then
+  scan_scope_desc="full"
+  scan_class_desc="all"
+elif [[ -n "$TOUCHED_MILESTONES_CSV" ]]; then
+  scan_scope_desc="touched:${TOUCHED_MILESTONES_CSV}"
+  scan_class_desc="remedy-bearing"
+else
+  scan_scope_desc="none"
+  scan_class_desc="remedy-bearing"
+fi
+echo "Scan complete. shape=$SHAPE batches=${#BATCH_IDS[@]} findings=$FINDINGS_TOTAL scope=$scan_scope_desc classes=$scan_class_desc"
 exit 0

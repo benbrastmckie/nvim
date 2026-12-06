@@ -67,18 +67,18 @@ next_project_number: 787
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-778 [NOT STARTED] — Every research round ends with a calibrated route verdict
+778 [RESEARCHING] — Every research round ends with a calibrated route verdict
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
-779 [NOT STARTED] — Tiered plans sized to the research verdict, ending in a plan...
+779 [RESEARCHING] — Tiered plans sized to the research verdict, ending in a plan...
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
-780 [NOT STARTED] — Orchestrator next-move policy consumes stored route verdicts
+780 [RESEARCHING] — Orchestrator next-move policy consumes stored route verdicts
   └─ 781 [NOT STARTED] — Divide, probe and hold-until moves wired end to end
     └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
   └─ 782 [NOT STARTED] — Task creation records an entry route estimate
     └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
 783 [PLANNED] — Faster sequencing: rolling dispatch and shared-record territory
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
-784 [PLANNED] — Roadmap tracks what changed and names the next natural milestone
+784 [IMPLEMENTING] — Roadmap tracks what changed and names the next natural milestone
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
 785 [NOT STARTED] — Loop robustness: quota failures and watchdog reaping
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
@@ -165,7 +165,7 @@ DONE WHEN: fixtures for a quota failure (status preserved, infra classification,
 ---
 
 ### 784. Roadmap tracks what changed and names the next natural milestone
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
@@ -245,7 +245,7 @@ DONE WHEN: end-to-end fixtures pass for each move (divide with live parent and c
 ---
 
 ### 780. Orchestrator next-move policy consumes stored route verdicts
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 777
@@ -273,7 +273,7 @@ DONE WHEN: with no verdict written, every orchestration suite passes unchanged; 
 ---
 
 ### 779. Tiered plans sized to the research verdict, ending in a plan verdict
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 777
@@ -296,7 +296,7 @@ DONE WHEN: both tiers validate under validate-artifact.sh; a light plan produced
 ---
 
 ### 778. Every research round ends with a calibrated route verdict
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 777
