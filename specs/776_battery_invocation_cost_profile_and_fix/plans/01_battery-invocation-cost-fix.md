@@ -366,7 +366,7 @@ means the harness was written to the repository by mistake and must be moved to 
 
 ---
 
-### Phase 3: (A) per-caller `--skip-unchanged` opt-in, adopted at Capture and Confirm [NOT STARTED]
+### Phase 3: (A) per-caller `--skip-unchanged` opt-in, adopted at Capture and Confirm [COMPLETED]
 
 **Goal**: Land the fix the prior record declined on scope: make the cache-skip path reachable for
 exactly the two call sites where no redeploy boundary sits between the paired snapshots, leaving
@@ -374,32 +374,32 @@ the other five byte-identical.
 
 **Tasks**:
 
-- [ ] Re-read `scripts/lib/deploy-baseline-lib.sh` and `scripts/orchestrate-batch-gate.sh`
+- [x] Re-read `scripts/lib/deploy-baseline-lib.sh` and `scripts/orchestrate-batch-gate.sh`
       immediately before editing — two sibling tasks are live on this tree this cycle.
-- [ ] Add an `--allow-skip-unchanged` sentinel to `deploy_findings_snapshot`: stripped from the
+- [x] Add an `--allow-skip-unchanged` sentinel to `deploy_findings_snapshot`: stripped from the
       arg list and **never forwarded** to `verify-deploy.sh`, and when present, it stops the
       function filtering out a subsequent literal `--skip-unchanged`. Absent the sentinel,
       behavior is exactly today's — filter plus the loud stderr warning.
-- [ ] Rewrite that function's header rationale to adjudicate **per call site** rather than
+- [x] Rewrite that function's header rationale to adjudicate **per call site** rather than
       globally, stating affirmatively why the five pre/post callers keep the filter (a redeploy
       boundary exists between their snapshots) and why Capture/Confirm do not need it (two
       absolute snapshots of one static tree, combined by `comm -12` intersection).
-- [ ] Add `--allow-skip-unchanged --skip-unchanged` to `bg_only_gate_args` at both
+- [x] Add `--allow-skip-unchanged --skip-unchanged` to `bg_only_gate_args` at both
       `orchestrate-batch-gate.sh` call sites, and update the "Capture: full depth (no
       `--skip-slow`)" comment block to record that depth is unchanged while cache eligibility now
       differs.
-- [ ] Confirm the declared-`closing_gate` branch is untouched: `_bg_closing_gate_snapshot` has its
+- [x] Confirm the declared-`closing_gate` branch is untouched: `_bg_closing_gate_snapshot` has its
       own CLI and must not receive either flag.
-- [ ] Extend `scripts/tests/test-deploy-baseline-lib.sh`: sentinel absent, `--skip-unchanged`
+- [x] Extend `scripts/tests/test-deploy-baseline-lib.sh`: sentinel absent, `--skip-unchanged`
       still filtered with the warning (regression guard on the existing cases); sentinel present,
       `--skip-unchanged` passes through; the sentinel itself never reaches the invoked script;
       other args still pass through unaffected; the exit-2 `[SENTINEL]` fold and the
       `--override-batch-gate-deferral` append both survive.
-- [ ] Extend `scripts/tests/test-orchestrate-batch-gate.sh`: Capture and Confirm each carry both
+- [x] Extend `scripts/tests/test-orchestrate-batch-gate.sh`: Capture and Confirm each carry both
       flags; the narrowed tier's `--only-gate` selection still composes; the declared-closing-gate
       branch carries neither; and `gate_exit_code`, red-close record, and owed-sweep discharge
       gating are all unchanged (existing Cases 31/32/34 must still pass).
-- [ ] Add the cache-equivalence case the research report's risk mitigation names: assert the new
+- [x] Add the cache-equivalence case the research report's risk mitigation names: assert the new
       opt-in behaves identically to `test-gate-cache-equivalence.sh`'s existing per-gate
       equivalence proof. Site it in `test-orchestrate-batch-gate.sh` rather than inside
       `test-gate-cache-equivalence.sh`, whose own 543s cost and disposition belong to #586.

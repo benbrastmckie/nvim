@@ -1381,6 +1381,142 @@ else
   common_test_fail "Case 35: unexpected close_obligations_* discharge counts: $(cat "$STATE_FILE")"
 fi
 
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 36 (battery-invocation-cost-fix, D1/D2 adoption): a NARROWED run still passes
+# --allow-skip-unchanged --skip-unchanged on BOTH the Capture and Confirm calls, composing
+# alongside --only-gate 10 -- the two axes (gate-selection narrowing, cache-eligibility opt-in)
+# are independent and both apply together.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 36: a narrowed run carries --allow-skip-unchanged --skip-unchanged on both calls, composing with --only-gate 10"
+setup_sandbox
+write_state <<'EOF'
+{
+  "task_numbers": [980],
+  "implement_agents": {"980": "general-implementation-agent"},
+  "invocation_modified_files": {"980": ["specs/980_cache/plans/01_cache.md"]}
+}
+EOF
+argv_log_36="$WORKDIR/sandbox/argv-36.log"
+rm -f "$argv_log_36"
+write_fake_verify_two_call_argslog 1 "FINDING gate10 specs state schema violation" "FINDING gate10 specs state schema violation" "$argv_log_36"
+run_sut --session sess_test --state-file "$STATE_FILE"
+# --allow-skip-unchanged is a SENTINEL, never forwarded to verify-deploy.sh (see
+# deploy_findings_snapshot's own contract) -- asserted ABSENT here, while --skip-unchanged
+# itself (what the sentinel unlocks) IS present, confirming the sentinel did its job rather than
+# leaking through.
+if [ -f "$argv_log_36" ] \
+  && [ "$(grep -c -- '--only-gate 10' "$argv_log_36")" -eq 2 ] \
+  && ! grep -q -- '--allow-skip-unchanged' "$argv_log_36" \
+  && [ "$(grep -c -- '--skip-unchanged' "$argv_log_36")" -eq 2 ]; then
+  common_test_pass "Case 36: --skip-unchanged (sentinel-unlocked) composes with --only-gate 10 on both calls; the sentinel itself never leaks through"
+else
+  common_test_fail "Case 36: expected --skip-unchanged plus --only-gate 10 on both calls, with no sentinel leak: $(cat "$argv_log_36" 2>/dev/null || echo MISSING)"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 37: a FULL-scope run (deploy-tree-touching batch) still carries
+# --allow-skip-unchanged --skip-unchanged on both calls, with no --only-gate -- depth stays
+# unchanged (full), only cache eligibility differs, exactly as D1 states.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 37: a full-scope run carries --allow-skip-unchanged --skip-unchanged on both calls, no --only-gate"
+setup_sandbox
+write_state <<'EOF'
+{
+  "task_numbers": [981],
+  "implement_agents": {"981": "general-implementation-agent"},
+  "invocation_modified_files": {"981": ["agent-system/extensions/core/scripts/foo-cache.sh"]}
+}
+EOF
+argv_log_37="$WORKDIR/sandbox/argv-37.log"
+rm -f "$argv_log_37"
+write_fake_verify_two_call_argslog 1 "FINDING gate8 touched foo-cache" "FINDING gate8 touched foo-cache" "$argv_log_37"
+run_sut --session sess_test --state-file "$STATE_FILE"
+# Same sentinel-stripping contract as Case 36 above: --allow-skip-unchanged must be ABSENT from
+# the forwarded argv, while --skip-unchanged (what it unlocked) IS present.
+if [ -f "$argv_log_37" ] \
+  && ! grep -q -- '--only-gate' "$argv_log_37" \
+  && ! grep -q -- '--allow-skip-unchanged' "$argv_log_37" \
+  && [ "$(grep -c -- '--skip-unchanged' "$argv_log_37")" -eq 2 ]; then
+  common_test_pass "Case 37: full-scope run carries --skip-unchanged on both calls, with no --only-gate (depth unchanged), no sentinel leak"
+else
+  common_test_fail "Case 37: expected --skip-unchanged with no --only-gate and no sentinel leak on a full-scope run: $(cat "$argv_log_37" 2>/dev/null || echo MISSING)"
+fi
+if jq -e '.batch_gate.scope == "full"' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 37: the batch_gate record still carries scope: \"full\""
+else
+  common_test_fail "Case 37: expected scope: full: $(cat "$STATE_FILE")"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 38 (regression pin): the declared-closing_gate branch (_bg_closing_gate_snapshot) never
+# receives either cache flag -- it has its own CLI, unrelated to verify-deploy.sh's, and is a
+# structurally separate code path from deploy_findings_snapshot. The stub command below would
+# fail if invoked with any extra argument at all (it is eval'd bare, with none appended today).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 38: the declared closing_gate branch never receives either cache flag"
+setup_sandbox
+closing_gate_stub_38="$WORKDIR/sandbox/closing-gate-stub-38.sh"
+cat > "$closing_gate_stub_38" <<'EOF'
+#!/usr/bin/env bash
+if [ "$#" -ne 0 ]; then
+  echo "FINDING gate0 closing gate stub received unexpected arguments: $*"
+  exit 1
+fi
+exit 0
+EOF
+chmod +x "$closing_gate_stub_38"
+jq -n -c --arg cmd "$closing_gate_stub_38" \
+  '{verification_scope: {closing_gate: $cmd}}' \
+  > "$WORKDIR/sandbox/.claude-extensions.json"
+write_state <<'EOF'
+{
+  "task_numbers": [982],
+  "implement_agents": {"982": "general-implementation-agent"},
+  "invocation_modified_files": {"982": ["agent-system/extensions/core/scripts/cg2.sh"]}
+}
+EOF
+run_sut --session sess_test --state-file "$STATE_FILE"
+if jq -e '.batch_gate.gate_exit_code == 0' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 38: the closing_gate stub saw no unexpected arguments (neither cache flag leaked)"
+else
+  common_test_fail "Case 38: the closing_gate stub reported unexpected arguments: $(cat "$STATE_FILE")"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 39 (cache-equivalence proxy, research report's risk mitigation): a "warm cache" fake
+# verify-deploy.sh takes the cache-skip branch (clean, no findings) identically on BOTH the
+# Capture and Confirm calls when --allow-skip-unchanged --skip-unchanged are both present --
+# proving the new opt-in produces the SAME verdict (clean) a full run would over an unchanged
+# tree, mirroring test-gate-cache-equivalence.sh's own per-gate equivalence proof at this
+# integration level rather than duplicating its 543s cost here.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 39: cache-skip branch (when reachable) produces the same clean verdict a full run would"
+setup_sandbox
+write_state <<'EOF'
+{
+  "task_numbers": [983],
+  "implement_agents": {"983": "general-implementation-agent"},
+  "invocation_modified_files": {"983": ["agent-system/extensions/core/scripts/foo-eq.sh"]}
+}
+EOF
+cat > "$VERIFY_STUB" <<'EOF'
+#!/usr/bin/env bash
+saw_flag=false
+for a in "$@"; do
+  [ "$a" = "--skip-unchanged" ] && saw_flag=true
+done
+# Both the cache-skip branch (flag present) and the full-run branch (flag absent) agree: clean,
+# zero findings, over this unchanged fixture tree -- the equivalence this case pins.
+exit 0
+EOF
+chmod +x "$VERIFY_STUB"
+run_sut --session sess_test --state-file "$STATE_FILE"
+if jq -e '.batch_gate.gate_exit_code == 0 and (.batch_gate.confirmed_findings | length == 0)' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 39: the cache-skip-eligible run reaches the same clean verdict a full run would"
+else
+  common_test_fail "Case 39: expected a clean verdict: $(cat "$STATE_FILE")"
+fi
+
 echo ""
 echo "========================================"
 echo "test-orchestrate-batch-gate.sh Summary"

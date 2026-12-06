@@ -171,6 +171,60 @@ else
   common_test_fail "deploy_findings_snapshot: expected the full-run finding despite the warm-cache marker (out='$out3c')"
 fi
 
+# Case 3d (battery-invocation-cost-fix, per-call-site adjudication): --allow-skip-unchanged
+# PRESENT flips the warm-cache probe above to actually take the cache-skip branch -- the sentinel
+# makes --skip-unchanged reach the invoked script. Reuses VERIFY_WARM_CACHE_SIM (still probes for
+# a literal --skip-unchanged in its own argv).
+out3d="$(deploy_findings_snapshot "$VERIFY_WARM_CACHE_SIM" --allow-skip-unchanged --skip-unchanged --only-gate 7)"
+if [ -z "$out3d" ]; then
+  common_test_pass "deploy_findings_snapshot: --allow-skip-unchanged sentinel lets --skip-unchanged reach the invoked script (warm-cache branch taken)"
+else
+  common_test_fail "deploy_findings_snapshot: expected the cache-skip branch with the sentinel present (out3d='$out3d')"
+fi
+
+# Case 3e: the --allow-skip-unchanged sentinel itself is NEVER forwarded to the invoked script,
+# and is order-independent (appears AFTER --skip-unchanged here, the reverse of Case 3d).
+VERIFY_SENTINEL_PROBE="$WORKDIR/verify-sentinel-probe.sh"
+cat > "$VERIFY_SENTINEL_PROBE" << 'EOF'
+#!/usr/bin/env bash
+for a in "$@"; do
+  if [ "$a" = "--allow-skip-unchanged" ]; then
+    echo "FINDING gate0 the fake verify-deploy received --allow-skip-unchanged (sentinel leaked)"
+    exit 1
+  fi
+done
+exit 0
+EOF
+chmod +x "$VERIFY_SENTINEL_PROBE"
+out3e="$(deploy_findings_snapshot "$VERIFY_SENTINEL_PROBE" --skip-unchanged --allow-skip-unchanged)"
+if [ -z "$out3e" ]; then
+  common_test_pass "deploy_findings_snapshot: --allow-skip-unchanged sentinel is never forwarded, order-independent"
+else
+  common_test_fail "deploy_findings_snapshot: sentinel leaked to the invoked script (out3e='$out3e')"
+fi
+
+# Case 3f: --override-batch-gate-deferral is still appended, and no stderr warning is emitted,
+# when the sentinel is present (regression guard on the unconditional-append behavior).
+VERIFY_DEFERRAL_PROBE="$WORKDIR/verify-deferral-probe.sh"
+cat > "$VERIFY_DEFERRAL_PROBE" << 'EOF'
+#!/usr/bin/env bash
+saw_deferral=false
+for a in "$@"; do
+  [ "$a" = "--override-batch-gate-deferral" ] && saw_deferral=true
+done
+$saw_deferral && exit 0
+echo "FINDING gate0 --override-batch-gate-deferral missing"
+exit 1
+EOF
+chmod +x "$VERIFY_DEFERRAL_PROBE"
+out3f_stderr="$(deploy_findings_snapshot "$VERIFY_DEFERRAL_PROBE" --allow-skip-unchanged --skip-unchanged 2>&1 1>/dev/null)"
+out3f_stdout="$(deploy_findings_snapshot "$VERIFY_DEFERRAL_PROBE" --allow-skip-unchanged --skip-unchanged 2>/dev/null)"
+if [ -z "$out3f_stdout" ] && [ -z "$out3f_stderr" ]; then
+  common_test_pass "deploy_findings_snapshot: --override-batch-gate-deferral still appended with the sentinel present, no stderr warning"
+else
+  common_test_fail "deploy_findings_snapshot: unexpected output with sentinel present (stdout='$out3f_stdout' stderr='$out3f_stderr')"
+fi
+
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 # deploy_baseline_command_snapshot
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
