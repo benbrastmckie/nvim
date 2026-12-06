@@ -8622,7 +8622,7 @@
     {
       "project_name": "lint_agent_contracts_suite_parallel_flake",
       "title": "Fix test-lint-agent-contracts.sh failing under parallel execution only",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -8633,10 +8633,16 @@
         "__WHOLE_TREE__"
       ],
       "created": "2026-12-06T00:03:22Z",
-      "last_updated": "2026-12-06T04:24:01Z",
-      "session_id": "sess_1796530985_5c3d63_772",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-06T04:41:05Z",
+      "session_id": "sess_1796530985_5c3d63",
+      "artifacts": [
+        {
+          "path": "specs/772_lint_agent_contracts_suite_parallel_flake/reports/01_lint_agent_contracts_parallel_flake.md",
+          "type": "report",
+          "summary": "Root-caused the test-lint-agent-contracts.sh parallel-only flake as a SIGPIPE/pipefail race in the 'echo \"$out\" | grep -qF' assertion idiom (confirmed by direct, repeated measurement; the three dispatch-named candidates -- env-var vacuity, WORKDIR collision, lint-tool nondeterminism -- were each disproved by experiment), and recommends replacing it with a herestring form, verified to eliminate the flake under the same load conditions that reproduced it."
+        }
+      ],
+      "next_artifact_number": 2,
       "project_number": 772,
       "audit_verdict": {
         "proposal": {
