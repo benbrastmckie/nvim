@@ -1,7 +1,7 @@
 # Implementation Plan: Task #776
 
 - **Task**: 776 - Battery invocation cost profile and fix
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 14 hours
 - **Dependencies**: None (the serializing edge runs FROM #586 TO this record, not the reverse)
 - **Research Inputs**: specs/776_battery_invocation_cost_profile_and_fix/reports/01_invocation-cost-profile.md

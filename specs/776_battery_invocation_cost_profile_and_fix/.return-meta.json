@@ -41,14 +41,26 @@
       "category": "PATTERN",
       "source_artifact": "specs/776_battery_invocation_cost_profile_and_fix/summaries/01_battery-invocation-cost-fix-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["env-var-leak", "nested-subprocess", "export-scoping", "census-attribution", "unset-before-spawn"]
+      "suggested_keywords": [
+        "env-var-leak",
+        "nested-subprocess",
+        "export-scoping",
+        "census-attribution",
+        "unset-before-spawn"
+      ]
     },
     {
       "content": "git-commit-phase.sh derives its scoped staging pathspec entirely from each phase's own progress-file `files_touched` arrays. If an edit lands during a phase but is never appended to that phase's own objective's `files_touched` list, it is silently left staged-but-uncommitted -- it rides along invisibly until a LATER phase's commit (if that phase happens to touch overlapping paths) or a final git-status review catches it. Always append every edited path to the current objective's `files_touched` array in the SAME tool-call turn as the edit, not retroactively from memory at phase-end.",
       "category": "WORKFLOW",
       "source_artifact": "specs/776_battery_invocation_cost_profile_and_fix/summaries/01_battery-invocation-cost-fix-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["git-commit-phase", "files_touched", "progress-file", "staging-gap", "scoped-commit"]
+      "suggested_keywords": [
+        "git-commit-phase",
+        "files_touched",
+        "progress-file",
+        "staging-gap",
+        "scoped-commit"
+      ]
     }
   ],
   "sapience_notes": [
@@ -97,7 +109,11 @@
     "session_id": "sess_1796545510_ae3f40",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 8,
     "phases_total": 8
   }
