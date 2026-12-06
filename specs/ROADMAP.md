@@ -16,7 +16,7 @@
 |---|---|---|---|
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 6/11 | none |
 | [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 1/8 | none |
-| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 3/7 | none |
+| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 4/7 | none |
 | [M23: The living model: goal maturity computed, checked, and shown in Neovim](#milestone-m23) | planned | 6/6 | prepared |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 4/14 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 1/3 | none |
@@ -24,7 +24,7 @@
 | [M18: What the system says about its own backlog and its own docs is true](#milestone-m18) | planned | 2/7 | none |
 | [M14: Extension-owned gates and hooks: promote cslib, rule the books hook](#milestone-m14) | planned | 0/4 | none |
 | [M19: The extension loader trusts its project root](#milestone-m19) | planned | 2/2 | prepared |
-| [M21: Ground for the SF-1 comparison, and the port off Bash](#milestone-m21) | planned | 0/2 | none |
+| [M21: Ground for the SF-1 comparison, and the port off Bash](#milestone-m21) | planned | 1/2 | none |
 | [M22: What /slice still owes its operator after the first real series](#milestone-m22) | planned | 1/4 | none |
 | [M20: Literature retrieval reports what actually happened](#milestone-m20) | planned | 0/2 | none |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | closed 2026-12-02 | - | prepared |
@@ -42,15 +42,12 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-06T07:17:22Z -- session sess_1796530985_5c3d63
+Recorded 2026-12-06T15:02:22Z -- session sess_1796545510_ae3f40
 
 ```
-679 researched      sapience_collaborator_setup_for_plain_claude_code
-770 completed       Rule on suite-selection library anchoring so byte-identical copies agree
-771 completed       Rule on code-reviewer-agent's tool contract, prose versus frontmatter
-772 completed       Fix test-lint-agent-contracts.sh failing under parallel execution only
-773 completed       Port .opencode/plugins/wezterm-hooks.js to the OpenCode v2 plugin format so s...
-774 completed       Distill the orchestration recap to accomplished, why, and next under a checke...
+523 completed       Make Gate 27 MISSING_DECLARATION count call sites, not whole-file substring m...
+753 completed       Make every batch-presenting surface agree with live admission, so a presented...
+776 completed       battery_invocation_cost_profile_and_fix
 ```
 
 ### Dispatch order
@@ -62,12 +59,12 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 439, 480, 498, 521, 523, 529, 530, 533, 536, 544, 546, 550, 559, 586, 593, 640, 671, 674, 686, 718, 730, 745, 747, 750, 753, 754, 757, 764, 768, 775
-2. 540, 542, 548, 566, 576, 594, 605, 679, 719, 728, 749, 752, 755, 756
-3. 552, 553, 595, 720, 729, 769
-4. 561, 596, 598, 670, 721
+1. 342, 384, 437, 439, 480, 498, 521, 529, 530, 533, 536, 544, 546, 550, 559, 586, 593, 640, 671, 674, 686, 718, 730, 745, 747, 750, 754, 757, 764, 768, 775, 777, 783, 784, 785
+2. 540, 542, 548, 566, 576, 594, 605, 679, 719, 728, 749, 752, 755, 756, 778, 779, 780
+3. 552, 553, 595, 720, 729, 769, 781, 782
+4. 561, 596, 598, 670, 721, 786
 5. 454, 655, 672, 722
-6. 641, 751
+6. 641
 7. 642
 
 See also: [Rules, conventions and repo context](#roadmap-context)
@@ -124,19 +121,19 @@ Make a bounded wait survive: stop the hook refusing a write that documents the a
 
 Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.
 
-- **Progress**: active -- 0/1 batches, 3/7 tasks done -- 586 is PARTIAL so this is underway; 605 follows 523. Narrowing is miscalibrated and no task is filed.
+- **Progress**: active -- 0/1 batches, 4/7 tasks done -- 586 is PARTIAL so this is underway; 605 follows 523. Narrowing is miscalibrated and no task is filed.
 - **Review**: none
 - **Gate**: verify-deploy reports no standing red and keys its skip-unchanged cache correctly; every known-failing suite carries a declared roster row and no passing suite keeps one; each repaired gate is shown to fire on a case it previously missed; and a narrow edit resolves to a stated, materially smaller suite set.
 
-**Batch 1** -- The standing reds, the enforcement that silently never runs, and the battery own cost (3/7 done)
+**Batch 1** -- The standing reds, the enforcement that silently never runs, and the battery own cost (4/7 done)
 
 ```
-/orchestrate 521, 586, 605, 523
+/orchestrate 521, 586, 605
 521 PARTIAL         Fix the agent glob to match the -implement-agent.md variant
 586 PARTIAL         Stand up the suite and gate wall-clock cost consumer: delete, optimize, or de...
-605 blocked:523,586 Flag an advisory known-failures roster row whose named suite now passes
-523 ready           Make Gate 27 MISSING_DECLARATION count call sites, not whole-file substring m...
+605 blocked:586     Flag an advisory known-failures roster row whose named suite now passes
 511 done            Require git grep, not plain grep, for scope-hypothesis counts
+523 done            Make Gate 27 MISSING_DECLARATION count call sites, not whole-file substring m...
 525 done            Repair the always-failing extensions-directory fallback in the task-type dete...
 631 done            Replace test-typescript-verify.sh's fixed-depth REPO_ROOT walk with a boundar...
 ```
@@ -285,7 +282,7 @@ Settle what counts as a legitimate project root at load time, so no load writes 
 
 Make the comparison between this agent system and the SF-1 task engine fair on the same tasks, and design the Bash-to-TypeScript port as a translation layer that emits its work as tasks rather than as prose.
 
-- **Progress**: planned -- 0/2 batches, 0/2 tasks done -- 747 is ready and alone; 751 now follows the M4 terminus on three orchestrator scripts and still waits on an out-of-repo record.
+- **Progress**: planned -- 1/2 batches, 1/2 tasks done -- 747 is ready and alone; 751 now follows the M4 terminus on three orchestrator scripts and still waits on an out-of-repo record.
 - **Review**: none
 - **Gate**: Adaptive task orchestration exists in the core extension behind one named switch that is off by default, so both engines can run the same tasks; and the Bash-to-TypeScript port is designed as a translation add-on over the typescript extension, with the resulting work emitted as a task batch.
 
@@ -296,13 +293,7 @@ Make the comparison between this agent system and the SF-1 task engine fair on t
 747 ready           Bash-to-TypeScript port pipeline: study the sf1-engine port, design the trans...
 ```
 
-**Batch 2** -- Adaptive orchestration waits on the M4 terminus by territory and on an out-of-repo record
-
-No command until 655 lands -- blocked by an out-of-batch predecessor not in this batch.
-
-```
-751 blocked:655     Adaptive task orchestration in the core extension, for comparison with the SF...   <- waits on a decision record in the sf1-engine repository; no edge can express a cross-repo precondition
-```
+**Batch 2** (done) -- Adaptive orchestration waits on the M4 terminus by territory and on an out-of-repo record
 
 <a id="milestone-m22"></a>
 ## M22: What /slice still owes its operator after the first real series
@@ -446,10 +437,19 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 755 blocked:754     State merging explicitly in pr-prohibition.md instead of leaving it inferable...
 756 blocked:750     Report per-slice gate greenness at /slice proposal time, before any ref is built
 769 blocked:755     Bring the orchestrator eager-load budget back under baseline, trim before bump
-753 ready           Make every batch-presenting surface agree with live admission, so a presented...
+778 blocked:777     Every research round ends with a calibrated route verdict
+779 blocked:777     Tiered plans sized to the research verdict, ending in a plan verdict
+780 blocked:777     Orchestrator next-move policy consumes stored route verdicts
+781 blocked:780     Divide, probe and hold-until moves wired end to end
+782 blocked:780     Task creation records an entry route estimate
+786 blocked:778,779,780,781,782,783,784,785  Simplify the orchestration layer after the route pol...
 754 ready           Extend the /please grant mechanism to authorize pull-request merges and four ...
 757 ready           fix_backlog_prompt_filter_arg_strlen
 764 ready           Carve out the gitignored-specs case in task-landing-verify.sh's V2 attributio...
 768 ready           Port the test-suite git guard into core common.sh
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...
+777 ready           Route-verdict vocabulary, storage and validation contract
+783 ready           Faster sequencing: rolling dispatch and shared-record territory
+784 ready           Roadmap tracks what changed and names the next natural milestone
+785 ready           Loop robustness: quota failures and watchdog reaping
 ```
