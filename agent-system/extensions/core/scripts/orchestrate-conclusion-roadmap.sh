@@ -190,6 +190,7 @@ TASK_TO_MILESTONE_JSON="$(jq -c '
 # task_is_ready()/task_readiness_reason() (the "next milestone:" line's classifier) need
 # STATE_FILE set and build_ready_set() called once before use, per task-readiness-lib.sh's own
 # caller contract. One-time, independent of verdict.
+# shellcheck disable=SC2034  # consumed by build_ready_set() in the sourced task-readiness-lib.sh, not referenced in this file
 STATE_FILE="$STATE_JSON_PATH"
 build_ready_set
 

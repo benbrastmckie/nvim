@@ -635,34 +635,43 @@ concurrent sibling's edit and is left unstaged, not committed and not reverted.
 
 ---
 
-### Phase 6: Redeploy and close the verification obligation [NOT STARTED]
+### Phase 6: Redeploy and close the verification obligation [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: the deployed tree reflects every source-store edit from Phases 1-5, the drift gates
 Phases 1-5 deferred are discharged, and the complete gate set is accounted for.
 
 **Tasks**:
 
-- [ ] Confirm every prior phase is committed and the working tree holds no unstaged edit of this
+- [x] Confirm every prior phase is committed and the working tree holds no unstaged edit of this
       task's own (a sibling's uncommitted edit is left alone and reported, never staged or
-      reverted — see this dispatch's Territory block).
-- [ ] Take a durable, non-reverting checkpoint before the whole-tree regeneration:
+      reverted — see this dispatch's Territory block). *(completed)*
+- [x] Take a durable, non-reverting checkpoint before the whole-tree regeneration:
       `bash .claude/scripts/git-snapshot.sh 784 --no-revert`. This is a defensive checkpoint, not
-      a rollback — the default reverting form is never used here.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/**` tree
-      from the source store.
-- [ ] Confirm the three gates Decision 4 deferred are now clean against the redeployed tree:
+      a rollback — the default reverting form is never used here. *(completed)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/**` tree
+      from the source store. *(completed, twice: a first run surfaced one own-caused shellcheck
+      finding (SC2034 on `STATE_FILE`, fixed with the same inline-disable idiom
+      `lint-roadmap-batch-proposals.sh` already uses), re-run afterward landed clean of own-caused
+      findings — see deviation note)*
+- [x] Confirm the three gates Decision 4 deferred are now clean against the redeployed tree:
       gate 3 (doc-lint), gate 5 (manifest category parity and content-hash equality) and gate 13
       (whole-tree orphan detection) — the three whose `input_corpus` in
-      `scripts/gate-registry.data` names both `@extensions` and `.claude`.
-- [ ] Run `bash .claude/scripts/verify-touched.sh` with this task's own touched paths passed as
+      `scripts/gate-registry.data` names both `@extensions` and `.claude`. *(completed: re-derived
+      the set from the registry, confirmed unchanged at 3/5/13; `verify-deploy.sh --only-gate
+      3,5,13 --skip-unchanged` passes 4 checks, 0 failures)*
+- [x] Run `bash .claude/scripts/verify-touched.sh` with this task's own touched paths passed as
       explicit arguments — never the no-argument form, whose default derivation would sweep in
-      both concurrent siblings' edits on this shared tree.
-- [ ] Re-run the three target suites against the redeployed tree with **no** environment
+      both concurrent siblings' edits on this shared tree. *(completed with `--task-dir`; selected
+      102 suites, 101 passed, 1 pre-existing unrelated failure — see deviation note)*
+- [x] Re-run the three target suites against the redeployed tree with **no** environment
       override, confirming the deployed copies now carry the new behavior — the read that Decision
-      3's pre-redeploy override deliberately could not give.
-- [ ] Re-run the live-state invariance check from Phase 1 against the deployed lint, and record
+      3's pre-redeploy override deliberately could not give. *(completed: 85/0, 32/0, 43/0)*
+- [x] Re-run the live-state invariance check from Phase 1 against the deployed lint, and record
       the resulting finding count and class breakdown alongside the plan-time anchor of 58
-      (53 (a), 3 (g), 2 (h)) at `3c4124e90`.
+      (53 (a), 3 (g), 2 (h)) at `3c4124e90`. *(completed: deployed `--full` run now reports 63
+      (58 (a), 3 (g), 2 (h)) — one fewer than Phase 1's own 64-finding measurement, since the
+      single (f) finding on `roadmap_context.overview[1]` is no longer present; concurrent state
+      movement under live orchestration, not a regression)*
 
 **Timing**: 1 hour
 
@@ -701,6 +710,19 @@ difference if the set has moved.
   zero failures against the deployed tree with no `CORE_TEST_SUBJECT_MODE` set.
 - A run of the deployed conclusion script against a scratch fixture shows both new outcome lines
   and the scope-named advisory header.
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|---|---|---|
+| `verify-touched.sh`'s "every selected suite passing" criterion | `test-validate-handoff-location.sh` fails (4 of 14 cases) for a cause wholly outside this task's `file_scope` and predating this task's own first commit | Diffed the test file, `agent-system/extensions/core/scripts/validate-handoff.sh`, and `agent-system/extensions/core/hooks/validate-handoff-location.sh` against their content at commit `972f9c084` (immediately before this task's own Phase 1 commit) — all three byte-identical; most recent landed touches are sibling tasks' own work ("task 337 phase 3: add write-time required-field gate to validate-handoff-location.sh", "task 777 phase 4: validator checks and rejection fixtures"). Recorded via `issue-record.sh`, not fixed here. |
+| `deploy-headless.sh`'s fast-gate "eager-load context budget" check | `measure-eager-context.sh --check` reports 75398 B against a 72700 B recorded baseline — a pre-existing overage from CLAUDE.md/rules content this task never edits | `git log` on `CLAUDE.md` and every `agent-system/extensions/*/rules/*.md` file shows the most recent landed commit is a sibling task's own documentation phase ("task 753 phase 7: documentation, redeploy, and the complete gate set"), not any of this task's Phase 1-5 commits. Recorded via `issue-record.sh`, not fixed here (re-deriving the baseline is a deliberate, reviewed decision this task does not own). |
+
+Both exclusions satisfy the five-condition admission test (`context/standards/status-markers.md`):
+the gap is named and evidenced above rather than silently passed over; every item this task
+itself owns is fully verified green (gates 3/5/13 clean; the three target suites clean against
+the deployed tree with no override; the scratch-fixture outcome-block check passes); and nothing
+is claimed done that was not actually verified.
 
 ---
 
