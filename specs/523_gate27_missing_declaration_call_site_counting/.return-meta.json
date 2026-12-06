@@ -1,0 +1,32 @@
+{
+  "status": "researched",
+  "session_id": "sess_1796545510_ae3f40_523",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "dispatch_seq": 3,
+  "findings_count": 5,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/523_gate27_missing_declaration_call_site_counting/reports/01_gate27-call-site-counting-predicate.md",
+      "summary": "Confirms the MISSING_DECLARATION false-positive defect, recommends reusing lint-test-harness-adoption.sh's call-shape-anchored, comment-excluding regex pattern for the counting predicate, and validates the fix against the entire live 201-file scan corpus with zero new false positives."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "agent-system/extensions/core/scripts/lint/lint-test-harness-adoption.sh's call_re()/def_re() pair is this codebase's proven precedent for a bare-identifier content lint that must not trip on prose: anchor the match to command position (preceded by start-of-line, a command separator [;&|(){], or a shell keyword then/do/else/elif; followed by whitespace plus an argument-looking character) and exclude full-line comments via grep -vE '^[0-9]+:[[:space:]]*#' on the grep -n output. Reuse this pattern directly for any future lint facing the same class of problem rather than re-deriving a call-shape regex from scratch.",
+      "category": "PATTERN",
+      "source_artifact": "specs/523_gate27_missing_declaration_call_site_counting/reports/01_gate27-call-site-counting-predicate.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["call-shape-regex", "lint", "false-positive", "command-position-anchor", "shell-lint-pattern"]
+    },
+    {
+      "content": "agent-system/extensions/core/index-entries.json entries carry a mechanically-generated line_count field, owned solely by generate-context-line-counts.sh. Any edit to a context/standards/*.md doc's prose (even a small wording fix) can shift that field stale; regenerate narrowly with --write --only <path> rather than a full sweep when sharing the working tree with concurrent task siblings.",
+      "category": "PATTERN",
+      "source_artifact": "specs/523_gate27_missing_declaration_call_site_counting/reports/01_gate27-call-site-counting-predicate.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["generated-surface", "line_count", "index-entries.json", "staleness", "narrowed-regeneration"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 523 to create implementation plan"
+}
