@@ -1,0 +1,55 @@
+{
+  "status": "tasks_created",
+  "summary": "Created 4 meta tasks (769-772) for core agent-system source-store fixes surfaced by the conclusion stage of session sess_1796489902_466cdd: the orchestrator eager-load budget overage, the suite-selection library anchoring divergence, the code-reviewer-agent tool-contract discrepancy, and the lint-agent-contracts parallel-execution flake.",
+  "artifacts": [
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/TODO.md",
+      "summary": "Tasks 769-772 rendered into TODO.md via generate-todo.sh"
+    },
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/state.json",
+      "summary": "Four active_projects entries added, each carrying a recorded audit_verdict summary"
+    },
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/769_gate20_eager_load_budget_over_baseline/",
+      "summary": "Task directory for the eager-load budget task (depends on 755)"
+    },
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/770_suite_selection_self_dir_anchoring_divergence/",
+      "summary": "Task directory for the suite-selection anchoring ruling"
+    },
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/771_code_reviewer_agent_tools_contract_ruling/",
+      "summary": "Task directory for the code-reviewer-agent tool-contract ruling"
+    },
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/772_lint_agent_contracts_suite_parallel_flake/",
+      "summary": "Task directory for the parallel-execution flake fix"
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1796515000_197ad8",
+    "agent_type": "meta-builder-agent",
+    "duration_seconds": 420,
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
+    "mode": "prompt",
+    "mode_target": "global",
+    "target_root": "/home/benjamin/.config/nvim",
+    "tasks_created": 4,
+    "task_numbers": [769, 770, 771, 772],
+    "topic_assigned": "core-agent-system",
+    "topic_source": "inferred_by_agent_no_batch_topic_in_delegation_context"
+  },
+  "modified_files": [
+    "specs/TODO.md",
+    "specs/state.json"
+  ],
+  "next_steps": "Run /orchestrate 770 to begin work on the highest-priority task with no unmet dependency; 769 waits on 755."
+}
