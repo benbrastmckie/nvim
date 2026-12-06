@@ -1,30 +1,9 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/770_suite_selection_self_dir_anchoring_divergence/plans/01_suite-selection-anchoring-ruling.md",
-      "summary": "Three-phase plan ruling that suite discovery anchors on repository structure over the loaded extension set: dual-copy identity fixture observed red, the one-file library fix with its reasoning recorded in the library header, then redeploy and end-to-end identity verification."
-    }
-  ],
-  "memory_candidates": [
-    {
-      "content": "A deployed tree is the merge of only the LOADED extension set (.claude-extensions.json's .extensions keys), while the source store holds every extension directory on disk. Measured in this repo: 9 declared vs 24 on disk, with 8 suites living in undeclared extensions (books, typescript, typst) and none of them present in .claude/scripts/tests/. Any source-store-mode logic that aims to reproduce deployed-tree behaviour by iterating 'every extension directory' therefore produces a strict SUPERSET, not parity -- and names suites that cannot run in a deploy-consumer repo. The correct population for a source-store/deployed parity invariant is the declared set, resolved by an upward walk to the nearest .claude-extensions.json, never a fixed-depth walk.",
-    "category": "INSIGHT",
-      "source_artifact": "specs/770_suite_selection_self_dir_anchoring_divergence/plans/01_suite-selection-anchoring-ruling.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["source-store", "deployed-tree", "extension-set", "parity", "loaded-extensions", "path-anchoring"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796530985_5c3d63_770",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 4,
-    "dependency_waves": [[1], [2], [3]]
-  },
-  "next_steps": "Run /orchestrate 770 to execute the plan",
-  "dispatch_seq": 7
+    "session_id": "sess_1796530985_5c3d63",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

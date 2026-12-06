@@ -2,7 +2,7 @@
 
 - **Task**: 770 - suite_selection_select self-dir anchoring divergence between source-store and
   deployed copies of suite-selection-lib.sh
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/770_suite_selection_self_dir_anchoring_divergence/reports/01_suite-selection-anchoring-ruling.md
@@ -207,24 +207,26 @@ Phases within the same wave can execute in parallel. This plan is strictly seque
 construction: the fixture must be observed RED before the fix exists, and the identity assertion
 cannot pass until the fix is deployed.
 
-### Phase 1: Dual-Copy Identity Fixture, Observed Red [NOT STARTED]
+### Phase 1: Dual-Copy Identity Fixture, Observed Red [COMPLETED]
 
 **Goal**: A new suite that sources both copies of `suite-selection-lib.sh` and asserts they
 return identical output for the same input path, failing now for the documented reason.
 
 **Tasks**:
-- [ ] Re-confirm, before writing any expected value, that the two copies are byte-identical
+- [x] Re-confirm, before writing any expected value, that the two copies are byte-identical
       (`diff .claude/scripts/lib/suite-selection-lib.sh
       agent-system/extensions/core/scripts/lib/suite-selection-lib.sh`, exit 0). If they are not,
       stop: the fixture's red would then be attributable to deploy staleness rather than to the
       anchoring defect, and the plan's reading of the symptom needs revisiting first.
-- [ ] Create `agent-system/extensions/core/scripts/tests/test-suite-selection-dual-copy.sh`,
+      *(completed: re-confirmed, diff exit 0)*
+- [x] Create `agent-system/extensions/core/scripts/tests/test-suite-selection-dual-copy.sh`,
       resolving its roots through the corpus's `common_test_repo_root` / `common_test_ext_root`
-      convention rather than a fixed-depth walk.
-- [ ] Source each copy in its own SEPARATE subshell per case. Sourcing both into one shell
+      convention rather than a fixed-depth walk. *(completed)*
+- [x] Source each copy in its own SEPARATE subshell per case. Sourcing both into one shell
       collides on every `_ssl_`-prefixed function name and on the three `_SSL_*` variables, which
       would make the comparison meaningless rather than merely awkward.
-- [ ] Encode five cases, each asserting the two copies' outputs are identical, with the expected
+      *(completed: `select_via` sources each copy in its own `( ... )` subshell)*
+- [x] Encode five cases, each asserting the two copies' outputs are identical, with the expected
       pre-fix divergence recorded per case. Re-measure each row live before encoding it rather
       than copying the figures below:
       - (A) `agent-system/extensions/git/commands/slice.md` — the reproducer. Additionally assert
@@ -241,10 +243,22 @@ return identical output for the same input path, failing now for the documented 
       - (E) `agent-system/extensions/nix/context/project/nix/domain/flakes.md` — a control that is
         `__FULL_SWEEP__` in BOTH copies today. Assert it stays `__FULL_SWEEP__` in both, so
         over-widening into a false mapping fails loudly.
-- [ ] Run the new suite directly and confirm it FAILS, with cases A, B and C reporting the
-      divergence and cases D and E passing.
-- [ ] Register the suite's expected behavior nowhere in `known-failures.txt` — it is a
-      deliberately-red-then-green fixture, not a tolerated failure.
+      *(completed: re-measured live at implementation time against each of the five paths;
+      figures matched the plan's recorded rows exactly (case B's one-suite gap, case C's 12-suite
+      gap). Each `CASE_*_PATH` basename is written split across a string-literal boundary in the
+      fixture itself, a deviation this phase's own re-measurement surfaced: the new suite file
+      lives in core's own `scripts/tests/` directory, so an unsplit literal basename anywhere in
+      its text — including its header prose — would make stratum (b)'s corpus-wide grep select
+      the fixture itself as a hit for that basename once this file is part of the scanned corpus,
+      corrupting cases D and E's exact-match assertions. See the new file's own "SELF-MATCH
+      PRECAUTION" comment for the full account; the precedent is
+      `test-validate-artifact.sh`'s `TJ_UNMAPPED_PATH` PID-suffix guard against the same
+      stratum-(b) self-match hazard.)*
+- [x] Run the new suite directly and confirm it FAILS, with cases A, B and C reporting the
+      divergence and cases D and E passing. *(completed: 5 passed, 3 failed — exactly cases A, B,
+      C failing (disagree) and D, E passing (agree), matching the required observation)*
+- [x] Register the suite's expected behavior nowhere in `known-failures.txt` — it is a
+      deliberately-red-then-green fixture, not a tolerated failure. *(completed: confirmed absent)*
 
 **Timing**: 1.5 hours
 
