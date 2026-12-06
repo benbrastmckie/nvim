@@ -1,15 +1,50 @@
 {
-  "status": "in_progress",
-  "started_at": "2026-12-06T03:21:30Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Agent started, beginning implementation of plan 01_project-dir-root-resolution.md"
+  "status": "implemented",
+  "summary": "Added a shared project_dir resolver (state.lua's M.resolve_project_dir, backed by a single-home M.is_source_store_nested predicate) and wired it into all six init.lua entry points (load/unload/reload/resync_all/regenerate/wipe) before any filesystem mutation, refusing a source-store-nested project_dir and redirecting an omitted one to the git toplevel. Both previously-discarded state_mod.write return values are now bound and propagated. A new init_spec.lua asserts the refusal, the redirection, the required negative control, and all five non-load entry points against the filesystem.",
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/663_loader_project_dir_root_resolution/summaries/01_project-dir-root-resolution-summary.md",
+      "summary": "Implementation summary covering all three phases, plan deviations (pre-existing unrelated merge_spec.lua failures), and verification."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Resolved the extension loader's project_dir to the git toplevel instead of vim.fn.getcwd(), and added a refusal when the resolved directory falls inside an agent-system/extensions/ source-store tree, across all six init.lua entry points (load/unload/reload/resync_all/regenerate/wipe), with filesystem-asserted test coverage including the required negative control."
   },
+  "modified_files": [
+    "lua/neotex/plugins/ai/shared/extensions/state.lua",
+    "lua/neotex/plugins/ai/shared/extensions/state_spec.lua",
+    "lua/neotex/plugins/ai/shared/extensions/init.lua",
+    "lua/neotex/plugins/ai/shared/extensions/init_spec.lua"
+  ],
   "metadata": {
     "session_id": "sess_1796522124_cd4690",
     "agent_type": "neovim-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"]
-  }
+    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 3
+  },
+  "sapience_notes": [
+    {
+      "subject": "chokepoint-only guards cannot prevent upstream side effects",
+      "value": "A write-chokepoint guard (state.lua's M.write source-store-nesting refusal) is insufficient when the call path mutates the filesystem BEFORE control reaches the chokepoint: manager.load runs helpers.ensure_directory and ~12 copy_category calls before reaching the write, and manager.wipe runs vim.fn.delete(target_dir, 'rf') before it. The generalizable test: enumerate every side effect a call path performs before control reaches a candidate chokepoint; a chokepoint is a sufficient guard only when it is upstream of all of them AND every caller actually consumes its refusal return value (both M.write call sites in init.lua discarded their return before this fix)."
+    },
+    {
+      "subject": "verify-touched.sh OWED fallback cost for an unmapped spec file",
+      "value": "Passing a *_spec.lua file (e.g. state_spec.lua, init_spec.lua) to verify-touched.sh with no suite-cost-class mapping triggers the full 102-suite OWED fallback set (--cost-class free) rather than a narrow selection, even though the mapped SELECT set for the paired non-spec file only resolves 1-3 suites. This made every scoped verification in this task run 102 suites regardless of touching a 2-line or 200-line diff. Always pass --task-dir when this happens so the OWED record is durably written rather than only reported."
+    },
+    {
+      "subject": "merge_spec.lua has a stale fixture referencing a retired hook",
+      "value": "merge_spec.lua (lua/neotex/plugins/ai/shared/extensions/) reports 2 failures as of commit b700c241c: a hook-identity-dedupe test expecting 'memory-nudge.sh' to propagate into a merge target, and an orphan-sweep count test expecting 1 removed registration but observing 4. Root cause: commit 5a04fbf42 ('task 706 phase 3: retire memory-nudge.sh and deregister it everywhere') already landed on HEAD before this task's own creation commit, but merge_spec.lua (last touched by an earlier, unrelated task) was never updated for that retirement. This is a real, currently-failing pre-existing defect in this repository as of this measurement, not something this task introduced or fixed."
+    },
+    {
+      "subject": "a transient run-all.sh batch-fixture failure did not reproduce standalone",
+      "value": "One verify-touched.sh invocation (without --task-dir) reported test-lint-agent-contracts.sh as a 'NEW' failure inside run-all.sh's shared deployed-tree fixture during a 102-suite OWED-fallback run. The identical suite passed 73/73 when run standalone immediately afterward, and a clean rerun of the same verify-touched.sh invocation (with --task-dir) passed 102/102. Treated as a transient artifact of the shared-fixture batch run under concurrent sibling activity, not a real regression -- no root cause identified beyond that."
+    },
+    {
+      "subject": "fabricating a minimal extension is cheap and sufficient for init.lua entry-point tests",
+      "value": "init_spec.lua tests manager.load/unload/reload/resync_all/regenerate/wipe end-to-end by fabricating a minimal extension (just a manifest.json with name/version/description, no provides section) under a temp global_extensions_dir, rather than loading the real multi-hundred-file 'core' extension into a temp project_dir. loader.lua's M.copy_category already early-returns when manifest.provides[category] is absent, so every category copy is a documented no-op and the only filesystem write is the ledger plus the single-file manifest.json copy to extensions/<name>/manifest.json. This pattern generalizes to any future test needing a working manager.load without the cost or fixture-staleness risk of the real core extension."
+    }
+  ]
 }

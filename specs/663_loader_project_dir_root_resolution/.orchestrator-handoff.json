@@ -1,15 +1,22 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
-  "phases_total": 3,
-  "summary": "Authored a 3-phase plan for the loader project_dir root resolution. Phase 1 adds a shared M.resolve_project_dir plus a single-home source-store predicate to state.lua; Phase 2 wires it into all six init.lua entry points before any filesystem mutation and propagates both previously-discarded state_mod.write returns; Phase 3 adds a new init_spec.lua asserting refusal and git-toplevel redirection against the filesystem, including the dispatch's required negative control. Two premise corrections were re-derived live and recorded in the plan: there are SIX defaulting entry points, not the four the description and research report both claim (the two missed ones include manager.wipe, whose unguarded path is a recursive vim.fn.delete into the source store), and the picker omits project_dir at six call sites rather than always supplying it. The gate was measured green at starting commit d5f9583122a4390f507d6b4d028cb3e60d3cdad0, so absolute verification criteria are used throughout.",
-  "blockers": [],
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 12,
+  "summary": "Added a shared project_dir resolver (state.lua's M.resolve_project_dir plus M.is_source_store_nested) wired into all six init.lua entry points (load/unload/reload/resync_all/regenerate/wipe) before any filesystem mutation, refusing a source-store-nested project_dir and redirecting an omitted one to the git toplevel. Both previously-discarded state_mod.write return values are now bound and propagated. A new init_spec.lua asserts the refusal, redirection, required negative control, and all five non-load entry points against the filesystem; all 3 plan phases completed and committed.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/663_loader_project_dir_root_resolution/plans/01_project-dir-root-resolution.md",
-      "summary": "3-phase plan: shared project_dir resolver, six-entry-point wiring with return-value propagation, and a new filesystem-asserted init_spec.lua."
+      "type": "summary",
+      "path": "specs/663_loader_project_dir_root_resolution/summaries/01_project-dir-root-resolution-summary.md",
+      "summary": "Implementation summary covering all three phases, plan deviations (pre-existing unrelated merge_spec.lua failures), and verification."
     }
   ],
-  "dispatch_seq": 10
+  "phases_completed": 3,
+  "phases_total": 3,
+  "blockers": [],
+  "modified_files": [
+    "lua/neotex/plugins/ai/shared/extensions/state.lua",
+    "lua/neotex/plugins/ai/shared/extensions/state_spec.lua",
+    "lua/neotex/plugins/ai/shared/extensions/init.lua",
+    "lua/neotex/plugins/ai/shared/extensions/init_spec.lua"
+  ]
 }
