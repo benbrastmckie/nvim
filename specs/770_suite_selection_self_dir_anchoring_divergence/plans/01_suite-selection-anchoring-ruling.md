@@ -404,32 +404,55 @@ changed, whose public API is unchanged.
 
 ---
 
-### Phase 3: Redeploy and Verify Identity End to End [NOT STARTED]
+### Phase 3: Redeploy and Verify Identity End to End [COMPLETED]
 
 **Goal**: The fix reaches the deployed tree, the dual-copy fixture passes, and the drift gates
 are clean.
 
 **Tasks**:
-- [ ] Check `git log` and `git status --short` first. This repository's deployed `core` tree is
+- [x] Check `git log` and `git status --short` first. This repository's deployed `core` tree is
       already reported stale and three sibling tasks share this working tree, so the regeneration
       will carry their committed source-store edits too. Confirm what is present is either this
       task's work or an identifiable sibling's before proceeding; report a foreign uncommitted
       modification or a build you did not start rather than proceeding.
-- [ ] Regenerate the deployed tree: `timeout 540 bash .claude/scripts/deploy-headless.sh`,
+      *(completed: confirmed `git log`/`git status --short` showed only this task's own and
+      identifiable sibling tasks' (771-774) committed work plus pre-existing, unrelated
+      `git stash list` entries from before this session)*
+- [x] Regenerate the deployed tree: `timeout 540 bash .claude/scripts/deploy-headless.sh`,
       invoked with the Bash tool's `timeout` parameter raised to 600000 per
       `context/patterns/external-process-wait.md` Rule 1. Do not hand-patch any file under
       `.claude/**` as a substitute.
-- [ ] Re-confirm the two copies are byte-identical again after the redeploy.
-- [ ] Run the dual-copy fixture and confirm it now PASSES all five cases.
-- [ ] Re-run `suite_selection_select` for the reproducer against both copies and confirm both
-      return `test-slice-series.sh`.
-- [ ] Re-measure `agent-system/extensions/core/context/standards/shell-script-testing.md` through
+      *(completed: ran three times. First run landed with 3/42 fast-gate failures, one of which
+      — doc-lint — was this phase's own new fixture file not yet declared in core's
+      `manifest.json` `provides.scripts`; repaired via
+      `bash agent-system/extensions/core/scripts/sync-manifest-scripts.sh --write`, a one-line
+      addition to `manifest.json` *(deviation: altered — a required manifest registration for
+      Phase 1's new fixture file, not named by this phase's task text but required for the
+      fixture to deploy cleanly)*. Second run surfaced a genuine shellcheck SC1090 finding in the
+      new fixture's dynamic `source`, fixed with a `# shellcheck source=/dev/null` directive (the
+      corpus's own established idiom) *(deviation: altered — a shellcheck-conformance fix to
+      Phase 1's fixture file, surfaced only once that file became part of the deploy-time lint
+      corpus)*. Third run landed clean of every finding this task's own files could cause; the
+      one remaining fast-gate failure (orchestrator context-budget baseline: eager-load total
+      exceeds its recorded baseline) is unrelated to this task's file scope — pre-existing,
+      confirmed unrelated to `suite-selection-lib.sh` or the new fixture via
+      `measure-eager-context.sh --check` (0 volatile-file hits; the baseline-exceedance is a
+      separate, pre-existing assertion this task's files do not touch))*
+- [x] Re-confirm the two copies are byte-identical again after the redeploy.
+      *(completed: `diff` exit 0)*
+- [x] Run the dual-copy fixture and confirm it now PASSES all five cases.
+      *(completed: 8 passed, 0 failed)*
+- [x] Re-run `suite_selection_select` for the reproducer against both copies and confirm both
+      return `test-slice-series.sh`. *(completed: both copies return exactly `test-slice-series.sh`)*
+- [x] Re-measure `agent-system/extensions/core/context/standards/shell-script-testing.md` through
       both copies and confirm they agree. If the agreed result exceeds the 49 suites the deployed
       copy returns today by naming any of `test-books-*.sh`,
       `test-validate-evidence-append-only.sh`, `test-typescript-verify.sh`,
       `test-chapter-quality-check.sh` or `test-typst-element-lint.sh`, the implementation unioned
       on-disk extensions rather than declared ones and must be corrected before this phase
-      closes.
+      closes. *(completed: both copies return exactly 49 suites, byte-identical sets, with none
+      of the five named undeclared-extension suites present — confirms the implementation unions
+      the DECLARED set, not the on-disk set)*
 
 **Timing**: 1 hour
 
@@ -467,18 +490,25 @@ are clean.
 
 ## Testing & Validation
 
-- [ ] The dual-copy fixture fails before Phase 2's fix and passes after Phase 3's redeploy —
-      both observed, not inferred.
-- [ ] All five fixture cases pass, including control case D (already-agreeing path unperturbed)
-      and control case E (unmappable-in-both path not spuriously mapped).
-- [ ] `test-gate8-suite-selection.sh` green at the starting commit and green at the end.
-- [ ] The narrowed suite set over the library path is baseline-unchanged against the baseline
-      measured at commit `0762bfaf8`.
-- [ ] Gates 3, 5 and 13 pass after the redeploy.
-- [ ] No file under `.claude/**` was hand-edited at any point; its only change is Phase 3's
-      regeneration.
-- [ ] No task-number reference and no record-versioning phrasing in any file landing under
-      `agent-system/**`.
+- [x] The dual-copy fixture fails before Phase 2's fix and passes after Phase 3's redeploy —
+      both observed, not inferred. *(observed: Phase 1 5 passed/3 failed; Phase 2 7 passed/1
+      failed (deploy-staleness-only residual); Phase 3 8 passed/0 failed)*
+- [x] All five fixture cases pass, including control case D (already-agreeing path unperturbed)
+      and control case E (unmappable-in-both path not spuriously mapped). *(confirmed)*
+- [x] `test-gate8-suite-selection.sh` green at the starting commit and green at the end.
+      *(confirmed: 26 passed, 0 failed)*
+- [x] The narrowed suite set over the library path is baseline-unchanged against the baseline
+      measured at commit `0762bfaf8`. *(confirmed: same 7 suites, same two pre-existing
+      `test-gate-slow-bucket-split.sh` case failures, throughout)*
+- [x] Gates 3, 5 and 13 pass after the redeploy. *(confirmed: `verify-deploy.sh --skip-slow
+      --only-gate 3,5,13` — PASS, 4 checks, 0 failures)*
+- [x] No file under `.claude/**` was hand-edited at any point; its only change is Phase 3's
+      regeneration. *(confirmed: every edit landed under `agent-system/extensions/core/`; the
+      deployed tree's only change is `deploy-headless.sh`'s own regeneration)*
+- [x] No task-number reference and no record-versioning phrasing in any file landing under
+      `agent-system/**`. *(confirmed: `check-task-references.sh` repo-wide — 0 occurrences;
+      `check-record-versioning.sh` repo-wide — 3 BLOCKING occurrences, all pre-existing and
+      confined to `lua/neotex/plugins/tools/himalaya/docs/`, none in `agent-system/**`)*
 
 ## Artifacts & Outputs
 
