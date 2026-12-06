@@ -513,7 +513,7 @@ auto-fix path, fix it in this phase rather than deferring.
 
 ---
 
-### Phase 4: `planner-agent` Reads the Verdict, Sizes the Plan, and Emits `next` [NOT STARTED]
+### Phase 4: `planner-agent` Reads the Verdict, Sizes the Plan, and Emits `next` [COMPLETED]
 
 **Goal**: `planner-agent.md` reads the task's stored `route_verdict`, selects and declares a
 `**Plan Tier**`, and ends every plan round with a `next` route verdict on both its
@@ -521,8 +521,8 @@ auto-fix path, fix it in this phase rather than deferring.
 
 **Tasks**:
 
-- [ ] Re-read `agents/planner-agent.md` immediately before editing.
-- [ ] Add a new Stage 1.6 ("Read the Stored Research Verdict and Select the Plan Tier"),
+- [x] Re-read `agents/planner-agent.md` immediately before editing. *(completed)*
+- [x] Add a new Stage 1.6 ("Read the Stored Research Verdict and Select the Plan Tier"),
       positioned after Stage 1.5's `--fast` assessment and before Stage 2, stating:
       - the read:
         `jq -r '.active_projects[] | select(.project_number==<N>) | .route_verdict.verdict // "absent"' specs/state.json`,
@@ -533,37 +533,40 @@ auto-fix path, fix it in this phase rather than deferring.
       - the D4 mapping: `light_plan` -> `**Plan Tier**: light`; every other value, and an
         absent or `null` verdict, -> `**Plan Tier**: phased`;
       - that an absent verdict is the normal case today, not an error — no research-side
-        producer is wired yet — so the fallback is the common path and must never warn or block.
-- [ ] Add `- **Plan Tier**: {light|phased}` to the Stage 5 plan skeleton's metadata block.
-- [ ] Add a light-tier authoring instruction to Stage 4: a `light` plan carries phases, file
+        producer is wired yet — so the fallback is the common path and must never warn or block. *(completed: phrased as a fully-supported ordinary case rather than asserting producer
+        wiring state, since this task's own re-measurement showed task 778 has since landed
+        research-side emission broadly even though this task's own route_verdict stays null)*
+- [x] Add `- **Plan Tier**: {light|phased}` to the Stage 5 plan skeleton's metadata block. *(completed)*
+- [x] Add a light-tier authoring instruction to Stage 4: a `light` plan carries phases, file
       targets, and acceptance checks only; it does not measure gate or suite baselines at plan
       time and does not re-verify the research report's findings, stating counts and scope as
       `**Scope Hypothesis**:` lines for the implementer to measure at HEAD. State the D7
       carve-out explicitly in the same breath: the `**Tier Justification**:` selector call
       survives into the light tier. Cross-reference `plan-format.md`'s `## Plan Tiers` section
-      rather than restating the table.
-- [ ] Add `next` to Stage 6b's return shape: a top-level `{verdict, rationale, evidence[],
+      rather than restating the table. *(completed: item 15)*
+- [x] Add `next` to Stage 6b's return shape: a top-level `{verdict, rationale, evidence[],
       condition?}` sibling of `artifacts` and `dispatch_seq`. State that it is **required** on
       every plan-round return (this is the task's DONE WHEN bar), that `verdict` comes from the
       six-member plan-round set, that `rationale` is one non-empty line, that `evidence` must be
       present as an array and may be empty, and that `condition` is present when and only when
       `verdict` is `hold_until`. Point at `context/contracts/route-verdict.md` for the sets
-      rather than copying either enum into the prompt.
-- [ ] Add two worked examples, in the spirit of Stage 6c's existing complete-JSON convention
+      rather than copying either enum into the prompt. *(completed)*
+- [x] Add two worked examples, in the spirit of Stage 6c's existing complete-JSON convention
       rather than prose-only: the ordinary `implement` case, and the conditional `hold_until`
-      case with a well-formed `condition` object.
-- [ ] Add `next` to Stage 6c's `needs_research` shape, with `verdict: "research"`. Note that the
+      case with a well-formed `condition` object. *(completed: both validated as live fixtures
+      against validate-return-meta.sh)*
+- [x] Add `next` to Stage 6c's `needs_research` shape, with `verdict: "research"`. Note that the
       pairing is intended, not a mismatch: `needs_research` (the informal status) and
       `next.verdict: "research"` (the formal route verdict) describe the same event, and
       `update-task-status.sh`'s own phase derivation already maps `target_status in {plan,
-      needs_research}` to phase `plan`.
-- [ ] Add `next` to the `.orchestrator-handoff.json` section, noting that `validate-handoff.sh`
+      needs_research}` to phase `plan`. *(completed)*
+- [x] Add `next` to the `.orchestrator-handoff.json` section, noting that `validate-handoff.sh`
       Check 3c shape-validates it against the handoff's own top-level `.phase` field, and that
-      the same payload goes in both files.
-- [ ] Add the `next` obligation to the `## Critical Requirements` **MUST DO** list, and a
+      the same payload goes in both files. *(completed)*
+- [x] Add the `next` obligation to the `## Critical Requirements` **MUST DO** list, and a
       **MUST NOT** entry against emitting a research-set value from a plan round (the wrong-set
-      rule).
-- [ ] Commit this phase's file by explicit file list.
+      rule). *(completed: MUST DO item 10, MUST NOT item 15)*
+- [x] Commit this phase's file by explicit file list. *(completed)*
 
 **Timing**: 1.5 hours
 

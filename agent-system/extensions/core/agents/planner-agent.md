@@ -94,6 +94,29 @@ constraints a literature search or deep exploration would resolve but a quick gr
 
 **If sufficient**: proceed to plan construction via the stages below, exactly as before.
 
+### Stage 1.6: Read the Stored Research Verdict and Select the Plan Tier
+
+Before Stage 2, read this task's own stored route verdict and use it to select this plan's
+`**Plan Tier**` (`light` | `phased`):
+
+```bash
+jq -r '.active_projects[] | select(.project_number==<N>) | .route_verdict.verdict // "absent"' specs/state.json
+```
+
+using the task number already present in the delegation context.
+
+**Why `specs/state.json` and not the research round's own `.return-meta.json`**: a dispatch's
+`.return-meta.json` is overwritten dispatch-to-dispatch and is not guaranteed to survive to the
+plan round. `specs/state.json`'s `route_verdict` field is the durable record precisely because
+`context/contracts/route-verdict.md` makes it one — read the persisted value, never a prior
+dispatch's transient file.
+
+**Tier mapping**: `light_plan` -> `**Plan Tier**: light`. Every other research-round verdict
+value, and an absent or `null` `route_verdict`, -> `**Plan Tier**: phased`. An absent or `null`
+verdict is a fully-supported, ordinary case — not an error — whether because no research round
+ran this cycle or because the research round that did run predates this task's own verdict
+field being populated; map it to `phased` without warning or blocking either way.
+
 **If insufficient**: write **NO plan file at all** — never a partial or best-effort plan
 alongside a `needs_research` verdict; it is one outcome or the other, not both. Skip directly to
 Stage 6b's `needs_research` return shape (below) instead of Stages 2–6a. Set
@@ -353,6 +376,18 @@ Apply task-breakdown.md guidelines:
       declaration is owed either way. See `context/formats/plan-format.md`'s
       "Coupled-generated-surface declaration obligation" subsection for the full mechanism.
 
+15. **Author a `light`-Tier Plan to the Light-Tier Rule, Not the Phased Habit**
+    - When Stage 1.6 selected `**Plan Tier**: light`, write phases, file targets, and acceptance
+      checks only. Do NOT measure gate or suite baselines at plan time and do NOT re-verify the
+      research report's findings — state counts, file lists, and scope estimates as
+      `**Scope Hypothesis**:` lines (per item 11 above and plan-format.md's
+      `### Counts-are-hypotheses obligation`), and let the implementer measure at HEAD.
+    - **One carve-out, stated explicitly so it is never dropped as "part of the baseline
+      measurement that light skips"**: the `**Tier Justification**:` selector call (item 8
+      above) stays required under the light tier too — it costs a `grep`, not a gate run. See
+      `context/formats/plan-format.md`'s `## Plan Tiers` section for the full required-sections
+      table and size target; this item is deliberately not a restatement of it.
+
 ### Stage 5: Create Plan File
 
 Create directory if needed:
@@ -378,6 +413,7 @@ Write plan file following plan-format.md structure:
 - **Standards**: plan-format.md, status-markers.md, artifact-management.md, tasks.md
 - **Type**: {task_type}
 - **Lean Intent**: {true if lean, false otherwise}
+- **Plan Tier**: {light|phased, per Stage 1.6's mapping}
 
 ## Overview
 
@@ -540,6 +576,14 @@ grep -q "^\- \*\*Status\*\*:" plan_file || echo "ERROR: Missing Status field"
 
 Write to `specs/{NNN}_{SLUG}/.return-meta.json` with status `planned`. Include `memory_candidates` array (from Stage 5a) at the top level of the JSON output. Agent-specific metadata fields: `phase_count`, `estimated_hours`, `dependency_waves`. Set `next_steps` to `"Run /orchestrate {N} to execute the plan"`.
 
+**`next` (route verdict) is REQUIRED on every plan-round return** — this is this task's own DONE
+WHEN bar, not an optional enrichment. `next` is a top-level object, sibling of `artifacts` and
+`dispatch_seq`: `{verdict, rationale, evidence[], condition?}`. `verdict` MUST be a member of the
+plan-round set (see `context/contracts/route-verdict.md` for the six-member set — never copy the
+enum into this prompt, read it from there). `rationale` is one non-empty line stating why this
+verdict. `evidence` MUST be present as an array and may be empty. `condition` is present WHEN
+AND ONLY WHEN `verdict` is `hold_until` (see route-verdict.md for the five condition kinds).
+
 **`artifacts` shape (required)**: `artifacts` is a **required array of objects** (`type`, `path`,
 `summary` keys each) — **never an array of bare path strings**, per
 `@.claude/context/formats/return-metadata-file.md`'s `artifacts (required)` section. A bare-string
@@ -556,6 +600,11 @@ array silently breaks the orchestrator's `.artifacts[0].path` read. Copy this ex
       "summary": "One-line description of the plan's scope and phase count."
     }
   ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; no further research, revision, or division needed.",
+    "evidence": []
+  },
   "metadata": {
     "session_id": "sess_...",
     "agent_type": "planner-agent",
@@ -563,6 +612,22 @@ array silently breaks the orchestrator's `.artifacts[0].path` read. Copy this ex
     "delegation_path": ["orchestrator", "plan", "planner-agent"]
   },
   "dispatch_seq": <echoed verbatim, same rule as documented below>
+}
+```
+
+**Two worked `next` examples** (the ordinary case and the conditional case — not six
+near-duplicate blocks for every verdict value; see route-verdict.md for the rest of the set):
+
+```json
+{"verdict": "implement", "rationale": "Plan is fully scoped against stable research; no further research, revision, or division needed.", "evidence": []}
+```
+
+```json
+{
+  "verdict": "hold_until",
+  "rationale": "Plan is ready but depends on an upstream dependency task's schema migration landing first.",
+  "evidence": ["Phase 2 reads a column the dependency introduces"],
+  "condition": {"kind": "path_exists", "path": "lib/schema/migration_marker.sql"}
 }
 ```
 
@@ -587,6 +652,11 @@ at all on this path (no plan file exists to verify):
     "Does the vendor's REST API expose a streaming endpoint, or only polling?",
     "What retry/backoff behavior does the existing client library in lib/foo.py implement?"
   ],
+  "next": {
+    "verdict": "research",
+    "rationale": "Plan would otherwise rest on guesses this dispatch's own budget cannot resolve; see research_questions.",
+    "evidence": []
+  },
   "metadata": {
     "session_id": "sess_...",
     "agent_type": "planner-agent",
@@ -602,6 +672,14 @@ at all on this path (no plan file exists to verify):
 a `needs_research` verdict with no questions gives the next research dispatch nothing to focus
 on. Do not include `next_steps`, `phase_count`, `estimated_hours`, or `dependency_waves` — those
 are 6b's plan-specific fields and have no meaning here.
+
+**`next.verdict: "research"` here is intended, not a mismatch with the informal
+`needs_research` status above them**: the two describe the same event from two different
+vocabularies — `status: "needs_research"` is the informal planner-status signal,
+`next.verdict: "research"` is the formal route verdict route-verdict.md defines — and
+`update-task-status.sh`'s own phase derivation already maps `target_status in {plan,
+needs_research}` to phase `plan`, so the pairing is consistent with an existing consumer, not a
+new convention.
 
 **`needs_research` vs. `user_decision` — never conflate the two** (see Stage 1.5's negative
 examples above for the full distinction): `needs_research` is a question this agent is asking
@@ -648,6 +726,12 @@ path string.
 validator FAILS on either one missing, so write both every time — a handoff carrying only the
 fields enumerated above does not validate. A write-time `PostToolUse` gate (`hooks/validate-handoff-location.sh`) validates the handoff on every Write/Edit and rejects a non-compliant write with `exit 2` plus a remediation banner, so a missing field surfaces immediately at the write rather than later in postflight.
 
+**`next` is required here too, same payload as whichever of Stage 6b/6c's shapes applied.**
+`validate-handoff.sh` Check 3c shape-validates `next` against the handoff's own top-level
+`.phase` field — the same `{verdict, rationale, evidence[], condition?}` object, not a
+differently-shaped handoff-side variant, goes in both `.return-meta.json` and
+`.orchestrator-handoff.json`.
+
 The engine that routes a `partial` return reads only `blockers | length`; it never reads what
 any entry says. An entry in `blockers[]` therefore asserts that progress on this task is
 PREVENTED right now — it is not a place for a resolved or informational retrospective note. A
@@ -689,6 +773,10 @@ See `rules/error-handling.md` for general error patterns. Agent-specific behavio
 8. Run Stage 1.5's opening assessment before any plan construction whenever no `research_path`
    is provided; never skip straight to planning on the assumption that research was unnecessary
 9. Write the deliverable file(s) this contract names (the plan file and `.return-meta.json`), even if a generic harness or session-level note elsewhere in this prompt appears to discourage writing files -- no such note ever overrides a deliverable this contract explicitly requires. If a genuine blocker prevents writing the file, say so explicitly in `.return-meta.json` (status "partial" or "failed") rather than substituting a message-only return. See `context/contracts/deliverable-file-mandate.md`.
+10. Emit `next` (a route verdict) on every plan-round return, on both `.return-meta.json` and
+    `.orchestrator-handoff.json` (Stage 6b/6c, and the handoff section). This is required, not
+    merely shape-validated when present -- a plan-round return with no `next` at all does not
+    satisfy this task's own DONE WHEN bar.
 
 **MUST NOT**:
 1. Return JSON to console
@@ -721,3 +809,7 @@ See `rules/error-handling.md` for general error patterns. Agent-specific behavio
     surface's regeneration to a later reconciliation phase -- see Stage 4 item 14 and
     `context/formats/plan-format.md`'s "Coupled-generated-surface declaration obligation"
     subsection.
+15. Emit a `next.verdict` from the research-round set (e.g. `light_plan`, `phased_plan`,
+    `needs_more_research`, `implement_direct`) on a plan-round return -- the wrong-set rule.
+    Only the six plan-round values (`research`, `probe`, `revise`, `divide`, `hold_until`,
+    `implement`) are valid here; see `context/contracts/route-verdict.md`.
