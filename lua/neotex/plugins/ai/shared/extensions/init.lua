@@ -598,7 +598,9 @@ function M.create(config)
   ---   `opts.notify_skips`: when true, restores the full per-extension "skipped agent key(s)"
   ---   WARN notification; when false (default), the detail is silent here and only available via
   ---   this function's 3rd return value (see below) or a bulk caller's aggregate summary.
-  --- @return boolean success True if load succeeded
+  --- @return boolean success True if load succeeded (false, with an error naming the offending
+  ---   directory, when `opts.project_dir` resolves inside a source-store extensions tree --
+  ---   see `state_mod.resolve_project_dir`)
   --- @return string|nil error Error message if load failed
   --- @return table opencode_skips Skip report from `generate_opencode_json` (extension_name ->
   ---   list of {key, missing}); empty table when nothing was skipped or opencode.json was not
@@ -607,7 +609,11 @@ function M.create(config)
   function manager.load(extension_name, opts)
     opts = opts or {}
     local confirm = opts.confirm ~= false  -- Default to true
-    local project_dir = opts.project_dir or vim.fn.getcwd()
+    local project_dir, project_dir_err = state_mod.resolve_project_dir(opts.project_dir)
+    if not project_dir then
+      vim.notify(project_dir_err, vim.log.levels.ERROR)
+      return false, project_dir_err
+    end
     local target_dir = project_dir .. "/" .. config.base_dir
 
     -- Find extension
@@ -1117,7 +1123,10 @@ function M.create(config)
     local rel_dirs = paths_to_relative(all_dirs, project_dir)
     local rel_data_files = paths_to_relative(data_skeleton_files, project_dir)
     state = state_mod.mark_loaded(state, extension_name, ext_manifest, rel_files, rel_dirs, merged_sections, rel_data_files)
-    state_mod.write(project_dir, state, config)
+    local write_ok, write_err = state_mod.write(project_dir, state, config)
+    if not write_ok then
+      return false, write_err
+    end
 
     -- Regenerate CLAUDE.md (computed artifact) after state is updated so the
     -- newly loaded extension's content is included. Errors are non-fatal.
@@ -1175,12 +1184,18 @@ function M.create(config)
   --- Unload an extension from the current project
   --- @param extension_name string Extension name
   --- @param opts table|nil Options {confirm = true, project_dir = nil}
-  --- @return boolean success True if unload succeeded
+  --- @return boolean success True if unload succeeded (false, with an error naming the
+  ---   offending directory, when `opts.project_dir` resolves inside a source-store extensions
+  ---   tree -- see `state_mod.resolve_project_dir`)
   --- @return string|nil error Error message if unload failed
   function manager.unload(extension_name, opts)
     opts = opts or {}
     local confirm = opts.confirm ~= false
-    local project_dir = opts.project_dir or vim.fn.getcwd()
+    local project_dir, project_dir_err = state_mod.resolve_project_dir(opts.project_dir)
+    if not project_dir then
+      vim.notify(project_dir_err, vim.log.levels.ERROR)
+      return false, project_dir_err
+    end
 
     -- Check if loaded
     local state = state_mod.read(project_dir, config)
@@ -1334,7 +1349,10 @@ function M.create(config)
 
     -- Update state
     state = state_mod.mark_unloaded(state, extension_name)
-    state_mod.write(project_dir, state, config)
+    local write_ok, write_err = state_mod.write(project_dir, state, config)
+    if not write_ok then
+      return false, write_err
+    end
 
     -- Regenerate CLAUDE.md (computed artifact) after state is updated so the
     -- unloaded extension's content is excluded from the output. Errors are non-fatal.
@@ -1384,11 +1402,17 @@ function M.create(config)
   --- Reload an extension (unload then load)
   --- @param extension_name string Extension name
   --- @param opts table|nil Options {confirm = true, project_dir = nil}
-  --- @return boolean success True if reload succeeded
+  --- @return boolean success True if reload succeeded (false, with an error naming the
+  ---   offending directory, when `opts.project_dir` resolves inside a source-store extensions
+  ---   tree -- see `state_mod.resolve_project_dir`)
   --- @return string|nil error Error message if reload failed
   function manager.reload(extension_name, opts)
     opts = opts or {}
-    local project_dir = opts.project_dir or vim.fn.getcwd()
+    local project_dir, project_dir_err = state_mod.resolve_project_dir(opts.project_dir)
+    if not project_dir then
+      vim.notify(project_dir_err, vim.log.levels.ERROR)
+      return false, project_dir_err
+    end
 
     -- Check if loaded
     local state = state_mod.read(project_dir, config)
@@ -1500,10 +1524,17 @@ function M.create(config)
   ---   accumulated across the whole loop and, after it finishes, surfaced as AT MOST ONE
   ---   aggregate INFO notification (nothing is emitted when the aggregate is empty). Set
   ---   `notify_skips = true` to restore the old per-extension WARN behavior instead.
-  --- @return table result { succeeded = {name, ...}, failed = {{name=, error=}, ...}, total = N }
+  --- @return table result { succeeded = {name, ...}, failed = {{name=, error=}, ...}, total = N }.
+  ---   `failed` carries a single `{name = "<project_dir>", error = ...}` entry (with `total = 0`
+  ---   and `succeeded = {}`) when `opts.project_dir` resolves inside a source-store extensions
+  ---   tree -- see `state_mod.resolve_project_dir`.
   function manager.resync_all(opts)
     opts = opts or {}
-    local project_dir = opts.project_dir or vim.fn.getcwd()
+    local project_dir, project_dir_err = state_mod.resolve_project_dir(opts.project_dir)
+    if not project_dir then
+      vim.notify(project_dir_err, vim.log.levels.ERROR)
+      return { succeeded = {}, failed = { { name = tostring(opts.project_dir), error = project_dir_err } }, total = 0 }
+    end
     local notify_skips = opts.notify_skips or false
 
     local loaded = manager.list_loaded(project_dir)
@@ -1797,15 +1828,23 @@ function M.create(config)
   --- No-op-safe: a missing or empty manifest yields `{ loaded = {}, failed = {} }` with no
   --- error. Each individual extension load is guarded by `manager.load`'s own error return
   --- (surfaced via `resync_all`'s `failed` list), so one failure does not abort the rest.
+  --- A single `{ name = "<manifest>", error = ... }` failed entry is returned, before any read,
+  --- when `opts.project_dir` resolves inside a source-store extensions tree -- see
+  --- `state_mod.resolve_project_dir`.
   --- @param opts table|nil Options: { project_dir = string|nil }
   --- @return table result { loaded = {name, ...}, failed = {{name=, error=}, ...},
   ---   settings_restored = {filename, ...} } -- settings_restored lists which of
   ---   settings.json/settings.local.json/protected-paths were restored from a staged backup
   function manager.regenerate(opts)
     opts = opts or {}
-    local project_dir = opts.project_dir or vim.fn.getcwd()
-
     local result = { loaded = {}, failed = {} }
+
+    local project_dir, project_dir_err = state_mod.resolve_project_dir(opts.project_dir)
+    if not project_dir then
+      vim.notify(project_dir_err, vim.log.levels.ERROR)
+      table.insert(result.failed, { name = "<manifest>", error = project_dir_err })
+      return result
+    end
 
     local ok, surviving_state = pcall(state_mod.read, project_dir, config)
     if not ok then
@@ -1859,10 +1898,16 @@ function M.create(config)
   ---   in that case); true once the wipe has proceeded, even if some extensions subsequently
   ---   failed to reload (see the second return value's `failed` list for those).
   --- @return table|string result The `manager.regenerate` result table on success, or a string
-  ---   explaining the refusal when `success` is false.
+  ---   explaining the refusal when `success` is false (including when `opts.project_dir`
+  ---   resolves inside a source-store extensions tree -- see `state_mod.resolve_project_dir` --
+  ---   in which case `target_dir` is never computed and no `rm -rf` runs).
   function manager.wipe(opts)
     opts = opts or {}
-    local project_dir = opts.project_dir or vim.fn.getcwd()
+    local project_dir, project_dir_err = state_mod.resolve_project_dir(opts.project_dir)
+    if not project_dir then
+      vim.notify(project_dir_err, vim.log.levels.ERROR)
+      return false, project_dir_err
+    end
     local target_dir = project_dir .. "/" .. config.base_dir
 
     local protected_paths = loader_mod.load_syncprotect(project_dir, config.base_dir)

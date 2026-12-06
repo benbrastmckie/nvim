@@ -203,15 +203,15 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 2: Wire the resolver into all six init.lua entry points and check both ledger-write returns [NOT STARTED]
+### Phase 2: Wire the resolver into all six init.lua entry points and check both ledger-write returns [COMPLETED]
 
 **Goal**: No `init.lua` entry point can mutate the filesystem against an unresolved or
 source-store-nested `project_dir`, and no caller is told a refused ledger write succeeded.
 
 **Tasks**:
-- [ ] Re-read `lua/neotex/plugins/ai/shared/extensions/init.lua` immediately before editing
+- [x] Re-read `lua/neotex/plugins/ai/shared/extensions/init.lua` immediately before editing
       (concurrent sibling dispatch this cycle).
-- [ ] Replace each of the six `local project_dir = opts.project_dir or vim.fn.getcwd()` lines
+- [x] Replace each of the six `local project_dir = opts.project_dir or vim.fn.getcwd()` lines
       with a `state_mod.resolve_project_dir(opts.project_dir)` call, positioned **before**
       `target_dir` is computed and before any of: `helpers.ensure_directory`,
       `loader_mod.copy_category`, `loader_mod.remove_installed_files`,
@@ -225,11 +225,11 @@ source-store-nested `project_dir`, and no caller is told a refused ledger write 
         `result.failed` and return `result` early, before `manager.list_loaded` is called.
       - `manager.regenerate`: insert `{ name = "<project_dir>", error = err }` into
         `result.failed` and return `result` early, matching its existing `<manifest>` idiom.
-- [ ] Check the return value of `state_mod.write(project_dir, state, config)` at `init.lua:1120`
+- [x] Check the return value of `state_mod.write(project_dir, state, config)` at `init.lua:1120`
       (in `manager.load`) and `:1337` (in `manager.unload`), and `return false, err` instead of
       the current unconditional success return when the write was refused.
-- [ ] Update each affected function's LuaDoc `@return` block to state the new refusal outcome.
-- [ ] Confirm the picker's dependent call sites still behave: `lua/.../picker/init.lua` lines
+- [x] Update each affected function's LuaDoc `@return` block to state the new refusal outcome.
+- [x] Confirm the picker's dependent call sites still behave: `lua/.../picker/init.lua` lines
       `127`, `243`, `271`, `328`, `496`, `566`, `568`, `586`. Read-only inspection plus a module
       load — the picker is **not** an edit target for this task.
 
@@ -250,7 +250,7 @@ source-store-nested `project_dir`, and no caller is told a refused ledger write 
 - `grep -n "opts.project_dir or vim.fn.getcwd()" lua/neotex/plugins/ai/shared/extensions/init.lua` returns no matches.
 - Every `state_mod.write(` executable call site in `init.lua` binds its return value (confirmed by reading each match of `grep -n "state_mod.write" lua/neotex/plugins/ai/shared/extensions/init.lua`).
 - `nvim --headless -c "lua require('neotex.plugins.ai.shared.extensions')" -c "q"` and `nvim --headless -c "lua require('neotex.plugins.ai.claude.commands.picker')" -c "q"` both load without error.
-- The four pre-existing specs in this directory (`state_spec.lua`, `manifest_spec.lua`, `merge_spec.lua`, `repo_registry_spec.lua`, `loader_spec.lua`) still report zero failures under `PlenaryBustedFile`.
+- The four pre-existing specs in this directory (`state_spec.lua`, `manifest_spec.lua`, `merge_spec.lua`, `repo_registry_spec.lua`, `loader_spec.lua`) still report zero failures under `PlenaryBustedFile`. *(deviation: `manifest_spec.lua`, `repo_registry_spec.lua`, `loader_spec.lua`, and `state_spec.lua` all report zero failures; `merge_spec.lua` reports 2 pre-existing failures unrelated to this phase's edits — confirmed by git ancestry that commit `5a04fbf42` ("task 706 phase 3: retire memory-nudge.sh and deregister it everywhere") already landed on HEAD before this task's own creation commit, leaving `merge_spec.lua`'s fixture stale for a hook this phase never touches. `init.lua`/`state.lua`/`state_spec.lua` are the only files this task edited; `merge.lua`/`merge_spec.lua` are untouched and out of this task's EDIT TARGET scope. Recorded via `issue-record.sh`.)*
 - `bash .claude/scripts/verify-touched.sh lua/neotex/plugins/ai/shared/extensions/init.lua` exits 0 (absolute criterion; gate measured green at the starting commit).
 
 ---
