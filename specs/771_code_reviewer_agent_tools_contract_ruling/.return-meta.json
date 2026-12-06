@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/771_code_reviewer_agent_tools_contract_ruling/plans/01_tools-contract-ruling.md",
-      "summary": "Two-phase plan adopting the narrow-the-frontmatter ruling (tools: Read, Glob, Grep) for code-reviewer-agent.md, reconciling two execution-requiring checklist items the research pass missed, then redeploying and clearing the three deployed-vs-source drift gates."
-    }
-  ],
-  "next_steps": "Run /orchestrate 771 to execute the plan",
-  "phase_count": 2,
-  "estimated_hours": 1.5,
-  "dependency_waves": 2,
-  "memory_candidates": [
-    {
-      "content": "plan-format.md's **Verification Tier:** field value must be the BARE word (prose|local|interface|full) with NO backticks around it. validate-artifact.sh's regex is '\\*\\*Verification Tier\\*\\*:[[:space:]]*[A-Za-z]+' (both punctuation conventions accepted: colon inside or outside the bold), so a backtick-wrapped value such as `local` matches nothing and is reported as a MISSING field rather than an invalid one -- a silent authoring failure. The planner-agent contract's own inline template renders the value inside backticks as a documentation convention, which is the trap. Separately: when the deployed .claude/ tree is stale, plan-format.md itself can be the stale file, so author plans against agent-system/extensions/core/context/formats/plan-format.md rather than the deployed mirror.",
-      "category": "PATTERN",
-      "source_artifact": "specs/771_code_reviewer_agent_tools_contract_ruling/plans/01_tools-contract-ruling.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["plan-format", "verification-tier", "validate-artifact", "deploy-staleness", "plan-authoring"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796530985_5c3d63_771",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1796530985_5c3d63",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 8
+  "dispatch_seq": 14
 }

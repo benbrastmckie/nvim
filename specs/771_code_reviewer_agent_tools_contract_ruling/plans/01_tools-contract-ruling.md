@@ -1,7 +1,7 @@
 # Implementation Plan: Task #771
 
 - **Task**: 771 - Rule on code-reviewer-agent's tool contract, prose versus frontmatter
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/771_code_reviewer_agent_tools_contract_ruling/reports/01_tools-contract-ruling.md
@@ -143,21 +143,21 @@ roadmap phases are added.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Land the Narrowing Ruling in the Agent Contract [NOT STARTED]
+### Phase 1: Land the Narrowing Ruling in the Agent Contract [COMPLETED]
 
 **Goal**: `code-reviewer-agent.md` declares `tools: Read, Glob, Grep`, every instruction in the
 file is dischargeable with exactly those three tools, and the reasoning behind the ruling is
 recorded in the file itself.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/core/agents/code-reviewer-agent.md` immediately before
-      editing (three sibling tasks are live on this shared tree this cycle).
-- [ ] Insert `tools: Read, Glob, Grep` into the frontmatter between `description:` and `model:`,
+- [x] Re-read `agent-system/extensions/core/agents/code-reviewer-agent.md` immediately before
+      editing (three sibling tasks are live on this shared tree this cycle). *(completed)*
+- [x] Insert `tools: Read, Glob, Grep` into the frontmatter between `description:` and `model:`,
       matching `scout-agent.md`'s field ordering. Use the `tools:` key, never `allowed-tools:`
-      (Check A FAILs the latter at `lint-agent-contracts.sh:256-257`).
-- [ ] Leave the `## Allowed Tools` section's three-tool list exactly as written. It already states
-      the correct contract; the frontmatter is what was wrong.
-- [ ] Add a short note under the existing `## Allowed Tools` heading recording WHY the grant is
+      (Check A FAILs the latter at `lint-agent-contracts.sh:256-257`). *(completed)*
+- [x] Leave the `## Allowed Tools` section's three-tool list exactly as written. It already states
+      the correct contract; the frontmatter is what was wrong. *(completed)*
+- [x] Add a short note under the existing `## Allowed Tools` heading recording WHY the grant is
       this narrow: this agent reads and returns prose, with no write surface and no execution
       surface anywhere in its specification, and that premise is independently stated in
       `agents/scout-agent.md` (which cites this file's console-only return shape),
@@ -167,8 +167,8 @@ recorded in the file itself.
       per `docs/reference/standards/agent-frontmatter-standard.md`. Two to four sentences; cite by
       filename only -- no task numbers and no draft-history framing, since this file lands under
       `agent-system/**` (`rules/no-task-references-in-deliverables.md`,
-      `rules/no-record-versioning-in-deliverables.md`).
-- [ ] Reconcile the two execution-requiring items under `## Review Checklist` ->
+      `rules/no-record-versioning-in-deliverables.md`). *(completed)*
+- [x] Reconcile the two execution-requiring items under `## Review Checklist` ->
       `### Standards Compliance`: `- [ ] Build passes` and
       `- [ ] TypeScript strict mode compliant (if applicable)`. Neither is dischargeable with
       Read/Glob/Grep. Restate each as something this agent can actually do -- a static read
@@ -176,16 +176,19 @@ recorded in the file itself.
       an explicit hand-back (report the item as requiring a build the reviewer does not run, for
       the caller to discharge). Do NOT resolve this by adding `Bash` to the grant: that is the
       widening this ruling rejects, and no convergent source supports an execution surface here.
-- [ ] Sweep the whole 116-line file once more for any remaining instruction that would require a
+      *(completed: restated both items as static reads with explicit hand-back language)*
+- [x] Sweep the whole 116-line file once more for any remaining instruction that would require a
       tool outside Read, Glob, Grep -- in particular any Write/Edit of a report file, any `Bash`
       invocation, and any `.return-meta.json` or artifact-file obligation. The `## Return Format`
       section is expected to stay console-only ("Return brief summary (3-5 bullet points)"); the
       `## Context References` entries are expected to stay Read-discharged (per
       `agent-frontmatter-standard.md`, `@`-references are NOT auto-expanded, so the agent Reads
       them itself, which the grant permits). Record the sweep's result in the phase notes.
-- [ ] Commit this phase's single file with `.claude/scripts/git-commit-scoped.sh`, staging only
+      *(completed: zero residual instructions found requiring a tool outside Read/Glob/Grep;
+      see phase-1-progress.json objective 5 note)*
+- [x] Commit this phase's single file with `.claude/scripts/git-commit-scoped.sh`, staging only
       `agent-system/extensions/core/agents/code-reviewer-agent.md` -- never a directory or glob
-      pathspec.
+      pathspec. *(completed)*
 
 **Timing**: 45 minutes
 

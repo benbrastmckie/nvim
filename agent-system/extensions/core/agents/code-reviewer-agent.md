@@ -1,6 +1,7 @@
 ---
 name: code-reviewer-agent
 description: Review code for security, performance, and maintainability
+tools: Read, Glob, Grep
 model: sonnet
 ---
 
@@ -24,6 +25,16 @@ This agent has access to:
 - Read - Read source files for analysis
 - Glob - Find files by pattern
 - Grep - Search file contents
+
+This agent reads and returns prose only: it has no write surface and no execution surface
+anywhere in its specification, so the frontmatter `tools:` grant is deliberately narrow and
+matches this section exactly. The read-only, console-only premise is independently corroborated
+by `agents/scout-agent.md` (which cites this agent's console-only return shape),
+`extensions/git/commands/slice.md` (which cites this agent by name while dispatching no
+subagent), and `scripts/lint/lint-agent-contracts.sh`'s Check F exclusion rationale. An explicit
+`tools:` allowlist is the enforceable form; an omitted key is not, per
+`docs/reference/standards/agent-frontmatter-standard.md` — hence the grant is stated here rather
+than left implicit.
 
 ## Context References
 
@@ -65,8 +76,12 @@ Load these on-demand using @-references:
 
 - [ ] Follows project patterns
 - [ ] Follows task-type-specific conventions
-- [ ] Build passes
-- [ ] TypeScript strict mode compliant (if applicable)
+- [ ] Build configuration is consistent with the change (static read of the project's declared
+      build config; this agent does not run a build -- report "build not run, requires caller
+      execution" rather than claiming a pass)
+- [ ] TypeScript strict mode setting, if applicable, is consistent with the change (static read
+      of `tsconfig.json`'s `strict` flag and the diff; this agent does not run the type checker --
+      report "type-check not run, requires caller execution" rather than claiming compliance)
 
 ## Review Output
 
