@@ -472,6 +472,21 @@ through the vendor CLI is what removes the two-writers-disagreeing hazard a dire
 own lock) that ever touches the `capture` key's bytes, so no second writer exists to disagree
 with it.
 
+**Amended by** `scripts/setup-sapience-mcp.sh`'s `process_capture_set()` seed-if-absent rule,
+2026-12-05: an existing `enabled` or `disabled` exact-path `capture.projects[]` entry is never
+overwritten by session-start re-assertion; the `on` branch seeds a fresh `enabled` entry only
+when the exact-path entry is `absent`. The "no second writer exists to disagree with it" claim
+above holds exactly as stated, at the byte-level: the vendor client remains the sole writer of
+`capture.projects[]`'s bytes, under its own lock. What this rule settles is a separate,
+intent-level question that claim is silent about -- which of two sources of intent (the
+extension's own load/reload, and the app panel's own edit) wins when they disagree about whether
+a given repository should be capturing. Seed-if-absent makes the app panel's (or the CLI's) own
+explicit edit win: an entry this coupling has already written once is never asserted over again
+on a later session start. Owner decision (b)'s consequence follows directly: a repository whose
+entry was deliberately turned off stays off across every later reload of the extension, because
+the entry still exists; re-enabling it is then an explicit act -- the CLI, the app panel, or the
+companion keymap -- never something a session start does on the repository's behalf.
+
 Caveats, carried from the MCP-registration half and documented identically in the hook's own
 header comment:
 - **One-session-start lag.** Unloading the extension does not retroactively disable capture

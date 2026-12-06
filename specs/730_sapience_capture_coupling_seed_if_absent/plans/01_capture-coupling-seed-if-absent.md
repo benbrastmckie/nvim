@@ -289,42 +289,42 @@ check — the selector maps this path to `test-sapience-mcp-registration.sh` and
 
 ---
 
-### Phase 3: Amend the Reconciliation Ruling and Its Line-Count Surface [NOT STARTED]
+### Phase 3: Amend the Reconciliation Ruling and Its Line-Count Surface [COMPLETED]
 
 **Goal**: The subsection that owns the capture/activation reconciliation ruling states the new
 intent-level precedence plainly, without retracting its serialization-level claim, and the index
 entry that derives that file's line count is back in step.
 
 **Tasks**:
-- [ ] Re-read
+- [x] Re-read
       `agent-system/extensions/sapience/context/project/sapience/domain/per-repo-scoping.md`
       immediately before editing, and re-confirm the `### Capture/Activation Reconciliation`
-      heading is still at line 459.
-- [ ] Add a dated amendment note to that subsection, in the permitted
+      heading is still at line 459. *(completed)*
+- [x] Add a dated amendment note to that subsection, in the permitted
       `**Amended by** <durable anchor>, <date>:` shape, anchored on
       `scripts/setup-sapience-mcp.sh`'s `process_capture_set()` seed-if-absent rule — a filename
-      and function, never a task number and never a draft lineage.
-- [ ] The note must state three things: (i) an existing `enabled` or `disabled` exact-path entry
+      and function, never a task number and never a draft lineage. *(completed)*
+- [x] The note must state three things: (i) an existing `enabled` or `disabled` exact-path entry
       is never overwritten by session-start re-assertion, and only an `absent` entry is seeded;
       (ii) the existing "no second writer exists to disagree with it" claim holds for byte-level
       serialization — the vendor client remains the sole writer under its own lock — and the
       conflict this amendment resolves is one of INTENT, which that claim is silent about; and
       (iii) owner decision (b)'s consequence, that a repository whose entry was deliberately
       turned off stays off across a reload of the extension, so re-enabling is an explicit act via
-      the CLI, the app panel, or the companion keymap.
-- [ ] Leave the existing "no second writer" sentence in place. Do not delete it, walk it back, or
-      frame it as an error.
-- [ ] Use none of: "supersedes", "previously", "no longer", "formerly", "used to", "withdrawn",
+      the CLI, the app panel, or the companion keymap. *(completed)*
+- [x] Leave the existing "no second writer" sentence in place. Do not delete it, walk it back, or
+      frame it as an error. *(completed: confirmed via git diff, a pure insertion)*
+- [x] Use none of: "supersedes", "previously", "no longer", "formerly", "used to", "withdrawn",
       or any v1/v2 framing. This file is a deliverable outside the `specs/**` exemption, so
-      `no-record-versioning-in-deliverables.md` binds in full.
-- [ ] Reconcile the derived line count:
+      `no-record-versioning-in-deliverables.md` binds in full. *(completed: confirmed via grep)*
+- [x] Reconcile the derived line count:
       `bash .claude/scripts/generate-context-line-counts.sh --write`. Naming the deployed copy is
       correct and safe here — it writes to the source store, needs only a pre-existing deployed
       `scripts/` tree rather than a redeploy, and this task touches none of its logic, so there is
-      no stale-read hazard in invoking it.
-- [ ] Confirm the reconciliation landed: `wc -l` on the amended file equals the
+      no stale-read hazard in invoking it. *(completed)*
+- [x] Confirm the reconciliation landed: `wc -l` on the amended file equals the
       `line_count` the index entry for `project/sapience/domain/per-repo-scoping.md` now carries.
-      If `--write` did not update it, set it by hand to the measured value.
+      If `--write` did not update it, set it by hand to the measured value. *(completed: both 671)*
 
 **Timing**: 0.75 hours
 
