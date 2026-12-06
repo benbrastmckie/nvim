@@ -1,22 +1,107 @@
 {
-  "status": "planned",
+  "status": "implemented",
+  "summary": "Added a <leader>aP which-key entry that reports and toggles this repository's Sapience capture state via a Telescope confirmation picker, backed by four new vim.*-only primitives in lua/neotex/plugins/ai/sapience/init.lua. 10 new plenary tests added; a real enabled->disabled->enabled round trip was performed through the live keymap and the repo restored to its starting state. Documented in docs/MAPPINGS.md and docs/AI_TOOLING.md.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/731_sapience_capture_toggle_keymap/plans/01_sapience-capture-toggle-keymap.md",
-      "summary": "Four-phase plan (4.5h) for the <leader>aP Sapience capture toggle: portable vim.*-only primitives in ai/sapience/init.lua, plenary coverage in init_spec.lua, a Telescope-dropdown confirmation in shared/picker/ai-tool-picker.lua, and which-key registration plus two doc rows."
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/sapience/init.lua",
+      "summary": "Four capture primitives: capture_repo_root, capture_status, capture_extraction_active, capture_set"
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/sapience/init_spec.lua",
+      "summary": "10 new plenary cases for the capture primitives; 24 Success / 0 Failed / 0 Errors total"
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/shared/picker/ai-tool-picker.lua",
+      "summary": "show_sapience_capture_picker(): Telescope confirm-and-toggle dropdown"
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/editor/which-key.lua",
+      "summary": "<leader>aP registered in the <leader>a Sapience cluster"
+    },
+    {
+      "type": "implementation",
+      "path": "docs/MAPPINGS.md",
+      "summary": "<leader>aP row added to the AI/ASSISTANT table"
+    },
+    {
+      "type": "implementation",
+      "path": "docs/AI_TOOLING.md",
+      "summary": "<leader>aP row and keybindings summary line updated"
+    },
+    {
+      "type": "summary",
+      "path": "specs/731_sapience_capture_toggle_keymap/summaries/01_sapience-capture-toggle-keymap-summary.md",
+      "summary": "Implementation summary with full verification detail and plan deviations"
     }
   ],
-  "next_steps": "Run /orchestrate 731 to execute the plan",
-  "memory_candidates": [],
-  "metadata": {
-    "session_id": "sess_1796522124_cd4690_731",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 4.5,
-    "dependency_waves": 3
+  "completion_data": {
+    "completion_summary": "Added a <leader>aP which-key toggle for this repository's Sapience capture state, confirmed through a Telescope dropdown and performed via the vendor sapience CLI. Backed by four new primitives in sapience/init.lua (10 new tests, 24 total passing) and a new picker function in ai-tool-picker.lua. Verified end to end with a real toggle round trip through the live keymap.",
+    "roadmap_items": ["...extension activation seeds a repo capture once, never re-asserting it, with a which-key toggle to turn it back on."]
   },
-  "dispatch_seq": 9
+  "modified_files": [
+    "lua/neotex/plugins/ai/sapience/init.lua",
+    "lua/neotex/plugins/ai/sapience/init_spec.lua",
+    "lua/neotex/plugins/ai/shared/picker/ai-tool-picker.lua",
+    "lua/neotex/plugins/editor/which-key.lua",
+    "docs/MAPPINGS.md",
+    "docs/AI_TOOLING.md"
+  ],
+  "sapience_notes": [
+    {
+      "subject": "setup-sapience-mcp.sh global install staleness",
+      "value": "The globally-installed $HOME/.claude/scripts/setup-sapience-mcp.sh is stale relative to the nvim repo's own deployed .claude/scripts/ copy: it still has the pre-task-730 symmetric on/off capture idempotence, not the seed-if-absent on-branch. Reproduced directly: disabling a repo's capture via the vendor CLI, then running the SessionStart hook's own exact call (setup-sapience-mcp.sh --capture-set on --project <path> --quiet) against the GLOBAL copy re-enabled the disabled entry. Any SessionStart-hook-driven re-assertion check must be run against the actually-installed global copy, not the repo-local deployed one, or it will pass falsely.",
+      "predicate": "finding is",
+      "ko_type": "constraint",
+      "confidence": 0.9
+    },
+    {
+      "subject": "which-key.nvim headless lazy-registration",
+      "value": "which-key.nvim (lazy.nvim event = 'VeryLazy') never registers its individual leaf keymaps in a plain `nvim --headless` session: VeryLazy depends on a UI client attaching, which headless mode never does. vim.fn.maparg() for ANY <leader>-prefixed which-key entry (not just a newly added one) returns empty until `vim.api.nvim_exec_autocmds('User', { pattern = 'VeryLazy' })` is fired manually. This is the correct workaround for headless keymap-liveness verification in this config.",
+      "predicate": "measured fact is",
+      "ko_type": "fact",
+      "confidence": 0.95
+    },
+    {
+      "subject": "vim.uv.kill(pid, 0) liveness-check return convention",
+      "value": "vim.uv.kill(pid, 0) (Neovim's luv binding) never throws; it returns `0, nil` when the pid exists and `nil, \"ESRCH: no such process\"` (or similar) when it does not. A pid-liveness check should branch on the first return value being exactly 0, not wrap the call in pcall.",
+      "predicate": "measured fact is",
+      "ko_type": "fact",
+      "confidence": 0.9
+    },
+    {
+      "subject": "sapience projects on|off CLI round-trip latency",
+      "value": "Despite the two-leg HTTP capture_sync() round trip with an 8s timeout per leg that the vendor client's source implies, a real `sapience projects on|off <path>` invocation on this machine completed in ~0.3s end to end (both the off and on calls). The worst-case 16s hang this motivated a 'toggling...' pre-notification for in the nvim capture-toggle keymap did not materialize in practice.",
+      "predicate": "measured fact is",
+      "ko_type": "fact",
+      "confidence": 0.75
+    },
+    {
+      "subject": "capture_extraction_active() return-shape decision",
+      "value": "Widened capture_extraction_active() in lua/neotex/plugins/ai/sapience/init.lua to return (active: boolean, pid: integer|nil) instead of a bare boolean, so a pre-flight extraction-in-progress advisory in a confirmation UI can name the specific live pid rather than just warning generically. Backward compatible with any caller that only reads the first return value.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Sapience capture.projects exact-path matching",
+      "value": "~/.sapience/config.json's capture.projects[] entries are keyed by an exact, realpath-normalized path_prefix string, matching exactly what the vendor CLI's own set_project() writes. A repo-root resolver that wants to check or display capture state for a path must normalize with the same realpath rule and match exactly -- never a longest-prefix/parent-directory rule, which a separate reporting-only read path elsewhere in this codebase uses and which would misclassify a child repo with no entry of its own as inheriting its parent's state.",
+      "predicate": "constraint is",
+      "ko_type": "constraint",
+      "confidence": 0.9
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1796522124_cd4690",
+    "duration_seconds": 1200,
+    "agent_type": "neovim-implementation-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4
+  },
+  "next_steps": "Refresh the globally-installed $HOME/.claude/scripts/setup-sapience-mcp.sh so task 730's seed-if-absent fix actually reaches the SessionStart hook. Verify <leader>aP interactively in a real UI session."
 }

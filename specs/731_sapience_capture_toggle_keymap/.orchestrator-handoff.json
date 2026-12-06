@@ -1,17 +1,46 @@
 {
-  "task_number": 731,
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
-  "phases_total": 4,
-  "summary": "Wrote a four-phase, 4.5-hour implementation plan for the <leader>aP Sapience capture toggle, splitting the work along the portability boundary ai/sapience/init.lua already declares: vim.*-only primitives there, a Telescope-dropdown confirmation in shared/picker/ai-tool-picker.lua, which-key registration plus two documentation rows. The plan declares the verified six-file edit set rather than the task's anticipated file_scope, which names keymaps.lua (deliberately untouched, per owner decision b) and omits which-key.lua and ai-tool-picker.lua. Every carried figure in the dispatch description was re-derived at plan time: one is stale (smart_toggle is at keymaps.lua:371-392, not 294-316) and one changes the design (the live .run.lock exists but is not held, so the advisory must test pid liveness, not existence). validate-artifact.sh passes with 0 warnings.",
-  "blockers": [],
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 11,
+  "summary": "Added a <leader>aP which-key entry that confirms and toggles this repository's Sapience capture state via a Telescope dropdown, backed by four new vim.*-only primitives in sapience/init.lua and a new picker function in ai-tool-picker.lua. 10 new plenary tests added (24 total passing); a real enabled->disabled->enabled round trip was performed through the live keymap and the repo restored to enabled:true with no duplicate entry. Documentation updated in docs/MAPPINGS.md and docs/AI_TOOLING.md.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/731_sapience_capture_toggle_keymap/plans/01_sapience-capture-toggle-keymap.md",
-      "summary": "Four-phase plan: capture primitives, plenary test coverage, Telescope-dropdown confirmation picker, which-key registration and end-to-end verification."
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/sapience/init.lua",
+      "summary": "Four capture primitives: capture_repo_root, capture_status, capture_extraction_active, capture_set"
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/sapience/init_spec.lua",
+      "summary": "10 new plenary cases for the capture primitives; 24 Success / 0 Failed / 0 Errors total"
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/shared/picker/ai-tool-picker.lua",
+      "summary": "show_sapience_capture_picker(): Telescope confirm-and-toggle dropdown"
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/editor/which-key.lua",
+      "summary": "<leader>aP registered in the <leader>a Sapience cluster"
+    },
+    {
+      "type": "implementation",
+      "path": "docs/MAPPINGS.md",
+      "summary": "<leader>aP row added to the AI/ASSISTANT table"
+    },
+    {
+      "type": "implementation",
+      "path": "docs/AI_TOOLING.md",
+      "summary": "<leader>aP row and keybindings summary line updated"
+    },
+    {
+      "type": "summary",
+      "path": "specs/731_sapience_capture_toggle_keymap/summaries/01_sapience-capture-toggle-keymap-summary.md",
+      "summary": "Implementation summary with full verification detail and plan deviations"
     }
   ],
-  "dispatch_seq": 9
+  "phases_completed": 4,
+  "phases_total": 4,
+  "blockers": []
 }
