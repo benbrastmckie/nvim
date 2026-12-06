@@ -2,7 +2,7 @@
 
 - **Task**: 770 - suite_selection_select self-dir anchoring divergence between source-store and
   deployed copies of suite-selection-lib.sh
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/770_suite_selection_self_dir_anchoring_divergence/reports/01_suite-selection-anchoring-ruling.md

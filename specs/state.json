@@ -8515,7 +8515,7 @@
     {
       "project_name": "suite_selection_self_dir_anchoring_divergence",
       "title": "Rule on suite-selection library anchoring so byte-identical copies agree",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "priority": "high",
       "topic": "core-agent-system",
@@ -8523,12 +8523,13 @@
       "dependencies": [],
       "file_scope": [
         "__WHOLE_TREE__",
+        "agent-system/extensions/core/manifest.json",
         "agent-system/extensions/core/scripts/lib/suite-selection-lib.sh",
         "agent-system/extensions/core/scripts/tests/test-gate8-suite-selection.sh",
         "agent-system/extensions/core/scripts/tests/test-suite-selection-dual-copy.sh"
       ],
       "created": "2026-12-06T00:03:22Z",
-      "last_updated": "2026-12-06T04:59:49Z",
+      "last_updated": "2026-12-06T05:42:53Z",
       "session_id": "sess_1796530985_5c3d63",
       "artifacts": [
         {
@@ -8540,6 +8541,11 @@
           "path": "specs/770_suite_selection_self_dir_anchoring_divergence/plans/01_suite-selection-anchoring-ruling.md",
           "type": "plan",
           "summary": "Three-phase plan: dual-copy identity fixture observed red, one-file library fix with its ruling recorded in the library header, then redeploy and end-to-end identity verification."
+        },
+        {
+          "path": "specs/770_suite_selection_self_dir_anchoring_divergence/summaries/01_suite-selection-anchoring-ruling-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering all three phases: fixture authored red, ruling landed in the library, redeployed and verified green end to end."
         }
       ],
       "next_artifact_number": 2,
@@ -8582,7 +8588,8 @@
           "semantic": true
         },
         "degradations_count": 47
-      }
+      },
+      "completion_summary": "Fixed suite_selection_select's self-dir anchoring divergence by making source-store-mode suite discovery union over the loaded extension set (never the sourced copy's own location), recorded the ruling and rejected alternatives in the library's header, added a dual-copy identity fixture (8/8 passing), and redeployed with gates 3/5/13 clean."
     },
     {
       "project_name": "code_reviewer_agent_tools_contract_ruling",
