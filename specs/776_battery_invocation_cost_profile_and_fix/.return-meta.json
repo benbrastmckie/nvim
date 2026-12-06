@@ -1,0 +1,40 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796545510_ae3f40_776",
+  "task_number": 776,
+  "dispatch_seq": 1,
+  "findings_count": 9,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/776_battery_invocation_cost_profile_and_fix/reports/01_invocation-cost-profile.md",
+      "summary": "Rules that --skip-unchanged should be adopted (per-caller opt-in) for orchestrate-batch-gate.sh's Capture/Confirm snapshots since they are a flake-filter pair over one unchanged tree, not a pre/post diff; explains the observed 4-level nesting and simultaneous-process evidence as the documented fail-open gate-lock mutex under concurrent sibling batches rather than a defeated guard; defers --gate8-touched narrowing + a full-sweep cadence to a follow-on task; corrects a stale 'four of five --skip-slow' carried figure to five of five; includes a live, bounded 199/200-suite --timings profile and two pre-existing, out-of-scope defects found and logged."
+    }
+  ],
+  "next_steps": "Run /orchestrate 776 to create implementation plan",
+  "memory_candidates": [
+    {
+      "content": "In orchestrate-batch-gate.sh, Capture and Confirm (deploy_findings_snapshot, two calls) are NOT a pre/post diff pair -- they are two absolute snapshots of one unchanged tree, combined via deploy_baseline_confirm_new_findings (comm -12 intersection, a flake filter), unlike the five other deploy_findings_snapshot call sites (orchestrate-cycle-plan.sh x3, command-gate-out.sh x2) which genuinely diff across a redeploy boundary via deploy_baseline_new_findings (comm -13). The --skip-unchanged cache-skip hazard (asymmetric skip across a before/after) only applies to the latter five; it cannot arise between Capture and Confirm.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/776_battery_invocation_cost_profile_and_fix/reports/01_invocation-cost-profile.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["batch-gate", "deploy_findings_snapshot", "skip-unchanged", "gate-cache", "capture-confirm"]
+    },
+    {
+      "content": "gate-registry.data row 8 (tests/run-all.sh) declares input_corpus '@extensions' -- the whole agent-system/extensions tree. Since most /orchestrate batches touching the deploy tree at all (a precondition for even reaching scope:full) touch something under agent-system/**, gate 8's --skip-unchanged cache will almost always MISS on a fresh Capture; --skip-unchanged savings at batch-gate accrue mainly to the other ~21 gates with narrower declared corpora, and overwhelmingly to the Confirm pass (which re-snapshots the identical, already-captured tree state, so every gate Capture found clean is immediately cache-eligible).",
+      "category": "PATTERN",
+      "source_artifact": "specs/776_battery_invocation_cost_profile_and_fix/reports/01_invocation-cost-profile.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["gate-registry", "input_corpus", "gate8", "skip-unchanged", "cost-model"]
+    },
+    {
+      "content": "command-gate-out.sh is the non-orchestrator postflight path for a plain, standalone (non-/orchestrate) command's own gate-out close; its deploy_findings_snapshot calls must not be charged against an /orchestrate invocation's own battery-entry census. For /orchestrate specifically, the only contributing call sites are orchestrate-cycle-plan.sh's inter-cycle redeploy checkpoint (up to once per cycle boundary, gated on the deploy ledger's decision) and orchestrate-batch-gate.sh's Move 4 stage (once per whole invocation, not per cycle).",
+      "category": "INSIGHT",
+      "source_artifact": "specs/776_battery_invocation_cost_profile_and_fix/reports/01_invocation-cost-profile.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["orchestrate", "command-gate-out", "battery-census", "redeploy-checkpoint", "move-4"]
+    }
+  ]
+}
