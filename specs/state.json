@@ -8491,7 +8491,7 @@
     {
       "project_name": "suite_selection_self_dir_anchoring_divergence",
       "title": "Rule on suite-selection library anchoring so byte-identical copies agree",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "priority": "high",
       "topic": "core-agent-system",
@@ -8503,10 +8503,16 @@
         "__WHOLE_TREE__"
       ],
       "created": "2026-12-06T00:03:22Z",
-      "last_updated": "2026-12-06T04:23:46Z",
-      "session_id": "sess_1796530985_5c3d63_770",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-06T04:40:39Z",
+      "session_id": "sess_1796530985_5c3d63",
+      "artifacts": [
+        {
+          "path": "specs/770_suite_selection_self_dir_anchoring_divergence/reports/01_suite-selection-anchoring-ruling.md",
+          "type": "report",
+          "summary": "Live-reproduces the suite_selection_select dual-copy divergence, traces it to _SSL_SELF_DIR's source-time self-location anchoring in suite-selection-lib.sh, rules that the correct anchoring is mode-detected repository structure (not the sourced copy's location, not a caller-passed root), and records why each rejected alternative breaks."
+        }
+      ],
+      "next_artifact_number": 2,
       "project_number": 770,
       "audit_verdict": {
         "proposal": {
