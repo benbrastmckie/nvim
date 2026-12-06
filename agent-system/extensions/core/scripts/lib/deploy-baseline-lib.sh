@@ -347,7 +347,22 @@ deploy_findings_snapshot() {
   _dfs_filtered_args+=(--override-batch-gate-deferral)
 
   # ─── Census: derive site/depth/gate_selection before invoking (see header note above) ─────────
+  # LEAK GUARD (found live during the before/after measurement this library's own instrumentation
+  # was built for): DEPLOY_SNAPSHOT_CENSUS_SITE/_SESSION are read into LOCAL variables here, then
+  # explicitly unset from the environment before the verify-deploy.sh subprocess below is
+  # invoked. Without this, a caller-set override (a plain environment export, which crosses
+  # process boundaries unlike `export -f`) would otherwise be inherited by every descendant of
+  # that subprocess too -- including, concretely, Gate 8's own `run-all.sh` invocation and
+  # whatever shell suite IT runs that itself calls deploy_findings_snapshot again (e.g.
+  # test-deploy-baseline-lib.sh's own fixture cases), silently mislabeling that suite's entirely
+  # unrelated internal calls with THIS invocation's own site/session. Observed live: dozens of
+  # census rows attributed to one Capture/Confirm harness call that were actually
+  # test-deploy-baseline-lib.sh's own nested fixture invocations. The local capture here preserves
+  # the override's OWN value for this call's own census row even after the environment copy is
+  # removed.
   local _dfs_site="${DEPLOY_SNAPSHOT_CENSUS_SITE:-}"
+  local _dfs_session="${DEPLOY_SNAPSHOT_CENSUS_SESSION:-}"
+  unset DEPLOY_SNAPSHOT_CENSUS_SITE DEPLOY_SNAPSHOT_CENSUS_SESSION 2>/dev/null || true
   [ -z "$_dfs_site" ] && _dfs_site="${BASH_SOURCE[1]##*/}:${BASH_LINENO[0]}"
   local _dfs_depth="full"
   local _dfs_gate_selection="all"
@@ -382,7 +397,7 @@ deploy_findings_snapshot() {
   if [ -n "$_dfs_spawn_before" ] && [ -n "$_dfs_spawn_after" ]; then
     _dfs_spawn_delta=$(( _dfs_spawn_after - _dfs_spawn_before ))
   fi
-  deploy_findings_census_record "$_dfs_site" "$_dfs_depth" "$_dfs_gate_selection" "$_dfs_wall_ms" "$_dfs_spawn_delta" 2>/dev/null || true
+  DEPLOY_SNAPSHOT_CENSUS_SESSION="$_dfs_session" deploy_findings_census_record "$_dfs_site" "$_dfs_depth" "$_dfs_gate_selection" "$_dfs_wall_ms" "$_dfs_spawn_delta" 2>/dev/null || true
 
   if [ "$rc" -eq 2 ]; then
     echo "FINDING gate0 [SENTINEL] verify-deploy could not run (exit 2)"

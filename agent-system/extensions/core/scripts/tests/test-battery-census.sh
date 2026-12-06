@@ -66,11 +66,18 @@ CENSUS_DIR="$WORKDIR/specs/.orchestration/census"
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 (
   cd "$WORKDIR" || exit 2
-  export DEPLOY_SNAPSHOT_CENSUS_SESSION="case1-session"
   rm -f "$CENSUS_DIR/case1-session.jsonl"
   source "$LIB"
+  # Re-exported before EACH call, matching the real caller's own contract (see the leak-guard
+  # note in deploy_findings_snapshot's header): the override is consumed per-call and stripped
+  # from the environment before the subprocess is invoked, so a persistent single export does
+  # not survive past the first call -- orchestrate-batch-gate.sh already re-exports fresh inside
+  # _bg_bounded_snapshot before every one of its own Capture/Confirm calls.
+  export DEPLOY_SNAPSHOT_CENSUS_SESSION="case1-session"
   deploy_findings_snapshot "$VERIFY_OK" >/dev/null
+  export DEPLOY_SNAPSHOT_CENSUS_SESSION="case1-session"
   deploy_findings_snapshot "$VERIFY_OK" >/dev/null
+  export DEPLOY_SNAPSHOT_CENSUS_SESSION="case1-session"
   deploy_findings_snapshot "$VERIFY_OK" >/dev/null
 )
 case1_lines="$(wc -l < "$CENSUS_DIR/case1-session.jsonl" 2>/dev/null || echo 0)"
@@ -172,6 +179,46 @@ if [ "$reader_rc" -eq 0 ] \
 else
   common_test_fail "report-battery-census.sh: malformed-line tolerance case diverged (rc=$reader_rc)" "$reader_out"
 fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 6 (leak-guard regression, found live during the before/after measurement): a caller-set
+# DEPLOY_SNAPSHOT_CENSUS_SITE/_SESSION override must NOT be inherited by a NESTED
+# deploy_findings_snapshot call triggered inside the subprocess this function invokes (e.g. a
+# shell suite that itself calls this function against a fake script, the way
+# test-deploy-baseline-lib.sh's own fixtures do) -- such a nested call must fall back to its own
+# derivation/default, never silently inherit the outer call's site/session.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+NESTED_INNER="$WORKDIR/nested-inner.sh"
+write_fake_verify "$NESTED_INNER" 0 "[verify-deploy] PASS -- 1 check(s), 0 failure(s)"
+NESTED_OUTER="$WORKDIR/nested-outer.sh"
+cat > "$NESTED_OUTER" << EOF
+#!/usr/bin/env bash
+source "$LIB"
+deploy_findings_snapshot "$NESTED_INNER" >/dev/null
+exit 0
+EOF
+chmod +x "$NESTED_OUTER"
+(
+  cd "$WORKDIR" || exit 2
+  rm -f "$CENSUS_DIR/case6-outer.jsonl" "$CENSUS_DIR/unknown.jsonl"
+  source "$LIB"
+  export DEPLOY_SNAPSHOT_CENSUS_SESSION="case6-outer"
+  export DEPLOY_SNAPSHOT_CENSUS_SITE="case6-outer-site"
+  deploy_findings_snapshot "$NESTED_OUTER" >/dev/null
+)
+case6_outer_lines="$(wc -l < "$CENSUS_DIR/case6-outer.jsonl" 2>/dev/null || echo 0)"
+case6_outer_site="$(jq -r '.site' "$CENSUS_DIR/case6-outer.jsonl" 2>/dev/null)"
+if [ "$case6_outer_lines" -eq 1 ] && [ "$case6_outer_site" = "case6-outer-site" ]; then
+  common_test_pass "deploy_findings_snapshot: outer call's own row is correctly attributed, exactly once"
+else
+  common_test_fail "deploy_findings_snapshot: expected exactly 1 outer row with site=case6-outer-site, got $case6_outer_lines line(s), site='$case6_outer_site'"
+fi
+if [ ! -f "$CENSUS_DIR/case6-outer.jsonl" ] || [ "$(jq -s 'length' "$CENSUS_DIR/case6-outer.jsonl" 2>/dev/null)" -eq 1 ]; then
+  common_test_pass "deploy_findings_snapshot: the nested inner call did NOT leak into the outer's own census file"
+else
+  common_test_fail "deploy_findings_snapshot: the nested call polluted the outer's census file: $(cat "$CENSUS_DIR/case6-outer.jsonl")"
+fi
+rm -f "$CENSUS_DIR/unknown.jsonl"
 
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
