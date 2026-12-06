@@ -1,0 +1,39 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796575885_7ed420_780",
+  "dispatch_seq": 10,
+  "findings_count": 7,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/780_orchestrator_route_policy/reports/01_orchestrator-route-policy.md",
+      "summary": "Maps task 780's GOAL onto the codebase: the write side (route_verdict persistence) is already complete from the predecessor task; the entire remaining work is a new post-triage-override policy function in orchestrate-cycle-plan.sh, a no-plan implement composition branch in orchestrate-build-dispatch.sh, new durable per-task budget fields, a new refusal-disposition write path, and a deferred (not this-task) --fast removal decision."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "route_verdict_contract's write side (skill-base.sh forwarding .return-meta.json's `next` key as --route-verdict/--dispatch-seq to update-task-status.sh) is already fully live for research/plan/needs_research postflight arms. A later task consuming stored route verdicts needs ONLY the read/act side in orchestrate-cycle-plan.sh -- do not re-derive or re-build the persistence pipe.",
+      "category": "PATTERN",
+      "source_artifact": "specs/780_orchestrator_route_policy/reports/01_orchestrator-route-policy.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["route_verdict", "skill-base.sh", "update-task-status.sh", "orchestrate-cycle-plan.sh", "write-path"]
+    },
+    {
+      "content": "orchestrate-cycle-plan.sh already contains a working precedent for a post-triage status override: the blocker-research withhold-implement block (~line 2039-2062) mutates triage_group[$t] after orchestrate-triage-classify.sh runs, with a named reason. Any new per-task routing override belongs as a sibling block in this same seam, not inside the classifier script itself.",
+      "category": "PATTERN",
+      "source_artifact": "specs/780_orchestrator_route_policy/reports/01_orchestrator-route-policy.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["orchestrate-cycle-plan.sh", "post-triage override", "triage_group", "routing"]
+    },
+    {
+      "content": "depth_budget/effort_budget do not exist anywhere in this codebase's own schema or scripts -- they are only cited in context/contracts/route-verdict.md as SF-1 kernel OPTIONAL_TASK_FIELDS names. Any future task needing per-task budget enforcement must introduce new specs/state.json fields from scratch; cycle_counts/batch_cycle_budget is a per-RUN shared pool on the ephemeral multi-task state file and is the wrong shape for a durable per-task budget spanning multiple /orchestrate invocations.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/780_orchestrator_route_policy/reports/01_orchestrator-route-policy.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["effort_budget", "depth_budget", "state.json", "cycle_counts", "SF-1"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 780 to create implementation plan"
+}
