@@ -49,7 +49,7 @@
     {
       "project_name": "recap_distilled_accomplished_why_next",
       "title": "Distill the orchestration recap to accomplished, why, and next under a checked word bound",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "priority": "high",
       "topic": "core-agent-system",
@@ -65,8 +65,8 @@
         "__WHOLE_TREE__"
       ],
       "created": "2026-12-06T02:46:13Z",
-      "last_updated": "2026-12-06T02:46:13Z",
-      "session_id": "sess_1796524618_2801e5",
+      "last_updated": "2026-12-06T04:24:09Z",
+      "session_id": "sess_1796530985_5c3d63_774",
       "artifacts": [],
       "next_artifact_number": 1,
       "project_number": 774,
@@ -91,7 +91,7 @@
     {
       "project_number": 773,
       "project_name": "port_wezterm_hooks_plugin_to_opencode_v2",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "general",
       "title": "Port .opencode/plugins/wezterm-hooks.js to the OpenCode v2 plugin format so sf1-dev stops reporting a failed plugin.",
       "description": "Edit target: `.opencode/plugins/wezterm-hooks.js` (and, only if needed, `.opencode/hooks/`).\n\nROOT CAUSE (verified in ~/.local/share/opencode/log/opencode-local.log, refs err_7ac04a84, err_3f713a25, err_7536f82f, err_dadc8783; 16 identical failures): sf1-dev runs OpenCode v2, whose loader (`PluginModule`) requires `export default { id, setup | effect }`. The plugin has only the old named export `export const WeztermHooksPlugin = async ({ $, directory }) => ({ event, \"command.execute.before\" })` (line 28), so the load fails with `SchemaError(Missing key [\"default\"])`. sf1-dev auto-discovers it because it runs with this repo as its working directory; it is not listed in any config (`~/.sf1/opencode/opencode.jsonc` lists only `sapience.sf1`; `~/.config/opencode` has no plugin entry). No credential, dependency or environment variable is involved. The user sees a \"Server plugin error\" modal, a \"1 plugin failed\" footer badge and a toast on every launch.\n\nReference for the v2 shape: `~/Projects/Sapience/sf1-engine/sf1-v2/opencode-plugin/src/plugin.ts` (`const plugin = { id: \"sapience.sf1\", async setup(ctx) {...} }`, line ~1753) and its `index.ts` re-export. The v2 plugin receives `ctx` and consumes an event stream (types such as `session.execution.succeeded`), not the v1 `event` / `command.execute.before` callbacks or the `$` shell helper; the exact v2 equivalents of session.idle, permission.asked, question.asked and command.execute.before MUST be confirmed against the v2 runtime/docs before porting, not guessed.\n\nRequirements: (1) Decide with the owner whether the WezTerm TTS / amber-tab alerts are wanted inside sf1-dev. If not, do not port: stop sf1-dev loading project plugins through its config generator in sf1-engine (not by editing the generated `~/.sf1/opencode/opencode.jsonc`, which `sf1 install` rewrites). (2) If wanted, port to `export default { id: \"wezterm-hooks\", setup(ctx) }`, keeping the same hook scripts, the trailing-edge TTS debounce (`TTS_TRAILING_DELAY`, default 1500 ms) and the task-number / clear-status behaviour. (3) Keep plain OpenCode (v1.4.0, `~/.config/opencode`) working, or record explicitly that it is dropped.\n\nDone when a fresh `sf1-dev` launch shows no \"plugin failed\" badge, `/plugins` lists no failed server plugin, the log has no new \"failed to load plugin\" line for this file, and (if ported) an idle turn still triggers the TTS and amber tab.",
@@ -103,7 +103,7 @@
         ".opencode/hooks/"
       ],
       "created": "2026-12-06T02:45:50Z",
-      "last_updated": "2026-12-06T02:45:50Z",
+      "last_updated": "2026-12-06T04:24:17Z",
       "audit_verdict": {
         "proposal": {
           "id": "port_wezterm_hooks_plugin_to_opencode_v2",
@@ -119,7 +119,8 @@
           "semantic": true
         },
         "degradations_count": 44
-      }
+      },
+      "session_id": "sess_1796530985_5c3d63_773"
     },
     {
       "project_number": 758,
@@ -354,12 +355,12 @@
     {
       "project_number": 679,
       "project_name": "sapience_collaborator_setup_for_plain_claude_code",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "description": "Give a collaborator who does not use this extension picker a documented, minimal path to contribute to a linked project from Claude Code. The deployed .claude/ tree is a gitignored artifact of this loader, so a clone of a linked repo carries none of the Sapience wiring, and the Nix module, sops secrets, enforced hooks key and /nix/store paths in the MCP entry are specific to one machine. Territory: agent-system/extensions/sapience/ docs plus whatever in-repo files the path needs. Write and test the path: (1) the prerequisites (their own Sapience account and token, the vendor client at a version that resolves the link, accepted membership of the shared project); (2) MCP registration by `claude mcp add` or a committed .mcp.json that names no machine path and no secret; (3) the hooks a member needs for injection (session-start briefing, per-prompt context) as a settings snippet, and what they get with the MCP server alone and no hooks; (4) what in the repo is committed for everyone (.sapience/project.json and nothing else) versus per person; (5) a verify step that proves a write from their session lands in the project and a search returns project notes; (6) the same for a collaborator who does load this extension. State plainly which behaviours depend on the person's own configuration, since each collaborator wires injection their own way. Run the path once on a clean Claude Code profile and record the result. Done when a second person can follow the page from a fresh clone to a verified project note without help.",
       "topic": "sapience",
       "created": "2026-11-21T00:07:46Z",
-      "last_updated": "2026-11-21T00:07:46Z",
+      "last_updated": "2026-12-06T04:40:27Z",
       "dependencies": [
         677,
         678,
@@ -510,7 +511,16 @@
         "agent-system/extensions/sapience/README.md",
         "agent-system/extensions/sapience/index-entries.json",
         "__WHOLE_TREE__"
-      ]
+      ],
+      "session_id": "sess_1796530985_5c3d63",
+      "artifacts": [
+        {
+          "path": "specs/679_sapience_collaborator_setup_for_plain_claude_code/reports/01_sapience-collaborator-setup.md",
+          "type": "report",
+          "summary": "Research on the minimal, documented, tested path for a plain-Claude-Code collaborator (no agent-system extension loader) to contribute to a Sapience-linked project: confirms claude mcp add / portable ${VAR}-expanded .mcp.json shapes, the committed-project.json-only commit boundary, the portable five-hook settings snippet, and flags the REPO_LINK_FOR-gated search-verify gap plus the sapience-write-path.md write-tool-prescription tension for the plan phase to resolve."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 674,
@@ -7182,7 +7192,7 @@
     },
     {
       "project_name": "sapience_capture_coupling_seed_if_absent",
-      "status": "completed",
+      "status": "partial",
       "task_type": "meta",
       "title": "Make the Sapience capture/activation coupling seed once instead of asserting forever, so the app panel and the local CLI become a genuine two-way pair.",
       "description": "Edit target: the sapience extension's source store at `agent-system/extensions/sapience/` (resolve via `.claude-extensions.json`'s `.extensions.sapience.source_dir`), never a deployed `.claude/**` copy.\n\nThe problem, already diagnosed — research verifies rather than re-derives it: `process_capture_set()` in `scripts/setup-sapience-mcp.sh` (authoring-time lines ~352-385) has an asymmetric steady-state check. For `value=on` it returns early only when the exact-path state is already `enabled`, so a `disabled` entry is treated as drift and overwritten with `on` at the next session start. The vendor client's own `capture_sync()` in `upload.py` is already fully bidirectional — it GETs `/v1/capture`, adopts the panel's edit when `panel_at` is newer, then POSTs the machine's own capture map back with `'from': 'machine'` — so app-to-local and local-to-app both already work, arbitrated by timestamp. The hook's re-assertion is the only thing defeating that, making extension activation silently outrank the app panel for any loaded repository.\n\nThe change: in the `on` branch, skip whenever the exact-path entry is anything other than `absent` — seed an entry only when none exists, and never overwrite an existing `enabled` or `disabled` entry. Keep `capture_state_for_path`'s exact-path (never longest-prefix) lookup exactly as it is; that distinction is load-bearing and documented in the script's own header.\n\nOWNER DECISIONS (settled, not open for research): (a) the `off` branch stays asserting — unloading the extension still disables capture, since unloading is an unambiguous stop and is the safe direction. (b) Accept that a repository whose entry was deliberately turned off stays off across a reload of the extension, because the entry still exists; re-enabling is then an explicit action (the CLI, the app panel, or the companion keymap task). Document this rather than engineer around it.\n\nAlso in scope: update the hook-coupling test cases in `scripts/tests/test-sapience-mcp-registration.sh` (authoring-time capture-coupling cases 66-71 and writer capture-set cases 56-61) to assert seed-if-absent semantics, including the specific case that an existing `disabled` entry is left untouched for an active repository. Update the \"Capture/Activation Reconciliation\" subsection of `context/project/sapience/domain/per-repo-scoping.md`: its claim that routing writes through the vendor CLI means \"no second writer exists to disagree with it\" holds for byte-level serialization but not for intent, and the intent conflict is what this change resolves — state the new precedence plainly, as a dated amendment to the ruling that subsection owns. If an `index-entries.json` entry tracks that file's `line_count`, update it.\n\nCross-repository handover, not an edit: `~/.dotfiles/docs/sapience.md`'s \"Adding a repository\" section states \"Turning capture off for a repository whose extension stays loaded therefore does not hold — unload the extension instead\", which this change falsifies. That file lives in a different repository, so record the needed correction as an owner handover record under this task rather than editing it from here.\n\nDone when an active repository with a `disabled` exact-path entry is left untouched across a session start, a repository with no entry still acquires one enabled, unloading still disables, the test suite passes, and `per-repo-scoping.md` states the new precedence.",
@@ -7249,7 +7259,7 @@
         "agent-system/extensions/sapience/scripts/tests/test-sapience-mcp-registration.sh",
         "specs/730_sapience_capture_coupling_seed_if_absent/records/dotfiles-capture-precedence-handover.md"
       ],
-      "last_updated": "2026-12-06T02:50:19Z",
+      "last_updated": "2026-12-06T04:28:55Z",
       "session_id": "sess_1796522124_cd4690",
       "next_artifact_number": 2,
       "completion_summary": "Changed process_capture_set()'s on branch in setup-sapience-mcp.sh to seed-if-absent (skip whenever an exact-path capture entry exists at all, seed only when absent), added writer- and hook-level pinning test cases (73, 74; suite now 77 passing), amended per-repo-scoping.md's Capture/Activation Reconciliation subsection with a dated precedence note and reconciled its index-entries.json line_count, and wrote a durable owner handover record for the now-falsified claim in ~/.dotfiles/docs/sapience.md."
@@ -8481,7 +8491,7 @@
     {
       "project_name": "suite_selection_self_dir_anchoring_divergence",
       "title": "Rule on suite-selection library anchoring so byte-identical copies agree",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "priority": "high",
       "topic": "core-agent-system",
@@ -8493,8 +8503,8 @@
         "__WHOLE_TREE__"
       ],
       "created": "2026-12-06T00:03:22Z",
-      "last_updated": "2026-12-06T00:03:22Z",
-      "session_id": "sess_1796515000_197ad8",
+      "last_updated": "2026-12-06T04:23:46Z",
+      "session_id": "sess_1796530985_5c3d63_770",
       "artifacts": [],
       "next_artifact_number": 1,
       "project_number": 770,
@@ -8541,7 +8551,7 @@
     {
       "project_name": "code_reviewer_agent_tools_contract_ruling",
       "title": "Rule on code-reviewer-agent's tool contract, prose versus frontmatter",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -8552,8 +8562,8 @@
         "__WHOLE_TREE__"
       ],
       "created": "2026-12-06T00:03:22Z",
-      "last_updated": "2026-12-06T00:03:22Z",
-      "session_id": "sess_1796515000_197ad8",
+      "last_updated": "2026-12-06T04:23:54Z",
+      "session_id": "sess_1796530985_5c3d63_771",
       "artifacts": [],
       "next_artifact_number": 1,
       "project_number": 771,
@@ -8600,7 +8610,7 @@
     {
       "project_name": "lint_agent_contracts_suite_parallel_flake",
       "title": "Fix test-lint-agent-contracts.sh failing under parallel execution only",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -8611,8 +8621,8 @@
         "__WHOLE_TREE__"
       ],
       "created": "2026-12-06T00:03:22Z",
-      "last_updated": "2026-12-06T00:03:22Z",
-      "session_id": "sess_1796515000_197ad8",
+      "last_updated": "2026-12-06T04:24:01Z",
+      "session_id": "sess_1796530985_5c3d63_772",
       "artifacts": [],
       "next_artifact_number": 1,
       "project_number": 772,

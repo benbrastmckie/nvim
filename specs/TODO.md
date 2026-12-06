@@ -13,8 +13,8 @@ next_project_number: 776
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,586,593,640,671,674,679,686,718,745,747,750,753,754,757,764,768,770,771,772,773,774,775 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 540,542,548,566,576,594,605,719,728,749,752,755,756 | 439,480,523,530,533,536,586,593,718,747,750,754 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,753,754,757,764,768,770,771,772,773,774,775 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 540,542,548,566,576,594,605,679,719,728,749,752,755,756 | 439,480,523,530,533,536,586,593,718,730,747,750,754 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729,769 | 542,548,594,719,728,755 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
@@ -36,10 +36,10 @@ next_project_number: 776
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
-770 [NOT STARTED] — Rule on suite-selection library anchoring so byte-identical...
-771 [NOT STARTED] — Rule on code-reviewer-agent's tool contract, prose versus...
-772 [NOT STARTED] — Fix test-lint-agent-contracts.sh failing under parallel...
-774 [NOT STARTED] — Distill the orchestration recap to accomplished, why, and...
+770 [RESEARCHING] — Rule on suite-selection library anchoring so byte-identical...
+771 [RESEARCHING] — Rule on code-reviewer-agent's tool contract, prose versus...
+772 [RESEARCHING] — Fix test-lint-agent-contracts.sh failing under parallel...
+774 [RESEARCHING] — Distill the orchestration recap to accomplished, why, and...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 
@@ -107,8 +107,9 @@ next_project_number: 776
 
 ### Sapience
 
-679 [NOT STARTED] — Give a collaborator who does not use this extension picker a...
-773 [NOT STARTED] — Port .opencode/plugins/wezterm-hooks.js to the OpenCode v2...
+730 [PARTIAL] — Make the Sapience capture/activation coupling seed once...
+  └─ 679 [RESEARCHED] — Give a collaborator who does not use this extension picker a...
+773 [RESEARCHING] — Port .opencode/plugins/wezterm-hooks.js to the OpenCode v2...
 775 [NOT STARTED] — Quiet sf1-dev presentation: remove the tab-title text, SF-1...
 
 ### Agent System Git Surface
@@ -145,7 +146,7 @@ Done when a fresh sf1-dev launch from nvim (<leader>as) shows no banner lines, n
 ---
 
 ### 774. Distill the orchestration recap to accomplished, why, and next under a checked word bound
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -213,7 +214,7 @@ The proposal audit returned covered-by-closed / mechanical_class `subset` agains
 ---
 
 ### 773. Port .opencode/plugins/wezterm-hooks.js to the OpenCode v2 plugin format so sf1-dev stops reporting a failed plugin.
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: general
 - **Topic**: sapience
 - **Dependencies**: None
@@ -231,7 +232,7 @@ Done when a fresh `sf1-dev` launch shows no "plugin failed" badge, `/plugins` li
 ---
 
 ### 772. Fix test-lint-agent-contracts.sh failing under parallel execution only
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -253,7 +254,7 @@ RELATED SIGNAL, worth checking but NOT to be assumed the same bug: test-gate-cac
 ---
 
 ### 771. Rule on code-reviewer-agent's tool contract, prose versus frontmatter
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -275,7 +276,7 @@ VERIFY: whichever way the ruling goes, the agent's frontmatter and its "## Allow
 ---
 
 ### 770. Rule on suite-selection library anchoring so byte-identical copies agree
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -1039,7 +1040,7 @@ Done when the keymap reports the current state, toggles it via the vendor CLI on
 ---
 
 ### 730. Make the Sapience capture/activation coupling seed once instead of asserting forever, so the app panel and the local CLI become a genuine two-way pair.
-- **Status**: [COMPLETED]
+- **Status**: [PARTIAL]
 - **Task Type**: meta
 - **Topic**: sapience
 - **Dependencies**: None
@@ -1469,10 +1470,11 @@ VERIFICATION CRITERIA THIS TASK OWNS:
 ---
 
 ### 679. Sapience collaborator setup for plain claude code
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: sapience
 - **Dependencies**: Task 677, Task 678, Task 682, Task 683, Task 730
+- **Research**: [679_sapience_collaborator_setup_for_plain_claude_code/reports/01_sapience-collaborator-setup.md]
 
 **Description**: Give a collaborator who does not use this extension picker a documented, minimal path to contribute to a linked project from Claude Code. The deployed .claude/ tree is a gitignored artifact of this loader, so a clone of a linked repo carries none of the Sapience wiring, and the Nix module, sops secrets, enforced hooks key and /nix/store paths in the MCP entry are specific to one machine. Territory: agent-system/extensions/sapience/ docs plus whatever in-repo files the path needs. Write and test the path: (1) the prerequisites (their own Sapience account and token, the vendor client at a version that resolves the link, accepted membership of the shared project); (2) MCP registration by `claude mcp add` or a committed .mcp.json that names no machine path and no secret; (3) the hooks a member needs for injection (session-start briefing, per-prompt context) as a settings snippet, and what they get with the MCP server alone and no hooks; (4) what in the repo is committed for everyone (.sapience/project.json and nothing else) versus per person; (5) a verify step that proves a write from their session lands in the project and a search returns project notes; (6) the same for a collaborator who does load this extension. State plainly which behaviours depend on the person's own configuration, since each collaborator wires injection their own way. Run the path once on a clean Claude Code profile and record the result. Done when a second person can follow the page from a fresh clone to a verified project note without help.
 

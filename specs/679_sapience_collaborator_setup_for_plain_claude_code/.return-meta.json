@@ -1,0 +1,39 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796530985_5c3d63_679",
+  "dispatch_seq": 1,
+  "findings_count": 9,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/679_sapience_collaborator_setup_for_plain_claude_code/reports/01_sapience-collaborator-setup.md",
+      "summary": "Research on the minimal, documented, tested path for a plain-Claude-Code collaborator (no agent-system extension loader) to contribute to a Sapience-linked project: confirms claude mcp add / portable ${VAR}-expanded .mcp.json shapes, the committed-project.json-only commit boundary, the portable five-hook settings snippet, and flags the REPO_LINK_FOR-gated search-verify gap plus the sapience-write-path.md write-tool-prescription tension for the plan phase to resolve."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "Claude Code's MCP config (project-scoped .mcp.json, and local/user entries in ~/.claude.json) supports ${VAR} and ${VAR:-default} expansion in command, args, env, url, and headers -- not only env. Confirmed via code.claude.com/docs/en/mcp-configuration. This means a committed, machine-portable stdio MCP server entry naming no machine-specific path is achievable with e.g. command: \"python3\" (PATH-resolved) and args: [\"${HOME}/.sapience/mcp.py\"], with no default needed since HOME is a generically-set POSIX env var (unlike ${CLAUDE_PROJECT_DIR}, which is only set in the spawned server's own environment and needs an explicit :-default when referenced in command/args).",
+      "category": "PATTERN",
+      "source_artifact": "specs/679_sapience_collaborator_setup_for_plain_claude_code/reports/01_sapience-collaborator-setup.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["claude-code", "mcp", ".mcp.json", "variable-expansion", "CLAUDE_PROJECT_DIR"]
+    },
+    {
+      "content": "claude mcp add (Claude Code 2.1.337) supports -s/--scope local|user|project (default local), -e KEY=value (repeatable), -t stdio|sse|http, and a trailing -- command args form. Project-scoped servers write to a committed .mcp.json; in claude -p / Agent SDK / cloud sessions they load without the interactive approval prompt a normal terminal session would show (no TTY to prompt), while an untrusted/unapproved folder shows them as pending approval and does not connect.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/679_sapience_collaborator_setup_for_plain_claude_code/reports/01_sapience-collaborator-setup.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["claude-code", "mcp", "claude mcp add", "project-scope", "approval"]
+    },
+    {
+      "content": "Sapience's project_cid read-side search pre-filter (distinct from the write-side plain `project` key field, which is live) is gated behind the REPO_LINK_FOR feature flag, which per-repo-scoping.md records as deployed empty (\"\") for this account -- confirmed stub-verified only, not exercisable live. A write tagging a KO with a project key lands correctly server-side regardless, but a search-based verification of that landing via project_cid is not currently reachable; GET /v1/people/projects/suggestions (for a non-creator member) or the hosted web app are the only currently-live observables for confirming a project-tagged write.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/679_sapience_collaborator_setup_for_plain_claude_code/reports/01_sapience-collaborator-setup.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["sapience", "REPO_LINK_FOR", "project_cid", "verify", "feature-flag"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 679 to create implementation plan"
+}
