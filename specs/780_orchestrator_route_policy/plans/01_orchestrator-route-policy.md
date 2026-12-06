@@ -295,39 +295,39 @@ above before closing the phase; if a second list exists, extend it here rather t
 
 ---
 
-### Phase 2: The Named Policy Function [NOT STARTED]
+### Phase 2: The Named Policy Function [COMPLETED]
 
 **Goal**: `apply_route_verdict_policy` exists, reads a task's stored verdict, and overrides
 `triage_group[$t]` exactly once per verdict — with the no-verdict path byte-identical to
 today's behavior.
 
 **Tasks**:
-- [ ] Extend the existing per-task state slurp loop (the `for t in "${task_args[@]}"` block
+- [x] Extend the existing per-task state slurp loop (the `for t in "${task_args[@]}"` block
       that already fills `current_statuses`/`project_names`/`task_types` from `$entry`) with
       `route_verdicts[$t]` (`jq -c '.route_verdict // null'`),
       `route_verdict_histories[$t]` (`jq -c '.route_verdict_history // []'`),
       `effort_budgets[$t]`, `depth_budgets[$t]` and `route_verdict_usages[$t]`. No new read
       plumbing: one more `jq` read each off the entry already in hand.
-- [ ] Define `apply_route_verdict_policy <task_number>` as a named function near
+- [x] Define `apply_route_verdict_policy <task_number>` as a named function near
       `resolve_agent`, documented with a header block in this file's house style naming: why it
       lives in the post-triage seam, that it reads only `specs/state.json` plus the
       multi-task state file, and that it never edits either routing table.
-- [ ] Call it once per task in `"${eligible_tasks[@]}"` in a loop placed STRICTLY AFTER the
+- [x] Call it once per task in `"${eligible_tasks[@]}"` in a loop placed STRICTLY AFTER the
       existing blocker-research post-triage override block and BEFORE the per-task
       `force_phases` consumption step, so an explicit forcing flag structurally bypasses it
       exactly as it already bypasses the blocker-research override (the forced branch never
       consults `triage_group[$t]`).
-- [ ] No-verdict short-circuit FIRST: when `route_verdicts[$t]` is `null`, return immediately
+- [x] No-verdict short-circuit FIRST: when `route_verdicts[$t]` is `null`, return immediately
       leaving `triage_group[$t]` and `triage_reason[$t]` untouched. Also leave a
       `needs_human` group untouched unconditionally, so the blocker-research withhold is never
       overridden by a verdict.
-- [ ] Once-only consumption: resolve `verdict_seq` as the `dispatch_seq` of
+- [x] Once-only consumption: resolve `verdict_seq` as the `dispatch_seq` of
       `route_verdict_history`'s LAST entry. Act only when
       `route_verdict_usage.consumed_seq` is absent or strictly less than `verdict_seq`.
       When `verdict_seq` cannot be resolved (history absent or last entry carries no
       `dispatch_seq`), do not act: hand the case to Phase 3's refusal path under the gate name
       `route_verdict_policy:unresolvable_verdict_seq`.
-- [ ] Implement the verdict-to-override mapping, keying membership off
+- [x] Implement the verdict-to-override mapping, keying membership off
       `scripts/lib/route-verdict-vocabulary.sh` (source it; never hardcode either set) and off
       the round the verdict came from (the last history entry's `phase`), so the wrong-set rule
       is honored rather than re-derived:
@@ -340,14 +340,14 @@ today's behavior.
         `reviser-agent` when `plans/*.md` exists)
       - `implement` (plan round) -> `implement`
       - `probe`, `divide`, `hold_until` -> no override; Phase 3's named refusal
-- [ ] Set `triage_reason[$t]` on every accepted override to a one-line string naming the
+- [x] Set `triage_reason[$t]` on every accepted override to a one-line string naming the
       verdict, the group it came from, and the group it was overridden to, so the decision is
       audible in the cycle's own output exactly as the blocker-research override's reason is.
-- [ ] Append one row per policy decision to the multi-task state file's `route_verdicts` array
+- [x] Append one row per policy decision to the multi-task state file's `route_verdicts` array
       (`mt_set`), carrying `{task, verdict, phase, from_group, to_group, disposition}`. This
       array already has a reader in `orchestrate-conclusion-roadmap.sh` and no writer; this is
       that writer.
-- [ ] Write the `route_verdict_usage.consumed_seq` marker and bump
+- [x] Write the `route_verdict_usage.consumed_seq` marker and bump
       `route_verdict_usage.overrides` on every accepted override, via `state-write.sh` (the
       direct-write precedent this same script already uses at its identical-dispatch-halt
       restore filter). Phase 3 adds the budget-refusal half of the same write.

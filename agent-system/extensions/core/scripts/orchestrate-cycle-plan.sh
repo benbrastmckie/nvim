@@ -645,6 +645,7 @@ mt_json=$(jq -c \
   | .identical_dispatch_streak //= {}
   | .identical_dispatch_halted //= []
   | .last_dispatch_phases_completed //= {}
+  | .route_verdicts //= []
   ' <<<"$mt_json")
 
 # ─── Item (b): in-session plan cache — replay check (must run before ANY composition side ────
@@ -1348,6 +1349,16 @@ declare -A task_types=()
 declare -A dependency_lists=()
 declare -A infra_failure_counts=()
 declare -A task_descriptions=()
+# Route-verdict policy inputs (read-only here; consumed by apply_route_verdict_policy below).
+# route_verdicts[$t] is the current verdict object (or the literal string "null" when absent --
+# the no-verdict short-circuit tests for exactly that string, never an empty bash value, so a
+# genuinely empty `jq -c` result is never mistaken for "no verdict"). route_verdict_histories[$t]
+# defaults to "[]", matching route_verdict_history's own schema default.
+declare -A route_verdicts=()
+declare -A route_verdict_histories=()
+declare -A effort_budgets=()
+declare -A depth_budgets=()
+declare -A route_verdict_usages=()
 for t in "${task_args[@]}"; do
   entry=$(lookup_project "$t") || entry=""
   if [ -z "$entry" ] || [ "$entry" = "null" ]; then
@@ -1357,6 +1368,11 @@ for t in "${task_args[@]}"; do
     dependency_lists[$t]="[]"
     infra_failure_counts[$t]=0
     task_descriptions[$t]=""
+    route_verdicts[$t]="null"
+    route_verdict_histories[$t]="[]"
+    effort_budgets[$t]=""
+    depth_budgets[$t]=""
+    route_verdict_usages[$t]="{}"
     continue
   fi
   current_statuses[$t]=$(echo "$entry" | jq -r '.status // ""')
@@ -1365,6 +1381,16 @@ for t in "${task_args[@]}"; do
   dependency_lists[$t]=$(echo "$entry" | jq -c '.dependencies // []')
   task_descriptions[$t]=$(echo "$entry" | jq -r '.description // ""')
   infra_failure_counts[$t]=$(mt_get --arg t "$t" '.infra_failures[$t] // 0' 2>/dev/null) || infra_failure_counts[$t]=0
+  route_verdicts[$t]=$(echo "$entry" | jq -c '.route_verdict // null')
+  route_verdict_histories[$t]=$(echo "$entry" | jq -c '.route_verdict_history // []')
+  # effort_budgets/depth_budgets are read by the route-verdict policy's budget gates
+  # (route_verdict_policy:effort_budget_exhausted / :depth_budget_exhausted), a later addition
+  # to apply_route_verdict_policy below.
+  # shellcheck disable=SC2034
+  effort_budgets[$t]=$(echo "$entry" | jq -r '.effort_budget // ""')
+  # shellcheck disable=SC2034
+  depth_budgets[$t]=$(echo "$entry" | jq -r '.depth_budget // ""')
+  route_verdict_usages[$t]=$(echo "$entry" | jq -c '.route_verdict_usage // {}')
   mt_set --arg t "$t" --arg s "${current_statuses[$t]}" '.current_statuses[$t] = $s'
 done
 mt_save
@@ -2059,6 +2085,120 @@ for t in "${eligible_tasks[@]}"; do
       triage_reason[$t]="withholding implement dispatch for task #$t: an unconfirmed blocker-research obligation is outstanding (aux_pending[$t].kind == blocker-research) -- a plan revision is owed before this task is implement-eligible again"
     fi
   fi
+done
+
+# ── Route-verdict policy: map a task's already-persisted route_verdict (specs/state.json) onto
+# an override of triage_group[$t] -- a SECOND post-triage override seam, placed strictly AFTER
+# the blocker-research override above and strictly BEFORE the force_phases consumption step
+# below, so an explicit forcing flag structurally bypasses it exactly as it already bypasses the
+# blocker-research override (the forced branch at (f) never consults triage_group[$t] at all).
+#
+# apply_route_verdict_policy reads ONLY specs/state.json (via the route_verdicts/
+# route_verdict_histories/effort_budgets/depth_budgets/route_verdict_usages maps populated in the
+# (a) slurp loop above) plus this invocation's own multi-task state file (mt_json, via mt_get/
+# mt_set); it never edits orchestrate-triage-classify.sh's live routing table nor the degraded
+# fallback table above -- both stay byte-identical for the no-verdict case, which is every task
+# today (no agent emits a route_verdict yet; see docs/architecture/orchestrate-state-machine.md's
+# Route-Verdict Policy section for the full design and the recorded --fast decision).
+#
+# THIS PHASE (the named policy function itself) implements only the ACCEPT path: the no-verdict
+# short-circuit, the needs_human carve-out, the once-only consumption gate, and the
+# verdict-to-override mapping for every verdict this function can accept outright. The three
+# unsupported-move verdicts (probe/divide/hold_until) and an unresolvable verdict_seq
+# deliberately take NO action here (no override, no history write, no consumed_seq marker) --
+# naming the refusing gate and recording the refusal is a later addition in this same function,
+# layered on top without altering anything written here. Budget/admission gating around the
+# accept path below is likewise a later addition, not present yet: every verdict this function
+# currently maps is accepted unconditionally once the once-only consumption gate passes.
+apply_route_verdict_policy() {
+  local t="$1"
+  local rv="${route_verdicts[$t]:-null}"
+  # No-verdict short-circuit FIRST: leaves triage_group[$t] and triage_reason[$t] untouched.
+  [ "$rv" = "null" ] && return 0
+  # A needs_human group is never overridden by a verdict -- the blocker-research withhold above
+  # (or triage-classify.sh's own blocked-discharge arm) already takes precedence.
+  [ "${triage_group[$t]:-}" = "needs_human" ] && return 0
+
+  local verdict
+  verdict=$(echo "$rv" | jq -r '.verdict // ""')
+  [ -z "$verdict" ] && return 0
+
+  local hist="${route_verdict_histories[$t]:-[]}"
+  local verdict_seq
+  verdict_seq=$(echo "$hist" | jq -r '(.[-1].dispatch_seq // "null")')
+  if [ "$verdict_seq" = "null" ] || [ -z "$verdict_seq" ]; then
+    # Unresolvable verdict_seq (history absent, or its last entry carries no dispatch_seq): a
+    # later addition to this function wires this into the named refusal path under
+    # route_verdict_policy:unresolvable_verdict_seq. No action here.
+    return 0
+  fi
+  local rphase
+  rphase=$(echo "$hist" | jq -r '(.[-1].phase // "")')
+
+  # Once-only consumption: act only when route_verdict_usage.consumed_seq is absent or strictly
+  # less than verdict_seq, so an already-acted-on verdict (accepted or refused) is never
+  # re-proposed next cycle.
+  local usage="${route_verdict_usages[$t]:-{}}"
+  local consumed_seq
+  consumed_seq=$(echo "$usage" | jq -r '.consumed_seq // "null"')
+  if [ "$consumed_seq" != "null" ] && [ "$consumed_seq" -ge "$verdict_seq" ] 2>/dev/null; then
+    return 0
+  fi
+
+  local to_group="" spec_from_report="false" plan_tier=""
+  case "$verdict" in
+    needs_more_research|research) to_group="research" ;;
+    implement_direct) to_group="implement"; spec_from_report="true" ;;
+    light_plan) to_group="plan"; plan_tier="light" ;;
+    phased_plan) to_group="plan"; plan_tier="phased" ;;
+    revise) to_group="plan" ;;
+    implement) to_group="implement" ;;
+    probe|divide|hold_until)
+      # Unsupported moves: no override. A later addition to this function wires the named
+      # refusal (route_verdict_policy:{probe,divide,hold_until}_unsupported) and the
+      # consumed_seq marker. No action here.
+      return 0
+      ;;
+    *)
+      # Off-vocabulary verdict value: never act on it. Not a named refusal gate (no valid gate
+      # name would describe it); simply inert, matching the unresolvable-seq posture above.
+      return 0
+      ;;
+  esac
+
+  local from_group="${triage_group[$t]:-}"
+  triage_group[$t]="$to_group"
+  triage_reason[$t]="route-verdict policy: accepted verdict '$verdict' (round: ${rphase:-unknown}) overrides group '$from_group' -> '$to_group'"
+  [ "$spec_from_report" = "true" ] && route_spec_from_report[$t]="true"
+  [ -n "$plan_tier" ] && route_plan_tier[$t]="$plan_tier"
+
+  mt_set --argjson t "$t" --arg v "$verdict" --arg ph "${rphase:-}" --arg fg "$from_group" --arg tg "$to_group" \
+    '.route_verdicts += [{task: $t, verdict: $v, phase: $ph, from_group: $fg, to_group: $tg, disposition: "accepted"}]'
+
+  local is_research_bump="false"
+  [ "$to_group" = "research" ] && is_research_bump="true"
+  bash "$SCRIPT_DIR/state-write.sh" \
+    '(.active_projects[] | select(.project_number == $num)) |= (
+      .route_verdict_usage.research_rounds = ((.route_verdict_usage.research_rounds // 0) + (if $isr == "true" then 1 else 0 end))
+      | .route_verdict_usage.overrides = ((.route_verdict_usage.overrides // 0) + 1)
+      | .route_verdict_usage.consumed_seq = $seq
+    )' \
+    --session-id "$session_id" \
+    --argjson num "$t" \
+    --argjson seq "$verdict_seq" \
+    --arg isr "$is_research_bump" \
+    || echo "[orchestrate] WARNING: route-verdict policy could not persist route_verdict_usage for task #$t (non-fatal; the override is still applied in-memory for this cycle)." >&2
+}
+
+# route_spec_from_report/route_plan_tier are read by the build_args block forwarding
+# --spec-from-report / --plan-tier to orchestrate-build-dispatch.sh, a later addition in this
+# same decision pass.
+# shellcheck disable=SC2034
+declare -A route_spec_from_report=()
+# shellcheck disable=SC2034
+declare -A route_plan_tier=()
+for t in "${eligible_tasks[@]}"; do
+  apply_route_verdict_policy "$t"
 done
 
 # ── (f) Per-task force_phases consumption ────────────────────────────────────────────────────────
