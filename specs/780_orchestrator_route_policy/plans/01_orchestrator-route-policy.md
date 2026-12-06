@@ -611,14 +611,14 @@ the suite.
 
 ---
 
-### Phase 6: State-Machine Documentation, the `--fast` Decision, and Redeploy [NOT STARTED]
+### Phase 6: State-Machine Documentation, the `--fast` Decision, and Redeploy [IN PROGRESS]
 
 **Goal**: `docs/architecture/orchestrate-state-machine.md` describes the policy, the `--fast`
 decision is recorded, and the deployed tree is regenerated so the drift gate every earlier
 phase deferred is discharged.
 
 **Tasks**:
-- [ ] Add a `## Route-Verdict Policy: Mapping a Stored Verdict to the Next Dispatch` section to
+- [x] Add a `## Route-Verdict Policy: Mapping a Stored Verdict to the Next Dispatch` section to
       `docs/architecture/orchestrate-state-machine.md`, as a sibling of the existing
       `### The needs_research Fork (the --fast Escape Hatch)` section, covering: the policy
       function's name and its placement in the post-triage seam; the full verdict-to-override
@@ -626,7 +626,7 @@ phase deferred is discharged.
       once-only consumption marker; every named refusal gate and the default-linear-move
       fallback; and the no-verdict invariance. Write it as the current design, never as a diff
       against any prior section.
-- [ ] Record the `--fast` decision explicitly in that same file: **`--fast` survives**, and its
+- [x] Record the `--fast` decision explicitly in that same file: **`--fast` survives**, and its
       target end state is an alias that only lowers reasoning effort. Its `not_started`
       plan-first routing row is deliberately RETAINED by this change, for a stated reason —
       removing it would change the behavior the orchestration suites pin and so would violate
@@ -635,10 +635,10 @@ phase deferred is discharged.
       un-researched task with no fast path at all. Name the condition under which the row is
       removed (a research agent actually emitting `implement_direct`) rather than a task
       number.
-- [ ] Record, in the same section, that the `needs_research` fork's mechanism stays live and
+- [x] Record, in the same section, that the `needs_research` fork's mechanism stays live and
       compatible: a plan round's `research` verdict reaches the same place through the policy,
       and the fork is not removed here.
-- [ ] Document the `route_verdicts` array in that file's `## Loop-Owned Runtime State:
+- [x] Document the `route_verdicts` array in that file's `## Loop-Owned Runtime State:
       mt_state_file Field Reference` section, naming the policy function as its writer and
       `orchestrate-conclusion-roadmap.sh` as its reader.
 - [ ] Regenerate the deployed tree: `bash agent-system/extensions/core/scripts/deploy-headless.sh`.
