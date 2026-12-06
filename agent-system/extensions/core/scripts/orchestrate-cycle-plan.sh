@@ -2292,11 +2292,8 @@ apply_route_verdict_policy() {
 }
 
 # route_spec_from_report/route_plan_tier are read by the build_args block forwarding
-# --spec-from-report / --plan-tier to orchestrate-build-dispatch.sh, a later addition in this
-# same decision pass.
-# shellcheck disable=SC2034
+# --spec-from-report / --plan-tier to orchestrate-build-dispatch.sh.
 declare -A route_spec_from_report=()
-# shellcheck disable=SC2034
 declare -A route_plan_tier=()
 for t in "${eligible_tasks[@]}"; do
   apply_route_verdict_policy "$t"
@@ -3416,6 +3413,14 @@ for t in "${probed_dispatch_post_h1[@]}"; do
   [ "$hard_mode" = "true" ] && build_args+=(--hard)
   [ "${effort_flag:-}" = "fast" ] && build_args+=(--fast)
   [ -n "$model_flag" ] && build_args+=(--model "$model_flag")
+  # Route-verdict policy forwarding (Phase 4): empty-value-skips-flag, the same convention as
+  # every other flag in this block. route_spec_from_report[$t]/route_plan_tier[$t] are set by
+  # apply_route_verdict_policy's accept path above, only for an accepted implement_direct /
+  # light_plan / phased_plan verdict respectively -- absent for every other task (in particular
+  # every task today, since no agent emits a route_verdict yet), so this is byte-identical to a
+  # build before this feature existed in the common case.
+  [ "${route_spec_from_report[$t]:-false}" = "true" ] && [ "$g" = "implement" ] && build_args+=(--spec-from-report)
+  [ -n "${route_plan_tier[$t]:-}" ] && [ "$g" = "plan" ] && build_args+=(--plan-tier "${route_plan_tier[$t]}")
   # Phase 3 (Defect 3): a forced dispatch against an already-terminal task must survive
   # skill_validate_input's terminal-state gate inside orchestrate-build-dispatch.sh. Empty-value-
   # skips-flag, same convention as every other flag above: an ordinary (unforced) dispatch never

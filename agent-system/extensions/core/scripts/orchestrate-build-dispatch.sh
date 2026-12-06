@@ -22,6 +22,7 @@
 #   orchestrate-build-dispatch.sh <task_number> <phase> --session SID --seq N
 #     [--clean] [--lit] [--compare] [--gate] [--hard] [--fast] [--model M] [--focus "..."]
 #     [--territory "..."] [--phase-number N] [--dispatch-start-ts TS] [--allow-terminal]
+#     [--spec-from-report] [--plan-tier light|phased]
 #
 # --allow-terminal: forwarded verbatim as skill_validate_input's 2nd positional argument, so a
 # forced /orchestrate dispatch (--research/--plan/--implement on an already-terminal task) can
@@ -135,6 +136,22 @@
 # the two deliberate, permanent exceptions to the byte-identical-when-inactive invariant every
 # other section in this file follows -- neither is gated behind an `if`, and neither should be.
 #
+# --spec-from-report (implement phase only -- a route-verdict policy accepted an
+# `implement_direct` verdict): when present AND phase is `implement`, skips the `plan_path`
+# resolution entirely, resolves the research report with the SAME two-step the `plan` phase's
+# `research_artifact` resolution above already uses (the `state.json` `artifacts[] | select(.type
+# == "report")` read, falling back to `ls -1 "${TASK_DIR}/reports/"*.md | sort -V | tail -1`), and
+# emits a "## Spec (No Plan)" section in place of "## Plan". BYTE-IDENTICAL-WHEN-ABSENT, exactly
+# like --compare/--gate/--batch-gate-deferral above: a dispatch built without this flag is
+# unchanged by its existence. Never edits agents/general-implementation-agent.md -- the no-plan
+# implement directive is carried entirely by this composed section.
+#
+# --plan-tier light|phased (plan phase only -- a route-verdict policy accepted a `light_plan` or
+# `phased_plan` verdict): when present AND phase is `plan`, emits a single `- plan_tier: <value>`
+# line in the "## Identity" section, exactly as compare_flag/gate_flag do above.
+# BYTE-IDENTICAL-WHEN-ABSENT: no line is emitted when the flag is absent. An unrecognised value
+# (anything other than `light` or `phased`) is a usage error (exit 2), never silently ignored.
+#
 # --territory "<json>" (the task that carries concurrent-sibling territory into base-mode
 # dispatch briefs): NO LONGER hard-mode-only. `orchestrate-cycle-plan.sh`'s per-cycle planner now
 # populates this flag for EVERY dispatch a multi-task cycle builds, in EVERY mode, whenever the
@@ -228,6 +245,8 @@ phase_number=""
 allow_terminal="false"
 pending_gate_finding=""
 dirty_warning=""
+spec_from_report_flag="false"
+plan_tier_flag=""
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -248,6 +267,19 @@ while [ "$#" -gt 0 ]; do
     --allow-terminal) allow_terminal="true"; shift ;;
     --pending-gate-finding) pending_gate_finding="${2:-}"; shift 2 ;;
     --dirty-warning) dirty_warning="${2:-}"; shift 2 ;;
+    --spec-from-report) spec_from_report_flag="true"; shift ;;
+    --plan-tier)
+      plan_tier_flag="${2:-}"
+      case "$plan_tier_flag" in
+        light|phased) ;;
+        *)
+          echo "ERROR: orchestrate-build-dispatch.sh: --plan-tier must be 'light' or 'phased', got '${plan_tier_flag}'" >&2
+          usage >&2
+          exit 2
+          ;;
+      esac
+      shift 2
+      ;;
     --help|-h) usage; exit 0 ;;
     *)
       echo "ERROR: orchestrate-build-dispatch.sh: unrecognized argument: $1" >&2
@@ -324,6 +356,7 @@ skill_read_artifact_number "$task_number" "$PADDED_NUM" "$PROJECT_NAME" "$artifa
 research_artifact=""
 existing_plan_path=""
 plan_path=""
+spec_report_path=""
 continuation="null"
 
 if [ "$phase" = "plan" ]; then
@@ -340,7 +373,19 @@ if [ "$phase" = "plan" ]; then
 fi
 
 if [ "$phase" = "implement" ]; then
-  plan_path=$(ls -1 "${TASK_DIR}/plans/"*.md 2>/dev/null | sort -V | tail -1) || plan_path=""
+  if [ "$spec_from_report_flag" = "true" ]; then
+    # --spec-from-report: an accepted implement_direct route verdict. Skip plan_path resolution
+    # entirely -- this dispatch carries no plan artifact -- and resolve the research report with
+    # the SAME two-step the plan phase's research_artifact resolution above uses.
+    spec_report_path=$(jq -r --argjson num "$task_number" \
+      '[.active_projects[] | select(.project_number == $num) | .artifacts // [] | .[] | select(.type == "report")] | .[0].path // ""' \
+      specs/state.json)
+    if [ -z "$spec_report_path" ]; then
+      spec_report_path=$(ls -1 "${TASK_DIR}/reports/"*.md 2>/dev/null | sort -V | tail -1) || spec_report_path=""
+    fi
+  else
+    plan_path=$(ls -1 "${TASK_DIR}/plans/"*.md 2>/dev/null | sort -V | tail -1) || plan_path=""
+  fi
   # Shared helper (scripts/lib/continuation-pointer-lib.sh) — the SAME resolution
   # orchestrate-triage-classify.sh's continuation_ok predicate now also calls, collapsing the two
   # previously hand-copied implementations into one.
@@ -739,6 +784,11 @@ dispatch_file="${dispatch_dir}/${dispatch_seq}.md"
   if [ "$gate_flag" = "true" ]; then
     echo "- gate_flag: true"
   fi
+  if [ "$phase" = "plan" ] && [ -n "$plan_tier_flag" ]; then
+    # Static per-dispatch value (the verdict that produced it), never per-cycle-varying -- no
+    # extension to cycle_plan_dispatch_hash()'s strip pattern is needed for this line.
+    echo "- plan_tier: ${plan_tier_flag}"
+  fi
   echo ""
   # Unconditional (no flag gates this -- every composed dispatch carries it, research/plan/
   # implement alike): the consumption-time dispatch_seq freshness precheck. See
@@ -1067,7 +1117,27 @@ dispatch_file="${dispatch_dir}/${dispatch_seq}.md"
       echo ""
     fi
   fi
-  if [ "$phase" = "implement" ]; then
+  if [ "$phase" = "implement" ] && [ "$spec_from_report_flag" = "true" ]; then
+    # "## Spec (No Plan)" in place of "## Plan" -- an accepted implement_direct route verdict.
+    # STATIC PROSE interpolating only the resolved report path, never a per-cycle-varying value
+    # (no extension to cycle_plan_dispatch_hash()'s strip pattern is needed for this section).
+    echo "## Spec (No Plan)"
+    echo ""
+    echo "- spec_report_path: ${spec_report_path}"
+    echo ""
+    echo "This dispatch carries NO plan artifact -- a route verdict accepted \`implement_direct\`"
+    echo "for this task. The research report named above is the work list: its Recommendations"
+    echo "section is what this implementation implements. The ordinary commit-per-green-sub-step"
+    echo "mandate still applies exactly as it would under a plan. The implementer still owes a"
+    echo "summary artifact at close. The \`full\` verification obligation this task owes is"
+    echo "deferred to the orchestration close under /orchestrate, exactly as a plan-driven"
+    echo "implement dispatch's own final phase would defer it."
+    echo ""
+    if [ -n "$deploy_ordering_instruction" ]; then
+      echo "$deploy_ordering_instruction"
+      echo ""
+    fi
+  elif [ "$phase" = "implement" ]; then
     echo "## Plan"
     echo ""
     echo "- plan_path: ${plan_path}"
@@ -1093,6 +1163,10 @@ dispatch_file="${dispatch_dir}/${dispatch_seq}.md"
       echo "$deploy_ordering_instruction"
       echo ""
     fi
+  fi
+  if [ "$phase" = "implement" ]; then
+    # Continuation + (hard mode) Phase Mission are shared by both the "## Spec (No Plan)" and
+    # "## Plan" branches above -- neither is plan-specific.
     echo "## Continuation"
     echo ""
     echo '```json'

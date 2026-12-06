@@ -466,14 +466,14 @@ refusal writer joins. The run goes through the source-store true-read invocation
 
 ---
 
-### Phase 4: No-Plan Implement Dispatch Composition and Tier Threading [NOT STARTED]
+### Phase 4: No-Plan Implement Dispatch Composition and Tier Threading [COMPLETED]
 
 **Goal**: An accepted `implement_direct` verdict composes an implement dispatch whose spec is
 the research report and which resolves no plan artifact, and an accepted `light_plan` /
 `phased_plan` verdict carries its tier onto the composed plan dispatch.
 
 **Tasks**:
-- [ ] Add `--spec-from-report` to `orchestrate-build-dispatch.sh`, documented in its usage
+- [x] Add `--spec-from-report` to `orchestrate-build-dispatch.sh`, documented in its usage
       header and its flag-contract comment block in the same byte-identical-when-absent style
       `--compare`, `--gate` and `--batch-gate-deferral` already use. When present AND
       `phase` is `implement`: skip the `plan_path` resolution entirely, resolve the research
@@ -481,27 +481,27 @@ the research report and which resolves no plan artifact, and an accepted `light_
       `artifacts[] | select(.type == "report")` read, falling back to
       `ls -1 "${TASK_DIR}/reports/"*.md | sort -V | tail -1`), and emit a `## Spec (No Plan)`
       section in place of the `## Plan` section.
-- [ ] The `## Spec (No Plan)` section states, in STATIC prose interpolating only the resolved
+- [x] The `## Spec (No Plan)` section states, in STATIC prose interpolating only the resolved
       report path: that this dispatch carries no plan artifact by an accepted route verdict;
       that the named research report's Recommendations are the work list; that the ordinary
       commit-per-green-sub-step mandate still applies; that the implementer still owes a
       summary artifact and the `full` verification obligation at close, deferred to the
       orchestration close under `/orchestrate`. Do not edit
       `agents/general-implementation-agent.md`.
-- [ ] Add `--plan-tier light|phased` to the same script: when present AND `phase` is `plan`,
+- [x] Add `--plan-tier light|phased` to the same script: when present AND `phase` is `plan`,
       emit a single `- plan_tier: <value>` line in the `## Identity` section, exactly as
       `compare_flag`/`gate_flag` do, and nothing else. Reject an unrecognised value loudly
       rather than silently ignoring it. Absent -> no line, byte-identical.
-- [ ] Confirm against `cycle_plan_dispatch_hash()`'s own four-item enumeration of
+- [x] Confirm against `cycle_plan_dispatch_hash()`'s own four-item enumeration of
       per-cycle-varying lines that neither new section introduces a varying line, and record
       that confirmation in a comment at each new emission site pointing back at that
       function's STANDING OBLIGATION note. If either new line could vary per cycle, extend the
       strip pattern in THIS phase rather than deferring it.
-- [ ] Forward both flags from `orchestrate-cycle-plan.sh`'s `build_args` block, using the same
+- [x] Forward both flags from `orchestrate-cycle-plan.sh`'s `build_args` block, using the same
       empty-value-skips-flag convention every other flag there uses:
       `[ "${route_spec_from_report[$t]:-false}" = "true" ] && [ "$g" = "implement" ] && build_args+=(--spec-from-report)`
       and `[ -n "${route_plan_tier[$t]:-}" ] && [ "$g" = "plan" ] && build_args+=(--plan-tier "${route_plan_tier[$t]}")`.
-- [ ] Re-read both files immediately before editing: both are in this task's `file_scope` and
+- [x] Re-read both files immediately before editing: both are in this task's `file_scope` and
       two siblings are dispatching this same cycle on this same working tree.
 
 **Timing**: 1.5 hours
