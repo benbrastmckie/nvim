@@ -34,7 +34,7 @@ next_project_number: 787
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
-776 [PLANNING] — Resolve the two SCOPE-DEFERRED decisions and the one UNBUILT...
+776 [PLANNED] — Resolve the two SCOPE-DEFERRED decisions and the one UNBUILT...
   └─ 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
     └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite... (see above)
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
@@ -346,11 +346,12 @@ DONE WHEN: schema + validators + fixtures exist for every verdict value in both 
 ---
 
 ### 776. Battery invocation cost profile and fix
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 - **Research**: [776_battery_invocation_cost_profile_and_fix/reports/01_invocation-cost-profile.md]
+- **Plan**: [776_battery_invocation_cost_profile_and_fix/plans/01_battery-invocation-cost-fix.md]
 
 **Description**: Resolve the two SCOPE-DEFERRED decisions and the one UNBUILT compensating mechanism that together pin the agent-system shell battery's per-orchestration cost, and land the fix. The battery's length has been audited repeatedly; its INVOCATION COUNT AND DEPTH have never been profiled, and the three records that came closest each declined the decisive change as out of their own scope while naming the next record's job. This is that record.
 

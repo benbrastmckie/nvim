@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 8,
+  "summary": "Authored an 8-phase plan resolving all three pinned decisions on merit. Adopts --skip-unchanged at orchestrate-batch-gate.sh's Capture/Confirm via a per-caller --allow-skip-unchanged sentinel, leaving all five pre/post callers byte-identical; builds the battery-entry census no existing probe emits; builds the full-sweep cadence from the existing owed-ledger primitives; and adopts --gate8-touched gated on that cadence. Re-derived every carried figure live: the dispatch's 'four of five pass --skip-slow' is wrong (five of five) and 'six callers plus Capture and Confirm' is wrong (seven call sites total). Departs from the research report's defer-(C)/(D)-to-a-follow-on recommendation on new plan-time measurement: the contract's second claimed-independent reason for rejecting --gate8-touched is overstated (a specs-only touched set selects 96 of 200 suites, not OWED; a source-store set selects 14 of 200), leaving the missing compensator as the only surviving objection - which is exactly deliverable D.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/776_battery_invocation_cost_profile_and_fix/plans/01_battery-invocation-cost-fix.md",
+      "summary": "8-phase plan: census instrumentation, before-measurement, the --skip-unchanged opt-in, the full-sweep cadence, cadence-gated --gate8-touched, after-measurement, contract amendments with the seven-row ruling table, redeploy and close."
+    }
+  ],
+  "dispatch_seq": 4
+}
