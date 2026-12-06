@@ -511,7 +511,7 @@ file per the dispatch's concurrency note.
 
 ---
 
-### Phase 5: State Write Path [NOT STARTED]
+### Phase 5: State Write Path [COMPLETED]
 
 - **Goal:** Carry a returned route verdict onto its task entry through the sanctioned write path,
   with no raw `jq` write and no second `state-write.sh` invocation, and byte-for-byte no-op
@@ -527,26 +527,33 @@ file per the dispatch's concurrency note.
   - [ ] Validate the flag's value eagerly against the Phase 2 library — verdict membership in the
         set matching the target phase, and condition presence and shape for `hold_until` — before
         any write is attempted.
-  - [ ] Write both fields inside `update_state_json()`'s existing single `state-write.sh`
+  - [x] Write both fields inside `update_state_json()`'s existing single `state-write.sh`
         invocation, scoped to the matching `active_projects[]` entry, never a second write:
         `route_verdict` is overwritten (current-verdict semantics, exactly as
         `research_questions` is overwritten) while `route_verdict_history` is appended to and
-        trimmed by the writer to the last 10 entries.
-  - [ ] Extend the usage header and the `--dry-run` reporting line in the same style the
-        `research_questions` overwrite line already uses.
-  - [ ] Add the read-and-pass arm to `agent-system/extensions/core/scripts/skill-base.sh`,
+        trimmed by the writer to the last 10 entries. *(completed; also required a new
+        --dispatch-seq=<int> companion flag, not separately enumerated in this task list but
+        implied by the route_verdict_history schema -- see the phase handoff)*
+  - [x] Extend the usage header and the `--dry-run` reporting line in the same style the
+        `research_questions` overwrite line already uses. *(completed)*
+  - [x] Add the read-and-pass arm to `agent-system/extensions/core/scripts/skill-base.sh`,
         alongside the existing `--research-questions` write-back block: read `next` off the
         task's own `.return-meta.json` and pass it through as `--route-verdict=`, passing
-        nothing when the key is absent.
-  - [ ] Add the matching arm to
+        nothing when the key is absent. *(completed: both the researched|planned|implemented arm
+        and the needs_research arm)*
+  - [x] Add the matching arm to
         `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh`, at the site whose
-        comment already documents the parallel `--research-questions` persistence.
-  - [ ] Extend `agent-system/extensions/core/scripts/tests/test-update-task-status.sh` with the
+        comment already documents the parallel `--research-questions` persistence. *(completed as
+        a documentation-only extension, not a second code arm -- live inspection found every
+        status-transition arm in this file already delegates to skill_postflight_update, so the
+        single skill-base.sh implementation above already covers it; see the phase handoff)*
+  - [x] Extend `agent-system/extensions/core/scripts/tests/test-update-task-status.sh` with the
         flag's accept, reject-malformed, reject-wrong-operation, overwrite-current,
-        append-and-trim-history, and absent-is-a-no-op cases.
-  - [ ] Extend `agent-system/extensions/core/scripts/tests/test-skill-base-lifecycle.sh` and
+        append-and-trim-history, and absent-is-a-no-op cases. *(completed: Case 21, 17 sub-cases)*
+  - [x] Extend `agent-system/extensions/core/scripts/tests/test-skill-base-lifecycle.sh` and
         `agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh` with
-        the read-and-pass cases, including the absent-key no-op.
+        the read-and-pass cases, including the absent-key no-op. *(completed: Group 4d and
+        Acceptance 6b respectively)*
 
 - **Timing:** 1.5 hours
 

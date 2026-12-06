@@ -2049,6 +2049,18 @@ ${skel_bullets}" \
       # researched|planned|implemented arms' logic above, and never falls into the off-schema
       # catch-all below: this arm must not set offschema_dispatch_status=true and must not reach
       # system-defect-record.sh.
+      #
+      # ROUTE-VERDICT PARALLEL ARM (live-inspection finding, not a second implementation): every
+      # status-transition arm in THIS file -- researched/planned/implemented/needs_research --
+      # delegates its actual state.json write to skill_postflight_update (skill-base.sh); this
+      # file never calls update-task-status.sh directly. skill_postflight_update's own
+      # researched|planned|implemented and needs_research case arms already read `next` off
+      # this dispatch's .return-meta.json and forward it as --route-verdict=/--dispatch-seq= --
+      # see skill-base.sh's own comment at that read site. There is therefore no SEPARATE
+      # route-verdict persistence to add at this call site: the single skill-base.sh
+      # implementation already covers every arm below, exactly as it already covers
+      # research_questions here. This note documents that finding rather than re-implementing
+      # the same read a second time.
       if is_live; then
         # No per-call-site >&2: the entry-point exec 3>&1 1>&2 redirect above already routes
         # this call's stdout to the diagnostic stream structurally.

@@ -108,7 +108,7 @@ setup_sandbox() {
            containment-predicate-lib.sh \
            return-meta-status-vocabulary.sh runtime-file-patterns.sh return-meta-artifacts-lib.sh \
            project-number-inuse.sh specs-ignore-lib.sh batch-admission-lib.sh \
-           commit-attribution-lib.sh; do
+           commit-attribution-lib.sh route-verdict-vocabulary.sh; do
     cp "$CORE_DIR/lib/$f" "$WORKDIR/.claude/scripts/lib/$f"
   done
   cp "$CORE_DIR/../context/reference/orchestrator-critical-paths.json" \
@@ -734,6 +734,55 @@ if [ "$new_next_artifact" = "1" ]; then
   common_test_pass "acceptance (6): next_artifact_number NOT advanced (no plan artifact was produced)"
 else
   common_test_fail "acceptance (6): expected next_artifact_number unchanged at 1, got: $new_next_artifact"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Acceptance (6b): route-verdict read-and-pass through the SAME needs_research arm -- confirms
+# the "no separate implementation needed" finding recorded in this file's needs_research case
+# arm comment: a `next` key on .return-meta.json, alongside research_questions, lands on
+# state.json's route_verdict/route_verdict_history fields via the single skill-base.sh
+# implementation, with no second code path in this file.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Acceptance (6b): needs_research verdict carrying a route verdict -- route_verdict/route_verdict_history persisted to state.json"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/902_candidate"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 902, "project_name": "candidate", "task_type": "meta", "status": "planning", "description": "candidate #902", "dependencies": [], "file_scope": [], "next_artifact_number": 1}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/902_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 7, "detected_defects": [], "infra_failures": 0}
+EOF
+cat > "$WORKDIR/specs/902_candidate/.return-meta.json" <<'EOF'
+{"status":"needs_research","dispatch_seq":7,"artifacts":[],"research_questions":["Does the vendor still support this SDK?"],"next":{"verdict":"research","rationale":"premise unsettled","evidence":["stale description"]},"metadata":{"phases_completed":0,"phases_total":0}}
+EOF
+window_start=$(( $(now_ts) - 5 ))
+run_sut specs/902_candidate --session sess_902 --phase plan --task-type meta \
+  --agent planner-agent --loop-guard-file specs/902_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 7 --dispatch-start-ts "$window_start" 902
+
+new_rv=$(jq -c --argjson n 902 '.active_projects[] | select(.project_number == $n) | .route_verdict' "$WORKDIR/specs/state.json")
+if [ "$new_rv" = '{"verdict":"research","rationale":"premise unsettled","evidence":["stale description"]}' ]; then
+  common_test_pass "acceptance (6b): route_verdict persisted to state.json"
+else
+  common_test_fail "acceptance (6b): expected route_verdict persisted, got: $new_rv"
+fi
+new_rv_hist=$(jq -c --argjson n 902 '.active_projects[] | select(.project_number == $n) | .route_verdict_history' "$WORKDIR/specs/state.json")
+if [ "$(echo "$new_rv_hist" | jq 'length')" = "1" ] \
+    && [ "$(echo "$new_rv_hist" | jq -r '.[0].verdict')" = "research" ] \
+    && [ "$(echo "$new_rv_hist" | jq -r '.[0].phase')" = "plan" ] \
+    && [ "$(echo "$new_rv_hist" | jq -r '.[0].dispatch_seq')" = "7" ] \
+    && [ "$(echo "$new_rv_hist" | jq -r '.[0].disposition')" = "accepted" ]; then
+  common_test_pass "acceptance (6b): route_verdict_history carries one well-formed entry (phase=plan, dispatch_seq=7, disposition=accepted)"
+else
+  common_test_fail "acceptance (6b): expected a well-formed single history entry, got: $new_rv_hist"
+fi
+new_rq_6b=$(jq -c --argjson n 902 '.active_projects[] | select(.project_number == $n) | .research_questions' "$WORKDIR/specs/state.json")
+if [ "$new_rq_6b" = '["Does the vendor still support this SDK?"]' ]; then
+  common_test_pass "acceptance (6b): research_questions still persisted alongside route_verdict (same write, no mutual clobber)"
+else
+  common_test_fail "acceptance (6b): expected research_questions persisted alongside route_verdict, got: $new_rq_6b"
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════

@@ -83,6 +83,15 @@ if [[ ! -f "$SOURCE_STORE_SCRIPTS/lib/status-vocabulary.sh" ]]; then
   echo "ERROR: source-store override file missing: $SOURCE_STORE_SCRIPTS/lib/status-vocabulary.sh" >&2
   exit 2
 fi
+# route-verdict-vocabulary.sh is a BRAND-NEW library this suite's own task created -- it does
+# not exist in the deployed tree yet (deploy happens in a later phase), so it must ALSO be
+# source-store-overridden into every fixture, exactly like status-vocabulary.sh above, or
+# update-task-status.sh's own sourcing of it (added by this same task) fails closed with its
+# "shared library not found" exit 5 inside every fixture.
+if [[ ! -f "$SOURCE_STORE_SCRIPTS/lib/route-verdict-vocabulary.sh" ]]; then
+  echo "ERROR: source-store override file missing: $SOURCE_STORE_SCRIPTS/lib/route-verdict-vocabulary.sh" >&2
+  exit 2
+fi
 
 PASSED=0
 FAILED=0
@@ -109,6 +118,7 @@ build_fixture_repo() {
     chmod +x "$root/.claude/scripts/$hf"
   done
   cp "$SOURCE_STORE_SCRIPTS/lib/status-vocabulary.sh" "$root/.claude/scripts/lib/status-vocabulary.sh"
+  cp "$SOURCE_STORE_SCRIPTS/lib/route-verdict-vocabulary.sh" "$root/.claude/scripts/lib/route-verdict-vocabulary.sh"
   cat > "$root/specs/state.json" << 'EOF'
 {
   "next_project_number": 2,
@@ -144,6 +154,7 @@ build_multi_task_fixture_repo() {
     chmod +x "$root/.claude/scripts/$hf"
   done
   cp "$SOURCE_STORE_SCRIPTS/lib/status-vocabulary.sh" "$root/.claude/scripts/lib/status-vocabulary.sh"
+  cp "$SOURCE_STORE_SCRIPTS/lib/route-verdict-vocabulary.sh" "$root/.claude/scripts/lib/route-verdict-vocabulary.sh"
   # project_number 1 carries dependencies=[4] (not []) so Case 18's cycle-refusal sub-case has a
   # real pre-existing reverse edge to close against without disturbing entries 2/3's shape --
   # entry 1 depending on entry 4 is otherwise inert for every pre-existing Case 17 sub-case,
@@ -1474,6 +1485,205 @@ if [[ "$rc20e4" -ne 8 ]]; then
   common_test_pass "20e: preflight/implement --file-scope-add is not refused by the postflight-only gate"
 else
   common_test_fail "20e: preflight/implement --file-scope-add was unexpectedly refused with exit 8 (see $WORKDIR/c20e4.err)"
+fi
+
+# =====================================================================
+# Case 21: --route-verdict / --dispatch-seq
+#
+# Covers: accept (research-phase and plan-phase, both real-write and status-no-op branches),
+# reject-malformed (non-object value, missing verdict/rationale/evidence, wrong-set verdict,
+# hold_until with no/malformed condition), reject-wrong-operation (preflight), overwrite-current
+# (a second accepted call replaces route_verdict, never merges), append-and-trim-history (more
+# than 10 accepted calls trims to the last 10), and absent-is-a-no-op (no flag -> byte-identical
+# state.json).
+# =====================================================================
+common_test_info "=== Case 21: --route-verdict / --dispatch-seq ==="
+FIXTURE_ROOT="$WORKDIR/case21"
+build_fixture_repo "$FIXTURE_ROOT"
+route_verdict() { jq -c '.active_projects[0].route_verdict' "$FIXTURE_ROOT/specs/state.json" 2>/dev/null; }
+route_verdict_history() { jq -c '.active_projects[0].route_verdict_history' "$FIXTURE_ROOT/specs/state.json" 2>/dev/null; }
+
+UTS preflight 1 research sess_test_c21 >"$WORKDIR/c21pre.out" 2>"$WORKDIR/c21pre.err" || true
+
+# --- 21a: accept, research phase, real-write branch (postflight/research moves not_started -> researched) ---
+if UTS postflight 1 research sess_test_c21 \
+    --route-verdict='{"verdict":"phased_plan","rationale":"needs phases","evidence":["x"]}' --dispatch-seq=3 \
+    >"$WORKDIR/c21a.out" 2>"$WORKDIR/c21a.err"; then
+  rv="$(route_verdict)"
+  if [[ "$rv" == '{"verdict":"phased_plan","rationale":"needs phases","evidence":["x"]}' ]]; then
+    common_test_pass "21a: route_verdict written on the real-write branch"
+  else
+    common_test_fail "21a: expected the phased_plan object, got '$rv'"
+  fi
+  hist="$(route_verdict_history)"
+  if [[ "$(echo "$hist" | jq 'length')" == "1" ]] \
+      && [[ "$(echo "$hist" | jq -r '.[0].phase')" == "research" ]] \
+      && [[ "$(echo "$hist" | jq -r '.[0].dispatch_seq')" == "3" ]] \
+      && [[ "$(echo "$hist" | jq -r '.[0].disposition')" == "accepted" ]]; then
+    common_test_pass "21a: route_verdict_history carries one well-formed entry (phase=research, dispatch_seq=3, disposition=accepted)"
+  else
+    common_test_fail "21a: expected a well-formed single history entry, got: $hist"
+  fi
+else
+  common_test_fail "21a: postflight with --route-verdict exited nonzero (see $WORKDIR/c21a.err)"
+fi
+
+# --- 21b: overwrite-current -- a second accepted call (status no-op: already 'researched') replaces route_verdict, never merges ---
+if UTS postflight 1 research sess_test_c21 \
+    --route-verdict='{"verdict":"implement_direct","rationale":"spec is sufficient","evidence":[]}' --dispatch-seq=4 \
+    >"$WORKDIR/c21b.out" 2>"$WORKDIR/c21b.err"; then
+  rv="$(route_verdict)"
+  if [[ "$rv" == '{"verdict":"implement_direct","rationale":"spec is sufficient","evidence":[]}' ]]; then
+    common_test_pass "21b: route_verdict OVERWRITTEN by the second call (no merge with the first)"
+  else
+    common_test_fail "21b: expected the implement_direct object (overwritten), got '$rv'"
+  fi
+  hist="$(route_verdict_history)"
+  if [[ "$(echo "$hist" | jq 'length')" == "2" ]]; then
+    common_test_pass "21b: route_verdict_history APPENDED (now 2 entries, never overwritten)"
+  else
+    common_test_fail "21b: expected 2 history entries after the second accepted call, got: $hist"
+  fi
+else
+  common_test_fail "21b: idempotent-branch postflight with --route-verdict exited nonzero (see $WORKDIR/c21b.err)"
+fi
+
+# --- 21c: append-and-trim-history -- 10 more accepted calls (12 total) trims to the last 10 ---
+for i in $(seq 5 14); do
+  UTS postflight 1 research sess_test_c21 \
+    --route-verdict="{\"verdict\":\"divide\",\"rationale\":\"fixture $i\",\"evidence\":[]}" --dispatch-seq="$i" \
+    >"$WORKDIR/c21c_$i.out" 2>"$WORKDIR/c21c_$i.err" || true
+done
+hist="$(route_verdict_history)"
+hist_len="$(echo "$hist" | jq 'length')"
+if [[ "$hist_len" == "10" ]]; then
+  common_test_pass "21c: route_verdict_history trimmed to exactly 10 entries after 12 accepted calls"
+else
+  common_test_fail "21c: expected exactly 10 history entries after trimming, got $hist_len: $hist"
+fi
+oldest_seq="$(echo "$hist" | jq -r '.[0].dispatch_seq')"
+newest_seq="$(echo "$hist" | jq -r '.[-1].dispatch_seq')"
+if [[ "$oldest_seq" == "5" && "$newest_seq" == "14" ]]; then
+  common_test_pass "21c: trim keeps the MOST RECENT 10 entries (oldest=5, newest=14), dropping the two oldest (dispatch_seq 3,4)"
+else
+  common_test_fail "21c: expected oldest=5 newest=14 after trim, got oldest=$oldest_seq newest=$newest_seq"
+fi
+
+# --- 21d: accept, plan phase ---
+FIXTURE_ROOT="$WORKDIR/case21d"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 plan sess_test_c21d >/dev/null 2>&1 || true
+if UTS postflight 1 plan sess_test_c21d \
+    --route-verdict='{"verdict":"implement","rationale":"plan is ready","evidence":[]}' --dispatch-seq=9 \
+    >"$WORKDIR/c21d.out" 2>"$WORKDIR/c21d.err"; then
+  rv="$(jq -c '.active_projects[0].route_verdict' "$FIXTURE_ROOT/specs/state.json")"
+  if [[ "$rv" == '{"verdict":"implement","rationale":"plan is ready","evidence":[]}' ]]; then
+    common_test_pass "21d: route_verdict accepted under plan phase"
+  else
+    common_test_fail "21d: expected the implement object under plan phase, got '$rv'"
+  fi
+else
+  common_test_fail "21d: postflight/plan with --route-verdict exited nonzero (see $WORKDIR/c21d.err)"
+fi
+
+# --- 21e: reject-malformed -- non-object value ---
+UTS postflight 1 plan sess_test_c21d --route-verdict='"not an object"' --dispatch-seq=10 \
+    >"$WORKDIR/c21e.out" 2>"$WORKDIR/c21e.err"
+if [[ $? -ne 0 ]] && grep -q "must be a JSON object" "$WORKDIR/c21e.err"; then
+  common_test_pass "21e: a non-object --route-verdict value is a hard validation error"
+else
+  common_test_fail "21e: expected a hard validation error naming the object requirement (see $WORKDIR/c21e.err)"
+fi
+
+# --- 21f: reject-malformed -- missing verdict ---
+UTS postflight 1 plan sess_test_c21d --route-verdict='{"rationale":"x","evidence":[]}' --dispatch-seq=10 \
+    >"$WORKDIR/c21f.out" 2>"$WORKDIR/c21f.err"
+if [[ $? -ne 0 ]] && grep -q "verdict is missing or empty" "$WORKDIR/c21f.err"; then
+  common_test_pass "21f: a --route-verdict with missing verdict is a hard validation error"
+else
+  common_test_fail "21f: expected a hard validation error naming the missing verdict (see $WORKDIR/c21f.err)"
+fi
+
+# --- 21g: reject-malformed -- a research-only verdict under plan phase (wrong-set rule) ---
+UTS postflight 1 plan sess_test_c21d --route-verdict='{"verdict":"phased_plan","rationale":"x","evidence":[]}' --dispatch-seq=10 \
+    >"$WORKDIR/c21g.out" 2>"$WORKDIR/c21g.err"
+if [[ $? -ne 0 ]] && grep -q "wrong-set rule" "$WORKDIR/c21g.err"; then
+  common_test_pass "21g: a wrong-set verdict is a hard validation error naming the wrong-set rule"
+else
+  common_test_fail "21g: expected a hard validation error naming the wrong-set rule (see $WORKDIR/c21g.err)"
+fi
+
+# --- 21h: reject-malformed -- hold_until with no condition ---
+UTS postflight 1 plan sess_test_c21d --route-verdict='{"verdict":"hold_until","rationale":"x","evidence":[]}' --dispatch-seq=10 \
+    >"$WORKDIR/c21h.out" 2>"$WORKDIR/c21h.err"
+if [[ $? -ne 0 ]] && grep -q "hold_until requires a condition" "$WORKDIR/c21h.err"; then
+  common_test_pass "21h: hold_until with no condition is a hard validation error"
+else
+  common_test_fail "21h: expected a hard validation error naming the missing condition (see $WORKDIR/c21h.err)"
+fi
+
+# --- 21i: reject-malformed -- hold_until with a malformed condition ---
+UTS postflight 1 plan sess_test_c21d --route-verdict='{"verdict":"hold_until","rationale":"x","evidence":[],"condition":{"kind":"path_exists"}}' --dispatch-seq=10 \
+    >"$WORKDIR/c21i.out" 2>"$WORKDIR/c21i.err"
+if [[ $? -ne 0 ]] && grep -q "condition is malformed" "$WORKDIR/c21i.err"; then
+  common_test_pass "21i: hold_until with a malformed condition is a hard validation error"
+else
+  common_test_fail "21i: expected a hard validation error naming the malformed condition (see $WORKDIR/c21i.err)"
+fi
+
+# --- 21j: reject-malformed -- --route-verdict without --dispatch-seq ---
+UTS postflight 1 plan sess_test_c21d --route-verdict='{"verdict":"implement","rationale":"x","evidence":[]}' \
+    >"$WORKDIR/c21j.out" 2>"$WORKDIR/c21j.err"
+if [[ $? -ne 0 ]] && grep -q "requires --dispatch-seq" "$WORKDIR/c21j.err"; then
+  common_test_pass "21j: --route-verdict without --dispatch-seq is a hard validation error"
+else
+  common_test_fail "21j: expected a hard validation error naming the --dispatch-seq requirement (see $WORKDIR/c21j.err)"
+fi
+
+# --- 21k: reject-malformed -- --dispatch-seq without --route-verdict (companion-only) ---
+UTS postflight 1 plan sess_test_c21d --dispatch-seq=10 \
+    >"$WORKDIR/c21k.out" 2>"$WORKDIR/c21k.err"
+if [[ $? -ne 0 ]] && grep -q "only valid alongside --route-verdict" "$WORKDIR/c21k.err"; then
+  common_test_pass "21k: --dispatch-seq without --route-verdict is a hard validation error"
+else
+  common_test_fail "21k: expected a hard validation error naming the companion-only restriction (see $WORKDIR/c21k.err)"
+fi
+
+# --- 21l: reject-wrong-operation -- preflight ---
+FIXTURE_ROOT="$WORKDIR/case21l"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 implement sess_test_c21l --route-verdict='{"verdict":"implement","rationale":"x","evidence":[]}' --dispatch-seq=1 \
+    >"$WORKDIR/c21l.out" 2>"$WORKDIR/c21l.err"
+if [[ $? -ne 0 ]] && grep -q "only valid with operation=postflight" "$WORKDIR/c21l.err"; then
+  common_test_pass "21l: --route-verdict on a preflight call is a hard validation error naming the restriction"
+else
+  common_test_fail "21l: expected a hard validation error naming the postflight restriction (see $WORKDIR/c21l.err)"
+fi
+
+# --- 21m: reject-malformed -- target_status outside {research, plan, needs_research} ---
+UTS postflight 1 implement sess_test_c21l --route-verdict='{"verdict":"implement","rationale":"x","evidence":[]}' --dispatch-seq=1 \
+    >"$WORKDIR/c21m.out" 2>"$WORKDIR/c21m.err"
+if [[ $? -ne 0 ]] && grep -q "research, plan, needs_research" "$WORKDIR/c21m.err"; then
+  common_test_pass "21m: --route-verdict under target_status=implement is a hard validation error naming the permitted set"
+else
+  common_test_fail "21m: expected a hard validation error naming the permitted target_status set (see $WORKDIR/c21m.err)"
+fi
+
+# --- 21n: absent-is-a-no-op -- no --route-verdict/--dispatch-seq flags leaves state.json byte-identical ---
+FIXTURE_ROOT="$WORKDIR/case21n"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 research sess_test_c21n >/dev/null 2>&1 || true
+BEFORE_21N="$(cat "$FIXTURE_ROOT/specs/state.json")"
+UTS postflight 1 research sess_test_c21n >"$WORKDIR/c21n.out" 2>"$WORKDIR/c21n.err"
+rc21n=$?
+AFTER_21N_PRE_STATUS_CHANGE="$(jq -c 'del(.active_projects[0].status, .active_projects[0].last_updated, .active_projects[0].session_id)' "$FIXTURE_ROOT/specs/state.json")"
+BEFORE_21N_SAME_FIELDS="$(echo "$BEFORE_21N" | jq -c 'del(.active_projects[0].status, .active_projects[0].last_updated, .active_projects[0].session_id)')"
+if [[ "$rc21n" -eq 0 ]] && [[ "$AFTER_21N_PRE_STATUS_CHANGE" == "$BEFORE_21N_SAME_FIELDS" ]] \
+    && [[ "$(jq 'has("route_verdict")' <<< "$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")")" == "false" ]] \
+    && [[ "$(jq 'has("route_verdict_history")' <<< "$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")")" == "false" ]]; then
+  common_test_pass "21n: absent --route-verdict/--dispatch-seq is a byte-for-byte no-op (no route_verdict/route_verdict_history fields written)"
+else
+  common_test_fail "21n: expected an untouched entry with no route_verdict fields, got: $(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
 fi
 
 # =====================================================================

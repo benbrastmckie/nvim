@@ -7,7 +7,7 @@
 #   3. Plan file (optional, via update-plan-status.sh)
 #
 # Usage:
-#   .claude/scripts/update-task-status.sh <operation> <task_number> <target_status> <session_id> [--dry-run] [--allow-pr-ready] [--phase-check=warn|refuse] [--file-scope-add=<json-array>] [--research-questions=<json-array>] [--hold-reason=<string>] [--depends-on-add=<json-array>]
+#   .claude/scripts/update-task-status.sh <operation> <task_number> <target_status> <session_id> [--dry-run] [--allow-pr-ready] [--phase-check=warn|refuse] [--file-scope-add=<json-array>] [--research-questions=<json-array>] [--hold-reason=<string>] [--depends-on-add=<json-array>] [--route-verdict=<json-object>] [--dispatch-seq=<int>]
 #
 # Arguments:
 #   operation     - "preflight" or "postflight"
@@ -261,6 +261,52 @@
 #   is consumed. See context/patterns/dependency-edge-rationale.md for the full semantic/
 #   serialization vocabulary; not restated here.
 #
+# Optional flag: --route-verdict=<json-object>
+#   Absent by default (byte-for-byte no-op). Structurally a sibling of --research-questions
+#   above, carrying the `next` object a research or plan round proposed on its own
+#   `.return-meta.json` -- see context/formats/return-metadata-file.md's `### next (optional)`
+#   section and context/contracts/route-verdict.md for the full vocabulary. VALUE must parse as
+#   an object `{verdict, rationale, evidence[], condition?}`; a malformed value, an unrecognized
+#   verdict, a verdict drawn from the wrong set for the resolved phase (see PHASE DERIVATION
+#   below), or a `hold_until` verdict with a missing/malformed `condition` is each a hard
+#   validation error (exit 1), never a silent no-op -- every membership/shape test is sourced
+#   from scripts/lib/route-verdict-vocabulary.sh, never hardcoded here.
+#
+#   RESTRICTED to operation==postflight. Any other operation is a validation error naming the
+#   restriction.
+#
+#   PHASE DERIVATION (what "the set matching the target phase" means operationally):
+#   target_status=="research" resolves to the research-round set; target_status in
+#   {"plan", "needs_research"} resolves to the plan-round set ("needs_research" is always a
+#   plan-round outcome -- see map_status()'s own comment on that arm); any other target_status
+#   combined with --route-verdict is a validation error naming the restriction.
+#
+#   REQUIRES --dispatch-seq=<int> ON THE SAME CALL (see that flag below) -- a
+#   route_verdict_history entry with no dispatch_seq would violate its own schema
+#   (state-schema.json's definitions.projectEntry.route_verdict_history item shape), so
+#   --route-verdict without --dispatch-seq is a hard validation error, never a silent omission.
+#
+#   THE WRITE (inside update_state_json()'s existing single state-write.sh invocation, never a
+#   second write): `route_verdict` is OVERWRITTEN (current-verdict semantics, exactly as
+#   `research_questions` is overwritten); `route_verdict_history` is APPENDED TO and then
+#   trimmed to the last 10 entries -- see context/contracts/route-verdict.md's Verdict-History
+#   Bound section. The appended entry is `{verdict, phase, dispatch_seq, timestamp, disposition}`
+#   where `verdict`/`phase` are derived from this call's own VALUE/PHASE DERIVATION above,
+#   `dispatch_seq` is this flag's own value, `timestamp` is the same `$ts` this call already
+#   computes for `last_updated`, and `disposition` is the CONSTANT `"accepted"` -- nothing in
+#   this task's scope evaluates or refuses a verdict post-shape-validation (a `"refused"`
+#   disposition is a later series task's scope; see context/contracts/route-verdict.md's
+#   Non-Goals), so this writer can never produce one.
+#
+# Optional flag: --dispatch-seq=<int>
+#   Absent by default. REQUIRED whenever --route-verdict is also given on the same call (see
+#   above); a non-integer value is a hard validation error (exit 1). Carries the orchestrator-
+#   minted per-dispatch identity (the same value context/patterns/dispatch-report-not-
+#   termination.md and docs/architecture/handoff-schema.md's `dispatch_seq` field document) into
+#   the `route_verdict_history` entry this call appends. Has no effect and is a validation error
+#   if given without --route-verdict -- it exists solely as that flag's companion, not as a
+#   general-purpose dispatch-identity carrier for this script.
+#
 # Phase-heading grammar: sourced from scripts/lib/phase-heading-patterns.sh, the single anchor
 # for the canonical `### Phase N: {name} [STATUS]` shape, the closed status-marker enum, and
 # non-conforming-heading detection -- see context/formats/plan-format.md's "Canonical
@@ -335,6 +381,31 @@ fi
 # shellcheck disable=SC1090
 . "$VOCAB_LIB"
 
+# --- Shared route-verdict vocabulary library (deploy-tree-first / source-store-fallback) ---
+# "route verdict" is the fourth, distinct sense of "verdict" -- see route-verdict-vocabulary.sh's
+# own header. --route-verdict's eager validation below sources this rather than hardcoding
+# either closed set.
+ROUTE_VERDICT_LIB_CANDIDATES=(
+  "$PROJECT_ROOT/.claude/scripts/lib/route-verdict-vocabulary.sh"
+  "$PROJECT_ROOT/agent-system/extensions/core/scripts/lib/route-verdict-vocabulary.sh"
+)
+ROUTE_VERDICT_LIB=""
+for _candidate in "${ROUTE_VERDICT_LIB_CANDIDATES[@]}"; do
+  if [[ -f "$_candidate" ]]; then
+    ROUTE_VERDICT_LIB="$_candidate"
+    break
+  fi
+done
+if [[ -z "$ROUTE_VERDICT_LIB" ]]; then
+  echo "Error: shared library route-verdict-vocabulary.sh not found at any of:" >&2
+  for _candidate in "${ROUTE_VERDICT_LIB_CANDIDATES[@]}"; do
+    echo "  $_candidate" >&2
+  done
+  exit 5
+fi
+# shellcheck disable=SC1090
+. "$ROUTE_VERDICT_LIB"
+
 # --- specs/state.json read-modify-write + TODO.md regen below ---
 # Routed through state-write.sh, the single mutex-guarded specs/state.json writer every other
 # writer in this codebase shares (see scripts/state-write.sh's own header for the full
@@ -359,6 +430,8 @@ FILE_SCOPE_ADD=""
 RESEARCH_QUESTIONS=""
 HOLD_REASON=""
 DEPENDS_ON_ADD=""
+ROUTE_VERDICT=""
+DISPATCH_SEQ=""
 POSITIONAL_ARGS=()
 
 for arg in "$@"; do
@@ -370,6 +443,8 @@ for arg in "$@"; do
     --research-questions=*) RESEARCH_QUESTIONS="${arg#--research-questions=}" ;;
     --hold-reason=*) HOLD_REASON="${arg#--hold-reason=}" ;;
     --depends-on-add=*) DEPENDS_ON_ADD="${arg#--depends-on-add=}" ;;
+    --route-verdict=*) ROUTE_VERDICT="${arg#--route-verdict=}" ;;
+    --dispatch-seq=*) DISPATCH_SEQ="${arg#--dispatch-seq=}" ;;
     *) POSITIONAL_ARGS+=("$arg") ;;
   esac
 done
@@ -381,7 +456,7 @@ session_id="${POSITIONAL_ARGS[3]:-}"
 
 # --- Validation ---
 if [[ -z "$operation" || -z "$task_number" || -z "$target_status" || -z "$session_id" ]]; then
-  echo "Usage: $0 <operation> <task_number> <target_status> <session_id> [--dry-run] [--allow-pr-ready] [--phase-check=warn|refuse] [--file-scope-add=<json-array>] [--research-questions=<json-array>] [--hold-reason=<string>] [--depends-on-add=<json-array>]" >&2
+  echo "Usage: $0 <operation> <task_number> <target_status> <session_id> [--dry-run] [--allow-pr-ready] [--phase-check=warn|refuse] [--file-scope-add=<json-array>] [--research-questions=<json-array>] [--hold-reason=<string>] [--depends-on-add=<json-array>] [--route-verdict=<json-object>] [--dispatch-seq=<int>]" >&2
   echo "  operation:     preflight | postflight" >&2
   echo "  target_status: research | plan | implement | pr_ready | needs_research | partial | blocked | hold | unhold | edge_only (pr_ready requires task_type==pr unless --allow-pr-ready; needs_research/partial/blocked are postflight-only; hold/unhold/edge_only are preflight-only; edge_only is preflight-only and requires --depends-on-add)" >&2
   exit 1
@@ -462,6 +537,86 @@ if [[ -n "$RESEARCH_QUESTIONS" ]]; then
   fi
 fi
 
+# --dispatch-seq validation: companion-only flag -- a validation error if given without
+# --route-verdict (see that flag's own header comment). The integer-shape check happens here
+# unconditionally so a malformed value is caught even on this companion-only refusal path.
+if [[ -n "$DISPATCH_SEQ" ]]; then
+  if [[ ! "$DISPATCH_SEQ" =~ ^-?[0-9]+$ ]]; then
+    echo "Error: --dispatch-seq value must be an integer, got: $DISPATCH_SEQ" >&2
+    exit 1
+  fi
+  if [[ -z "$ROUTE_VERDICT" ]]; then
+    echo "Error: --dispatch-seq is only valid alongside --route-verdict on the same call -- it exists solely as that flag's companion, not as a general-purpose dispatch-identity carrier for this script." >&2
+    exit 1
+  fi
+fi
+
+# --route-verdict validation: same malformed-value-is-a-hard-error shape as --research-questions
+# above, plus the wrong-set rule and the hold_until condition shape, all sourced from
+# route-verdict-vocabulary.sh (never hardcoded here). See this flag's own header comment for the
+# full PHASE DERIVATION and THE WRITE narrative.
+ROUTE_VERDICT_PHASE=""
+if [[ -n "$ROUTE_VERDICT" ]]; then
+  if [[ "$operation" != "postflight" ]]; then
+    echo "Error: --route-verdict is only valid with operation=postflight (got operation='$operation')." >&2
+    exit 1
+  fi
+  if [[ -z "$DISPATCH_SEQ" ]]; then
+    echo "Error: --route-verdict requires --dispatch-seq=<int> on the same call -- a route_verdict_history entry with no dispatch_seq would violate its own schema." >&2
+    exit 1
+  fi
+
+  case "$target_status" in
+    research) ROUTE_VERDICT_PHASE="research" ;;
+    plan|needs_research) ROUTE_VERDICT_PHASE="plan" ;;
+    *)
+      echo "Error: --route-verdict is only valid with target_status in {research, plan, needs_research} (got target_status='$target_status')." >&2
+      exit 1
+      ;;
+  esac
+
+  if ! echo "$ROUTE_VERDICT" | jq -e 'type == "object"' >/dev/null 2>&1; then
+    echo "Error: --route-verdict value must be a JSON object, got: $ROUTE_VERDICT" >&2
+    exit 1
+  fi
+
+  _rv_verdict="$(echo "$ROUTE_VERDICT" | jq -r '.verdict // ""')"
+  _rv_rationale="$(echo "$ROUTE_VERDICT" | jq -r '.rationale // ""')"
+  _rv_evidence_type="$(echo "$ROUTE_VERDICT" | jq -r '(.evidence // null) | type')"
+
+  if [[ -z "$_rv_verdict" ]]; then
+    echo "Error: --route-verdict.verdict is missing or empty." >&2
+    exit 1
+  fi
+  if ! is_route_verdict_value_for_phase "$ROUTE_VERDICT_PHASE" "$_rv_verdict"; then
+    echo "Error: --route-verdict.verdict '$_rv_verdict' is not a member of the $ROUTE_VERDICT_PHASE-round verdict set (wrong-set rule; see context/contracts/route-verdict.md)." >&2
+    exit 1
+  fi
+  if [[ -z "$_rv_rationale" ]]; then
+    echo "Error: --route-verdict.rationale is missing or empty." >&2
+    exit 1
+  fi
+  if [[ "$_rv_evidence_type" != "array" ]]; then
+    echo "Error: --route-verdict.evidence must be a JSON array (present, may be empty), got: $_rv_evidence_type" >&2
+    exit 1
+  fi
+
+  _rv_condition_json="$(echo "$ROUTE_VERDICT" | jq -c '.condition // null')"
+  if [[ "$_rv_verdict" == "hold_until" ]]; then
+    if [[ "$_rv_condition_json" == "null" ]]; then
+      echo "Error: --route-verdict.verdict is 'hold_until' but condition is missing -- hold_until requires a condition." >&2
+      exit 1
+    fi
+    if ! route_verdict_hold_condition_shape_ok "$_rv_condition_json"; then
+      echo "Error: --route-verdict.condition is malformed for a hold_until verdict: $_rv_condition_json" >&2
+      exit 1
+    fi
+  elif [[ "$_rv_condition_json" != "null" ]]; then
+    echo "Error: --route-verdict.condition is present but verdict is '$_rv_verdict', not 'hold_until' -- condition is only permitted on a hold_until verdict." >&2
+    exit 1
+  fi
+fi
+
 # --hold-reason validation: RESTRICTED to operation==preflight && target_status==hold -- it is
 # meaningless on `unhold` (which CLEARS hold_reason, never sets it) and on every other
 # operation/target_status combination, so passing it anywhere else is a validation error naming
@@ -525,6 +680,14 @@ fi
 DEPENDS_ON_ADD_LEN=0
 if [[ -n "$DEPENDS_ON_ADD" ]]; then
   DEPENDS_ON_ADD_LEN=$(echo "$DEPENDS_ON_ADD" | jq 'length')
+fi
+
+# Same "only a genuinely non-empty value triggers the write clause" shape as the LEN variables
+# above, except ROUTE_VERDICT is an object (not an array), so this is a presence flag (0 or 1),
+# never a jq 'length' call over the object itself.
+ROUTE_VERDICT_LEN=0
+if [[ -n "$ROUTE_VERDICT" ]]; then
+  ROUTE_VERDICT_LEN=1
 fi
 
 # edge_only refusal guard: mirrors the --hold-reason-is-required-on-preflight:hold precedent
@@ -1245,6 +1408,9 @@ update_state_json() {
     if [[ "$RESEARCH_QUESTIONS_LEN" -gt 0 ]]; then
       echo "[dry-run] state.json: research_questions overwrite -> ${RESEARCH_QUESTIONS}"
     fi
+    if [[ "$ROUTE_VERDICT_LEN" -gt 0 ]]; then
+      echo "[dry-run] state.json: route_verdict overwrite -> ${ROUTE_VERDICT}; route_verdict_history append (phase=${ROUTE_VERDICT_PHASE}, dispatch_seq=${DISPATCH_SEQ}, disposition=accepted), trimmed to last 10"
+    fi
     if [[ "$HOLD_SET" == "true" ]]; then
       echo "[dry-run] state.json: hold_reason -> '${HOLD_REASON}', held_at -> '${ts:0:10}', prior_status -> '${HOLD_PRIOR_STATUS}'"
     fi
@@ -1305,17 +1471,38 @@ update_state_json() {
       else
         echo "Warning: state-write.sh failed during no-op file_scope merge (non-fatal)" >&2
       fi
-    elif [[ "$RESEARCH_QUESTIONS_LEN" -gt 0 ]]; then
-      # Mirrors the file_scope no-op branch above, except OVERWRITE (`= $rq`) rather than
-      # union-merge -- a status no-op (e.g. a needs_research postflight re-run against a task
-      # already at 'researching') still fully replaces the question list with this call's value.
+    elif [[ "$RESEARCH_QUESTIONS_LEN" -gt 0 || "$ROUTE_VERDICT_LEN" -gt 0 ]]; then
+      # COMBINED branch, unlike every other branch in this chain: research_questions and
+      # route_verdict are NOT mutually exclusive by the flags' own restrictions -- the
+      # needs_research arm legitimately carries BOTH on the same call (a planner declining to
+      # plan can also propose a route verdict on the same .return-meta.json). Composing them
+      # into one filter/args pair, conditionally, is what keeps this a single state-write.sh
+      # invocation rather than two separate writes (never a second write, per this function's
+      # own contract). research_questions is OVERWRITE (`= $rq`) -- a status no-op (e.g. a
+      # needs_research postflight re-run against a task already at 'researching') still fully
+      # replaces the question list. route_verdict is likewise OVERWRITTEN while
+      # route_verdict_history is APPENDED-AND-TRIMMED (last 10) -- disposition is the CONSTANT
+      # "accepted" -- see that flag's own header comment for why a "refused" disposition is
+      # never reachable here.
+      _noop_rq_filter='.'
+      _noop_rq_args=(--session-id "$session_id" --arg num "$task_number")
+      if [[ "$RESEARCH_QUESTIONS_LEN" -gt 0 ]]; then
+        _noop_rq_filter="$_noop_rq_filter"' | (.active_projects[] | select(.project_number == ($num | tonumber)) | .research_questions) = $rq'
+        _noop_rq_args+=(--argjson rq "$RESEARCH_QUESTIONS")
+      fi
+      if [[ "$ROUTE_VERDICT_LEN" -gt 0 ]]; then
+        _rv_hist_entry="$(jq -n --arg verdict "$_rv_verdict" --arg phase "$ROUTE_VERDICT_PHASE" \
+          --argjson dispatch_seq "$DISPATCH_SEQ" --arg timestamp "$ts" --arg disposition "accepted" \
+          '{verdict: $verdict, phase: $phase, dispatch_seq: $dispatch_seq, timestamp: $timestamp, disposition: $disposition}')"
+        _noop_rq_filter="$_noop_rq_filter"' | (.active_projects[] | select(.project_number == ($num | tonumber)) | .route_verdict) = $rv
+          | (.active_projects[] | select(.project_number == ($num | tonumber)) | .route_verdict_history) |= ((. // []) + [$hist] | .[-10:])'
+        _noop_rq_args+=(--argjson rv "$ROUTE_VERDICT" --argjson hist "$_rv_hist_entry")
+      fi
       "$SCRIPT_DIR/state-write.sh" \
-        '(.active_projects[] | select(.project_number == ($num | tonumber)) | .research_questions) = $rq' \
-        --session-id "$session_id" \
-        --arg num "$task_number" \
-        --argjson rq "$RESEARCH_QUESTIONS" \
+        "$_noop_rq_filter" \
+        "${_noop_rq_args[@]}" \
         --regen-todo || {
-        echo "Warning: state-write.sh failed during no-op research_questions overwrite (non-fatal)" >&2
+        echo "Warning: state-write.sh failed during no-op research_questions/route_verdict write (non-fatal)" >&2
       }
     elif [[ "$HOLD_SET" == "true" ]]; then
       # Reached only when the task was ALREADY held (STATE_STATUS="hold" == current_state_status
@@ -1431,6 +1618,27 @@ update_state_json() {
       session_id: $sid
     } | (.active_projects[] | select(.project_number == ($num | tonumber)) | .research_questions) = $rq'
     jq_args+=(--argjson rq "$RESEARCH_QUESTIONS")
+  fi
+
+  # The --route-verdict overwrite-plus-append rides along too, but UNLIKE every clause above,
+  # it is NOT mutually exclusive with --research-questions: the needs_research arm legitimately
+  # carries BOTH on the same call (a planner declining to plan can also propose a route verdict
+  # on the same .return-meta.json). This clause therefore APPENDS onto whatever $jq_filter
+  # already is (the base status-only filter, or the base plus the research_questions clause
+  # just above) via " | ", rather than wholesale-reassigning it the way the mutually-exclusive
+  # clauses above do -- reassigning here would silently discard a just-added research_questions
+  # clause. OVERWRITE for route_verdict (`= $rv`, exactly as research_questions is overwritten),
+  # APPEND-AND-TRIM for route_verdict_history (`|=`, last 10 entries) -- see this flag's own
+  # header comment for the full THE WRITE narrative. $rv_hist is assembled from this call's own
+  # PHASE DERIVATION, --dispatch-seq, $ts (the same timestamp this call already computes for
+  # last_updated), and the CONSTANT disposition "accepted".
+  if [[ "$ROUTE_VERDICT_LEN" -gt 0 ]]; then
+    _rv_hist_entry="$(jq -n --arg verdict "$_rv_verdict" --arg phase "$ROUTE_VERDICT_PHASE" \
+      --argjson dispatch_seq "$DISPATCH_SEQ" --arg timestamp "$ts" --arg disposition "accepted" \
+      '{verdict: $verdict, phase: $phase, dispatch_seq: $dispatch_seq, timestamp: $timestamp, disposition: $disposition}')"
+    jq_filter="$jq_filter"' | (.active_projects[] | select(.project_number == ($num | tonumber)) | .route_verdict) = $rv
+      | (.active_projects[] | select(.project_number == ($num | tonumber)) | .route_verdict_history) |= ((. // []) + [$hist] | .[-10:])'
+    jq_args+=(--argjson rv "$ROUTE_VERDICT" --argjson hist "$_rv_hist_entry")
   fi
 
   # preflight:hold -- sets the three new fields in the SAME state-write.sh invocation as the

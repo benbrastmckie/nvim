@@ -1121,7 +1121,28 @@ skill_postflight_update() {
             _fsa_args=(--file-scope-add="$_proposed_fs_impl")
           fi
         fi
-        UPDATE_TASK_STATUS_LEAD_CALL=1 bash .claude/scripts/update-task-status.sh postflight "$task_number" "$operation" "$session_id" "${phase_check_args[@]}" "${_fsa_args[@]}" || _postflight_rc=$?
+        # --route-verdict / --dispatch-seq write-back: read `next` off this task's own
+        # .return-meta.json (research or plan agent-produced, see
+        # context/formats/return-metadata-file.md's `### next (optional)` section) and forward
+        # it so update-task-status.sh's overwrite-plus-append persists it in the same postflight
+        # write. Only research and plan rounds ever propose a route verdict -- implement never
+        # does (context/contracts/route-verdict.md defines no implement-round verdict set) --
+        # so this read is gated on operation being "research" or "plan", mirroring the gate
+        # update-task-status.sh's own PHASE DERIVATION applies on the receiving end.
+        local _rv_args=()
+        if [[ ( "$operation" == "research" || "$operation" == "plan" ) && -n "${_task_dir}" && -f "${_task_dir}/.return-meta.json" ]]; then
+          local _next_verdict _next_dispatch_seq
+          _next_verdict=$(jq -c '.next // null' "${_task_dir}/.return-meta.json" 2>/dev/null)
+          if [[ -n "$_next_verdict" && "$_next_verdict" != "null" ]]; then
+            _next_dispatch_seq=$(jq -r '.dispatch_seq // ""' "${_task_dir}/.return-meta.json" 2>/dev/null)
+            if [[ -n "$_next_dispatch_seq" ]]; then
+              _rv_args=(--route-verdict="$_next_verdict" --dispatch-seq="$_next_dispatch_seq")
+            else
+              echo "WARNING: [skill-base] .return-meta.json carries 'next' but no 'dispatch_seq' -- --route-verdict requires --dispatch-seq on the same call, skipping route-verdict write-back for this postflight (non-blocking)." >&2
+            fi
+          fi
+        fi
+        UPDATE_TASK_STATUS_LEAD_CALL=1 bash .claude/scripts/update-task-status.sh postflight "$task_number" "$operation" "$session_id" "${phase_check_args[@]}" "${_fsa_args[@]}" "${_rv_args[@]}" || _postflight_rc=$?
       fi
       ;;
     partial)
@@ -1156,11 +1177,32 @@ skill_postflight_update() {
             _rq_args=(--research-questions="$_research_questions")
           fi
         fi
+        # --route-verdict / --dispatch-seq write-back, same read as the researched|planned|
+        # implemented arm above: a planner declining to plan (this arm) can ALSO carry a route
+        # verdict on the same .return-meta.json (its plan-set "research" value is the formal
+        # counterpart of this arm's own informal needs_research outcome -- see
+        # context/contracts/route-verdict.md's disambiguation table). target_status
+        # "needs_research" resolves to the plan-round set on update-task-status.sh's own
+        # PHASE DERIVATION, matching the comment immediately below on why this arm is always
+        # plan-round.
+        local _rv_args=()
+        if [[ -n "${_task_dir}" && -f "${_task_dir}/.return-meta.json" ]]; then
+          local _next_verdict _next_dispatch_seq
+          _next_verdict=$(jq -c '.next // null' "${_task_dir}/.return-meta.json" 2>/dev/null)
+          if [[ -n "$_next_verdict" && "$_next_verdict" != "null" ]]; then
+            _next_dispatch_seq=$(jq -r '.dispatch_seq // ""' "${_task_dir}/.return-meta.json" 2>/dev/null)
+            if [[ -n "$_next_dispatch_seq" ]]; then
+              _rv_args=(--route-verdict="$_next_verdict" --dispatch-seq="$_next_dispatch_seq")
+            else
+              echo "WARNING: [skill-base] .return-meta.json carries 'next' but no 'dispatch_seq' -- --route-verdict requires --dispatch-seq on the same call, skipping route-verdict write-back for this postflight (non-blocking)." >&2
+            fi
+          fi
+        fi
         # target_status is the literal "needs_research" token, NOT "$operation" -- this is a
         # planner-only outcome and update-task-status.sh's map_status() resolves
         # postflight:needs_research to STATE_STATUS="researching" independent of which phase
         # ($operation, always "plan" on this path) dispatched the planner.
-        bash .claude/scripts/update-task-status.sh postflight "$task_number" needs_research "$session_id" "${phase_check_args[@]}" "${_rq_args[@]}" || _postflight_rc=$?
+        bash .claude/scripts/update-task-status.sh postflight "$task_number" needs_research "$session_id" "${phase_check_args[@]}" "${_rq_args[@]}" "${_rv_args[@]}" || _postflight_rc=$?
       fi
       ;;
     *)

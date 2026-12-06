@@ -12,6 +12,11 @@
     ]
   },
   "proposed_file_scope": [
-    "agent-system/extensions/core/manifest.json"
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/tests/test-lint-fixture-dependency-declaration.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-unwind-dispatch.sh",
+    "agent-system/extensions/core/scripts/tests/test-postflight-deploy-gate.sh",
+    "agent-system/extensions/core/scripts/tests/test-redeploy-checkpoint-promotion.sh"
   ]
 }

@@ -697,6 +697,12 @@ build_implement_arm_fixture() {
   build_fixture_repo "$root"
   cp "$SOURCE_STORE_UTS" "$root/.claude/scripts/update-task-status.sh"
   chmod +x "$root/.claude/scripts/update-task-status.sh"
+  # route-verdict-vocabulary.sh is a BRAND-NEW library this same authoring task added: the
+  # source-store update-task-status.sh just overlaid above now sources it UNCONDITIONALLY at
+  # startup (not only when --route-verdict is passed), so every fixture using that override --
+  # this one included, even though it never passes --route-verdict -- needs the library present
+  # too, or update-task-status.sh fails closed with its "shared library not found" exit 5.
+  cp "$SCRIPT_DIR/../lib/route-verdict-vocabulary.sh" "$root/.claude/scripts/lib/route-verdict-vocabulary.sh"
   mkdir -p "$root/specs/001_fixture_task/plans"
   cat > "$root/specs/001_fixture_task/plans/01_fixture-plan.md" << 'PLANEOF'
 # Implementation Plan: Fixture Task
@@ -793,6 +799,128 @@ if grep -q '\[file-scope\]' "$WORKDIR/implement-arm-nofile-stderr.log"; then
   common_test_fail "skill_postflight_update (implement, no .return-meta.json at all): a [file-scope] notice fired unexpectedly (see $WORKDIR/implement-arm-nofile-stderr.log)"
 else
   common_test_pass "skill_postflight_update (implement, no .return-meta.json at all): no [file-scope] notice fires"
+fi
+
+# =====================================================================
+# Group 4d: skill_postflight_update's route-verdict read-and-pass (the researched|planned|
+# implemented arm's `next` read, and the needs_research arm's identical read). SOURCE-STORE-
+# FIRST for the SAME two reasons Group 4c states above: skill-base.sh's read-and-pass logic and
+# update-task-status.sh's --route-verdict/--dispatch-seq flags are both being added IN THE
+# SOURCE STORE by this same authoring task. Reuses IMPLEMENT_ARM_SKILL_BASE and SOURCE_STORE_UTS
+# already resolved by Group 4c above -- the override target is identical.
+# =====================================================================
+common_test_info "=== skill_postflight_update (route-verdict read-and-pass) ==="
+
+# --- build_route_verdict_fixture <root>: build_fixture_repo's shape, plus the source-store
+# override of update-task-status.sh (the --route-verdict/--dispatch-seq flags this same task
+# added) and the route-verdict-vocabulary.sh library override that flag's validation sources --
+# neither exists in the deployed tree yet (deploy happens in a later phase). No plan file is
+# needed here, unlike build_implement_arm_fixture: research/plan postflight carries no
+# plan-completion stamp. ---
+build_route_verdict_fixture() {
+  local root="$1"
+  build_fixture_repo "$root"
+  cp "$SOURCE_STORE_UTS" "$root/.claude/scripts/update-task-status.sh"
+  chmod +x "$root/.claude/scripts/update-task-status.sh"
+  cp "$SCRIPT_DIR/../lib/route-verdict-vocabulary.sh" "$root/.claude/scripts/lib/route-verdict-vocabulary.sh"
+  # build_fixture_repo creates only specs/state.json, not a task directory (unlike
+  # build_implement_arm_fixture, which needs specs/001_fixture_task/plans/ for the
+  # plan-completion stamp) -- this group's .return-meta.json write still needs the bare
+  # task directory to exist.
+  mkdir -p "$root/specs/001_fixture_task"
+}
+
+# --- positive case: `next` deposited into .return-meta.json reaches
+# active_projects[].route_verdict/route_verdict_history through the live research-postflight
+# path, via the "researched|planned|implemented" arm (operation="research"). ---
+RV_ROOT="$WORKDIR/route-verdict-fixture"
+build_route_verdict_fixture "$RV_ROOT"
+cat > "$RV_ROOT/specs/001_fixture_task/.return-meta.json" << 'EOF'
+{"status":"researched","dispatch_seq":5,"artifacts":[],"next":{"verdict":"phased_plan","rationale":"needs phases","evidence":["x"]}}
+EOF
+
+(
+  cd "$RV_ROOT" || exit 2
+  # shellcheck disable=SC1090
+  . "$IMPLEMENT_ARM_SKILL_BASE"
+  skill_postflight_update 1 "research" "sess_test_route_verdict" "researched" "" "specs/001_fixture_task"
+) 2>"$WORKDIR/route-verdict-stderr.log"
+RV_EXIT=$?
+RV_ROUTE_VERDICT="$(jq -c '.active_projects[0].route_verdict' "$RV_ROOT/specs/state.json" 2>/dev/null)"
+RV_HISTORY="$(jq -c '.active_projects[0].route_verdict_history' "$RV_ROOT/specs/state.json" 2>/dev/null)"
+
+if [[ "$RV_EXIT" -eq 0 ]]; then
+  common_test_pass "skill_postflight_update (research, with next): exits 0"
+else
+  common_test_fail "skill_postflight_update (research, with next) exited $RV_EXIT (see $WORKDIR/route-verdict-stderr.log)"
+fi
+if [[ "$RV_ROUTE_VERDICT" == '{"verdict":"phased_plan","rationale":"needs phases","evidence":["x"]}' ]]; then
+  common_test_pass "skill_postflight_update (research): route_verdict forwarded from .return-meta.json's next key"
+else
+  common_test_fail "skill_postflight_update (research): expected the phased_plan object, got '$RV_ROUTE_VERDICT' (see $WORKDIR/route-verdict-stderr.log)"
+fi
+if [[ "$(echo "$RV_HISTORY" | jq -r '.[0].dispatch_seq')" == "5" ]] && [[ "$(echo "$RV_HISTORY" | jq -r '.[0].phase')" == "research" ]]; then
+  common_test_pass "skill_postflight_update (research): route_verdict_history entry carries dispatch_seq (from .return-meta.json's own dispatch_seq) and phase=research"
+else
+  common_test_fail "skill_postflight_update (research): expected a history entry with dispatch_seq=5, phase=research, got: $RV_HISTORY"
+fi
+
+# --- degenerate sub-case: .return-meta.json with no `next` field -- route_verdict stays
+# absent/null, never a bogus object, and update-task-status.sh is called with no
+# --route-verdict/--dispatch-seq flags (mirrors the file_scope group's identical degenerate
+# case). ---
+RV_NOFIELD_ROOT="$WORKDIR/route-verdict-nofield-fixture"
+build_route_verdict_fixture "$RV_NOFIELD_ROOT"
+cat > "$RV_NOFIELD_ROOT/specs/001_fixture_task/.return-meta.json" << 'EOF'
+{"status":"researched","dispatch_seq":6,"artifacts":[]}
+EOF
+
+(
+  cd "$RV_NOFIELD_ROOT" || exit 2
+  # shellcheck disable=SC1090
+  . "$IMPLEMENT_ARM_SKILL_BASE"
+  skill_postflight_update 1 "research" "sess_test_route_verdict_nofield" "researched" "" "specs/001_fixture_task"
+) 2>"$WORKDIR/route-verdict-nofield-stderr.log"
+RV_NOFIELD_ROUTE_VERDICT="$(jq -c '.active_projects[0].route_verdict' "$RV_NOFIELD_ROOT/specs/state.json" 2>/dev/null)"
+
+if [[ "$RV_NOFIELD_ROUTE_VERDICT" == "null" ]]; then
+  common_test_pass "skill_postflight_update (research, no next field): route_verdict stays absent (null), no bogus object written"
+else
+  common_test_fail "skill_postflight_update (research, no next field): expected route_verdict null, got '$RV_NOFIELD_ROUTE_VERDICT' (see $WORKDIR/route-verdict-nofield-stderr.log)"
+fi
+
+# --- needs_research arm: a planner declining to plan carries BOTH research_questions and next
+# on the same .return-meta.json -- both must persist from the same write, operation="plan". ---
+RV_NR_ROOT="$WORKDIR/route-verdict-needs-research-fixture"
+build_route_verdict_fixture "$RV_NR_ROOT"
+cat > "$RV_NR_ROOT/specs/001_fixture_task/.return-meta.json" << 'EOF'
+{"status":"needs_research","dispatch_seq":8,"artifacts":[],"research_questions":["Is the vendor SDK still maintained?"],"next":{"verdict":"research","rationale":"premise unsettled","evidence":["stale description"]}}
+EOF
+
+(
+  cd "$RV_NR_ROOT" || exit 2
+  # shellcheck disable=SC1090
+  . "$IMPLEMENT_ARM_SKILL_BASE"
+  skill_postflight_update 1 "plan" "sess_test_route_verdict_nr" "needs_research" "" "specs/001_fixture_task"
+) 2>"$WORKDIR/route-verdict-nr-stderr.log"
+RV_NR_EXIT=$?
+RV_NR_ROUTE_VERDICT="$(jq -c '.active_projects[0].route_verdict' "$RV_NR_ROOT/specs/state.json" 2>/dev/null)"
+RV_NR_RQ="$(jq -c '.active_projects[0].research_questions' "$RV_NR_ROOT/specs/state.json" 2>/dev/null)"
+
+if [[ "$RV_NR_EXIT" -eq 0 ]]; then
+  common_test_pass "skill_postflight_update (needs_research, with next): exits 0"
+else
+  common_test_fail "skill_postflight_update (needs_research, with next) exited $RV_NR_EXIT (see $WORKDIR/route-verdict-nr-stderr.log)"
+fi
+if [[ "$RV_NR_ROUTE_VERDICT" == '{"verdict":"research","rationale":"premise unsettled","evidence":["stale description"]}' ]]; then
+  common_test_pass "skill_postflight_update (needs_research): route_verdict forwarded alongside research_questions"
+else
+  common_test_fail "skill_postflight_update (needs_research): expected the research-verdict object, got '$RV_NR_ROUTE_VERDICT' (see $WORKDIR/route-verdict-nr-stderr.log)"
+fi
+if [[ "$RV_NR_RQ" == '["Is the vendor SDK still maintained?"]' ]]; then
+  common_test_pass "skill_postflight_update (needs_research): research_questions still persisted from the SAME write (no mutual clobber)"
+else
+  common_test_fail "skill_postflight_update (needs_research): expected research_questions persisted, got '$RV_NR_RQ'"
 fi
 
 # =====================================================================
