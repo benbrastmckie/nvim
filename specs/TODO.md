@@ -61,7 +61,7 @@ next_project_number: 773
 
 ### Neovim
 
-583 [RESEARCHED] — Add a settings-defaults surface to the agent system loader picker
+583 [PLANNING] — Add a settings-defaults surface to the agent system loader picker
   └─ 663 [NOT STARTED] — Resolve the extension loader's project\_dir to the git...
 718 [NOT STARTED] — Audit the himalaya UI tree and settle the notmuch.nvim...
   └─ 719 [NOT STARTED] — Install notmuch.nvim and build the notmuch data-layer adapter
@@ -108,7 +108,7 @@ next_project_number: 773
 
 ### Sapience
 
-730 [RESEARCHED] — Make the Sapience capture/activation coupling seed once...
+730 [PLANNED] — Make the Sapience capture/activation coupling seed once...
   └─ 679 [NOT STARTED] — Give a collaborator who does not use this extension picker a...
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
 
@@ -926,11 +926,12 @@ Done when the keymap reports the current state, toggles it via the vendor CLI on
 ---
 
 ### 730. Make the Sapience capture/activation coupling seed once instead of asserting forever, so the app panel and the local CLI become a genuine two-way pair.
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: sapience
 - **Dependencies**: None
 - **Research**: [730_sapience_capture_coupling_seed_if_absent/reports/01_capture-coupling-seed-if-absent.md]
+- **Plan**: [730_sapience_capture_coupling_seed_if_absent/plans/01_capture-coupling-seed-if-absent.md]
 
 **Description**: Edit target: the sapience extension's source store at `agent-system/extensions/sapience/` (resolve via `.claude-extensions.json`'s `.extensions.sapience.source_dir`), never a deployed `.claude/**` copy.
 
@@ -2553,7 +2554,7 @@ named explicitly. Converting a slow check into a silent one is the failure mode 
 ---
 
 ### 583. Add a settings-defaults surface to the agent system loader picker
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: Task 369, Task 563

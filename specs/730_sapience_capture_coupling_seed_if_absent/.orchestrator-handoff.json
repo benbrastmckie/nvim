@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Authored a four-phase plan for the seed-if-absent capture fix: the one-condition change at setup-sapience-mcp.sh:359 plus its now-false header comment, net-new test Cases 73 (writer) and 74 (hook) pinning that a disabled exact-path entry survives, a dated amendment to per-repo-scoping.md's Capture/Activation Reconciliation ruling with its index-entries.json line_count surface declared in the same phase, and a durable records/ handover for the out-of-repo dotfiles correction. All carried figures were re-measured live at starting commit 3810cb078 and confirmed unchanged, and every gate the plan's criteria name was measured GREEN there, so all criteria are phrased absolutely. One load-bearing discovery drove the plan's verification wording: verify-touched.sh resolves run-all.sh deployed-mirror-first while the suite self-locates its subject under test, so a deployed-mode pass would go green with or without this task's edits.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/730_sapience_capture_coupling_seed_if_absent/plans/01_capture-coupling-seed-if-absent.md",
+      "summary": "Four-phase implementation plan; waves [1], [2,3], [4]; 3 hours estimated."
+    }
+  ],
+  "dispatch_seq": 3
+}

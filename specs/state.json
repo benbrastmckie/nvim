@@ -4051,7 +4051,7 @@
     {
       "project_number": 583,
       "project_name": "loader_settings_defaults_surface",
-      "status": "researched",
+      "status": "planning",
       "task_type": "neovim",
       "topic": "neovim",
       "priority": "high",
@@ -4303,8 +4303,8 @@
         }
       ],
       "next_artifact_number": 3,
-      "last_updated": "2026-12-06T02:06:48Z",
-      "session_id": "sess_1796522124_cd4690"
+      "last_updated": "2026-12-06T02:07:18Z",
+      "session_id": "sess_1796522124_cd4690_583"
     },
     {
       "project_number": 586,
@@ -7031,7 +7031,7 @@
     },
     {
       "project_name": "sapience_capture_coupling_seed_if_absent",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "title": "Make the Sapience capture/activation coupling seed once instead of asserting forever, so the app panel and the local CLI become a genuine two-way pair.",
       "description": "Edit target: the sapience extension's source store at `agent-system/extensions/sapience/` (resolve via `.claude-extensions.json`'s `.extensions.sapience.source_dir`), never a deployed `.claude/**` copy.\n\nThe problem, already diagnosed — research verifies rather than re-derives it: `process_capture_set()` in `scripts/setup-sapience-mcp.sh` (authoring-time lines ~352-385) has an asymmetric steady-state check. For `value=on` it returns early only when the exact-path state is already `enabled`, so a `disabled` entry is treated as drift and overwritten with `on` at the next session start. The vendor client's own `capture_sync()` in `upload.py` is already fully bidirectional — it GETs `/v1/capture`, adopts the panel's edit when `panel_at` is newer, then POSTs the machine's own capture map back with `'from': 'machine'` — so app-to-local and local-to-app both already work, arbitrated by timestamp. The hook's re-assertion is the only thing defeating that, making extension activation silently outrank the app panel for any loaded repository.\n\nThe change: in the `on` branch, skip whenever the exact-path entry is anything other than `absent` — seed an entry only when none exists, and never overwrite an existing `enabled` or `disabled` entry. Keep `capture_state_for_path`'s exact-path (never longest-prefix) lookup exactly as it is; that distinction is load-bearing and documented in the script's own header.\n\nOWNER DECISIONS (settled, not open for research): (a) the `off` branch stays asserting — unloading the extension still disables capture, since unloading is an unambiguous stop and is the safe direction. (b) Accept that a repository whose entry was deliberately turned off stays off across a reload of the extension, because the entry still exists; re-enabling is then an explicit action (the CLI, the app panel, or the companion keymap task). Document this rather than engineer around it.\n\nAlso in scope: update the hook-coupling test cases in `scripts/tests/test-sapience-mcp-registration.sh` (authoring-time capture-coupling cases 66-71 and writer capture-set cases 56-61) to assert seed-if-absent semantics, including the specific case that an existing `disabled` entry is left untouched for an active repository. Update the \"Capture/Activation Reconciliation\" subsection of `context/project/sapience/domain/per-repo-scoping.md`: its claim that routing writes through the vendor CLI means \"no second writer exists to disagree with it\" holds for byte-level serialization but not for intent, and the intent conflict is what this change resolves — state the new precedence plainly, as a dated amendment to the ruling that subsection owns. If an `index-entries.json` entry tracks that file's `line_count`, update it.\n\nCross-repository handover, not an edit: `~/.dotfiles/docs/sapience.md`'s \"Adding a repository\" section states \"Turning capture off for a repository whose extension stays loaded therefore does not hold — unload the extension instead\", which this change falsifies. That file lives in a different repository, so record the needed correction as an owner handover record under this task rather than editing it from here.\n\nDone when an active repository with a `disabled` exact-path entry is left untouched across a session start, a repository with no entry still acquires one enabled, unloading still disables, the test suite passes, and `per-repo-scoping.md` states the new precedence.",
@@ -7042,6 +7042,11 @@
           "path": "specs/730_sapience_capture_coupling_seed_if_absent/reports/01_capture-coupling-seed-if-absent.md",
           "type": "report",
           "summary": "Confirms the diagnosed asymmetric steady-state check in process_capture_set()'s on branch (setup-sapience-mcp.sh:359), pins the one-line fix, audits the 72-case test suite (none of cases 56-61/66-71 need edits, but no case proves the new disabled-untouched semantics -- recommends two new appended cases), flags the per-repo-scoping.md dated-amendment requirement and the index-entries.json line_count companion update, and records the cross-repo ~/.dotfiles/docs/sapience.md correction as an owner handover issue-log entry rather than an edit."
+        },
+        {
+          "path": "specs/730_sapience_capture_coupling_seed_if_absent/plans/01_capture-coupling-seed-if-absent.md",
+          "type": "plan",
+          "summary": "Four-phase implementation plan; waves [1], [2,3], [4]; 3 hours estimated."
         }
       ],
       "project_number": 730,
@@ -7081,13 +7086,14 @@
         "degradations_count": 48
       },
       "file_scope": [
-        "agent-system/extensions/sapience/scripts/setup-sapience-mcp.sh",
-        "agent-system/extensions/sapience/scripts/tests/test-sapience-mcp-registration.sh",
+        "__WHOLE_TREE__",
         "agent-system/extensions/sapience/context/project/sapience/domain/per-repo-scoping.md",
         "agent-system/extensions/sapience/index-entries.json",
-        "__WHOLE_TREE__"
+        "agent-system/extensions/sapience/scripts/setup-sapience-mcp.sh",
+        "agent-system/extensions/sapience/scripts/tests/test-sapience-mcp-registration.sh",
+        "specs/730_sapience_capture_coupling_seed_if_absent/records/dotfiles-capture-precedence-handover.md"
       ],
-      "last_updated": "2026-12-06T02:06:37Z",
+      "last_updated": "2026-12-06T02:17:29Z",
       "session_id": "sess_1796522124_cd4690",
       "next_artifact_number": 2
     },

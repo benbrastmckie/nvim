@@ -1,32 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796522124_cd4690_730",
-  "dispatch_seq": 1,
-  "findings_count": 7,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/730_sapience_capture_coupling_seed_if_absent/reports/01_capture-coupling-seed-if-absent.md",
-      "summary": "Confirms the diagnosed asymmetric steady-state check in process_capture_set()'s on branch (setup-sapience-mcp.sh:359), pins the one-line fix, audits the 72-case test suite (none of cases 56-61/66-71 need edits, but no case proves the new disabled-untouched semantics -- recommends two new appended cases), flags the per-repo-scoping.md dated-amendment requirement and the index-entries.json line_count companion update, and records the cross-repo ~/.dotfiles/docs/sapience.md correction as an owner handover issue-log entry rather than an edit."
+      "type": "plan",
+      "path": "specs/730_sapience_capture_coupling_seed_if_absent/plans/01_capture-coupling-seed-if-absent.md",
+      "summary": "Four-phase plan narrowing process_capture_set()'s on branch to seed-if-absent, pinning it with net-new writer- and hook-level test cases, amending the reconciliation ruling with its line-count surface, and recording the cross-repo dotfiles handover."
     }
   ],
+  "next_steps": "Run /orchestrate 730 to execute the plan",
   "memory_candidates": [
     {
-      "content": "In agent-system/extensions/sapience's setup-sapience-mcp.sh, process_capture_set()'s steady-state check for value=on only short-circuited on before=enabled, not before=disabled, making a disabled capture entry get silently re-asserted to on at every active session start. The vendor's own capture_sync() in upload.py is already a fully bidirectional, timestamp-arbitrated two-way sync (GET /v1/capture, adopt newer panel_at, then POST machine's map back) -- the local hook's one-sided re-assertion was the only thing defeating that existing bidirectionality. Fix: compare before != 'absent' instead of before == 'enabled', so an existing enabled OR disabled entry is never overwritten, and only an absent entry is seeded.",
-      "category": "PATTERN",
-      "source_artifact": "specs/730_sapience_capture_coupling_seed_if_absent/reports/01_capture-coupling-seed-if-absent.md",
+      "content": "verify-touched.sh resolves run-all.sh DEPLOYED-MIRROR-FIRST (its own DUAL-MODE, PER-ROOT run-all.sh RESOLUTION header: '<root>/.claude/scripts/tests/run-all.sh' first, then '<root>/agent-system/extensions/core/scripts/tests/run-all.sh' second). Any shell test suite that resolves its subject-under-test relative to its own location -- e.g. test-sapience-mcp-registration.sh's WRITER_SRC=\"$SCRIPT_DIR/../setup-sapience-mcp.sh\" -- therefore exercises the DEPLOYED subject when invoked through verify-touched.sh, carrying none of a task's source-store edits, and goes green whether or not the edit exists. A plan whose edits are source-store-only and whose covering suite is self-locating must name the source-store form (bash agent-system/extensions/core/scripts/tests/run-all.sh --only SUITE, which reports 'Mode: source-store') as the AUTHORITATIVE pass, and say explicitly that a deployed-mode pass is not evidence. This is a false-green hazard independent of the plan-format pre-redeploy rules, which bind only when the plan contains a __WHOLE_TREE__ phase.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/730_sapience_capture_coupling_seed_if_absent/plans/01_capture-coupling-seed-if-absent.md",
       "confidence": 0.85,
-      "suggested_keywords": ["sapience", "capture", "seed-if-absent", "steady-state", "bidirectional-sync"]
-    },
-    {
-      "content": "When auditing a numbered bash test-case file for a semantics change, check whether existing cases merely fail to prove the NEW behavior (a coverage gap) versus actually asserting the OLD behavior (a regression risk) before deciding whether to edit or append. In test-sapience-mcp-registration.sh's 72 cases, none asserted the buggy overwrite-disabled behavior, so the fix needed zero edits to existing cases -- only two new appended cases to prove the new seed-if-absent semantics. Appending new case numbers after the existing max, rather than inserting mid-sequence, avoids a renumbering cascade when no cross-reference to a specific case number exists elsewhere in the repo.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/730_sapience_capture_coupling_seed_if_absent/reports/01_capture-coupling-seed-if-absent.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["test-suite-audit", "case-numbering", "regression-vs-coverage-gap", "bash-tests"]
+      "suggested_keywords": ["verify-touched", "run-all", "source-store", "deployed-first", "false-green", "self-locating-suite"]
     }
   ],
-  "next_steps": "Run /orchestrate 730 to create the implementation plan."
+  "metadata": {
+    "session_id": "sess_1796522124_cd4690_730",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 4,
+    "estimated_hours": 3,
+    "dependency_waves": [[1], [2, 3], [4]]
+  },
+  "dispatch_seq": 3
 }
