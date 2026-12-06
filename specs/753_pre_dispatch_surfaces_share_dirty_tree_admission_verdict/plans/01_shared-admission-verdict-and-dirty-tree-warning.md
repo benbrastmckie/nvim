@@ -346,20 +346,20 @@ source-store path.
 
 ---
 
-### Phase 4: Early Refusal Before Session Mint [NOT STARTED]
+### Phase 4: Early Refusal Before Session Mint [COMPLETED]
 
 **Goal**: `off_integration_branch` and `isolation_unimplemented` refuse before session mint,
 Pre-Dispatch Review, `queue-check`, `session-register` and `queue-register`, so a doomed
 invocation costs one line rather than a full Move 4 / Move 5 pass.
 
 **Tasks**:
-- [ ] Re-read `commands/orchestrate.md` immediately before editing.
-- [ ] Add a small, session-free isolation-and-branch check to `commands/orchestrate.md`'s STAGE 0, placed **before** the "Session mint (moved earlier)" block — i.e. ahead of `batch_session_id`'s mint, ahead of Pre-Dispatch Review, and ahead of the blocking `queue-check`. The block sources `.claude/scripts/lib/batch-admission-lib.sh` and calls `batch_admission_worktree_isolation` and `batch_admission_integration_branch` directly, building its refusal text through Phase 1's `_bal_refusal_message` helper so the wording has one source (Decisions D4).
-- [ ] On a refusal, print the reason and the remedy and `exit 1`, matching the existing `queue-check` failure path's shape. Nothing is minted, registered or reviewed first.
-- [ ] Leave `cycle_plan_admission()`'s own refusal branches in place unchanged: the branch test must still run every cycle (a mid-invocation branch switch is exactly what the every-cycle test exists to catch), so the early check is an additional cheap pre-filter, never a replacement.
-- [ ] Preserve the fail-open default: an undeclared `integration_branch` produces no early refusal, and the existing one-advisory-per-session behavior stays with the predicate rather than being duplicated into the early check.
-- [ ] Update `commands/orchestrate.md`'s own narrative of the STAGE 0 order so the documented sequence matches the new one.
-- [ ] Add a fixture to `scripts/tests/test-orchestrate-cycle-plan.sh`'s Group 39 confirming the every-cycle branch test still refuses on a later cycle of an already-admitted session (the existing case (e) assertion must keep passing, proving the early check did not displace it).
+- [x] Re-read `commands/orchestrate.md` immediately before editing. *(completed)*
+- [x] Add a small, session-free isolation-and-branch check to `commands/orchestrate.md`'s STAGE 0, placed **before** the "Session mint (moved earlier)" block — i.e. ahead of `batch_session_id`'s mint, ahead of Pre-Dispatch Review, and ahead of the blocking `queue-check`. The block sources `.claude/scripts/lib/batch-admission-lib.sh` and calls `batch_admission_worktree_isolation` and `batch_admission_integration_branch` directly, building its refusal text through Phase 1's `_bal_refusal_message` helper so the wording has one source (Decisions D4). *(completed)*
+- [x] On a refusal, print the reason and the remedy and `exit 1`, matching the existing `queue-check` failure path's shape. Nothing is minted, registered or reviewed first. *(completed)*
+- [x] Leave `cycle_plan_admission()`'s own refusal branches in place unchanged: the branch test must still run every cycle (a mid-invocation branch switch is exactly what the every-cycle test exists to catch), so the early check is an additional cheap pre-filter, never a replacement. *(completed)*
+- [x] Preserve the fail-open default: an undeclared `integration_branch` produces no early refusal, and the existing one-advisory-per-session behavior stays with the predicate rather than being duplicated into the early check. *(completed)*
+- [x] Update `commands/orchestrate.md`'s own narrative of the STAGE 0 order so the documented sequence matches the new one. *(completed)*
+- [x] Add a fixture to `scripts/tests/test-orchestrate-cycle-plan.sh`'s Group 39 confirming the every-cycle branch test still refuses on a later cycle of an already-admitted session (the existing case (e) assertion must keep passing, proving the early check did not displace it). *(completed)*
 
 **Timing**: 1 hour
 

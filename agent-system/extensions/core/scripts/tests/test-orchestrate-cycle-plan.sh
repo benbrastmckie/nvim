@@ -6776,6 +6776,31 @@ if [ "$(jqf '.stop.reason')" = "off_integration_branch" ] && [ "$(jqf '.dispatch
 else
   common_test_fail "Group 39 (off branch): a later cycle off the branch was not refused (stdout: $LAST_STDOUT)"
 fi
+
+# (e2) The NEW pre-mint, session-free early check (commands/orchestrate.md) ALSO refuses
+# off-branch, independently of cycle_plan_admission()'s own every-cycle test above -- proving
+# the early check does not displace it, only runs ahead of it. Extracted directly from the
+# source-store markdown command file (never the deployed copy), matching
+# test-force-phases.sh's own STAGE 0 extraction precedent -- the command file is markdown with
+# embedded bash, not a sourced script. The refusal text must be byte-identical to the live
+# predicate's own, since both call the SAME `_bal_refusal_message` helper.
+ORCH_MD="$CORE_DIR/../commands/orchestrate.md"
+EARLY_REFUSAL_SNIPPET=$(awk '/^source \.claude\/scripts\/lib\/batch-admission-lib\.sh$/{flag=1} flag{print} flag && /^# early-refusal-block-end/{exit}' "$ORCH_MD")
+if [ -z "$EARLY_REFUSAL_SNIPPET" ]; then
+  common_test_fail "Group 39 (e2): could not extract the early-refusal block from $ORCH_MD (anchor text drifted?)"
+else
+  g39_early_err="$(mktemp)"
+  ( cd "$WORKDIR" && eval "$EARLY_REFUSAL_SNIPPET" ) >/dev/null 2>"$g39_early_err"
+  g39_early_rc=$?
+  g39_early_msg="$(cat "$g39_early_err")"
+  rm -f "$g39_early_err"
+  g39_expected_msg="$( cd "$WORKDIR" && source .claude/scripts/lib/batch-admission-lib.sh && _bal_refusal_message . off_integration_branch )"
+  if [ "$g39_early_rc" = "1" ] && [ "$g39_early_msg" = "$g39_expected_msg" ]; then
+    common_test_pass "Group 39 (e2): the new pre-mint early check ALSO refuses off-branch, with byte-identical wording to the live predicate"
+  else
+    common_test_fail "Group 39 (e2): expected rc=1 and matching message, got rc=$g39_early_rc msg='$g39_early_msg' expected='$g39_expected_msg'"
+  fi
+fi
 ( cd "$WORKDIR" && git checkout -q "$G39_BRANCH" >/dev/null 2>&1 )
 
 # (f) worktree_isolation: batch is refused loudly, naming the work that implements it.
@@ -6786,6 +6811,21 @@ if [[ "$(jqf '.stop.message')" == *"$G39_WORK"* ]] && [[ "$LAST_STDERR" == *"ADM
   common_test_pass "Group 39 (isolation batch): the message names the implementing work and the refusal is echoed on stderr"
 else
   common_test_fail "Group 39 (isolation batch): message or stderr echo missing ($(jqf '.stop.message'))"
+fi
+
+# (f2) The NEW pre-mint, session-free early check also refuses isolation_unimplemented,
+# session-free (no --session-id needed -- Decision D3: isolation moves early alongside the
+# branch check), with wording byte-identical to the live predicate's own refusal.
+g39_early_err="$(mktemp)"
+( cd "$WORKDIR" && eval "$EARLY_REFUSAL_SNIPPET" ) >/dev/null 2>"$g39_early_err"
+g39_early_rc=$?
+g39_early_msg="$(cat "$g39_early_err")"
+rm -f "$g39_early_err"
+g39_expected_msg="$( cd "$WORKDIR" && source .claude/scripts/lib/batch-admission-lib.sh && _bal_refusal_message . isolation_unimplemented )"
+if [ "$g39_early_rc" = "1" ] && [ "$g39_early_msg" = "$g39_expected_msg" ]; then
+  common_test_pass "Group 39 (f2): the new pre-mint early check ALSO refuses isolation_unimplemented, with byte-identical wording"
+else
+  common_test_fail "Group 39 (f2): expected rc=1 and matching message, got rc=$g39_early_rc msg='$g39_early_msg' expected='$g39_expected_msg'"
 fi
 
 # (g) Neither key declared: no refusal even with dirt outside the state territory, one advisory

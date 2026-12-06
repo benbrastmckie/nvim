@@ -197,6 +197,30 @@ done
 
 Report skipped tasks as warnings. If no validated tasks remain, ABORT with error.
 
+**Early refusal before session mint (session-free):** isolation/branch refusals, tested HERE
+ahead of session mint, so a doomed invocation costs one line. A pre-filter only --
+`cycle_plan_admission()`'s every-cycle branch test is unchanged; dirty-tree is now a
+non-blocking warning, not a refusal, so it has nothing to test here. Shares
+`_bal_refusal_message` with the live predicate; undeclared branch stays fail-open.
+
+```bash
+source .claude/scripts/lib/batch-admission-lib.sh
+pre_mint_isolation="$(batch_admission_worktree_isolation .)"
+if [ "$pre_mint_isolation" != "off" ]; then
+  _bal_refusal_message . isolation_unimplemented >&2
+  exit 1
+fi
+pre_mint_declared_branch="$(batch_admission_integration_branch .)"
+if [ -n "$pre_mint_declared_branch" ]; then
+  pre_mint_current_branch="$(git symbolic-ref -q --short HEAD 2>/dev/null || true)"
+  if [ "$pre_mint_current_branch" != "$pre_mint_declared_branch" ]; then
+    _bal_refusal_message . off_integration_branch >&2
+    exit 1
+  fi
+fi
+# early-refusal-block-end (test extraction anchor)
+```
+
 **Session mint (moved earlier):** `batch_session_id` is minted HERE, before Pre-Dispatch
 Review, so `--session-id` reaches it (waking the previously-dead Class E check; no change
 needed to `orchestrate-predispatch-review.sh` itself). See `context/patterns/task-lock.md`'s
