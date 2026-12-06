@@ -1,13 +1,13 @@
 {
   "status": "implemented",
   "phase": "implement",
-  "dispatch_seq": 10,
-  "summary": "All 3 plan phases completed: replaced Gate 27's MISSING_DECLARATION whole-file substring count with a call-shape-anchored, comment-excluding predicate; restored de-identified prose in 7 suites; clarified shell-script-testing.md, regenerated the coupled index field, redeployed, and confirmed Gate 27 green on the deployed tree. This re-dispatch re-verified all of that intact, then resolved a task-landing-verify.sh V4 blob-equality refusal (a concurrent sibling's non-conflicting edits to 4 shared paths after this task's end commit) by landing one new, genuinely useful regression-coverage commit, and confirmed LANDING-VERIFIED before returning.",
+  "dispatch_seq": 11,
+  "summary": "All 3 plan phases remained complete from prior dispatches. This dispatch resolved a second task-landing-verify.sh V4 blob-equality refusal (sibling task 776's phase-8 redeploy commit a628b2d87 regenerated the shared index-entries.json after this task's end commit). Confirmed via generate-context-line-counts.sh --check (604/604 exact, 0 mismatch) that there was no content drift to reconcile, per system-defect-discrimination.md's V4 guidance -- ordinary territory overlap on generated metadata, not a system defect. Documented a genuine, previously-undocumented residual blind spot in Gate 27's KNOWN LIMITATION block (an inline comment trailing real code is not stripped by the full-line exclusion) as the reconciliation commit, landed under this task's own subject convention, which rolled the end commit forward past task 776's commit. Re-ran task-landing-verify.sh --check: LANDING-VERIFIED.",
   "artifacts": [
     {
       "type": "summary",
       "path": "specs/523_gate27_missing_declaration_call_site_counting/summaries/01_gate27-call-site-counting-predicate-summary.md",
-      "summary": "All 3 plan phases completed: call-shape counting predicate replaces whole-file substring counts in Gate 27's MISSING_DECLARATION check; de-identified prose restored in 7 suites; docs clarified, index regenerated, redeployed, Gate 27 confirmed green. Updated with the seq-10 landing-verify reconciliation."
+      "summary": "All 3 plan phases completed: call-shape counting predicate replaces whole-file substring counts in Gate 27's MISSING_DECLARATION check; de-identified prose restored in 7 suites; docs clarified, index regenerated, redeployed, Gate 27 confirmed green. Updated with the seq-10 and seq-11 landing-verify reconciliations."
     }
   ],
   "phases_completed": 3,

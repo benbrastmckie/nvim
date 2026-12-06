@@ -13,8 +13,8 @@ next_project_number: 787
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775,777,783,784,785 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 540,542,548,566,576,594,605,679,719,728,749,752,755,756,778,779,780 | 439,480,523,530,533,536,586,593,718,730,747,750,754,777 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,439,480,498,521,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775,777,783,784,785 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 540,542,548,566,576,594,605,679,719,728,749,752,755,756,778,779,780 | 439,480,530,533,536,586,593,718,730,747,750,754,777 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729,769,781,782 | 542,548,594,719,728,755,780 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721,786 | 552,553,595,720,778,779,781,782,783,784,785 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
@@ -29,10 +29,8 @@ next_project_number: 787
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 521 [PARTIAL] — Fix the agent glob to match the -implement-agent.md variant
-523 [IMPLEMENTING] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
-  └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
-  └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite... (see above)
+  └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
@@ -5056,7 +5054,7 @@ repository before being written.
 ---
 
 ### 523. Make Gate 27 MISSING_DECLARATION count call sites, not whole-file substring mentions
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 448, Task 511

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #523
 
 - **Task**: 523 - Make Gate 27 MISSING_DECLARATION count call sites, not whole-file substring mentions
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3 hours
 - **Dependencies**: Task 448, Task 511
 - **Research Inputs**: specs/523_gate27_missing_declaration_call_site_counting/reports/01_gate27-call-site-counting-predicate.md
