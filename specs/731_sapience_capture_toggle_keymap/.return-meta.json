@@ -40,7 +40,9 @@
   ],
   "completion_data": {
     "completion_summary": "Added a <leader>aP which-key toggle for this repository's Sapience capture state, confirmed through a Telescope dropdown and performed via the vendor sapience CLI. Backed by four new primitives in sapience/init.lua (10 new tests, 24 total passing) and a new picker function in ai-tool-picker.lua. Verified end to end with a real toggle round trip through the live keymap.",
-    "roadmap_items": ["...extension activation seeds a repo capture once, never re-asserting it, with a which-key toggle to turn it back on."]
+    "roadmap_items": [
+      "...extension activation seeds a repo capture once, never re-asserting it, with a which-key toggle to turn it back on."
+    ]
   },
   "modified_files": [
     "lua/neotex/plugins/ai/sapience/init.lua",
@@ -99,7 +101,11 @@
     "duration_seconds": 1200,
     "agent_type": "neovim-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "neovim-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
   },

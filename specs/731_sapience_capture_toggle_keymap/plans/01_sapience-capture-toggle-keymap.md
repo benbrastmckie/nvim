@@ -2,7 +2,7 @@
 
 - **Task**: 731 - Add a which-key keymap under the `<leader>a` Sapience group that toggles the
   current repository's Sapience capture on or off.
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4.5 hours
 - **Dependencies**: 730 (seed-if-absent for the capture/activation coupling) -- status
   `completed`, verified in `specs/state.json` at plan-authoring time

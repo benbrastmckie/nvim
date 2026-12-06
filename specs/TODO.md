@@ -13,7 +13,7 @@ next_project_number: 776
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,586,593,640,663,671,674,679,686,718,731,745,747,750,753,754,757,764,768,770,771,772,773,774,775 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,586,593,640,663,671,674,679,686,718,745,747,750,753,754,757,764,768,770,771,772,773,774,775 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 540,542,548,566,576,594,605,719,728,749,752,755,756 | 439,480,523,530,533,536,586,593,718,747,750,754 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729,769 | 542,548,594,719,728,755 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
@@ -62,7 +62,7 @@ next_project_number: 776
 
 ### Neovim
 
-663 [PLANNED] — Resolve the extension loader's project\_dir to the git...
+663 [IMPLEMENTING] — Resolve the extension loader's project\_dir to the git...
 718 [NOT STARTED] — Audit the himalaya UI tree and settle the notmuch.nvim...
   └─ 719 [NOT STARTED] — Install notmuch.nvim and build the notmuch data-layer adapter
     └─ 720 [NOT STARTED] — Port the preserved email UI layer onto the notmuch adapter
@@ -109,7 +109,6 @@ next_project_number: 776
 ### Sapience
 
 679 [NOT STARTED] — Give a collaborator who does not use this extension picker a...
-731 [PLANNED] — Add a which-key keymap under the <leader>a Sapience group...
 773 [NOT STARTED] — Port .opencode/plugins/wezterm-hooks.js to the OpenCode v2...
 775 [NOT STARTED] — Quiet sf1-dev presentation: remove the tab-title text, SF-1...
 
@@ -1022,12 +1021,13 @@ VERIFICATION.
 ---
 
 ### 731. Add a which-key keymap under the `<leader>a` Sapience group that toggles the current repository's Sapience capture on or off.
-- **Status**: [PLANNED]
+- **Status**: [COMPLETED]
 - **Task Type**: neovim
 - **Topic**: sapience
 - **Dependencies**: Task 730
 - **Research**: [731_sapience_capture_toggle_keymap/reports/01_sapience-capture-toggle-keymap.md]
 - **Plan**: [731_sapience_capture_toggle_keymap/plans/01_sapience-capture-toggle-keymap.md]
+- **Summary**: [lua/neotex/plugins/ai/sapience/init.lua]
 
 **Description**: Edit target: `lua/neotex/` in this repository.
 
@@ -1601,7 +1601,7 @@ VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION b
 ---
 
 ### 663. Resolve the extension loader's project_dir to the git toplevel and refuse a load rooted in a source store
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: Task 583
