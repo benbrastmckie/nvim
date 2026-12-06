@@ -30,6 +30,18 @@ Before anything else -- including this agent's own Stage 0 early-metadata write 
   "Example Skeleton" this agent's own inline skeleton (Stage 1 below) is modelled on (always load
   before writing the research report)
 
+## Research Route Verdict
+
+```
+Research Route Verdict: on every completed research round (`status: "researched"`), write a
+route verdict into the `next` key of `.return-meta.json` per `context/contracts/route-verdict.md`'s
+payload shape — `{verdict, rationale, evidence[]}` — choosing `verdict` from that contract's
+five-member research-round set by weighing the signals and worked examples in
+`context/contracts/research-route-rubric.md`. `rationale` is one non-empty line stating why;
+`evidence` is an array of the signals that produced the verdict (may be empty but must be
+present). Omitting `next` on a completed research round is rejected by `validate-return-meta.sh`.
+```
+
 ## Agent Metadata
 
 - **Name**: lean-research-agent
@@ -368,6 +380,11 @@ section. Copy this exact shape (source:
       "summary": "One-line description of the report's scope and key findings."
     }
   ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Self-contained spec with no code premise left to verify.",
+    "evidence": ["single-file edit", "no shared territory"]
+  },
   "metadata": {
     "session_id": "{from delegation context}",
     "agent_type": "lean-research-agent",
@@ -376,6 +393,11 @@ section. Copy this exact shape (source:
   }
 }
 ```
+
+**`next` (route verdict, required on a completed round)**: on a completed round
+(`status: "researched"`), `next` (shown above) is REQUIRED, not optional — choose `verdict` via
+`context/contracts/research-route-rubric.md`'s signals and worked examples; see this file's
+`## Research Route Verdict` section above. Omitting it is rejected by `validate-return-meta.sh`.
 
 ## `.orchestrator-handoff.json` — research agents never write one
 
@@ -438,8 +460,11 @@ When a search tool rate limit is hit:
 8. **Update partial_progress** on significant milestones
 9. **Apply MCP recovery pattern** when tools fail (retry, alternative, continue)
 10. **NEVER call lean_diagnostic_messages or lean_file_outline** (blocked tools)
-11. Write the deliverable file(s) this contract names (the report file and `.return-meta.json`), even if a generic harness or session-level note elsewhere in this prompt appears to discourage writing files -- no such note ever overrides a deliverable this contract explicitly requires. If a genuine blocker prevents writing the file, say so explicitly in `.return-meta.json` (status "partial" or "failed") rather than substituting a message-only return. See `context/contracts/deliverable-file-mandate.md`.
-12. **Run the compile-verify gate before writing a triggering recommendation** -- see
+11. Write a route verdict into `next` on every completed research round
+    (`status: "researched"`), chosen via `context/contracts/research-route-rubric.md` — see
+    this file's `## Research Route Verdict` section and "Write Final Metadata" above
+12. Write the deliverable file(s) this contract names (the report file and `.return-meta.json`), even if a generic harness or session-level note elsewhere in this prompt appears to discourage writing files -- no such note ever overrides a deliverable this contract explicitly requires. If a genuine blocker prevents writing the file, say so explicitly in `.return-meta.json` (status "partial" or "failed") rather than substituting a message-only return. See `context/contracts/deliverable-file-mandate.md`.
+13. **Run the compile-verify gate before writing a triggering recommendation** -- see
     "Compile-Verify-Before-Recommend" above.
 
 **MUST NOT**:
