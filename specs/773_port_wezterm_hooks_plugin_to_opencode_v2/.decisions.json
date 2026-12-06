@@ -1,0 +1,10 @@
+[
+  {
+    "question": "Should the WezTerm TTS / amber-tab alerts (and specifically the task-number display / clear-status behavior) be ported into sf1-dev's OpenCode v2 plugin, given research found no v2 mechanism that can reproduce the task-number/clear-status half faithfully (only the TTS/idle/permission half ports cleanly)?",
+    "answer": "Port the TTS/amber-tab behavior only (session.idle, session.status, permission.asked all port cleanly) and explicitly drop the task-number-display/clear-status feature from the sf1-dev plugin, keeping it working under plain OpenCode v1.4.0 where the current file still loads",
+    "cycle": 1,
+    "timestamp": "2026-12-06T04:41:58Z",
+    "description_fingerprint": "0e81be3752348c1b73516babe859f0d8e811db0656320dbcf687255fa4a72f1c",
+    "obligation": "The implementation must port session.idle, session.status and permission.asked to the v2 Module schema (with question.asked remapped to form.created), must NOT attempt a task-number-display substitute inside sf1-dev, and must fix the stale wezterm-clear-status.sh path reference (renamed to wezterm-clear-task-number.sh)."
+  }
+]

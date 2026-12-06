@@ -1,0 +1,16 @@
+{
+  "status": "planned",
+  "task_number": 773,
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Authored a three-phase plan for porting .opencode/plugins/wezterm-hooks.js to the OpenCode v2 Module schema, discharging the owner's recorded decision: port session.idle/session.status/permission.asked plus form.created (the v2 rename of question.asked), attempt no task-number substitute in sf1-dev, and fix the stale wezterm-clear-status.sh reference. Re-derived the loader schema, event-type strings and Context shape against the live v2.2.0 checkout and found two facts the research report omitted: v2 event payloads are enveloped (ev.data.status.type, not ev.status.type) and the project directory comes from ctx.location.project.directory. Measured at the starting commit that the one touched path maps to no shell suite (selector returns __FULL_SWEEP__, classified OWED) and that gate 4 is green, so phase criteria are phrased absolutely.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/773_port_wezterm_hooks_plugin_to_opencode_v2/plans/01_port-wezterm-hooks-opencode-v2.md",
+      "summary": "Three-phase implementation plan: stale hook-path fix and contract comment; v2 default export with setup(ctx); loader-level confirmation with honest owner-run hand-off."
+    }
+  ],
+  "dispatch_seq": 11
+}

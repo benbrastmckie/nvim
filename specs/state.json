@@ -103,7 +103,7 @@
     {
       "project_number": 773,
       "project_name": "port_wezterm_hooks_plugin_to_opencode_v2",
-      "status": "planning",
+      "status": "planned",
       "task_type": "general",
       "title": "Port .opencode/plugins/wezterm-hooks.js to the OpenCode v2 plugin format so sf1-dev stops reporting a failed plugin.",
       "description": "Edit target: `.opencode/plugins/wezterm-hooks.js` (and, only if needed, `.opencode/hooks/`).\n\nROOT CAUSE (verified in ~/.local/share/opencode/log/opencode-local.log, refs err_7ac04a84, err_3f713a25, err_7536f82f, err_dadc8783; 16 identical failures): sf1-dev runs OpenCode v2, whose loader (`PluginModule`) requires `export default { id, setup | effect }`. The plugin has only the old named export `export const WeztermHooksPlugin = async ({ $, directory }) => ({ event, \"command.execute.before\" })` (line 28), so the load fails with `SchemaError(Missing key [\"default\"])`. sf1-dev auto-discovers it because it runs with this repo as its working directory; it is not listed in any config (`~/.sf1/opencode/opencode.jsonc` lists only `sapience.sf1`; `~/.config/opencode` has no plugin entry). No credential, dependency or environment variable is involved. The user sees a \"Server plugin error\" modal, a \"1 plugin failed\" footer badge and a toast on every launch.\n\nReference for the v2 shape: `~/Projects/Sapience/sf1-engine/sf1-v2/opencode-plugin/src/plugin.ts` (`const plugin = { id: \"sapience.sf1\", async setup(ctx) {...} }`, line ~1753) and its `index.ts` re-export. The v2 plugin receives `ctx` and consumes an event stream (types such as `session.execution.succeeded`), not the v1 `event` / `command.execute.before` callbacks or the `$` shell helper; the exact v2 equivalents of session.idle, permission.asked, question.asked and command.execute.before MUST be confirmed against the v2 runtime/docs before porting, not guessed.\n\nRequirements: (1) Decide with the owner whether the WezTerm TTS / amber-tab alerts are wanted inside sf1-dev. If not, do not port: stop sf1-dev loading project plugins through its config generator in sf1-engine (not by editing the generated `~/.sf1/opencode/opencode.jsonc`, which `sf1 install` rewrites). (2) If wanted, port to `export default { id: \"wezterm-hooks\", setup(ctx) }`, keeping the same hook scripts, the trailing-edge TTS debounce (`TTS_TRAILING_DELAY`, default 1500 ms) and the task-number / clear-status behaviour. (3) Keep plain OpenCode (v1.4.0, `~/.config/opencode`) working, or record explicitly that it is dropped.\n\nDone when a fresh `sf1-dev` launch shows no \"plugin failed\" badge, `/plugins` lists no failed server plugin, the log has no new \"failed to load plugin\" line for this file, and (if ported) an idle turn still triggers the TTS and amber tab.",
@@ -114,14 +114,19 @@
           "path": "specs/773_port_wezterm_hooks_plugin_to_opencode_v2/reports/01_port-wezterm-hooks-opencode-v2.md",
           "type": "report",
           "summary": "Confirms the v2 plugin-module root cause against sf1-dev's actual OpenCode v2.2.0 source, resolves 3 of 4 flagged event-name mappings (session.idle/session.status and permission.asked unchanged, question.asked renamed to form.created), establishes that command.execute.before has no v2 equivalent at all, finds an independent pre-existing wezterm-clear-status.sh filename bug, and identifies the sf1-engine config-generator suppression mechanism for the not-wanted path."
+        },
+        {
+          "path": "specs/773_port_wezterm_hooks_plugin_to_opencode_v2/plans/01_port-wezterm-hooks-opencode-v2.md",
+          "type": "plan",
+          "summary": "Three-phase implementation plan: stale hook-path fix and contract comment; v2 default export with setup(ctx); loader-level confirmation with honest owner-run hand-off."
         }
       ],
       "file_scope": [
-        ".opencode/plugins/wezterm-hooks.js",
-        ".opencode/hooks/"
+        ".opencode/hooks/",
+        ".opencode/plugins/wezterm-hooks.js"
       ],
       "created": "2026-12-06T02:45:50Z",
-      "last_updated": "2026-12-06T04:42:46Z",
+      "last_updated": "2026-12-06T04:59:28Z",
       "audit_verdict": {
         "proposal": {
           "id": "port_wezterm_hooks_plugin_to_opencode_v2",
@@ -138,7 +143,7 @@
         },
         "degradations_count": 44
       },
-      "session_id": "sess_1796530985_5c3d63_773",
+      "session_id": "sess_1796530985_5c3d63",
       "next_artifact_number": 2
     },
     {
