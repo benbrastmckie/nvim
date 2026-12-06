@@ -137,6 +137,97 @@ EOF
   echo "$f"
 }
 
+# ── Plan-Tier fixture builder: a SIBLING of make_plan_fixture rather than a threaded parameter,
+# because the Plan Tier cases need to OMIT the four light-optional sections (Goals & Non-Goals,
+# Risks & Mitigations, Artifacts & Outputs, Rollback/Contingency), which make_plan_fixture bakes
+# in unconditionally -- threading an omission flag through that builder would disturb every
+# existing one/two-argument call site's assumption that all seven sections are always present.
+#   tier_line:    the full `- **Plan Tier**: ...` metadata line, or "" to omit the field entirely
+#                 (the absent-tier case).
+#   include_opt:  "yes" includes the four light-optional sections (the phased/backward-compat
+#                 shape); "no" omits them (the light-tier shape).
+#   pad_bytes:    0 for no padding; otherwise this many bytes of filler content are appended
+#                 after Testing & Validation, for the light-tier size-gate cases.
+#   omit_ftm:     "yes" omits the phase's **Files to modify** block (D5 assertion: stays
+#                 required under both tiers). Default "no".
+#   omit_vt:      "yes" omits the phase's **Verification Tier** field (D5 assertion: stays
+#                 required under both tiers). Default "no".
+make_tiered_plan_fixture() {
+  local tier_line="$1"
+  local include_opt="$2"
+  local pad_bytes="${3:-0}"
+  local omit_ftm="${4:-no}"
+  local omit_vt="${5:-no}"
+  local f optional_sections pad_content phase_block
+  f="$(mktemp --tmpdir="$WORKDIR" plan-tier-XXXXXX.md)"
+  optional_sections=""
+  if [[ "$include_opt" == "yes" ]]; then
+    optional_sections="
+## Goals & Non-Goals
+x
+
+## Risks & Mitigations
+x
+"
+  fi
+  pad_content=""
+  if [[ "$pad_bytes" -gt 0 ]]; then
+    pad_content=$(printf 'x%.0s' $(seq 1 "$pad_bytes"))
+  fi
+  phase_block="### Phase 1: X [NOT STARTED]
+"
+  if [[ "$omit_vt" != "yes" ]]; then
+    phase_block="${phase_block}
+**Verification Tier**: prose
+"
+  fi
+  if [[ "$omit_ftm" != "yes" ]]; then
+    phase_block="${phase_block}
+**Files to modify**:
+- \`path/to/file.ext\`
+"
+  fi
+  {
+    cat <<EOF
+# Plan
+
+- **Task**: 1 - x
+- **Status**: [IMPLEMENTING]
+- **Effort**: 1h
+- **Dependencies**: none
+- **Research Inputs**: none
+- **Artifacts**: none
+- **Standards**: none
+- **Type**: meta
+${tier_line}
+
+## Overview
+x
+${optional_sections}
+## Implementation Phases
+
+${phase_block}
+
+## Testing & Validation
+x
+EOF
+    if [[ "$include_opt" == "yes" ]]; then
+      cat <<EOF
+
+## Artifacts & Outputs
+x
+
+## Rollback/Contingency
+x
+EOF
+    fi
+    if [[ -n "$pad_content" ]]; then
+      printf '\n<!-- padding: %s -->\n' "$pad_content"
+    fi
+  } > "$f"
+  echo "$f"
+}
+
 # ── Two-phase "Files to modify" fixture builder: Phase 2 always declares a valid Files-to-modify
 # block (an anchor), so varying only Phase 1's rendering (via $1) isolates the header-detection
 # grammar from the whole-plan/per-phase tier selection -- that selection is exercised separately
@@ -1469,6 +1560,73 @@ out=$("$VALIDATE_SRC" /nonexistent.md report 2>&1)
 rc=0; "$VALIDATE_SRC" /nonexistent.md report >/dev/null 2>&1 || rc=$?
 if echo "$out" | grep -qF "File not found: /nonexistent.md"; then common_test_pass "ambiguous(e): genuinely missing path with valid type still reports File not found"; else common_test_fail "ambiguous(e): unexpected output: $out"; fi
 if [[ $rc -eq 3 ]]; then common_test_pass "ambiguous(e): genuinely missing path with valid type still exits 3"; else common_test_fail "ambiguous(e): exited $rc, expected 3"; fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════
+# Plan Tier: tier-keyed required sections and the light-tier size gate
+# (context/formats/plan-format.md's `## Plan Tiers` section). Driven via $VALIDATE_SRC
+# throughout -- this check lives only in the source store until this task's own redeploy phase
+# lands it under .claude/, same reasoning as the Tier Justification ceiling cases above.
+# ═══════════════════════════════════════════════════════════════════════════════════════════
+
+# (1) light fixture omitting all four light-optional sections exits 0 with no error.
+f=$(make_tiered_plan_fixture '- **Plan Tier**: light' no 0)
+out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+if echo "$out" | grep -qF "[PASS]"; then common_test_pass "tier(1): light plan omitting the four optional sections PASSES"; else common_test_fail "tier(1): unexpected output: $out"; fi
+if echo "$out" | grep -qE "\[ERROR\]"; then common_test_fail "tier(1): unexpected error: $out"; fi
+
+# (2) the same fixture with the **Plan Tier:** punctuation form behaves identically.
+f=$(make_tiered_plan_fixture '- **Plan Tier:** light' no 0)
+out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+if echo "$out" | grep -qF "[PASS]"; then common_test_pass "tier(2): **Plan Tier:** punctuation form PASSES identically"; else common_test_fail "tier(2): unexpected output: $out"; fi
+
+# (3) a tier-absent fixture omitting those same sections still errors on each missing section
+# (the backward-compatibility assertion -- absent tier defaults to the stricter phased set).
+f=$(make_tiered_plan_fixture '' no 0)
+out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+if echo "$out" | grep -qF "Missing required section: ## Goals & Non-Goals"; then common_test_pass "tier(3): tier-absent, optional sections omitted -- errors on Goals & Non-Goals"; else common_test_fail "tier(3): unexpected output: $out"; fi
+if echo "$out" | grep -qF "Missing required section: ## Risks & Mitigations"; then common_test_pass "tier(3): tier-absent, optional sections omitted -- errors on Risks & Mitigations"; else common_test_fail "tier(3): unexpected output: $out"; fi
+if echo "$out" | grep -qF "Missing required section: ## Artifacts & Outputs"; then common_test_pass "tier(3): tier-absent, optional sections omitted -- errors on Artifacts & Outputs"; else common_test_fail "tier(3): unexpected output: $out"; fi
+if echo "$out" | grep -qF "Missing required section: ## Rollback/Contingency"; then common_test_pass "tier(3): tier-absent, optional sections omitted -- errors on Rollback/Contingency"; else common_test_fail "tier(3): unexpected output: $out"; fi
+
+# (4) an explicit phased fixture behaves identically to the tier-absent one.
+f=$(make_tiered_plan_fixture '- **Plan Tier**: phased' no 0)
+out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+if echo "$out" | grep -qF "Missing required section: ## Goals & Non-Goals"; then common_test_pass "tier(4): explicit phased, optional sections omitted -- errors identically to tier-absent"; else common_test_fail "tier(4): unexpected output: $out"; fi
+
+# (5) an unrecognized tier value warns and is validated against the phased (stricter) set --
+# i.e. still errors on the omitted sections, never silently selects the relaxed light set.
+f=$(make_tiered_plan_fixture '- **Plan Tier**: lite' no 0)
+out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+if echo "$out" | grep -qF "Unrecognized **Plan Tier** value: lite"; then common_test_pass "tier(5): unrecognized tier value warns by name"; else common_test_fail "tier(5): unexpected output: $out"; fi
+if echo "$out" | grep -qF "Missing required section: ## Goals & Non-Goals"; then common_test_pass "tier(5): unrecognized tier value still validated against the phased set"; else common_test_fail "tier(5): unexpected output: $out"; fi
+
+# (6) a light fixture padded past 10240 bytes warns, exits 0 in default mode, and exits
+# non-zero under --strict.
+f=$(make_tiered_plan_fixture '- **Plan Tier**: light' no 10300)
+_tier6_size=$(wc -c < "$f" | tr -d ' ')
+if [[ "$_tier6_size" -gt 10240 ]]; then common_test_pass "tier(6): padded light fixture measures over 10240 bytes ($_tier6_size)"; else common_test_fail "tier(6): padded fixture only $_tier6_size bytes, expected > 10240"; fi
+out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+rc=0; "$VALIDATE_SRC" "$f" plan >/dev/null 2>&1 || rc=$?
+if echo "$out" | grep -qF "over the <= ~10240 byte"; then common_test_pass "tier(6): over-size light plan warns by name"; else common_test_fail "tier(6): unexpected output: $out"; fi
+if [[ $rc -eq 0 ]]; then common_test_pass "tier(6): over-size light plan still exits 0 in default mode"; else common_test_fail "tier(6): exited $rc, expected 0 in default mode"; fi
+rc=0; "$VALIDATE_SRC" "$f" plan --strict >/dev/null 2>&1 || rc=$?
+if [[ $rc -ne 0 ]]; then common_test_pass "tier(6): over-size light plan exits non-zero under --strict"; else common_test_fail "tier(6): --strict unexpectedly exited 0"; fi
+
+# (7) a light fixture under 10240 bytes emits no size warning.
+f=$(make_tiered_plan_fixture '- **Plan Tier**: light' no 0)
+out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+if echo "$out" | grep -qF "over the <= ~10240 byte"; then common_test_fail "tier(7): unexpected size warning on an under-target light fixture: $out"; else common_test_pass "tier(7): under-target light fixture emits no size warning"; fi
+
+# (8) D5: per-phase **Files to modify** and **Verification Tier** stay required under the
+# light tier too -- a light fixture still errors when a phase omits **Files to modify**, and
+# still warns when a phase omits **Verification Tier**.
+f=$(make_tiered_plan_fixture '- **Plan Tier**: light' no 0 yes no)
+out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+if echo "$out" | grep -qE "\[ERROR\].*Files to modify"; then common_test_pass "tier(8): light plan still errors on an omitted Files to modify block"; else common_test_fail "tier(8): unexpected output: $out"; fi
+
+f=$(make_tiered_plan_fixture '- **Plan Tier**: light' no 0 no yes)
+out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+if echo "$out" | grep -qE "\[WARN\].*Verification Tier"; then common_test_pass "tier(8): light plan still warns on an omitted Verification Tier field"; else common_test_fail "tier(8): unexpected output: $out"; fi
 
 echo ""
 common_test_info "Target scripts: $VALIDATE ; $VALIDATE_SRC ; $UPDATE_PLAN_STATUS ; $PLAN_STATUS_LIB"

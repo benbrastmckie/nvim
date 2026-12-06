@@ -76,6 +76,15 @@ REPORT_SECTIONS=("Executive Summary" "Context & Scope" "Findings" "Decisions" "R
 PLAN_METADATA=("Task" "Status" "Effort" "Dependencies" "Research Inputs" "Artifacts" "Standards" "Type")
 PLAN_SECTIONS=("Overview" "Goals & Non-Goals" "Risks & Mitigations" "Implementation Phases" "Testing & Validation" "Artifacts & Outputs" "Rollback/Contingency")
 
+# PLAN_SECTIONS_LIGHT is the required-sections set for a plan declaring `- **Plan Tier**: light`
+# (context/formats/plan-format.md's `## Plan Tiers` section). PLAN_SECTIONS above is left
+# untouched as the `phased` set -- it stays the default for an absent or unrecognized tier value
+# (fail-safe toward the stricter set), and no other reader of the `PLAN_SECTIONS` name changes
+# meaning. The four sections present in PLAN_SECTIONS but absent here (Goals & Non-Goals, Risks
+# & Mitigations, Artifacts & Outputs, Rollback/Contingency) are permitted, not discouraged, in a
+# light plan; they are simply not validator-required under that tier.
+PLAN_SECTIONS_LIGHT=("Overview" "Implementation Phases" "Testing & Validation")
+
 # The array below is documentation-only: it is deliberately never wired into `required_sections`
 # below and has no effect on validation. It exists solely to keep this script and
 # context/formats/plan-format.md's "Structure" section from drifting out of sync -- "Decisions"
@@ -191,7 +200,25 @@ case "$artifact_type" in
     ;;
   plan)
     metadata_fields=("${PLAN_METADATA[@]}")
-    required_sections=("${PLAN_SECTIONS[@]}")
+    # --- Plan Tier detection (context/formats/plan-format.md's `## Plan Tiers` section) ---
+    # Accepts both punctuation forms, mirroring the per-phase **Verification Tier** extraction's
+    # grammar verbatim (see the per-phase check further below) rather than inventing a third one.
+    # Selection: `light` -> PLAN_SECTIONS_LIGHT; empty/absent -> PLAN_SECTIONS (the `phased`
+    # default); any other value -> log_warn naming the unrecognized value, then PLAN_SECTIONS
+    # (fail-safe toward the stricter set, never toward `light`).
+    plan_tier_value=$(grep -oE '\*\*Plan Tier\*\*:[[:space:]]*[A-Za-z]+|\*\*Plan Tier:\*\*[[:space:]]*[A-Za-z]+' "$artifact_path" | head -1 | grep -oE '[A-Za-z]+$' || true)
+    case "${plan_tier_value:-}" in
+      light)
+        required_sections=("${PLAN_SECTIONS_LIGHT[@]}")
+        ;;
+      ""|phased)
+        required_sections=("${PLAN_SECTIONS[@]}")
+        ;;
+      *)
+        log_warn "Unrecognized **Plan Tier** value: ${plan_tier_value} (falling back to the phased/stricter required-sections set)"
+        required_sections=("${PLAN_SECTIONS[@]}")
+        ;;
+    esac
     ;;
   summary)
     metadata_fields=("${SUMMARY_METADATA[@]}")
@@ -654,6 +681,20 @@ if [ "$artifact_type" = "plan" ]; then
       log_error "${_status_error_msg} (line ${_status_line_num})"
     else
       log_error "${_status_error_msg}"
+    fi
+  fi
+
+  # --- Light-tier size gate (context/formats/plan-format.md's `## Plan Tiers` size target) ---
+  # Gated on the resolved tier being `light`: a `light` plan targets <= ~10KB (10240 bytes).
+  # WARN-level (D-series advisory-first posture, matching every other new plan check here);
+  # --strict promotes via the existing total_issues=$((errors + warnings)) branch below -- no
+  # new strictness logic. Promotion criterion (future task): promote to error once a
+  # default-mode sweep of every non-terminal, plan-linked task under specs/ shows zero `light`
+  # plans newly warning.
+  if [ "${plan_tier_value:-}" = "light" ]; then
+    _plan_tier_size=$(wc -c < "$artifact_path" | tr -d ' ')
+    if [ "${_plan_tier_size:-0}" -gt 10240 ]; then
+      log_warn "light-tier plan is ${_plan_tier_size} bytes, over the <= ~10240 byte (~10KB) target for **Plan Tier**: light"
     fi
   fi
 

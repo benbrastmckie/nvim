@@ -431,36 +431,37 @@ stop and report rather than refactoring the check.
 
 ---
 
-### Phase 3: Tier-Keyed Required Sections and Light-Tier Size Gate in `validate-artifact.sh` [NOT STARTED]
+### Phase 3: Tier-Keyed Required Sections and Light-Tier Size Gate in `validate-artifact.sh` [COMPLETED]
 
 **Goal**: `validate-artifact.sh` reads `**Plan Tier**:` and validates both tiers, with
 byte-identical behavior for a `phased` or tier-absent plan.
 
 **Tasks**:
 
-- [ ] Re-read `scripts/validate-artifact.sh` and `scripts/tests/test-validate-artifact.sh`
-      immediately before editing.
-- [ ] Add `PLAN_SECTIONS_LIGHT=("Overview" "Implementation Phases" "Testing & Validation")`
+- [x] Re-read `scripts/validate-artifact.sh` and `scripts/tests/test-validate-artifact.sh`
+      immediately before editing. *(completed)*
+- [x] Add `PLAN_SECTIONS_LIGHT=("Overview" "Implementation Phases" "Testing & Validation")`
       beside the existing arrays. **Leave `PLAN_SECTIONS` untouched** as the phased set, so no
       other reader of that name changes meaning, and add a block comment explaining the
       two-array split and the default-to-phased rule in the same voice as the existing
-      `PLAN_METADATA` / `PLAN_SECTIONS_OPTIONAL` comments.
-- [ ] In the `plan)` arm of the type-dispatch `case`, detect the tier before selecting
+      `PLAN_METADATA` / `PLAN_SECTIONS_OPTIONAL` comments. *(completed)*
+- [x] In the `plan)` arm of the type-dispatch `case`, detect the tier before selecting
       `required_sections`. Accept both punctuation forms with a single `grep -oE` over
       `\*\*Plan Tier\*\*:[[:space:]]*[A-Za-z]+|\*\*Plan Tier:\*\*[[:space:]]*[A-Za-z]+`,
       mirroring the per-phase `**Verification Tier**` extraction's grammar verbatim rather than
       inventing a third one. Selection: `light` -> `PLAN_SECTIONS_LIGHT`; empty/absent ->
       `PLAN_SECTIONS`; any other value -> `log_warn` naming the unrecognized value, then
-      `PLAN_SECTIONS` (fail-safe toward the stricter set, per the Risks table).
-- [ ] Add the light-tier size check, gated on the resolved tier being `light`: `wc -c` on the
+      `PLAN_SECTIONS` (fail-safe toward the stricter set, per the Risks table). *(completed)*
+- [x] Add the light-tier size check, gated on the resolved tier being `light`: `wc -c` on the
       artifact, `log_warn` when it exceeds 10240 bytes, naming both the measured size and the
       target. Place it with the other plan-specific checks so it inherits the existing
-      `total_issues = errors + warnings` strictness branch without new logic.
-- [ ] Confirm the `--fix` auto-repair path is unaffected: it is driven by `metadata_fields`, and
+      `total_issues = errors + warnings` strictness branch without new logic. *(completed)*
+- [x] Confirm the `--fix` auto-repair path is unaffected: it is driven by `metadata_fields`, and
       `**Plan Tier**` is deliberately not a `PLAN_METADATA` member, so `--fix` must never insert
       a `- **Plan Tier**: TBD` placeholder. Verify by reading the anchor-search construction,
-      which builds its alternation from `metadata_fields` itself.
-- [ ] Extend `scripts/tests/test-validate-artifact.sh`. Add a `tier_line` parameter to
+      which builds its alternation from `metadata_fields` itself. *(completed: confirmed by
+      reading; PLAN_METADATA unchanged, field_alt built only from it)*
+- [x] Extend `scripts/tests/test-validate-artifact.sh`. Add a `tier_line` parameter to
       `make_plan_fixture` following the existing optional-trailing-parameter convention (an
       unset value must leave every current call site byte-identical in behavior), or add a
       sibling builder if threading the parameter would disturb the existing callers. Cases:
@@ -476,8 +477,11 @@ byte-identical behavior for a `phased` or tier-absent plan.
       - a `light` fixture under 10240 bytes emits no size warning;
       - a `light` fixture still errors when a phase omits `**Files to modify**:`, and still
         warns when a phase omits `**Verification Tier**:` (the D5 assertion that neither became
-        tier-conditional).
-- [ ] Commit this phase's files by explicit file list.
+        tier-conditional). *(completed: added a sibling builder, make_tiered_plan_fixture, since
+        the light-tier cases need to OMIT sections make_plan_fixture bakes in unconditionally;
+        all 8 enumerated cases plus 2 extra sub-assertions added, suite rose to 202 passed, 0
+        failed)*
+- [x] Commit this phase's files by explicit file list. *(completed)*
 
 **Timing**: 1.75 hours
 
