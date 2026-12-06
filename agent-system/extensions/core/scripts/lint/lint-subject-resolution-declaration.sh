@@ -52,12 +52,15 @@
 # counts only when the identifier appears in COMMAND POSITION (start of line, after a command
 # separator `; & | ( ) {`, or after a `then`/`do`/`else`/`elif` keyword, followed by whitespace
 # and an argument-looking character), and a full-line comment is excluded outright -- so a header
-# comment or explanatory prose naming either identifier is never counted. Residual blind spots:
-# a call reached through a variable-indirected name, a heredoc-embedded or string-literal fixture
-# body that is itself call-shaped (counted as if it were a real call), and an under-count where a
-# genuine call is routed through an inline environment-variable prefix or a one-line wrapper
-# function. A suite that genuinely needs one of these shapes is the Layer-2 allowlist's job, with
-# a one-line reason.
+# comment or explanatory prose naming either identifier is never counted. The exclusion is
+# full-line only: a comment trailing real code on the same line is not stripped, so a call-shaped
+# phrase inside it (e.g. preceded by a semicolon) still counts. Residual blind spots: a call
+# reached through a variable-indirected name, a heredoc-embedded or string-literal fixture body
+# that is itself call-shaped (counted as if it were a real call), a trailing (non-full-line)
+# comment whose own text happens to be call-shaped (counted the same way), and an under-count
+# where a genuine call is routed through an inline environment-variable prefix or a one-line
+# wrapper function. A suite that genuinely needs one of these shapes is the Layer-2 allowlist's
+# job, with a one-line reason.
 #
 # Overall, this lint is a guardrail against the recurrence of the three known bad shapes, and
 # against a new resolve_subject caller skipping its declaration, not a proof that every
