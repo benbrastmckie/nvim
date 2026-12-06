@@ -54,6 +54,8 @@
  *   immediately (no delay) since these require user input and should not be
  *   delayed.
  */
+import { spawn } from "node:child_process";
+
 export const WeztermHooksPlugin = async ({ $, directory }) => {
   const hookDir = `${directory}/.opencode/hooks`;
 
@@ -115,4 +117,86 @@ export const WeztermHooksPlugin = async ({ $, directory }) => {
         .cwd(directory).quiet().nothrow();
     },
   };
+};
+
+// Run a hook script via node:child_process, swallowing every failure exactly
+// as the v1 path's `.nothrow()` does, so a missing script or a failed spawn
+// can never throw into the v2 event loop.
+function runHook(hookDir, cwd, script) {
+  try {
+    const child = spawn("bash", [`${hookDir}/${script}`], {
+      cwd,
+      stdio: "ignore",
+    });
+    child.on("error", () => {});
+  } catch {
+    // Swallow: a spawn failure must never kill the subscribe loop.
+  }
+}
+
+// v2 Module shape: `{ id, setup }`. Reproduces only the TTS / amber-tab half
+// of the v1 behavior above (see header comment for why the task-number /
+// clear-status half is deliberately not ported here).
+async function setup(ctx) {
+  const controller = new AbortController();
+  const hookDir = `${ctx.location?.project?.directory ?? ctx.location?.directory}/.opencode/hooks`;
+  const cwd = ctx.location?.project?.directory ?? ctx.location?.directory;
+
+  let pendingTtsTimer = null;
+  const TTS_TRAILING_DELAY_MS = parseInt(process.env.TTS_TRAILING_DELAY || "1500", 10);
+
+  (async () => {
+    try {
+      for await (const ev of ctx.event.subscribe({
+        types: ["session.idle", "session.status", "permission.asked", "form.created"],
+        signal: controller.signal,
+      })) {
+        if (ev.type === "session.idle") {
+          // Clear any existing pending timer before starting a new one
+          if (pendingTtsTimer) {
+            clearTimeout(pendingTtsTimer);
+            pendingTtsTimer = null;
+          }
+
+          // Start trailing-edge timer: TTS fires only if idle persists
+          pendingTtsTimer = setTimeout(() => {
+            pendingTtsTimer = null;
+            // Opencode finished responding - TTS + wezterm amber tab
+            runHook(hookDir, cwd, "tts-notify.sh");
+            runHook(hookDir, cwd, "wezterm-notify.sh");
+          }, TTS_TRAILING_DELAY_MS);
+        } else if (ev.type === "session.status") {
+          // Session became busy (non-idle) - cancel pending TTS
+          if (pendingTtsTimer && ev.data?.status?.type !== "idle") {
+            clearTimeout(pendingTtsTimer);
+            pendingTtsTimer = null;
+          }
+        } else if (ev.type === "permission.asked" || ev.type === "form.created") {
+          // Opencode needs input or is asking a question - TTS immediately
+          // (no delay). Clear any pending idle timer to avoid double-notification.
+          if (pendingTtsTimer) {
+            clearTimeout(pendingTtsTimer);
+            pendingTtsTimer = null;
+          }
+          runHook(hookDir, cwd, "tts-notify.sh");
+        }
+      }
+    } catch {
+      // Abort or transport error ending the subscribe loop - never reject unhandled.
+    }
+  })();
+
+  return () => {
+    if (pendingTtsTimer) {
+      clearTimeout(pendingTtsTimer);
+      pendingTtsTimer = null;
+    }
+    controller.abort();
+  };
+}
+
+export default {
+  id: "wezterm-hooks",
+  setup,
+  server: WeztermHooksPlugin,
 };

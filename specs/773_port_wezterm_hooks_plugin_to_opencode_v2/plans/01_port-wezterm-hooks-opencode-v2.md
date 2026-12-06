@@ -207,43 +207,45 @@ comment-and-one-string-literal edit are that classified run plus
 
 ---
 
-### Phase 2: Add the v2 `export default { id, setup }` Port [NOT STARTED]
+### Phase 2: Add the v2 `export default { id, setup }` Port [COMPLETED]
 
 **Goal**: Make the same file load under the v2.2.0 loader and reproduce the TTS / amber-tab half of
 today's behavior there, without disturbing the v1 export path and without introducing any
 task-number substitute.
 
 **Tasks**:
-- [ ] Add, below the existing named export, a module-level `setup(ctx)` implementation that:
+- [x] Add, below the existing named export, a module-level `setup(ctx)` implementation that:
       creates an `AbortController`; derives `hookDir` as
       `` `${ctx.location.project.directory}/.opencode/hooks` `` (falling back to
       `ctx.location.directory` when `project.directory` is absent); holds the same
       `pendingTtsTimer` / `TTS_TRAILING_DELAY_MS` state the v1 factory holds, read from
       `process.env.TTS_TRAILING_DELAY` with the same `1500` default and the same `parseInt(..., 10)`
-      form.
-- [ ] Inside `setup`, start an async IIFE consuming
+      form. *(completed)*
+- [x] Inside `setup`, start an async IIFE consuming
       `ctx.event.subscribe({ types: ["session.idle", "session.status", "permission.asked", "form.created"], signal: controller.signal })`
       with `for await`. Wrap the loop in `try`/`catch` so an abort or a transport error cannot
-      reject unhandled.
-- [ ] Port the three behaviors, reading **every** payload field through the `data` envelope:
+      reject unhandled. *(completed)*
+- [x] Port the three behaviors, reading **every** payload field through the `data` envelope:
       `session.idle` clears any pending timer and starts a new trailing-edge timer that runs
       `tts-notify.sh` then `wezterm-notify.sh`; `session.status` cancels a pending timer when
       `ev.data?.status?.type !== "idle"`; `permission.asked` and `form.created` cancel any pending
-      timer and run `tts-notify.sh` immediately.
-- [ ] Add one `runHook(script)` helper using `node:child_process`'s `spawn("bash", [script], { cwd, stdio: "ignore" })`,
+      timer and run `tts-notify.sh` immediately. *(completed)*
+- [x] Add one `runHook(script)` helper using `node:child_process`'s `spawn("bash", [script], { cwd, stdio: "ignore" })`,
       with an `"error"` listener and an enclosing `try`/`catch`, so a missing script or a failed
       spawn is swallowed exactly as v1's `.nothrow()` swallowed it and can never throw into the
       event loop. Import `child_process` at the top of the file (`import { spawn } from "node:child_process"`).
-- [ ] Return a cleanup function from `setup` that clears any pending timer and calls
-      `controller.abort()`.
-- [ ] Add `export default { id: "wezterm-hooks", setup, server: WeztermHooksPlugin }`. The `server`
+      *(completed)*
+- [x] Return a cleanup function from `setup` that clears any pending timer and calls
+      `controller.abort()`. *(completed)*
+- [x] Add `export default { id: "wezterm-hooks", setup, server: WeztermHooksPlugin }`. The `server`
       key is deliberate: it satisfies v1.4.0's `PluginModule = { id?, server, tui? }` shape for any
       v1 loader that reads the default export, and v2's `Schema.decodeUnknownEffect` ignores it as
       an excess property. Do not add an `effect` key — its presence would select the wrong union
-      branch.
-- [ ] Add **no** `command.execute.before` handler, no `ctx.command.*` use, and no
+      branch. *(completed)*
+- [x] Add **no** `command.execute.before` handler, no `ctx.command.*` use, and no
       `ctx.session.hook("prompt", ...)` use in the v2 path. The omission is the owner's decision and
-      must be visible as an absence, with the header comment from Phase 1 explaining it.
+      must be visible as an absence, with the header comment from Phase 1 explaining it. *(completed:
+      confirmed by direct read of the `setup` function body)*
 
 **Timing**: 1 hour
 
