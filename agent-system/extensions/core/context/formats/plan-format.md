@@ -112,8 +112,14 @@ role as a durable, non-reverting checkpoint.
     comma-separated phase-number tokens) falls back to the absence-means-all-prior default just
     as a missing field does; this default is now ENFORCED by the selector, not advisory prose a
     human might or might not honor.
-  - **Verification Tier:** (required) one of `prose`, `local`, `interface`, `full` — see
-    `## Verification Tiers` below for the full vocabulary and blind-spot definitions.
+  - **Verification Tier:** (required) one of prose, local, interface, full, written as the bare
+    word with no backticks around the value itself (`validate-artifact.sh`'s regex requires
+    `[A-Za-z]+` immediately after the colon, so a backtick-wrapped value such as `` `local` ``
+    matches nothing and is reported as a missing field) — see `## Verification Tiers` below for
+    the full vocabulary and blind-spot definitions. The worked example below renders this
+    correctly (`- **Verification Tier:** local`); the backtick styling used elsewhere in this
+    document to name a tier as a term (e.g. in the table below) is a documentation convention,
+    never part of the literal field value.
   - **Commit Mode:** (optional, default `per-substep`) `per-substep` or `atomic-batch` — see
     `## Verification Tiers` below.
   - **Scope Hypothesis:** (conditional — required whenever the phase asserts a count, an
