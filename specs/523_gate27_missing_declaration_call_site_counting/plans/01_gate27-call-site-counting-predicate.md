@@ -1,7 +1,7 @@
 # Implementation Plan: Task #523
 
 - **Task**: 523 - Make Gate 27 MISSING_DECLARATION count call sites, not whole-file substring mentions
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: Task 448, Task 511
 - **Research Inputs**: specs/523_gate27_missing_declaration_call_site_counting/reports/01_gate27-call-site-counting-predicate.md
@@ -153,7 +153,7 @@ Three further figures were re-derived rather than carried:
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Call-Shape Counting Predicate, Limitation Rewrite, and Regression Anchor [NOT STARTED]
+### Phase 1: Call-Shape Counting Predicate, Limitation Rewrite, and Regression Anchor [COMPLETED]
 
 **Goal**: Replace check 3's whole-file substring counts with a call-shape-anchored,
 comment-excluding count; rewrite the KNOWN LIMITATION block to match; and pin the false positive
@@ -161,42 +161,48 @@ with a new test case — demonstrating the anchor's red-before property without 
 red suite.
 
 **Tasks**:
-- [ ] Re-read both declared files immediately before editing — a sibling may have changed them on
-      this shared working tree.
-- [ ] **Observe the RED first, in a scratch directory, before any edit.** Write the false-positive
+- [x] Re-read both declared files immediately before editing — a sibling may have changed them on
+      this shared working tree. *(completed)*
+- [x] **Observe the RED first, in a scratch directory, before any edit.** Write the false-positive
       fixture (a compliant suite whose comment names the resolver identifier only) to a scratch
       path and run the UNMODIFIED lint against it. Record the observed exit status and
       `[VIOLATION]` line in this phase's verification notes. Expected at plan time: exit 1 with a
-      violation naming the fixture.
-- [ ] Add a `subj_call_re()` helper near `classify_file()`, modeled on
+      violation naming the fixture. *(completed: exit 1, [VIOLATION] naming the scratch fixture, exactly as expected)*
+- [x] Add a `subj_call_re()` helper near `classify_file()`, modeled on
       `lint-test-harness-adoption.sh`'s `call_re()` — the identifier in command position
       (start-of-line, a command separator `; & | ( ) {`, or a `then`/`do`/`else`/`elif` keyword),
       followed by whitespace and an argument-looking character. Rename rather than copy the
-      identifier, to avoid any clash.
-- [ ] Replace the two `grep -c` lines (currently lines 242-243) with, for each identifier, the
+      identifier, to avoid any clash. *(completed)*
+- [x] Replace the two `grep -c` lines (currently lines 242-243) with, for each identifier, the
       pipeline `grep -nE "$(subj_call_re "$ident")" "$f" 2>/dev/null | grep -vcE
       '^[0-9]+:[[:space:]]*#' || true`. Keep the existing `${var:-0}` defaulting and the `-gt`
-      comparison exactly as they are — only the counting changes.
-- [ ] Rewrite the KNOWN LIMITATION block (currently lines 42-51) so it is accurate per-check
+      comparison exactly as they are — only the counting changes. *(completed: factored into a
+      subj_call_count() helper wrapping the exact pipeline, for readability; defaulting and
+      comparison unchanged)*
+- [x] Rewrite the KNOWN LIMITATION block (currently lines 42-51) so it is accurate per-check
       rather than uniform: check 3 is now call-site-anchored, requiring the identifier in command
       position and excluding full-line comments; checks 1, 2, and 4 remain file-level structural
       checks, unchanged. State the residual blind spots check 3 still has — a variable-indirected
       call, a heredoc or string-literal fixture that is itself call-shaped, and an under-count
       where a call is reached through an inline environment-variable prefix or a one-line wrapper
       function — and name the Layer-2 allowlist as the escape valve for a suite that genuinely
-      needs such a shape.
-- [ ] Adjust the `DETECTION MODEL (file-level, four checks; ...)` header line so it no longer
-      asserts uniform file-level matching across all four checks.
-- [ ] Add the new passing case to `test-lint-subject-resolution-declaration.sh` as Case 9,
+      needs such a shape. *(completed)*
+- [x] Adjust the `DETECTION MODEL (file-level, four checks; ...)` header line so it no longer
+      asserts uniform file-level matching across all four checks. *(completed)*
+- [x] Add the new passing case to `test-lint-subject-resolution-declaration.sh` as Case 9,
       appended after the existing Case 8 (live-corpus case) and before the summary block, so no
       existing case is renumbered. Fixture: a compliant suite with one correctly-paired
       resolve/declare call whose header comment names `common_test_resolve_subject` literally
       without naming the declarer. Assert exit 0 (not flagged). Comment the case as the
-      false-positive regression net it is.
-- [ ] Run the lint's own suite and confirm Case 3 (seeded genuine missing declaration, currently
+      false-positive regression net it is. *(completed)*
+- [x] Run the lint's own suite and confirm Case 3 (seeded genuine missing declaration, currently
       lines 110-137) still passes — the fix must not blind the check to the real defect.
-- [ ] Re-run the full-corpus old-vs-new verdict diff over the lint's own default scan root, to
-      confirm the hand-transcribed regex matches what research measured.
+      *(completed: Case 3 passes, run under CORE_TEST_SUBJECT_MODE=source-store for a true read
+      of the source-store edit pre-redeploy)*
+- [x] Re-run the full-corpus old-vs-new verdict diff over the lint's own default scan root, to
+      confirm the hand-transcribed regex matches what research measured. *(completed: byte-identical
+      --verbose output old vs new, 201 checked / 4 exempted / 0 violations both ways;
+      test-dispatch-metrics.sh raw count moved 5/5 -> 4/4 with verdict unchanged, as predicted)*
 
 **Timing**: 1.5 hours
 

@@ -263,6 +263,34 @@ $case8_out"
 fi
 
 # =====================================================================
+# Case 9 (false-positive regression net): a compliant suite with one correctly-paired
+# resolve/declare call, whose header comment names common_test_resolve_subject literally without
+# naming common_test_declare_subject. Before check 3's counting predicate was made call-shaped,
+# this whole-file substring count (comment mention + real call = 2 resolve, 1 declare) flipped a
+# genuinely compliant suite to a false MISSING_DECLARATION violation. Must be silent.
+# =====================================================================
+common_test_info "=== PASSING: compliant pair, comment names only the resolver identifier ==="
+
+CASE9_DIR="$WORKDIR/case9"
+mkdir -p "$CASE9_DIR"
+cat > "$CASE9_DIR/test-seeded-comment-false-positive.sh" << 'EOF'
+#!/usr/bin/env bash
+# Resolve the subject via common_test_resolve_subject (lib/common.sh) -- the explicit,
+# mode-selectable, mandatory-declaration helper this family requires.
+SUBJECT="$(common_test_resolve_subject "foo" "deployed" "/a/foo.sh" "/b/foo.sh")"
+common_test_declare_subject "$SUBJECT"
+EOF
+
+case9_out="$(bash "$LINT_SCRIPT" "$CASE9_DIR" 2>&1)"
+case9_rc=$?
+if [[ $case9_rc -eq 0 ]]; then
+  common_test_pass "comment naming only the resolver identifier is not a false MISSING_DECLARATION"
+else
+  common_test_fail "compliant fixture with a resolver-only comment was unexpectedly flagged:
+$case9_out"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

@@ -17,7 +17,7 @@
 # reintroducing any of the three undeclared/silently-ordered shapes that caused that defect, now
 # that the explicit, self-declaring alternative exists.
 #
-# DETECTION MODEL (file-level, four checks; see KNOWN LIMITATION below)
+# DETECTION MODEL (four independent checks, not uniform in depth; see KNOWN LIMITATION below)
 # -----------------------------------------------------------------------
 # Four independent, file-level structural checks, each its own VIOLATION class:
 #
@@ -39,16 +39,29 @@
 # of the family, scheduled for conversion in a reviewable batch) or "permanent" (a suite that
 # legitimately does not fit the explicit-helper contract, with the specific reason why).
 #
-# KNOWN LIMITATION (stated plainly rather than papered over)
+# KNOWN LIMITATION (stated plainly rather than papered over -- per-check, not uniform)
 # ------------------------------------------------------------
-# This is a regex-only, FILE-level (not call-site-level) content lint, matching the precedent set
-# by lint-verdict-extraction-anchoring.sh and lint-state-writer-boundary.sh. It cannot distinguish
-# two unrelated statements in the same file that each independently trip a different check's
-# token (e.g. a file whose check-4 tokens come from two different, unrelated statements), and it
-# cannot catch a variable-indirected call (a function name assembled into a variable before being
-# invoked). It is a guardrail against the recurrence of the three known bad shapes, and against a
-# new resolve_subject caller skipping its declaration, not a proof that every resolution site in
-# the corpus is helper-routed.
+# Checks 1, 2, and 4 are regex-only, FILE-level (not call-site-level) content checks, matching the
+# precedent set by lint-verdict-extraction-anchoring.sh and lint-state-writer-boundary.sh. They
+# cannot distinguish two unrelated statements in the same file that each independently trip a
+# different check's token (e.g. a file whose check-4 tokens come from two different, unrelated
+# statements), and cannot catch a variable-indirected call (a function name assembled into a
+# variable before being invoked).
+#
+# Check 3 (MISSING-DECLARATION) is call-site-anchored, not a whole-file substring count: a mention
+# counts only when the identifier appears in COMMAND POSITION (start of line, after a command
+# separator `; & | ( ) {`, or after a `then`/`do`/`else`/`elif` keyword, followed by whitespace
+# and an argument-looking character), and a full-line comment is excluded outright -- so a header
+# comment or explanatory prose naming either identifier is never counted. Residual blind spots:
+# a call reached through a variable-indirected name, a heredoc-embedded or string-literal fixture
+# body that is itself call-shaped (counted as if it were a real call), and an under-count where a
+# genuine call is routed through an inline environment-variable prefix or a one-line wrapper
+# function. A suite that genuinely needs one of these shapes is the Layer-2 allowlist's job, with
+# a one-line reason.
+#
+# Overall, this lint is a guardrail against the recurrence of the three known bad shapes, and
+# against a new resolve_subject caller skipping its declaration, not a proof that every
+# resolution site in the corpus is helper-routed.
 #
 # SCAN CORPUS
 # -----------
@@ -230,6 +243,28 @@ HAND_DUP_RE='^[[:space:]]*resolve_candidate\(\)[[:space:]]*\{'
 INLINE_ARRAY_RE='^[[:space:]]*[A-Za-z0-9_]*CANDIDATES[A-Za-z0-9_]*=\('
 INLINE_LOOP_RE='for[[:space:]]+candidate[[:space:]]+in[[:space:]]'
 
+# subj_call_re NAME -- echoes the ERE matching a bare call-site use of NAME in COMMAND POSITION:
+# NAME immediately preceded (modulo whitespace) by a command-starting token -- start of line, a
+# command separator (`;`, `&`, `|`, `(`, `)`, `{`), or a shell keyword (`then`, `do`, `else`,
+# `elif`) -- and immediately followed by whitespace and an argument-looking character. Renamed
+# (not copied verbatim) from lint-test-harness-adoption.sh's own call_re() to avoid an identifier
+# clash while reusing its proven shape. The command-position prefix is what keeps this from
+# counting a header comment or explanatory prose that merely names the identifier -- in prose,
+# the word is preceded by another prose word, never by one of these command-starting tokens.
+subj_call_re() {
+    local name="$1"
+    printf '(^|[;&|(){]|\\bthen\\b|\\bdo\\b|\\belse\\b|\\belif\\b)[[:space:]]*%s\\b[[:space:]]+["'"'"'$A-Za-z0-9_-]' "$name"
+}
+
+# subj_call_count NAME FILE -- counts call-shaped, non-comment occurrences of NAME in FILE: a
+# line matching subj_call_re() in command position, with any full-line comment excluded. Echoes
+# 0 rather than an empty string when there are no matches.
+subj_call_count() {
+    local name="$1" f="$2" n
+    n="$(grep -nE "$(subj_call_re "$name")" "$f" 2>/dev/null | grep -vcE '^[0-9]+:[[:space:]]*#' || true)"
+    printf '%s\n' "${n:-0}"
+}
+
 # Echoes zero or more of: HAND_DUP INLINE_LOOP MISSING_DECLARATION UNMIGRATED_IMPLICIT_ORDER
 classify_file() {
     local f="$1"
@@ -239,8 +274,8 @@ classify_file() {
     { grep -qE "$INLINE_ARRAY_RE" "$f" 2>/dev/null || grep -qE "$INLINE_LOOP_RE" "$f" 2>/dev/null; } && hits="$hits INLINE_LOOP"
 
     local resolve_subject_count declare_subject_count
-    resolve_subject_count="$(grep -c 'common_test_resolve_subject' "$f" 2>/dev/null || true)"
-    declare_subject_count="$(grep -c 'common_test_declare_subject' "$f" 2>/dev/null || true)"
+    resolve_subject_count="$(subj_call_count 'common_test_resolve_subject' "$f")"
+    declare_subject_count="$(subj_call_count 'common_test_declare_subject' "$f")"
     resolve_subject_count="${resolve_subject_count:-0}"
     declare_subject_count="${declare_subject_count:-0}"
     if [[ "$resolve_subject_count" -gt "$declare_subject_count" ]]; then
