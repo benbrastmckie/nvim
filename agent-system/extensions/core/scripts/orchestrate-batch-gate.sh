@@ -58,6 +58,8 @@ source "${SCRIPT_DIR}/lib/deploy-baseline-lib.sh"
 source "${SCRIPT_DIR}/lib/batch-gate-marker-lib.sh"
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib/verification-scope-lib.sh"
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/full-sweep-cadence-lib.sh"
 
 # INDEPENDENT-COPY CROSS-REFERENCE: `deploy-baseline-lib.sh`'s exported
 # `deploy_baseline_command_snapshot` implements this exact same declared-command/named-run-dir/
@@ -539,6 +541,29 @@ owed_open_total="$(echo "$owed_open_roster_json" | jq 'length' 2>/dev/null)"
 case "$owed_open_total" in ''|*[!0-9]*) owed_open_total=0 ;; esac
 echo "[orchestrate-batch-gate] owed sweep: discharged=${owed_discharged_total} still_open=${owed_open_total}" >&2
 
+# ─── Full-sweep cadence (battery-invocation-cost-fix D3/D4): the compensating mechanism
+# batch-gate-stage.md named as not yet built when it rejected --gate8-touched. A clean NARROWED
+# close records a whole-tree full-sweep obligation (the suite-level signal this close did NOT
+# establish); a clean FULL close discharges every open obligation, alongside the existing
+# per-path owed-sweep discharge above. Never discharges, never records, on a red close or
+# --dry-run -- a failing or skipped run proves nothing about the obligation, and --dry-run
+# mutates nothing by contract (same posture as the owed-sweep/close-obligations blocks above).
+cadence_recorded="false"
+cadence_discharged_count=0
+if [ "$dry_run" != "true" ]; then
+  if [ "$gate_exit_code" -eq 0 ] && [ "$bg_scope" = "narrowed" ]; then
+    full_sweep_cadence_record_narrowed "$PROJECT_ROOT" "$session_id"
+    cadence_recorded="true"
+  elif [ "$gate_exit_code" -eq 0 ] && [ "$bg_scope" = "full" ]; then
+    cadence_discharge_ts="$(common_timestamp_iso 2>/dev/null || date -u +%Y-%m-%dT%H:%M:%SZ)"
+    cadence_discharged_count="$(full_sweep_cadence_discharge "$PROJECT_ROOT" "$cadence_discharge_ts")"
+    case "$cadence_discharged_count" in ''|*[!0-9]*) cadence_discharged_count=0 ;; esac
+  fi
+fi
+cadence_is_owed="$(full_sweep_cadence_is_owed "$PROJECT_ROOT" 2>/dev/null)"
+[ "$cadence_is_owed" = "true" ] || cadence_is_owed="false"
+echo "[orchestrate-batch-gate] full-sweep cadence: recorded=${cadence_recorded} discharged=${cadence_discharged_count} owed=${cadence_is_owed}" >&2
+
 # ─── Open Close Obligations: discharge, on a clean close only ──────────────────────────────────
 # This invocation's just-completed run above is a COMPLETE, unnarrowed battery against the whole
 # tree -- when it is clean (gate_exit_code -eq 0) and not --dry-run, that run itself covers
@@ -609,6 +634,9 @@ batch_gate_record="$(jq -n -c \
   --argjson close_obl_red_discharged "$close_obl_red_discharged" \
   --arg scope "$bg_scope" \
   --arg narrowed_reason "$bg_narrowed_reason_arg" \
+  --argjson cadence_recorded "$([ "$cadence_recorded" = "true" ] && echo true || echo false)" \
+  --argjson cadence_discharged "$cadence_discharged_count" \
+  --argjson cadence_owed "$([ "$cadence_is_owed" = "true" ] && echo true || echo false)" \
   --arg ts "$(common_timestamp_iso 2>/dev/null || date -u +%Y-%m-%dT%H:%M:%SZ)" \
   '{
     ran_at: $ts,
@@ -625,7 +653,10 @@ batch_gate_record="$(jq -n -c \
     close_obligations_markers_discharged_count: $close_obl_markers_discharged,
     close_obligations_red_rows_discharged_count: $close_obl_red_discharged,
     scope: $scope,
-    narrowed_reason: (if $narrowed_reason == "" then null else $narrowed_reason end)
+    narrowed_reason: (if $narrowed_reason == "" then null else $narrowed_reason end),
+    full_sweep_cadence_recorded: $cadence_recorded,
+    full_sweep_cadence_discharged_count: $cadence_discharged,
+    full_sweep_cadence_owed: $cadence_owed
   }')"
 
 # dry-run early exit: returns before the state-file write below, so it deliberately never

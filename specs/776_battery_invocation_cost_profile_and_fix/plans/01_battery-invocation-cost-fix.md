@@ -435,7 +435,7 @@ this list.
 
 ---
 
-### Phase 4: (D) the periodic full-sweep cadence [NOT STARTED]
+### Phase 4: (D) the periodic full-sweep cadence [COMPLETED]
 
 **Goal**: Build the compensating mechanism `batch-gate-stage.md` named as not yet built, from the
 existing owed-ledger primitives, so a narrowed suite signal has a named place where its lost
@@ -443,34 +443,34 @@ property is re-established.
 
 **Tasks**:
 
-- [ ] Re-derive the three primitives live before building on them: `full-sweep-owed.jsonl`'s
+- [x] Re-derive the three primitives live before building on them: `full-sweep-owed.jsonl`'s
       `recorded_ts`/`discharged_ts` shape, the `scope == "full"`-gated discharge in
       `orchestrate-batch-gate.sh`, and `report-suite-coverage.sh`'s whole-tree backlog. Confirm
       (D4) that nothing currently writes an owed row when the close itself narrows.
-- [ ] Add `scripts/lib/full-sweep-cadence-lib.sh` exporting: a recorder that writes a whole-tree
+- [x] Add `scripts/lib/full-sweep-cadence-lib.sh` exporting: a recorder that writes a whole-tree
       full-sweep obligation row when a close completes without an unnarrowed full-depth suite
       sweep; a staleness predicate answering "is a full sweep owed or overdue now?" from the
       recorded rows plus a cadence bound; and a discharge helper reusing the existing
       `discharged_ts`-null-until-paid convention rather than a divergent copy.
-- [ ] Choose and document the cadence bound explicitly, with its derivation, as an
+- [x] Choose and document the cadence bound explicitly, with its derivation, as an
       env-overridable constant in the same style as `BATCH_GATE_BATTERY_TIMEOUT_SEC`. State the
       choice between a batch-count bound, a wall-clock bound, or both, and why — the research
       report deliberately left this open for the record that builds it.
-- [ ] Wire the recorder into `orchestrate-batch-gate.sh` so a clean **narrowed** close now records
+- [x] Wire the recorder into `orchestrate-batch-gate.sh` so a clean **narrowed** close now records
       a whole-tree obligation instead of leaving the gap D4 identifies, and so a clean **full**
       close discharges it alongside the existing per-path owed rows.
-- [ ] Preserve "owed is never forgiven": rows are appended once and never deleted; the only
+- [x] Preserve "owed is never forgiven": rows are appended once and never deleted; the only
       mutation to an existing row is a discharge stamp. A red close, a `--dry-run`, and a
       timed-out battery each discharge nothing.
-- [ ] Surface the cadence state in the `batch_gate` JSON record and in
+- [x] Surface the cadence state in the `batch_gate` JSON record and in
       `context/patterns/orchestrate-batch-results-template.md`'s existing OWED SWEEP line, so an
       overdue sweep is visible in the consolidated output rather than only on disk.
-- [ ] Add `scripts/tests/test-full-sweep-cadence.sh`: a clean narrowed close records an
+- [x] Add `scripts/tests/test-full-sweep-cadence.sh`: a clean narrowed close records an
       obligation; a clean full close discharges it; a red close, a dry-run, and a timeout each
       discharge nothing; the staleness predicate flips at the bound; the recorder is idempotent
       within one session; a missing or malformed ledger is fail-safe toward "owed", never toward
       "clean".
-- [ ] Extend `scripts/tests/test-orchestrate-batch-gate.sh` for the wiring, keeping existing
+- [x] Extend `scripts/tests/test-orchestrate-batch-gate.sh` for the wiring, keeping existing
       Cases 31/32/34 passing.
 
 **Timing**: 2 hours

@@ -252,6 +252,18 @@ contract this renders):
 
 [OWED SWEEP: {owed_discharged_count} full-sweep-owed record(s) discharged this run, {owed_open_count} still open]
 
+**Full-sweep cadence annotation** (appended to the OWED SWEEP line above ONLY when
+`batch_gate.full_sweep_cadence_owed` is `true` — omitted entirely when `false`, so an unremarkable
+cadence state never adds visible noise; see `context/contracts/batch-gate-stage.md`'s "Full-Sweep
+Cadence" section for the recorder/discharger contract this renders):
+
+[OWED SWEEP: {owed_discharged_count} full-sweep-owed record(s) discharged this run, {owed_open_count} still open; full-sweep cadence: OVERDUE -- the next close will run the complete gate set unnarrowed]
+
+This is the suite-level signal's OWN staleness, distinct from the per-path owed roster above: it
+answers "how long since Gate 8's own suite sweep last ran unnarrowed for the whole repository",
+never "which task's touched path lacks a covering suite". A narrowed close is never silently
+cheaper forever -- the cadence forces the next close back to full depth once this fires.
+
 A still-open row is NEVER silently dropped from view — it stays in its task's own
 `records/full-sweep-owed.jsonl` until a future clean batch-gate run discharges it, and is listed
 below every time this template renders until then:

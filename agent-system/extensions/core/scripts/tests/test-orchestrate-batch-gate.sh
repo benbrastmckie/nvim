@@ -56,6 +56,7 @@ setup_sandbox() {
   cp "$CORE_DIR/lib/batch-gate-marker-lib.sh" "$WORKDIR/sandbox/.claude/scripts/lib/batch-gate-marker-lib.sh"
   cp "$CORE_DIR/lib/verification-scope-lib.sh" "$WORKDIR/sandbox/.claude/scripts/lib/verification-scope-lib.sh"
   cp "$CORE_DIR/lib/file-scope-overlap.sh" "$WORKDIR/sandbox/.claude/scripts/lib/file-scope-overlap.sh"
+  cp "$CORE_DIR/lib/full-sweep-cadence-lib.sh" "$WORKDIR/sandbox/.claude/scripts/lib/full-sweep-cadence-lib.sh"
   chmod +x "$WORKDIR/sandbox/.claude/scripts/orchestrate-batch-gate.sh"
   SUT="$WORKDIR/sandbox/.claude/scripts/orchestrate-batch-gate.sh"
   VERIFY_STUB="$WORKDIR/sandbox/.claude/scripts/verify-deploy.sh"
@@ -1515,6 +1516,161 @@ if jq -e '.batch_gate.gate_exit_code == 0 and (.batch_gate.confirmed_findings | 
   common_test_pass "Case 39: the cache-skip-eligible run reaches the same clean verdict a full run would"
 else
   common_test_fail "Case 39: expected a clean verdict: $(cat "$STATE_FILE")"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 40 (battery-invocation-cost-fix D3/D4, full-sweep cadence wiring): a clean NARROWED close
+# records a whole-tree full-sweep-cadence.jsonl obligation row (open, discharged_ts null) --
+# the compensating mechanism batch-gate-stage.md named as not yet built.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 40: a clean narrowed close records a full-sweep-cadence.jsonl obligation"
+setup_sandbox
+CADENCE_FILE_40="$WORKDIR/sandbox/specs/.orchestration/full-sweep-cadence.jsonl"
+rm -f "$CADENCE_FILE_40"
+write_state <<'EOF'
+{
+  "task_numbers": [984],
+  "implement_agents": {"984": "general-implementation-agent"},
+  "invocation_modified_files": {"984": ["specs/984_cadence/plans/01_cadence.md"]}
+}
+EOF
+write_fake_verify_two_call 0 "" ""
+run_sut --session sess_test --state-file "$STATE_FILE"
+if [ -f "$CADENCE_FILE_40" ] && jq -e '.discharged_ts == null and .scope == "narrowed"' "$CADENCE_FILE_40" >/dev/null 2>&1; then
+  common_test_pass "Case 40: a clean narrowed close recorded an open full-sweep-cadence.jsonl row"
+else
+  common_test_fail "Case 40: expected an open cadence row: $(cat "$CADENCE_FILE_40" 2>/dev/null || echo MISSING)"
+fi
+if jq -e '.batch_gate.full_sweep_cadence_recorded == true' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 40: batch_gate record reports full_sweep_cadence_recorded: true"
+else
+  common_test_fail "Case 40: expected full_sweep_cadence_recorded: true: $(cat "$STATE_FILE")"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 41: a clean FULL close discharges every open full-sweep-cadence.jsonl row (regression
+# guard: the cadence recorder/discharger pair behaves like full-sweep-owed.jsonl's own
+# recorded_ts/discharged_ts-null-until-paid convention).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 41: a clean full close discharges an open full-sweep-cadence.jsonl row"
+setup_sandbox
+mkdir -p "$WORKDIR/sandbox/specs/.orchestration"
+CADENCE_FILE_41="$WORKDIR/sandbox/specs/.orchestration/full-sweep-cadence.jsonl"
+printf '%s\n' '{"recorded_ts": "2026-01-01T00:00:00Z", "discharged_ts": null, "scope": "narrowed", "session_id": "sess_prior"}' \
+  > "$CADENCE_FILE_41"
+write_state <<'EOF'
+{
+  "task_numbers": [985],
+  "implement_agents": {"985": "general-implementation-agent"},
+  "invocation_modified_files": {"985": ["agent-system/extensions/core/scripts/foo-cadence.sh"]}
+}
+EOF
+write_fake_verify_two_call 0 "" ""
+run_sut --session sess_test --state-file "$STATE_FILE"
+if jq -e '.discharged_ts != null' "$CADENCE_FILE_41" >/dev/null 2>&1; then
+  common_test_pass "Case 41: a clean full close discharged the open full-sweep-cadence.jsonl row"
+else
+  common_test_fail "Case 41: expected the cadence row discharged: $(cat "$CADENCE_FILE_41" 2>/dev/null || echo MISSING)"
+fi
+if jq -e '.batch_gate.full_sweep_cadence_discharged_count == 1' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 41: batch_gate record reports full_sweep_cadence_discharged_count: 1"
+else
+  common_test_fail "Case 41: expected full_sweep_cadence_discharged_count: 1: $(cat "$STATE_FILE")"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 42: a RED narrowed close records no cadence obligation, and a --dry-run close records
+# nothing either -- neither proves anything about the cadence, and --dry-run mutates nothing by
+# contract (same posture as the owed-sweep/close-obligations blocks).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 42: a red close and a --dry-run close both record no cadence obligation"
+setup_sandbox
+CADENCE_FILE_42="$WORKDIR/sandbox/specs/.orchestration/full-sweep-cadence.jsonl"
+rm -f "$CADENCE_FILE_42"
+write_state <<'EOF'
+{
+  "task_numbers": [986],
+  "implement_agents": {"986": "general-implementation-agent"},
+  "invocation_modified_files": {"986": ["specs/986_red/plans/01_red.md"]}
+}
+EOF
+write_fake_verify_two_call 1 "FINDING gate10 a real red finding" "FINDING gate10 a real red finding"
+run_sut --session sess_test --state-file "$STATE_FILE"
+if [ ! -f "$CADENCE_FILE_42" ]; then
+  common_test_pass "Case 42: a red narrowed close recorded no cadence obligation"
+else
+  common_test_fail "Case 42: expected no cadence file after a red close: $(cat "$CADENCE_FILE_42")"
+fi
+setup_sandbox
+write_state <<'EOF'
+{
+  "task_numbers": [987],
+  "implement_agents": {"987": "general-implementation-agent"},
+  "invocation_modified_files": {"987": ["specs/987_dry/plans/01_dry.md"]}
+}
+EOF
+write_fake_verify_two_call 0 "" ""
+run_sut --session sess_test --state-file "$STATE_FILE" --dry-run
+if [ ! -f "$WORKDIR/sandbox/specs/.orchestration/full-sweep-cadence.jsonl" ]; then
+  common_test_pass "Case 42: a --dry-run narrowed close recorded no cadence obligation"
+else
+  common_test_fail "Case 42: expected no cadence file after a dry-run close"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 43 (staleness predicate, fail-safe-toward-owed, idempotent-within-session -- exercised
+# directly against the library, not through the SUT, since the SUT's own 1800s
+# BATCH_GATE_BATTERY_TIMEOUT_SEC bound is unrelated to the cadence's own, much longer bound):
+# a missing ledger is owed; a fresh open row is NOT yet owed; an aged-past-bound open row IS
+# owed; the recorder is idempotent within one session; a malformed ledger fail-safes to owed.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 43: full-sweep-cadence-lib.sh staleness predicate and recorder, exercised directly"
+CADENCE_LIB_43="$CORE_DIR/lib/full-sweep-cadence-lib.sh"
+# shellcheck source=/dev/null
+source "$CADENCE_LIB_43"
+FSC_ROOT_43="$WORKDIR/fsc43"
+rm -rf "$FSC_ROOT_43"
+mkdir -p "$FSC_ROOT_43"
+
+owed_missing="$(full_sweep_cadence_is_owed "$FSC_ROOT_43")"
+if [ "$owed_missing" = "true" ]; then
+  common_test_pass "Case 43: a missing ledger fail-safes to owed=true"
+else
+  common_test_fail "Case 43: expected owed=true for a missing ledger, got '$owed_missing'"
+fi
+
+full_sweep_cadence_record_narrowed "$FSC_ROOT_43" "sess_fresh"
+owed_fresh="$(full_sweep_cadence_is_owed "$FSC_ROOT_43")"
+if [ "$owed_fresh" = "false" ]; then
+  common_test_pass "Case 43: a freshly-recorded open row is not yet owed"
+else
+  common_test_fail "Case 43: expected owed=false for a fresh open row, got '$owed_fresh'"
+fi
+
+full_sweep_cadence_record_narrowed "$FSC_ROOT_43" "sess_fresh"
+fsc_row_count_43="$(wc -l < "${FSC_ROOT_43}/specs/.orchestration/full-sweep-cadence.jsonl")"
+if [ "$fsc_row_count_43" -eq 1 ]; then
+  common_test_pass "Case 43: the recorder is idempotent within one session (two calls, one row)"
+else
+  common_test_fail "Case 43: expected exactly one row after two same-session calls, got $fsc_row_count_43"
+fi
+
+FSC_AGED_FILE_43="${FSC_ROOT_43}/specs/.orchestration/full-sweep-cadence.jsonl"
+printf '%s\n' '{"recorded_ts": "2020-01-01T00:00:00Z", "discharged_ts": null, "scope": "narrowed", "session_id": "sess_old"}' \
+  > "$FSC_AGED_FILE_43"
+owed_aged="$(full_sweep_cadence_is_owed "$FSC_ROOT_43")"
+if [ "$owed_aged" = "true" ]; then
+  common_test_pass "Case 43: an open row older than the cadence bound is owed"
+else
+  common_test_fail "Case 43: expected owed=true for an aged-past-bound open row, got '$owed_aged'"
+fi
+
+printf 'not valid json\n' > "$FSC_AGED_FILE_43"
+owed_malformed="$(full_sweep_cadence_is_owed "$FSC_ROOT_43")"
+if [ "$owed_malformed" = "true" ]; then
+  common_test_pass "Case 43: a malformed ledger fail-safes to owed=true"
+else
+  common_test_fail "Case 43: expected owed=true for a malformed ledger, got '$owed_malformed'"
 fi
 
 echo ""
