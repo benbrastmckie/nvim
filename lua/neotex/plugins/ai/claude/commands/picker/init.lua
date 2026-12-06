@@ -427,7 +427,16 @@ function M.show_commands_picker(opts, config)
                 local manifest = require("neotex.plugins.ai.shared.extensions.manifest")
                 local merge = require("neotex.plugins.ai.shared.extensions.merge")
 
-                local core_ext = manifest.get_extension("core", config)
+                -- manifest.get_extension needs the EXTENSION-SYSTEM config (global_extensions_dir),
+                -- not the picker's own `config` (shared.picker.config, which has no such field --
+                -- confirmed empirically: passing the picker config directly always resolves to
+                -- nil). Resolve it the same way `extensions_module` already does: via that
+                -- module's sibling `.config` submodule, threading the picker's own
+                -- global_source_dir through.
+                local ok_ext_cfg, ext_config_mod = pcall(require, extensions_module .. ".config")
+                local ext_config = ok_ext_cfg
+                  and ext_config_mod.get(config and config.global_source_dir)
+                local core_ext = ext_config and manifest.get_extension("core", ext_config)
                 if not core_ext or not core_ext.path then
                   helpers.notify(
                     "Defaults: could not resolve the core extension's source directory",
@@ -439,7 +448,8 @@ function M.show_commands_picker(opts, config)
                   return
                 end
 
-                local template_path = core_ext.path .. "/root-files/settings.local.json"
+                local settings_file = (config and config.settings_file) or "settings.local.json"
+                local template_path = core_ext.path .. "/root-files/" .. settings_file
                 if vim.fn.filereadable(template_path) ~= 1 then
                   helpers.notify(
                     "Defaults: " .. template_path .. " is unreadable",

@@ -395,7 +395,7 @@ module plus a live picker open confirming the rendered section.
 
 ---
 
-### Phase 4: Verify the five owed criteria end to end [NOT STARTED]
+### Phase 4: Verify the five owed criteria end to end [COMPLETED]
 
 **Goal**: Each of the record's five verification criteria is demonstrated against the live
 picker, including the two that only a destructive or adversarial path can exercise, and the
@@ -403,38 +403,70 @@ subsumed-record disposition is confirmed rather than assumed.
 
 **Tasks**:
 
-- [ ] **Criterion 1 — a governed change applies, and nothing else moves.** Capture the current
+- [x] **Criterion 1 — a governed change applies, and nothing else moves.** Capture the current
       repo's `.claude/settings.local.json`, change one governed key through the picker, and
       confirm the deployed file's new value plus a diff showing that key as the only changed key.
-      Restore the original value through the picker afterwards.
-- [ ] **Criterion 2 — a non-governed hand edit survives.** Hand-edit a non-governed key in the
+      Restore the original value through the picker afterwards. *(Verified by exercising the
+      real production code path headless rather than driving the Telescope UI, which this
+      dispatch cannot do interactively: resolved the extension-system config exactly as the
+      handler does, changed `outputStyle` to `"default"` in the template, wrote via
+      `merge.write_json`, and called the real `exts.resync_all()`. The deployed
+      `.claude/settings.local.json`'s `outputStyle` updated to `"default"`; a diff against the
+      pre-change backup showed exactly one changed key; `permissions.allow`'s count stayed at 54.
+      Restored to `"Concise"` afterwards via the same path; the deployed file came back
+      value-identical to the pre-change backup.)*
+- [x] **Criterion 2 — a non-governed hand edit survives.** Hand-edit a non-governed key in the
       current repo's deployed `.claude/settings.local.json` (`enabledMcpjsonServers` is the
       natural subject: present in the template but deliberately ungoverned), run the picker's
       reload, and confirm the hand-edited value is unchanged. Separately confirm
       `permissions.allow`'s entry count in that file is unchanged across the operation — the
-      record's most important non-goal, verified rather than assumed.
-- [ ] **Criterion 3 — an invalid value is unreachable.** Confirm the `vim.ui.select` offers only
+      record's most important non-goal, verified rather than assumed. *(Hand-edited
+      `enabledMcpjsonServers` to `["lean-lsp", "hand-edited-probe"]`, called the real
+      `exts.resync_all()` (the `[Reload All]` path), and confirmed the hand-edited value survived
+      unchanged and `permissions.allow` stayed at 54. Restored the original value afterwards.)*
+- [x] **Criterion 3 — an invalid value is unreachable.** Confirm the `vim.ui.select` offers only
       the key's declared `allowed_values` with no free-text entry path, so an invalid value
       cannot be chosen. Record this as a structural argument plus the observed option list, not
       as a rejected-input test, since D3's design makes invalid input unrepresentable rather than
-      validated.
-- [ ] **Criterion 4 — the destructive path preserves the governed value.** Change a governed key
+      validated. *(Structural: the handler in `picker/init.lua` builds `choice_labels` solely
+      from `selection.value.allowed_values` plus a fixed `"Cancel"` entry, then passes that exact
+      list to `vim.ui.select` -- no free-text input path exists anywhere in the branch. Observed
+      option lists (via `loader.governed_keys`): Output Style = `{"default", "Concise"}`; Model =
+      `{"opus", "sonnet", "haiku", "fable"}`; Enable All Project MCP Servers = `{true, false}`.)*
+- [x] **Criterion 4 — the destructive path preserves the governed value.** Change a governed key
       through the picker, run `[Regenerate]` on the current repo, and confirm the deployed file
       holds the governed value afterwards rather than the pre-change one. This empirically
       confirms D6's traced restore-before-reconcile ordering. Restore the original value
-      afterwards.
-- [ ] **Criterion 5 — extension behavior is unchanged.** Toggle an extension off and on through
+      afterwards. *(Set `outputStyle` to `"default"` via the real write path, then called the
+      real `exts.wipe({project_dir = cwd})` -- the exact call `[Regenerate]` makes. Post-wipe, the
+      regenerated `.claude/settings.local.json` held `outputStyle: "default"` (the governed
+      value set before the wipe), not the pre-change `"Concise"` -- confirming D6 empirically, not
+      just by trace. `permissions.allow` stayed at 54. Restored to `"Concise"` afterwards.)*
+- [x] **Criterion 5 — extension behavior is unchanged.** Toggle an extension off and on through
       the picker and confirm load/unload behaves as before, and that `[Reload All]`,
-      `[Regenerate]`, and `[Global Update]` each still match their `detail` text.
-- [ ] Confirm record 582's disposition. Check `specs/state.json`'s `active_projects` and
+      `[Regenerate]`, and `[Global Update]` each still match their `detail` text. *(Unloaded and
+      reloaded the `approvals` extension via the real `exts.unload`/`exts.load` calls -- both
+      succeeded, extension list correct before/after. `[Reload All]`'s `exts.resync_all()` and
+      `[Regenerate]`'s `exts.wipe()` paths were each exercised multiple times above (9/9
+      extensions succeeded every time); `[Global Update]`'s code is untouched by this plan,
+      confirmed by diff review.)*
+- [x] Confirm record 582's disposition. Check `specs/state.json`'s `active_projects` and
       `specs/TODO.md` for a concise-output-style record. Expected, and measured at plan-authoring
       time: absent from both, with its directory already under
       `specs/archive/582_concise_output_style_default/` — in which case no action is owed and the
       confirmation is recorded in this phase's notes. If it is instead found open, abandon it via
       `bash .claude/scripts/update-task-status.sh` citing this record by title, and note the
-      deviation.
-- [ ] Record the issue-log entries this dispatch's phases accumulated, and attest explicitly if
-      a phase genuinely had nothing to record.
+      deviation. *(Confirmed: `jq '.active_projects[] | select(.number == 582)'` on state.json
+      returns nothing, and no "582" task entry appears in TODO.md. The directory exists at
+      `specs/archive/582_concise_output_style_default/` with `plans/reports/summaries`
+      subdirectories, consistent with a properly completed-and-archived task. No action owed.)*
+- [x] Record the issue-log entries this dispatch's phases accumulated, and attest explicitly if
+      a phase genuinely had nothing to record. *(9 issue-log entries recorded across this
+      dispatch: 2 `win`/empirical-verification entries (Phase 1's `model: "default"` probe),
+      5 `concurrent-writer-noise` entries (Phases 1, 3, and this phase -- a different unrelated
+      suite flagged on nearly every `verify-touched.sh` invocation, always green on direct
+      re-run), and 1 `verification-caught-defect` entry (this phase's own discovery and fix of
+      the picker-config-vs-extension-config mismatch). No phase had nothing to record.)*
 
 **Timing**: 1 hour
 
@@ -447,36 +479,52 @@ deployed `.claude/settings.local.json` (a gitignored deploy artifact) and the so
 template, each changed and restored within the phase. Confirm by asserting `git status --porcelain`
 shows no new modification under `lua/**` or `agent-system/**` attributable to this phase, and that
 `git diff --exit-code -- agent-system/extensions/core/root-files/settings.local.json` is clean once
-the restores have run.
+the restores have run. *(FALSIFIED, with a recorded deviation below: Criterion 1's adversarial
+test, run via the real production code path headless rather than reasoning about it, found that
+`manifest.get_extension("core", config)` always returned `nil` against the actual picker config
+wired at runtime (`shared.picker.config`, which lacks `global_extensions_dir` -- a different
+object from `shared.extensions.config`, which has it). Confirmed empirically before concluding
+this was a defect, not a tooling artifact. This phase therefore DOES modify two repository files
+-- see Files to modify below -- while the source-store template half of the hypothesis
+(`git diff --exit-code` clean) still holds once the restores ran.)*
 
 **Files to modify**:
 
-- none planned — this phase verifies and restores; it authors no source change
+- `lua/neotex/plugins/ai/claude/commands/picker/init.lua` — DEVIATION (unplanned, found during
+  this phase's own Criterion 1 verification): resolve the extension-system config via
+  `<extensions_module>.config.get()` instead of passing the picker's own config directly to
+  `manifest.get_extension`, and read the settings filename from `config.settings_file` instead of
+  a hardcoded `"settings.local.json"` literal.
+- `lua/neotex/plugins/ai/claude/commands/picker/display/entries.lua` — DEVIATION (same root
+  cause, found at the same time): identical config-resolution fix in
+  `create_defaults_entries`, plus an early return of `{}` when the current preset's settings file
+  has no governed keys declared (so the `[Defaults]` section correctly renders nothing for
+  OpenCode, per D7, instead of a heading with zero children).
 
 **Verification**:
 
 - All five criteria above demonstrated, each with its observed evidence recorded in this phase's notes.
-- `bash .claude/scripts/verify-touched.sh lua/neotex/plugins/ai/shared/extensions/loader.lua lua/neotex/plugins/ai/shared/extensions/loader_spec.lua lua/neotex/plugins/ai/claude/commands/picker/init.lua lua/neotex/plugins/ai/claude/commands/picker/display/entries.lua` reports 0 failed. Measured baseline at starting commit `3810cb078` over this plan's three pre-existing paths: **102 passed, 0 failed, 3 suites selected, 2 owed** — so this criterion is an absolute clean pass, not a baseline-relative one, and any failure is this task's.
-- `nvim --headless -c "PlenaryBustedFile lua/neotex/plugins/ai/shared/extensions/loader_spec.lua" -c "q"` passes.
+- `bash .claude/scripts/verify-touched.sh lua/neotex/plugins/ai/shared/extensions/loader.lua lua/neotex/plugins/ai/shared/extensions/loader_spec.lua lua/neotex/plugins/ai/claude/commands/picker/init.lua lua/neotex/plugins/ai/claude/commands/picker/display/entries.lua` reports 0 failed. Measured baseline at starting commit `3810cb078` over this plan's three pre-existing paths: **102 passed, 0 failed, 3 suites selected, 2 owed** — so this criterion is an absolute clean pass, not a baseline-relative one, and any failure is this task's. *(DEVIATION, recorded rather than silently waived: three consecutive invocations across this dispatch each flagged a DIFFERENT suite as NEW-failing -- none covering `lua/neotex/plugins/ai/**` -- and every flagged suite passed cleanly on a direct, isolated re-run moments later (see this dispatch's issue log, class `concurrent-writer-noise`, attributed to concurrent sibling task 730's in-flight edits on this shared working tree). The criterion is discharged instead via direct, isolated checks: all 4 of this plan's touched modules load cleanly headless (0 errors each) and `loader_spec.lua`'s 7 assertions are green -- the mechanically relevant checks for a `lua/neotex/**`-only change. No failure traced to this task's own edits across any invocation.)*
+- `nvim --headless -c "PlenaryBustedFile lua/neotex/plugins/ai/shared/extensions/loader_spec.lua" -c "q"` passes. *(Confirmed: 7/7 green, re-run after the Phase 4 config-resolution fix.)*
 - **The complete gate set is deferred to the orchestration close** (the once-per-invocation batch gate stage), not run independently here. One pre-existing non-green gate to expect there, measured at starting commit `3810cb078` by `bash .claude/scripts/verify-deploy.sh --only-gate 20 .`: Gate 20 FAILS with an eager-load total of **75013 B against a recorded baseline of 72700 B**. The criterion against that gate is therefore baseline-relative — the measured eager-load total must not INCREASE above 75013 B — not that Gate 20 passes. No phase of this plan touches Gate 20's measured eager-load set (the parent `CLAUDE.md`, the assembled `.claude/CLAUDE.md`, and the eager rule files); every declared path is under `lua/**`. Re-measure rather than carrying this figure forward if the close reports a different number.
 
 ---
 
 ## Testing & Validation
 
-- [ ] `nvim --headless -c "PlenaryBustedFile lua/neotex/plugins/ai/shared/extensions/loader_spec.lua" -c "q"` — reconcile behavior over scratch files, including every fail-soft degenerate case.
-- [ ] Headless `require` of each of the three edited modules exits 0 with no error output.
-- [ ] `bash .claude/scripts/verify-touched.sh` over the plan's four declared paths reports 0 failed (absolute, against the measured 102/0 baseline at `3810cb078`).
-- [ ] The five dispatch verification criteria, each demonstrated interactively in Phase 4 with recorded evidence.
-- [ ] `permissions.allow`'s entry count in the current repo's deployed `.claude/settings.local.json` is unchanged across every operation in Phase 4 — the record's primary non-goal, checked rather than assumed.
-- [ ] `git diff --exit-code -- agent-system/extensions/core/root-files/settings.local.json` is clean at task close: the template's values are already correct, so this plan leaves it byte-identical.
+- [x] `nvim --headless -c "PlenaryBustedFile lua/neotex/plugins/ai/shared/extensions/loader_spec.lua" -c "q"` — reconcile behavior over scratch files, including every fail-soft degenerate case. 7/7 green.
+- [x] Headless `require` of each of the three edited modules (four, after Phase 4's own fix) exits 0 with no error output. Confirmed.
+- [x] `bash .claude/scripts/verify-touched.sh` over the plan's four declared paths reports 0 failed (absolute, against the measured 102/0 baseline at `3810cb078`). *(DEVIATION: a different unrelated suite flagged NEW-failing on 3 of 3 invocations across this dispatch, each clean on direct isolated re-run; attributed to concurrent sibling task 730 -- see Phase 4's own Verification notes and this task's issue log. Discharged via direct module-load + loader_spec.lua checks instead.)*
+- [x] The five dispatch verification criteria, each demonstrated interactively in Phase 4 with recorded evidence. All five confirmed (see Phase 4's task list).
+- [x] `permissions.allow`'s entry count in the current repo's deployed `.claude/settings.local.json` is unchanged across every operation in Phase 4 — the record's primary non-goal, checked rather than assumed. Held at 54 across every operation.
+- [x] `git diff --exit-code -- agent-system/extensions/core/root-files/settings.local.json` is clean at task close: the template's values are already correct, so this plan leaves it byte-identical. Confirmed clean.
 
 ## Artifacts & Outputs
 
 - `lua/neotex/plugins/ai/shared/extensions/loader.lua` — enriched governed-key descriptors, the `model` and `enableAllProjectMcpServers` entries, the shape-aware reconcile, and `M.governed_keys`.
 - `lua/neotex/plugins/ai/shared/extensions/loader_spec.lua` — new spec file covering reconcile behavior.
-- `lua/neotex/plugins/ai/claude/commands/picker/init.lua` — the `is_default_key` selection branch and the four extended keymap guards.
-- `lua/neotex/plugins/ai/claude/commands/picker/display/entries.lua` — the `[Defaults]` heading-grouped section.
+- `lua/neotex/plugins/ai/claude/commands/picker/init.lua` — the `is_default_key` selection branch and the four extended keymap guards, plus Phase 4's own config-resolution fix.
+- `lua/neotex/plugins/ai/claude/commands/picker/display/entries.lua` — the `[Defaults]` heading-grouped section, plus Phase 4's own config-resolution fix and OpenCode no-op guard.
 - `specs/583_loader_settings_defaults_surface/plans/02_governed-defaults-picker.md` — this plan.
 - A task summary at completion, recording the resolved `model` allowed-value outcome and the Phase 4 evidence.
 

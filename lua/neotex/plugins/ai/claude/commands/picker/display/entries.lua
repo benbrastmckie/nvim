@@ -1120,11 +1120,28 @@ function M.create_defaults_entries(config)
   local loader = require("neotex.plugins.ai.shared.extensions.loader")
   local manifest = require("neotex.plugins.ai.shared.extensions.manifest")
 
-  -- Resolve core's source-store directory the same way picker/init.lua's is_default_key
-  -- handler does, so "current value" always reflects the same file the handler writes to.
-  local core_ext = manifest.get_extension("core", config)
+  local settings_file = (config and config.settings_file) or "settings.local.json"
+  local descriptors = loader.governed_keys(settings_file)
+
+  -- Nothing governed for this preset's settings file (e.g. OpenCode's "settings.json", which
+  -- AUTHORITATIVE_ROOT_FILE_KEYS declares no entries for -- D7's deliberate non-goal): render no
+  -- section at all, not an empty heading with zero children.
+  if #descriptors == 0 then
+    return entries
+  end
+
+  -- manifest.get_extension needs the EXTENSION-SYSTEM config (global_extensions_dir), not the
+  -- picker's own `config` (shared.picker.config, which has no such field -- confirmed
+  -- empirically: passing the picker config directly always resolves to nil). Resolve it the
+  -- same way picker/init.lua's is_default_key handler does: via the extensions module's sibling
+  -- `.config` submodule, threading the picker's own global_source_dir through.
+  local extensions_module = (config and config.extensions_module)
+    or "neotex.plugins.ai.claude.extensions"
+  local ok_ext_cfg, ext_config_mod = pcall(require, extensions_module .. ".config")
+  local ext_config = ok_ext_cfg and ext_config_mod.get(config and config.global_source_dir)
+  local core_ext = ext_config and manifest.get_extension("core", ext_config)
   local template_path = core_ext and core_ext.path
-    and (core_ext.path .. "/root-files/settings.local.json")
+    and (core_ext.path .. "/root-files/" .. settings_file)
 
   local template = nil
   if template_path and vim.fn.filereadable(template_path) == 1 then
@@ -1136,8 +1153,6 @@ function M.create_defaults_entries(config)
       template = decoded
     end
   end
-
-  local descriptors = loader.governed_keys("settings.local.json")
 
   for i, descriptor in ipairs(descriptors) do
     -- Matches the majority convention among sibling categories whose heading is inserted
