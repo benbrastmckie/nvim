@@ -60,6 +60,91 @@ describe("shared.extensions.state", function()
     end)
   end)
 
+  describe("M.is_source_store_nested", function()
+    it("returns true for a path containing agent-system/extensions/", function()
+      assert.is_true(state_mod.is_source_store_nested("/foo/agent-system/extensions/core"))
+    end)
+
+    it("returns false for an ordinary path", function()
+      assert.is_false(state_mod.is_source_store_nested("/foo/some_real_project"))
+    end)
+  end)
+
+  describe("M.resolve_project_dir", function()
+    local temp_dir
+    local orig_cwd
+
+    before_each(function()
+      temp_dir = vim.fn.tempname()
+      vim.fn.mkdir(temp_dir, "p")
+      orig_cwd = vim.fn.getcwd()
+    end)
+
+    after_each(function()
+      vim.fn.chdir(orig_cwd)
+      if temp_dir and vim.fn.isdirectory(temp_dir) == 1 then
+        vim.fn.delete(temp_dir, "rf")
+      end
+    end)
+
+    local function git(args, cwd)
+      vim.fn.system("git -C " .. vim.fn.shellescape(cwd) .. " " .. args)
+    end
+
+    it("refuses a source-store-nested explicit value, returning nil + an error naming it", function()
+      local rejected_dir = temp_dir .. "/agent-system/extensions/core"
+      vim.fn.mkdir(rejected_dir, "p")
+
+      local resolved, err = state_mod.resolve_project_dir(rejected_dir)
+
+      assert.is_nil(resolved)
+      assert.is_string(err)
+      assert.is_not_nil(err:find(rejected_dir, 1, true))
+    end)
+
+    it("returns an ordinary explicit value unchanged (no redirection)", function()
+      local ordinary_dir = temp_dir .. "/some_real_project"
+      vim.fn.mkdir(ordinary_dir, "p")
+      -- Deliberately NOT a git repo and NOT the cwd: an explicit value must be honoured as-is,
+      -- never redirected to a git toplevel.
+
+      local resolved, err = state_mod.resolve_project_dir(ordinary_dir)
+
+      assert.equals(ordinary_dir, resolved)
+      assert.is_nil(err)
+    end)
+
+    it("resolves an omitted value to the git toplevel of a non-root cwd", function()
+      local repo_root = temp_dir .. "/repo"
+      local sub_dir = repo_root .. "/sub"
+      vim.fn.mkdir(sub_dir, "p")
+      git("init -q", repo_root)
+      git("config user.email test@example.com", repo_root)
+      git("config user.name Test", repo_root)
+      vim.fn.writefile({ "x" }, repo_root .. "/file.txt")
+      git("add file.txt", repo_root)
+      git("commit -q -m initial", repo_root)
+
+      vim.fn.chdir(sub_dir)
+      local resolved, err = state_mod.resolve_project_dir(nil)
+
+      assert.is_nil(err)
+      -- Compare resolved real paths since temp dirs may be symlinked (e.g. /tmp -> /private/tmp).
+      assert.equals(vim.fn.resolve(repo_root), vim.fn.resolve(resolved))
+    end)
+
+    it("falls back to cwd unchanged when an omitted value resolves from a non-git directory", function()
+      local nongit_dir = temp_dir .. "/not-a-git-dir"
+      vim.fn.mkdir(nongit_dir, "p")
+
+      vim.fn.chdir(nongit_dir)
+      local resolved, err = state_mod.resolve_project_dir(nil)
+
+      assert.is_nil(err)
+      assert.equals(vim.fn.resolve(nongit_dir), vim.fn.resolve(resolved))
+    end)
+  end)
+
   describe("M.resolve_source_content_digest / M.mark_loaded", function()
     local temp_dir
 

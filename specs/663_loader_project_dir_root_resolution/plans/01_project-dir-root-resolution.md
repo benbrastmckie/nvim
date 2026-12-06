@@ -1,7 +1,7 @@
 # Implementation Plan: Loader project_dir Root Resolution
 
 - **Task**: 663 - Resolve the extension loader's project_dir to the git toplevel instead of vim.fn.getcwd(), and refuse a load whose cwd resolves under an agent-system source store.
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/663_loader_project_dir_root_resolution/reports/01_project-dir-root-resolution.md
@@ -152,20 +152,20 @@ was performed and no roadmap items are claimed.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Shared project_dir resolver in state.lua [NOT STARTED]
+### Phase 1: Shared project_dir resolver in state.lua [COMPLETED]
 
 **Goal**: One resolver and one source-store predicate, both in `state.lua`, unit-tested, with
 `M.write`'s existing guard behaviour preserved exactly.
 
 **Tasks**:
-- [ ] Re-read `lua/neotex/plugins/ai/shared/extensions/state.lua` immediately before editing (a
+- [x] Re-read `lua/neotex/plugins/ai/shared/extensions/state.lua` immediately before editing (a
       sibling task is dispatched this same cycle; see the dispatch's Territory block).
-- [ ] Extract the `project_dir:find("agent-system/extensions/", 1, true)` predicate from
+- [x] Extract the `project_dir:find("agent-system/extensions/", 1, true)` predicate from
       `M.write` into a named exported helper (e.g. `M.is_source_store_nested(dir)`) returning a
       boolean, with a LuaDoc block. Rewrite `M.write`'s guard to call it, keeping the existing
       error string and `vim.notify(err, vim.log.levels.ERROR)` call verbatim so the two
       pre-existing `state_spec.lua` assertions continue to pass unchanged.
-- [ ] Add `M.resolve_project_dir(explicit)` with a LuaDoc block, returning
+- [x] Add `M.resolve_project_dir(explicit)` with a LuaDoc block, returning
       `project_dir, nil` on success or `nil, err` on refusal:
       - when `explicit` is a non-empty string: run the predicate against it; refuse with a
         message naming the offending value, otherwise return it **unchanged** (no redirection).
@@ -175,14 +175,14 @@ Phases within the same wave can execute in parallel.
         `vim.v.shell_error ~= 0` + trailing-whitespace strip + empty-string check); on any
         failure fall back to `vim.fn.getcwd()` unchanged; then run the predicate against whatever
         value resulted.
-- [ ] Add unit tests to `state_spec.lua` using the file's existing
+- [x] Add unit tests to `state_spec.lua` using the file's existing
       `vim.fn.tempname()`/`mkdir`/`after_each(delete)` fixture convention: the predicate in both
       directions; `M.resolve_project_dir` refusing a source-store-nested explicit value;
       `M.resolve_project_dir` returning an ordinary explicit value unchanged; and
       `M.resolve_project_dir(nil)` from a non-git temp directory falling back to the cwd rather
       than erroring. Follow `.claude/context/project/neovim/standards/lua-assertion-patterns.md`
       for `string:match()` assertion shape.
-- [ ] Run the spec and confirm green, including the two pre-existing `M.write` guard tests.
+- [x] Run the spec and confirm green, including the two pre-existing `M.write` guard tests.
 
 **Timing**: 1 hour
 

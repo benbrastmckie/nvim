@@ -95,19 +95,81 @@ function M.read(project_dir, config)
   return state
 end
 
+--- Check whether a project_dir falls inside an extension's own source tree (any path
+--- containing an `agent-system/extensions/` segment). No real project root ever lives inside
+--- the source store's `extensions/` tree, so this predicate can only ever reject a genuinely
+--- stray write/mutation target, never a legitimate one. Extracted as the single home for this
+--- literal so both `M.write`'s own guard and `M.resolve_project_dir`'s entry-point guard share
+--- one definition rather than duplicating the security-shaped match string.
+--- @param project_dir string Project directory path to check
+--- @return boolean nested True if project_dir is nested inside a source-store extensions tree
+function M.is_source_store_nested(project_dir)
+  return project_dir:find("agent-system/extensions/", 1, true) ~= nil
+end
+
+--- Resolve the `project_dir` an `init.lua` entry point (load/unload/reload/resync_all/
+--- regenerate/wipe) is about to act against, before any filesystem mutation runs.
+---
+--- Two independent behaviours:
+--- 1. REFUSAL runs on every value, regardless of whether it was explicit or defaulted: if the
+---    resulting directory is nested inside a source-store extensions tree
+---    (`M.is_source_store_nested`), resolution refuses loudly rather than redirecting or
+---    silently proceeding -- a silent fallback write/mutation is exactly what produced the
+---    stray `.claude-extensions.json` this guard exists to prevent from recurring. See
+---    context/standards/working-tree-residue-disposition.md's Class 4 row.
+--- 2. REDIRECTION runs only when `explicit` was omitted (nil or empty): the cwd is resolved to
+---    its git toplevel via `git -C <cwd> rev-parse --show-toplevel`, mirroring
+---    `M.resolve_source_git_head`'s existing idiom. On any git failure (not a repo, git
+---    missing, non-zero exit) the resolution falls back to `vim.fn.getcwd()` unchanged -- a
+---    legitimately non-git target directory must keep working. An EXPLICIT value is never
+---    redirected, only validated: a caller-supplied project_dir is honoured as-is (e.g. the
+---    picker's multi-project resync_all registry rows, which may legitimately be a subdirectory
+---    of a larger repo).
+--- @param explicit string|nil Caller-supplied project_dir, or nil/empty to resolve from cwd
+--- @return string|nil project_dir Resolved directory, or nil on refusal
+--- @return string|nil err Error string (only set when the return above is nil)
+function M.resolve_project_dir(explicit)
+  local project_dir
+
+  if explicit ~= nil and explicit ~= "" then
+    project_dir = explicit
+  else
+    local cwd = vim.fn.getcwd()
+    local root_cmd = "git -C " .. vim.fn.shellescape(cwd) .. " rev-parse --show-toplevel 2>/dev/null"
+    local root = vim.fn.system(root_cmd)
+    if vim.v.shell_error ~= 0 then
+      project_dir = cwd
+    else
+      root = root:gsub("%s+$", "")
+      project_dir = root ~= "" and root or cwd
+    end
+  end
+
+  if M.is_source_store_nested(project_dir) then
+    local err = "state.lua M.resolve_project_dir: refused to act against a source-store "
+      .. "extension directory (project_dir=" .. project_dir .. "). Pass an explicit, real "
+      .. "project_dir instead of relying on the cwd default."
+    return nil, err
+  end
+
+  return project_dir, nil
+end
+
 --- Write extensions.json to target project
 ---
 --- SOURCE-STORE-NESTING GUARD: refuses, loudly, when the resolved `project_dir` falls inside an
---- extension's own source tree (any path containing an `agent-system/extensions/` segment). No
---- real project root ever lives inside the source store's `extensions/` tree, so this predicate
---- can only ever reject a genuinely stray write, never a legitimate target -- the defect it
---- closes is every one of this module's ~13 call sites defaulting an omitted `project_dir` to
---- `vim.fn.getcwd()`, which silently resolves to a source-store subdirectory whenever the
---- caller's own cwd happens to be set there (an interactive exploration, a test run, or any
---- other command invoked from inside `agent-system/extensions/<name>/`). Refusing loudly here,
---- rather than warning-and-writing, is deliberate: a silent fallback write is exactly what
---- produced the stray `.claude-extensions.json` this guard exists to prevent from recurring.
---- See context/standards/working-tree-residue-disposition.md's Class 4 row.
+--- extension's own source tree (via `M.is_source_store_nested`). No real project root ever
+--- lives inside the source store's `extensions/` tree, so this predicate can only ever reject a
+--- genuinely stray write, never a legitimate target -- the defect it closes is every one of
+--- this module's ~13 call sites defaulting an omitted `project_dir` to `vim.fn.getcwd()`, which
+--- silently resolves to a source-store subdirectory whenever the caller's own cwd happens to be
+--- set there (an interactive exploration, a test run, or any other command invoked from inside
+--- `agent-system/extensions/<name>/`). Refusing loudly here, rather than warning-and-writing, is
+--- deliberate: a silent fallback write is exactly what produced the stray
+--- `.claude-extensions.json` this guard exists to prevent from recurring. Kept as a
+--- defense-in-depth backstop even though `init.lua`'s entry points now also guard via
+--- `M.resolve_project_dir` upstream of this write. See
+--- context/standards/working-tree-residue-disposition.md's Class 4 row.
 --- @param project_dir string|nil Project directory (defaults to cwd)
 --- @param state table Extension state to write
 --- @param config table Extension system configuration
@@ -116,7 +178,7 @@ end
 function M.write(project_dir, state, config)
   project_dir = project_dir or vim.fn.getcwd()
 
-  if project_dir:find("agent-system/extensions/", 1, true) then
+  if M.is_source_store_nested(project_dir) then
     local err = "state.lua M.write: refused to write extensions.json into a source-store "
       .. "extension directory (project_dir=" .. project_dir .. "). Pass an explicit, real "
       .. "project_dir instead of relying on the cwd default."
