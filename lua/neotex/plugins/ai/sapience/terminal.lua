@@ -38,7 +38,8 @@ end
 ---@param size number Fraction in (0, 1], ignored when position is "float"
 ---@return table win_opts `{ win = { ... } }` suitable for `snacks.terminal` calls
 local function _win_opts(position, size)
-  local win = { position = position, enter = true }
+  -- Blank winbar: snacks' split default shows "<count>: <term_title>".
+  local win = { position = position, enter = true, wo = { winbar = "" } }
   if position ~= "float" then
     win.height = size
     win.width = size
