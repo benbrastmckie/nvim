@@ -44,6 +44,11 @@ completed; Gate 27 is green on the redeployed tree.
   added Case 10, an indented-comment variant of Case 9, closing a real gap in the predicate's own
   test coverage (the comment-exclusion pipeline's whitespace-tolerant grep had never been
   exercised against an indented comment, only a column-0 one).
+- `agent-system/extensions/core/scripts/lint/lint-subject-resolution-declaration.sh` — documented
+  a genuine, previously-undocumented residual blind spot in the KNOWN LIMITATION block: the
+  full-line comment exclusion does not strip a comment trailing real code on the same line, so a
+  call-shaped phrase inside such a comment (e.g. preceded by a semicolon) still counts as a real
+  call. No behavior change; verified live against the regex.
 
 ## Decisions
 
@@ -109,6 +114,15 @@ completed; Gate 27 is green on the redeployed tree.
   needed. Landed the Case 10 addition above as a new task-523-attributed commit touching an
   outside-state-territory path, which rolled this task's end commit forward past task 753's
   commits; `task-landing-verify.sh --check` afterward reported `LANDING-VERIFIED`.
+- A further re-dispatch (cycle 4) found the landing gate refused a second time: task 776's
+  phase-8 redeploy commit (`a628b2d87`) regenerated the shared `index-entries.json` after this
+  task's end commit. Confirmed via `generate-context-line-counts.sh --check` (604/604 exact, 0
+  mismatch) that there was no content drift to reconcile. While re-deriving check 3's call-shape
+  regex to confirm this, found and documented the genuine, previously-undocumented
+  inline-trailing-comment blind spot described under "What Changed" above, and landed it as a
+  new task-523-attributed commit touching an outside-state-territory path, rolling the end
+  commit forward past task 776's commit; `task-landing-verify.sh --check` afterward reported
+  `LANDING-VERIFIED`.
 
 ## References
 
