@@ -1,17 +1,18 @@
 {
-  "status": "planned",
+  "status": "implemented",
   "task_number": 774,
-  "phase": "plan",
-  "dispatch_seq": 10,
-  "phases_completed": 0,
+  "phase": "implement",
+  "dispatch_seq": 16,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Authored a four-phase plan for the recap distillation contract, settling the two decisions the task description left open: a 60-word bound counted with wc -w (following the task title's own word-bound framing, sized against a measured 33-word worked example) and a warn-and-refuse-to-store failure posture on a new exit code 3, leaving Step 6's non-fatal caller contract unchanged. Re-validated all four measured gaps verbatim against the live source store and recorded seven gate baselines at starting commit 0762bfaf, two of which are red (gates 3 and 5, both tracing to one undeployed plan-format.md edit) and are therefore phrased baseline-relative. Caught two research-report defects the plan now corrects: the recap test suite resolves its subject in deploy-tree-first mode, so every pre-redeploy suite run needs CORE_TEST_SUBJECT_MODE=source-store or it verifies the stale deployed copy; and the existing Case 3 asserts the literal status word 'partial', which the fallback distillation necessarily breaks, so the distillation and that case's update are placed in one phase rather than split across a phase boundary that would commit red. Plan validates clean (0 warnings) and the file-scope harvester recovers all eight entries.",
+  "summary": "Completed all four phases: orchestrate-recap.sh --write now mechanically enforces a 60-word bound (exit 3, warn-and-refuse-to-store), the mechanical fallback prose is distilled on the same contract with an honest no-why-by-construction annotation, Step 6's composition contract states three elements plus the bound plus forbidden moves with the D3 distinction recorded adjacent to D3 itself, and the source store was redeployed with the deferred drift gates (3,4,5,13) discharged green. The regression suite reached 11 passed/0 failed both pre- and post-redeploy. One pre-existing, out-of-scope gate 20 (orchestrator context budget) finding was confirmed unattributable to this task via a full commit-window git log audit and recorded for a future dedicated task, not remediated here.",
   "blockers": [],
+  "continuation_path": null,
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/774_recap_distilled_accomplished_why_next/plans/01_distill-recap-word-bound.md",
-      "summary": "Four-phase plan: bound check at the --write chokepoint, fallback distillation, three-element composition contract plus companion prose, then redeploy and drift-gate discharge."
+      "type": "summary",
+      "path": "specs/774_recap_distilled_accomplished_why_next/summaries/01_distill-recap-word-bound-summary.md",
+      "summary": "Full implementation summary: all four phases completed, decisions followed verbatim, the Phase 4 scoped-verification correction, and the deferred gate-20 follow-up."
     }
   ]
 }

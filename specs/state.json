@@ -49,7 +49,7 @@
     {
       "project_name": "recap_distilled_accomplished_why_next",
       "title": "Distill the orchestration recap to accomplished, why, and next under a checked word bound",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "priority": "high",
       "topic": "core-agent-system",
@@ -66,7 +66,7 @@
         "agent-system/extensions/core/skills/skill-recap/SKILL.md"
       ],
       "created": "2026-12-06T02:46:13Z",
-      "last_updated": "2026-12-06T06:50:50Z",
+      "last_updated": "2026-12-06T07:16:26Z",
       "session_id": "sess_1796530985_5c3d63",
       "artifacts": [
         {
@@ -78,6 +78,11 @@
           "path": "specs/774_recap_distilled_accomplished_why_next/plans/01_distill-recap-word-bound.md",
           "type": "plan",
           "summary": "Four-phase plan: bound check at the --write chokepoint, fallback distillation, three-element composition contract plus companion prose, then redeploy and drift-gate discharge."
+        },
+        {
+          "path": "specs/774_recap_distilled_accomplished_why_next/summaries/01_distill-recap-word-bound-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary: all four phases completed, decisions followed verbatim, the Phase 4 scoped-verification correction, and the deferred gate-20 follow-up."
         }
       ],
       "next_artifact_number": 2,
@@ -98,7 +103,8 @@
           "semantic": true
         },
         "degradations_count": 44
-      }
+      },
+      "completion_summary": "Rewrote the /orchestrate conclusion-stage recap contract to three elements (accomplished/why/next) under a mechanically enforced 60-word bound at orchestrate-recap.sh --write (exit 3 refusal, nothing stored), distilled the script's mechanical fallback prose on the same contract with an honest no-why-by-construction annotation, added regression coverage for both bound edges, and redeployed with all deferred drift gates discharged green."
     },
     {
       "project_number": 773,

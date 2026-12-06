@@ -1,10 +1,104 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 16,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/774_recap_distilled_accomplished_why_next/summaries/01_distill-recap-word-bound-summary.md",
+      "summary": "All four phases completed: the --write chokepoint now mechanically enforces a 60-word bound (exit 3 refusal), the mechanical fallback prose is distilled and honestly annotated as unable to carry a why, Step 6's composition contract states three elements plus the bound plus forbidden moves, and the source store was redeployed with the deferred drift gates (3,4,5,13) discharged green."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Rewrote the /orchestrate conclusion-stage recap contract to three elements (accomplished/why/next) under a mechanically enforced 60-word bound at orchestrate-recap.sh --write (exit 3 refusal, nothing stored), distilled the script's mechanical fallback prose on the same contract with an honest no-why-by-construction annotation, added regression coverage for both bound edges, and redeployed with all deferred drift gates discharged green."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/orchestrate-recap.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-recap.sh",
+    "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+    "agent-system/extensions/core/commands/recap.md",
+    "agent-system/extensions/core/index-entries.json",
+    "__WHOLE_TREE__"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A scoped verify-touched.sh touched-path check should name only the paths actually CHANGED this phase, never a plan's full declared 'Files to modify' list wholesale -- even when that list includes paths marked 'expected no-op' for narrative tracking. An unedited no-op path can still map, via suite-selection-lib.sh's suite_selection_select, to a disproportionately broad suite set or the __FULL_SWEEP__ sentinel (observed: skill-recap/SKILL.md alone mapped to ~29 suites; postflight-tool-restrictions.md mapped to __FULL_SWEEP__), ballooning a scoped check from ~12 suites to 38 and exceeding the foreground timeout. Diagnose cheaply by sourcing suite-selection-lib.sh and calling suite_selection_select per-path directly (no full run needed) before deciding the invocation's path list; scope the actual verify-touched.sh call to the paths a 'git diff <starting-commit>..HEAD -- <declared-paths>' shows genuinely changed.",
+      "category": "PATTERN",
+      "source_artifact": "specs/774_recap_distilled_accomplished_why_next/summaries/01_distill-recap-word-bound-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "suite-selection-lib.sh",
+        "scoped-verification",
+        "full-sweep-sentinel",
+        "batch-gate-deferral"
+      ]
+    },
+    {
+      "content": "verify-touched.sh's narrowing routes through the DEPLOYED run-all.sh, which discovers and executes the deployed COPY of a test harness file -- not just the SUT it resolves via CORE_TEST_SUBJECT_MODE=source-store. A phase that edits a source-store test harness FILE ITSELF (not only the SUT it tests) will see verify-touched.sh report a false FAIL against stale pre-edit assertions in the deployed harness copy, even though CORE_TEST_SUBJECT_MODE correctly redirects SUT resolution inside that stale harness. The authoritative check for such a phase is the plan's own direct source-store invocation (CORE_TEST_SUBJECT_MODE=source-store bash <source-store-path-to-the-test-file>), not the deployed-tree-routed verify-touched.sh probe, until the redeploy phase makes deployed and source agree.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/774_recap_distilled_accomplished_why_next/summaries/01_distill-recap-word-bound-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "deploy-tree-first",
+        "stale-deployed-harness",
+        "CORE_TEST_SUBJECT_MODE",
+        "pre-redeploy-verification"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-recap.sh --write word bound",
+      "value": "The --write chokepoint for /orchestrate's spoken recap now enforces a 60-word bound (RECAP_WORD_BOUND) with a dedicated exit code 3 (warn-and-refuse-to-store: nothing is persisted on refusal). This is additive to, not a reversal of, disposition D3 in conclusion-stage.md (which refused a mechanical check on the on-screen why-account paragraph specifically because that paragraph is never persisted) -- the recap text IS durably persisted as the text field of specs/.orchestration/.recap-*.json and passes through exactly this one chokepoint, which is what makes the check feasible.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-recap.sh:cmd_write()"
+    },
+    {
+      "subject": "generate-context-line-counts.sh --only scope",
+      "value": "generate-context-line-counts.sh --only refuses with 'does not resolve to any known index-entries.json entry' for a commands/*.md path -- command files are not part of the indexed line_count corpus at all (only context/*.md files are). Discovered via a failed first attempt naming commands/recap.md in the --only list.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/generate-context-line-counts.sh"
+    },
+    {
+      "subject": "suite-selection-lib.sh touched-path mapping breadth",
+      "value": "suite_selection_select's per-path mapping breadth varies enormously: a narrow file like orchestrate-recap.sh maps to exactly one suite, while a broadly-referenced file like skill-recap/SKILL.md maps to ~29 suites, and some files (e.g. postflight-tool-restrictions.md) map to the __FULL_SWEEP__ sentinel outright. Any touched-path check over a file list should exclude confirmed-unedited no-op paths, since including them can silently balloon the resolved suite count by 3x or more.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/suite-selection-lib.sh"
+    },
+    {
+      "subject": "gate 20 (orchestrator context budget lock) overage as of this task",
+      "value": "As of this task's redeploy, gate 20 is RED: eager-load total 75,013 B against a 72,700 B recorded baseline in orchestrator-context-budget.json, a 2,313 B overage. Confirmed pre-existing and unattributable to this task or any sibling in its batch window via a full git log --stat audit of the task's entire commit range against every file measure-eager-context.sh scores (CLAUDE.md, eager rules/*.md, every extension's merge-sources/claudemd.md/EXTENSION.md, and the budget config itself) -- zero commits touched any of them. Not remediated; needs a deliberate, reviewed baseline move or redistribution trim as its own task.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    },
+    {
+      "subject": "recap_text_from_multi_meta() mechanical fallback composition",
+      "value": "The speak-mode mechanical recompose fallback (used when no recap file exists) reads only .return-meta-multi-*.json, whose schema carries no task_summaries key anywhere -- this is a structural, not an oversight, limit: that branch can never carry a 'why' clause without widening the schema, which was deliberately rejected as scope expansion. The distilled fallback text now closes on 'Run /orchestrate again' as its universal next action, since the mechanical composer has no access to a specific next-step recommendation.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-recap.sh:recap_text_from_multi_meta()"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796530985_5c3d63",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 16
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
+  }
 }

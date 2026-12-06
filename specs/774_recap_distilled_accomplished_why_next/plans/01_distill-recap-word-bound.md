@@ -1,7 +1,7 @@
 # Implementation Plan: Task #774
 
 - **Task**: 774 - Distill the orchestration recap to accomplished, why, and next under a checked word bound
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/774_recap_distilled_accomplished_why_next/reports/01_recap-distillation-contract.md
