@@ -3024,7 +3024,7 @@
         {
           "path": "specs/523_gate27_missing_declaration_call_site_counting/summaries/01_gate27-call-site-counting-predicate-summary.md",
           "type": "summary",
-          "summary": "All 3 plan phases completed: call-shape counting predicate replaces whole-file substring counts in Gate 27's MISSING_DECLARATION check; de-identified prose restored in 7 suites; docs clarified, index regenerated, redeployed, Gate 27 confirmed green."
+          "summary": "All 3 plan phases completed: call-shape counting predicate replaces whole-file substring counts in Gate 27's MISSING_DECLARATION check; de-identified prose restored in 7 suites; docs clarified, index regenerated, redeployed, Gate 27 confirmed green. Updated with the seq-10 landing-verify reconciliation."
         }
       ],
       "audit_verdict": {
