@@ -13,8 +13,8 @@ next_project_number: 773
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,730,745,747,750,753,754,757,764,768,770,771,772 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 540,542,548,566,576,594,605,663,719,728,731,749,752,755,756 | 439,480,523,530,533,536,583,586,593,718,730,747,750,754 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,583,586,593,640,671,674,686,718,730,745,747,750,753,754,757,764,768,770,771,772 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 540,542,548,566,576,594,605,663,679,719,728,731,749,752,755,756 | 439,480,523,530,533,536,583,586,593,718,730,747,750,754 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729,769 | 542,548,594,719,728,755 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
@@ -108,8 +108,8 @@ next_project_number: 773
 
 ### Sapience
 
-679 [NOT STARTED] — Give a collaborator who does not use this extension picker a...
 730 [NOT STARTED] — Make the Sapience capture/activation coupling seed once...
+  └─ 679 [NOT STARTED] — Give a collaborator who does not use this extension picker a...
   └─ 731 [NOT STARTED] — Add a which-key keymap under the <leader>a Sapience group...
 
 ### Agent System Git Surface
@@ -1356,7 +1356,7 @@ VERIFICATION CRITERIA THIS TASK OWNS:
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: sapience
-- **Dependencies**: Task 677, Task 678, Task 682, Task 683
+- **Dependencies**: Task 677, Task 678, Task 682, Task 683, Task 730
 
 **Description**: Give a collaborator who does not use this extension picker a documented, minimal path to contribute to a linked project from Claude Code. The deployed .claude/ tree is a gitignored artifact of this loader, so a clone of a linked repo carries none of the Sapience wiring, and the Nix module, sops secrets, enforced hooks key and /nix/store paths in the MCP entry are specific to one machine. Territory: agent-system/extensions/sapience/ docs plus whatever in-repo files the path needs. Write and test the path: (1) the prerequisites (their own Sapience account and token, the vendor client at a version that resolves the link, accepted membership of the shared project); (2) MCP registration by `claude mcp add` or a committed .mcp.json that names no machine path and no secret; (3) the hooks a member needs for injection (session-start briefing, per-prompt context) as a settings snippet, and what they get with the MCP server alone and no hooks; (4) what in the repo is committed for everyone (.sapience/project.json and nothing else) versus per person; (5) a verify step that proves a write from their session lands in the project and a search returns project notes; (6) the same for a collaborator who does load this extension. State plainly which behaviours depend on the person's own configuration, since each collaborator wires injection their own way. Run the path once on a clean Claude Code profile and record the result. Done when a second person can follow the page from a fresh clone to a verified project note without help.
 

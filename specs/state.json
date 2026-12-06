@@ -245,7 +245,8 @@
         677,
         678,
         682,
-        683
+        683,
+        730
       ],
       "audit_verdict": {
         "proposal": {
@@ -385,7 +386,12 @@
           "semantic": true
         },
         "degradations_count": 45
-      }
+      },
+      "file_scope": [
+        "agent-system/extensions/sapience/README.md",
+        "agent-system/extensions/sapience/index-entries.json",
+        "__WHOLE_TREE__"
+      ]
     },
     {
       "project_number": 674,
@@ -7064,7 +7070,14 @@
           "semantic": true
         },
         "degradations_count": 48
-      }
+      },
+      "file_scope": [
+        "agent-system/extensions/sapience/scripts/setup-sapience-mcp.sh",
+        "agent-system/extensions/sapience/scripts/tests/test-sapience-mcp-registration.sh",
+        "agent-system/extensions/sapience/context/project/sapience/domain/per-repo-scoping.md",
+        "agent-system/extensions/sapience/index-entries.json",
+        "__WHOLE_TREE__"
+      ]
     },
     {
       "project_name": "sapience_capture_toggle_keymap",
@@ -7078,7 +7091,12 @@
       ],
       "artifacts": [],
       "project_number": 731,
-      "audit_override": "backlog audit run at creation time for both proposals; no verdict >=0.7 and no shared_paths on either; closest matches were vocabulary-driven only"
+      "audit_override": "backlog audit run at creation time for both proposals; no verdict >=0.7 and no shared_paths on either; closest matches were vocabulary-driven only",
+      "file_scope": [
+        "lua/neotex/plugins/ai/sapience/init.lua",
+        "lua/neotex/plugins/ai/sapience/init_spec.lua",
+        "lua/neotex/config/keymaps.lua"
+      ]
     },
     {
       "project_number": 747,
