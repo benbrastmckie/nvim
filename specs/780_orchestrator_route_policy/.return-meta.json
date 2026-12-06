@@ -1,39 +1,29 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796575885_7ed420_780",
-  "dispatch_seq": 10,
-  "findings_count": 7,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/780_orchestrator_route_policy/reports/01_orchestrator-route-policy.md",
-      "summary": "Maps task 780's GOAL onto the codebase: the write side (route_verdict persistence) is already complete from the predecessor task; the entire remaining work is a new post-triage-override policy function in orchestrate-cycle-plan.sh, a no-plan implement composition branch in orchestrate-build-dispatch.sh, new durable per-task budget fields, a new refusal-disposition write path, and a deferred (not this-task) --fast removal decision."
+      "type": "plan",
+      "path": "specs/780_orchestrator_route_policy/plans/01_orchestrator-route-policy.md",
+      "summary": "Six-phase, strictly linear plan (8.5h) for the orchestrator route-verdict policy: state fields, the named policy function, budget/admission/refusal validation, no-plan implement dispatch composition, the four DONE-WHEN fixtures, and the documented --fast decision plus redeploy."
     }
   ],
+  "metadata": {
+    "session_id": "sess_1796575885_7ed420_780",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 8.5,
+    "dependency_waves": 6
+  },
   "memory_candidates": [
     {
-      "content": "route_verdict_contract's write side (skill-base.sh forwarding .return-meta.json's `next` key as --route-verdict/--dispatch-seq to update-task-status.sh) is already fully live for research/plan/needs_research postflight arms. A later task consuming stored route verdicts needs ONLY the read/act side in orchestrate-cycle-plan.sh -- do not re-derive or re-build the persistence pipe.",
+      "content": "verify-touched.sh resolves the DEPLOYED .claude/ tree first even when its source-store copy is the one invoked, and --tree-root pointed at an extension directory (agent-system/extensions/core) is refused outright with 'neither a deployed .claude/ mirror nor an agent-system source-store tree resolves under root'. For any plan phase that edits the source store BEFORE the redeploy phase, the working true-read mechanism is CORE_TEST_SUBJECT_MODE=source-store plus the source-store run-all.sh (agent-system/extensions/<ext>/scripts/tests/run-all.sh --only SUITE[,...] --jobs auto): run-all.sh auto-detects source-store mode from its own location, and the env var forces scripts/lib/common.sh's common_test_resolve_subject off its deploy-tree-first default so each suite exercises the source-store subject. Without the env var, a source-store-located suite still tests the deployed copy and reports a false green on an un-deployed edit.",
       "category": "PATTERN",
-      "source_artifact": "specs/780_orchestrator_route_policy/reports/01_orchestrator-route-policy.md",
+      "source_artifact": "specs/780_orchestrator_route_policy/plans/01_orchestrator-route-policy.md",
       "confidence": 0.9,
-      "suggested_keywords": ["route_verdict", "skill-base.sh", "update-task-status.sh", "orchestrate-cycle-plan.sh", "write-path"]
-    },
-    {
-      "content": "orchestrate-cycle-plan.sh already contains a working precedent for a post-triage status override: the blocker-research withhold-implement block (~line 2039-2062) mutates triage_group[$t] after orchestrate-triage-classify.sh runs, with a named reason. Any new per-task routing override belongs as a sibling block in this same seam, not inside the classifier script itself.",
-      "category": "PATTERN",
-      "source_artifact": "specs/780_orchestrator_route_policy/reports/01_orchestrator-route-policy.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["orchestrate-cycle-plan.sh", "post-triage override", "triage_group", "routing"]
-    },
-    {
-      "content": "depth_budget/effort_budget do not exist anywhere in this codebase's own schema or scripts -- they are only cited in context/contracts/route-verdict.md as SF-1 kernel OPTIONAL_TASK_FIELDS names. Any future task needing per-task budget enforcement must introduce new specs/state.json fields from scratch; cycle_counts/batch_cycle_budget is a per-RUN shared pool on the ephemeral multi-task state file and is the wrong shape for a durable per-task budget spanning multiple /orchestrate invocations.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/780_orchestrator_route_policy/reports/01_orchestrator-route-policy.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["effort_budget", "depth_budget", "state.json", "cycle_counts", "SF-1"]
+      "suggested_keywords": ["verify-touched", "source-store", "true-read", "CORE_TEST_SUBJECT_MODE", "run-all", "deploy-tree-first"]
     }
   ],
-  "next_steps": "Run /orchestrate 780 to create implementation plan"
+  "dispatch_seq": 14
 }

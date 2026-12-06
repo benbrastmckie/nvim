@@ -71,7 +71,7 @@ next_project_number: 787
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
 779 [PLANNED] — Tiered plans sized to the research verdict, ending in a plan...
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
-780 [PLANNING] — Orchestrator next-move policy consumes stored route verdicts
+780 [PLANNED] — Orchestrator next-move policy consumes stored route verdicts
   └─ 781 [NOT STARTED] — Divide, probe and hold-until moves wired end to end
     └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
   └─ 782 [NOT STARTED] — Task creation records an entry route estimate
@@ -244,11 +244,12 @@ DONE WHEN: end-to-end fixtures pass for each move (divide with live parent and c
 ---
 
 ### 780. Orchestrator next-move policy consumes stored route verdicts
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 777
 - **Research**: [780_orchestrator_route_policy/reports/01_orchestrator-route-policy.md]
+- **Plan**: [780_orchestrator_route_policy/plans/01_orchestrator-route-policy.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
 

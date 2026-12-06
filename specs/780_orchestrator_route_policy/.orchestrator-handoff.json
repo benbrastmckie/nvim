@@ -1,0 +1,16 @@
+{
+  "task_number": 780,
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 6,
+  "dispatch_seq": 14,
+  "summary": "Wrote a six-phase implementation plan for the orchestrator route-verdict policy. Phases: (1) three new documented-optional state.json task-entry fields plus the refusal-disposition shape; (2) the named apply_route_verdict_policy function in orchestrate-cycle-plan.sh's post-triage override seam with once-only verdict consumption; (3) effort/depth budget plus admission validation and the named-gate refusal writer; (4) orchestrate-build-dispatch.sh's --spec-from-report (no-plan implement, research report as spec) and --plan-tier flags with caller forwarding; (5) the four DONE-WHEN fixtures plus a no-verdict invariance case; (6) state-machine documentation, the recorded --fast decision, and redeploy. Re-derived the description's postflight claim as already true, so orchestrate-cycle-postflight.sh is out of the file set entirely; baseline re-measured at c01ccafac after 777/784 landed (30/30 suites green via verify-touched, five key suites green individually).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/780_orchestrator_route_policy/plans/01_orchestrator-route-policy.md",
+      "summary": "Six-phase, strictly linear plan (8.5h) adding the named route-verdict policy function, its budget/admission/refusal validation, no-plan implement dispatch composition, the four DONE-WHEN fixtures, and the documented --fast decision."
+    }
+  ]
+}
