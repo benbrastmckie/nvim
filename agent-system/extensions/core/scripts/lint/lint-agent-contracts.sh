@@ -153,6 +153,7 @@ BOUNDED_WAIT_FRAGMENT="$REPO_ROOT/agent-system/extensions/core/context/patterns/
 MODIFIED_FILES_FRAGMENT="$REPO_ROOT/agent-system/extensions/core/context/contracts/modified-files-bullet.md"
 HANDOFF_BLOCKERS_ADMISSION_FRAGMENT="$REPO_ROOT/agent-system/extensions/core/context/contracts/handoff-blockers-admission.md"
 DISPATCH_FRESHNESS_PRECHECK_FRAGMENT="$REPO_ROOT/agent-system/extensions/core/context/contracts/dispatch-freshness-precheck.md"
+RESEARCH_ROUTE_RUBRIC_FRAGMENT="$REPO_ROOT/agent-system/extensions/core/context/contracts/research-route-rubric.md"
 
 if [[ ! -d "$AGENTS_ROOT" ]]; then
   echo "ERROR: agents root not found at $AGENTS_ROOT" >&2
@@ -1393,6 +1394,98 @@ check_p_dispatch_freshness_precheck() {
   fi
 }
 
+# ── Check Q: research-route-rubric reference presence ──────────────────────────────────────
+# WHAT THIS VERIFIES: that every in-scope `*research*agent.md` carries the verbatim canonical
+# agent-facing paragraph from context/contracts/research-route-rubric.md (the one defining the
+# `next` route-verdict emission requirement on a completed research round).
+#
+# The population is DERIVED from the glob (`_check_n_enumerate '*research*agent.md'`), never a
+# second, hand-curated in-scope array independent of it -- unlike Check M's
+# BOUNDED_WAIT_RESEARCH_IN_SCOPE_RELATIVE_PATHS, which is curated because bounded-wait scope
+# depends on a per-file tool-grant judgment call the filename alone cannot encode. The
+# route-verdict requirement has no such judgment call: it applies to every research-round agent
+# uniformly, with exactly two structural exceptions (below), so a derived population cannot
+# drift out of sync with itself -- the same reasoning Check O's own header already records for
+# itself. Consequently Check N's completeness net needs no fourth net for this check: deriving
+# from the same glob both checks already enumerate makes a parallel hand-curated array
+# redundant, not merely risky.
+#
+# Recorded exclusions (both structural, not a judgment call): `deck-research-agent.md` and
+# `slides-research-agent.md` each document a `delegation_path` whose `[1]` element is
+# `deck`/`slides`, never `research` -- validate-return-meta.sh's Check 8 (research-round `next`
+# presence requirement) structurally never fires for either, and a `next` either one emitted
+# anyway would already be rejected by that validator's Check 7 wrong-phase rule, independently
+# of this lint. See context/contracts/research-route-rubric.md's "Scope and Recorded
+# Exclusions" section for the same reasoning stated from the contract's own side.
+CHECK_Q_EXCLUDED_RELATIVE_PATHS=(
+  # Documented delegation_path[1] is "deck", not "research" -- validate-return-meta.sh's
+  # research-round gate never fires for this file; a next it emitted would be rejected by that
+  # validator's existing wrong-phase rule regardless.
+  "founder/agents/deck-research-agent.md"
+  # Documented delegation_path[1] is "slides", not "research" -- same reasoning as above.
+  "present/agents/slides-research-agent.md"
+)
+
+check_q_research_route_rubric_reference() {
+  echo ""
+  echo "--- Check Q: research-route-rubric reference presence ---"
+
+  if [[ ! -f "$RESEARCH_ROUTE_RUBRIC_FRAGMENT" ]]; then
+    log_fail "Check Q: canonical fragment not found at ${RESEARCH_ROUTE_RUBRIC_FRAGMENT#"$REPO_ROOT"/} -- cannot verify paragraph text"
+    return
+  fi
+
+  # Extract the anchor substring from the fragment's fenced paragraph at runtime, exactly as
+  # Check C/G/L/O/P already do -- never a hardcoded copy independent of the fragment. The
+  # trailing `|| true` is load-bearing under this script's `set -euo pipefail`: without it, a
+  # fragment that genuinely lacks the anchor makes `grep -F` exit non-zero, `pipefail`
+  # propagates that through `| head -n1` (which itself exits 0), and `set -e` would abort the
+  # whole script on the assignment instead of letting the very next `if [[ -z "$expected" ]]`
+  # guard handle it -- the identical rationale Check O's own comment records.
+  local expected
+  expected="$(grep -F 'Research Route Verdict: on every completed research round' "$RESEARCH_ROUTE_RUBRIC_FRAGMENT" | head -n1 || true)"
+  if [[ -z "$expected" ]]; then
+    log_fail "Check Q: could not extract the canonical paragraph anchor from $(rel_path "$RESEARCH_ROUTE_RUBRIC_FRAGMENT")"
+    return
+  fi
+
+  # Stale-exclusion guard, mirroring Check J's own: each exclusion entry must still name an
+  # existing file, and must NOT carry the anchor -- if it now does, the recorded exception no
+  # longer holds and the entry must be removed so the file is checked on its merits.
+  local ex
+  for ex in "${CHECK_Q_EXCLUDED_RELATIVE_PATHS[@]}"; do
+    local exf="$AGENTS_ROOT/$ex"
+    if [[ ! -f "$exf" ]]; then
+      log_fail "Check Q: CHECK_Q_EXCLUDED_RELATIVE_PATHS entry '$ex' names a path that no longer exists under \$AGENTS_ROOT -- correct or remove this entry"
+      continue
+    fi
+    if grep -qF "$expected" "$exf"; then
+      log_fail "Check Q: CHECK_Q_EXCLUDED_RELATIVE_PATHS entry '$ex' now carries the research-route-rubric anchor -- the recorded structural exclusion no longer holds; remove this entry so the file is checked on its merits"
+    fi
+  done
+
+  local any_agent=false
+  while IFS= read -r rel; do
+    [[ -z "$rel" ]] && continue
+    any_agent=true
+    if _check_n_in_array "$rel" "${CHECK_Q_EXCLUDED_RELATIVE_PATHS[@]}"; then
+      log_info "Check Q: $rel is a recorded structural exclusion (delegation_path[1] is not 'research') -- skipped"
+      continue
+    fi
+    local f="$AGENTS_ROOT/$rel"
+    log_info "Checking $rel"
+    if grep -qF "$expected" "$f"; then
+      log_pass "$rel: carries the research-route-rubric canonical paragraph"
+    else
+      log_fail "$rel: missing the research-route-rubric canonical paragraph (expected text from $(rel_path "$RESEARCH_ROUTE_RUBRIC_FRAGMENT")) -- add the verbatim paragraph plus a next-emission requirement, or if structurally excluded (delegation_path[1] is not 'research'), add to CHECK_Q_EXCLUDED_RELATIVE_PATHS with its own reason"
+    fi
+  done < <(_check_n_enumerate '*research*agent.md')
+
+  if [[ "$any_agent" == false ]]; then
+    log_fail "Check Q: no research agents found under $AGENTS_ROOT"
+  fi
+}
+
 # ── Check M: bounded-wait research-agent contract bullet presence ──────────────────────────
 # (a) Curated, not a filename glob: files matching `*research*agent.md` are added to the
 # in-scope set below by applying bounded-build-waiter.md's "Research-Agent Bounded-Wait Scope
@@ -1744,6 +1837,7 @@ main() {
   check_n_curated_array_completeness
   check_o_handoff_blockers_admission_presence
   check_p_dispatch_freshness_precheck
+  check_q_research_route_rubric_reference
 
   echo ""
   echo "========================================"

@@ -464,39 +464,39 @@ new file explicitly rather than guessing which group it belongs to.
 
 ---
 
-### Phase 5: Static lint check Q, its recorded exclusions, and its fixtures [NOT STARTED]
+### Phase 5: Static lint check Q, its recorded exclusions, and its fixtures [COMPLETED]
 
 **Goal**: `lint-agent-contracts.sh` fails any `*research*agent.md` that does not carry the
 rubric paragraph, except the two recorded exclusions, and `test-lint-agent-contracts.sh` pins
 that behavior.
 
 **Tasks**:
-- [ ] Add `RESEARCH_ROUTE_RUBRIC_FRAGMENT="$REPO_ROOT/agent-system/extensions/core/context/contracts/research-route-rubric.md"`
+- [x] Add `RESEARCH_ROUTE_RUBRIC_FRAGMENT="$REPO_ROOT/agent-system/extensions/core/context/contracts/research-route-rubric.md"`
       beside the five existing `*_FRAGMENT` declarations.
-- [ ] Add `CHECK_Q_EXCLUDED_RELATIVE_PATHS` with the two entries, each carrying its own measured
+- [x] Add `CHECK_Q_EXCLUDED_RELATIVE_PATHS` with the two entries, each carrying its own measured
       per-file reason as a comment (its documented `delegation_path[1]` is `deck` / `slides`, so
       the validator's research gate never sees it and a `next` it emitted would be rejected by
       Check 7's wrong-phase rule) — never "see above" as the whole justification, matching
       `CHECK_M_EXCLUDED_RELATIVE_PATHS`'s own convention.
-- [ ] Add `check_q_research_route_rubric_reference()`: bail with a `log_fail` if the fragment
+- [x] Add `check_q_research_route_rubric_reference()`: bail with a `log_fail` if the fragment
       file is missing; extract the anchor at runtime with `grep -F ... | head -n1 || true` (the
       trailing `|| true` is load-bearing under `set -euo pipefail`, as Check O's own comment
       records); `log_fail` if the anchor comes back empty; then enumerate the population with
       `_check_n_enumerate '*research*agent.md'`, skipping recorded exclusions with a `log_info`
       and whole-file `grep -qF`-ing the rest.
-- [ ] Assert each exclusion entry still names an existing file, and fail if an excluded file now
+- [x] Assert each exclusion entry still names an existing file, and fail if an excluded file now
       carries the anchor (the recorded exception no longer holds) — mirroring Check J's own
       stale-exclusion guard.
-- [ ] Register `check_q_research_route_rubric_reference` in `main()` after
+- [x] Register `check_q_research_route_rubric_reference` in `main()` after
       `check_p_dispatch_freshness_precheck`.
-- [ ] Add a header comment recording why the population is derived from the glob rather than
+- [x] Add a header comment recording why the population is derived from the glob rather than
       curated, and why Check N therefore needs no fourth completeness net — the same reasoning
       Check O's header already records for itself.
-- [ ] Add fixtures to `scripts/tests/test-lint-agent-contracts.sh`: a positive FAIL (an in-scope
+- [x] Add fixtures to `scripts/tests/test-lint-agent-contracts.sh`: a positive FAIL (an in-scope
       research-agent fixture missing the paragraph), a near-miss paraphrase FAIL (proving the
       match is verbatim, not loose), an explicit PASS for a conforming fixture, a recorded-exclusion
       skip assertion, and a fragment-missing assertion against the bare scratch tree.
-- [ ] Repair any pre-existing fixture in that suite whose assertion is "produces no FAIL at all"
+- [x] Repair any pre-existing fixture in that suite whose assertion is "produces no FAIL at all" *(completed: ran the suite after Check Q landed and confirmed, by inspection, that no pre-existing "no FAIL at all" fixture matches `*research*agent.md` -- 73/0 baseline unchanged, no repair needed)*
       and which would newly fail Check Q. That suite's own header documents this exact repair
       obligation for Checks E, L and P; this is in-scope work for this phase, not a follow-up.
 

@@ -74,6 +74,7 @@ PLAN_STATUS_OWNERSHIP_FRAGMENT_SRC="$SCRIPT_DIR/../../context/contracts/plan-sta
 BOUNDED_WAIT_FRAGMENT_SRC="$SCRIPT_DIR/../../context/patterns/bounded-build-waiter.md"
 MODIFIED_FILES_FRAGMENT_SRC="$SCRIPT_DIR/../../context/contracts/modified-files-bullet.md"
 DISPATCH_FRESHNESS_PRECHECK_FRAGMENT_SRC="$SCRIPT_DIR/../../context/contracts/dispatch-freshness-precheck.md"
+RESEARCH_ROUTE_RUBRIC_FRAGMENT_SRC="$SCRIPT_DIR/../../context/contracts/research-route-rubric.md"
 
 PASSED=0
 FAILED=0
@@ -111,6 +112,10 @@ if [ ! -f "$DISPATCH_FRESHNESS_PRECHECK_FRAGMENT_SRC" ]; then
   echo "ERROR: expected canonical fragment at $DISPATCH_FRESHNESS_PRECHECK_FRAGMENT_SRC" >&2
   exit 1
 fi
+if [ ! -f "$RESEARCH_ROUTE_RUBRIC_FRAGMENT_SRC" ]; then
+  echo "ERROR: expected canonical fragment at $RESEARCH_ROUTE_RUBRIC_FRAGMENT_SRC" >&2
+  exit 1
+fi
 
 common_test_workdir_init
 
@@ -127,6 +132,7 @@ cp "$PLAN_STATUS_OWNERSHIP_FRAGMENT_SRC" "$WORKDIR/agent-system/extensions/core/
 cp "$BOUNDED_WAIT_FRAGMENT_SRC" "$WORKDIR/agent-system/extensions/core/context/patterns/bounded-build-waiter.md"
 cp "$MODIFIED_FILES_FRAGMENT_SRC" "$WORKDIR/agent-system/extensions/core/context/contracts/modified-files-bullet.md"
 cp "$DISPATCH_FRESHNESS_PRECHECK_FRAGMENT_SRC" "$WORKDIR/agent-system/extensions/core/context/contracts/dispatch-freshness-precheck.md"
+cp "$RESEARCH_ROUTE_RUBRIC_FRAGMENT_SRC" "$WORKDIR/agent-system/extensions/core/context/contracts/research-route-rubric.md"
 
 BULLET_LINE='Reference task numbers ("task N", "tasks N-M") in files outside specs/** -- see .claude/rules/no-task-references-in-deliverables.md; reference durable anchors (filenames, section headings) instead'
 OWNERSHIP_BULLET_LINE='Hand-edit the plan METADATA `- **Status**:` field -- it is owned by update-plan-status.sh (invoked from update-task-status.sh postflight), never by this agent; this agent'"'"'s plan-file write authority is limited to `### Phase N: ... [MARKER]` headings and `- [ ]` checklist items'
@@ -140,6 +146,8 @@ MODIFIED_FILES_BULLET_LINE='Emit the top-level `modified_files` field in `.retur
 MODIFIED_FILES_TRACK_LINE='Track on write: at the moment of every `Write`/`Edit`, append that file'"'"'s repo-relative path to this run'"'"'s flat touched-paths list immediately -- never reconstruct the list from memory at the end of the run -- then emit the deduped list as `modified_files` at the metadata-writing stage'
 # shellcheck disable=SC2016
 DISPATCH_FRESHNESS_PRECHECK_LINE='Before anything else -- including this agent'"'"'s own Stage 0 early-metadata write -- run this dispatch'"'"'s `## Dispatch Freshness Precheck` command exactly as interpolated there, and act on its verdict per `context/contracts/dispatch-freshness-precheck.md`: a `SUPERSEDED` verdict means abort as a no-op (author no artifact, write no `.return-meta.json`, write no `.orchestrator-handoff.json`, make no status transition -- write the sidecar instead); `FRESH` and `INDETERMINATE` both proceed normally.'
+# shellcheck disable=SC2016
+RESEARCH_ROUTE_RUBRIC_LINE='Research Route Verdict: on every completed research round (`status: "researched"`), write a'
 
 # A correctly-shaped artifacts template, used by every fixture that should PASS Check F (i.e.
 # every fixture not specifically testing a Check F violation). Wrapped in a status-carrying
@@ -1115,6 +1123,115 @@ $ARTIFACTS_TEMPLATE_BLOCK
 1. Do the wrong thing
 EOF
 
+# =====================================================================
+# Check Q fixtures (added alongside Check Q's implementation): a positive FAIL (an in-scope
+# research-agent fixture missing the canonical paragraph entirely), a near-miss paraphrase FAIL
+# (proving the match is verbatim, not loose), an explicit PASS for a conforming fixture, and a
+# recorded-exclusion skip fixture standing in for the real deck-research-agent.md path (missing
+# the paragraph but structurally excluded, so it must NOT fail). All four filenames match the
+# `*research*agent.md` glob Check Q (and Check N's Net 3) enumerate.
+# =====================================================================
+cat > "$WORKDIR/agent-system/extensions/core/agents/check-q-missing-research-agent.md" <<EOF
+---
+name: check-q-missing-research-agent
+description: fixture agent matching *research*agent.md but carrying no research-route-rubric paragraph at all
+model: sonnet
+---
+
+# Check Q Missing Research Agent
+
+## Write Metadata
+
+$ARTIFACTS_TEMPLATE_BLOCK
+"modified_files": []
+
+## Critical Requirements
+
+**MUST NOT**:
+1. Do the wrong thing
+EOF
+
+cat > "$WORKDIR/agent-system/extensions/core/agents/check-q-nearmiss-research-agent.md" <<EOF
+---
+name: check-q-nearmiss-research-agent
+description: fixture agent carrying a near-miss paraphrase instead of the verbatim research-route-rubric paragraph
+model: sonnet
+---
+
+# Check Q Nearmiss Research Agent
+
+## Research Route Verdict
+
+On every completed research round, remember to write a route verdict into the next key.
+
+## Write Metadata
+
+$ARTIFACTS_TEMPLATE_BLOCK
+"modified_files": []
+
+## Critical Requirements
+
+**MUST NOT**:
+1. Do the wrong thing
+EOF
+
+# Stands in for the real latex/agents/latex-research-agent.md path -- a real CHECK_M_EXCLUDED_
+# RELATIVE_PATHS entry, so Check M/Check N's net treat it as a recorded exclusion rather than
+# requiring in-scope-array membership. Carries the dispatch-freshness-precheck paragraph and a
+# handoff-writing section too, so it is fully clean (zero FAIL) other than explicitly PASSing
+# Check Q -- the same "fully clean conforming fixture" shape check-p-conforming-agent.md uses.
+mkdir -p "$WORKDIR/agent-system/extensions/latex/agents"
+cat > "$WORKDIR/agent-system/extensions/latex/agents/latex-research-agent.md" <<EOF
+---
+name: latex-research-agent
+description: fixture standing in for the real latex-research-agent.md, carrying the research-route-rubric paragraph verbatim
+model: sonnet
+---
+
+# Latex Research Agent (fixture)
+
+## Dispatch File
+
+$DISPATCH_FRESHNESS_PRECHECK_LINE
+
+## Research Route Verdict
+
+$RESEARCH_ROUTE_RUBRIC_LINE
+route verdict into the \`next\` key of \`.return-meta.json\` per the route-verdict contract.
+
+$HANDOFF_SECTION_BLOCK
+
+## Write Metadata
+
+$ARTIFACTS_TEMPLATE_BLOCK
+"modified_files": []
+
+## Critical Requirements
+
+**MUST NOT**:
+1. Do the wrong thing
+EOF
+
+mkdir -p "$WORKDIR/agent-system/extensions/founder/agents"
+
+# Stands in for the real founder/agents/deck-research-agent.md path -- a recorded Check Q
+# structural exclusion. Carries NO paragraph at all, proving the exclusion (not an accidental
+# conformance) is what keeps it from failing.
+cat > "$WORKDIR/agent-system/extensions/founder/agents/deck-research-agent.md" <<EOF
+---
+name: deck-research-agent
+description: fixture standing in for the real deck-research-agent.md, a real Check Q recorded structural exclusion
+model: sonnet
+---
+
+# Deck Research Agent (fixture)
+
+## Write Metadata
+
+$ARTIFACTS_TEMPLATE_BLOCK
+"modified_files": []
+EOF
+
 result="$(run_lint)"
 code="${result%%$'\x1e'*}"
 out="${result#*$'\x1e'}"
@@ -1609,6 +1726,14 @@ else
   common_test_fail "(g) fragment-missing: expected a named Check P fragment-missing failure, not found in output"
 fi
 
+# (h) Fragment-missing fixture: Check Q must ALSO fail loudly by name (never a silent pass) when
+# research-route-rubric.md specifically is absent from the same bare scratch tree.
+if grep -qF "Check Q: canonical fragment not found" <<<"$frag_out"; then
+  common_test_pass "(h) fragment-missing: Check Q fails loudly by name when research-route-rubric.md is absent"
+else
+  common_test_fail "(h) fragment-missing: expected a named Check Q fragment-missing failure, not found in output"
+fi
+
 # =====================================================================
 # Check P assertions: missing-paragraph fixture FAILs by name, conforming fixture PASSes, and
 # the pre-existing shared "no FAIL at all" fixtures (compliant-agent.md, check-f-conforming-
@@ -1662,6 +1787,54 @@ if grep -qF "meta-builder-agent.md: missing the dispatch-freshness-precheck para
   common_test_fail "negative: meta-builder-agent.md unexpectedly failed Check P (should be a recorded exclusion)"
 else
   common_test_pass "negative: meta-builder-agent.md fixture produces no Check P FAIL"
+fi
+
+# =====================================================================
+# Check Q assertions (research-route-rubric reference presence): positive FAIL (missing
+# paragraph), near-miss paraphrase FAIL (proving verbatim matching, not loose), explicit PASS
+# for a conforming fixture, and a recorded-exclusion skip for the deck-research-agent.md stand-in.
+# =====================================================================
+
+# Positive: check-q-missing-research-agent.md (no paragraph at all) fails Check Q by name.
+if grep -qF "check-q-missing-research-agent.md: missing the research-route-rubric canonical paragraph" <<<"$out"; then
+  common_test_pass "positive: check-q-missing-research-agent.md fails Check Q (no canonical paragraph)"
+else
+  common_test_fail "positive: expected Check Q failure for check-q-missing-research-agent.md, not found in output"
+fi
+
+# Positive: check-q-nearmiss-research-agent.md (paraphrase, not the verbatim anchor line) still
+# FAILs -- proves Check Q compares against the fragment text, not a loose pattern.
+if grep -qF "check-q-nearmiss-research-agent.md: missing the research-route-rubric canonical paragraph" <<<"$out"; then
+  common_test_pass "positive: check-q-nearmiss-research-agent.md near-miss paraphrase fixture fails Check Q"
+else
+  common_test_fail "positive: expected Check Q failure for check-q-nearmiss-research-agent.md near-miss fixture, not found in output"
+fi
+
+# Negative: the latex-research-agent.md stand-in (anchor present verbatim) passes Check Q -- no
+# FAIL line against it anywhere in the output.
+if lines_matching_contain "$out" "latex/agents/latex-research-agent.md" "FAIL"; then
+  common_test_fail "negative: latex-research-agent.md stand-in unexpectedly failed a check"
+else
+  common_test_pass "negative: latex-research-agent.md stand-in produces no FAIL against it"
+fi
+if grep -qF "latex/agents/latex-research-agent.md: carries the research-route-rubric canonical paragraph" <<<"$out"; then
+  common_test_pass "positive: latex-research-agent.md stand-in explicitly passes Check Q by name"
+else
+  common_test_fail "positive: expected an explicit Check Q PASS line for latex-research-agent.md stand-in, not found in output"
+fi
+
+# Exclusion: the deck-research-agent.md stand-in (a recorded Check Q structural exclusion) is
+# skipped, never failed, for lacking the paragraph (run_lint passes --verbose, so the
+# recorded-exclusion info line is present in $out).
+if grep -qF "founder/agents/deck-research-agent.md is a recorded structural exclusion (delegation_path[1] is not 'research')" <<<"$out"; then
+  common_test_pass "negative: deck-research-agent.md fixture (Check Q exclusion) is skipped, not failed"
+else
+  common_test_fail "negative: expected Check Q's recorded-exclusion info line for deck-research-agent.md, not found in output"
+fi
+if grep -qF "founder/agents/deck-research-agent.md: missing the research-route-rubric canonical paragraph" <<<"$out"; then
+  common_test_fail "negative: deck-research-agent.md unexpectedly failed Check Q (should be a recorded exclusion)"
+else
+  common_test_pass "negative: deck-research-agent.md fixture produces no Check Q FAIL"
 fi
 
 # =====================================================================
