@@ -243,33 +243,40 @@ suites and the lint script itself reads this file's frontmatter.
 
 ---
 
-### Phase 2: Redeploy and Confirm the Contract Holds End to End [NOT STARTED]
+### Phase 2: Redeploy and Confirm the Contract Holds End to End [COMPLETED]
 
 **Goal**: the deployed `.claude/` tree matches the source store, the ruling is present in the
 deployed mirror of the agent file, and the complete gate set is discharged.
 
 **Tasks**:
-- [ ] Confirm Phase 1's commit is in place and the source-store file carries the three-tool
-      declaration.
-- [ ] Redeploy with the bounded-wait idiom the dispatch's deploy-freshness block mandates:
+- [x] Confirm Phase 1's commit is in place and the source-store file carries the three-tool
+      declaration. *(completed)*
+- [x] Redeploy with the bounded-wait idiom the dispatch's deploy-freshness block mandates:
       `timeout 540 bash .claude/scripts/deploy-headless.sh`, with the Bash tool's own `timeout`
       parameter raised to 600000 (not its 120000 default) -- see
-      `context/patterns/external-process-wait.md` Rule 1.
-- [ ] Confirm `bash .claude/scripts/check-deploy-freshness.sh` no longer reports extension `core`
-      as stale.
-- [ ] Verify the deployed mirror: `grep -n '^tools:' .claude/agents/code-reviewer-agent.md`
+      `context/patterns/external-process-wait.md` Rule 1. *(completed: deploy landed;
+      deploy-headless.sh's own internal fast-gate reported RESULT=landed_verify_red on an
+      unrelated gate 20 "orchestrator context budget" finding -- see phase notes)*
+- [x] Confirm `bash .claude/scripts/check-deploy-freshness.sh` no longer reports extension `core`
+      as stale. *(completed: exit 0, no stale extension)*
+- [x] Verify the deployed mirror: `grep -n '^tools:' .claude/agents/code-reviewer-agent.md`
       prints `tools: Read, Glob, Grep`. This read happens AT/AFTER the redeploy, which is the
       sanctioned discharge point for a deployed-tree subject whose source-store edit an earlier
-      phase made.
-- [ ] Discharge the full gate set. Under `/orchestrate`, run the scoped touched-path check --
+      phase made. *(completed: confirmed, and deployed file is byte-identical to source store)*
+- [x] Discharge the full gate set. Under `/orchestrate`, run the scoped touched-path check --
       `bash .claude/scripts/verify-touched.sh agent-system/extensions/core/agents/code-reviewer-agent.md` --
       and record explicitly that the complete battery is deferred to the orchestration close
       (`context/contracts/batch-gate-stage.md`), not independently re-run here. On a standalone,
       non-orchestrated run with no close to defer to, run `bash .claude/scripts/verify-deploy.sh`
-      in full instead.
-- [ ] If the redeploy regenerated files belonging to sibling tasks 770, 772, or 774, say so
+      in full instead. *(completed: scoped check 2 passed, 0 failed, 0 owed; drift gates 3,5,13
+      passed via --only-gate; full unfiltered battery deferred to the once-per-batch close per
+      this dispatch's Batch Gate Deferral directive)*
+- [x] If the redeploy regenerated files belonging to sibling tasks 770, 772, or 774, say so
       plainly in the phase notes and do not commit the deployed tree -- `.claude/` is gitignored
-      and disposable by design.
+      and disposable by design. *(completed: `.claude-extensions.json` and
+      `agent-system/extensions/core/index-entries.json` were already dirty at session start,
+      before this dispatch's own work -- foreign/pre-existing state, deliberately excluded from
+      this phase's commit; the gitignored deployed `.claude/` tree itself is never committed)*
 
 **Timing**: 45 minutes
 
