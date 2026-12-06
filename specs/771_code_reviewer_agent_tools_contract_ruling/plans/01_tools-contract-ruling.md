@@ -1,7 +1,7 @@
 # Implementation Plan: Task #771
 
 - **Task**: 771 - Rule on code-reviewer-agent's tool contract, prose versus frontmatter
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/771_code_reviewer_agent_tools_contract_ruling/reports/01_tools-contract-ruling.md

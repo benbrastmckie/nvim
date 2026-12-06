@@ -8600,7 +8600,7 @@
     {
       "project_name": "code_reviewer_agent_tools_contract_ruling",
       "title": "Rule on code-reviewer-agent's tool contract, prose versus frontmatter",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -8611,7 +8611,7 @@
         "agent-system/extensions/core/agents/code-reviewer-agent.md"
       ],
       "created": "2026-12-06T00:03:22Z",
-      "last_updated": "2026-12-06T05:43:48Z",
+      "last_updated": "2026-12-06T05:55:31Z",
       "session_id": "sess_1796530985_5c3d63",
       "artifacts": [
         {
@@ -8623,6 +8623,11 @@
           "path": "specs/771_code_reviewer_agent_tools_contract_ruling/plans/01_tools-contract-ruling.md",
           "type": "plan",
           "summary": "Two-phase plan: land the narrowing ruling plus its in-file rationale in the source-store agent contract, then redeploy and clear the deployed-vs-source drift gates."
+        },
+        {
+          "path": "specs/771_code_reviewer_agent_tools_contract_ruling/summaries/01_tools-contract-ruling-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary for the code-reviewer-agent.md tool contract ruling: frontmatter narrowed to match documented body, rationale recorded in-file, redeployed and verified."
         }
       ],
       "next_artifact_number": 2,
@@ -8665,7 +8670,8 @@
           "semantic": true
         },
         "degradations_count": 47
-      }
+      },
+      "completion_summary": "Added tools: Read, Glob, Grep to code-reviewer-agent.md's frontmatter, matching its documented three-tool contract, with an in-file rationale note and reconciled Standards Compliance checklist items; redeployed and confirmed the deployed mirror, three drift gates, and lint baseline all hold."
     },
     {
       "project_name": "lint_agent_contracts_suite_parallel_flake",

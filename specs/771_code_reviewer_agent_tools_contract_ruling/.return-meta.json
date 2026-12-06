@@ -1,10 +1,94 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 14,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/771_code_reviewer_agent_tools_contract_ruling/summaries/01_tools-contract-ruling-summary.md",
+      "summary": "Narrowed code-reviewer-agent.md's frontmatter to tools: Read, Glob, Grep to match its documented ## Allowed Tools body, recorded the ruling rationale in-file, reconciled the two execution-requiring checklist items, redeployed, and confirmed the three deployed-vs-source drift gates and lint-agent-contracts.sh baseline hold."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added tools: Read, Glob, Grep to code-reviewer-agent.md's frontmatter, matching its documented three-tool contract, with an in-file rationale note and reconciled Standards Compliance checklist items; redeployed and confirmed the deployed mirror, three drift gates, and lint baseline all hold."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/agents/code-reviewer-agent.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When narrowing an agent's frontmatter tools: grant to match its documented body section, check docs/reference/standards/agent-frontmatter-standard.md's measured Tool Withholding section first -- an explicit allowlist silently drops any tool it names that the dispatched-subagent harness withholds (measured: AskUserQuestion), and ToolSearch itself is unavailable to a dispatched subagent, so a dropped tool is undiagnosable from inside the agent. Before landing the narrowing, confirm from OUTSIDE the agent (convergent sibling-file citations, lint exclusion-comment rationale, a full-file sweep for instructions needing a tool outside the proposed set) that the narrowed grant covers everything the agent's own instructions actually require.",
+      "category": "PATTERN",
+      "source_artifact": "specs/771_code_reviewer_agent_tools_contract_ruling/summaries/01_tools-contract-ruling-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "agent-frontmatter",
+        "tools-grant",
+        "tool-withholding",
+        "narrowing",
+        "lint-agent-contracts"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "code-reviewer-agent.md tool contract ruling",
+      "value": "Ruled to narrow the frontmatter (tools: Read, Glob, Grep) to match the agent's documented ## Allowed Tools body, rather than widening the body to match the inherited broad default grant, because no live caller dispatches this agent with a write/execution requirement and the measured Tool Withholding trap (AskUserQuestion silently dropped for literature-agent) does not apply to any of the three named tools.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/agents/code-reviewer-agent.md"
+    },
+    {
+      "subject": "lint-agent-contracts.sh Check D",
+      "value": "No mechanical check pairs an agent's frontmatter tools: key against its own ## Allowed Tools body section -- Check D is an explicitly deferred stub. Keeping the two surfaces in sync after an edit is a human obligation, not something the lint will catch if missed.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "scripts/lint/lint-agent-contracts.sh"
+    },
+    {
+      "subject": "test-lint-agent-contracts.sh flakiness under concurrent batches",
+      "value": "Repeated runs of this suite inside a live multi-task /orchestrate batch produced varying pass/fail counts (65/8, 70/3, then 73/0 clean) against the same unchanged fixtures, confirming load-induced flakiness from concurrent sibling dispatches sharing one machine rather than a code defect. This corroborates a pre-existing recorded memory finding of the same pattern.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/tests/test-lint-agent-contracts.sh"
+    },
+    {
+      "subject": "deploy-headless.sh internal fast-gate verify under batch mode",
+      "value": "deploy-headless.sh's inline verify-deploy.sh call already passes --override-batch-gate-deferral internally, so a RESULT=landed_verify_red outcome under a multi-task batch is a genuine fast-gate finding, not merely the batch-gate-pending deferral marker. The specific failing finding must be inspected (via the same --skip-slow --override-batch-gate-deferral invocation) before assuming it is expected batch-mode noise.",
+      "predicate": "correction is",
+      "ko_type": "correction",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "orchestrator context budget lock gate scope",
+      "value": "measure-eager-context.sh's eager-load-total check measures only commands/orchestrate.md, skills/skill-orchestrate/SKILL.md, and always-eager rule/CLAUDE.md content. An agent file dispatched only via the Agent tool (never eagerly @-imported, e.g. code-reviewer-agent.md) is never part of this eager-load set, so growth in that gate cannot be attributed to an agent-file edit.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/measure-eager-context.sh"
+    },
+    {
+      "subject": "git-commit-phase.sh Containment Self-Check with no declared file_scope",
+      "value": "When a task carries no declared file_scope in specs/state.json, git-commit-phase.sh's Containment Self-Check fails open (proceeds as if the guard were absent) rather than refusing. A phase that observes foreign/pre-existing dirty files in the shared working tree (e.g. left over from a sibling task) must manually exclude them from its own progress-file files_touched, since the mechanical guard provides no protection when file_scope is empty.",
+      "predicate": "correction is",
+      "ko_type": "correction",
+      "confidence": 0.8,
+      "source_loc": ".claude/scripts/git-commit-phase.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796530985_5c3d63",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 14
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
+  }
 }

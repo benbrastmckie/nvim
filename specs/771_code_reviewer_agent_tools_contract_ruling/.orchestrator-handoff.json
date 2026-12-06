@@ -1,15 +1,16 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
-  "phases_total": 2,
-  "summary": "Authored a two-phase plan adopting the research pass's ruling: narrow code-reviewer-agent.md's frontmatter to tools: Read, Glob, Grep rather than widening its documented body section. Re-validated every carried claim against live state at 0762bfaf8 and measured two baselines the description lacked (lint-agent-contracts.sh exit 0 at Failed: 0 / Warnings: 12; both covering suites green). Added one finding the research report did not surface: two items under the agent's own Review Checklist (Build passes, TypeScript strict mode compliant) require build execution that Read/Glob/Grep cannot discharge, so Phase 1 reconciles them statically rather than widening the grant to Bash. Phase 2 declares the __WHOLE_TREE__ sentinel for its redeploy and discharges verify-deploy gates 3, 5 and 13, which Phase 1 defers by name because gate 5 is already red at the starting commit.",
-  "blockers": [],
+  "status": "implemented",
+  "dispatch_seq": 14,
+  "phase": "implement",
+  "summary": "Narrowed code-reviewer-agent.md's frontmatter to tools: Read, Glob, Grep matching its documented ## Allowed Tools body, recorded the ruling rationale in-file, and reconciled the two execution-requiring checklist items. Redeployed and confirmed the deployed mirror, the three deployed-vs-source drift gates (3, 5, 13), and lint-agent-contracts.sh's measured baseline all hold.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/771_code_reviewer_agent_tools_contract_ruling/plans/01_tools-contract-ruling.md",
-      "summary": "Two-phase plan: land the narrowing ruling plus its in-file rationale in the source-store agent contract, then redeploy and clear the deployed-vs-source drift gates."
+      "type": "summary",
+      "path": "specs/771_code_reviewer_agent_tools_contract_ruling/summaries/01_tools-contract-ruling-summary.md",
+      "summary": "Implementation summary for the code-reviewer-agent.md tool contract ruling: frontmatter narrowed to match documented body, rationale recorded in-file, redeployed and verified."
     }
   ],
-  "dispatch_seq": 8
+  "phases_completed": 2,
+  "phases_total": 2,
+  "blockers": []
 }
