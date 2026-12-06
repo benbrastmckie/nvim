@@ -363,15 +363,15 @@ reaches.
 
 ---
 
-### Phase 4: Record the Cross-Repository Handover and Close the Task's Verification [NOT STARTED]
+### Phase 4: Record the Cross-Repository Handover and Close the Task's Verification [COMPLETED]
 
 **Goal**: The owner has a durable record of the `~/.dotfiles/docs/sapience.md` correction this
 change makes necessary, and this task's touched-path verification is discharged with the complete
 gate set explicitly deferred to the orchestration close.
 
 **Tasks**:
-- [ ] Create `specs/730_sapience_capture_coupling_seed_if_absent/records/` if absent.
-- [ ] Write `dotfiles-capture-precedence-handover.md` there. It must name: the target file
+- [x] Create `specs/730_sapience_capture_coupling_seed_if_absent/records/` if absent. *(completed)*
+- [x] Write `dotfiles-capture-precedence-handover.md` there. It must name: the target file
       `~/.dotfiles/docs/sapience.md`, its "Adding a repository" section, the sentence this change
       falsifies ("Turning capture off for a repository whose extension stays loaded therefore does
       not hold — unload the extension instead", confirmed present at line 250 at starting commit
@@ -380,10 +380,11 @@ gate set explicitly deferred to the orchestration close.
       entry; unloading remains the way to assert `off`), why it was not edited here (different
       repository), and the durable anchor for the behavior —
       `scripts/setup-sapience-mcp.sh`'s `process_capture_set()` plus the amended
-      `Capture/Activation Reconciliation` subsection.
-- [ ] State in the record what the owner should do if line 250 no longer carries that sentence by
+      `Capture/Activation Reconciliation` subsection. *(completed: re-confirmed present at line 250
+      live, not just at starting commit)*
+- [x] State in the record what the owner should do if line 250 no longer carries that sentence by
       the time they act on it: re-locate the claim by content within the "Adding a repository"
-      section, and if it is already gone, treat the handover as discharged.
+      section, and if it is already gone, treat the handover as discharged. *(completed)*
 
 **Timing**: 0.5 hours
 
