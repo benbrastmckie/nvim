@@ -76,7 +76,7 @@ common_test_declare_subject "$GENERATE_TODO_SCRIPT"
 GUARD_SCRIPT="$(common_test_resolve_subject "deploy-root-guard.sh" "deploy-tree-first" \
   "$REPO_ROOT/.claude/scripts/deploy-root-guard.sh" "$SCRIPT_DIR/../deploy-root-guard.sh")" || exit 2
 common_test_declare_subject "$GUARD_SCRIPT"
-# LIB_DIR is a directory, not a single-file subject -- the shared resolve-subject helper
+# LIB_DIR is a directory, not a single-file subject -- common_test_resolve_subject
 # resolves one named file via `[ -f ]`, so it cannot resolve a bare directory. Derived instead from
 # GUARD_SCRIPT's own resolved directory: both GUARD_CANDIDATES and the old LIB_DIR_CANDIDATES
 # shared the identical deploy-tree-first tree-pair order, so whichever tree GUARD_SCRIPT
@@ -645,7 +645,7 @@ SID="sess_test_$$_suggest"
   rc=$?
   if [ "$rc" -eq 0 ] \
     && echo "$out" | grep -q 'Case p partial batch' \
-    && echo "$out" | grep -q 'omitting not-ready member(s): 151' \
+    && echo "$out" | grep -q 'task 151: implementing -- not ready for a fresh dispatch' \
     && echo "$out" | grep -q 'task 150: admit' \
     && ! echo "$out" | grep -q 'task 151: admit'; then
     common_test_pass "(p) proper-subset filtering: the not-ready member (151) is omitted and named, not silently dropped"
@@ -667,7 +667,7 @@ SID="sess_test_$$_suggest"
   rc=$?
   if [ "$rc" -eq 0 ] \
     && echo "$out" | grep -q 'Case q batch with a stale member' \
-    && echo "$out" | grep -q 'omitting not-ready member(s): 9999' \
+    && echo "$out" | grep -q 'task 9999: absent from active_projects (stale roadmap member)' \
     && echo "$out" | grep -q 'task 160: admit'; then
     common_test_pass "(q) stale task_id absent from active_projects: treated as not-ready, omitted and named, never silently admitted"
   else
@@ -936,6 +936,38 @@ SID="sess_test_$$_suggest"
     common_test_pass "(bb) size estimator clamps the shrunk effective target at TARGET_WIDTH_FLOOR; a width-3 batch of huge candidates renders alone"
   else
     common_test_fail "(bb) floor-clamp case: rc=$rc -- $out"
+  fi
+}
+
+
+# =====================================================================================
+# Case (cc): an authored batch presenting EXACTLY what it will run, per-omission. 501 is
+# terminal (completed) -- flagged by name as a FINDING. 502 depends on 503 (not yet completed,
+# same batch) -- named as waiting on its predecessor, and stays includable (it is never dropped
+# from the batch definition, only excluded from THIS round's command). 500 and 503 are ready and
+# both appear in the rendered command.
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 500 not_started '["agent-system/extensions/core/cc500"]' '[]'
+  add_task "$scratch" 501 completed '["agent-system/extensions/core/cc501"]' '[]'
+  add_task "$scratch" 502 not_started '["agent-system/extensions/core/cc502"]' '[503]'
+  add_task "$scratch" 503 not_started '["agent-system/extensions/core/cc503"]' '[]'
+  set_roadmap_batches "$scratch" '[{"task_ids":[500,501,502,503],"description":"Case cc batch"}]'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] \
+    && echo "$out" | grep -q 'Case cc batch' \
+    && echo "$out" | grep -qE 'FINDING:.*terminal member\(s\) 501' \
+    && echo "$out" | grep -q 'task 501: terminal (completed) -- never includable' \
+    && echo "$out" | grep -q 'task 502: waiting on task 503 (status: not_started) -- stays includable once that predecessor completes' \
+    && echo "$out" | grep -q 'task 500: admit' \
+    && echo "$out" | grep -q 'task 503: admit' \
+    && ! echo "$out" | grep -q 'task 502: admit' \
+    && ! echo "$out" | grep -q 'task 501: admit'; then
+    common_test_pass "(cc) terminal member flagged by name; waiting member names its predecessor and stays includable; ready members both rendered"
+  else
+    common_test_fail "(cc) terminal/waiting/in-batch-ordered omission reasons: rc=$rc -- $out"
   fi
 }
 
