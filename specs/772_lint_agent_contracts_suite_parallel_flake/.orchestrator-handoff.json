@@ -1,18 +1,23 @@
 {
-  "status": "planned",
+  "status": "implemented",
   "task_number": 772,
-  "phase": "plan",
-  "session_id": "sess_1796530985_5c3d63_772",
-  "dispatch_seq": 9,
-  "phases_completed": 0,
+  "phase": "implement",
+  "session_id": "sess_1796530985_5c3d63",
+  "dispatch_seq": 15,
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Wrote a 3-phase plan from the research report's SIGPIPE/pipefail diagnosis. Phase 1 removes all 63 pipe-into-grep assertion sites in test-lint-agent-contracts.sh (53 single-stage to herestring form, 10 two-stage through one new pipe-free helper) and proves the fix with a recorded pre-fix 8-way control plus 5 consecutive clean 8-way batches; Phase 2 documents the hazard in shell-script-testing.md and regenerates the coupled index line_count narrowly; Phase 3 redeploys. Premise re-validation found the description's 'green standalone' baseline no longer holds (3 of 5 standalone runs red at the starting commit), and a plan-time prototype in a mirrored scratch tree confirmed the fix 8/8 green against the control's 8/8 red under identical load.",
+  "summary": "Removed all 63 pipe-into-grep assertion sites from test-lint-agent-contracts.sh (a SIGPIPE/pipefail race), proving the fix over 40 runs of 5 consecutive 8-way self-competition batches against a measured 1-of-8 pre-fix red control. Documented the hazard in agent-system/extensions/core/context/standards/shell-script-testing.md and regenerated its coupled index entry. Redeployed the source store twice (once after Phases 1-2, once more after a trailing comment-wording fix found during Phase 3's own verification). Both edited files are byte-identical deployed-vs-source; the deployed suite reports 73 passed, 0 failed. Several out-of-scope gate collisions were observed during verification (test-gate-cache-equivalence.sh EXPECTED; the pre-existing, independently-tracked specs/769_gate20_eager_load_budget_over_baseline; a pre-existing missing .claude/merge-sources/ directory affecting test-notification-matcher-parity.sh; a transient test-stall-reprompt-wiring.sh flake) and recorded via issue-record.sh, none caused by this task.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/772_lint_agent_contracts_suite_parallel_flake/summaries/01_fix-suite-parallel-flake-summary.md",
+      "summary": "Removed all 63 pipe-into-grep assertion sites from test-lint-agent-contracts.sh, proved the fix over 40 runs of 5 consecutive 8-way self-competition batches, documented the hazard in shell-script-testing.md, and redeployed."
+    },
+    {
       "type": "plan",
       "path": "specs/772_lint_agent_contracts_suite_parallel_flake/plans/01_fix-suite-parallel-flake.md",
-      "summary": "3-phase plan: eliminate the pipe-into-grep assertion idiom, prove it under repeated parallel load, document the hazard, redeploy."
+      "summary": "3-phase plan, all phases COMPLETED: eliminate the pipe-into-grep idiom, prove it under parallel load, document the hazard, redeploy."
     }
   ]
 }

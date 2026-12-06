@@ -1,10 +1,116 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 15,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/772_lint_agent_contracts_suite_parallel_flake/summaries/01_fix-suite-parallel-flake-summary.md",
+      "summary": "Removed all 63 pipe-into-grep assertion sites from test-lint-agent-contracts.sh, proved the fix over 40 runs of 5 consecutive 8-way self-competition batches, documented the hazard in shell-script-testing.md, and redeployed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Fixed test-lint-agent-contracts.sh's parallel-execution flake by removing all 63 pipe-into-grep assertion sites (a SIGPIPE/pipefail race), proving the fix over 40 runs of 5 consecutive 8-way self-competition batches against a measured 1-of-8 pre-fix red control, documenting the hazard in agent-system/extensions/core/context/standards/shell-script-testing.md, and redeploying the source store."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/standards/shell-script-testing.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh",
+    "specs/772_lint_agent_contracts_suite_parallel_flake/records/parallel-flake-measurements.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "To confirm a SIGPIPE/pipefail false-negative diagnosis in a flaky shell test suite empirically rather than by inference: instrument a scratch-mirror copy of the suite (never the repository file -- symlink lib/lint/context dirs, copy only the test script) to dump the assertion's captured variable ($out) to a file via printf '%s' \"$out\" > dump, then check the failing assertion's exact 'not found' substring against that dump with a pipe-free grep -cF. If present, the apparent failure was the echo|grep race (grep's early exit SIGPIPEs a still-writing echo, and pipefail promotes the 141 into the pipeline's status), not a genuine absence -- since the suite's output is deterministic, any run's dump proves the point.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/772_lint_agent_contracts_suite_parallel_flake/summaries/01_fix-suite-parallel-flake-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "sigpipe",
+        "pipefail",
+        "flaky-test",
+        "scratch-mirror",
+        "signature-confirmation",
+        "grep-pipe-hazard"
+      ]
+    },
+    {
+      "content": "generate-context-line-counts.sh --write --only PATH narrows WHICH index entry gets its line_count value corrected, but the script still reads and rewrites the entire index-entries.json file on every run. If that file already carries other, unrelated, uncommitted drift (e.g. a different entry's line_count already corrected by an earlier process but never committed), that foreign change rides along through the --only write and lands in whatever commit next stages the file -- not a bug in --only's narrowing, just a consequence of whole-file JSON reads/writes combined with git's whole-file commit granularity. Worth a git status --short check before and after any --write --only call to notice this rather than assume --only also scopes what persists in the file.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/772_lint_agent_contracts_suite_parallel_flake/summaries/01_fix-suite-parallel-flake-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "generate-context-line-counts",
+        "index-entries.json",
+        "whole-file-write",
+        "foreign-uncommitted-change",
+        "git-staging-scope"
+      ]
+    },
+    {
+      "content": "This harness's Bash tool auto-backgrounds a foreground call after approximately 180 seconds of wall-clock running, independent of the `timeout` parameter value passed to the tool call (observed with timeout set to 600000ms) and independent of whether the command is producing periodic stdout (observed with and without an explicit per-iteration echo heartbeat). When a verification command plausibly runs long (e.g. a run-all.sh sweep including a known-slow suite), detach it explicitly (nohup ... & ; capture $!) and poll liveness via several SEPARATE short kill -0 checks across multiple tool calls (each well under 180s) rather than one long blocking wait loop, which itself gets auto-backgrounded at the same threshold.",
+      "category": "CONFIG",
+      "source_artifact": "specs/772_lint_agent_contracts_suite_parallel_flake/summaries/01_fix-suite-parallel-flake-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "bash-tool",
+        "auto-background",
+        "180-second-threshold",
+        "kill--0-polling",
+        "bounded-wait"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "test-lint-agent-contracts.sh parallel flake root cause",
+      "value": "echo \"$out\" | grep -qF \"pattern\" under set -o pipefail can race: grep's early exit on a match can SIGPIPE a still-writing echo for large captured output, promoting the pipeline's exit status to 141 despite grep having genuinely matched. Fixed via a herestring (grep -qF \"pattern\" <<<\"$var\") for single-stage assertions, or a captured-then-tested local helper for a two-stage filter, eliminating the pipe entirely rather than patching around it.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh"
+    },
+    {
+      "subject": "generate-context-line-counts.sh --write --only semantics",
+      "value": "--only PATH narrows which entry's line_count gets corrected, but the script still reads and rewrites the entire index-entries.json file every run, so any other already-dirty, uncommitted line_count drift elsewhere in that same file persists through the narrowed write and rides along into whatever commit stages the file next.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/generate-context-line-counts.sh"
+    },
+    {
+      "subject": "Bash tool auto-backgrounding threshold in this harness",
+      "value": "A foreground Bash call is auto-backgrounded by the harness after approximately 180 seconds of wall-clock running, independent of the `timeout` tool parameter value (observed at 600000ms) and independent of whether the command emits periodic stdout. The reliable wait pattern is detaching explicitly (nohup ... &, capture $!) and polling liveness across several separate short tool calls (each well under 180s) rather than one long blocking loop.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "session observation, task 772 implement dispatch"
+    },
+    {
+      "subject": "verify-deploy.sh --only-gate scoped narrowing",
+      "value": "verify-deploy.sh --only-gate N[,M...] --skip-unchanged is a sanctioned narrowing form for discharging one or a few specific deployed-vs-source drift gates (e.g. gate3 doc-lint, gate5 manifest-driven content-hash parity) without running the full 42-check battery, matching the Batch Gate Deferral directive's own named narrowing forms under a multi-task /orchestrate batch.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": ".claude/scripts/verify-deploy.sh"
+    },
+    {
+      "subject": "specs/769_gate20_eager_load_budget_over_baseline",
+      "value": "This pre-existing, not_started task tracks the orchestrator eager-load budget (gate20) exceeding its recorded baseline -- measured at 75013 B against a 72700 B baseline during task 772's post-redeploy verification -- unrelated to any on_demand doc carrying empty load_when.agents/commands/task_types, confirming the growth comes from some other eager-loaded surface.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "specs/769_gate20_eager_load_budget_over_baseline"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796530985_5c3d63",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }

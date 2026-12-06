@@ -8676,7 +8676,7 @@
     {
       "project_name": "lint_agent_contracts_suite_parallel_flake",
       "title": "Fix test-lint-agent-contracts.sh failing under parallel execution only",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -8690,7 +8690,7 @@
         "specs/772_lint_agent_contracts_suite_parallel_flake/records/parallel-flake-measurements.md"
       ],
       "created": "2026-12-06T00:03:22Z",
-      "last_updated": "2026-12-06T05:56:07Z",
+      "last_updated": "2026-12-06T06:50:12Z",
       "session_id": "sess_1796530985_5c3d63",
       "artifacts": [
         {
@@ -8702,6 +8702,11 @@
           "path": "specs/772_lint_agent_contracts_suite_parallel_flake/plans/01_fix-suite-parallel-flake.md",
           "type": "plan",
           "summary": "3-phase plan: eliminate the pipe-into-grep assertion idiom, prove it under repeated parallel load, document the hazard, redeploy."
+        },
+        {
+          "path": "specs/772_lint_agent_contracts_suite_parallel_flake/summaries/01_fix-suite-parallel-flake-summary.md",
+          "type": "summary",
+          "summary": "Removed all 63 pipe-into-grep assertion sites from test-lint-agent-contracts.sh, proved the fix over 40 runs of 5 consecutive 8-way self-competition batches, documented the hazard in shell-script-testing.md, and redeployed."
         }
       ],
       "next_artifact_number": 2,
@@ -8746,7 +8751,8 @@
           "semantic": true
         },
         "degradations_count": 47
-      }
+      },
+      "completion_summary": "Fixed test-lint-agent-contracts.sh's parallel-execution flake by removing all 63 pipe-into-grep assertion sites (a SIGPIPE/pipefail race), proving the fix over 40 runs of 5 consecutive 8-way self-competition batches against a measured 1-of-8 pre-fix red control, documenting the hazard in agent-system/extensions/core/context/standards/shell-script-testing.md, and redeploying the source store."
     }
   ],
   "completed_projects": [],
