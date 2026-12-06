@@ -1,10 +1,104 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 9,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/776_battery_invocation_cost_profile_and_fix/summaries/01_battery-invocation-cost-fix-summary.md",
+      "summary": "All 8 plan phases completed: per-call-site --skip-unchanged cache opt-in, the full-sweep cadence compensating --gate8-touched narrowing, standing battery-entry census instrumentation, measured before/after (~1.7-1.9% reduction under contention), and the per-call-site ruling table landed in batch-gate-stage.md."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Landed all three decisions pinning the agent-system shell battery's per-orchestration cost: a per-call-site --skip-unchanged cache opt-in at Capture/Confirm, a periodic full-sweep cadence compensating --gate8-touched suite-level narrowing, and a standing invocation-cost census instrumentation. All 8 plan phases completed and committed; redeployed and re-verified clean (Gate 5/13 absolute pass, zero new findings beyond this task's own documented pre-existing baseline)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/contracts/batch-gate-stage.md",
+    "agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md",
+    "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/lib/deploy-baseline-lib.sh",
+    "agent-system/extensions/core/scripts/lib/full-sweep-cadence-lib.sh",
+    "agent-system/extensions/core/scripts/orchestrate-batch-gate.sh",
+    "agent-system/extensions/core/scripts/report-battery-census.sh",
+    "agent-system/extensions/core/scripts/tests/test-battery-census.sh",
+    "agent-system/extensions/core/scripts/tests/test-deploy-baseline-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-full-sweep-cadence.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-batch-gate.sh",
+    "specs/776_battery_invocation_cost_profile_and_fix/plans/01_battery-invocation-cost-fix.md",
+    "specs/776_battery_invocation_cost_profile_and_fix/records/census-after.jsonl",
+    "specs/776_battery_invocation_cost_profile_and_fix/records/census-before.jsonl",
+    "specs/776_battery_invocation_cost_profile_and_fix/records/full-sweep-owed.jsonl",
+    "specs/776_battery_invocation_cost_profile_and_fix/records/invocation-census.md",
+    "specs/776_battery_invocation_cost_profile_and_fix/records/measure-after.log",
+    "specs/776_battery_invocation_cost_profile_and_fix/records/measure-before.log",
+    "specs/776_battery_invocation_cost_profile_and_fix/records/timings-for-586.md",
+    "specs/776_battery_invocation_cost_profile_and_fix/summaries/01_battery-invocation-cost-fix-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A plain environment-variable override (set via `export VAR=...` rather than `export -f`) that a function reads to attribute itself to a caller-chosen site/session will LEAK into any descendant process that function spawns -- including a nested call to the SAME function triggered inside a shell-test suite the spawned subprocess happens to run. Fix: read the override into a local variable at function entry, then `unset` it from the environment before spawning the subprocess, re-exporting the captured local value only for the trailing call (e.g. a logging/record call) that still needs it. Symptom when absent: dozens of unrelated nested calls silently misattributed to the outer caller's own identity in a shared log file.",
+      "category": "PATTERN",
+      "source_artifact": "specs/776_battery_invocation_cost_profile_and_fix/summaries/01_battery-invocation-cost-fix-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["env-var-leak", "nested-subprocess", "export-scoping", "census-attribution", "unset-before-spawn"]
+    },
+    {
+      "content": "git-commit-phase.sh derives its scoped staging pathspec entirely from each phase's own progress-file `files_touched` arrays. If an edit lands during a phase but is never appended to that phase's own objective's `files_touched` list, it is silently left staged-but-uncommitted -- it rides along invisibly until a LATER phase's commit (if that phase happens to touch overlapping paths) or a final git-status review catches it. Always append every edited path to the current objective's `files_touched` array in the SAME tool-call turn as the edit, not retroactively from memory at phase-end.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/776_battery_invocation_cost_profile_and_fix/summaries/01_battery-invocation-cost-fix-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["git-commit-phase", "files_touched", "progress-file", "staging-gap", "scoped-commit"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-batch-gate.sh --skip-unchanged cache-hit premise",
+      "value": "Gate 8's own declared input_corpus is the whole deploy tree (@extensions), so --skip-unchanged's predicted Confirm-side cache-hit savings depend on the tree staying genuinely static between Capture and Confirm. Measured live: under concurrent sibling /orchestrate dispatches (or even this dispatch's own concurrent source-store edits), the tree is NOT static, and the measured before/after delta was only ~1.7-1.9%, far below the research report's optimistic 'Confirm would cache-hit everything' prediction.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/776_battery_invocation_cost_profile_and_fix/records/invocation-census.md"
+    },
+    {
+      "subject": "deploy_findings_snapshot census env-var leak",
+      "value": "DEPLOY_SNAPSHOT_CENSUS_SITE/_SESSION, read by deploy_findings_snapshot as plain environment exports, leaked into any nested deploy_findings_snapshot call triggered inside the verify-deploy.sh subprocess it wraps (e.g. a shell suite's own fixture calls running inside Gate 8's battery), silently misattributing those unrelated calls to the outer caller. Fixed by capturing both into local variables and unsetting the environment copies before spawning the subprocess.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/deploy-baseline-lib.sh"
+    },
+    {
+      "subject": "suite_selection_select live narrowing figures, this repository, 2026-12-06",
+      "value": "Total discovered suites: 211 (plan-time figure was 200). A specs-only touched set resolves to 96/211 real, named suites (~45%) -- NOT the whole unmapped-fallback OWED set, correcting an earlier contract claim that it would. A source-store touched set resolves to 16/211 (~92% narrowing).",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/contracts/batch-gate-stage.md"
+    },
+    {
+      "subject": "full-sweep cadence recorder design decision",
+      "value": "The full-sweep-cadence-lib.sh recorder fires whenever the suite-level Gate 8 signal is narrowed in EITHER way (scope=narrowed OR --gate8-touched applied), regardless of gate_exit_code -- a red narrowed close still owes the debt, since it did not establish the full suite signal either. Discharge stays strictly gated on a clean (gate_exit_code=0), truly-full (no narrowing on either axis) close. This asymmetry is what makes narrowing-with-a-compensator actually safe under the 'coverage may not be reduced to buy wall clock' invariant.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-batch-gate.sh"
+    },
+    {
+      "subject": "test-orchestrate-batch-gate.sh fixture gotcha",
+      "value": "write_fake_verify_two_call with rc=0 and empty findings on both calls causes orchestrate-batch-gate.sh's own early-exit-on-clean-Capture branch to skip the Confirm call entirely -- a test asserting something about BOTH Capture and Confirm's own argv must seed a reproducing FINDING (rc=1, same text on both calls) to force Confirm to actually run.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-orchestrate-batch-gate.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796545510_ae3f40",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 8,
+    "phases_total": 8
   }
 }

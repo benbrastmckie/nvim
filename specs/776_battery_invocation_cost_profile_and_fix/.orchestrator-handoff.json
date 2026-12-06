@@ -1,15 +1,21 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phases_completed": 8,
   "phases_total": 8,
-  "summary": "Authored an 8-phase plan resolving all three pinned decisions on merit. Adopts --skip-unchanged at orchestrate-batch-gate.sh's Capture/Confirm via a per-caller --allow-skip-unchanged sentinel, leaving all five pre/post callers byte-identical; builds the battery-entry census no existing probe emits; builds the full-sweep cadence from the existing owed-ledger primitives; and adopts --gate8-touched gated on that cadence. Re-derived every carried figure live: the dispatch's 'four of five pass --skip-slow' is wrong (five of five) and 'six callers plus Capture and Confirm' is wrong (seven call sites total). Departs from the research report's defer-(C)/(D)-to-a-follow-on recommendation on new plan-time measurement: the contract's second claimed-independent reason for rejecting --gate8-touched is overstated (a specs-only touched set selects 96 of 200 suites, not OWED; a source-store set selects 14 of 200), leaving the missing compensator as the only surviving objection - which is exactly deliverable D.",
+  "summary": "Landed all three decisions pinning the agent-system shell battery's per-orchestration cost: a per-call-site --skip-unchanged cache opt-in at orchestrate-batch-gate.sh's Capture/Confirm (D1/D2, stated affirmatively), a periodic full-sweep cadence (scripts/lib/full-sweep-cadence-lib.sh) compensating --gate8-touched suite-level narrowing, and a standing battery-entry census instrumentation (deploy_findings_census_record / report-battery-census.sh) answering the invocation-count question no prior probe could. Measured before/after: ~1.7-1.9% wall-clock reduction under contention, smaller than the research report's optimistic framing, with a grounded root-cause explanation (concurrent tree edits defeat Gate 8's cache-hit premise). All 8 plan phases completed, redeployed, and re-verified clean (Gate 5/13 absolute pass, zero new findings beyond this task's own consistently-documented pre-existing baseline).",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/776_battery_invocation_cost_profile_and_fix/summaries/01_battery-invocation-cost-fix-summary.md",
+      "summary": "Full implementation summary across all 8 phases, including plan deviations and follow-ups."
+    },
+    {
       "type": "plan",
       "path": "specs/776_battery_invocation_cost_profile_and_fix/plans/01_battery-invocation-cost-fix.md",
-      "summary": "8-phase plan: census instrumentation, before-measurement, the --skip-unchanged opt-in, the full-sweep cadence, cadence-gated --gate8-touched, after-measurement, contract amendments with the seven-row ruling table, redeploy and close."
+      "summary": "8-phase plan, all phases [COMPLETED]."
     }
   ],
-  "dispatch_seq": 4
+  "dispatch_seq": 9,
+  "continuation_path": null
 }
