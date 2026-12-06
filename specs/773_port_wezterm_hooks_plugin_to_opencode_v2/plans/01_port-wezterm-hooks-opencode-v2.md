@@ -1,7 +1,7 @@
 # Implementation Plan: Task #773
 
 - **Task**: 773 - Port `.opencode/plugins/wezterm-hooks.js` to the OpenCode v2 plugin format so sf1-dev stops reporting a failed plugin
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/773_port_wezterm_hooks_plugin_to_opencode_v2/reports/01_port-wezterm-hooks-opencode-v2.md
@@ -154,26 +154,30 @@ modified.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Fix the Stale Hook-Script Reference and Restate the File's Contract [NOT STARTED]
+### Phase 1: Fix the Stale Hook-Script Reference and Restate the File's Contract [COMPLETED]
 
 **Goal**: Land the one independent, pre-existing bug fix inside the target file, and rewrite the
 file's header comment so it describes the dual-loader contract the next phase creates — before any
 behavior is ported, so the fix is attributable on its own and survives even if Phase 2 is revised.
 
 **Tasks**:
-- [ ] Re-read `.opencode/plugins/wezterm-hooks.js` immediately before editing (a sibling task may
+- [x] Re-read `.opencode/plugins/wezterm-hooks.js` immediately before editing (a sibling task may
       have touched the tree; this file is not in any sibling's declared scope, so a foreign
-      modification here is a STOP-and-report condition, not something to merge past).
-- [ ] Replace the `wezterm-clear-status.sh` filename at the `command.execute.before` handler's
+      modification here is a STOP-and-report condition, not something to merge past). *(completed:
+      re-read before editing; `git status --porcelain` on the file was clean, no foreign edit)*
+- [x] Replace the `wezterm-clear-status.sh` filename at the `command.execute.before` handler's
       second `$` call with `wezterm-clear-task-number.sh`. Confirm first, by `ls`, that
       `.opencode/hooks/wezterm-clear-task-number.sh` exists and `.opencode/hooks/wezterm-clear-status.sh`
       does not — if that is not what the directory shows, stop and report rather than editing.
-- [ ] Rewrite the header block comment to state: the file has two export shapes, which loader
+      *(completed: confirmed by ls, then replaced)*
+- [x] Rewrite the header block comment to state: the file has two export shapes, which loader
       consumes which, that the v2 shape deliberately omits the task-number / clear-status behavior
       and why (no v2 mechanism carries a slash command's literal name and arguments before
       execution), and that the task-number behavior remains available only through the v1 export
       path. Do not reference any task number in the comment — this file is outside `specs/**`.
-- [ ] Leave the v1 factory body otherwise byte-identical: no refactor, no reformatting.
+      *(completed)*
+- [x] Leave the v1 factory body otherwise byte-identical: no refactor, no reformatting.
+      *(completed: only the header comment and the one filename string changed)*
 
 **Timing**: 0.25 hours
 

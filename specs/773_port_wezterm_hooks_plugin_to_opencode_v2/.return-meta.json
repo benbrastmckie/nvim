@@ -1,22 +1,9 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/773_port_wezterm_hooks_plugin_to_opencode_v2/plans/01_port-wezterm-hooks-opencode-v2.md",
-      "summary": "Three-phase plan to dual-shape .opencode/plugins/wezterm-hooks.js for the OpenCode v2.2.0 loader while preserving the v1 export path, porting only the TTS/amber-tab behavior per the owner's recorded decision."
-    }
-  ],
-  "next_steps": "Run /orchestrate 773 to execute the plan",
-  "memory_candidates": [],
+  "status": "in_progress",
+  "dispatch_seq": 13,
   "metadata": {
-    "session_id": "sess_1796530985_5c3d63_773",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 2,
-    "dependency_waves": 3
-  },
-  "dispatch_seq": 11
+    "session_id": "sess_1796530985_5c3d63",
+    "agent_type": "general-implementation-agent",
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
