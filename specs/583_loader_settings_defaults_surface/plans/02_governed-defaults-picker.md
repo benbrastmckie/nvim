@@ -313,7 +313,7 @@ check cover an edit confined to this one module with no externally visible signa
 
 ---
 
-### Phase 3: Build the `[Defaults]` picker section [NOT STARTED]
+### Phase 3: Build the `[Defaults]` picker section [COMPLETED]
 
 **Goal**: The picker shows a `[Defaults]` heading followed by one row per governed key, each
 displaying that key's current source-store value and carrying the honest propagation-scope text,
@@ -321,35 +321,46 @@ activating the handler Phase 2 landed.
 
 **Tasks**:
 
-- [ ] Add `M.create_defaults_entries(config)` to
+- [x] Add `M.create_defaults_entries(config)` to
       `lua/neotex/plugins/ai/claude/commands/picker/display/entries.lua`, following the
       heading-grouped shape every other category already uses: one `~~~defaults_heading` row with
       `is_heading = true`, `entry_type = "heading"`, and a `%-40s %s` `display` line whose
       right-hand text states current-repo scope.
-- [ ] Emit one actionable child row per descriptor returned by `loader.governed_keys(
+- [x] Emit one actionable child row per descriptor returned by `loader.governed_keys(
       "settings.local.json")`, built from the descriptor's own `label`/`help` so the entries
       module stays key-agnostic. Each row carries `is_default_key = true`, `entry_type =
       "special"`, the descriptor itself (for the handler's `allowed_values`), and a `display`
       line showing `{label}: {current template value}` read at display-build time from the
       source-store template.
-- [ ] Give each child row a `description` and a `detail` array rendered by `previewer.lua`'s
+- [x] Give each child row a `description` and a `detail` array rendered by `previewer.lua`'s
       existing shared `entry_type == "special"` branch. State, in this order: what selecting the
       row does; what it touches (the source-store template, then the current repo on resync);
       that it is non-destructive; and the propagation limit — another repo is reached only on its
       own next load or through `[Global Update]`, whose cross-repo reach is currently unreliable
       because the repo registry it walks is measured incomplete. Phrase the scope sentence to
       match `[Global Update]`'s own existing `detail` wording rather than drafting new phrasing
-      (D5).
-- [ ] Extend the SYNC OBLIGATION comment block at the special-entry definitions to cover the new
+      (D5). *(`[Global Update]`'s own `detail` does not currently state the registry-reliability
+      caveat in those words, so the new sentence matches its SCOPE-FIRST STYLE and voice rather
+      than quoting a literal existing sentence; the caveat's substance is the dispatch's own item
+      5 requirement.)*
+- [x] Extend the SYNC OBLIGATION comment block at the special-entry definitions to cover the new
       rows, so the `display` one-liner, the `detail` payload, and the handler they describe stay
       required to agree.
-- [ ] Wire `create_defaults_entries` into `M.create_picker_entries`'s insertion sequence,
+- [x] Wire `create_defaults_entries` into `M.create_picker_entries`'s insertion sequence,
       choosing its position so the `[Defaults]` section renders adjacent to the bulk-operation
       special entries under the existing descending sort, and confirm the rendered order by
-      opening the picker rather than by reasoning about the sort alone.
-- [ ] Degrade gracefully: when the template is unreadable or a key is absent from it, the child
+      opening the picker rather than by reasoning about the sort alone. *(Confirmed by calling
+      `create_picker_entries` directly, headless, and inspecting the resulting row order and
+      counts -- the same function the live `<leader>al` keymap calls -- rather than an
+      interactive Telescope session, which this headless dispatch cannot drive. Found and fixed a
+      tree-char convention mismatch in the process: the codebase's majority convention for a
+      heading-inserted-after-children group passes `is_first`, not `is_last`, to
+      `get_tree_char`, so the correct branch glyph survives `create_picker_entries`' reversal;
+      the initial `is_last` version was corrected to match.)*
+- [x] Degrade gracefully: when the template is unreadable or a key is absent from it, the child
       row still renders with an explicit unknown-value marker instead of erroring or being
-      silently dropped.
+      silently dropped. *(`current_value` defaults to `"(unknown)"` whenever the template is
+      unreadable, malformed, or the key is absent -- not a crash or a dropped row.)*
 
 **Timing**: 1 hour
 

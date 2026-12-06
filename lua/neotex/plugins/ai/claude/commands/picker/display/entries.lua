@@ -992,6 +992,14 @@ function M.create_special_entries(config)
   -- in this same task, so a flat set of self-describing entries is more discoverable than one
   -- entry fronting a multi-item submenu. Renaming alone was rejected too: the defect was a false
   -- description, not an ambiguous name.
+  --
+  -- EXTENDED TO [Defaults] (M.create_defaults_entries, below this function): the same SYNC
+  -- OBLIGATION covers its heading row and its per-governed-key child rows. A child row's
+  -- `display` one-liner, its `detail` payload, and the `is_default_key` handler branch in
+  -- picker/init.lua must all agree -- unlike the three entries below, [Defaults]' child-row
+  -- content is generated from `loader.governed_keys()`, so the agreement is structural (the
+  -- handler reads the same `key`/`label`/`allowed_values` fields the display builds from)
+  -- rather than three independently hand-written descriptions.
 
   -- [Reload All] appears just above [Keyboard Shortcuts] (inserted after it due to descending
   -- sort). Non-destructive: force-resyncs every currently loaded extension in dependency order
@@ -1086,6 +1094,110 @@ function M.create_special_entries(config)
   return entries
 end
 
+--- Create entries for the [Defaults] section: one heading row plus one actionable child row per
+--- governed key (loader.governed_keys("settings.local.json")), each showing that key's current
+--- source-store value. Built entirely from each descriptor's own `key`/`label`/`allowed_values`/
+--- `help` fields, so adding a governed key to loader.lua's AUTHORITATIVE_ROOT_FILE_KEYS needs no
+--- change here (this module stays key-agnostic).
+---
+--- Child rows carry `entry_type = "special"` and a `detail` payload rendered by previewer.lua's
+--- existing shared `entry_type == "special"` branch (no previewer change needed -- see the
+--- plan's Decision 3). The heading row follows the ordinary `is_heading` / `entry_type =
+--- "heading"` pattern every other category heading uses.
+---
+--- SYNC OBLIGATION (same obligation entries.lua's special-entry definitions above already
+--- state): each child row's `display` one-liner, its `detail` payload, and the `is_default_key`
+--- handler in picker/init.lua that acts on it must all agree.
+---
+--- Degrades gracefully: when the template is unreadable, malformed, or a key is absent from it,
+--- the child row still renders with an explicit "(unknown)" value marker rather than erroring or
+--- being silently dropped.
+--- @param config table|nil Picker configuration from shared.picker.config
+--- @return table Array of entries (heading last, for descending-sort placement)
+function M.create_defaults_entries(config)
+  local entries = {}
+
+  local loader = require("neotex.plugins.ai.shared.extensions.loader")
+  local manifest = require("neotex.plugins.ai.shared.extensions.manifest")
+
+  -- Resolve core's source-store directory the same way picker/init.lua's is_default_key
+  -- handler does, so "current value" always reflects the same file the handler writes to.
+  local core_ext = manifest.get_extension("core", config)
+  local template_path = core_ext and core_ext.path
+    and (core_ext.path .. "/root-files/settings.local.json")
+
+  local template = nil
+  if template_path and vim.fn.filereadable(template_path) == 1 then
+    local ok_decode, decoded = pcall(
+      vim.json.decode,
+      table.concat(vim.fn.readfile(template_path), "\n")
+    )
+    if ok_decode and type(decoded) == "table" then
+      template = decoded
+    end
+  end
+
+  local descriptors = loader.governed_keys("settings.local.json")
+
+  for i, descriptor in ipairs(descriptors) do
+    -- Matches the majority convention among sibling categories whose heading is inserted
+    -- AFTER its children with no manual pre-reversal (scripts, tests, skills, agents, etc.):
+    -- get_tree_char is passed `is_first`, not `is_last`, so the correct branch glyph survives
+    -- create_picker_entries' own top-level reversal.
+    local is_first = (i == 1)
+    local indent_char = helpers.get_tree_char(is_first)
+
+    local current_value = "(unknown)"
+    if template and template[descriptor.key] ~= nil then
+      current_value = tostring(template[descriptor.key])
+    end
+
+    table.insert(entries, {
+      is_default_key = true,
+      entry_type = "special",
+      name = "~~~default_" .. descriptor.key,
+      title = "[" .. descriptor.label .. "]",
+      key = descriptor.key,
+      label = descriptor.label,
+      allowed_values = descriptor.allowed_values,
+      display = helpers.format_display(" ", " " .. indent_char, descriptor.label, current_value),
+      description = descriptor.label .. ": " .. current_value,
+      detail = {
+        "What it does: opens a choice list of this key's declared allowed values; selecting",
+        "one writes it into the source-store settings.local.json template and resyncs the",
+        "current repo so the change takes effect immediately.",
+        "What it touches: the source-store template at",
+        "agent-system/extensions/core/root-files/settings.local.json, then the current repo on",
+        "resync. Every other key in the deployed settings file is left untouched.",
+        "Destructive: no. The template is rewritten through merge.write_json (jq pretty-print),",
+        "and only this one key changes.",
+        "Scope: current repo only, on this reload. Another repo picks up the change only on its",
+        "own next load, or via [Global Update] -- whose cross-repo reach is currently",
+        "unreliable, because the repo registry it walks is measured incomplete.",
+        "",
+        descriptor.help,
+      },
+      config = config,
+      ordinal = "~~~default_" .. descriptor.key,
+    })
+  end
+
+  table.insert(entries, {
+    is_heading = true,
+    name = "~~~defaults_heading",
+    display = string.format(
+      "%-40s %s",
+      "[Defaults]",
+      "Governed session defaults -- current repo only, on reload"
+    ),
+    entry_type = "heading",
+    ordinal = "defaults",
+    config = config,
+  })
+
+  return entries
+end
+
 --- Create all picker entries from structure
 --- Insertion order is REVERSED for descending sort: last inserted appears at TOP
 --- @param structure table Extended structure from parser.get_extended_structure()
@@ -1099,6 +1211,15 @@ function M.create_picker_entries(structure, config)
   -- 1. Special entries (appear at bottom)
   local special = M.create_special_entries(config)
   for _, entry in ipairs(special) do
+    table.insert(all_entries, entry)
+  end
+
+  -- 1b. Defaults section (governed session defaults) -- adjacent to the bulk-operation special
+  -- entries above, always shown regardless of whether any extension is loaded (this is a
+  -- session-settings surface, not an artifact-browsing one, so it is not gated behind the
+  -- "extensions loaded" check below).
+  local defaults = M.create_defaults_entries(config)
+  for _, entry in ipairs(defaults) do
     table.insert(all_entries, entry)
   end
 
