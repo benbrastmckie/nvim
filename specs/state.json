@@ -6903,28 +6903,45 @@
     {
       "project_number": 783,
       "project_name": "rolling_dispatch_and_shared_record_scope",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Faster sequencing: rolling dispatch and shared-record territory",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: Increase speed of sequencing tasks in series and in parallel.\n(a) Rolling dispatch: when one task's dispatch returns, run its postflight and admit/dispatch newly eligible work immediately instead of waiting for every Agent call in the cycle to return (the cycle barrier), keeping the per-run cycle budget meaningful.\n(b) Shared append-only records (e.g. a diagnostics result.json / history.jsonl every task appends to) are declared as a shared-record territory class that serializes at COMMIT time (git-commit-scoped.sh), not at dispatch admission.\n(c) An unordered in-batch file_scope overlap gets a serialization edge automatically at admission (recorded with dependency_rationale kind serialization) instead of a defer that needs a hand-added edge.\n\nEVIDENCE: in the latest sf1-engine run, shared diagnostics files forced dispatch-time serialization with hand-added edges.\n\nDONE WHEN: a fixture batch of three tasks where one finishes early starts its dependent before the others return; two tasks sharing only a declared shared-record file dispatch in parallel and both commits land; an unordered overlap is auto-edged and drains without manual intervention; context/patterns/batch-orchestration-guardrails.md documents all three; existing suites pass; redeploy clean.",
       "topic": "orchestrator",
       "dependencies": [],
       "file_scope": [
-        "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh",
-        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+        "agent-system/extensions/core/context/patterns/background-agent-dispatch.md",
         "agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md",
-        "agent-system/extensions/core/scripts/git-commit-scoped.sh"
+        "agent-system/extensions/core/context/reference/shared-record-paths.json",
+        "agent-system/extensions/core/docs/architecture/batch-admit-schema.md",
+        "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/git-commit-scoped.sh",
+        "agent-system/extensions/core/scripts/lib/file-scope-overlap.sh",
+        "agent-system/extensions/core/scripts/lib/territory-contention-lib.sh",
+        "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-batch-admit.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
       ],
       "artifacts": [
         {
           "path": "specs/783_rolling_dispatch_and_shared_record_scope/reports/01_rolling-dispatch-shared-records.md",
           "type": "report",
           "summary": "Research on rolling dispatch (a), shared-record territory class (b), and auto-edge on unordered in-batch overlap (c): confirms the cycle barrier's exact location, finds (b) and (c) have fully existing primitives needing only a hook-site addition, and flags (a)'s backgrounded-Agent-dispatch mechanism as an open feasibility question for the plan phase to probe first."
+        },
+        {
+          "path": "specs/783_rolling_dispatch_and_shared_record_scope/plans/01_rolling-dispatch-shared-records.md",
+          "type": "plan",
+          "summary": "Six-phase implementation plan covering rolling dispatch, shared-record territory, and auto-serialization edges."
         }
       ],
       "created": "2026-12-06T08:46:36Z",
-      "last_updated": "2026-12-06T17:02:09Z",
-      "session_id": "sess_1796575885_7ed420_783",
+      "last_updated": "2026-12-06T17:17:18Z",
+      "session_id": "sess_1796575885_7ed420",
       "audit_verdict": {
         "proposal": {
           "id": "rolling_dispatch_and_shared_record_scope",

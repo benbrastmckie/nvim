@@ -1,41 +1,29 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/783_rolling_dispatch_and_shared_record_scope/reports/01_rolling-dispatch-shared-records.md",
-      "summary": "Research on rolling dispatch (a), shared-record territory class (b), and auto-edge on unordered in-batch overlap (c): confirms the cycle barrier's exact location, finds (b) and (c) have fully existing primitives needing only a hook-site addition, and flags (a)'s backgrounded-Agent-dispatch mechanism as an open feasibility question for the plan phase to probe first."
+      "type": "plan",
+      "path": "specs/783_rolling_dispatch_and_shared_record_scope/plans/01_rolling-dispatch-shared-records.md",
+      "summary": "Six-phase plan for rolling dispatch, a declared shared-record territory class, and automatic serialization edges on unordered in-batch overlaps; five waves, 10 hours."
     }
   ],
-  "dispatch_seq": 2,
-  "next_steps": "Run /orchestrate 783 to create implementation plan",
   "metadata": {
     "session_id": "sess_1796575885_7ed420_783",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 10,
+    "dependency_waves": [[1, 3], [2], [4], [5], [6]]
   },
   "memory_candidates": [
     {
-      "content": "In this repo's orchestrator, git-commit-scoped.sh's V5 gate (per-path first-claim lease against specs/.contention-manifest/<session>.json, built by territory-contention-lib.sh's build_contended_manifest() over every task that survives admission into a cycle, consulted via --task <N> which orchestrate-cycle-postflight.sh already passes at every commit call site) already provides commit-time serialization for ANY overlapping path that reaches co-dispatch -- regardless of why admission let the pair co-dispatch. Any future territory class that wants to let an overlap through admission (rather than defer it) gets this protection for free; the only work is at the admission layer deciding not to defer.",
-      "category": "PATTERN",
-      "source_artifact": "specs/783_rolling_dispatch_and_shared_record_scope/reports/01_rolling-dispatch-shared-records.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["git-commit-scoped", "contention-manifest", "territory", "admission", "orchestrate"]
-    },
-    {
-      "content": "orchestrate-batch-admit.sh's self-modification-hazard dimension (candidate file_scope tested against a fixed declared list, orchestrator-critical-paths.json, using the same overlaps() predicate as the task-vs-task scan) is the reusable template for adding any NEW declared-path-list admission dimension: same predicate, same caller, a different comparison target, a differently-typed verdict field. Mirror this shape rather than inventing a new scan.",
-      "category": "PATTERN",
-      "source_artifact": "specs/783_rolling_dispatch_and_shared_record_scope/reports/01_rolling-dispatch-shared-records.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["orchestrate-batch-admit", "critical-paths", "admission-dimension", "overlap-predicate"]
-    },
-    {
-      "content": "orchestrate-cycle-plan.sh's file_scope_collision/in_batch defer branch (~line 2226-2234) already has both colliding task numbers in hand (rt, ctn) when it currently only writes an ephemeral defer_ledger entry. update-task-status.sh --depends-on-add is idempotent (repeated identical call is a byte-for-byte no-op per test-update-task-status.sh) and already sets both dependencies[] and dependency_rationale[pred]={kind:serialization} in one call -- this is the exact, ready-made hook for mechanizing an auto-added serialization edge on an unordered in-batch overlap.",
-      "category": "PATTERN",
-      "source_artifact": "specs/783_rolling_dispatch_and_shared_record_scope/reports/01_rolling-dispatch-shared-records.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["orchestrate-cycle-plan", "dependency_rationale", "depends-on-add", "auto-edge", "serialization"]
+      "content": "Pre-redeploy verification of a source-store script edit in this repo is a silent false green unless the SOURCE-STORE test suite is invoked directly. Two facts compose: verify-touched.sh's per-root resolution tries <root>/.claude/scripts/tests/run-all.sh (the deployed mirror) FIRST and the source-store copy only second; and each affected suite resolves its subject as SRC_SCRIPTS_DIR=\"$SCRIPT_DIR/..\", so a deployed-mirror run copies the deployed, PRE-EDIT script into its fixture and passes without ever executing the change. The suite exits 0 with nothing in its output to say so. The fix is to invoke the source-store suite path directly (bash agent-system/extensions/core/scripts/tests/test-X.sh), which makes SRC_SCRIPTS_DIR resolve to the edited copy. verify-touched.sh is still worth naming, but only for what it covers: regression across the deployed tree's unchanged suites, never confirmation of the phase's own edit. Gate 20 is the contrasting case -- it reads the source store directly and IS a true read pre-redeploy.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/783_rolling_dispatch_and_shared_record_scope/plans/01_rolling-dispatch-shared-records.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["true-read", "verify-touched", "source-store", "pre-redeploy", "false-green", "SRC_SCRIPTS_DIR"]
     }
-  ]
+  ],
+  "dispatch_seq": 5
 }
