@@ -73,7 +73,33 @@ standalone-vs-parallel asymmetry already measured in this task's research report
 
 ## Post-fix proof (5 consecutive 8-way self-competition batches, 40 runs)
 
-<!-- populated by task 1d -->
+After rewriting all 53 single-stage sites (herestring form) and all 10 two-stage sites (the new
+`lines_matching_contain` pipe-free helper), the same 8-way self-competition command used for the
+pre-fix control was run 5 consecutive times (40 runs total):
+
+```
+for b in 1 2 3 4 5; do
+  d=$(mktemp -d)
+  for i in $(seq 8); do
+    (bash agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh >"$d/o$i.log" 2>&1) &
+  done
+  wait
+  grep -H "^Results:" "$d"/o*.log
+done
+```
+
+| Batch | Results |
+|-------|---------|
+| 1 | 8 of 8 runs: `73 passed, 0 failed` |
+| 2 | 8 of 8 runs: `73 passed, 0 failed` |
+| 3 | 8 of 8 runs: `73 passed, 0 failed` |
+| 4 | 8 of 8 runs: `73 passed, 0 failed` |
+| 5 | 8 of 8 runs: `73 passed, 0 failed` |
+
+**40 of 40 runs green.** Against the pre-fix control's 1 of 8 red (and the plan's starting-commit
+baseline of 8 of 8 red under 8-way self-competition and 3 of 5 red standalone), this satisfies
+the dispatch's "a case that fails under parallel execution BEFORE the fix and passes after" clause
+and the plan's Phase 1 acceptance bar.
 
 ## Coverage check
 

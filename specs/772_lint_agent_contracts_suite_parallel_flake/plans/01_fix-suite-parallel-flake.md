@@ -166,7 +166,8 @@ remains anywhere in the file.
       two stages must be preserved by the helper exactly as written above. Verify `bash -n`,
       verify `grep -cE '\| *grep' <file>` reports 0, run the suite standalone and confirm 73
       cases, then commit.
-- [ ] **1d — Prove it under load.** Run 5 consecutive 8-way self-competition batches (40 runs
+- [x] **1d — Prove it under load.** *(completed: 40 of 40 runs across 5 consecutive 8-way
+      batches reported 73 passed, 0 failed)* Run 5 consecutive 8-way self-competition batches (40 runs
       total). Every run must report `Results: 73 passed, 0 failed`. Append the per-batch results
       to the measurements record. If any run is red, STOP and treat it as a surviving instance of
       the same hazard or a second defect — do not accept a majority-green result.
