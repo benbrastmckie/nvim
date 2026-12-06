@@ -18,7 +18,7 @@ next_project_number: 787
 | 3 | 552,553,595,605,720,729,769,781,782 | 523,542,548,586,594,719,728,755,780 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721,786 | 552,553,595,720,778,779,781,782,783,784,785 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
-| 6 | 641,751 | 454,655 | orchestrator, agent-system |
+| 6 | 641 | 454 | agent-system |
 | 7 | 642 | 641 | agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -88,7 +88,6 @@ next_project_number: 787
 785 [NOT STARTED] — Loop robustness: quota failures and watchdog reaping
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
 655 [NOT STARTED] — Declare generated paths so they collapse in review
-  └─ 751 [NOT STARTED] — Adaptive task orchestration in the core extension, for...
 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
   └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 
@@ -1123,16 +1122,6 @@ SOURCE STORE IS THE EDIT TARGET: resolve .extensions.git.source_dir and edit the
 == BATCH NOTE ==
 
 The declared dependency edge onto slice_recut_with_open_pull_request is a territory-serialization edge over an IDENTICAL file_scope, not a logical prerequisite. That record already carries exactly this kind of edge onto slice_preparation_task_offer, so the resulting chain serializes all three /slice code records on one write territory. They are batch candidates for a single /orchestrate invocation, serialized rather than excluded.
-
----
-
-### 751. Adaptive task orchestration in the core extension, for comparison with the SF-1 task engine
-- **Status**: [NOT STARTED]
-- **Task Type**: meta
-- **Topic**: orchestrator
-- **Dependencies**: Task 655
-
-**Description**: Give the Claude Code agent system the counterpart of the adaptive task management being built into the SF-1 task engine, so the two can be compared on the same tasks. It is for comparison only: orchestration is moving to SF-1, so this is the smallest change that makes the comparison fair, not a product line. SPECIFICATION: `vision/decisions/adaptive-tasks.md` in the sf1-engine repository (/home/benjamin/Projects/Sapience/sf1-engine), written by that repository's task `adaptive_tasks_design_record`; this task does not start before that record exists, and no dependency edge can express that across repositories. WHAT, each as that record rules it: (1) the next phase of a task chosen by one policy function in `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh`, linear by default, with an adaptive policy selected by one named switch that is off by default; (2) the postflight in `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh` reading an optional `next` proposal from the return metadata and the plan disposing of it against a budget and a depth bound, generalising the existing `needs_research` verdict; (3) `done_when` on a task and a deliver transition in `agent-system/extensions/core/scripts/update-task-status.sh`, with the fields added to `agent-system/extensions/core/context/schemas/state-schema.json`; (4) a split that leaves the parent live, with dependency edges onto its children, in place of what `agent-system/extensions/core/context/patterns/task-expand-mode.md` and `agent-system/extensions/core/skills/skill-spawn/SKILL.md` do to a parent, nothing new writing `expanded`; (5) the status values, the state fields and the task-directory formats staying as the shared contract of the sf1-engine record requires, so a task started on either harness finishes on the other. Edits go to the source store only; `.claude/` is regenerated. DONE WHEN: with the switch off every existing orchestration suite passes unchanged; with it on, a task that researches twice before planning, a task that delivers a report with no implement dispatch, and a split parent that delivers after its children each run end to end; a task that depends on a split parent waits instead of being handed to a person; and a state file written here under the switch is read and rewritten by the SF-1 kernel with no field lost.
 
 ---
 
