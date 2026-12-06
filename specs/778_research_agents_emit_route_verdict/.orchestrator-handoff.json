@@ -1,0 +1,17 @@
+{
+  "status": "planned",
+  "task_number": 778,
+  "session_id": "sess_1796575885_7ed420_778",
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Authored a validated six-phase plan for wiring every research round to a stored route verdict: one new shared rubric contract, its canonical paragraph fanned across the 19 in-scope research agents, a strict next-presence Check 8 in validate-return-meta.sh, a derived-population check_q in lint-agent-contracts.sh, fixtures for both, and a redeploy. Plan-time measurement corrected the research report on three points: the in-scope population is 19 not 21 (founder/deck-research-agent and present/slides-research-agent document delegation_path[1] as deck/slides, so the validator gate cannot see them and a next they emitted would be rejected by the existing wrong-phase rule); the report's headline system-wide blast-radius risk is not live because the only production caller of the validator filters to partial_progress FAIL lines and never reads its exit code; and no grace mechanism is built, since a manifest-registered flag would ship an allowlist with zero members. Baselines re-measured at c01ccafac: test-validate-return-meta 63/0, lint-agent-contracts 522/12/0, test-lint-agent-contracts 73/0, line-counts 605/605, gates 3 and 5 PASS, gate 20 RED at 75398 B (pre-existing, so its criterion is phrased baseline-relative). Three issue/win entries recorded. validate-artifact.sh passes with 0 warnings.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/778_research_agents_emit_route_verdict/plans/01_research-agents-route-verdict.md",
+      "summary": "Six-phase implementation plan for research-round route verdicts: rubric contract, 19-agent fan-out, validator Check 8, lint check_q, fixtures, redeploy."
+    }
+  ],
+  "dispatch_seq": 12
+}

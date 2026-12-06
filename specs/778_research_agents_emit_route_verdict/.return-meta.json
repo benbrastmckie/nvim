@@ -1,46 +1,30 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/778_research_agents_emit_route_verdict/reports/01_research-agents-route-verdict.md",
-      "summary": "Confirms route-verdict.md/vocabulary/validator from task 777 exist but no agent emits next yet; research-route-rubric.md does not exist; enumerates the exact 21-file *research*agent.md population via lint-agent-contracts.sh's own glob; identifies the check_m/check_n curated-array+completeness precedent and the return-meta-status-vocabulary.sh two-tier manifest precedent as the models for the fan-out and grace mechanism; recommends a 5-phase plan (rubric, fan-out, validator+grace, fixtures, redeploy) with validator enforcement sequenced last."
+      "type": "plan",
+      "path": "specs/778_research_agents_emit_route_verdict/plans/01_research-agents-route-verdict.md",
+      "summary": "Six-phase plan: author the shared research-route rubric contract, fan its canonical paragraph plus a next-emission requirement across the 19 in-scope research agents, add a strict next-presence check to validate-return-meta.sh and a check_q lint to lint-agent-contracts.sh, cover both with fixtures, and redeploy."
     }
   ],
-  "next": {
-    "verdict": "phased_plan",
-    "rationale": "21 research-agent files plus a new contract file plus a validator behavior change plus new fixtures plus a redeploy, with a hard ordering dependency (rubric before references; fan-out before validator enforcement) and a shared-territory/high-blast-radius risk if sequenced wrong.",
-    "evidence": [
-      "21 files matched by */agents/*research*agent.md require the identical two-piece edit (rubric reference + next-emission requirement)",
-      "research-route-rubric.md confirmed absent -- new authorship, not a reference-only task",
-      "validate-return-meta.sh Check 7 currently treats next absence as an unconditional pass for every phase/status -- changing this gates every future research dispatch system-wide, a high-blast-radius risk that argues for validator enforcement landing after the fan-out, not concurrently",
-      "direct precedent exists for this exact fan-out shape at this file count (commit ae3f64415, and lint-agent-contracts.sh's check_m/check_n curated-array+completeness pair), supporting a phased rather than divided or single-shot treatment",
-      "description's own premise claims (route-verdict.md exists, next documented but unwired, rubric file named) were all independently confirmed against live code with no contradiction found"
-    ]
+  "metadata": {
+    "session_id": "sess_1796575885_7ed420_778",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 7.5,
+    "dependency_waves": 4
   },
   "memory_candidates": [
     {
-      "content": "lint-agent-contracts.sh's check_m/check_n pair (curated in-scope array + documented exclusion array + a completeness check that fails if any file matching a glob is in neither) is the established codebase pattern for 'every agent matching glob X must carry contract bullet Y, with named exceptions.' Reuse this pattern (and ideally the same */agents/*research*agent.md glob already in use there) rather than inventing a second, divergent enumeration when fanning a new requirement across the research-agent population.",
-      "category": "PATTERN",
-      "source_artifact": "specs/778_research_agents_emit_route_verdict/reports/01_research-agents-route-verdict.md",
+      "content": "When a validator's gate must fire for a whole agent population, check each agent file's own DOCUMENTED delegation_path example before choosing the gate's phase predicate. Measured in this repo: 2 of 21 *research*agent.md files (founder/deck-research-agent, present/slides-research-agent) document delegation_path[1] as 'deck'/'slides' rather than 'research', so a gate keyed on delegation_path[1]=='research' silently cannot see them -- AND a 'next' key emitted from either would be actively REJECTED by the pre-existing wrong-phase rule. The agent file's own worked example is the de facto runtime value, because the agent writes its own .return-meta.json by copying that example. A second, independent lesson from the same task: before fearing a strict new validator check's blast radius, read the validator's production CALL SITE -- here the only caller (orchestrate-cycle-postflight.sh WORK (l)) greps for one check family's FAIL lines and never branches on the aggregate exit code, so strictness cost nothing at runtime and the plan's phases could run as one parallel wave instead of a forced late-validator serialization.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/778_research_agents_emit_route_verdict/plans/01_research-agents-route-verdict.md",
       "confidence": 0.85,
-      "suggested_keywords": ["lint-agent-contracts", "curated-array", "completeness-check", "research-agent", "fan-out"]
-    },
-    {
-      "content": "return-meta-status-vocabulary.sh's two-tier model (canonical fixed list + per-extension manifest.json-registered exception, read by the validator) is this codebase's existing precedent for a self-documenting, named validator exception -- the right template for any future 'grace mode' or phased-rollout carve-out in a validator, rather than a hardcoded in-script allowlist.",
-      "category": "PATTERN",
-      "source_artifact": "specs/778_research_agents_emit_route_verdict/reports/01_research-agents-route-verdict.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["return-meta-status-vocabulary", "manifest.json", "grace-mode", "validator", "two-tier"]
+      "suggested_keywords": ["delegation-path", "validator-gate", "agent-population-fanout", "call-site-blast-radius", "route-verdict", "return-meta"]
     }
   ],
-  "next_steps": "Run /orchestrate 778 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1796575885_7ed420_778",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 7
-  },
-  "dispatch_seq": 8
+  "next_steps": "Run /orchestrate 778 to execute the plan",
+  "dispatch_seq": 12
 }
