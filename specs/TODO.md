@@ -77,7 +77,7 @@ next_project_number: 787
       └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
     └─ 782 [NOT STARTED] — Task creation records an entry route estimate
       └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
-783 [RESEARCHING] — Faster sequencing: rolling dispatch and shared-record territory
+783 [RESEARCHED] — Faster sequencing: rolling dispatch and shared-record territory
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
 784 [RESEARCHING] — Roadmap tracks what changed and names the next natural milestone
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
@@ -182,10 +182,11 @@ DONE WHEN: a run's conclusion shows a changes line and a next-milestone line; th
 ---
 
 ### 783. Faster sequencing: rolling dispatch and shared-record territory
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
+- **Research**: [783_rolling_dispatch_and_shared_record_scope/reports/01_rolling-dispatch-shared-records.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
 
