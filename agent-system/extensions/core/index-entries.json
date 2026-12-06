@@ -1472,7 +1472,7 @@
       "domain": "core",
       "subdomain": "reference",
       "summary": "Schema for state.json and TODO.md",
-      "line_count": 896,
+      "line_count": 922,
       "keywords": [
         "reference",
         "state",
@@ -1603,7 +1603,7 @@
       "domain": "core",
       "subdomain": "schemas",
       "summary": "Draft-07 JSON Schema for specs/state.json, and the single machine-readable anchor for the closed 13-value task-status enum",
-      "line_count": 945,
+      "line_count": 971,
       "keywords": [
         "state",
         "schema",
@@ -3705,7 +3705,7 @@
       "domain": "core",
       "subdomain": "contracts",
       "summary": "Route-verdict vocabulary: two closed sets (research-round, plan-round) ending a research or plan round, the hold_until condition vocabulary, the dual mapping onto the ruled SF-1 move union and the live kernel GROUPS vocabulary, and the verdict-history bound",
-      "line_count": 282,
+      "line_count": 290,
       "keywords": [
         "route-verdict",
         "hold_until",
@@ -3713,6 +3713,31 @@
         "move-vocabulary",
         "next-key",
         "verdict-history"
+      ],
+      "topics": [
+        "contracts",
+        "orchestration",
+        "route-policy"
+      ],
+      "load_when": {
+        "agents": [],
+        "commands": [],
+        "task_types": []
+      },
+      "on_demand": true
+    },
+    {
+      "path": "contracts/research-route-rubric.md",
+      "domain": "core",
+      "subdomain": "contracts",
+      "summary": "Shared calibration rubric every research agent uses to choose its research-round route verdict: five signals, worked examples per verdict value, the two recorded population exclusions, and the canonical agent-facing paragraph the fan-out and lint both read",
+      "line_count": 116,
+      "keywords": [
+        "research-route-rubric",
+        "route-verdict",
+        "calibration",
+        "signals",
+        "next-key"
       ],
       "topics": [
         "contracts",

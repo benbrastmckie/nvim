@@ -1,7 +1,7 @@
 # Implementation Plan: Task #780
 
 - **Task**: 780 - Orchestrator next-move policy consumes stored route verdicts
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 8.5 hours
 - **Dependencies**: route_verdict_contract (write side, landed)
 - **Research Inputs**: specs/780_orchestrator_route_policy/reports/01_orchestrator-route-policy.md
@@ -205,14 +205,14 @@ Phases 2-4, and Phase 6 documents and redeploys all of it.
 
 ---
 
-### Phase 1: Route-Policy State Fields and Refusal Shape [NOT STARTED]
+### Phase 1: Route-Policy State Fields and Refusal Shape [COMPLETED]
 
 **Goal**: The three new documented-optional `specs/state.json` task-entry fields the policy
 reads and writes exist in the schema, in the validator's hand-synced known-fields list, and in
 the reference documentation, and the `refused` disposition's shape is pinned.
 
 **Tasks**:
-- [ ] Add to `context/schemas/state-schema.json`'s `definitions.projectEntry.properties`, each
+- [x] Add to `context/schemas/state-schema.json`'s `definitions.projectEntry.properties`, each
       with a `description` opening "Documented-optional." in the house style the two existing
       route-verdict entries already use:
       - `effort_budget` (integer): the maximum number of accepted back-to-research overrides
@@ -223,27 +223,27 @@ the reference documentation, and the `refused` disposition's shape is pinned.
       - `route_verdict_usage` (object): the policy's own durable counters,
         `{research_rounds: integer, overrides: integer, consumed_seq: integer}`. Absence means
         all three are zero/unset.
-- [ ] Add `effort_budget depth_budget route_verdict_usage` to `scripts/validate-state.sh`'s
+- [x] Add `effort_budget depth_budget route_verdict_usage` to `scripts/validate-state.sh`'s
       `KNOWN_ENTRY_FIELDS` array, beside the existing `route_verdict route_verdict_history`
       line. Re-read the array immediately beforehand: it carries its own NOTE stating it
       duplicates the schema by hand with no drift test.
-- [ ] Add a "Route Verdict Budget Fields" subsection to
+- [x] Add a "Route Verdict Budget Fields" subsection to
       `context/reference/state-management-schema.md`, directly alongside its existing Route
       Verdict Field section, defining all three fields, both defaults, and the
       absence-means-default rule stated as a rule (an absent field is never read as an
       exhausted budget).
-- [ ] Extend `context/contracts/route-verdict.md`'s Verdict-History Bound section with the
+- [x] Extend `context/contracts/route-verdict.md`'s Verdict-History Bound section with the
       refusal shape: a refused entry's `disposition` is the string `refused:<gate-name>`,
       naming the refusing gate inline, so no new history-entry key is introduced and
       `validate-state.sh`'s Check 15 required-key set is unchanged. Mirror that sentence into
       the `disposition` field's own `description` in `state-schema.json`.
-- [ ] Regenerate the coupled derived line counts for the two edited `context/**` files and for
+- [x] Regenerate the coupled derived line counts for the two edited `context/**` files and for
       `schemas/state-schema.json` (all three are `index-entries.json` entries):
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write`, or
       `--only` with the full repo-root-relative path form
       (`agent-system/extensions/core/context/<entry.path>`) — the bare `entry.path` is refused
       with exit 2.
-- [ ] Confirm no OTHER hand-synced known-fields list exists for a task entry
+- [x] Confirm no OTHER hand-synced known-fields list exists for a task entry
       (`grep -rn "KNOWN_ENTRY_FIELDS\|KNOWN_TOP_LEVEL_FIELDS"` across `scripts/`); if one does,
       add the three fields there too in this same phase.
 

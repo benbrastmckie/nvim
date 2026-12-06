@@ -210,6 +210,14 @@ Each history entry carries `verdict`, `phase`, `dispatch_seq`, `timestamp`, and 
 definition and the overwrite-current/append-history asymmetry (`route_verdict` is overwritten;
 `route_verdict_history` is appended to and trimmed).
 
+**Refusal disposition shape**: a refused entry's `disposition` is the string
+`refused:<gate-name>`, naming the refusing gate inline (e.g. `refused:route_verdict_policy:probe_unsupported`).
+This introduces no new history-entry key — the gate name lives inside the existing `disposition`
+string, so `disposition`'s required-key membership in the set above is unchanged. See
+`context/reference/state-management-schema.md`'s Route Verdict Budget Fields subsection for the
+`effort_budget`/`depth_budget`/`route_verdict_usage` fields a refusal gate reads and writes
+alongside this disposition.
+
 ## Cross-Harness Round-Trip Fixture
 
 A complete `specs/state.json` task entry carrying `route_verdict` and a two-entry

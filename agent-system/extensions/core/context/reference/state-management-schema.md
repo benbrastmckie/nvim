@@ -159,6 +159,9 @@ real defect, caught by the schema-to-validator drift test in
 | `research_questions` | array of strings | No | Planner-issued focused question list, present only after a `needs_research` verdict; overwrite-on-write, see [Research Questions Field](#research-questions-field) |
 | `route_verdict` | object | No | Documented-optional; absence means no verdict. The current route verdict carried from a research or plan round's `.return-meta.json` `next` key; overwrite-on-write, see [Route Verdict Field](#route-verdict-field) |
 | `route_verdict_history` | array of objects | No | Documented-optional; absence means no verdict history. Append-only, trimmed to the last 10 entries; see [Route Verdict Field](#route-verdict-field) |
+| `effort_budget` | integer | No | Documented-optional; absence means the default, 3. See [Route Verdict Budget Fields](#route-verdict-budget-fields) |
+| `depth_budget` | integer | No | Documented-optional; absence means the default, 6. See [Route Verdict Budget Fields](#route-verdict-budget-fields) |
+| `route_verdict_usage` | object | No | Documented-optional; absence means all counters zero/unset. See [Route Verdict Budget Fields](#route-verdict-budget-fields) |
 | `hold_reason` | string | No | Documented-optional; present only while status is `hold`. Why the task is paused. See [Hold Fields](#hold-fields) |
 | `held_at` | string | No | Documented-optional; present only while status is `hold`. YYYY-MM-DD date the hold was set -- the state.json twin of TODO.md's `- **Held**: YYYY-MM-DD` line. See [Hold Fields](#hold-fields) |
 | `prior_status` | string | No | Documented-optional; present only while status is `hold`. The status the task returns to when the hold lifts -- the field that makes a hold reversible. See [Hold Fields](#hold-fields) |
@@ -612,6 +615,29 @@ scope ends at the field existing, being validated, and round-tripping through th
 reader with no field lost.
 
 **state.json-only**: no TODO.md rendering, matching `file_scope`'s own convention.
+
+### Route Verdict Budget Fields
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|--------------|
+| `effort_budget` | integer | No | `3` | The maximum number of accepted back-to-research route-verdict overrides (`needs_more_research`, or the plan-round `research` verdict) for this task |
+| `depth_budget` | integer | No | `6` | The maximum number of accepted route-verdict overrides of any kind for this task |
+| `route_verdict_usage` | object | No | absent | The route-verdict policy's own durable per-task counters: `{research_rounds, overrides, consumed_seq}` |
+
+**Rule: absence never means exhausted.** An absent `effort_budget` or `depth_budget` is read as
+its stated default (`3` or `6` respectively), never as zero -- a pre-existing task entry that
+predates these fields has full budget, not none. An absent `route_verdict_usage` is read as all
+three counters unset/zero.
+
+**Producer / consumer**: both fields and `route_verdict_usage` are read and written by
+`orchestrate-cycle-plan.sh`'s route-verdict policy function (see
+`docs/architecture/orchestrate-state-machine.md`'s Route-Verdict Policy section). `research_rounds`
+is charged on every accepted back-to-research override and compared against `effort_budget`;
+`overrides` is charged on every accepted override of any kind and compared against
+`depth_budget`; `consumed_seq` records the `dispatch_seq` of the last `route_verdict_history`
+entry already acted on (accepted or refused), so a verdict is never re-proposed twice.
+
+**state.json-only**: no TODO.md rendering, matching `route_verdict`'s own convention.
 
 ### Hold Fields
 

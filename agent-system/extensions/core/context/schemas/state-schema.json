@@ -521,10 +521,36 @@
               },
               "disposition": {
                 "type": "string",
-                "description": "accepted, or refused paired with the refusing gate's name."
+                "description": "accepted, or refused:<gate-name> naming the refusing gate inline -- see context/contracts/route-verdict.md's Verdict-History Bound section. No separate history-entry key is introduced for a refusal; the gate name lives inside this string."
               }
             },
             "required": ["verdict", "phase", "dispatch_seq", "timestamp", "disposition"]
+          }
+        },
+        "effort_budget": {
+          "type": "integer",
+          "description": "Documented-optional. The maximum number of accepted back-to-research route-verdict overrides (needs_more_research, or the plan-round research verdict) for this task. Absence means the default, 3 -- never zero. See context/reference/state-management-schema.md's Route Verdict Budget Fields subsection."
+        },
+        "depth_budget": {
+          "type": "integer",
+          "description": "Documented-optional. The maximum number of accepted route-verdict overrides of any kind for this task. Absence means the default, 6 -- never zero. See context/reference/state-management-schema.md's Route Verdict Budget Fields subsection."
+        },
+        "route_verdict_usage": {
+          "type": "object",
+          "description": "Documented-optional. The route-verdict policy's own durable per-task counters. Absence means all three are zero/unset. See context/reference/state-management-schema.md's Route Verdict Budget Fields subsection.",
+          "properties": {
+            "research_rounds": {
+              "type": "integer",
+              "description": "Count of accepted back-to-research overrides charged against effort_budget."
+            },
+            "overrides": {
+              "type": "integer",
+              "description": "Count of accepted route-verdict overrides of any kind, charged against depth_budget."
+            },
+            "consumed_seq": {
+              "type": "integer",
+              "description": "The dispatch_seq of the last route_verdict_history entry already acted on (accepted or refused), so the policy never re-proposes the same verdict twice."
+            }
           }
         },
         "artifacts": {
