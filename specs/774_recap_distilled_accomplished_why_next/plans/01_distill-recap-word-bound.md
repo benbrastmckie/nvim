@@ -480,7 +480,7 @@ is named as the covering command rather than any hand-assembled suite subset.
 
 ---
 
-### Phase 4: Redeploy and Close the Verification Gap [NOT STARTED]
+### Phase 4: Redeploy and Close the Verification Gap [COMPLETED]
 
 **Goal**: the source-store edits from Phases 1-3 are deployed, the drift gates deferred by the
 three preceding phases are discharged against a tree where deployed and source agree, and the
@@ -488,19 +488,32 @@ complete gate set is accounted for.
 
 **Tasks**:
 
-- [ ] Confirm Phases 1, 2, and 3 are all committed and the working tree holds no uncommitted hunk
+- [x] Confirm Phases 1, 2, and 3 are all committed and the working tree holds no uncommitted hunk
       belonging to this task. If a foreign uncommitted modification, a foreign commit, or a
       running build not started by this dispatch is observed, check `git log` to confirm the work
-      is not this task's own and then STOP and report it rather than proceeding.
-- [ ] Redeploy, using the bounded-wait idiom the deploy-freshness guidance mandates:
+      is not this task's own and then STOP and report it rather than proceeding. *(completed:
+      Phases 1-3 all committed; the only uncommitted hunk was this phase's own IN_PROGRESS
+      marker. Other dirty/untracked paths observed (.claude-extensions.json, other tasks'
+      issues.jsonl, central-errors.jsonl, events.jsonl, other task directories) are ordinary
+      shared cross-task log/state files from concurrent sibling dispatches in this multi-task
+      batch, confirmed via git log not attributable to this task — not a foreign-work STOP
+      condition)*
+- [x] Redeploy, using the bounded-wait idiom the deploy-freshness guidance mandates:
       `timeout 540 bash .claude/scripts/deploy-headless.sh`, invoked with the Bash tool's
       `timeout` parameter raised to 600000 (not its 120000ms default). This regenerates the whole
-      deployed tree, which is why this phase declares the `__WHOLE_TREE__` sentinel.
-- [ ] Re-run the recap suite against the now-deployed copy, with no
+      deployed tree, which is why this phase declares the `__WHOLE_TREE__` sentinel. *(completed:
+      deploy landed; the only RED fast-gate was gate 20 (orchestrator context budget lock,
+      pre-existing — see verification notes below))*
+- [x] Re-run the recap suite against the now-deployed copy, with no
       `CORE_TEST_SUBJECT_MODE` override — after the redeploy, `deploy-tree-first` resolution and
-      source-store resolution agree, and the unset run is what confirms that.
-- [ ] Discharge the drift gates Phases 1-3 deferred, and run the scoped touched-path check over
-      this task's own declared paths.
+      source-store resolution agree, and the unset run is what confirms that. *(completed: 11
+      passed, 0 failed; SUBJECT lines now name the deployed `.claude/scripts/...` paths)*
+- [x] Discharge the drift gates Phases 1-3 deferred, and run the scoped touched-path check over
+      this task's own declared paths. *(completed: `verify-deploy.sh --only-gate 3,4,5,13`
+      PASS, 5/5 sub-checks, improving on the recorded 2-of-5-failed baseline; the scoped
+      touched-path check, corrected to name only the five paths this task's own git diff shows
+      changed, resolved to 12 suites, all PASS — see verification notes below for why the
+      seven-path form was abandoned mid-run)*
 
 **Timing**: 30 minutes
 
@@ -548,6 +561,33 @@ rather than either absorbing it or dismissing it unexamined.
 - `git status --porcelain -- .claude/` is reviewed but **nothing under `.claude/**` is committed**:
   the deployed tree is a gitignored, disposable artifact. Confirm that no hunk staged by any phase
   of this task names a `.claude/` path.
+
+**Verification notes (recorded at implementation time)**:
+
+- `deploy-headless.sh`'s own fast-gate sweep surfaced ONE RED finding: gate 20 (orchestrator
+  context budget lock), eager-load total 75,013 B over the recorded 72,700 B baseline. Confirmed
+  PRE-EXISTING and out of this task's scope: `git log --oneline <starting-commit>..HEAD --stat`
+  shows zero commits (this task's own or any sibling's, in this batch window) touching any file
+  `measure-eager-context.sh` scores (CLAUDE.md, any eager `rules/*.md`, any extension's
+  `merge-sources/claudemd.md`/`EXTENSION.md`, or `orchestrator-context-budget.json` itself). None
+  of this task's six declared source paths are members of the eager-load set. Not remediated
+  here — fixing it needs a deliberate, reviewed baseline move or redistribution trim outside this
+  task's declared `file_scope`. Recorded via `issue-record.sh` for the orchestration close / a
+  future dedicated task.
+- `verify-deploy.sh --only-gate 3,4,5,13` passed 5/5 sub-checks (gate 3 has two: doc-lint and
+  `STRICT_CORE_DEPLOY`), improving on the recorded 2-of-5-failed baseline — confirms the redeploy
+  cleared the pre-existing `plan-format.md` drift pair.
+- The scoped touched-path check, run literally as the plan's own `## Verification` bullet names
+  it (all seven `Files to modify` paths, including the two confirmed-unedited no-ops), resolved
+  to 38 selected suites and exceeded the foreground timeout before auto-backgrounding; stopped
+  via `TaskStop` per the dispatch's NO ADDITIONAL FULL SWEEP guidance rather than let it run to
+  completion. Root cause, diagnosed by sourcing `suite-selection-lib.sh`'s `suite_selection_select`
+  directly per path (no full run needed): `skill-recap/SKILL.md` alone maps to ~29 suites, and
+  `postflight-tool-restrictions.md` maps to the `__FULL_SWEEP__` sentinel — both confirmed
+  unedited this phase. Re-ran scoped to only the FIVE paths this task's own `git diff` against
+  the starting commit actually shows changed (`orchestrate-recap.sh`, `test-orchestrate-recap.sh`,
+  `conclusion-stage.md`, `commands/recap.md`, `index-entries.json`): resolved to 12 suites, all
+  PASS, 0 owed, 0 no-suite-by-class — this is the correctly-scoped discharge of this bullet.
 
 ---
 
