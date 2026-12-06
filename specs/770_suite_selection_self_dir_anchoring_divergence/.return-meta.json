@@ -1,14 +1,85 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 12,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/770_suite_selection_self_dir_anchoring_divergence/summaries/01_suite-selection-anchoring-ruling-summary.md",
+      "summary": "Implemented the ruling that suite discovery anchors on repository structure over the loaded extension set, closing the source-store/deployed divergence; dual-copy identity fixture passes all five cases, Gate 8 suite-selection suite stays green, drift gates 3/5/13 pass post-redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Fixed suite_selection_select's self-dir anchoring divergence by making source-store-mode suite discovery union over the loaded extension set (never the sourced copy's own location), recorded the ruling and rejected alternatives in the library's header, added a dual-copy identity fixture (8/8 passing), and redeployed with gates 3/5/13 clean."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/lib/suite-selection-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-suite-selection-dual-copy.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A deployed tree is the merge of only the LOADED extension set (.claude-extensions.json's .extensions keys), while the source store holds every extension directory on disk. For a source-store/deployed parity invariant, union over the DECLARED set resolved by an upward walk to the nearest .claude-extensions.json, never a fixed-depth walk and never the on-disk directory set -- the on-disk set is a strict superset that reintroduces the same divergence with its sign flipped.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/770_suite_selection_self_dir_anchoring_divergence/summaries/01_suite-selection-anchoring-ruling-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["source-store", "deployed-tree", "extension-set", "parity", "loaded-extensions", "path-anchoring"]
+    },
+    {
+      "content": "A test fixture that sources/queries a real-corpus selector (e.g. suite_selection_select) using literal, hand-typed basenames of real files is itself a corpus member once deployed: stratum-(b)-style corpus-wide text-reference grep scans will self-match the fixture's own text against its own case-path basenames, corrupting exact-match assertions. Remedy: write each basename split across a string-literal boundary (\"abc\"\"def\") so the contiguous substring never appears in the fixture's own bytes. Precedent: test-validate-artifact.sh's TJ_UNMAPPED_PATH PID-suffix guard against the same class of self-match hazard, for a synthetic rather than a real path.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/770_suite_selection_self_dir_anchoring_divergence/summaries/01_suite-selection-anchoring-ruling-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["self-match", "stratum-b", "grep-corpus-scan", "test-fixture", "split-literal", "suite-selection"]
+    },
+    {
+      "content": "A new source-store test file under agent-system/extensions/<ext>/scripts/tests/ must be registered in that extension's manifest.json provides.scripts before deploy-headless.sh's own fast gates pass -- doc-lint fails with 'script file on disk NOT in provides.scripts' otherwise. Repair: bash agent-system/extensions/core/scripts/sync-manifest-scripts.sh --write (run from the repo root).",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/770_suite_selection_self_dir_anchoring_divergence/summaries/01_suite-selection-anchoring-ruling-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["manifest.json", "provides.scripts", "sync-manifest-scripts", "doc-lint", "deploy-headless"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "suite_selection_select anchoring",
+      "predicate": "finding is",
+      "value": "The self-dir anchoring divergence was fixed by making source-store-mode suite discovery union over the DECLARED/loaded extension set (.claude-extensions.json's .extensions keys), resolved by an upward walk to the nearest .claude-extensions.json -- never the on-disk extension set, which would reproduce the divergence with its sign flipped, and never the sourced copy's own directory, which was the mechanism of the original defect.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/suite-selection-lib.sh"
+    },
+    {
+      "subject": "suite-selection-lib.sh performance",
+      "predicate": "finding is",
+      "value": "Widening suite_selection_select's source-store-mode scan from one fixed root pair to the union of every loaded extension's own pair measurably slows a representative 5-path call: ~33ms before, ~575ms after, roughly 17x. Judged tolerable relative to run-all.sh's own typical suite-execution cost (seconds to minutes), so the named contingency (batching the stratum (b) grep into one multi-root invocation) was not applied.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lib/suite-selection-lib.sh"
+    },
+    {
+      "subject": "corpus-wide grep self-match hazard in test fixtures",
+      "predicate": "finding is",
+      "value": "A test fixture whose own text contains a literal, contiguous basename of a real file it queries through a corpus-wide text-reference selector becomes a corpus member matching its own case paths once deployed, corrupting exact-match assertions. The established corpus remedy (precedent: test-validate-artifact.sh's TJ_UNMAPPED_PATH) is a split-literal or PID-suffix construction that prevents the contiguous substring from appearing in the fixture's own bytes.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-suite-selection-dual-copy.sh"
+    },
+    {
+      "subject": "deploy-headless.sh new source-store test file registration",
+      "predicate": "finding is",
+      "value": "A new source-store test file under an extension's scripts/tests/ must be registered in that extension's manifest.json provides.scripts (via sync-manifest-scripts.sh --write) before deploy-headless.sh's doc-lint fast gate passes -- an on-disk-but-undeclared script file fails that gate even though the file itself is otherwise correct.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/manifest.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796530985_5c3d63",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "general-implementation-agent"
-    ]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 3
   },
   "proposed_file_scope": [
     "agent-system/extensions/core/manifest.json"

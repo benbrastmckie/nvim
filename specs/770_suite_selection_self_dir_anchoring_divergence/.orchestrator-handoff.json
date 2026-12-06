@@ -1,19 +1,21 @@
 {
-  "status": "planned",
+  "status": "implemented",
   "task_number": 770,
-  "phase": "plan",
-  "session_id": "sess_1796530985_5c3d63_770",
-  "dispatch_seq": 7,
-  "phases_completed": 0,
+  "phase": "implement",
+  "session_id": "sess_1796530985_5c3d63",
+  "dispatch_seq": 12,
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Authored a three-phase plan ruling that suite_selection_select anchors suite discovery on repository structure, mode-detected over the LOADED extension set, rejecting both self-location anchoring and a caller-passed root with recorded reasoning. Re-measured every carried figure live at commit 0762bfaf8: the divergence reproduces verbatim, the two library copies are byte-identical, and no dual-copy fixture exists yet. Plan-time measurement refined the research recommendation (an on-disk extension union would flip the divergence rather than close it) and surfaced two further divergence cases on CORE paths plus a pre-existing unrelated test-gate-slow-bucket-split.sh failure now recorded as the plan's baseline. One issue and one win were recorded to the issue log during this dispatch.",
+  "summary": "Fixed suite_selection_select's self-dir anchoring divergence: source-store-mode suite discovery now unions over the DECLARED/loaded extension set (resolved by an upward walk to the nearest .claude-extensions.json), never the sourced copy's own location or the on-disk extension set. The ruling and its two rejected alternatives are recorded in suite-selection-lib.sh's own header. A new dual-copy identity fixture (8/8 passing) proves the two copies agree; test-gate8-suite-selection.sh stays green (26/26); drift gates 3, 5, 13 pass post-redeploy.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/770_suite_selection_self_dir_anchoring_divergence/plans/01_suite-selection-anchoring-ruling.md",
-      "summary": "Three-phase plan: dual-copy identity fixture observed red, one-file library fix with its ruling recorded in the library header, then redeploy and end-to-end identity verification."
+      "type": "summary",
+      "path": "specs/770_suite_selection_self_dir_anchoring_divergence/summaries/01_suite-selection-anchoring-ruling-summary.md",
+      "summary": "Implementation summary covering all three phases: fixture authored red, ruling landed in the library, redeployed and verified green end to end."
     }
   ],
-  "next_steps": "Run /orchestrate 770 to execute the plan"
+  "plan_markers_verified": true,
+  "continuation_path": null,
+  "next_action_hint": "Task complete; no further action needed."
 }
