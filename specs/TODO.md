@@ -70,7 +70,7 @@ next_project_number: 787
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-753 [PLANNING] — Make every batch-presenting surface agree with live...
+753 [PLANNED] — Make every batch-presenting surface agree with live...
 777 [NOT STARTED] — Route-verdict vocabulary, storage and validation contract
   └─ 778 [NOT STARTED] — Every research round ends with a calibrated route verdict
     └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
@@ -1043,11 +1043,12 @@ BACKLOG AUDIT: both this proposal and its companion rule task returned covered-b
 ---
 
 ### 753. Make every batch-presenting surface agree with live admission, so a presented /orchestrate command is never refused wholesale
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/reports/01_shared-admission-verdict-and-dirty-tree-warning.md]
+- **Plan**: [753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/plans/01_shared-admission-verdict-and-dirty-tree-warning.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 

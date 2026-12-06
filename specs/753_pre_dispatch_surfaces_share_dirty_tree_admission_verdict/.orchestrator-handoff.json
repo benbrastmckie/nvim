@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 7,
+  "summary": "Authored a seven-phase implementation plan for the shared whole-invocation admission verdict and the warn-and-proceed dirty-tree warning. Research's four open questions were all closed and carried into the plan (one production call site for batch_admission_evaluate, --dry-run already reports both refusals, git-commit-scoped.sh V10 is belt-and-braces not sole protection, and deliverable (f)'s gap is in the render not a missing lint). Six plan-time decisions are recorded, the load-bearing one being how 'computed once on the first cycle' and 'carried into every dispatch file of the invocation' are reconciled via the batch record with explicit snapshot framing. All seven affected suites were measured green at commit bf835af42ef65177242a319b32eaf13fc4a6a214, so every phase criterion is absolute rather than baseline-relative; validate-artifact.sh now passes with zero warnings and the file-scope harvest yields 21 clean entries including the __WHOLE_TREE__ sentinel.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/plans/01_shared-admission-verdict-and-dirty-tree-warning.md",
+      "summary": "Seven phases in four waves, 11 hours estimated, covering deliverables (a) through (g)."
+    }
+  ],
+  "dispatch_seq": 5
+}
