@@ -291,6 +291,38 @@ $case9_out"
 fi
 
 # =====================================================================
+# Case 10 (comment-exclusion coverage): the same compliant pair as Case 9, but the
+# resolver-only mention sits in an INDENTED comment (inside a function body) rather than at
+# column 0. The exclusion pipeline's `grep -vE '^[0-9]+:[[:space:]]*#'` step allows arbitrary
+# whitespace between the line-number prefix and the `#`, so an indented comment must be
+# excluded exactly like a column-0 one. Must be silent.
+# =====================================================================
+common_test_info "=== PASSING: compliant pair, indented comment names only the resolver identifier ==="
+
+CASE10_DIR="$WORKDIR/case10"
+mkdir -p "$CASE10_DIR"
+cat > "$CASE10_DIR/test-seeded-indented-comment-false-positive.sh" << 'EOF'
+#!/usr/bin/env bash
+resolve_and_declare() {
+    # Resolve the subject via common_test_resolve_subject -- indented inside this function,
+    # unlike Case 9's column-0 placement.
+    local subject
+    subject="$(common_test_resolve_subject "foo" "deployed" "/a/foo.sh" "/b/foo.sh")"
+    common_test_declare_subject "$subject"
+}
+resolve_and_declare
+EOF
+
+case10_out="$(bash "$LINT_SCRIPT" "$CASE10_DIR" 2>&1)"
+case10_rc=$?
+if [[ $case10_rc -eq 0 ]]; then
+  common_test_pass "an indented comment naming only the resolver identifier is not a false MISSING_DECLARATION"
+else
+  common_test_fail "compliant fixture with an indented resolver-only comment was unexpectedly flagged:
+$case10_out"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""
