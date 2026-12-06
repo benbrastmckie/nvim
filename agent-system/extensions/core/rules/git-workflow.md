@@ -84,9 +84,13 @@ template, and the fail-safe under-stage-not-over-stage direction).
 
 A commit lands on the primary tree's checked-out branch — the declared `integration_branch`
 where declared, verified at admission; no script creates or switches one during dispatch work
-except `git-snapshot.sh`'s `--branch` recovery path. An invocation off that branch, or with a
-dirty state territory, is refused at admission before any dispatch is composed, arming only
-where `integration_branch` is declared.
+except `git-snapshot.sh`'s `--branch` recovery path. An invocation off that branch is refused at
+admission — now checked before session mint, so a doomed invocation costs one line rather than
+a full session-mint-through-queue-register pass — arming only where `integration_branch` is
+declared. A tracked path outside the state territory differing from `HEAD` is NOT a refusal: it
+is a non-blocking warning, computed once on the invocation's first cycle and carried into every
+dispatch file that invocation composes, naming the dirty path(s) and forbidding the dispatch's
+own commits from ever staging them.
 
 See `context/standards/git-workflow-narrative.md`'s Branch Strategy section and
 `context/standards/repo-level-declarations.md` for full detail.

@@ -337,18 +337,28 @@ branch. The key name and shape are fixed by ruling R4 of the decision record
 dispatch is composed and before any mutation.
 
 **Declaring the key is what arms admission.** With a non-empty string declared, an
-`/orchestrate` invocation is refused through the cycle plan's `stop` object in two cases:
+`/orchestrate` invocation is refused through the cycle plan's `stop` object in one case, and
+warned (never refused) in a second:
 
-| Stop reason | Refused when | Tested |
-|-------------|--------------|--------|
-| `off_integration_branch` | the primary working tree's checked-out branch (`git symbolic-ref -q --short HEAD`) is not the declared branch, or `HEAD` is detached | every cycle |
-| `dirty_primary_tree` | a tracked path outside the state territory differs from `HEAD` | the first cycle of an invocation only |
+| Stop reason / warning | Fires when | Tested |
+|------------------------|------------|--------|
+| `off_integration_branch` (refusal) | the primary working tree's checked-out branch (`git symbolic-ref -q --short HEAD`) is not the declared branch, or `HEAD` is detached | every cycle |
+| dirty-tree warning (non-blocking) | a tracked path outside the state territory differs from `HEAD` | computed once, on the first cycle of an invocation only |
 
-The dirty test runs once per invocation because, from the second cycle on, the invocation's own
-dispatches legitimately leave uncommitted work in the tree. "First cycle" means no batch record
-exists yet for the session (see `context/standards/orchestrator-runtime-files.md`'s Class Table
-row for `specs/.orchestration/batch/{session_id}.json`). The refusal message lists every
-offending path.
+A dirty tree outside the state territory never refuses an invocation. `batch_admission_evaluate`
+admits and sets a structured warning object (`BATCH_ADMISSION_DIRTY_WARNING`), computed once on
+the first cycle and persisted in that invocation's one batch record under the record's additive
+`dirty_tree_warning` field. Every later cycle of the SAME invocation replays that recorded
+warning verbatim -- never re-reading the working tree for this purpose -- and the replay is
+labeled as a first-cycle snapshot (`replayed: true`, carrying the original `computed_at`), never
+presented as a fresh read. `scripts/orchestrate-cycle-plan.sh` threads the warning, unchanged,
+into the `## Dirty Tree Warning` section of EVERY dispatch file composed for that invocation
+(first cycle and later cycles alike), via `orchestrate-build-dispatch.sh`'s `--dirty-warning`
+flag. The warning names every offending path; see `batch_admission_dirty_warning_render`'s own
+doc block in `batch-admission-lib.sh` for the full per-path cause-guess shape (layer 1-3) and the
+do-not-stage instruction's exact wording. "First cycle" means no batch record exists yet for the
+session (see `context/standards/orchestrator-runtime-files.md`'s Class Table row for
+`specs/.orchestration/batch/{session_id}.json`).
 
 **Only tracked changes are tested.** The dirty test is `git diff --name-only HEAD` with the
 state territory excluded by pathspec: modified, deleted, renamed and staged-new tracked paths
@@ -376,8 +386,10 @@ them), so a repository that tracks them would have every invocation refused.
 | Project root is not a `git` work tree | the branch test, the dirty test and the batch-record write are all skipped silently |
 
 Undeclared, admission prints one named advisory on standard error, on the first cycle only,
-naming the key, this declarations file and the checked-out branch it falls back to. Neither
-refusal is armed, and the checked-out branch is recorded in the batch record with
+naming the key, this declarations file and the checked-out branch it falls back to. The
+`off_integration_branch` refusal is not armed, and the dirty-tree warning is not computed
+either -- an undeclaring repository gets no refusal and no warning, matching its fail-open
+default for the branch test. The checked-out branch is recorded in the batch record with
 `integration_branch_declared: false`.
 
 **Second reader: `/slice`'s admission check.** `commands/slice.md`'s STEP 1 reads this same
@@ -387,6 +399,33 @@ and refuses, naming both branches, on a mismatch; an undeclared key stays fail-o
 advisory, matching the guarantee above. This is a second, independent reader of the same value,
 not a second declaration surface — the key, its shape and its orchestration-admission reader
 stay exactly as documented above.
+
+**Every consumer of the whole-invocation admission predicate, and the presentation-only
+wrapper.** `batch_admission_evaluate` is the predicate; it has exactly one production call
+site that drives a LIVE invocation, `scripts/orchestrate-cycle-plan.sh`'s
+`cycle_plan_admission()`, called once per cycle before any dispatch is composed. A second,
+session-free, early-refusal check in `commands/orchestrate.md`'s STAGE 0 calls
+`batch_admission_worktree_isolation`/`batch_admission_integration_branch` directly (not the
+predicate itself) ahead of session mint, so a doomed invocation on the wrong branch or an
+unimplemented isolation mode costs one line rather than a full session-mint-through-queue-
+register pass; both call sites build their refusal text through the same `_bal_refusal_message`
+helper, so the wording never drifts between them. Three batch-PRESENTING surfaces --
+`scripts/orchestrate-predispatch-review.sh`, `scripts/orchestrate-suggest-next-batch.sh`, and
+`scripts/lint/lint-roadmap-batch-proposals.sh` -- never call `batch_admission_evaluate`
+directly; each calls `batch_admission_present_verdict`, a presentation-only wrapper that
+hardcodes `dry_run="true"` internally (the wrapper takes no `dry_run` parameter at all, so no
+call site can get it wrong) and prints the up-front refusal banner or the dirty-tree warning
+render to its caller's own report channel, writing or pre-empting no batch record. This is how
+every surface that presents a batch as runnable agrees with the live cycle's own verdict,
+without a second copy of the predicate.
+
+**Distinct from `orchestrate-batch-admit.sh`'s own `dirty_scope_advisory`.** That advisory is a
+narrower, PER-CANDIDATE check: it intersects one batch candidate's own declared `file_scope`
+with the dirty working tree, flagging only a candidate whose own scope overlaps the dirt --
+rendered as Class J by `orchestrate-predispatch-review.sh`. The whole-invocation dirty-tree
+warning documented above is unconditional: it names every dirty path outside the state
+territory regardless of any candidate's `file_scope`. The two coexist deliberately and are never
+merged: Class J keeps its own narrower meaning exactly as it is.
 
 ## The Milestone Maturity Predicate Family
 

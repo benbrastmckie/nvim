@@ -291,6 +291,7 @@ created on demand by the writer, and the file is written tmp-file-then-rename.
 | `integration_branch_declared` | boolean | whether the name above came from the declaration |
 | `integration_tip_at_cut` | string or null | the 40-hex commit the integration branch pointed at on admission (the commit at `HEAD` when undeclared); null on an unborn branch |
 | `worktree_isolation` | string | the isolation mode admitted under (`off`) |
+| `dirty_tree_warning` | object or null | additive field: the first-cycle-computed dirty-tree warning (`{computed_at, first_cycle, replayed, count, state_territory, paths: [{path, cause}, ...]}`), or `null` when the tree was clean or only dirty inside the state territory. Written once, on the first cycle; never rewritten on a later cycle of the same invocation — see `batch_admission_evaluate`'s own doc block in `scripts/lib/batch-admission-lib.sh` |
 | `landing_proofs` | array | created empty; append-only, one element per landed task |
 
 `landing_proofs` is written only by the landing mechanism, `scripts/task-landing-verify.sh`,

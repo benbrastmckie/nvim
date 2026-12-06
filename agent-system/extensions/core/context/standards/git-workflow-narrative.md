@@ -250,14 +250,17 @@ milestone: `grep -rn "git checkout -b\|git switch -c" scripts/ hooks/` returns e
 `git-snapshot.sh`'s `--branch` recovery path, a rollback feature rather than a workflow step.
 
 Admission (`batch_admission_evaluate` in `scripts/lib/batch-admission-lib.sh`, called from
-`scripts/orchestrate-cycle-plan.sh` before any dispatch is composed) can refuse an invocation two
-ways: `off_integration_branch` when the checked-out branch differs from the declared
-`integration_branch` key (a `.claude-extensions.json` top-level string) or `HEAD` is detached;
-`dirty_primary_tree` when, on the invocation's first cycle, a tracked path outside the state
-territory (`specs/`, `.claude-extensions.json`, `.memory`) differs from `HEAD`. Both refusals arm
-ONLY when `integration_branch` is declared — an undeclaring repository gets one advisory per
-session and no refusal, the same fail-open default this system applies to every repo-level
-declaration left unset.
+`scripts/orchestrate-cycle-plan.sh` before any dispatch is composed) refuses an invocation one
+way: `off_integration_branch`, when the checked-out branch differs from the declared
+`integration_branch` key (a `.claude-extensions.json` top-level string) or `HEAD` is detached. A
+tracked path outside the state territory (`specs/`, `.claude-extensions.json`, `.memory`)
+differing from `HEAD`, on the invocation's first cycle, is NOT a refusal: the invocation admits
+and carries a non-blocking dirty-tree warning, computed once on the first cycle, persisted in
+the batch record, and replayed (never re-derived) on every later cycle of the same invocation —
+threaded into every dispatch file that invocation composes. The refusal and the warning both
+arm ONLY when `integration_branch` is declared — an undeclaring repository gets one advisory per
+session, no refusal, and no warning either, the same fail-open default this system applies to
+every repo-level declaration left unset.
 
 ### Landing Is a Verification, Never `checkout` Or `git merge --squash`
 

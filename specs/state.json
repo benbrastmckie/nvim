@@ -7724,6 +7724,7 @@
         "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
         "agent-system/extensions/core/scripts/task-lock.sh",
         "agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh",
+        "agent-system/extensions/core/scripts/tests/test-lint-fixture-dependency-declaration.sh",
         "agent-system/extensions/core/scripts/tests/test-lint-roadmap-batch-proposals.sh",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
