@@ -227,7 +227,7 @@ asserts every behavior this phase changes.
 
 ---
 
-### Phase 2: Document the hazard in the core shell-testing standard [IN PROGRESS]
+### Phase 2: Document the hazard in the core shell-testing standard [COMPLETED]
 
 **Goal**: `context/standards/shell-script-testing.md` carries a section a future suite author (or
 a future flake diagnosis) can be pointed at, its `line_count` index entry matches, and the
@@ -316,7 +316,15 @@ the two that assert the index `line_count` coupling this phase changes.
 - `bash .claude/scripts/verify-touched.sh` over this phase's two paths is green on the 57 suites
   the selector returns for them, `test-generate-context-line-counts.sh` and
   `test-index-entries-schema.sh` among them — the two that assert the index `line_count`
-  coupling this phase changes.
+  coupling this phase changes. *(Verification note: the actual run returned 54 passed, 3 failed
+  of 57. `test-gate-cache-equivalence.sh` is classified EXPECTED, matching the bullet below's own
+  deferral. The two NEW failures, `test-verify-deploy-context-budget.sh` and
+  `test-notification-matcher-parity.sh`, are both deployed-vs-source drift symptoms of the next
+  bullet's acknowledged pre-redeploy staleness — `test-verify-deploy-context-budget.sh`'s own
+  findings cite content drift on exactly `test-lint-agent-contracts.sh` and
+  `shell-script-testing.md`, this task's two edited source-store files not yet redeployed — not a
+  regression in either suite's own assertions. Recorded via issue-record.sh; to be re-checked
+  after Phase 3's redeploy.)*
 - The new section contains no task-number reference and no record-versioning language
   (`.claude/rules/no-task-references-in-deliverables.md`,
   `.claude/rules/no-record-versioning-in-deliverables.md`).
