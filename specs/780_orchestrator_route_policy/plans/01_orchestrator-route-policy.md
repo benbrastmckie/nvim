@@ -1,7 +1,7 @@
 # Implementation Plan: Task #780
 
 - **Task**: 780 - Orchestrator next-move policy consumes stored route verdicts
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 8.5 hours
 - **Dependencies**: route_verdict_contract (write side, landed)
 - **Research Inputs**: specs/780_orchestrator_route_policy/reports/01_orchestrator-route-policy.md

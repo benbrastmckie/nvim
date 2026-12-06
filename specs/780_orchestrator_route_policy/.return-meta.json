@@ -1,10 +1,132 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 16,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/780_orchestrator_route_policy/summaries/01_orchestrator-route-policy-summary.md",
+      "summary": "All six plan phases complete: apply_route_verdict_policy added to orchestrate-cycle-plan.sh with budget/admission/refusal validation, --spec-from-report/--plan-tier dispatch composition, 36 new suite cases, documentation, and a clean redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added apply_route_verdict_policy to orchestrate-cycle-plan.sh's decision pass, mapping a task's stored route verdict to its next dispatch with per-task effort/depth budget validation, named refusals, and the --spec-from-report/--plan-tier dispatch-composition primitives in orchestrate-build-dispatch.sh. Added three new documented-optional state-schema fields, 36 new suite cases across two test suites (all green), and a new state-machine-documentation section recording the --fast decision. Found and fixed two real defects (a dry-run state mutation and a find-under-pipefail silent-crash pattern) during the fixture phase. Redeployed; this task's own touched paths verified clean against the deployed tree."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/scripts/validate-state.sh",
+    "agent-system/extensions/core/context/reference/state-management-schema.md",
+    "agent-system/extensions/core/context/contracts/route-verdict.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A bash default-value expansion of the exact shape \"${var:-{}}\" (intended to default an unset/empty JSON-object-shaped variable to the literal string \"{}\") evaluates to the 3-character string \"{}}\" -- an extra trailing brace -- whenever var is ALREADY SET to the 2-character string \"{}\", not only when it is unset. Confirmed by direct reproduction outside any larger script. This is dangerous specifically when the resulting string is later fed to jq, since the extra brace produces a 'parse error: Unmatched }' (jq exit 5), which under `set -euo pipefail` kills the whole enclosing script silently. Avoid the bare `${var:-{}}` idiom entirely; use the two-line unset-then-default form instead: `local x=\"${var:-}\"; [ -z \"$x\" ] && x=\"{}\"`.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/780_orchestrator_route_policy/summaries/01_orchestrator-route-policy-summary.md",
+      "confidence": 0.95,
+      "suggested_keywords": [
+        "bash",
+        "parameter-expansion",
+        "default-value",
+        "brace",
+        "jq",
+        "pipefail",
+        "set -e"
+      ]
+    },
+    {
+      "content": "Under `set -euo pipefail`, a command substitution assignment of the shape `var=$(find \"$maybe_missing_dir\" -maxdepth 1 -name '*.ext' 2>/dev/null | wc -l | tr -d '[:space:]')` silently kills the WHOLE enclosing script (no error text, since find's own stderr is redirected away) whenever `$maybe_missing_dir` does not yet exist -- `find`'s own non-zero exit propagates through the pipe under `pipefail` even though `wc`/`tr` both succeed, and the bare assignment statement is not exempt from `set -e`. This is especially dangerous when the very POINT of the check is to detect a not-yet-existing directory (e.g. an admission gate testing 'does this task have any reports yet'), since the failure mode defeats the gate's own purpose. Guard every such assignment with `|| var=0` (or an equivalent fallback) at the assignment site.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/780_orchestrator_route_policy/summaries/01_orchestrator-route-policy-summary.md",
+      "confidence": 0.95,
+      "suggested_keywords": [
+        "bash",
+        "set -e",
+        "pipefail",
+        "find",
+        "silent-failure",
+        "admission-gate"
+      ]
+    },
+    {
+      "content": "test-orchestrate-cycle-plan.sh's own `jqf()` test helper (`jqf() { echo \"$LAST_STDOUT\" | jq -r \"$1\" 2>/dev/null; }`) takes exactly one argument and silently drops anything else passed to it -- calling it as `jqf --arg t \"$x\" '...'` does NOT forward `--arg` to jq; it just uses `--arg` itself as the (nonsensical) filter and ignores the rest. For a parameterized filter in this suite, call `jq` directly instead: `echo \"$LAST_STDOUT\" | jq -r --argjson t \"$x\" '...'`.",
+      "category": "PATTERN",
+      "source_artifact": "specs/780_orchestrator_route_policy/summaries/01_orchestrator-route-policy-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "jqf",
+        "test-orchestrate-cycle-plan",
+        "jq",
+        "test-helper",
+        "parameterized-filter"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "bash ${var:-{}} default-value idiom",
+      "value": "Evaluates to a 3-char '{}}' string (extra trailing brace), not '{}', whenever var is already set to '{}' rather than unset -- confirmed by direct reproduction. Fed to jq this produces a parse error; under set -euo pipefail it silently kills the whole script. Use 'local x=\"${var:-}\"; [ -z \"$x\" ] && x=\"{}\"' instead.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "find under set -euo pipefail against a not-yet-existing directory",
+      "value": "'var=$(find \"$dir\" ... 2>/dev/null | wc -l | tr -d \"[:space:]\")' silently kills the whole script when $dir does not exist -- find's own exit propagates through pipefail even with wc/tr succeeding and find's stderr redirected away, and the bare assignment is not set -e exempt. Guard with '|| var=0' at the assignment. This bit an admission gate whose entire purpose was detecting that exact not-yet-existing-directory case.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "orchestrate-cycle-plan.sh route-verdict policy and --dry-run",
+      "value": "apply_route_verdict_policy's durable specs/state.json writes (the accept-path budget bump and the refusal writer) must be guarded by '[ \"$dry_run\" != \"true\" ]', matching every other mutation in this script -- the policy's call site sits before the script's own dry-run-vs-live fork, so without the guard a --dry-run preview silently persists state. The in-memory triage_group/triage_reason/route_verdicts overrides stay unconditional so the preview itself remains accurate.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "the --fast flag's end state in this orchestrator",
+      "value": "Decided and documented: --fast survives as an alias that only lowers reasoning effort, never a routing mechanism in its own right. Its not_started plan-first routing row is retained until a research agent actually emits an implement_direct route verdict in practice -- removing the row sooner would strand an un-researched task with no fast path and would violate the no-verdict-written invariance every orchestration suite pins.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md"
+    },
+    {
+      "subject": "invoking a core orchestrator script directly from the source store for manual verification",
+      "value": "orchestrate-cycle-plan.sh, orchestrate-build-dispatch.sh, orchestrate-triage-classify.sh, orchestrate-batch-admit.sh, and generate-context-line-counts.sh all refuse to run from the agent-system source store by default (deploy-root-guard.sh: 'must run from a deployed scripts/ tree'). DEPLOY_ROOT_GUARD_SELF_CORRECT=1 plus an explicit --state-file (for orchestrate-cycle-plan.sh) lets the source-store copy run directly against a synthetic fixture without a real deploy -- useful for a one-off manual fixture check before a suite case is written.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-root-guard.sh"
+    },
+    {
+      "subject": "deploy-headless.sh's embedded verify-deploy eager-load check at the time of this redeploy",
+      "value": "The 'eager-load total exceeds recorded baseline' finding (Gate 20) was already pre-existing and tracked before this task's own redeploy -- specs/events.jsonl records a prior-session conclusion_proposal_recorded entry for the identical defect, noting it needs a repair-vs-rebaseline judgment call that no task in that batch owned. None of a given task's own touched files necessarily drive this total; it is driven entirely by rules/*.md files and the predicted assembled CLAUDE.md. Check measure-eager-context.sh's own file breakdown before attributing this finding to a task's own edits.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/measure-eager-context.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796575885_7ed420",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
   }
 }

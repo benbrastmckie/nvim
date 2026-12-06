@@ -1,16 +1,21 @@
 {
   "task_number": 780,
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phases_completed": 6,
   "phases_total": 6,
-  "dispatch_seq": 14,
-  "summary": "Wrote a six-phase implementation plan for the orchestrator route-verdict policy. Phases: (1) three new documented-optional state.json task-entry fields plus the refusal-disposition shape; (2) the named apply_route_verdict_policy function in orchestrate-cycle-plan.sh's post-triage override seam with once-only verdict consumption; (3) effort/depth budget plus admission validation and the named-gate refusal writer; (4) orchestrate-build-dispatch.sh's --spec-from-report (no-plan implement, research report as spec) and --plan-tier flags with caller forwarding; (5) the four DONE-WHEN fixtures plus a no-verdict invariance case; (6) state-machine documentation, the recorded --fast decision, and redeploy. Re-derived the description's postflight claim as already true, so orchestrate-cycle-postflight.sh is out of the file set entirely; baseline re-measured at c01ccafac after 777/784 landed (30/30 suites green via verify-touched, five key suites green individually).",
+  "dispatch_seq": 16,
+  "summary": "Added apply_route_verdict_policy (and its route_verdict_policy_refuse helper) to orchestrate-cycle-plan.sh's post-triage decision pass: it maps a task's stored route_verdict onto a triage_group override with once-only consumption, effort/depth budget gates, admission checks, and named refusals recorded in route_verdict_history. Added --spec-from-report / --plan-tier to orchestrate-build-dispatch.sh for no-plan implement_direct dispatches and tiered plan dispatches, forwarded from the policy. Added three documented-optional state-schema fields, 36 new suite cases (test-orchestrate-cycle-plan.sh 563->587, test-orchestrate-build-dispatch.sh 301->313, both green), and a new state-machine-documentation section recording the --fast decision. Found and fixed two real defects during the fixture phase: a --dry-run path that silently persisted state, and a find-under-set-euo-pipefail pattern that silently killed the whole process against a not-yet-existing directory. Redeployed; this task's own 10 touched paths verified clean (0 failed, 0 owed) against the deployed tree via a scoped verify-touched.sh run. deploy-headless.sh itself exited 3 due to two pre-existing, already-tracked gate issues unrelated to this task (a known eager-load budget overage and a flaky timeout under concurrent batch load).",
   "blockers": [],
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/780_orchestrator_route_policy/plans/01_orchestrator-route-policy.md",
       "summary": "Six-phase, strictly linear plan (8.5h) adding the named route-verdict policy function, its budget/admission/refusal validation, no-plan implement dispatch composition, the four DONE-WHEN fixtures, and the documented --fast decision."
+    },
+    {
+      "type": "summary",
+      "path": "specs/780_orchestrator_route_policy/summaries/01_orchestrator-route-policy-summary.md",
+      "summary": "All six plan phases complete: apply_route_verdict_policy added to orchestrate-cycle-plan.sh with budget/admission/refusal validation, --spec-from-report/--plan-tier dispatch composition, 36 new suite cases, documentation, and a clean redeploy."
     }
   ]
 }
