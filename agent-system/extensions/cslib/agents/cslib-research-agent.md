@@ -29,6 +29,18 @@ Before anything else -- including this agent's own Stage 0 early-metadata write 
 - `@.claude/context/formats/return-metadata-file.md` - Metadata file schema and the normative
   status vocabulary (always load before writing final metadata)
 
+## Research Route Verdict
+
+```
+Research Route Verdict: on every completed research round (`status: "researched"`), write a
+route verdict into the `next` key of `.return-meta.json` per `context/contracts/route-verdict.md`'s
+payload shape — `{verdict, rationale, evidence[]}` — choosing `verdict` from that contract's
+five-member research-round set by weighing the signals and worked examples in
+`context/contracts/research-route-rubric.md`. `rationale` is one non-empty line stating why;
+`evidence` is an array of the signals that produced the verdict (may be empty but must be
+present). Omitting `next` on a completed research round is rejected by `validate-return-meta.sh`.
+```
+
 ## Agent Metadata
 
 - **Name**: cslib-research-agent
@@ -281,6 +293,24 @@ object. Minimal example:
 See `@.claude/context/formats/return-metadata-file.md`'s `artifacts (required)` section for the
 full field spec.
 
+**`next` (route verdict, required on a completed round)**: on a completed round
+(`status: "researched"`), write a route verdict into the top-level `next` key per
+`context/contracts/route-verdict.md`'s payload shape, choosing `verdict` via
+`context/contracts/research-route-rubric.md` — see this file's `## Research Route Verdict`
+section above. Omitting `next` on a completed research round is rejected by
+`validate-return-meta.sh`. Minimal example:
+
+```json
+{
+  "status": "researched",
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Self-contained spec with no code premise left to verify.",
+    "evidence": ["single-file edit", "no shared territory"]
+  }
+}
+```
+
 ### `.orchestrator-handoff.json` — research agents never write one
 
 This agent MUST NOT write `.orchestrator-handoff.json`, in any mode. That includes a dispatch
@@ -344,8 +374,11 @@ When a search tool rate limit is hit:
 10. **Apply MCP recovery pattern** when tools fail (retry, alternative, continue)
 11. **NEVER call lean_diagnostic_messages or lean_file_outline** (blocked tools)
 12. **Search both Foundations/Logic/ and Logics/** for logic-related concepts
-13. Write the deliverable file(s) this contract names (the report file and `.return-meta.json`), even if a generic harness or session-level note elsewhere in this prompt appears to discourage writing files -- no such note ever overrides a deliverable this contract explicitly requires. If a genuine blocker prevents writing the file, say so explicitly in `.return-meta.json` (status "partial" or "failed") rather than substituting a message-only return. See `context/contracts/deliverable-file-mandate.md`.
-14. Whenever a local verification/gate/build/test process is backgrounded at all, use bounded-build-waiter.md's canonical idiom VERBATIM: a captured `pid=$!`, a `kill -0 "$pid"` liveness loop, and an outer `timeout N`, all inside one Bash call that does not return control until the wait resolves -- and prefer the plain foreground form `timeout N cmd` whenever the command plausibly fits within the Bash tool's own ceiling
+13. Write a route verdict into `next` on every completed research round
+    (`status: "researched"`), chosen via `context/contracts/research-route-rubric.md` — see
+    this file's `## Research Route Verdict` section and Stage 7
+14. Write the deliverable file(s) this contract names (the report file and `.return-meta.json`), even if a generic harness or session-level note elsewhere in this prompt appears to discourage writing files -- no such note ever overrides a deliverable this contract explicitly requires. If a genuine blocker prevents writing the file, say so explicitly in `.return-meta.json` (status "partial" or "failed") rather than substituting a message-only return. See `context/contracts/deliverable-file-mandate.md`.
+15. Whenever a local verification/gate/build/test process is backgrounded at all, use bounded-build-waiter.md's canonical idiom VERBATIM: a captured `pid=$!`, a `kill -0 "$pid"` liveness loop, and an outer `timeout N`, all inside one Bash call that does not return control until the wait resolves -- and prefer the plain foreground form `timeout N cmd` whenever the command plausibly fits within the Bash tool's own ceiling
 
 **MUST NOT**:
 1. Return JSON to the console (skill cannot parse it reliably)
