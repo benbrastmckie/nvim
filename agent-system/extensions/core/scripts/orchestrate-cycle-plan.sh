@@ -1384,11 +1384,9 @@ for t in "${task_args[@]}"; do
   route_verdicts[$t]=$(echo "$entry" | jq -c '.route_verdict // null')
   route_verdict_histories[$t]=$(echo "$entry" | jq -c '.route_verdict_history // []')
   # effort_budgets/depth_budgets are read by the route-verdict policy's budget gates
-  # (route_verdict_policy:effort_budget_exhausted / :depth_budget_exhausted), a later addition
-  # to apply_route_verdict_policy below.
-  # shellcheck disable=SC2034
+  # (route_verdict_policy:effort_budget_exhausted / :depth_budget_exhausted) inside
+  # apply_route_verdict_policy below.
   effort_budgets[$t]=$(echo "$entry" | jq -r '.effort_budget // ""')
-  # shellcheck disable=SC2034
   depth_budgets[$t]=$(echo "$entry" | jq -r '.depth_budget // ""')
   route_verdict_usages[$t]=$(echo "$entry" | jq -c '.route_verdict_usage // {}')
   mt_set --arg t "$t" --arg s "${current_statuses[$t]}" '.current_statuses[$t] = $s'
@@ -2101,15 +2099,51 @@ done
 # today (no agent emits a route_verdict yet; see docs/architecture/orchestrate-state-machine.md's
 # Route-Verdict Policy section for the full design and the recorded --fast decision).
 #
-# THIS PHASE (the named policy function itself) implements only the ACCEPT path: the no-verdict
-# short-circuit, the needs_human carve-out, the once-only consumption gate, and the
-# verdict-to-override mapping for every verdict this function can accept outright. The three
-# unsupported-move verdicts (probe/divide/hold_until) and an unresolvable verdict_seq
-# deliberately take NO action here (no override, no history write, no consumed_seq marker) --
-# naming the refusing gate and recording the refusal is a later addition in this same function,
-# layered on top without altering anything written here. Budget/admission gating around the
-# accept path below is likewise a later addition, not present yet: every verdict this function
-# currently maps is accepted unconditionally once the once-only consumption gate passes.
+# Every proposal is validated against the effort budget, the depth budget and admission before
+# it is acted on. A refusal is recorded by route_verdict_policy_refuse() (defined immediately
+# below) with the refusing gate's name, leaving triage_group[$t] exactly as the classifier set
+# it (the default linear move) -- the refusal is audit trail, never itself a routing decision.
+#
+# route_verdict_policy_refuse <t> <gate-name> <verdict> <phase> -- the single refusal writer.
+# Appends one `route_verdict_history` entry (disposition `refused:<gate-name>`, Phase 1's pinned
+# shape) via the direct state-write.sh precedent this same script already uses at its
+# identical-dispatch-halt restore filter, trimmed to the same last-10 bound the accept path
+# uses. The entry's own `dispatch_seq` is `pd_prior_dsc[$t]` -- the durable dispatch_seq_counter
+# value as it stood before this run's own writes (seeded well before the triage call; see this
+# phase's own Scope Hypothesis) -- not the (possibly unresolvable) verdict_seq the caller was
+# responding to, so this one mechanism covers every refusal uniformly, including the
+# unresolvable-verdict_seq case where no originating seq exists to reuse. Also sets
+# route_verdict_usage.consumed_seq to that same value, so a refused verdict is never re-proposed
+# next cycle. Mirrors the refusal into the mt.route_verdicts row Phase 2 already writes for
+# accepted overrides. Never touches triage_group[$t]; only sets triage_reason[$t] and emits one
+# `[orchestrate]` stderr line so the refusal is audible in the cycle output.
+route_verdict_policy_refuse() {
+  local t="$1" gate="$2" verdict="$3" rphase="$4"
+  local seq="${pd_prior_dsc[$t]:-0}"
+  local disposition="refused:${gate}"
+  local from_group="${triage_group[$t]:-}"
+
+  echo "[orchestrate] ROUTE-VERDICT REFUSED: task #$t verdict '$verdict' (round: ${rphase:-unknown}) refused by gate '$gate' -- taking the default linear move ('$from_group' unchanged)." >&2
+  triage_reason[$t]="route-verdict policy: refused verdict '$verdict' (round: ${rphase:-unknown}) by gate '$gate' -- default linear move taken"
+
+  mt_set --argjson t "$t" --arg v "$verdict" --arg ph "${rphase:-}" --arg fg "$from_group" --arg d "$disposition" \
+    '.route_verdicts += [{task: $t, verdict: $v, phase: $ph, from_group: $fg, to_group: $fg, disposition: $d}]'
+
+  bash "$SCRIPT_DIR/state-write.sh" \
+    '(.active_projects[] | select(.project_number == $num)) |= (
+      .route_verdict_history = (((.route_verdict_history // []) + [{verdict: $v, phase: $ph, dispatch_seq: $seq, timestamp: $ts, disposition: $d}]) | .[-10:])
+      | .route_verdict_usage.consumed_seq = $seq
+    )' \
+    --session-id "$session_id" \
+    --argjson num "$t" \
+    --arg v "$verdict" \
+    --arg ph "${rphase:-}" \
+    --argjson seq "$seq" \
+    --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    --arg d "$disposition" \
+    || echo "[orchestrate] WARNING: route-verdict policy could not persist the refusal for task #$t (gate '$gate'; non-fatal)." >&2
+}
+
 apply_route_verdict_policy() {
   local t="$1"
   local rv="${route_verdicts[$t]:-null}"
@@ -2126,19 +2160,22 @@ apply_route_verdict_policy() {
   local hist="${route_verdict_histories[$t]:-[]}"
   local verdict_seq
   verdict_seq=$(echo "$hist" | jq -r '(.[-1].dispatch_seq // "null")')
-  if [ "$verdict_seq" = "null" ] || [ -z "$verdict_seq" ]; then
-    # Unresolvable verdict_seq (history absent, or its last entry carries no dispatch_seq): a
-    # later addition to this function wires this into the named refusal path under
-    # route_verdict_policy:unresolvable_verdict_seq. No action here.
-    return 0
-  fi
   local rphase
   rphase=$(echo "$hist" | jq -r '(.[-1].phase // "")')
+  if [ "$verdict_seq" = "null" ] || [ -z "$verdict_seq" ]; then
+    # Unresolvable verdict_seq (history absent, or its last entry carries no dispatch_seq): named
+    # refusal, using pd_prior_dsc[$t] (the only dispatch_seq this function has in hand here) for
+    # the written entry's own seq -- see route_verdict_policy_refuse's header for why that is
+    # always the right source, not just for this one case.
+    route_verdict_policy_refuse "$t" "route_verdict_policy:unresolvable_verdict_seq" "$verdict" "$rphase"
+    return 0
+  fi
 
   # Once-only consumption: act only when route_verdict_usage.consumed_seq is absent or strictly
   # less than verdict_seq, so an already-acted-on verdict (accepted or refused) is never
   # re-proposed next cycle.
-  local usage="${route_verdict_usages[$t]:-{}}"
+  local usage="${route_verdict_usages[$t]:-}"
+  [ -z "$usage" ] && usage="{}"
   local consumed_seq
   consumed_seq=$(echo "$usage" | jq -r '.consumed_seq // "null"')
   if [ "$consumed_seq" != "null" ] && [ "$consumed_seq" -ge "$verdict_seq" ] 2>/dev/null; then
@@ -2153,10 +2190,19 @@ apply_route_verdict_policy() {
     phased_plan) to_group="plan"; plan_tier="phased" ;;
     revise) to_group="plan" ;;
     implement) to_group="implement" ;;
-    probe|divide|hold_until)
-      # Unsupported moves: no override. A later addition to this function wires the named
-      # refusal (route_verdict_policy:{probe,divide,hold_until}_unsupported) and the
-      # consumed_seq marker. No action here.
+    probe)
+      # Unsupported move: named refusal, no override. The default linear move (triage_group
+      # left exactly as the classifier set it) is taken by route_verdict_policy_refuse's own
+      # construction -- it never touches triage_group[$t].
+      route_verdict_policy_refuse "$t" "route_verdict_policy:probe_unsupported" "$verdict" "$rphase"
+      return 0
+      ;;
+    divide)
+      route_verdict_policy_refuse "$t" "route_verdict_policy:divide_unsupported" "$verdict" "$rphase"
+      return 0
+      ;;
+    hold_until)
+      route_verdict_policy_refuse "$t" "route_verdict_policy:hold_until_unsupported" "$verdict" "$rphase"
       return 0
       ;;
     *)
@@ -2165,6 +2211,61 @@ apply_route_verdict_policy() {
       return 0
       ;;
   esac
+
+  # Each round this history entry's own `phase` field names (research or plan) distinguishes a
+  # research-round refusal from a plan-round one for probe/divide above -- already carried via
+  # $rphase into every route_verdict_policy_refuse call, so a research-round `divide` refusal
+  # stays distinguishable from a plan-round one in the written history/mt row.
+
+  # Budget resolution: absence-means-default, never zero. effort_budget defaults to 3,
+  # depth_budget defaults to 6.
+  local effort_budget="${effort_budgets[$t]:-}"
+  [ -z "$effort_budget" ] && effort_budget=3
+  local depth_budget="${depth_budgets[$t]:-}"
+  [ -z "$depth_budget" ] && depth_budget=6
+  local overrides_used research_rounds_used
+  overrides_used=$(echo "$usage" | jq -r '.overrides // 0')
+  research_rounds_used=$(echo "$usage" | jq -r '.research_rounds // 0')
+
+  # Effort-budget gate: refuse a back-to-research override once research_rounds already meets
+  # or exceeds effort_budget.
+  if [ "$to_group" = "research" ] && [ "$research_rounds_used" -ge "$effort_budget" ] 2>/dev/null; then
+    route_verdict_policy_refuse "$t" "route_verdict_policy:effort_budget_exhausted" "$verdict" "$rphase"
+    return 0
+  fi
+
+  # Depth-budget gate: refuse ANY override once overrides already meets or exceeds depth_budget.
+  if [ "$overrides_used" -ge "$depth_budget" ] 2>/dev/null; then
+    route_verdict_policy_refuse "$t" "route_verdict_policy:depth_budget_exhausted" "$verdict" "$rphase"
+    return 0
+  fi
+
+  # Admission gate for implement_direct: an implement dispatch composed with the research report
+  # as its spec cannot be built without one. This is the concrete form of "a plan OR an accepted
+  # implement_direct verdict" -- the existing forced-implement no-plan gate elsewhere in this
+  # script is NOT edited.
+  if [ "$verdict" = "implement_direct" ]; then
+    local _rvp_task_dir_abs _rvp_report_count
+    _rvp_task_dir_abs="${PROJECT_ROOT}/$(task_lookup_dir "$t" "${project_names[$t]:-}" "$PROJECT_ROOT")"
+    _rvp_report_count=$(find "${_rvp_task_dir_abs}/reports" -maxdepth 1 -name '*.md' 2>/dev/null | wc -l | tr -d '[:space:]')
+    if [ -z "$_rvp_report_count" ] || [ "$_rvp_report_count" -eq 0 ] 2>/dev/null; then
+      route_verdict_policy_refuse "$t" "route_verdict_policy:implement_direct_no_report" "$verdict" "$rphase"
+      return 0
+    fi
+  fi
+
+  # Advisory refusal for revise with no plan artifact: the resulting group is `plan` either way
+  # (this verdict's own mapping above), so record the refusal for audit and take the default
+  # move -- do NOT change the group; return before ever touching triage_group[$t] below.
+  if [ "$verdict" = "revise" ]; then
+    local _rvp_task_dir_abs2 _rvp_plan_count
+    _rvp_task_dir_abs2="${PROJECT_ROOT}/$(task_lookup_dir "$t" "${project_names[$t]:-}" "$PROJECT_ROOT")"
+    _rvp_plan_count=$(find "${_rvp_task_dir_abs2}/plans" -maxdepth 1 -name '*.md' 2>/dev/null | wc -l | tr -d '[:space:]')
+    if [ -z "$_rvp_plan_count" ] || [ "$_rvp_plan_count" -eq 0 ] 2>/dev/null; then
+      route_verdict_policy_refuse "$t" "route_verdict_policy:revise_without_plan" "$verdict" "$rphase"
+      return 0
+    fi
+  fi
 
   local from_group="${triage_group[$t]:-}"
   triage_group[$t]="$to_group"

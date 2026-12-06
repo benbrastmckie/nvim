@@ -390,48 +390,48 @@ moving the function.
 
 ---
 
-### Phase 3: Budget, Admission and Refusal-Write Validation [NOT STARTED]
+### Phase 3: Budget, Admission and Refusal-Write Validation [COMPLETED]
 
 **Goal**: Every proposal is validated against the effort budget, the depth budget and
 admission before it is acted on, and every refusal is recorded with the refusing gate's name
 while the default linear move is taken.
 
 **Tasks**:
-- [ ] Resolve both budgets with absence-means-default: `effort_budget` defaults to 3,
+- [x] Resolve both budgets with absence-means-default: `effort_budget` defaults to 3,
       `depth_budget` defaults to 6. An absent field is never read as zero.
-- [ ] Effort-budget gate, name `route_verdict_policy:effort_budget_exhausted`: refuse a
+- [x] Effort-budget gate, name `route_verdict_policy:effort_budget_exhausted`: refuse a
       back-to-research override (`needs_more_research`, or the plan-round `research`) when
       `route_verdict_usage.research_rounds` is already at or above `effort_budget`. On
       acceptance, bump `research_rounds` in the same `state-write.sh` call that writes
       `consumed_seq` and `overrides`.
-- [ ] Depth-budget gate, name `route_verdict_policy:depth_budget_exhausted`: refuse any
+- [x] Depth-budget gate, name `route_verdict_policy:depth_budget_exhausted`: refuse any
       override when `route_verdict_usage.overrides` is already at or above `depth_budget`.
-- [ ] Admission gate for `implement_direct`, name
+- [x] Admission gate for `implement_direct`, name
       `route_verdict_policy:implement_direct_no_report`: refuse when the task directory holds
       no `reports/*.md` — an implement dispatch whose spec is a research report cannot be
       composed without one. This is the concrete form of "a plan OR an accepted
       `implement_direct` verdict"; the existing forced-implement no-plan gate is NOT edited.
-- [ ] Advisory refusal for `revise` with no plan artifact, name
+- [x] Advisory refusal for `revise` with no plan artifact, name
       `route_verdict_policy:revise_without_plan`: the resulting group is `plan` either way, so
       record the refusal for audit and take the default move; do not change the group.
-- [ ] Unsupported-move refusals, named individually so the refusal names the missing machinery
+- [x] Unsupported-move refusals, named individually so the refusal names the missing machinery
       rather than a generic failure: `route_verdict_policy:probe_unsupported`,
       `route_verdict_policy:divide_unsupported`,
       `route_verdict_policy:hold_until_unsupported`. Each records which round produced it (the
       history entry's own `phase` field), so a research-round `divide` refusal stays
       distinguishable from a plan-round one.
-- [ ] Also wire `route_verdict_policy:unresolvable_verdict_seq` from Phase 2 into this same
+- [x] Also wire `route_verdict_policy:unresolvable_verdict_seq` from Phase 2 into this same
       refusal path.
-- [ ] Single refusal writer: one function appending to `route_verdict_history` via
+- [x] Single refusal writer: one function appending to `route_verdict_history` via
       `state-write.sh` with `disposition` set to `refused:<gate-name>` (Phase 1's pinned
       shape), `verdict`, `phase`, `dispatch_seq` (the durable per-task counter), and
       `timestamp`, trimmed to the same last-10 bound the accept path uses
       (`((. // []) + [$hist]) | .[-10:]`). The write also sets `consumed_seq`, so a refused
       verdict is never re-proposed next cycle.
-- [ ] On every refusal: leave `triage_group[$t]` exactly as the classifier set it, set
+- [x] On every refusal: leave `triage_group[$t]` exactly as the classifier set it, set
       `triage_reason[$t]` to a line naming the refusing gate, and emit one `[orchestrate]`
       stderr line so the refusal is audible in the cycle output.
-- [ ] Mirror the refusal into the `mt.route_verdicts` row written in Phase 2, with
+- [x] Mirror the refusal into the `mt.route_verdicts` row written in Phase 2, with
       `disposition` carrying the same `refused:<gate-name>` string.
 
 **Timing**: 1.5 hours
