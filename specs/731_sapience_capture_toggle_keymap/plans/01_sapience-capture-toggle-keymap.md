@@ -2,7 +2,7 @@
 
 - **Task**: 731 - Add a which-key keymap under the `<leader>a` Sapience group that toggles the
   current repository's Sapience capture on or off.
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4.5 hours
 - **Dependencies**: 730 (seed-if-absent for the capture/activation coupling) -- status
   `completed`, verified in `specs/state.json` at plan-authoring time
@@ -134,38 +134,38 @@ setup) is a separate task and is not advanced here.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Capture primitives in the portable Sapience module [NOT STARTED]
+### Phase 1: Capture primitives in the portable Sapience module [COMPLETED]
 
 **Goal**: Add the four `vim.*`-only primitives the UI layer will call, inside
 `lua/neotex/plugins/ai/sapience/init.lua`, honoring that file's no-`neotex.*`-require header.
 
 **Tasks**:
-- [ ] Add `M.capture_repo_root(bufnr)`: resolve the repository root from the given buffer
+- [x] Add `M.capture_repo_root(bufnr)`: resolve the repository root from the given buffer
       (default `0`) via `vim.fs.root(bufnr, { ".git" })`, NOT from `vim.fn.getcwd()`. Return
       `nil` when the buffer lies outside any repository. Normalize the result the way the
       writer's key does (`vim.uv.fs_realpath`, falling back to `vim.fn.resolve`) so it can be
       compared against a `realpath`'d `path_prefix`.
-- [ ] Add `M.capture_status(root, opts)`: read `~/.sapience/config.json`
+- [x] Add `M.capture_status(root, opts)`: read `~/.sapience/config.json`
       (`opts.config_path` overrides, for tests), decode with `vim.json.decode` under `pcall`,
       and classify `root` against `capture.projects` by **exact** `path_prefix` equality ->
       `"absent" | "disabled" | "enabled"`. Return a second value naming a read problem
       (missing file, unreadable, undecodable) so the caller can report it rather than guess.
       Accept `opts.capture` as a pre-parsed table so tests never read a real file.
       Do NOT implement longest-prefix matching here.
-- [ ] Add `M.capture_extraction_active(opts)`: return `true` only when
+- [x] Add `M.capture_extraction_active(opts)`: return `true` only when
       `~/.sapience/.run.lock` (`opts.lock_path` overrides) exists AND its sole contents parse as
       a pid that is still alive. Never wait on, remove, re-try against, or `flock` the file.
-- [ ] Add `M.capture_set(root, enabled, cb)`: guard on `vim.fn.executable("sapience") == 1` and
+- [x] Add `M.capture_set(root, enabled, cb)`: guard on `vim.fn.executable("sapience") == 1` and
       report plainly when absent; otherwise `vim.fn.jobstart({ "sapience", "projects",
       enabled and "on" or "off", root }, { stdout_buffered = true, stderr_buffered = true,
       on_stdout/on_stderr capture, on_exit = function(_, code) vim.schedule(...) end })`,
       invoking `cb(ok, code, output)` on the main loop. Treat a non-zero exit, OR stdout
       matching the vendor's own `no project named` refusal, as failure. Never block the UI and
       never write `~/.sapience/config.json` from Lua.
-- [ ] Emit every message from these four functions via bare `vim.notify(msg, vim.log.levels.X)`,
+- [x] Emit every message from these four functions via bare `vim.notify(msg, vim.log.levels.X)`,
       matching `_warn_styling_unavailable`'s existing convention in this file -- no
       `neotex.util.notifications` require, no `print()`.
-- [ ] Add LuaDoc `---@param`/`---@return` annotations on all four, per `neovim-lua.md`.
+- [x] Add LuaDoc `---@param`/`---@return` annotations on all four, per `neovim-lua.md`.
 
 **Timing**: 1.5 hours
 

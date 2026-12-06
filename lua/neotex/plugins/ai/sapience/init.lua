@@ -8,6 +8,13 @@
 -- This file MUST NOT require anything from the neotex namespace, with one
 -- deliberate exception: the backend require immediately below. That is the
 -- only line to edit if this directory is ever lifted into a standalone repo.
+--
+-- This file also hosts the `vim.*`-only Sapience *capture* primitives
+-- (`capture_repo_root`, `capture_status`, `capture_extraction_active`,
+-- `capture_set`) consumed by the Telescope confirmation UI in
+-- `neotex.plugins.ai.shared.picker.ai-tool-picker`. They are otherwise
+-- unrelated to the sf1 terminal-chat lifecycle above but honor the same
+-- no-`neotex.*`-require constraint, via bare `vim.notify`.
 
 local M = {}
 
@@ -436,6 +443,163 @@ function M.set_position(pos, variant)
   if backend.find(cmd) then
     backend.reposition(cmd, config.position, config.size)
   end
+end
+
+-----------------------------------------------------------------------------
+-- SAPIENCE CAPTURE TOGGLE PRIMITIVES
+--
+-- `vim.*`-only primitives backing `<leader>aP`'s confirm-and-toggle UI.
+-- Lua never writes `~/.sapience/config.json` here or anywhere else; the
+-- vendor `sapience` CLI is the sole sanctioned writer (the file is under a
+-- two-way sync with the Sapience app).
+-----------------------------------------------------------------------------
+
+local DEFAULT_CAPTURE_CONFIG_PATH = vim.fn.expand("~/.sapience/config.json")
+local DEFAULT_CAPTURE_LOCK_PATH = vim.fn.expand("~/.sapience/.run.lock")
+
+--- Resolve the repository root for a buffer, never the process cwd.
+---
+--- Searches upward from the buffer's own path for a `.git` marker via
+--- `vim.fs.root`, then normalizes the result the same way the vendor CLI's
+--- own `set_project()` normalizes the key it writes (realpath), so the
+--- result is directly comparable against a `capture.projects[].path_prefix`
+--- entry.
+---@param bufnr integer|nil Buffer number; defaults to the current buffer (0)
+---@return string|nil root Normalized absolute path, or nil outside any repository
+function M.capture_repo_root(bufnr)
+  bufnr = bufnr or 0
+  local root = vim.fs.root(bufnr, { ".git" })
+  if not root then
+    return nil
+  end
+  local ok, real = pcall(vim.uv.fs_realpath, root)
+  if ok and type(real) == "string" and real ~= "" then
+    return real
+  end
+  return vim.fn.resolve(root)
+end
+
+--- Classify a repository root's current Sapience capture state by EXACT
+--- `path_prefix` string equality against `capture.projects[]` -- the same
+--- key `sapience projects on|off` itself writes via `set_project()` -- never
+--- the longest-prefix rule a reporting-only read path might use elsewhere.
+---@param root string Normalized root path, as returned by `capture_repo_root`
+---@param opts { config_path: string|nil, capture: table|nil }|nil
+---  `opts.capture` lets a caller (tests) supply a pre-parsed `capture` table
+---  directly, skipping the file read entirely. `opts.config_path` overrides
+---  the config file location, also for tests.
+---@return "absent"|"disabled"|"enabled" status
+---@return string|nil problem Set only when a real file read/decode failed;
+---  nil when the classification itself (including a genuine "absent") is
+---  trustworthy.
+function M.capture_status(root, opts)
+  opts = opts or {}
+  local capture = opts.capture
+
+  if capture == nil then
+    local path = opts.config_path or DEFAULT_CAPTURE_CONFIG_PATH
+    local f = io.open(path, "r")
+    if not f then
+      return "absent", "sapience: config file not found at " .. path
+    end
+    local content = f:read("*a")
+    f:close()
+    if not content or content == "" then
+      return "absent", "sapience: config file at " .. path .. " is empty"
+    end
+    local ok, decoded = pcall(vim.json.decode, content)
+    if not ok or type(decoded) ~= "table" then
+      return "absent", "sapience: config file at " .. path .. " could not be decoded"
+    end
+    capture = decoded.capture
+  end
+
+  if type(capture) ~= "table" or type(capture.projects) ~= "table" then
+    return "absent", nil
+  end
+
+  for _, entry in ipairs(capture.projects) do
+    if type(entry) == "table" and entry.path_prefix == root then
+      if entry.enabled == true then
+        return "enabled", nil
+      end
+      return "disabled", nil
+    end
+  end
+
+  return "absent", nil
+end
+
+--- Report whether a Sapience extraction is live right now -- a pre-flight,
+--- non-blocking ADVISORY only. Never wait on, retry against, remove, or
+--- `flock` the lock file: the lock file is known to persist on disk after a
+--- normal `flock` release, so existence alone is not a liveness signal.
+---@param opts { lock_path: string|nil }|nil
+---@return boolean active True only when the lock file exists AND the pid it
+---  names is still alive.
+function M.capture_extraction_active(opts)
+  opts = opts or {}
+  local path = opts.lock_path or DEFAULT_CAPTURE_LOCK_PATH
+  local f = io.open(path, "r")
+  if not f then
+    return false
+  end
+  local content = f:read("*a")
+  f:close()
+  local pid = tonumber(vim.trim(content or ""))
+  if not pid then
+    return false
+  end
+  local alive = vim.uv.kill(pid, 0)
+  return alive == 0
+end
+
+--- Toggle Sapience capture for a repository root via the vendor CLI,
+--- asynchronously (never blocking the UI). Lua never writes
+--- `~/.sapience/config.json` directly from this function or any other.
+---@param root string Normalized repository root (see `capture_repo_root`)
+---@param enabled boolean Desired state: true -> "on", false -> "off"
+---@param cb fun(ok: boolean, code: integer, output: string)|nil Invoked on
+---  the main loop (`vim.schedule`) with the job's success flag, its exit
+---  code, and its combined stdout+stderr output.
+function M.capture_set(root, enabled, cb)
+  cb = cb or function() end
+
+  if vim.fn.executable("sapience") ~= 1 then
+    local msg = "sapience: binary not found on PATH"
+    vim.notify(msg, vim.log.levels.ERROR)
+    vim.schedule(function()
+      cb(false, -1, msg)
+    end)
+    return
+  end
+
+  local action = enabled and "on" or "off"
+  local lines = {}
+  local function collect(_, data)
+    if not data then
+      return
+    end
+    for _, line in ipairs(data) do
+      if line ~= "" then
+        table.insert(lines, line)
+      end
+    end
+  end
+
+  vim.fn.jobstart({ "sapience", "projects", action, root }, {
+    stdout_buffered = true,
+    stderr_buffered = true,
+    on_stdout = collect,
+    on_stderr = collect,
+    on_exit = function(_, code)
+      vim.schedule(function()
+        local output = table.concat(lines, "\n")
+        local refused = output:match("no project named") ~= nil
+        cb(code == 0 and not refused, code, output)
+      end)
+    end,
+  })
 end
 
 return M
