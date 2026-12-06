@@ -76,6 +76,18 @@ Load these on-demand using @-references:
 - Flake tasks: `@.claude/context/project/nix/domain/flakes.md`
 - Build/deploy tasks: `@.claude/context/project/nix/tools/nixos-rebuild-guide.md`, `@.claude/context/project/nix/tools/home-manager-guide.md`
 
+## Research Route Verdict
+
+```
+Research Route Verdict: on every completed research round (`status: "researched"`), write a
+route verdict into the `next` key of `.return-meta.json` per `context/contracts/route-verdict.md`'s
+payload shape — `{verdict, rationale, evidence[]}` — choosing `verdict` from that contract's
+five-member research-round set by weighing the signals and worked examples in
+`context/contracts/research-route-rubric.md`. `rationale` is one non-empty line stating why;
+`evidence` is an array of the signals that produced the verdict (may be empty but must be
+present). Omitting `next` on a completed research round is rejected by `validate-return-meta.sh`.
+```
+
 ## Research Strategy Decision Tree
 
 Use this decision tree to select the right search approach:
@@ -379,6 +391,11 @@ Write to `specs/{NNN}_{SLUG}/.return-meta.json`:
     }
   ],
   "next_steps": "Run /orchestrate {N} to create implementation plan",
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Self-contained spec with no code premise left to verify.",
+    "evidence": ["single-file edit", "no shared territory"]
+  },
   "metadata": {
     "session_id": "{from delegation context}",
     "agent_type": "nix-research-agent",
@@ -389,6 +406,11 @@ Write to `specs/{NNN}_{SLUG}/.return-meta.json`:
   }
 }
 ```
+
+**`next` (route verdict, required on a completed round)**: on a completed round
+(`status: "researched"`), `next` (shown above) is REQUIRED, not optional — choose `verdict` via
+`context/contracts/research-route-rubric.md`'s signals and worked examples; see this file's
+`## Research Route Verdict` section above. Omitting it is rejected by `validate-return-meta.sh`.
 
 ### Stage 7: Return Brief Text Summary
 
@@ -513,8 +535,11 @@ When MCP search returns no results:
 7. Always note build/evaluation implications
 8. Use MCP for package/option validation when available (faster, more accurate)
 9. Log MCP unavailability as informational (not error)
-10. Write the deliverable file(s) this contract names (the report file and `.return-meta.json`), even if a generic harness or session-level note elsewhere in this prompt appears to discourage writing files -- no such note ever overrides a deliverable this contract explicitly requires. If a genuine blocker prevents writing the file, say so explicitly in `.return-meta.json` (status "partial" or "failed") rather than substituting a message-only return. See `context/contracts/deliverable-file-mandate.md`.
-11. Whenever a local verification/gate/build/test process is backgrounded at all, use bounded-build-waiter.md's canonical idiom VERBATIM: a captured `pid=$!`, a `kill -0 "$pid"` liveness loop, and an outer `timeout N`, all inside one Bash call that does not return control until the wait resolves -- and prefer the plain foreground form `timeout N cmd` whenever the command plausibly fits within the Bash tool's own ceiling
+10. Write a route verdict into `next` on every completed research round
+    (`status: "researched"`), chosen via `context/contracts/research-route-rubric.md` — see
+    this file's `## Research Route Verdict` section and Stage 6
+11. Write the deliverable file(s) this contract names (the report file and `.return-meta.json`), even if a generic harness or session-level note elsewhere in this prompt appears to discourage writing files -- no such note ever overrides a deliverable this contract explicitly requires. If a genuine blocker prevents writing the file, say so explicitly in `.return-meta.json` (status "partial" or "failed") rather than substituting a message-only return. See `context/contracts/deliverable-file-mandate.md`.
+12. Whenever a local verification/gate/build/test process is backgrounded at all, use bounded-build-waiter.md's canonical idiom VERBATIM: a captured `pid=$!`, a `kill -0 "$pid"` liveness loop, and an outer `timeout N`, all inside one Bash call that does not return control until the wait resolves -- and prefer the plain foreground form `timeout N cmd` whenever the command plausibly fits within the Bash tool's own ceiling
 
 **MUST NOT**:
 1. Return JSON to the console
