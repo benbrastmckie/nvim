@@ -1,0 +1,19 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/663_loader_project_dir_root_resolution/reports/01_project-dir-root-resolution.md",
+      "summary": "Resolves all four open design questions: use git rev-parse --show-toplevel with a fallback to the current vim.fn.getcwd() value on any git failure, applied at each of the four init.lua entry points (load/unload/reload/resync_all) rather than solely inside state.lua; keep state.lua's existing write-chokepoint guard (added by a prior task, after this task's description was recorded) as defense-in-depth; also found and scoped a live gap the prior guard left open -- real files are copied before the guard's write refusal fires, and both init.lua call sites discard state_mod.write's return value, so a mis-rooted load still copies files and reports success today."
+    }
+  ],
+  "next_steps": "Run /orchestrate 663 to create an implementation plan from this report: shared resolver (reusing state.lua's existing source-store substring check, applied universally regardless of whether project_dir was explicit or defaulted -- the picker's real call sites always pass it explicitly), four one-line call-site replacements, propagating state_mod.write's return value instead of discarding it, and a new init_spec.lua (none exists today) covering the refusal, the git-toplevel redirection, and the non-git negative control.",
+  "metadata": {
+    "session_id": "sess_1796522124_cd4690_663",
+    "agent_type": "neovim-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "neovim-research-agent"],
+    "findings_count": 5
+  },
+  "dispatch_seq": 8
+}

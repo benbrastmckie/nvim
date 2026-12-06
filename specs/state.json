@@ -1553,12 +1553,12 @@
     {
       "project_number": 663,
       "project_name": "loader_project_dir_root_resolution",
-      "status": "researching",
+      "status": "researched",
       "task_type": "neovim",
       "topic": "neovim",
       "description": "Resolve the extension loader's project_dir to the git toplevel instead of vim.fn.getcwd(), and refuse a load whose cwd resolves under an agent-system source store.\n\nEDIT TARGET: lua/neotex/plugins/ai/shared/extensions/ (Neovim Lua, NOT .claude/** and NOT a source store -- the source-store/deploy boundary rule does not apply to this task).\n\nTHE DEFECT, MEASURED 2026-11-19. lua/neotex/plugins/ai/shared/extensions/init.lua resolves the load target as `project_dir = opts.project_dir or vim.fn.getcwd()` at four separate call sites (the load, unload, reload and resync-all entry points). lua/.../state.lua then appends config.root_state_file to it, so the load ledger is written to whatever directory Neovim happened to be sitting in. There is no git-root resolution and no guard that the cwd is a project root rather than a directory inside a source store.\n\nTHE OBSERVED CONSEQUENCE. A load run on 2026-11-12 at 01:03 local, one minute after a commit to the core manifest, wrote a 68KB ledger to agent-system/extensions/core/.claude-extensions.json -- a phantom recording 691 installed files at .claude/... paths relative to itself, with installed_dirs empty and no .claude/ tree ever created there. It sat untracked for a week. Its disposition is owned elsewhere and the file has since been deleted; what this task owns is the writer, so the next mis-rooted load does not recreate it.\n\nWHY IT IS NOT MERELY UNTIDY. Two consumers resolve a ledger by a route that a nested copy can win. scripts/validate-artifact.sh's _cgs_find_repo_root walks UPWARD from the artifact's own directory to the first .claude-extensions.json, so for any path under agent-system/extensions/core/** it stops at the nested copy rather than the root. scripts/skill-base.sh's skill_get_extension_dir reads a bare cwd-relative \".claude-extensions.json\", so anything invoked with cwd inside a source store sees only the extensions that copy lists. Both are fail-open and both were silent in this instance -- the upward walk because neither ledger carries a coupled_generated_surfaces key today, and the cwd-relative read because extension hooks are non-blocking by contract. Neither silence is a property to rely on: the first becomes a wrong answer the day that key is added to the root ledger, and the second already means every non-core extension's lifecycle hooks skip without a trace.\n\nWHAT TO SETTLE IN RESEARCH, NOT HERE. (a) Whether project_dir should resolve via `git rev-parse --show-toplevel` from the cwd, or whether a refusal is the better behaviour when cwd is not already a project root -- the criterion is that a load must never write a ledger to a directory that is not the root of the tree being deployed into. (b) Whether a load into a legitimately non-git directory is a case that must keep working, which decides whether a git-toplevel resolution can be unconditional. (c) Whether the guard belongs in the four init.lua call sites or once inside state.lua's path construction, where every writer necessarily passes. (d) Whether unload and resync-all need the same treatment as load, given that an unload resolving to the wrong root would remove files from a tree it never deployed into.\n\nVERIFICATION. A load invoked with cwd set to a directory inside agent-system/extensions/ either writes its ledger to the repository root or refuses outright, asserted against the filesystem rather than inferred from a return value; and a load invoked normally from the project root behaves exactly as it does today, with its ledger landing at the root and the same extension set recorded. The second half is the negative control and is required.\n\nDONE WHEN. No load, unload, reload or resync path can write .claude-extensions.json to a directory that is not the root of the tree being deployed into; a mis-rooted invocation is visibly refused or correctly redirected rather than silently honoured; and a normal root-cwd load is demonstrably unchanged.",
       "created": "2026-11-19T21:15:31Z",
-      "last_updated": "2026-12-06T02:51:36Z",
+      "last_updated": "2026-12-06T03:02:22Z",
       "dependencies": [
         583
       ],
@@ -1566,8 +1566,14 @@
         "lua/neotex/plugins/ai/shared/extensions/init.lua",
         "lua/neotex/plugins/ai/shared/extensions/state.lua"
       ],
-      "next_artifact_number": 1,
-      "artifacts": [],
+      "next_artifact_number": 2,
+      "artifacts": [
+        {
+          "path": "specs/663_loader_project_dir_root_resolution/reports/01_project-dir-root-resolution.md",
+          "type": "report",
+          "summary": "Resolves all four open design questions: use git rev-parse --show-toplevel with a fallback to the current vim.fn.getcwd() value on any git failure, applied at each of the four init.lua entry points (load/unload/reload/resync_all) rather than solely inside state.lua; keep state.lua's existing write-chokepoint guard (added by a prior task, after this task's description was recorded) as defense-in-depth; also found and scoped a live gap the prior guard left open -- real files are copied before the guard's write refusal fires, and both init.lua call sites discard state_mod.write's return value, so a mis-rooted load still copies files and reports success today."
+        }
+      ],
       "audit_verdict": {
         "proposal": {
           "id": "loader_project_dir_root_resolution",
@@ -1793,7 +1799,7 @@
           "kind": "serialization"
         }
       },
-      "session_id": "sess_1796522124_cd4690_663"
+      "session_id": "sess_1796522124_cd4690"
     },
     {
       "project_name": "repropagate_bounded_wait_agent_bullets",

@@ -62,7 +62,7 @@ next_project_number: 776
 
 ### Neovim
 
-663 [RESEARCHING] — Resolve the extension loader's project\_dir to the git...
+663 [RESEARCHED] — Resolve the extension loader's project\_dir to the git...
 718 [NOT STARTED] — Audit the himalaya UI tree and settle the notmuch.nvim...
   └─ 719 [NOT STARTED] — Install notmuch.nvim and build the notmuch data-layer adapter
     └─ 720 [NOT STARTED] — Port the preserved email UI layer onto the notmuch adapter
@@ -1600,10 +1600,11 @@ VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION b
 ---
 
 ### 663. Resolve the extension loader's project_dir to the git toplevel and refuse a load rooted in a source store
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: Task 583
+- **Research**: [663_loader_project_dir_root_resolution/reports/01_project-dir-root-resolution.md]
 
 **Description**: Resolve the extension loader's project_dir to the git toplevel instead of vim.fn.getcwd(), and refuse a load whose cwd resolves under an agent-system source store.
 
