@@ -642,20 +642,20 @@ Confirm with `git status --short` before committing.
 
 ---
 
-### Phase 7: Contract amendments — the ruling table and the three rulings [NOT STARTED]
+### Phase 7: Contract amendments — the ruling table and the three rulings [COMPLETED]
 
 **Goal**: Land deliverables B, C and D as durable contract text, so every decision is recorded on
 merit and none is re-proposable on scope grounds.
 
 **Tasks**:
 
-- [ ] Re-read `context/contracts/batch-gate-stage.md` immediately before editing.
-- [ ] **Replace** the `--skip-unchanged` rejection bullet in "Decisions Carried as Contract" with
+- [x] Re-read `context/contracts/batch-gate-stage.md` immediately before editing.
+- [x] **Replace** the `--skip-unchanged` rejection bullet in "Decisions Carried as Contract" with
       the per-call-site adjudication (D1/D2): adopted at Capture and Confirm on affirmative
       structural grounds; retained unconditionally for the five pre/post callers because a
       redeploy boundary genuinely exists between their paired snapshots. State the retained case
       affirmatively, as the task description requires.
-- [ ] **Add the per-call-site ruling table (deliverable C)** covering all seven call sites —
+- [x] **Add the per-call-site ruling table (deliverable C)** covering all seven call sites —
       `orchestrate-cycle-plan.sh:1063/1131/1207`, `command-gate-out.sh:235/258`,
       `orchestrate-batch-gate.sh` Capture and Confirm — with columns for required depth
       (`full` / `--skip-slow` / `--only-gate N`), cache eligibility under D1, and the evidence for
@@ -663,34 +663,34 @@ merit and none is re-proposable on scope grounds.
       behavior.** Correct the count to seven and the depth finding to five-of-five in the same
       edit; reference call sites by script and function/stage name alongside the line number, so
       the table does not rot on the next edit.
-- [ ] Note in the table that `command-gate-out.sh`'s pair is the non-`/orchestrate` postflight
+- [x] Note in the table that `command-gate-out.sh`'s pair is the non-`/orchestrate` postflight
       path and so is not charged against an `/orchestrate` run's own census — the research
       report's own scoping correction.
-- [ ] **Amend "Suite-Level Narrowing Convergence (Gate 8)"** for deliverable B and the (C)
+- [x] **Amend "Suite-Level Narrowing Convergence (Gate 8)"** for deliverable B and the (C)
       adoption: state affirmatively what full-depth Capture establishes that no `--skip-slow`
       snapshot does, record that the second claimed-independent reason for rejecting
       `--gate8-touched` was measurably overstated (with the live figures from Phase 5), and
       describe the cadence gating that now makes the narrowing admissible.
-- [ ] **Add the (D) cadence ruling** and the cadence's own contract: the ledger shape, the bound
+- [x] **Add the (D) cadence ruling** and the cadence's own contract: the ledger shape, the bound
       and its derivation, what discharges an obligation, what never does (red close, `--dry-run`,
       timeout), and the fail-safe-toward-owed posture.
-- [ ] **Add an "Invocation Cost Instrumentation" section** documenting the census log's schema,
+- [x] **Add an "Invocation Cost Instrumentation" section** documenting the census log's schema,
       its site-attribution mechanism, its durability, and the system-wide caveat on
       `spawn_delta` — the research report's own Context Extension Recommendation, so a future cost
       investigation does not have to re-derive "no probe emits this."
-- [ ] **Add the `specs/.orchestration/census/{session_id}.jsonl` row** to
+- [x] **Add the `specs/.orchestration/census/{session_id}.jsonl` row** to
       `context/standards/orchestrator-runtime-files.md`, with the same disposition as the
       `batch/` and `archive/` rows (durable provenance, untracked, covered by the existing
       `**/.orchestration/` directory class, out of the reaper's literal-glob reach). Verify that
       claim mechanically against `reap-session-runtime-files.sh`'s candidate globs rather than
       assuming it, as the neighboring rows' own notes record doing.
-- [ ] Keep every addition a **lazy** plain backticked path reference. Do not add any file to the
+- [x] Keep every addition a **lazy** plain backticked path reference. Do not add any file to the
       orchestrator's eager-load set — the gate20 eager-load total is already over baseline (see
       Measured baselines), and growing it would deepen a pre-existing red this task does not own.
-- [ ] Add no task-number references to any file outside `specs/**`
+- [x] Add no task-number references to any file outside `specs/**`
       (`.claude/rules/no-task-references-in-deliverables.md`): cite `batch-gate-stage.md` section
       headings, script and function names, and the measured figures, never record numbers.
-- [ ] Add no record-versioning language to these deliverables
+- [x] Add no record-versioning language to these deliverables
       (`.claude/rules/no-record-versioning-in-deliverables.md`): the amended bullets state the
       current adjudication on its own merits, with no "previously", "no longer", "supersedes", or
       disposition table mapping an earlier draft's decision onto this one.

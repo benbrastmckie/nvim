@@ -72,17 +72,24 @@ narrows Gate 8's OWN internal `run-all.sh` invocation to the covering suite(s) f
 path(s). The two compose: a caller holding both a scoped gate selection and a touched-paths list
 can reach a result genuinely narrower than "all of Gate 8," not just "only Gate 8 among the 29."
 
-This stage's own Move 4 run never carries `--gate8-touched` and stays unnarrowed on the
-SUITE-LEVEL axis, by design: narrowing Gate 8's own internal `run-all.sh` invocation to a
-touched-paths cover would trade away the batch's one unconditional, full-coverage SUITE signal
-for a per-batch cost reduction with no periodic full-sweep cadence yet built to compensate, and
-(independently) `specs/**` paths carry no row in `scripts/tests/suite-selection-map.data` or
-`suite-selection-noclass.data`, so they resolve OWED and select the whole unmapped-fallback set
-rather than narrowing to anything useful — `--gate8-touched` would not have delivered a
-specs-only batch's cost reduction even if wired up. Wiring Mechanism A's own emitted directive
-(or `orchestrate-batch-gate.sh`'s Move 4 call site) to actually supply touched paths for
-`--gate8-touched` is separate, not-yet-built work — this section records the convergence point a
-future caller would use, not a claim that either call site uses it today.
+**This stage's own Move 4 run carries `--gate8-touched`, gated on the periodic full-sweep
+cadence** (`scripts/lib/full-sweep-cadence-lib.sh`): Full-depth Capture (no `--skip-slow`) is the
+one point in an `/orchestrate` run where every non-batch-gate snapshot has already deferred Gate
+8 entirely; it establishes, once per invocation, that the complete shell-test battery ran against
+the fully-merged post-redeploy state of every task in the batch. That property holds regardless
+of narrowing: `--gate8-touched` narrows WHICH SUITES Gate 8 runs, never whether Gate 8 runs at
+all, and the narrowing applies only while the cadence's own staleness predicate
+(`full_sweep_cadence_is_owed`) reports no full sweep owed or overdue. When one is owed, the
+unnarrowed sweep is forced and the obligation is discharged. The data-availability property that
+governs whether narrowing is USEFUL (as opposed to whether it is SAFE, which the cadence alone
+governs) is corpus-dependent and MEASURABLY NARROWER than a bare "`specs/**` carries no row, so
+it resolves OWED against the whole corpus" claim would suggest: `suite-selection-map.data` has 0
+`specs/` rows but `suite-selection-noclass.data` has 4, and live measurement shows a specs-only
+touched set resolving to 96 of 211 discovered suites (≈45%) — real, named suites, not the whole
+unmapped-fallback set. A source-store batch narrows far more sharply still (measured live: this
+task's own files select 16 of 211 discovered suites, a 92% narrowing). See `## Decisions Carried
+as Contract` below for the full per-call-site ruling and `## Full-Sweep Cadence` for the
+compensating mechanism's own contract.
 
 **This is a DIFFERENT axis from "The Narrowed Tier" below.** The narrowed tier (see that section)
 narrows by GATE selection — `--only-gate 10`, skipping every other gate including Gate 8 entirely
@@ -290,6 +297,80 @@ in each task's own `records/` directory.
 "this run was clean" verdict exists at all; a separate discharge pass would need to re-derive or
 duplicate that verdict rather than reading it directly off `gate_exit_code`.
 
+## Full-Sweep Cadence
+
+`scripts/lib/full-sweep-cadence-lib.sh` is the compensating mechanism `--gate8-touched`'s
+adoption above depends on: a WHOLE-TREE, session-independent ledger
+(`specs/.orchestration/full-sweep-cadence.jsonl`) answering "how long since Gate 8's own
+suite-level signal last ran unnarrowed for this repository" — a question with no natural
+per-task or per-session owner, unlike the per-path `records/full-sweep-owed.jsonl` sibling above.
+
+**The ledger shape**, deliberately modelled on `full-sweep-owed.jsonl`'s own convention: one JSON
+object per line, `{"recorded_ts": "<ISO8601>", "discharged_ts": null|"<ISO8601>", "scope":
+"narrowed", "session_id": "..."}`. Append-only; the only mutation ever applied to an existing row
+is the discharge stamp.
+
+**The bound**: `FULL_SWEEP_CADENCE_MAX_AGE_SEC`, default `86400` (24 hours), env-overridable, in
+the same style as `BATCH_GATE_BATTERY_TIMEOUT_SEC` above. An `/orchestrate` invocation happens
+multiple times a day in ordinary use, and Gate 8's own suite-level signal is the batch's one
+unconditional full-coverage check; 24 hours bounds how stale that signal is allowed to get before
+a narrowed close is refused, without forcing every single batch to pay full depth.
+
+**What records an obligation**: a close where the suite-level signal was narrowed in EITHER
+way — `scope: "narrowed"` (Gate 8 skipped entirely) or `--gate8-touched` applied (Gate 8 ran, but
+its own internal suite sweep was narrowed) — records an open row, REGARDLESS of `gate_exit_code`.
+A RED narrowed close still did not establish the full suite signal, so it still owes the debt; "a
+dirty result is never followed by a narrowed re-check that could cache or select its way past the
+finding" is what makes recording unconditional on cleanliness, not just on scope.
+
+**What discharges an obligation**: ONLY a clean (`gate_exit_code -eq 0`) close that is BOTH
+`scope: "full"` AND did NOT apply `--gate8-touched` narrowing — the one case that actually ran
+the complete, unnarrowed Gate 8 suite sweep. Never on a red close, never on `--dry-run` — same
+posture as the owed-sweep discharge above: a failing or skipped run proves nothing about the
+obligation, and `--dry-run` mutates nothing by contract.
+
+**The staleness predicate** (`full_sweep_cadence_is_owed`) reads the OLDEST open row's own age
+against the bound, not a count of open rows: a repository that narrowed ten times in the last
+hour is exactly as owed as one that narrowed once, the moment either's oldest open obligation
+crosses the bound. FAIL-SAFE TOWARD OWED: a missing ledger file, a malformed line, or any
+internal error all resolve to "owed" — a repository that has never recorded any cadence state has
+correspondingly never proven a full sweep ran recently either.
+
+**Carried in the `batch_gate` record**: `full_sweep_cadence_recorded` (whether this close logged
+a new obligation), `full_sweep_cadence_discharged_count` (obligations stamped this run),
+`full_sweep_cadence_owed` (the staleness predicate's own verdict, read at the START of this
+close, before this close's own record/discharge action), and `gate8_touched_narrowed` (whether
+THIS close's own Capture applied the narrowing) — read by
+`context/patterns/orchestrate-batch-results-template.md`'s OWED SWEEP line, which appends an
+OVERDUE annotation only when `full_sweep_cadence_owed` is `true`.
+
+## Invocation Cost Instrumentation
+
+`scripts/lib/deploy-baseline-lib.sh`'s `deploy_findings_census_record`, called internally from
+`deploy_findings_snapshot` around every `verify-deploy.sh` invocation it wraps, is the standing,
+mechanical answer to "how many times does the shell battery run, at what depth, in one
+`/orchestrate` invocation" — a question no pre-existing probe (`measure-gate-costs.sh`,
+`suite-cost-hints.txt`, `run-all.sh --timings`) could answer, because each measures wall clock
+per suite or per gate, never a battery-entry count.
+
+**The row schema** (one line per entry, appended to
+`specs/.orchestration/census/{session_id}.jsonl`): `ts`, `site` (the calling script and line, or
+an explicit `batch-gate:Capture`/`batch-gate:Confirm` override for a call dispatched through an
+`export -f` + `bash -c` child shell, where `${BASH_SOURCE[1]}` cannot see the real caller),
+`depth` (`full` / `skip-slow` / `only-gate:<list>`), `gate_selection`, `wall_ms`, `pid`, `ppid`,
+`spawn_delta`, `loadavg`, `session_id`.
+
+**`spawn_delta` is SYSTEM-WIDE, never this one invocation's own attributable spawn count** —
+sampled from `/proc/stat`'s `processes` counter either side of the invocation, which counts every
+fork on the whole host during that window, including concurrent, unrelated activity. Read it as a
+cost-shape signal (fork/exec churn vs. CPU saturation), never as "this invocation spawned N
+processes."
+
+**Reader**: `scripts/report-battery-census.sh` aggregates one or more census files into entries
+total, entries per site, per-entry depth and wall clock, aggregate battery-seconds, and the
+spawn-delta range — the invocation census this stage's own evidence base and the Full-Sweep
+Cadence above both depend on for a measured (not projected) cost picture.
+
 ## Red-Close Per-Task Record
 
 A red close (nonzero `gate_exit_code`) writes a durable, append-only, attributed record to every
@@ -460,26 +541,57 @@ Two alternatives were considered and rejected in favor of this mutex:
   `specs/.orchestration/.batch-gate-<session_id>.log`. The startup-scan roster surfaces only the
   still-owed case — a battery that crashed or is still running when its marker crosses
   `BATCH_GATE_MARKER_STALE_SEC`.
-- **`--skip-unchanged` is rejected for this call site.** The shared `deploy_findings_snapshot`
-  function (`scripts/lib/deploy-baseline-lib.sh`) filters the flag out UNCONDITIONALLY, for all
-  six of its call sites, with a stderr warning: a findings snapshot always runs the full gate
-  set, never the cache-skip fast path, because a cache skip landing on one side of this stage's
-  own pre/post findings diff is a correctness hole. Passing it at this call site is structurally
-  unreachable, not merely omitted. Adopting it would require amending that shared library's
-  policy for all six call sites, or bypassing the function and losing its own
-  SENTINEL/FINDING-line normalization — neither is in scope here. The narrowed tier (see "The
-  Narrowed Tier" above) delivers the cost reduction this alternative was reaching for, without
-  touching the cache path at all.
-- **`--gate8-touched` is rejected for this call site.** Two independent reasons, either
-  sufficient: this call site is the batch's one unconditional, full-coverage SUITE signal (see
-  "Suite-Level Narrowing Convergence (Gate 8)" above), and narrowing it on the suite axis absent
-  a periodic full-sweep cadence would trade that signal away for a per-batch cost reduction with
-  nothing yet built to compensate; and separately, `specs/**` paths carry no row in
-  `scripts/tests/suite-selection-map.data`/`suite-selection-noclass.data`, so they resolve OWED
-  and select the whole unmapped-fallback set rather than narrowing a specs-only batch to anything
-  useful. The narrowed tier (a GATE-selection narrowing, never a suite-selection one) is not
-  additive with this alternative — it already covers the case `--gate8-touched` was approximating,
-  without this data-availability problem.
+- **`--skip-unchanged` is adjudicated PER CALL SITE, affirmatively, on structural grounds.** The
+  shared `deploy_findings_snapshot` function (`scripts/lib/deploy-baseline-lib.sh`) exports an
+  `--allow-skip-unchanged` sentinel (stripped before the passthrough array is built, never
+  forwarded to `verify-deploy.sh`) that is the ONLY way a literal `--skip-unchanged` can reach
+  the invoked script from this function; absent it, the flag is filtered with a loud stderr
+  warning, byte-identical to this function's behavior before the sentinel existed. This stage's
+  own Capture and Confirm calls DO pass the sentinel, unconditionally, because the hazard the
+  filter exists to prevent — a cache skip landing on one side of a before/after redeploy
+  comparison and not the other — cannot arise here: Capture and Confirm are two absolute
+  snapshots of ONE unchanged, already-deployed tree, combined by
+  `deploy_baseline_confirm_new_findings`'s `comm -12` INTERSECTION (a flake filter, keep what
+  reproduced) rather than a `comm -13` DIFFERENCE across a deploy boundary, so both halves of
+  that pair would cache identically. The five pre/post callers — `command-gate-out.sh`'s rc==6
+  handler and `orchestrate-cycle-plan.sh`'s own pre/post redeploy snapshots — keep the filter
+  UNCONDITIONALLY, and the reason is equally structural rather than residual: a genuine redeploy
+  boundary sits between each of THEIR two snapshots, so a cache hit landing on one side only IS
+  the correctness hole the filter exists to prevent. This is the row the record that first raised
+  this adjudication asked to have stated affirmatively, so it is never re-proposed on scope
+  grounds again.
+- **`--gate8-touched` is adopted at this call site, gated on the periodic full-sweep cadence.**
+  See "Suite-Level Narrowing Convergence (Gate 8)" above for the mechanism and
+  `## Full-Sweep Cadence` below for the compensating cadence's own contract. The data-availability
+  concern (a specs-only batch's touched paths resolving OWED against the whole unmapped-fallback
+  set) governs USEFULNESS, not safety, and does not block adoption — the narrowed tier (a
+  GATE-selection narrowing, never a suite-selection one) remains the better fit for that corpus
+  shape and is unaffected by this axis.
+
+### Per-Call-Site Ruling Table
+
+`scripts/lib/deploy-baseline-lib.sh`'s `deploy_findings_snapshot` has SEVEN call sites in the
+codebase — five pre/post callers (`command-gate-out.sh:235/258`,
+`orchestrate-cycle-plan.sh:1078/1146/1222`) plus this stage's own Capture and Confirm — not six:
+the earlier six-count conflated the library's exported FUNCTION count with its call-site count.
+All FIVE of the pre/post callers pass `--skip-slow`; this stage's own Capture/Confirm pair is the
+one depth exception (full, no `--skip-slow`). The table below covers every call site, with its
+required depth, its cache (`--skip-unchanged`) eligibility, and the evidence grounding each row.
+A row preserving the pre-existing unconditional-filter behavior cites the property that
+justifies it, never retains it by default. Call sites are named by script, stage/function, and
+line number together, so the table does not silently rot on a future edit that shifts line
+numbers alone.
+
+| Call site | Required depth | Cache (`--skip-unchanged`) eligible | Evidence |
+|---|---|---|---|
+| `command-gate-out.sh:235` (Inter-Cycle Redeploy Checkpoint, pre-redeploy snapshot) | `--skip-slow` | No | A genuine `deploy-headless.sh` redeploy sits between this snapshot and its own post-redeploy pair at `:258`; a cache skip on one side only hides a redeploy-introduced finding. |
+| `command-gate-out.sh:258` (Inter-Cycle Redeploy Checkpoint, post-redeploy snapshot) | `--skip-slow` | No | Pairs with `:235` above across the same redeploy boundary; same structural reason. This pair is the non-`/orchestrate` postflight path (a single command's own gate-out), so it is never charged against an `/orchestrate` run's own battery-invocation census. |
+| `orchestrate-cycle-plan.sh:1078` (Inter-Cycle Redeploy Checkpoint, pre-redeploy snapshot) | `--skip-slow` | No | Same redeploy-boundary reasoning as `command-gate-out.sh:235`, for the `/orchestrate` multi-task checkpoint's own pre-redeploy half. |
+| `orchestrate-cycle-plan.sh:1146` (Inter-Cycle Redeploy Checkpoint, post-redeploy snapshot) | `--skip-slow` | No | Pairs with `:1078` across the redeploy boundary. |
+| `orchestrate-cycle-plan.sh:1222` (Inter-Cycle Redeploy Checkpoint, confirmation re-run) | `--skip-slow` | No | A fresh re-run taken to drop load-sensitive flakes from the candidate set computed from `:1078`/`:1146`; still sits on the post-redeploy side of the same boundary. |
+| `orchestrate-batch-gate.sh` Capture (this stage) | Full (no `--skip-slow`) | Yes, via `--allow-skip-unchanged --skip-unchanged`, gated on the cadence (`full_sweep_cadence_is_owed`) for `--gate8-touched`'s own suite-level narrowing — the cache flags themselves are unconditional | Two absolute snapshots of one static, already-deployed tree, combined by `comm -12` intersection (flake filter), never a before/after redeploy comparison — the asymmetric-cache-skip hazard cannot arise. |
+| `orchestrate-batch-gate.sh` Confirm (this stage) | Full (no `--skip-slow`); drops to the UNNARROWED Gate 8 suite set whenever Capture's own narrowed run found a candidate finding | Yes, via `--allow-skip-unchanged --skip-unchanged`, unconditional | Same structural grounds as Capture. The narrowed-to-unnarrowed drop on a dirty Capture result is a separate, additional safeguard: it ensures the confirm/drop verdict is never itself a product of the same narrowing that might be hiding a real break. |
+
 - **A bare total no-op (skip the stage entirely on a non-deploy-tree-touching batch) is
   rejected.** `gate-registry.data`'s gate 10 is the only lifecycle-reachable
   `validate-state.sh --deep` caller — the one gate whose declared `input_corpus` actually matches
