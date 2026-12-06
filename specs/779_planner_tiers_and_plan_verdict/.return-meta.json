@@ -1,47 +1,30 @@
 {
-  "status": "researched",
-  "dispatch_seq": 9,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/779_planner_tiers_and_plan_verdict/reports/01_planner-tiers-plan-verdict.md",
-      "summary": "Maps the already-shipped route-verdict surface (task 777) and recommends: an optional, default-phased markdown 'Plan Tier' field driving a tier-keyed required-sections branch in validate-artifact.sh; a WARN-level light-tier size gate; planner-agent reading specs/state.json's route_verdict directly via jq (no dispatch-builder change needed); next-verdict emission added to planner-agent/reviser-agent Stage 6 return shapes; and flags a real validator gap (validate-return-meta.sh Check 7 rejects reviser-agent's next because it keys off delegation_path[1]=='revise', outside this task's declared file_scope) that needs a planning-time scope decision."
+      "type": "plan",
+      "path": "specs/779_planner_tiers_and_plan_verdict/plans/01_planner-tiers-plan-verdict.md",
+      "summary": "Six-phase, three-wave phased plan wiring the plan-level Plan Tier field, a tier-keyed required-sections branch plus light-tier size gate in validate-artifact.sh, planner/reviser next route-verdict emission, and the validate-return-meta.sh Check 7 revise-phase fix."
+    }
+  ],
+  "next_steps": "Run /orchestrate 779 to execute the plan",
+  "memory_candidates": [
+    {
+      "content": "When deciding whether new standards content goes inline into an already-large, eagerly-loaded context file or into a new focused file, the deciding measurement is which VIOLATION COUNT moves, not which file grows. validate-context-budgets.sh reports two independent things: per-agent token-budget OVER rows (a magnitude on a row that may already be red -- planner-agent measured 34344 against a 15000 cap) and a dead-entry check (a discrete count of index entries with empty load_when arrays). Inlining worsens an already-red budget row's magnitude but adds no new violation; a new file with empty load_when hooks adds a NEW dead entry, incrementing the total violation count; a new file WITH hooks adds the same budget magnitude as inlining plus a file. So for a repo whose agent budgets are already over, inline-and-keep-it-compact is the cheapest option by violation count, and the intuitive 'split the big file' instinct is the more expensive one. Measure both axes before choosing.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/779_planner_tiers_and_plan_verdict/plans/01_planner-tiers-plan-verdict.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["context-budget", "dead-entry", "index-entries", "file-placement", "validate-context-budgets", "eager-loading"]
     }
   ],
   "metadata": {
     "session_id": "sess_1796575885_7ed420_779",
-    "agent_type": "general-research-agent",
-    "duration_seconds": 3300,
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 9
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 7.5,
+    "dependency_waves": [[1, 2], [3, 4, 5], [6]]
   },
-  "next_steps": "Run /orchestrate 779 to create implementation plan",
-  "memory_candidates": [
-    {
-      "content": "validate-return-meta.sh Check 7 (the optional `next` route-verdict wrong-set check) derives the dispatch's phase from metadata.delegation_path[1], accepting only literal 'research' or 'plan'. reviser-agent.md documents its delegation_path as [\"orchestrator\", \"revise\", \"reviser-agent\"] on every call path, so any `next` it emits is hard-rejected ('neither research nor plan') even though a /revise plan-revision round is semantically a plan round. validate-handoff.sh's parallel check (Check 3c) does NOT have this bug because it reads the handoff's own top-level `.phase` field directly instead of delegation_path, and that field is set correctly to 'plan' on the orchestrator-mode call path. update-task-status.sh's route_verdict/route_verdict_history write path also does not have this bug, because it derives phase from the postflight target_status argument, and command-gate-out.sh already maps '/revise' completions onto target_status 'plan'. The fix, if ever needed: treat delegation_path[1]=='revise' as phase 'plan' in validate-return-meta.sh's Check 7 specifically.",
-      "category": "PATTERN",
-      "source_artifact": "specs/779_planner_tiers_and_plan_verdict/reports/01_planner-tiers-plan-verdict.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["route-verdict", "delegation_path", "reviser-agent", "validate-return-meta", "next field"]
-    },
-    {
-      "content": "validate-artifact.sh (the shared plan/report/summary validator) is purely markdown-content-driven -- it never reads specs/state.json or any other JSON file. Any agent-contract mechanism that wants a validator-visible signal (e.g. a plan 'tier') must be carried as a markdown metadata field (`**Field**:` text the validator can grep), not solely as a specs/state.json plan_metadata entry. A state.json mirror field is fine for programmatic consumers, but it is never sufficient on its own for validate-artifact.sh to branch on.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/779_planner_tiers_and_plan_verdict/reports/01_planner-tiers-plan-verdict.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["validate-artifact.sh", "plan-format", "markdown metadata", "state.json"]
-    },
-    {
-      "content": "This codebase's established pattern for introducing a new plan-format structural check (Verification Tier, Files to modify, cross-phase ceiling consistency, Tier Justification measurement) is to ship it WARN-level under default-mode validate-artifact.sh validation (errors only under --strict), explicitly so plans authored before the new vocabulary existed keep passing, then promote to stricter enforcement later once battle-tested. plan-format.md documents this per-check via its own '### Enforcement level' subsections. Any new plan-format check (e.g. a light-tier byte-size gate) should default to this same advisory-first posture rather than introducing a first-day hard error.",
-      "category": "PATTERN",
-      "source_artifact": "specs/779_planner_tiers_and_plan_verdict/reports/01_planner-tiers-plan-verdict.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["plan-format.md", "enforcement level", "advisory-first", "validate-artifact.sh", "--strict"]
-    }
-  ],
-  "proposed_file_scope": [
-    "agent-system/extensions/core/scripts/validate-return-meta.sh",
-    "agent-system/extensions/core/scripts/tests/test-validate-return-meta.sh"
-  ]
+  "dispatch_seq": 13
 }
