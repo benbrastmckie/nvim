@@ -1,0 +1,49 @@
+=== measure-before.sh (true pre-fix deploy_findings_snapshot, no cache-skip reachable) ===
+loadavg before: 1.63 3.26 5.15 2/1525 2934281
+sibling processes (orchestrate/dispatch heuristics):
+--- Capture done in 992s ---
+CAPTURE_FINDING: FINDING gate20 orchestrator context budget: eager-load total over baseline
+CAPTURE_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:111:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CAPTURE_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:136:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CAPTURE_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:145:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CAPTURE_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:71:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CAPTURE_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:91:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CAPTURE_FINDING: FINDING gate31 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-gate-cache-equivalence.sh
+CAPTURE_FINDING: FINDING gate31 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-verify-deploy-context-budget.sh
+CAPTURE_FINDING: FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/lib/deploy-baseline-lib.sh
+CAPTURE_FINDING: FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/orchestrate-batch-gate.sh
+CAPTURE_FINDING: FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/tests/test-deploy-baseline-lib.sh
+CAPTURE_FINDING: FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/tests/test-orchestrate-batch-gate.sh
+CAPTURE_FINDING: FINDING gate5 core: Content differs from source: scripts/lib/deploy-baseline-lib.sh
+CAPTURE_FINDING: FINDING gate5 core: Content differs from source: scripts/orchestrate-batch-gate.sh
+CAPTURE_FINDING: FINDING gate5 core: Content differs from source: scripts/tests/test-deploy-baseline-lib.sh
+CAPTURE_FINDING: FINDING gate5 core: Content differs from source: scripts/tests/test-orchestrate-batch-gate.sh
+CAPTURE_FINDING: FINDING gate8 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-gate-lock.sh
+CAPTURE_FINDING: FINDING gate8 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-lint-unit-integration-boundary.sh
+--- Confirm done in 1016s ---
+CONFIRM_FINDING: FINDING gate20 orchestrator context budget: eager-load total over baseline
+CONFIRM_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:111:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CONFIRM_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:136:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CONFIRM_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:145:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CONFIRM_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:71:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CONFIRM_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:91:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CONFIRM_FINDING: FINDING gate31 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-gate-cache-equivalence.sh
+CONFIRM_FINDING: FINDING gate31 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-verify-deploy-context-budget.sh
+CONFIRM_FINDING: FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/lib/deploy-baseline-lib.sh
+CONFIRM_FINDING: FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/orchestrate-batch-gate.sh
+CONFIRM_FINDING: FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/tests/test-deploy-baseline-lib.sh
+CONFIRM_FINDING: FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/tests/test-orchestrate-batch-gate.sh
+CONFIRM_FINDING: FINDING gate3 [core] FAIL: Rule R: index-entries.json entry 'patterns/orchestrate-batch-results-template.md' line_count mismatch: declared 390, actual 402 -- remedy: bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write (deploy-headless.sh also runs this automatically before every deploy)
+CONFIRM_FINDING: FINDING gate5 core: Content differs from source: context/patterns/orchestrate-batch-results-template.md
+CONFIRM_FINDING: FINDING gate5 core: Content differs from source: scripts/lib/deploy-baseline-lib.sh
+CONFIRM_FINDING: FINDING gate5 core: Content differs from source: scripts/orchestrate-batch-gate.sh
+CONFIRM_FINDING: FINDING gate5 core: Content differs from source: scripts/tests/test-deploy-baseline-lib.sh
+CONFIRM_FINDING: FINDING gate5 core: Content differs from source: scripts/tests/test-orchestrate-batch-gate.sh
+CONFIRM_FINDING: FINDING gate5 core: Missing scripts: scripts/lib/full-sweep-cadence-lib.sh
+CONFIRM_FINDING: FINDING gate5 core: Missing scripts: scripts/tests/test-full-sweep-cadence.sh
+CONFIRM_FINDING: FINDING gate8 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-gate-lock.sh
+CONFIRM_FINDING: FINDING gate8 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-lint-unit-integration-boundary.sh
+CONFIRM_FINDING: FINDING gate8 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-suite-selection-dual-copy.sh
+loadavg after: 14.04 7.87 6.38 5/1564 2820657
+spawn delta (system-wide, both passes): 4079058
+=== total wall: 2008s (capture=992s confirm=1016s) ===

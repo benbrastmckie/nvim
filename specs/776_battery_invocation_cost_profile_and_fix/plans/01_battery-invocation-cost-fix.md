@@ -313,29 +313,29 @@ non-batch-gate call sites. Confirm by diffing `git status --short` against this 
 
 ---
 
-### Phase 2: Before-census and before-cost measurement [NOT STARTED]
+### Phase 2: Before-census and before-cost measurement [COMPLETED]
 
 **Goal**: Capture the "before" half of deliverable E — the two-pass Capture/Confirm cost under
 today's unconditional filter — on the instrumented code, with ambient load recorded.
 
 **Tasks**:
 
-- [ ] Write the measurement harness to the scratchpad (not to the repository): source the
+- [x] Write the measurement harness to the scratchpad (not to the repository): source the
       source-store `scripts/lib/deploy-baseline-lib.sh` and call `deploy_findings_snapshot` twice
       against `agent-system/extensions/core/scripts/verify-deploy.sh` with the repository root
       passed **explicitly** as TARGET, reproducing Capture then Confirm over one unchanged tree.
       Per D5, do **not** invoke the source-store `orchestrate-batch-gate.sh` — its `PROJECT_ROOT`
       resolves to `agent-system/extensions`, which has no `.claude/` subtree.
-- [ ] Record `/proc/loadavg` and the concurrent-sibling situation immediately before the run, and
+- [x] Record `/proc/loadavg` and the concurrent-sibling situation immediately before the run, and
       again after. Two sibling tasks are dispatched this same cycle; report load with every
       figure.
-- [ ] Run detached with a hard timeout and writer liveness via `kill -0` on the captured PID, per
+- [x] Run detached with a hard timeout and writer liveness via `kill -0` on the captured PID, per
       `context/patterns/bounded-build-waiter.md`. Never `ps | grep` or `pgrep -f`; one waiter per
       log. Budget generously — a two-pass full-depth battery is the dominant cost this record
       exists to measure.
-- [ ] Copy the resulting census rows to `records/census-before.jsonl` and the harness's own
+- [x] Copy the resulting census rows to `records/census-before.jsonl` and the harness's own
       stdout/stderr to `records/measure-before.log`, both under this task's directory.
-- [ ] Record, in `records/census-before.jsonl`'s accompanying notes: entries, per-entry depth and
+- [x] Record, in `records/census-before.jsonl`'s accompanying notes: entries, per-entry depth and
       gate selection, each entry's wall clock, aggregate battery-seconds, spawn delta, and the
       load figures. State explicitly that this is a contention-affected sample, not a clean
       isolated baseline.
