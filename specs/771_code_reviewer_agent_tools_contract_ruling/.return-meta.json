@@ -1,0 +1,33 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796530985_5c3d63_771",
+  "dispatch_seq": 3,
+  "task_number": 771,
+  "findings_count": 7,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/771_code_reviewer_agent_tools_contract_ruling/reports/01_tools-contract-ruling.md",
+      "summary": "Rules that code-reviewer-agent.md's frontmatter should be NARROWED (add tools: Read, Glob, Grep) to match its documented Allowed Tools body section, based on four convergent confirmations that the agent is console-only with no write-surface dependency, plus the canonical agent-template's identical worked example value."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "When an agent file omits the tools: frontmatter key but documents a narrow '## Allowed Tools' body section, the correct fix depends on externally confirming the body's narrow set is complete -- never inferring it from inside the agent, since ToolSearch (which could reveal a missing grant) is itself withheld from dispatched subagents, and an explicit tools: allowlist has been measured to silently drop a named tool (literature-agent's AskUserQuestion). External confirmation sources that generalize: (1) the agent's own Return Format section for write-surface claims, (2) other files that cite the agent by name without dispatching it (e.g. slice.md citing code-reviewer-agent for vocabulary only), (3) lint script comments that independently classify the agent's behavior for an unrelated check, (4) the canonical agent-template's own worked tools: example value as a convention baseline.",
+      "category": "PATTERN",
+      "source_artifact": "specs/771_code_reviewer_agent_tools_contract_ruling/reports/01_tools-contract-ruling.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["agent-frontmatter", "tools-key", "allowed-tools", "silent-drop", "lint-agent-contracts"]
+    },
+    {
+      "content": "meta-builder-agent.md has the same prose/frontmatter tools mismatch as code-reviewer-agent.md (documented '## Allowed Tools' body section: Read, Write, Edit, Glob, Grep, Bash; frontmatter has no tools: key, so it inherits All tools) -- flagged as a follow-up candidate, not yet ruled on or fixed.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/771_code_reviewer_agent_tools_contract_ruling/reports/01_tools-contract-ruling.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["meta-builder-agent", "tools-key", "agent-frontmatter", "follow-up"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 771 to create implementation plan"
+}

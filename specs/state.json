@@ -8557,7 +8557,7 @@
     {
       "project_name": "code_reviewer_agent_tools_contract_ruling",
       "title": "Rule on code-reviewer-agent's tool contract, prose versus frontmatter",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -8568,10 +8568,16 @@
         "__WHOLE_TREE__"
       ],
       "created": "2026-12-06T00:03:22Z",
-      "last_updated": "2026-12-06T04:23:54Z",
-      "session_id": "sess_1796530985_5c3d63_771",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-06T04:40:52Z",
+      "session_id": "sess_1796530985_5c3d63",
+      "artifacts": [
+        {
+          "path": "specs/771_code_reviewer_agent_tools_contract_ruling/reports/01_tools-contract-ruling.md",
+          "type": "report",
+          "summary": "Rules that code-reviewer-agent.md's frontmatter should be NARROWED (add tools: Read, Glob, Grep) to match its documented Allowed Tools body section, based on four convergent confirmations that the agent is console-only with no write-surface dependency, plus the canonical agent-template's identical worked example value."
+        }
+      ],
+      "next_artifact_number": 2,
       "project_number": 771,
       "audit_verdict": {
         "proposal": {
