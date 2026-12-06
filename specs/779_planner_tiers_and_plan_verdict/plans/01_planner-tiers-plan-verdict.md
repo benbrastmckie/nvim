@@ -592,38 +592,40 @@ path is itself a measured anomaly, not an assumption — see the Verification bl
 
 ---
 
-### Phase 5: `reviser-agent` Emits `next` and Preserves the Plan Tier [NOT STARTED]
+### Phase 5: `reviser-agent` Emits `next` and Preserves the Plan Tier [COMPLETED]
 
 **Goal**: `reviser-agent.md` ends every plan-revision round with a `next` route verdict, and a
 revision preserves the revised plan's tier unless the stored verdict says otherwise.
 
 **Tasks**:
 
-- [ ] Re-read `agents/reviser-agent.md` immediately before editing.
-- [ ] Add `next` to Stage 6's **For Plan Revision** shape, with the same field contract and the
+- [x] Re-read `agents/reviser-agent.md` immediately before editing. *(completed)*
+- [x] Add `next` to Stage 6's **For Plan Revision** shape, with the same field contract and the
       same pointer to `context/contracts/route-verdict.md` that Phase 4 establishes for
       `planner-agent`. Include one worked example (the `revise` case is the natural one for
-      this agent).
-- [ ] Add `next` to Stage 6's **For Description Update** shape. Rule explicitly in the prompt
+      this agent). *(completed: worked example validated as a live fixture against
+      validate-return-meta.sh)*
+- [x] Add `next` to Stage 6's **For Description Update** shape. Rule explicitly in the prompt
       which verdict that mode carries and why: the mode runs because no plan exists to revise,
       so the round's honest verdict is `research` (the task needs a research round before a plan
       can be written), not `implement`. State it as a rule, not a suggestion, so the two Stage 6
-      shapes are not left to a judgment call at return time.
-- [ ] Add `next` to the `.orchestrator-handoff.json` section, within the existing
+      shapes are not left to a judgment call at return time. *(completed)*
+- [x] Add `next` to the `.orchestrator-handoff.json` section, within the existing
       two-call-path framing that section already carries: the `aux_dispatch[]` row runs with
       `orchestrator_mode: false` and writes no handoff at all, so the handoff-side `next`
-      obligation applies only on the `dispatch[]` `plan`-phase path.
-- [ ] Record, in the Stage 6 prose, that `validate-return-meta.sh` Check 7 accepts this agent's
+      obligation applies only on the `dispatch[]` `plan`-phase path. *(completed)*
+- [x] Record, in the Stage 6 prose, that `validate-return-meta.sh` Check 7 accepts this agent's
       documented `delegation_path[1]` value `"revise"` as a plan-round phase (Phase 2's fix),
       and that the `"revise"` literal itself must not be changed — it is independently
       load-bearing in `command-gate-in.sh`, `command-gate-out.sh`, `skill-base.sh` and
       `skills/skill-reviser/SKILL.md`. State this as a MUST NOT, so a future editor does not
-      "align" the string and break four consumers.
-- [ ] Add a Stage 5a instruction: a revised plan carries forward the revised plan's own
+      "align" the string and break four consumers. *(completed)*
+- [x] Add a Stage 5a instruction: a revised plan carries forward the revised plan's own
       `**Plan Tier**` value unless the task's stored `route_verdict` maps to a different tier
       under the D4 mapping, in which case the revision adopts the mapped tier and says so in its
-      own Overview. An absent tier on the plan being revised means `phased`.
-- [ ] Commit this phase's file by explicit file list.
+      own Overview. An absent tier on the plan being revised means `phased`. *(completed: added
+      as Stage 5a step 8, inside the existing numbered list, not a disconnected new heading)*
+- [x] Commit this phase's file by explicit file list. *(completed)*
 
 **Timing**: 0.75 hours
 

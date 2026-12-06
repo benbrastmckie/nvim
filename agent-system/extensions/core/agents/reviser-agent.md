@@ -102,6 +102,14 @@ Create a revised plan that integrates existing plan with new research:
 
 7. **Verify required fields**: Re-read the plan and confirm all required metadata fields exist per plan-format.md (Task, Status, Effort, Dependencies, Research Inputs, Artifacts, Standards, Type).
 
+8. **Preserve the plan's tier, unless the stored verdict says otherwise**: carry forward the
+   revised plan's own `**Plan Tier**` value (an absent field on the plan being revised means
+   `phased`, per `plan-format.md`'s `## Plan Tiers` section) UNLESS the task's stored
+   `route_verdict` (`specs/state.json`) maps to a different tier under the same D4 mapping
+   `planner-agent.md`'s Stage 1.6 uses (`light_plan` -> `light`; every other value, and an
+   absent or `null` verdict, -> `phased`). When the mapped tier differs from the carried-forward
+   one, adopt the mapped tier instead and say so in the revised plan's own `## Overview`.
+
 ### Stage 5b: Description Update (Description Update Mode)
 
 When no plan exists, update the task description:
@@ -138,6 +146,11 @@ Write to `specs/{NNN}_{SLUG}/.return-meta.json`:
     "summary": "Revised plan integrating new research findings"
   }],
   "next_steps": "Run /orchestrate {N} to execute the revised plan",
+  "next": {
+    "verdict": "revise",
+    "rationale": "Plan revised to integrate new research findings; ready to execute as revised.",
+    "evidence": []
+  },
   "metadata": {
     "session_id": "{session_id}",
     "agent_type": "reviser-agent",
@@ -150,12 +163,25 @@ Write to `specs/{NNN}_{SLUG}/.return-meta.json`:
 }
 ```
 
+**`next` (route verdict) is REQUIRED on this shape too** — same contract Phase 4's
+`planner-agent.md` work establishes: a top-level `{verdict, rationale, evidence[], condition?}`
+object, `verdict` drawn from the plan-round set (see `context/contracts/route-verdict.md`, never
+copied into this prompt), `rationale` one non-empty line, `evidence` present as an array (may be
+empty), `condition` present when and only when `verdict` is `hold_until`. The worked example
+above uses `revise` — the natural verdict for this agent's own round, since a revision round
+that just produced a usable plan is itself reporting "a revision happened; proceed from here."
+
 **For Description Update:**
 ```json
 {
   "status": "description_updated",
   "artifacts": [],
   "next_steps": "Description updated. Run /orchestrate {N} to begin research.",
+  "next": {
+    "verdict": "research",
+    "rationale": "No plan exists to revise; the task needs a research round before a plan can be written.",
+    "evidence": []
+  },
   "metadata": {
     "session_id": "{session_id}",
     "agent_type": "reviser-agent",
@@ -165,6 +191,22 @@ Write to `specs/{NNN}_{SLUG}/.return-meta.json`:
   }
 }
 ```
+
+**The Description Update shape's `next.verdict` is ALWAYS `research`, as a rule, not a
+judgment call at return time.** This mode runs precisely because no plan exists to revise, so
+the round's only honest verdict is `research` — the task needs a research round before a plan
+can be written. Never `implement` here: an `implement` verdict out of a mode that produced no
+plan would send the orchestrator straight to implementation with nothing to implement from.
+
+**`validate-return-meta.sh` Check 7 accepts this agent's documented `delegation_path[1]` value
+`"revise"` as a plan-round phase**: Check 7 normalizes a raw `"revise"` to the plan-round phase
+before applying the wrong-set rule, so the `next` values this agent emits above validate exactly
+as `planner-agent`'s plan-round values do. **The `"revise"` literal itself must NOT be
+changed** — do not "align" it to `"plan"` to match the normalized phase. It is independently
+load-bearing in `command-gate-in.sh`, `command-gate-out.sh`, `skill-base.sh`, and
+`skills/skill-reviser/SKILL.md`; changing it breaks four consumers that key on the literal value
+this agent's own Stage 0 already documents (`delegation_path: ["orchestrator", "revise",
+"reviser-agent"]`).
 
 ### `.orchestrator-handoff.json` (orchestrator-mode dispatches)
 
@@ -200,6 +242,12 @@ Use the shape defined by `context/schemas/orchestrator-handoff-schema.json` (pro
 `docs/architecture/handoff-schema.md`). `phases_completed` and `phases_total` are TOP-LEVEL
 integers — never `null`, never fabricated. `artifacts[]` entries MUST use that schema's
 `{type, path, summary}` object shape, never a bare path string.
+
+**`next` is required on the handoff too, within this same two-call-path framing**: the
+`aux_dispatch[]` "Plan revision (blocker/drift)" row writes no handoff at all (`orchestrator_mode:
+false`), so the `next` obligation below applies ONLY on the `dispatch[]` `plan`-phase path this
+section already governs. On that path, carry the same `next` payload Stage 6 wrote into
+`.return-meta.json` into the handoff unchanged — not a differently-shaped handoff-side variant.
 
 **Reviser-specific outcome mappings** (this agent's Stage 6 `.return-meta.json` vocabulary does
 not cover these directly, so pin them here explicitly):
