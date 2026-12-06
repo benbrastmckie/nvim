@@ -62,7 +62,7 @@ next_project_number: 776
 
 ### Neovim
 
-663 [RESEARCHED] — Resolve the extension loader's project\_dir to the git...
+663 [PLANNING] — Resolve the extension loader's project\_dir to the git...
 718 [NOT STARTED] — Audit the himalaya UI tree and settle the notmuch.nvim...
   └─ 719 [NOT STARTED] — Install notmuch.nvim and build the notmuch data-layer adapter
     └─ 720 [NOT STARTED] — Port the preserved email UI layer onto the notmuch adapter
@@ -109,7 +109,7 @@ next_project_number: 776
 ### Sapience
 
 679 [NOT STARTED] — Give a collaborator who does not use this extension picker a...
-731 [RESEARCHED] — Add a which-key keymap under the <leader>a Sapience group...
+731 [PLANNED] — Add a which-key keymap under the <leader>a Sapience group...
 773 [NOT STARTED] — Port .opencode/plugins/wezterm-hooks.js to the OpenCode v2...
 775 [NOT STARTED] — Quiet sf1-dev presentation: remove the tab-title text, SF-1...
 
@@ -1022,11 +1022,12 @@ VERIFICATION.
 ---
 
 ### 731. Add a which-key keymap under the `<leader>a` Sapience group that toggles the current repository's Sapience capture on or off.
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: neovim
 - **Topic**: sapience
 - **Dependencies**: Task 730
 - **Research**: [731_sapience_capture_toggle_keymap/reports/01_sapience-capture-toggle-keymap.md]
+- **Plan**: [731_sapience_capture_toggle_keymap/plans/01_sapience-capture-toggle-keymap.md]
 
 **Description**: Edit target: `lua/neotex/` in this repository.
 
@@ -1600,7 +1601,7 @@ VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION b
 ---
 
 ### 663. Resolve the extension loader's project_dir to the git toplevel and refuse a load rooted in a source store
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: Task 583

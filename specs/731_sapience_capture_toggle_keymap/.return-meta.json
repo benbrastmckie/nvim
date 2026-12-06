@@ -1,19 +1,22 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/731_sapience_capture_toggle_keymap/reports/01_sapience-capture-toggle-keymap.md",
-      "summary": "Research report covering entry-point selection in the shared picker layer, config.json exact-path vs longest-prefix matching, the .run.lock hazard mechanism, async shell-out options, which-key letter survey, and the existing test pattern -- flags a file_scope discrepancy (which-key.lua and ai-tool-picker.lua are the real edit targets, not keymaps.lua)."
+      "type": "plan",
+      "path": "specs/731_sapience_capture_toggle_keymap/plans/01_sapience-capture-toggle-keymap.md",
+      "summary": "Four-phase plan (4.5h) for the <leader>aP Sapience capture toggle: portable vim.*-only primitives in ai/sapience/init.lua, plenary coverage in init_spec.lua, a Telescope-dropdown confirmation in shared/picker/ai-tool-picker.lua, and which-key registration plus two doc rows."
     }
   ],
-  "next_steps": "Run /orchestrate 731 to create implementation plan",
+  "next_steps": "Run /orchestrate 731 to execute the plan",
+  "memory_candidates": [],
   "metadata": {
     "session_id": "sess_1796522124_cd4690_731",
-    "agent_type": "neovim-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "neovim-research-agent"],
-    "findings_count": 9
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 4,
+    "estimated_hours": 4.5,
+    "dependency_waves": 3
   },
-  "dispatch_seq": 7
+  "dispatch_seq": 9
 }

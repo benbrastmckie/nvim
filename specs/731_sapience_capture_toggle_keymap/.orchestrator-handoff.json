@@ -1,0 +1,17 @@
+{
+  "task_number": 731,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Wrote a four-phase, 4.5-hour implementation plan for the <leader>aP Sapience capture toggle, splitting the work along the portability boundary ai/sapience/init.lua already declares: vim.*-only primitives there, a Telescope-dropdown confirmation in shared/picker/ai-tool-picker.lua, which-key registration plus two documentation rows. The plan declares the verified six-file edit set rather than the task's anticipated file_scope, which names keymaps.lua (deliberately untouched, per owner decision b) and omits which-key.lua and ai-tool-picker.lua. Every carried figure in the dispatch description was re-derived at plan time: one is stale (smart_toggle is at keymaps.lua:371-392, not 294-316) and one changes the design (the live .run.lock exists but is not held, so the advisory must test pid liveness, not existence). validate-artifact.sh passes with 0 warnings.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/731_sapience_capture_toggle_keymap/plans/01_sapience-capture-toggle-keymap.md",
+      "summary": "Four-phase plan: capture primitives, plenary test coverage, Telescope-dropdown confirmation picker, which-key registration and end-to-end verification."
+    }
+  ],
+  "dispatch_seq": 9
+}
