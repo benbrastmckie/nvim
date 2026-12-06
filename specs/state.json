@@ -8676,7 +8676,7 @@
     {
       "project_name": "lint_agent_contracts_suite_parallel_flake",
       "title": "Fix test-lint-agent-contracts.sh failing under parallel execution only",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "priority": "medium",
       "topic": "core-agent-system",
@@ -8690,7 +8690,7 @@
         "specs/772_lint_agent_contracts_suite_parallel_flake/records/parallel-flake-measurements.md"
       ],
       "created": "2026-12-06T00:03:22Z",
-      "last_updated": "2026-12-06T04:59:01Z",
+      "last_updated": "2026-12-06T05:56:07Z",
       "session_id": "sess_1796530985_5c3d63",
       "artifacts": [
         {

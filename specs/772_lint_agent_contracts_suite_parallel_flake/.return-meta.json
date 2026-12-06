@@ -1,29 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/772_lint_agent_contracts_suite_parallel_flake/plans/01_fix-suite-parallel-flake.md",
-      "summary": "3-phase plan removing all 63 pipe-into-grep assertion sites from test-lint-agent-contracts.sh (SIGPIPE/pipefail race), proving the fix under repeated 8-way parallel load, documenting the hazard in shell-script-testing.md, and redeploying."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 15,
   "metadata": {
-    "session_id": "sess_1796530985_5c3d63_772",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 2.25,
-    "dependency_waves": 3
-  },
-  "memory_candidates": [
-    {
-      "content": "To validate a change to a source-store shell test suite (agent-system/extensions/<ext>/scripts/tests/test-*.sh) WITHOUT touching the repository, build a mirrored tree in the scratchpad: mkdir -p mirror/scripts/tests, then symlink mirror/scripts/lib, mirror/scripts/lint and mirror/context at the real source-store directories, and drop the modified copy into mirror/scripts/tests/. These suites resolve every dependency relative to $SCRIPT_DIR (../lib/common.sh, ../lint/<tool>.sh, ../../context/...), so the mirror satisfies them exactly while leaving git status clean and leaving nothing for a sibling's run-all.sh sweep to pick up and execute. Copying the ORIGINAL suite into the same mirror gives a same-load control, which is what makes a load-dependent flake fix provable at plan time rather than only after the edit lands.",
-      "category": "PATTERN",
-      "source_artifact": "specs/772_lint_agent_contracts_suite_parallel_flake/plans/01_fix-suite-parallel-flake.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["source-store", "shell-test", "scratch-mirror", "symlink", "flake-reproduction", "plan-time-validation"]
-    }
-  ],
-  "dispatch_seq": 9
+    "session_id": "sess_1796530985_5c3d63",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

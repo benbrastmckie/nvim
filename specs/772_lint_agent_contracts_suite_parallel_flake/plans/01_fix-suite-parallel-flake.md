@@ -1,7 +1,7 @@
 # Implementation Plan: Task #772
 
 - **Task**: 772 - Lint agent contracts suite parallel flake
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.25 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/772_lint_agent_contracts_suite_parallel_flake/reports/01_lint_agent_contracts_parallel_flake.md
@@ -124,7 +124,7 @@ modified.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Remove every pipe-into-grep assertion and prove the fix under load [NOT STARTED]
+### Phase 1: Remove every pipe-into-grep assertion and prove the fix under load [IN PROGRESS]
 
 **Goal**: The suite reports 73 passed, 0 failed in every run of repeated deliberate parallel
 self-competition, with the pre-fix red control recorded alongside it, and no `| grep` pipeline
@@ -132,7 +132,9 @@ remains anywhere in the file.
 
 **Tasks**:
 
-- [ ] **1a — Record the pre-fix control.** Run 8 concurrent copies of the unmodified suite
+- [x] **1a — Record the pre-fix control.** *(completed: 1 of 8 runs red, Check L site at line
+      1374; substring confirmed present via builtin grep on a captured $out dump)* Run 8
+      concurrent copies of the unmodified suite
       (`for i in $(seq 8); do (bash agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh >"$d/o$i.log" 2>&1) & done; wait`)
       and capture each run's `Results:` line. Then, for at least one failing assertion, confirm
       the SIGPIPE signature directly: extract the exact substring the assertion reported "not
