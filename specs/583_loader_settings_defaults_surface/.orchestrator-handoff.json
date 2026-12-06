@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Wrote a 4-phase plan for the governed-defaults loader-picker surface, adopting research report 02's decisions D1-D7 directly. Phase order is deliberately handler-before-display because picker/init.lua's four secondary-keymap guard lists would otherwise reach an unguarded [Defaults] row. Two authoring-time findings narrowed scope: the source-store template already carries all three governed values correctly, so no source-store edit and therefore no redeploy or __WHOLE_TREE__ claim is needed (no territory overlap with the concurrent sibling), and the subsumed concise-output-style record is already archived, so no disposal action is owed. Measured the scoped verification baseline at starting commit 3810cb078 (102 passed, 0 failed) and Gate 20's pre-existing eager-load FAIL (75013 B vs 72700 B baseline), both recorded in the plan so the final phase's criteria are honest.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/583_loader_settings_defaults_surface/plans/02_governed-defaults-picker.md",
+      "summary": "4-phase plan: enriched governed-key descriptors in loader.lua with specs, the is_default_key selection handler plus four keymap guards in picker/init.lua, the heading-grouped [Defaults] section in entries.lua, and an end-to-end verification phase covering all five owed criteria."
+    }
+  ],
+  "dispatch_seq": 4
+}
