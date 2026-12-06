@@ -329,23 +329,23 @@ exactly the kind of change those consumers could notice.
 
 ---
 
-### Phase 3: Fan the rubric reference out across the nine core-group research agents [IN PROGRESS]
+### Phase 3: Fan the rubric reference out across the nine core-group research agents [COMPLETED]
 
 **Goal**: Nine research agents carry the canonical rubric paragraph verbatim and require `next`
 in their own metadata-writing stage.
 
 **Tasks**:
-- [ ] For each of the nine files below, insert the Phase 1 canonical paragraph VERBATIM (copied
+- [x] For each of the nine files below, insert the Phase 1 canonical paragraph VERBATIM (copied
       from the fragment, never retyped) in the agent's contract/context-reference area, and add
       a `next`-emission requirement to that agent's own "Write Metadata File" / Stage-7-equivalent
       section and to its MUST-DO list.
-- [ ] The `next` requirement names the key, the five-value research set by reference to
+- [x] The `next` requirement names the key, the five-value research set by reference to
       `context/contracts/route-verdict.md` (never a restated list in the agent file), the
       `{verdict, rationale, evidence[]}` payload shape, and the condition that it is written on a
       completed round (`status: "researched"`).
-- [ ] Re-read each file immediately before editing it.
-- [ ] Use a unique `old_string` per `Edit` call; never reconstruct a file from string slices.
-- [ ] Commit per green sub-step rather than batching the nine files into one commit.
+- [x] Re-read each file immediately before editing it.
+- [x] Use a unique `old_string` per `Edit` call; never reconstruct a file from string slices.
+- [x] Commit per green sub-step rather than batching the nine files into one commit.
 
 The nine files (AGENTS_ROOT-relative, the same grouping
 `BOUNDED_WAIT_RESEARCH_IN_SCOPE_RELATIVE_PATHS` already records, chosen for reviewability only —
