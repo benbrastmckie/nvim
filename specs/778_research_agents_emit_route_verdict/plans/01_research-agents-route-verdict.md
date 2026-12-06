@@ -1,7 +1,7 @@
 # Implementation Plan: Task #778
 
 - **Task**: 778 - Every research round ends with a calibrated route verdict
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7.5 hours
 - **Dependencies**: Task 777 (route-verdict vocabulary/storage/validation contract — COMPLETED)
 - **Research Inputs**: specs/778_research_agents_emit_route_verdict/reports/01_research-agents-route-verdict.md

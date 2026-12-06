@@ -13,9 +13,9 @@ next_project_number: 787
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775,778,779,780,783,785 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,521,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775,779,780,783,785 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 540,542,548,566,576,594,605,679,719,728,749,752,755,756,781,782 | 439,480,530,533,536,586,593,718,730,747,750,754,780 | core-agent-system, extensions, neovim, ... |
-| 3 | 552,553,595,720,729,769,786 | 542,548,594,719,728,755,778,779,781,782,783,785 | core-agent-system, extensions, neovim, ... |
+| 3 | 552,553,595,720,729,769,786 | 542,548,594,719,728,755,779,781,782,783,785 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
 | 6 | 641 | 454 | agent-system |
@@ -67,10 +67,8 @@ next_project_number: 787
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-778 [IMPLEMENTING] — Every research round ends with a calibrated route verdict
-  └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
 779 [PLANNED] — Tiered plans sized to the research verdict, ending in a plan...
-  └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
+  └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
 780 [IMPLEMENTING] — Orchestrator next-move policy consumes stored route verdicts
   └─ 781 [NOT STARTED] — Divide, probe and hold-until moves wired end to end
     └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
@@ -299,12 +297,13 @@ DONE WHEN: both tiers validate under validate-artifact.sh; a light plan produced
 ---
 
 ### 778. Every research round ends with a calibrated route verdict
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 777
 - **Research**: [778_research_agents_emit_route_verdict/reports/01_research-agents-route-verdict.md]
 - **Plan**: [778_research_agents_emit_route_verdict/plans/01_research-agents-route-verdict.md]
+- **Summary**: [778_research_agents_emit_route_verdict/summaries/01_research-agents-route-verdict-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
 

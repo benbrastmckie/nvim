@@ -1,10 +1,136 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 15,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/778_research_agents_emit_route_verdict/summaries/01_research-agents-route-verdict-summary.md",
+      "summary": "Rubric contract, 19-agent fan-out, validate-return-meta.sh Check 8, lint-agent-contracts.sh Check Q, fixtures, and clean redeploy for research-round route-verdict emission."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Authored the shared research-route-rubric.md contract, fanned the canonical paragraph plus a next-emission requirement across all 19 in-scope research agents, added a strict presence check (Check 8) to validate-return-meta.sh and a matching static lint (Check Q) to lint-agent-contracts.sh with fixtures for both, and redeployed cleanly."
+  },
+  "modified_files": [
+    "agent-system/extensions/books/agents/books-research-agent.md",
+    "agent-system/extensions/core/agents/general-research-agent.md",
+    "agent-system/extensions/core/context/contracts/research-route-rubric.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-return-meta.sh",
+    "agent-system/extensions/core/scripts/validate-return-meta.sh",
+    "agent-system/extensions/cslib/agents/cslib-research-agent.md",
+    "agent-system/extensions/cslib/agents/pr-review-research-agent.md",
+    "agent-system/extensions/epidemiology/agents/epi-research-agent.md",
+    "agent-system/extensions/formal/agents/formal-research-agent.md",
+    "agent-system/extensions/formal/agents/logic-research-agent.md",
+    "agent-system/extensions/formal/agents/math-research-agent.md",
+    "agent-system/extensions/formal/agents/physics-research-agent.md",
+    "agent-system/extensions/latex/agents/latex-research-agent.md",
+    "agent-system/extensions/lean/agents/lean-research-agent.md",
+    "agent-system/extensions/nix/agents/nix-research-agent.md",
+    "agent-system/extensions/nvim/agents/neovim-research-agent.md",
+    "agent-system/extensions/python/agents/python-research-agent.md",
+    "agent-system/extensions/rust/agents/rust-research-agent.md",
+    "agent-system/extensions/typescript/agents/typescript-research-agent.md",
+    "agent-system/extensions/typst/agents/typst-research-agent.md",
+    "agent-system/extensions/web/agents/web-research-agent.md",
+    "agent-system/extensions/z3/agents/z3-research-agent.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a new static lint check must assert presence over a filename-glob-derived population (e.g. *research*agent.md), derive the population from the SAME glob an existing completeness-net check already enumerates (e.g. lint-agent-contracts.sh's _check_n_enumerate), rather than a second hand-curated array. A derived population cannot drift out of sync with itself, and it avoids a parallel maintenance burden the moment a new file matching the glob is added.",
+      "category": "PATTERN",
+      "source_artifact": "specs/778_research_agents_emit_route_verdict/summaries/01_research-agents-route-verdict-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "lint",
+        "glob-population",
+        "completeness-net",
+        "derived-array",
+        "agent-contracts"
+      ]
+    },
+    {
+      "content": "When building a scratch-tree fixture meant to pass EVERY check in a multi-check lint suite cleanly (an explicit-PASS fixture for the one check under test), reuse a REAL filename already present in the real script's own curated exclusion array (e.g. CHECK_M_EXCLUDED_RELATIVE_PATHS) rather than inventing a brand-new filename matching the same glob. A brand-new filename matching a glob like *research*agent.md trips every OTHER glob-gated check (e.g. a sibling completeness-net check) that has no entry for it, producing unrelated FAILs that break a blanket 'no FAIL at all' assertion.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/778_research_agents_emit_route_verdict/summaries/01_research-agents-route-verdict-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "fixture-design",
+        "test-suite",
+        "glob-collision",
+        "lint-testing"
+      ]
+    },
+    {
+      "content": "deploy-headless.sh's exit code 3 (RESULT=landed_verify_red) is a distinct, documented outcome from exit 1/2 (RESULT=not_landed): exit 3 means the deploy itself succeeded (files landed) but verify-deploy.sh's own fast-gate battery reported at least one failure. A plan verification criterion phrased as a bare 'deploy-headless.sh exits 0' does not account for this distinction when a pre-existing, out-of-scope gate is already red at the task's starting commit -- check the actual gate-by-gate output (how many of N checks failed and which ones) before treating a non-zero exit as a deploy failure.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/778_research_agents_emit_route_verdict/summaries/01_research-agents-route-verdict-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "deploy-headless",
+        "exit-codes",
+        "verify-deploy",
+        "gate-20"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "lint-agent-contracts.sh Check Q design",
+      "predicate": "decision is",
+      "value": "Derived Check Q's *research*agent.md population from the same glob Check N's Net 3 already enumerates (_check_n_enumerate), rather than a new hand-curated in-scope array -- unlike Check M's BOUNDED_WAIT_RESEARCH_IN_SCOPE_RELATIVE_PATHS, which is curated because its scope depends on a per-file tool-grant judgment call the filename cannot encode. The route-verdict requirement has no such judgment call: it applies uniformly to every research-round agent except two structurally-excluded ones.",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh"
+    },
+    {
+      "subject": "gate 20 eager-load baseline drift",
+      "predicate": "measured fact is",
+      "value": "At this repository's commit c01ccafac (and unchanged through this task's full completion), verify-deploy.sh's gate 20 (orchestrator context budget lock) reports an eager-load total of 75398 B against a recorded baseline of 72700 B -- a pre-existing, out-of-scope condition this task did not cause and did not fix, confirmed unchanged after a full redeploy (this task's only new context file is on_demand: true).",
+      "confidence": 0.9,
+      "source_loc": "specs/778_research_agents_emit_route_verdict/handoffs/phase-6-handoff-20261206T012500Z.md"
+    },
+    {
+      "subject": "test-verify-deploy-context-budget.sh's fixture mechanism",
+      "predicate": "correction is",
+      "value": "This suite does not build a fully portable, self-contained scratch fixture: it symlinks its fixture's .claude directory to the REAL repo's actually-deployed .claude/ tree (ln -s $REPO_ROOT/.claude $FIXTURE/.claude), so its gate-20 baseline reading reflects the live repo's current deployed state, not a reproducible snapshot. A prior assumption that this suite's result is portable across a git worktree checkout of an older commit is wrong -- .claude/ is gitignored and absent from any worktree, so the suite cannot even run there.",
+      "confidence": 0.85,
+      "source_loc": "/home/benjamin/.config/nvim/.claude/scripts/tests/test-verify-deploy-context-budget.sh"
+    },
+    {
+      "subject": "Bash tool foreground timeout ceiling",
+      "predicate": "non-obvious constraint is",
+      "value": "Requesting a Bash tool `timeout` value above 600000ms (10 minutes) does not extend the foreground wait -- it silently caps at 600000ms, and once that cap is hit the harness auto-backgrounds the command rather than erroring. The reliable pattern for a longer wait is to capture the spawned process's PID (via `ps aux` if the command was not itself captured) and poll it with a bounded `kill -0` loop in a separate call.",
+      "confidence": 0.8,
+      "source_loc": null
+    },
+    {
+      "subject": "research report population count for the route-verdict fan-out",
+      "predicate": "correction is",
+      "value": "The research report's population count of 21 in-scope research agents was corrected to 19 at plan time: founder/agents/deck-research-agent.md and present/agents/slides-research-agent.md both document a delegation_path whose [1] element is 'deck'/'slides', not 'research', so validate-return-meta.sh's phase-gated check structurally never fires for them, and a next either emitted would be rejected by the validator's own existing wrong-phase rule.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/contracts/research-route-rubric.md"
+    },
+    {
+      "subject": "validate-return-meta.sh Check 8 vs Check 7",
+      "predicate": "decision is",
+      "value": "Check 8 (next presence REQUIRED on a completed research round) was added as a new, separate check rather than extending Check 7 (next shape validation, presence-guarded). Keeping them separate leaves Check 8's FAIL line independently greppable by a future orchestrator-side consumer without disturbing Check 7's existing wrong-phase rule or Check 6's partial_progress-scoped probe.",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/validate-return-meta.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796575885_7ed420",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
   }
 }
