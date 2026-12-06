@@ -1118,28 +1118,28 @@ else
 fi
 
 # Positive: rogue-key-agent.md fails Check A on the invalid key.
-if echo "$out" | grep -qF "rogue-key-agent.md: declares invalid key 'allowed-tools:'"; then
+if grep -qF "rogue-key-agent.md: declares invalid key 'allowed-tools:'" <<<"$out"; then
   common_test_pass "positive: rogue-key-agent.md fails Check A (invalid allowed-tools: key)"
 else
   common_test_fail "positive: expected Check A failure for rogue-key-agent.md, not found in output"
 fi
 
 # Positive: no-model-agent.md fails Check B on missing model.
-if echo "$out" | grep -qF "no-model-agent.md: missing required 'model:' field"; then
+if grep -qF "no-model-agent.md: missing required 'model:' field" <<<"$out"; then
   common_test_pass "positive: no-model-agent.md fails Check B (missing model:)"
 else
   common_test_fail "positive: expected Check B failure for no-model-agent.md, not found in output"
 fi
 
 # Positive: general-implementation-agent.md (fixture, no bullet) fails Check C.
-if echo "$out" | grep -qF "core/agents/general-implementation-agent.md: missing the no-task-references MUST-NOT bullet"; then
+if grep -qF "core/agents/general-implementation-agent.md: missing the no-task-references MUST-NOT bullet" <<<"$out"; then
   common_test_pass "positive: general-implementation-agent.md fixture fails Check C (missing bullet)"
 else
   common_test_fail "positive: expected Check C failure for general-implementation-agent.md, not found in output"
 fi
 
 # Negative: README.md (no frontmatter) produces no Check A/B finding against it.
-if echo "$out" | grep -qF "README.md:"; then
+if grep -qF "README.md:" <<<"$out"; then
   common_test_fail "negative: README.md (frontmatter-less) was incorrectly treated as a dispatchable agent"
 else
   common_test_pass "negative: README.md (frontmatter-less) produces no finding (correctly excluded)"
@@ -1153,7 +1153,7 @@ else
 fi
 
 # Positive: check-f-templateless-agent.md (no artifacts key at all) fails Check F.
-if echo "$out" | grep -qF "check-f-templateless-agent.md: missing an object-shaped artifacts array"; then
+if grep -qF "check-f-templateless-agent.md: missing an object-shaped artifacts array" <<<"$out"; then
   common_test_pass "positive: check-f-templateless-agent.md fails Check F (no artifacts template)"
 else
   common_test_fail "positive: expected Check F failure for check-f-templateless-agent.md, not found in output"
@@ -1161,7 +1161,7 @@ fi
 
 # Positive: check-f-barestring-agent.md (bare-string array, the malformed shape this task
 # closes) fails Check F.
-if echo "$out" | grep -qF "check-f-barestring-agent.md: missing an object-shaped artifacts array"; then
+if grep -qF "check-f-barestring-agent.md: missing an object-shaped artifacts array" <<<"$out"; then
   common_test_pass "positive: check-f-barestring-agent.md fails Check F (bare-string artifacts array)"
 else
   common_test_fail "positive: expected Check F failure for check-f-barestring-agent.md, not found in output"
@@ -1177,7 +1177,7 @@ fi
 
 # Positive: check-f-conforming-agent.md explicitly PASSES Check F (not just "no FAIL" -- a
 # genuine pass line naming it).
-if echo "$out" | grep -qF "check-f-conforming-agent.md: carries an object-shaped artifacts template"; then
+if grep -qF "check-f-conforming-agent.md: carries an object-shaped artifacts template" <<<"$out"; then
   common_test_pass "positive: check-f-conforming-agent.md explicitly passes Check F"
 else
   common_test_fail "positive: expected an explicit Check F PASS line for check-f-conforming-agent.md, not found in output"
@@ -1188,21 +1188,21 @@ fi
 # =====================================================================
 
 # Positive: check-e-nostatus-agent.md (artifacts template, no status key) fails Check E.
-if echo "$out" | grep -qF "check-e-nostatus-agent.md: no conformant terminal status found"; then
+if grep -qF "check-e-nostatus-agent.md: no conformant terminal status found" <<<"$out"; then
   common_test_pass "positive: check-e-nostatus-agent.md fails Check E (no status key at all)"
 else
   common_test_fail "positive: expected Check E failure for check-e-nostatus-agent.md, not found in output"
 fi
 
 # Positive: check-e-completed-agent.md (literal "status": "completed") fails Check E by name.
-if echo "$out" | grep -qF "check-e-completed-agent.md: carries a literal \"status\": \"completed\""; then
+if grep -qF "check-e-completed-agent.md: carries a literal \"status\": \"completed\"" <<<"$out"; then
   common_test_pass "positive: check-e-completed-agent.md fails Check E by name (forbidden completed value)"
 else
   common_test_fail "positive: expected Check E failure naming the forbidden completed value, not found in output"
 fi
 
 # Positive: check-e-inprogress-only-agent.md (only in_progress) fails Check E's presence detector.
-if echo "$out" | grep -qF "check-e-inprogress-only-agent.md: no conformant terminal status found"; then
+if grep -qF "check-e-inprogress-only-agent.md: no conformant terminal status found" <<<"$out"; then
   common_test_pass "positive: check-e-inprogress-only-agent.md fails Check E (in_progress is not a terminal status)"
 else
   common_test_fail "positive: expected Check E failure for check-e-inprogress-only-agent.md, not found in output"
@@ -1210,7 +1210,7 @@ fi
 
 # Positive: check-e-pipeplaceholder-agent.md (pipe-alternatives value) fails Check E's presence
 # detector -- an exact-match lookup never matches a pipe-joined string.
-if echo "$out" | grep -qF "check-e-pipeplaceholder-agent.md: no conformant terminal status found"; then
+if grep -qF "check-e-pipeplaceholder-agent.md: no conformant terminal status found" <<<"$out"; then
   common_test_pass "positive: check-e-pipeplaceholder-agent.md fails Check E (pipe-alternatives placeholder is not a literal member)"
 else
   common_test_fail "positive: expected Check E failure for check-e-pipeplaceholder-agent.md, not found in output"
@@ -1227,7 +1227,7 @@ fi
 
 # Explicit positive: check-e-falsepositive-guard-agent.md passes Check E by name (not just "no
 # FAIL" -- a genuine pass line naming it).
-if echo "$out" | grep -qF "check-e-falsepositive-guard-agent.md: carries a conformant terminal status"; then
+if grep -qF "check-e-falsepositive-guard-agent.md: carries a conformant terminal status" <<<"$out"; then
   common_test_pass "positive: check-e-falsepositive-guard-agent.md explicitly passes Check E"
 else
   common_test_fail "positive: expected an explicit Check E PASS line for check-e-falsepositive-guard-agent.md, not found in output"
@@ -1235,7 +1235,7 @@ fi
 
 # Negative: meta-builder-agent.md fixture (Check E exclusion-list entry, no conformant status at
 # all) produces a named [INFO] skipped line, never a FAIL.
-if echo "$out" | grep -qF "Check E: agent-system/extensions/core/agents/meta-builder-agent.md is a recorded exclusion"; then
+if grep -qF "Check E: agent-system/extensions/core/agents/meta-builder-agent.md is a recorded exclusion" <<<"$out"; then
   common_test_pass "negative: meta-builder-agent.md fixture produces a named Check E exclusion INFO line"
 else
   common_test_fail "negative: expected a named Check E exclusion INFO line for meta-builder-agent.md, not found in output"
@@ -1251,14 +1251,14 @@ fi
 # =====================================================================
 
 # Positive: collision-fixture-a declares "completed" -- must FAIL naming it.
-if echo "$out" | grep -qF "collision-fixture-a/manifest.json: return_meta_terminal_statuses declares 'completed'"; then
+if grep -qF "collision-fixture-a/manifest.json: return_meta_terminal_statuses declares 'completed'" <<<"$out"; then
   common_test_pass "positive: collision-fixture-a's 'completed' declaration FAILs the collision detector"
 else
   common_test_fail "positive: expected a collision-detector FAIL for collision-fixture-a's 'completed' declaration, not found in output"
 fi
 
 # Positive: collision-fixture-a declares "implemented" (a canonical member) -- must FAIL.
-if echo "$out" | grep -qF "collision-fixture-a/manifest.json: return_meta_terminal_statuses declares 'implemented', which collides with a canonical"; then
+if grep -qF "collision-fixture-a/manifest.json: return_meta_terminal_statuses declares 'implemented', which collides with a canonical" <<<"$out"; then
   common_test_pass "positive: collision-fixture-a's canonical-member collision ('implemented') FAILs the collision detector"
 else
   common_test_fail "positive: expected a collision-detector FAIL for collision-fixture-a's canonical-member collision, not found in output"
@@ -1266,7 +1266,7 @@ fi
 
 # Positive: collision-fixture-b re-declares "fixture_shared_value", already owned by
 # collision-fixture-a -- must FAIL naming the cross-extension duplicate.
-if echo "$out" | grep -qF "collision-fixture-b/manifest.json: return_meta_terminal_statuses declares 'fixture_shared_value', already registered by collision-fixture-a/manifest.json"; then
+if grep -qF "collision-fixture-b/manifest.json: return_meta_terminal_statuses declares 'fixture_shared_value', already registered by collision-fixture-a/manifest.json" <<<"$out"; then
   common_test_pass "positive: collision-fixture-b's cross-extension duplicate FAILs the collision detector"
 else
   common_test_fail "positive: expected a collision-detector FAIL for collision-fixture-b's cross-extension duplicate, not found in output"
@@ -1274,7 +1274,7 @@ fi
 
 # Negative: collision-fixture-a's first-come declaration of "fixture_shared_value" itself is
 # clean -- an explicit PASS line, not swept up by either sibling's FAIL.
-if echo "$out" | grep -qF "collision-fixture-a/manifest.json: return_meta_terminal_statuses declares 'fixture_shared_value' with no collision"; then
+if grep -qF "collision-fixture-a/manifest.json: return_meta_terminal_statuses declares 'fixture_shared_value' with no collision" <<<"$out"; then
   common_test_pass "negative: collision-fixture-a's own 'fixture_shared_value' declaration explicitly passes the collision detector"
 else
   common_test_fail "negative: expected an explicit collision-detector PASS line for collision-fixture-a's 'fixture_shared_value', not found in output"
@@ -1285,7 +1285,7 @@ fi
 # =====================================================================
 
 # (a) Positive: general-implementation-agent.md fixture (missing the bullet) fails Check G.
-if echo "$out" | grep -qF "core/agents/general-implementation-agent.md: missing the plan-level-Status ownership MUST-NOT bullet"; then
+if grep -qF "core/agents/general-implementation-agent.md: missing the plan-level-Status ownership MUST-NOT bullet" <<<"$out"; then
   common_test_pass "(a) positive: general-implementation-agent.md fixture fails Check G (missing bullet)"
 else
   common_test_fail "(a) positive: expected Check G failure for general-implementation-agent.md, not found in output"
@@ -1298,7 +1298,7 @@ if echo "$out" | grep -F "cslib/agents/cslib-implementation-agent.md" | grep -q 
 else
   common_test_pass "(b) negative: cslib-implementation-agent.md fixture produces no FAIL against it"
 fi
-if echo "$out" | grep -qF "cslib/agents/cslib-implementation-agent.md: carries the plan-level-Status ownership bullet"; then
+if grep -qF "cslib/agents/cslib-implementation-agent.md: carries the plan-level-Status ownership bullet" <<<"$out"; then
   common_test_pass "(b) positive: cslib-implementation-agent.md fixture explicitly passes Check G"
 else
   common_test_fail "(b) positive: expected an explicit Check G PASS line for cslib-implementation-agent.md, not found in output"
@@ -1306,7 +1306,7 @@ fi
 
 # (c) Positive: lean-implementation-agent.md fixture (near-miss paraphrase, not the verbatim
 # bullet) still FAILs -- proves Check G compares against the fragment text, not a loose pattern.
-if echo "$out" | grep -qF "lean/agents/lean-implementation-agent.md: missing the plan-level-Status ownership MUST-NOT bullet"; then
+if grep -qF "lean/agents/lean-implementation-agent.md: missing the plan-level-Status ownership MUST-NOT bullet" <<<"$out"; then
   common_test_pass "(c) positive: lean-implementation-agent.md near-miss paraphrase fixture fails Check G"
 else
   common_test_fail "(c) positive: expected Check G failure for lean-implementation-agent.md near-miss fixture, not found in output"
@@ -1323,7 +1323,7 @@ if echo "$out" | grep -F "cslib/agents/cslib-implementation-agent.md" | grep -q 
 else
   common_test_pass "(a) negative: cslib-implementation-agent.md fixture produces no FAIL against it (Check H conforming fixture)"
 fi
-if echo "$out" | grep -qF "cslib/agents/cslib-implementation-agent.md: carries the bounded-wait contract bullet pair"; then
+if grep -qF "cslib/agents/cslib-implementation-agent.md: carries the bounded-wait contract bullet pair" <<<"$out"; then
   common_test_pass "(a) positive: cslib-implementation-agent.md fixture explicitly passes Check H"
 else
   common_test_fail "(a) positive: expected an explicit Check H PASS line for cslib-implementation-agent.md, not found in output"
@@ -1331,7 +1331,7 @@ fi
 
 # (b) Positive: neovim-implementation-agent.md fixture (neither bounded-wait bullet) fails
 # Check H by name.
-if echo "$out" | grep -qF "nvim/agents/neovim-implementation-agent.md: missing the bounded-wait MUST/MUST-NOT bullet pair"; then
+if grep -qF "nvim/agents/neovim-implementation-agent.md: missing the bounded-wait MUST/MUST-NOT bullet pair" <<<"$out"; then
   common_test_pass "(b) positive: neovim-implementation-agent.md fixture fails Check H (missing bullet pair)"
 else
   common_test_fail "(b) positive: expected Check H failure for neovim-implementation-agent.md, not found in output"
@@ -1340,7 +1340,7 @@ fi
 # (c) Positive: z3-implementation-agent.md fixture (near-miss paraphrase, not the verbatim
 # bullet pair) still FAILs -- proves Check H compares against the fragment text, not a loose
 # pattern.
-if echo "$out" | grep -qF "z3/agents/z3-implementation-agent.md: missing the bounded-wait MUST/MUST-NOT bullet pair"; then
+if grep -qF "z3/agents/z3-implementation-agent.md: missing the bounded-wait MUST/MUST-NOT bullet pair" <<<"$out"; then
   common_test_pass "(c) positive: z3-implementation-agent.md near-miss paraphrase fixture fails Check H"
 else
   common_test_fail "(c) positive: expected Check H failure for z3-implementation-agent.md near-miss fixture, not found in output"
@@ -1350,7 +1350,7 @@ fi
 # BOUNDED_WAIT_IN_SCOPE_RELATIVE_PATHS entry since the lean bounded-wait migration discharged its
 # former Check H exclusion) carries neither bounded-wait bullet, so it FAILs Check H by name --
 # proving the check is not silently skipping this now-in-scope file.
-if echo "$out" | grep -qF "lean/agents/lean-implementation-agent.md: missing the bounded-wait MUST/MUST-NOT bullet pair"; then
+if grep -qF "lean/agents/lean-implementation-agent.md: missing the bounded-wait MUST/MUST-NOT bullet pair" <<<"$out"; then
   common_test_pass "(d) in-scope: lean-implementation-agent.md fixture fails Check H (exclusion discharged, now in-scope)"
 else
   common_test_fail "(d) in-scope: expected Check H failure for lean-implementation-agent.md fixture (now in-scope, not excluded), not found in output"
@@ -1362,7 +1362,7 @@ fi
 
 # (a) Positive: z3-implementation-agent.md fixture (a real Check L in-scope path carrying
 # neither canonical line nor a "modified_files" key at all) fails Check L by name.
-if echo "$out" | grep -qF "z3/agents/z3-implementation-agent.md: missing the modified_files MUST-DO bullet pair"; then
+if grep -qF "z3/agents/z3-implementation-agent.md: missing the modified_files MUST-DO bullet pair" <<<"$out"; then
   common_test_pass "(a) positive: z3-implementation-agent.md fixture fails Check L (missing bullet pair)"
 else
   common_test_fail "(a) positive: expected Check L failure for z3-implementation-agent.md, not found in output"
@@ -1371,7 +1371,7 @@ fi
 # (b) Positive: lean-implementation-agent.md fixture (a real Check L in-scope path carrying a
 # near-miss paraphrase, not the verbatim bullet pair) still FAILs -- proves Check L compares
 # against the fragment text, not a loose pattern.
-if echo "$out" | grep -qF "lean/agents/lean-implementation-agent.md: missing the modified_files MUST-DO bullet pair"; then
+if grep -qF "lean/agents/lean-implementation-agent.md: missing the modified_files MUST-DO bullet pair" <<<"$out"; then
   common_test_pass "(b) positive: lean-implementation-agent.md near-miss paraphrase fixture fails Check L"
 else
   common_test_fail "(b) positive: expected Check L failure for lean-implementation-agent.md near-miss fixture, not found in output"
@@ -1385,7 +1385,7 @@ if echo "$out" | grep -F "cslib/agents/cslib-implementation-agent.md" | grep -q 
 else
   common_test_pass "(c) negative: cslib-implementation-agent.md fixture produces no FAIL against it (Check L repaired fixture)"
 fi
-if echo "$out" | grep -qF "cslib/agents/cslib-implementation-agent.md: carries the modified_files bullet pair"; then
+if grep -qF "cslib/agents/cslib-implementation-agent.md: carries the modified_files bullet pair" <<<"$out"; then
   common_test_pass "(c) positive: cslib-implementation-agent.md fixture explicitly passes Check L"
 else
   common_test_fail "(c) positive: expected an explicit Check L PASS line for cslib-implementation-agent.md, not found in output"
@@ -1397,7 +1397,7 @@ fi
 
 # (a) Positive: nix-research-agent.md fixture (a real Check M in-scope path carrying neither
 # bounded-wait bullet) fails Check M by name.
-if echo "$out" | grep -qF "nix/agents/nix-research-agent.md: missing the bounded-wait research-agent MUST/MUST-NOT bullet pair"; then
+if grep -qF "nix/agents/nix-research-agent.md: missing the bounded-wait research-agent MUST/MUST-NOT bullet pair" <<<"$out"; then
   common_test_pass "(a) positive: nix-research-agent.md fixture fails Check M (missing bullet pair)"
 else
   common_test_fail "(a) positive: expected Check M failure for nix-research-agent.md, not found in output"
@@ -1405,7 +1405,7 @@ fi
 
 # (b) Positive: rust-research-agent.md fixture (near-miss paraphrase, not the verbatim bullet
 # pair) still FAILs -- proves Check M compares against the fragment text, not a loose pattern.
-if echo "$out" | grep -qF "rust/agents/rust-research-agent.md: missing the bounded-wait research-agent MUST/MUST-NOT bullet pair"; then
+if grep -qF "rust/agents/rust-research-agent.md: missing the bounded-wait research-agent MUST/MUST-NOT bullet pair" <<<"$out"; then
   common_test_pass "(b) positive: rust-research-agent.md near-miss paraphrase fixture fails Check M"
 else
   common_test_fail "(b) positive: expected Check M failure for rust-research-agent.md near-miss fixture, not found in output"
@@ -1425,7 +1425,7 @@ for rel in \
   "python/agents/python-research-agent.md" \
   "web/agents/web-research-agent.md" \
   "z3/agents/z3-research-agent.md"; do
-  if echo "$out" | grep -qF "$rel: in-scope research agent file not found"; then
+  if grep -qF "$rel: in-scope research agent file not found" <<<"$out"; then
     common_test_pass "(c) not-found: $rel accounted for by an explicit Check M not-found line"
   else
     common_test_fail "(c) not-found: expected an explicit Check M not-found line for $rel, not found in output"
@@ -1437,12 +1437,12 @@ done
 # across two physical lines still FAILs -- pins the single-physical-line convention as
 # enforced, not merely documented in the fragments' prose.
 # =====================================================================
-if echo "$out" | grep -qF "python/agents/python-implementation-agent.md: missing the no-task-references MUST-NOT bullet"; then
+if grep -qF "python/agents/python-implementation-agent.md: missing the no-task-references MUST-NOT bullet" <<<"$out"; then
   common_test_pass "line-wrap: python-implementation-agent.md's wrapped-but-correct Check C bullet FAILs by name"
 else
   common_test_fail "line-wrap: expected a Check C FAIL for python-implementation-agent.md's wrapped bullet, not found in output"
 fi
-if echo "$out" | grep -qF "web/agents/web-implementation-agent.md: missing the plan-level-Status ownership MUST-NOT bullet"; then
+if grep -qF "web/agents/web-implementation-agent.md: missing the plan-level-Status ownership MUST-NOT bullet" <<<"$out"; then
   common_test_pass "line-wrap: web-implementation-agent.md's wrapped-but-correct Check G bullet FAILs by name"
 else
   common_test_fail "line-wrap: expected a Check G FAIL for web-implementation-agent.md's wrapped bullet, not found in output"
@@ -1453,12 +1453,12 @@ fi
 # explicitly PASSes Check C and Check G by name (the scratch tree does not contain the real
 # repo, so this is a fixture named to the real array path, not the real file itself).
 # =====================================================================
-if echo "$out" | grep -qF "books/agents/books-implementation-agent.md: carries the no-task-references bullet"; then
+if grep -qF "books/agents/books-implementation-agent.md: carries the no-task-references bullet" <<<"$out"; then
   common_test_pass "books: books-implementation-agent.md fixture explicitly passes Check C"
 else
   common_test_fail "books: expected an explicit Check C PASS line for books-implementation-agent.md, not found in output"
 fi
-if echo "$out" | grep -qF "books/agents/books-implementation-agent.md: carries the plan-level-Status ownership bullet"; then
+if grep -qF "books/agents/books-implementation-agent.md: carries the plan-level-Status ownership bullet" <<<"$out"; then
   common_test_pass "books: books-implementation-agent.md fixture explicitly passes Check G"
 else
   common_test_fail "books: expected an explicit Check G PASS line for books-implementation-agent.md, not found in output"
@@ -1470,7 +1470,7 @@ fi
 
 # (a) Positive: an unclassified *implement*agent.md (in neither Check G's in-scope array
 # nor its recorded exclusions) FAILs Check N by name.
-if echo "$out" | grep -qF "core/agents/rogue-widget-implementation-agent.md: matches *implement*agent.md but is in neither Check G's in-scope array nor its recorded exclusions"; then
+if grep -qF "core/agents/rogue-widget-implementation-agent.md: matches *implement*agent.md but is in neither Check G's in-scope array nor its recorded exclusions" <<<"$out"; then
   common_test_pass "(a) positive: rogue-widget-implementation-agent.md fixture fails Check N's Check-G net"
 else
   common_test_fail "(a) positive: expected a Check N failure for rogue-widget-implementation-agent.md against Check G's net, not found in output"
@@ -1478,7 +1478,7 @@ fi
 
 # (a2) The same fixture also matches Check C's unconditional *implement*agent.md subset
 # net and FAILs it too -- Check N applies both nets to every glob match, independently.
-if echo "$out" | grep -qF "core/agents/rogue-widget-implementation-agent.md: matches *implement*agent.md but is not in Check C's in-scope array"; then
+if grep -qF "core/agents/rogue-widget-implementation-agent.md: matches *implement*agent.md but is not in Check C's in-scope array" <<<"$out"; then
   common_test_pass "(a2) positive: rogue-widget-implementation-agent.md fixture also fails Check N's Check-C net"
 else
   common_test_fail "(a2) positive: expected a Check N failure for rogue-widget-implementation-agent.md against Check C's net, not found in output"
@@ -1487,7 +1487,7 @@ fi
 # (a3) Regression guard for the -implement-agent.md naming variant specifically: an unclassified
 # rogue-widget-implement-agent.md FAILs Net 1 by name. If the glob ever narrows back to
 # *implementation*agent.md, this assertion FAILs because the fixture is never enumerated at all.
-if echo "$out" | grep -qF "core/agents/rogue-widget-implement-agent.md: matches *implement*agent.md but is in neither Check G's in-scope array nor its recorded exclusions"; then
+if grep -qF "core/agents/rogue-widget-implement-agent.md: matches *implement*agent.md but is in neither Check G's in-scope array nor its recorded exclusions" <<<"$out"; then
   common_test_pass "(a3) positive: rogue-widget-implement-agent.md fixture fails Check N's Check-G net"
 else
   common_test_fail "(a3) positive: expected a Check N failure for rogue-widget-implement-agent.md against Check G's net, not found in output"
@@ -1495,7 +1495,7 @@ fi
 
 # (a4) The same -implement-agent.md fixture also matches Check C's unconditional subset net and
 # FAILs it too -- the same narrowing regression this guards against.
-if echo "$out" | grep -qF "core/agents/rogue-widget-implement-agent.md: matches *implement*agent.md but is not in Check C's in-scope array"; then
+if grep -qF "core/agents/rogue-widget-implement-agent.md: matches *implement*agent.md but is not in Check C's in-scope array" <<<"$out"; then
   common_test_pass "(a4) positive: rogue-widget-implement-agent.md fixture also fails Check N's Check-C net"
 else
   common_test_fail "(a4) positive: expected a Check N failure for rogue-widget-implement-agent.md against Check C's net, not found in output"
@@ -1503,7 +1503,7 @@ fi
 
 # (b) Positive: an unclassified *research*agent.md (in neither Check M's in-scope array nor its
 # recorded exclusions) FAILs Check N by name.
-if echo "$out" | grep -qF "core/agents/rogue-widget-research-agent.md: matches *research*agent.md but is in neither Check M's in-scope array nor its recorded exclusions"; then
+if grep -qF "core/agents/rogue-widget-research-agent.md: matches *research*agent.md but is in neither Check M's in-scope array nor its recorded exclusions" <<<"$out"; then
   common_test_pass "(b) positive: rogue-widget-research-agent.md fixture fails Check N's Check-M net"
 else
   common_test_fail "(b) positive: expected a Check N failure for rogue-widget-research-agent.md against Check M's net, not found in output"
@@ -1512,12 +1512,12 @@ fi
 # (c) Negative: pr-review-implementation-agent.md (a real CHECK_G_EXCLUDED_RELATIVE_PATHS entry)
 # produces no Check N FAIL against Check G's net, and explicitly PASSes via the recorded-
 # exclusions branch by name.
-if echo "$out" | grep -qF "cslib/agents/pr-review-implementation-agent.md: matches *implement*agent.md but is in neither"; then
+if grep -qF "cslib/agents/pr-review-implementation-agent.md: matches *implement*agent.md but is in neither" <<<"$out"; then
   common_test_fail "(c) negative: pr-review-implementation-agent.md unexpectedly failed Check N's Check-G net (should be a recorded exclusion)"
 else
   common_test_pass "(c) negative: pr-review-implementation-agent.md fixture produces no Check N FAIL against Check G's net"
 fi
-if echo "$out" | grep -qF "cslib/agents/pr-review-implementation-agent.md: accounted for in Check G's recorded exclusions"; then
+if grep -qF "cslib/agents/pr-review-implementation-agent.md: accounted for in Check G's recorded exclusions" <<<"$out"; then
   common_test_pass "(c) positive: pr-review-implementation-agent.md fixture explicitly passes Check N via Check G's recorded exclusions"
 else
   common_test_fail "(c) positive: expected an explicit Check N exclusions-PASS line for pr-review-implementation-agent.md, not found in output"
@@ -1526,12 +1526,12 @@ fi
 # (d) Negative: pr-review-research-agent.md (a real CHECK_M_EXCLUDED_RELATIVE_PATHS entry)
 # produces no Check N FAIL against Check M's net, and explicitly PASSes via the recorded-
 # exclusions branch by name.
-if echo "$out" | grep -qF "cslib/agents/pr-review-research-agent.md: matches *research*agent.md but is in neither"; then
+if grep -qF "cslib/agents/pr-review-research-agent.md: matches *research*agent.md but is in neither" <<<"$out"; then
   common_test_fail "(d) negative: pr-review-research-agent.md unexpectedly failed Check N's Check-M net (should be a recorded exclusion)"
 else
   common_test_pass "(d) negative: pr-review-research-agent.md fixture produces no Check N FAIL against Check M's net"
 fi
-if echo "$out" | grep -qF "cslib/agents/pr-review-research-agent.md: accounted for in Check M's recorded exclusions"; then
+if grep -qF "cslib/agents/pr-review-research-agent.md: accounted for in Check M's recorded exclusions" <<<"$out"; then
   common_test_pass "(d) positive: pr-review-research-agent.md fixture explicitly passes Check N via Check M's recorded exclusions"
 else
   common_test_fail "(d) positive: expected an explicit Check N exclusions-PASS line for pr-review-research-agent.md, not found in output"
@@ -1559,7 +1559,7 @@ frag_out="$(REPO_ROOT="$FRAGDIR" bash "$LINT_SRC" --verbose 2>&1)"
 frag_code=$?
 rm -rf "$FRAGDIR"
 
-if [ "$frag_code" -eq 1 ] && echo "$frag_out" | grep -qF "canonical fragment not found"; then
+if [ "$frag_code" -eq 1 ] && grep -qF "canonical fragment not found" <<<"$frag_out"; then
   common_test_pass "fragment-missing: Check C fails loudly by name when the fragment file is absent"
 else
   common_test_fail "fragment-missing: expected exit 1 + named fragment-missing failure, got exit=$frag_code"
@@ -1567,7 +1567,7 @@ fi
 
 # (d) Fragment-missing fixture: Check G must ALSO fail loudly by name (never a silent pass) when
 # plan-status-ownership.md specifically is absent from the same bare scratch tree.
-if echo "$frag_out" | grep -qF "Check G: canonical fragment not found"; then
+if grep -qF "Check G: canonical fragment not found" <<<"$frag_out"; then
   common_test_pass "(d) fragment-missing: Check G fails loudly by name when plan-status-ownership.md is absent"
 else
   common_test_fail "(d) fragment-missing: expected a named Check G fragment-missing failure, not found in output"
@@ -1575,7 +1575,7 @@ fi
 
 # (e) Fragment-missing fixture: Check H must ALSO fail loudly by name (never a silent pass) when
 # bounded-build-waiter.md specifically is absent from the same bare scratch tree.
-if echo "$frag_out" | grep -qF "Check H: canonical fragment not found"; then
+if grep -qF "Check H: canonical fragment not found" <<<"$frag_out"; then
   common_test_pass "(e) fragment-missing: Check H fails loudly by name when bounded-build-waiter.md is absent"
 else
   common_test_fail "(e) fragment-missing: expected a named Check H fragment-missing failure, not found in output"
@@ -1583,7 +1583,7 @@ fi
 
 # (f) Fragment-missing fixture: Check L must ALSO fail loudly by name (never a silent pass) when
 # modified-files-bullet.md specifically is absent from the same bare scratch tree.
-if echo "$frag_out" | grep -qF "Check L: canonical fragment not found"; then
+if grep -qF "Check L: canonical fragment not found" <<<"$frag_out"; then
   common_test_pass "(f) fragment-missing: Check L fails loudly by name when modified-files-bullet.md is absent"
 else
   common_test_fail "(f) fragment-missing: expected a named Check L fragment-missing failure, not found in output"
@@ -1591,7 +1591,7 @@ fi
 
 # (g) Fragment-missing fixture: Check P must ALSO fail loudly by name (never a silent pass) when
 # dispatch-freshness-precheck.md specifically is absent from the same bare scratch tree.
-if echo "$frag_out" | grep -qF "Check P: canonical fragment not found"; then
+if grep -qF "Check P: canonical fragment not found" <<<"$frag_out"; then
   common_test_pass "(g) fragment-missing: Check P fails loudly by name when dispatch-freshness-precheck.md is absent"
 else
   common_test_fail "(g) fragment-missing: expected a named Check P fragment-missing failure, not found in output"
@@ -1605,7 +1605,7 @@ fi
 # =====================================================================
 
 # Positive: check-p-missing-agent.md (no paragraph at all) fails Check P by name.
-if echo "$out" | grep -qF "check-p-missing-agent.md: missing the dispatch-freshness-precheck paragraph"; then
+if grep -qF "check-p-missing-agent.md: missing the dispatch-freshness-precheck paragraph" <<<"$out"; then
   common_test_pass "positive: check-p-missing-agent.md fails Check P (no precheck paragraph)"
 else
   common_test_fail "positive: expected Check P failure for check-p-missing-agent.md, not found in output"
@@ -1618,7 +1618,7 @@ if echo "$out" | grep -F "check-p-conforming-agent.md" | grep -q "FAIL"; then
 else
   common_test_pass "negative: check-p-conforming-agent.md produces no FAIL against it"
 fi
-if echo "$out" | grep -qF "check-p-conforming-agent.md: carries the dispatch-freshness-precheck paragraph"; then
+if grep -qF "check-p-conforming-agent.md: carries the dispatch-freshness-precheck paragraph" <<<"$out"; then
   common_test_pass "positive: check-p-conforming-agent.md explicitly passes Check P by name"
 else
   common_test_fail "positive: expected an explicit Check P PASS line for check-p-conforming-agent.md, not found in output"
@@ -1641,12 +1641,12 @@ fi
 # Exclusion: meta-builder-agent.md (a recorded Check P exclusion) is skipped, never failed, for
 # lacking the paragraph (run_lint passes --verbose, so the recorded-exclusion info line is
 # present in $out).
-if echo "$out" | grep -qF "core/agents/meta-builder-agent.md is a recorded exclusion (never receives an orchestrator-minted dispatch_seq)"; then
+if grep -qF "core/agents/meta-builder-agent.md is a recorded exclusion (never receives an orchestrator-minted dispatch_seq)" <<<"$out"; then
   common_test_pass "negative: meta-builder-agent.md fixture (Check P exclusion) is skipped, not failed"
 else
   common_test_fail "negative: expected Check P's recorded-exclusion info line for meta-builder-agent.md, not found in output"
 fi
-if echo "$out" | grep -qF "meta-builder-agent.md: missing the dispatch-freshness-precheck paragraph"; then
+if grep -qF "meta-builder-agent.md: missing the dispatch-freshness-precheck paragraph" <<<"$out"; then
   common_test_fail "negative: meta-builder-agent.md unexpectedly failed Check P (should be a recorded exclusion)"
 else
   common_test_pass "negative: meta-builder-agent.md fixture produces no Check P FAIL"
@@ -1657,7 +1657,7 @@ fi
 # =====================================================================
 help_out="$(bash "$LINT_SRC" --help 2>&1)"
 help_code=$?
-if [ "$help_code" -eq 0 ] && echo "$help_out" | grep -qF "Usage: lint-agent-contracts.sh"; then
+if [ "$help_code" -eq 0 ] && grep -qF "Usage: lint-agent-contracts.sh" <<<"$help_out"; then
   common_test_pass "--help: exits 0 and prints usage"
 else
   common_test_fail "--help: expected exit 0 + usage text, got exit=$help_code"

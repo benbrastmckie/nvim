@@ -143,7 +143,8 @@ remains anywhere in the file.
       measurements into `specs/772_lint_agent_contracts_suite_parallel_flake/records/parallel-flake-measurements.md`.
       Commit this record before touching the test file, so the red control cannot be
       retroactively confused with a post-fix run.
-- [ ] **1b — Rewrite the 53 single-stage sites.** Count first (`grep -cE 'echo "\$[a-z_]+" \| grep -qF' <file>`
+- [x] **1b — Rewrite the 53 single-stage sites.** *(completed: sed rewrote all 53 to herestring
+      form, 0 remaining; bash -n clean; standalone run 73/0)* Count first (`grep -cE 'echo "\$[a-z_]+" \| grep -qF' <file>`
       must report 53), then apply:
       `sed -E -i 's/echo "\$([a-z_]+)" \| grep -qF (.*); then$/grep -qF \2 <<<"$\1"; then/' <file>`
       This form was validated at plan time: it rewrites all 53 sites, leaves 0 behind, preserves
