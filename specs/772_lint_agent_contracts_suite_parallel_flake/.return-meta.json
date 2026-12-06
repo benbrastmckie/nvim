@@ -1,34 +1,29 @@
 {
-  "status": "researched",
-  "dispatch_seq": 4,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/772_lint_agent_contracts_suite_parallel_flake/reports/01_lint_agent_contracts_parallel_flake.md",
-      "summary": "Root-caused the test-lint-agent-contracts.sh parallel-only flake as a SIGPIPE/pipefail race in the 'echo \"$out\" | grep -qF' assertion idiom (confirmed by direct, repeated measurement; the three dispatch-named candidates -- env-var vacuity, WORKDIR collision, lint-tool nondeterminism -- were each disproved by experiment), and recommends replacing it with a herestring form, verified to eliminate the flake under the same load conditions that reproduced it."
+      "type": "plan",
+      "path": "specs/772_lint_agent_contracts_suite_parallel_flake/plans/01_fix-suite-parallel-flake.md",
+      "summary": "3-phase plan removing all 63 pipe-into-grep assertion sites from test-lint-agent-contracts.sh (SIGPIPE/pipefail race), proving the fix under repeated 8-way parallel load, documenting the hazard in shell-script-testing.md, and redeploying."
     }
   ],
-  "next_steps": "Run /orchestrate 772 to create an implementation plan",
   "metadata": {
     "session_id": "sess_1796530985_5c3d63_772",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 3,
+    "estimated_hours": 2.25,
+    "dependency_waves": 3
   },
   "memory_candidates": [
     {
-      "content": "A shell test suite that captures a large producer's output into a variable and then asserts via `echo \"$var\" | grep -qF \"pattern\"` under `set -o pipefail` is exposed to a load-dependent SIGPIPE false-negative: grep -q exits as soon as it matches, closing the pipe; if echo is still mid-write of the remaining (large) string when that happens -- far more likely under real host CPU contention than when idle -- echo is killed by SIGPIPE (exit 141) and pipefail promotes that into the pipeline's own exit status even though grep itself matched successfully. Symptom: an assertion reports text as 'not found' even though it is verifiably present in the captured output, reproducible only under genuine parallel/background load, never in isolated reruns. Fix: replace the pipe with a herestring (`grep -qF \"pattern\" <<<\"$var\"`), which removes the second process entirely. Confirmed via controlled experiment: the pipe idiom failed 43-58% of 200 iterations under real competing load against content independently verified present; the herestring form scored 0/1600 under identical load.",
+      "content": "To validate a change to a source-store shell test suite (agent-system/extensions/<ext>/scripts/tests/test-*.sh) WITHOUT touching the repository, build a mirrored tree in the scratchpad: mkdir -p mirror/scripts/tests, then symlink mirror/scripts/lib, mirror/scripts/lint and mirror/context at the real source-store directories, and drop the modified copy into mirror/scripts/tests/. These suites resolve every dependency relative to $SCRIPT_DIR (../lib/common.sh, ../lint/<tool>.sh, ../../context/...), so the mirror satisfies them exactly while leaving git status clean and leaving nothing for a sibling's run-all.sh sweep to pick up and execute. Copying the ORIGINAL suite into the same mirror gives a same-load control, which is what makes a load-dependent flake fix provable at plan time rather than only after the edit lands.",
       "category": "PATTERN",
-      "source_artifact": "specs/772_lint_agent_contracts_suite_parallel_flake/reports/01_lint_agent_contracts_parallel_flake.md",
-      "confidence": 0.92,
-      "suggested_keywords": ["SIGPIPE", "pipefail", "grep -q", "flaky test", "bash pipeline", "herestring"]
-    },
-    {
-      "content": "To isolate whether a flaky shell test's nondeterminism lives in (a) shared fixture state, (b) the tool-under-test's own logic, or (c) the test harness's own assertion mechanics, dump the intermediate value at each stage (fixture tree via `cp -a` at the exact point it would normally be consumed; captured tool output via `printf '%s'` -- a builtin, not a pipe -- right after capture) and diff/grep those dumps independently of the suite's own pass/fail reporting, under the same reproducing load. This separates 'is the content actually wrong' from 'is the assertion logic lying about correct content', which is exactly how a pipefail/SIGPIPE bug (content correct, assertion mechanism flawed) gets told apart from a real race in fixture creation or tool logic.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/772_lint_agent_contracts_suite_parallel_flake/reports/01_lint_agent_contracts_parallel_flake.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["flaky test diagnosis", "reproduction methodology", "bisection", "shell testing"]
+      "source_artifact": "specs/772_lint_agent_contracts_suite_parallel_flake/plans/01_fix-suite-parallel-flake.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["source-store", "shell-test", "scratch-mirror", "symlink", "flake-reproduction", "plan-time-validation"]
     }
-  ]
+  ],
+  "dispatch_seq": 9
 }
