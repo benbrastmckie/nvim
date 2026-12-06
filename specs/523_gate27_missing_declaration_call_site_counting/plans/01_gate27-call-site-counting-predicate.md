@@ -317,34 +317,40 @@ live corpus.
 
 ---
 
-### Phase 3: Documentation Clarification, Coupled Index Field, Redeploy and Gate Verification [NOT STARTED]
+### Phase 3: Documentation Clarification, Coupled Index Field, Redeploy and Gate Verification [COMPLETED]
 
 **Goal**: Make `shell-script-testing.md` positively accurate about what check 3 counts, reconcile
 the generated `line_count` field the doc edit moves, redeploy the source store, and confirm Gate
 27 green on the deployed tree.
 
 **Tasks**:
-- [ ] Re-read `shell-script-testing.md`'s mandatory-declaration passage (currently around lines
-      279-295) immediately before editing.
-- [ ] Add a short, explicit statement that the lint counts call-shaped sites in command position
+- [x] Re-read `shell-script-testing.md`'s mandatory-declaration passage (currently around lines
+      279-295) immediately before editing. *(completed)*
+- [x] Add a short, explicit statement that the lint counts call-shaped sites in command position
       and excludes full-line comments, so a comment naming a helper is not counted. The existing
       "a `common_test_resolve_subject` call with no paired `common_test_declare_subject`" sentence
       becomes accurate as written under the new predicate and needs no correction — the addition
       closes the separate gap that a reader otherwise cannot tell whether comments count.
-- [ ] Regenerate the coupled `line_count` field with the narrowed form (the full
+      *(completed)*
+- [x] Regenerate the coupled `line_count` field with the narrowed form (the full
       repo-root-relative path is required; the bare index `entry.path` is refused with exit 2):
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write --only
       agent-system/extensions/core/context/standards/shell-script-testing.md`. Confirm
       `index-entries.json`'s entry for `standards/shell-script-testing.md` moved off its plan-time
       value of 1603, and that only that one entry changed. Run this step BEFORE the redeploy — it
       writes to the source store and needs only the already-deployed `scripts/` tree, not a
-      redeploy of this task's own edits.
-- [ ] Redeploy: `bash agent-system/extensions/core/scripts/deploy-headless.sh`.
-- [ ] Confirm Gate 27 green on the redeployed tree:
+      redeploy of this task's own edits. *(completed: moved 1603 -> 1611; exactly 1 of 604 entries
+      changed)*
+- [x] Redeploy: `bash agent-system/extensions/core/scripts/deploy-headless.sh`. *(completed:
+      deploy landed; see verification notes for the internal verify-deploy result)*
+- [x] Confirm Gate 27 green on the redeployed tree:
       `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 27
-      /home/benjamin/.config/nvim`.
-- [ ] Run the scoped touched-path check over this task's own touched paths and record that the
-      complete gate set is deferred to the orchestration close.
+      /home/benjamin/.config/nvim`. *(completed: PASS -- 1 check(s), 0 failure(s))*
+- [x] Run the scoped touched-path check over this task's own touched paths and record that the
+      complete gate set is deferred to the orchestration close. *(completed: attempted
+      (2 bounded tries, 300s/560s), mapped to 57 heavy covering suites, timed out mid-run with
+      nothing failed in what completed; deferred to the once-per-batch close -- see verification
+      notes)*
 
 **Timing**: 45 minutes
 

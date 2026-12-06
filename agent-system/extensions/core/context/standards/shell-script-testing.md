@@ -294,6 +294,14 @@ exemptions (a suite with no genuine deployed/source-store duality to declare, or
 `common_test_resolve_subject`/`common_test_resolve_candidate`'s own regression suite exercising
 the functions directly as its subject rather than calling them to resolve one).
 
+This mandatory-declaration check counts call-shaped sites only: an identifier in COMMAND
+POSITION (start of line, after a command separator `; & | ( ) {`, or after a `then`/`do`/`else`/
+`elif` keyword, followed by whitespace and an argument-looking character), with any full-line
+comment excluded outright. A header comment or explanatory prose that merely names
+`common_test_resolve_subject` or `common_test_declare_subject` is never counted — only a real
+call site is. This is what keeps the natural phrasing (naming the helper by its literal
+identifier in a comment explaining why it's being called) safe to write.
+
 ## Source-store resolution order for an external source store
 
 A suite or script that resolves the extensions root (the directory holding `core/`, `lean/`,
