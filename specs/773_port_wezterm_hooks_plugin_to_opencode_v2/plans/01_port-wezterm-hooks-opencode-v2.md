@@ -292,38 +292,50 @@ the hypothesis and must be reported rather than absorbed.
 
 ---
 
-### Phase 3: Loader-Level Confirmation and Honest Hand-Off of What Only the Owner Can See [NOT STARTED]
+### Phase 3: Loader-Level Confirmation and Honest Hand-Off of What Only the Owner Can See [COMPLETED]
 
 **Goal**: Confirm against the real v2 loader — not a replicated predicate — that the file now loads,
 and state precisely which of the task's done-when criteria an agent can and cannot discharge.
 
 **Tasks**:
-- [ ] Record the pre-run tail position of the sf1-dev log:
+- [x] Record the pre-run tail position of the sf1-dev log:
       `wc -l < ~/.local/share/opencode/log/opencode-local.log` (and note the newest file in that
-      directory, in case this run writes to a differently-named log).
-- [ ] Attempt a bounded, headless v2 server start with this repository as the project directory, so
+      directory, in case this run writes to a differently-named log). *(completed: 20408 lines
+      pre-run; log file is `~/.local/share/opencode/log/opencode-local.log`, the only file in that
+      directory)*
+- [x] Attempt a bounded, headless v2 server start with this repository as the project directory, so
       the same auto-discovery path that currently fails is exercised. All four components were
       verified present at plan time:
       `cd /home/benjamin/.config/nvim && OPENCODE_CONFIG_DIR="$HOME/.sf1/opencode" OPENCODE_DISABLE_AUTOUPDATE=1 nohup ~/coretx-worktrees/sf1-opencode/tools/node_modules/.bin/bun --config=$HOME/coretx-worktrees/sf1-opencode/opencode/packages/cli/bunfig.toml run $HOME/coretx-worktrees/sf1-opencode/opencode/packages/cli/src/index.ts serve --hostname 127.0.0.1 --port 47731 > "$SCRATCH/serve.log" 2>&1 & pid=$!`
       then wait with `context/patterns/bounded-build-waiter.md`'s bounded `kill -0` idiom on the
       captured `pid` (cap the wait at 90 seconds), then terminate it with `kill "$pid"`. This is
       explicitly best-effort: a start failure for an unrelated reason (credentials, port, config
-      dir) is recorded, not treated as a port defect.
-- [ ] Grep the new log region and the captured `serve.log` for the loader's own failure strings:
+      dir) is recorded, not treated as a port defect. *(completed: attempted, failed immediately --
+      see next item)*
+- [x] Grep the new log region and the captured `serve.log` for the loader's own failure strings:
       `Plugin must export a default definition`, `Missing key \["default"\]`, `failed to load plugin`,
       and `wezterm-hooks`. The port is confirmed when `wezterm-hooks` appears in a `loading plugin`
       line (or in no line at all, if the server did not reach plugin loading) and none of the three
-      failure strings appears in the new region.
-- [ ] If the headless start cannot be reached in the bounded window, record that explicitly and fall
+      failure strings appears in the new region. *(completed: 0 occurrences of any of the three
+      failure strings in `serve.log`; the server process exited immediately with
+      `error: preload not found "@opentui/solid/preload"` -- an unrelated bun/`@opentui` module
+      resolution defect in the `sf1-opencode` worktree's CLI entrypoint, reproduced twice, before
+      reaching plugin loading at all; the main log did not grow (still 20408 lines), confirming no
+      new region was written)*
+- [x] If the headless start cannot be reached in the bounded window, record that explicitly and fall
       back to the static module-shape assertion from Phase 2 as the only automated loader evidence.
-- [ ] Apply any corrective edit the loader check reveals, re-running Phase 2's verification
-      afterwards.
-- [ ] Record in the implementation summary, as an owner-run hand-off rather than a claim: a fresh
+      *(completed: recorded via issue-record.sh, class "verification environment unreachable";
+      Phase 2's module-shape assertion re-run and confirmed still exits 0, `shape OK wezterm-hooks`)*
+- [x] Apply any corrective edit the loader check reveals, re-running Phase 2's verification
+      afterwards. *(completed: no corrective edit -- the headless-start failure is unrelated to
+      wezterm-hooks.js; Phase 2's verification re-run and confirmed green with no changes)*
+- [x] Record in the implementation summary, as an owner-run hand-off rather than a claim: a fresh
       interactive `sf1-dev` launch showing no "plugin failed" badge, `/plugins` listing no failed
       server plugin, and an idle turn audibly triggering TTS with an amber tab. These require an
       interactive WezTerm terminal with audio and cannot be observed by an agent. Record alongside
       them that the plain-OpenCode v1 path is structurally preserved but was not runtime-exercised,
-      because no plain OpenCode runtime is installed on this machine.
+      because no plain OpenCode runtime is installed on this machine. *(completed: recorded in the
+      summary)*
 
 **Timing**: 0.75 hours
 
@@ -355,17 +367,26 @@ and state precisely which of the task's done-when criteria an agent can and cann
 
 ## Testing & Validation
 
-- [ ] The file parses as ESM and its default export satisfies the v2 `Module` union's `{id, setup}`
+- [x] The file parses as ESM and its default export satisfies the v2 `Module` union's `{id, setup}`
       branch (`typeof id === "string"`, `typeof setup === "function"`, no `effect` key).
-- [ ] The v1 path survives twice over: the named export `WeztermHooksPlugin` is still a function, and
-      `default.server` is the same function.
-- [ ] Every v2 payload field is read through `ev.data`.
-- [ ] No `wezterm-clear-status.sh` reference remains anywhere in the file.
-- [ ] The v2 `setup` contains no command-invocation hook of any kind.
-- [ ] `verify-deploy.sh --skip-slow --only-gate 4 .` passes (measured PASS at the starting commit,
-      so a failure here is attributable to this change).
+      *(completed: module-shape assertion exits 0, prints `shape OK wezterm-hooks`)*
+- [x] The v1 path survives twice over: the named export `WeztermHooksPlugin` is still a function, and
+      `default.server` is the same function. *(completed: same assertion confirms both)*
+- [x] Every v2 payload field is read through `ev.data`. *(completed: confirmed by grep and read --
+      only `ev.type` is read off the envelope root, which is the documented exception)*
+- [x] No `wezterm-clear-status.sh` reference remains anywhere in the file. *(completed: grep count 0)*
+- [x] The v2 `setup` contains no command-invocation hook of any kind. *(completed: confirmed by
+      direct read of the `setup` function body)*
+- [x] `verify-deploy.sh --skip-slow --only-gate 4 .` passes (measured PASS at the starting commit,
+      so a failure here is attributable to this change). *(completed: PASS, re-confirmed in all
+      three phases)*
 - [ ] Owner-run, recorded as outstanding rather than claimed: no "plugin failed" badge on a fresh
-      `sf1-dev` launch, `/plugins` clean, idle turn triggers TTS and the amber tab.
+      `sf1-dev` launch, `/plugins` clean, idle turn triggers TTS and the amber tab. *(outstanding:
+      requires an interactive WezTerm terminal with audio; cannot be observed by an agent. The
+      automated headless loader check in Phase 3 could not be reached -- the sf1-opencode worktree's
+      bun CLI entrypoint fails immediately with an unrelated `@opentui/solid/preload` resolution
+      error, before reaching plugin loading -- so the module-shape assertion is the only automated
+      loader evidence obtained.)*
 
 ## Artifacts & Outputs
 
