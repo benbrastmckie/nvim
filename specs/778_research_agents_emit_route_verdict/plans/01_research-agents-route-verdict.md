@@ -258,28 +258,28 @@ is registered with `requires_source_store=true` and `check-extension-docs.sh` re
 
 ---
 
-### Phase 2: Strict `next`-presence check in `validate-return-meta.sh`, with fixtures [NOT STARTED]
+### Phase 2: Strict `next`-presence check in `validate-return-meta.sh`, with fixtures [COMPLETED]
 
 **Goal**: `validate-return-meta.sh` FAILs a research-round return that reports a completed round
 without a `next` key, and the fixture suite pins that behavior plus every non-gated shape.
 
 **Tasks**:
-- [ ] Re-read `scripts/validate-return-meta.sh` immediately before editing (sibling task 779
+- [x] Re-read `scripts/validate-return-meta.sh` immediately before editing (sibling task 779
       declares this same file in its `file_scope`).
-- [ ] Add a new Check 8 after Check 7, leaving Check 7 byte-unchanged. Gate: `log_fail` when
+- [x] Add a new Check 8 after Check 7, leaving Check 7 byte-unchanged. Gate: `log_fail` when
       `jq -r '.metadata.delegation_path[1]'` is `research` AND `status` is `researched` AND
       `next` is absent or null. Every other combination logs a pass.
-- [ ] Write the FAIL message so it names the repair and the rubric by path
+- [x] Write the FAIL message so it names the repair and the rubric by path
       (`context/contracts/research-route-rubric.md`) and the vocabulary by path
       (`context/contracts/route-verdict.md`), and so its text contains a stable substring a
       future consumer can grep for independently of Check 6's `partial_progress` lines and
       Check 7's shape lines.
-- [ ] Add a header comment recording: the gate's two conditions and why `partial`/`in_progress`/
+- [x] Add a header comment recording: the gate's two conditions and why `partial`/`in_progress`/
       `failed` are excluded (no completed round to attach a verdict to); why this is a separate
       check rather than an extension of Check 7; and that the two `deck`/`slides` research agents
       are structurally outside the gate because their own documented `delegation_path[1]` is not
       `research`.
-- [ ] Re-read `scripts/tests/test-validate-return-meta.sh` immediately before editing (also in
+- [x] Re-read `scripts/tests/test-validate-return-meta.sh` immediately before editing (also in
       sibling 779's `file_scope`), then APPEND new cases at the end rather than modifying any
       existing case: (a) research + `researched` + `next` absent -> exit 1, with
       `assert_output_contains` on the new message substring; (b) research + `partial` + `next`
@@ -287,10 +287,10 @@ without a `next` key, and the fixture suite pins that behavior plus every non-ga
       `next` absent -> exit 0 (the plan round is task 779's scope, not gated here); (e) a
       `deck`-shaped return (`delegation_path: ["orchestrator","deck",...]`, status `researched`,
       `next` absent) -> exit 0, pinning the documented structural exclusion.
-- [ ] Confirm the existing cases 23-27 (all five research-set values accepted under phase
+- [x] Confirm the existing cases 23-27 (all five research-set values accepted under phase
       `research`) still exit 0 unchanged — they already satisfy the DONE WHEN clause's "fixtures
       cover each research verdict value" for the shape path; the new cases close the presence gap.
-- [ ] Check whether any pre-existing case in the suite is research-phase + `researched` + no
+- [x] Check whether any pre-existing case in the suite is research-phase + `researched` + no
       `next` and would newly fail; repair any such case in this same phase by adding a `next`
       object, not by weakening the check.
 

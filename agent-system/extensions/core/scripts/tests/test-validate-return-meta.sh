@@ -537,6 +537,50 @@ assert_exit "next-absent-exit-code-unchanged" 0 "{
 assert_output_contains "next-absent-exit-code-unchanged" "next is absent"
 
 # =====================================================================
+# Cases 51-55: Check 8 -- next PRESENCE REQUIRED on a completed research round.
+# =====================================================================
+
+# Case 51(a): research phase + status "researched" + next absent -> exit 1, naming the repair.
+assert_exit "check8-research-researched-next-absent-fails" 1 "{
+  \"status\": \"researched\",
+  \"artifacts\": [{\"type\": \"report\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"research\"]}
+}"
+assert_output_contains "check8-research-researched-next-absent-fails" "next is required on a completed research round"
+
+# Case 51(b): research phase + status "partial" + next absent -> exit 0 (no completed round yet).
+assert_exit "check8-research-partial-next-absent-passes" 0 "{
+  \"status\": \"partial\",
+  \"artifacts\": [],
+  \"partial_progress\": {\"stage\": \"context_exhaustion_handoff\", \"details\": \"handoff written\"},
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"research\"]}
+}"
+
+# Case 51(c): research phase + status "failed" + next absent -> exit 0 (no completed round).
+assert_exit "check8-research-failed-next-absent-passes" 0 "{
+  \"status\": \"failed\",
+  \"artifacts\": [],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"research\"]}
+}"
+
+# Case 51(d): plan phase + status "planned" + next absent -> exit 0 (the plan round's own
+# presence requirement is a separate task's scope, not gated by this check).
+assert_exit "check8-plan-planned-next-absent-passes" 0 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]}
+}"
+
+# Case 51(e): a deck-shaped return (delegation_path[1]="deck", status "researched", next absent)
+# -> exit 0, pinning the documented structural exclusion for the two deck/slides research
+# agents -- Check 8's gate never fires because delegation_path[1] is not "research".
+assert_exit "check8-deck-shaped-researched-next-absent-passes" 0 "{
+  \"status\": \"researched\",
+  \"artifacts\": [{\"type\": \"report\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"deck-research-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"deck\"]}
+}"
+
+# =====================================================================
 # Summary
 # =====================================================================
 common_test_info "Validator resolved to: $VALIDATOR"

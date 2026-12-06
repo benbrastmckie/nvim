@@ -149,6 +149,9 @@ while [[ $# -gt 0 ]]; do
       echo "    ('research' or 'plan'); rationale must be non-empty; evidence must be an array;"
       echo "    condition is required iff verdict is hold_until, shape-validated against the"
       echo "    five closed hold_until condition kinds. Absent is a pass (no verdict proposed)."
+      echo "  - next is REQUIRED (not merely shape-validated) when metadata.delegation_path[1]"
+      echo "    is 'research' and status is 'researched' -- a completed research round with no"
+      echo "    next is a FAIL. Not gated for any other status or phase."
       echo ""
       echo "--fix: opt-in only, never implicit. Promotes bare-string artifacts elements to the"
       echo "  object shape via the shared inference library, writes atomically (temp file plus"
@@ -452,6 +455,35 @@ if [[ "$next_present" == "true" ]]; then
   fi
 else
   log_pass "next is absent (no route verdict proposed)"
+fi
+
+# ─── Check 8: next (route verdict) PRESENCE REQUIRED on a completed research round ──────────────
+# This is a deliberately SEPARATE check from Check 7 above, not an extension of it. Check 7 is
+# presence-GUARDED shape validation (context/contracts/route-verdict.md's contract, shared with
+# validate-handoff.sh's mirrored Check 3c): it says nothing about whether next must be present at
+# all. Presence REQUIREMENT is a different rule with a different gate -- keeping it a separate
+# check leaves this new FAIL line independently greppable (by a future orchestrator-side
+# consumer) from both Check 6's partial_progress-scoped lines and Check 7's shape lines, without
+# disturbing either.
+#
+# Gate: log_fail when BOTH conditions hold -- metadata.delegation_path[1] is exactly "research"
+# AND status is exactly "researched" -- and next is absent or null. Every other combination logs
+# a pass, including every non-"researched" status for a research-phase dispatch: a `partial`
+# (context-exhaustion handoff), `in_progress`, or `failed` return has no COMPLETED round to
+# attach a verdict to, so none of those is gated here -- there is nothing yet to route.
+#
+# The two deck/slides research agents (founder/agents/deck-research-agent.md,
+# present/agents/slides-research-agent.md) are structurally outside this gate: their own
+# documented delegation_path[1] is "deck"/"slides", never "research", so this check never fires
+# for either regardless of whether they ever emit next -- and if either did emit one anyway, it
+# would already be rejected by Check 7's wrong-phase rule above, independently of this check.
+# See context/contracts/research-route-rubric.md's "Scope and Recorded Exclusions" section.
+check8_phase=$(jq -r '.metadata.delegation_path[1] // ""' "$META_FILE")
+check8_next_present=$(jq -r 'has("next") and (.next != null)' "$META_FILE")
+if [[ "$check8_phase" == "research" ]] && [[ "$status" == "researched" ]] && [[ "$check8_next_present" != "true" ]]; then
+  log_fail "next is required on a completed research round (metadata.delegation_path[1]='research', status='researched') but is absent -- every research agent must emit a route verdict into next per context/contracts/research-route-rubric.md and context/contracts/route-verdict.md"
+else
+  log_pass "next-presence requirement satisfied (not a completed research round, or next is present)"
 fi
 
 # ─── Summary ─────────────────────────────────────────────────────────────────────────────────────
