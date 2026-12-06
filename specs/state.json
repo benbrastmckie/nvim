@@ -9282,42 +9282,27 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796489902_466cdd",
-    "recorded_at": "2026-12-05T22:23:50Z",
+    "session_id": "sess_1796522124_cd4690",
+    "recorded_at": "2026-12-06T03:46:27Z",
     "tasks": [
       {
-        "number": 502,
-        "title": "Require research reports to enumerate generated doc-sync surfaces",
+        "number": 583,
+        "title": "Add a settings-defaults surface to the agent system loader picker",
         "outcome": "completed"
       },
       {
-        "number": 506,
-        "title": "Stop the bounded-waiter hook refusing a write whose prose documents the anti-pattern the hook enforces",
+        "number": 663,
+        "title": "Resolve the extension loader's project_dir to the git toplevel and refuse a load rooted in a source store",
         "outcome": "completed"
       },
       {
-        "number": 511,
-        "title": "Require git grep, not plain grep, for scope-hypothesis counts",
+        "number": 730,
+        "title": "Make the Sapience capture/activation coupling seed once instead of asserting forever, so the app panel and the local CLI become a genuine two-way pair.",
         "outcome": "completed"
       },
       {
-        "number": 748,
-        "title": "Offer to create a preparation task from /slice",
-        "outcome": "completed"
-      },
-      {
-        "number": 765,
-        "title": "Rule on the maturity predicate family and give it one documented home",
-        "outcome": "completed"
-      },
-      {
-        "number": 766,
-        "title": "A goal-grain entry point for /slice, with the member file_scope union ruled on",
-        "outcome": "completed"
-      },
-      {
-        "number": 767,
-        "title": "Open /slice with a review-and-revise pass over the branch before any division",
+        "number": 731,
+        "title": "Add a which-key keymap under the `<leader>a` Sapience group that toggles the current repository's Sapience capture on or off.",
         "outcome": "completed"
       }
     ]
