@@ -891,6 +891,134 @@ else
 fi
 
 # =====================================================================================
+# Case NM-A/B/C/D: the "changes:" and "next milestone:" outcome-block lines. Fixture project
+# numbers 950-957 fall inside the 920-981 range this file's own top-of-file task-ref-ok note
+# already covers.
+# =====================================================================================
+
+# --- Case NM-A: generated arm -- a dispatching invocation completes a milestone-attributed
+#     task; "changes:" names it with its milestone, and "next milestone:" classifies the
+#     still-open candidate milestone's remaining members into ready/blocked.
+common_test_info "Case NM-A: generated arm -- both new outcome lines present, milestone-attributed"
+SCRATCH_NMA="$(build_sandbox)"
+cat > "$SCRATCH_NMA/specs/state.json" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 950, "status": "completed", "title": "Fixture item 950", "dependencies": []},
+    {"project_number": 951, "status": "not_started", "title": "Fixture item 951", "dependencies": []},
+    {"project_number": 952, "status": "implementing", "title": "Fixture item 952", "dependencies": []}
+  ],
+  "roadmap_milestones": [
+    {"id": "M1", "title": "Closed milestone", "aim": "a", "progress": {"status": "closed", "closed": "2026-01-01"},
+     "batches": [{"task_ids": [950], "description": "closed work"}]},
+    {"id": "M2", "title": "Open milestone", "aim": "a", "progress": {"status": "active"},
+     "batches": [{"task_ids": [951, 952], "description": "open work"}]}
+  ]
+}
+EOF
+write_generated_roadmap_stale "$SCRATCH_NMA"
+git -C "$SCRATCH_NMA" add specs/ROADMAP.md specs/state.json
+git -C "$SCRATCH_NMA" commit -q -m "seed"
+mt_state_write "$MT_STATE" '[950]' '[]' '{"950": 1700000010}' '[950]' '{"950": "completed"}'
+run_sut "$SCRATCH_NMA" --session sess_caseNMA --state-file "$MT_STATE"
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Case NM-A: SUT exits 0"
+else
+  common_test_fail "Case NM-A: expected exit 0, got exit=$LAST_EXIT stderr=$LAST_STDERR"
+fi
+if echo "$LAST_STDOUT" | grep -qxF "changes: completed 1 task(s) (950 [M1]); route verdicts: none recorded this invocation; spawned: none recorded this invocation"; then
+  common_test_pass "Case NM-A: 'changes:' names the completed task with its milestone, and reports no route verdicts/spawned tasks"
+else
+  common_test_fail "Case NM-A: unexpected 'changes:' line" "stdout=$LAST_STDOUT"
+fi
+if echo "$LAST_STDOUT" | grep -qxF "next milestone: M2 -- ready: 951; blocked: 952 (implementing)"; then
+  common_test_pass "Case NM-A: 'next milestone:' names M2 (first non-closed), classifying 951 ready and 952 blocked"
+else
+  common_test_fail "Case NM-A: unexpected 'next milestone:' line" "stdout=$LAST_STDOUT"
+fi
+if jq -e '.roadmap_previous_batch.tasks[0].milestone == "M1" and (.roadmap_previous_batch.milestones == ["M1"])' \
+    "$SCRATCH_NMA/specs/state.json" >/dev/null 2>&1; then
+  common_test_pass "Case NM-A: roadmap_previous_batch carries the per-task milestone attribution and the touched-milestone set"
+else
+  common_test_fail "Case NM-A: expected milestone attribution M1 on the record" "$(jq -c '.roadmap_previous_batch' "$SCRATCH_NMA/specs/state.json" 2>/dev/null)"
+fi
+
+# --- Case NM-B: degrade arm (classic hand-authored roadmap) -- both new lines still render,
+#     reading the authored roadmap_milestones entries directly rather than the rendered file.
+common_test_info "Case NM-B: degrade arm (classic) -- both new outcome lines still present"
+SCRATCH_NMB="$(build_sandbox)"
+cat > "$SCRATCH_NMB/specs/state.json" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 953, "status": "not_started", "title": "Fixture item 953", "dependencies": []}
+  ],
+  "roadmap_milestones": [
+    {"id": "M3", "title": "Only milestone", "aim": "a", "progress": {"status": "active"},
+     "batches": [{"task_ids": [953], "description": "work"}]}
+  ]
+}
+EOF
+write_classic_roadmap "$SCRATCH_NMB"
+git -C "$SCRATCH_NMB" add specs/ROADMAP.md specs/state.json
+git -C "$SCRATCH_NMB" commit -q -m "seed"
+mt_state_write "$MT_STATE" '[953]'
+run_sut "$SCRATCH_NMB" --session sess_caseNMB --state-file "$MT_STATE"
+if echo "$LAST_STDOUT" | grep -qxF "changes: completed: none recorded this invocation; route verdicts: none recorded this invocation; spawned: none recorded this invocation"; then
+  common_test_pass "Case NM-B: 'changes:' renders on the degrade arm"
+else
+  common_test_fail "Case NM-B: expected the no-ingredients 'changes:' line on the degrade arm" "stdout=$LAST_STDOUT"
+fi
+if echo "$LAST_STDOUT" | grep -qxF "next milestone: M3 -- ready: 953; blocked: none"; then
+  common_test_pass "Case NM-B: 'next milestone:' renders on the degrade arm, reading authored entries directly"
+else
+  common_test_fail "Case NM-B: expected the M3 'next milestone:' line on the degrade arm" "stdout=$LAST_STDOUT"
+fi
+
+# --- Case NM-C: route_verdicts and spawned_tasks present on the multi-task state file -- the
+#     real counts render instead of the "none recorded" wording.
+common_test_info "Case NM-C: 'changes:' renders real route_verdicts/spawned_tasks counts when present"
+SCRATCH_NMC="$(build_sandbox)"
+write_state "$SCRATCH_NMC" 954
+write_generated_roadmap_stale "$SCRATCH_NMC"
+git -C "$SCRATCH_NMC" add specs/ROADMAP.md specs/state.json
+git -C "$SCRATCH_NMC" commit -q -m "seed"
+jq -n '{session_id: "sess_test", task_numbers: [954], failed_tasks: [], dispatch_start_ts: {},
+        completed_tasks: [], current_statuses: {},
+        route_verdicts: [{task: 954, verdict: "re_research"}],
+        spawned_tasks: [955, 956]}' > "$MT_STATE"
+run_sut "$SCRATCH_NMC" --session sess_caseNMC --state-file "$MT_STATE"
+if echo "$LAST_STDOUT" | grep -qxF "changes: completed: none recorded this invocation; route verdicts: 1 re-routed; spawned: 2 new task(s)"; then
+  common_test_pass "Case NM-C: real route_verdicts/spawned_tasks counts render instead of 'none recorded'"
+else
+  common_test_fail "Case NM-C: expected the real-counts 'changes:' line" "stdout=$LAST_STDOUT"
+fi
+
+# --- Case NM-D: every milestone closed -- "next milestone:" renders the no-candidate wording.
+common_test_info "Case NM-D: every milestone closed -- 'next milestone:' renders the no-candidate wording"
+SCRATCH_NMD="$(build_sandbox)"
+cat > "$SCRATCH_NMD/specs/state.json" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 957, "status": "completed", "title": "Fixture item 957", "dependencies": []}
+  ],
+  "roadmap_milestones": [
+    {"id": "M4", "title": "Closed only milestone", "aim": "a", "progress": {"status": "closed", "closed": "2026-01-01"},
+     "batches": [{"task_ids": [957], "description": "done work"}]}
+  ]
+}
+EOF
+write_generated_roadmap_stale "$SCRATCH_NMD"
+git -C "$SCRATCH_NMD" add specs/ROADMAP.md specs/state.json
+git -C "$SCRATCH_NMD" commit -q -m "seed"
+mt_state_write "$MT_STATE" '[957]'
+run_sut "$SCRATCH_NMD" --session sess_caseNMD --state-file "$MT_STATE"
+if echo "$LAST_STDOUT" | grep -qxF "next milestone: none (every milestone closed)"; then
+  common_test_pass "Case NM-D: 'next milestone:' renders the no-candidate wording when every milestone is closed"
+else
+  common_test_fail "Case NM-D: expected the no-candidate 'next milestone:' line" "stdout=$LAST_STDOUT"
+fi
+
+# =====================================================================================
 # Case GE-A/B/C: the third advisory block -- the roadmap gate-evidence checker.
 #
 # The checker is copied in PER CASE rather than from build_sandbox, so every case above keeps

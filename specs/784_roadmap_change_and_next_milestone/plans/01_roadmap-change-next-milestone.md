@@ -387,7 +387,7 @@ plan and the phase stops to re-scope rather than proceeding.
 
 ---
 
-### Phase 3: Changes line and next-milestone line on the conclusion outcome block [NOT STARTED]
+### Phase 3: Changes line and next-milestone line on the conclusion outcome block [COMPLETED]
 
 **Goal**: `roadmap_previous_batch` carries milestone attribution plus the two optional
 degrade-gracefully arrays, and the outcome block gains a `changes:` line and a `next milestone:`
@@ -395,36 +395,43 @@ line naming the candidate milestone's remaining ready and blocked tasks.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh` in full
-      immediately before editing.
-- [ ] Source `scripts/lib/milestone-maturity-lib.sh` if it is not already reachable at the
-      composition site, using the script's existing source idiom.
-- [ ] Build the task-to-milestone map by the same derivation the lint's class-(i) jq program
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh` in full
+      immediately before editing. *(completed)*
+- [x] Source `scripts/lib/milestone-maturity-lib.sh` if it is not already reachable at the
+      composition site, using the script's existing source idiom. *(completed, alongside
+      task-classification-lib.sh and task-readiness-lib.sh for task_is_ready()/
+      task_readiness_reason())*
+- [x] Build the task-to-milestone map by the same derivation the lint's class-(i) jq program
       already uses (`roadmap_milestones[].batches[].task_ids` inverted), rather than inventing a
       second milestone-membership structure, and join this invocation's own roster (already
       resolved from `.dispatch_start_ts` keys) against it to get the touched-milestone set.
-- [ ] Extend the `roadmap_previous_batch` record composition with a `milestones` field (the
+      *(completed: `TASK_TO_MILESTONE_JSON`)*
+- [x] Extend the `roadmap_previous_batch` record composition with a `milestones` field (the
       touched set) and per-task milestone attribution, plus `route_verdicts` and `spawned_tasks`
       arrays read defensively from the multi-task state file per Decision 1 — absent means an
-      empty array, never a failure.
-- [ ] Keep the existing write path exactly as it stands: a single `state-write.sh
+      empty array, never a failure. *(completed)*
+- [x] Keep the existing write path exactly as it stands: a single `state-write.sh
       '.roadmap_previous_batch = $rec'` REPLACE, its existing `0|1|8|9` commit-code tolerance,
-      and its `--dry-run` and no-dispatch skip arms unchanged.
-- [ ] Add a `changes:` line to the outcome block naming tasks completed, route verdicts that
+      and its `--dry-run` and no-dispatch skip arms unchanged. *(completed — untouched)*
+- [x] Add a `changes:` line to the outcome block naming tasks completed, route verdicts that
       re-routed work, and new tasks spawned, each attributed to a milestone, rendering
       "none recorded this invocation" per absent ingredient rather than omitting the line.
-- [ ] Add a `next milestone:` line resolving `milestone_maturity_candidate()` and classifying
+      *(completed)*
+- [x] Add a `next milestone:` line resolving `milestone_maturity_candidate()` and classifying
       that milestone's remaining members through `task_is_ready()` / `task_readiness_reason()` —
       never a third readiness classifier — into a ready list and a blocked list with reasons.
-- [ ] Render both lines on every verdict arm, including the degrade arms: the two lines read
+      *(completed)*
+- [x] Render both lines on every verdict arm, including the degrade arms: the two lines read
       authored `roadmap_milestones` entries in `specs/state.json`, not the rendered roadmap file,
       exactly as the advisory lint already does, so a hand-authored roadmap store still gets them.
-- [ ] Extend `agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh`
+      *(completed — both lines sit above the verdict `case` statement)*
+- [x] Extend `agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh`
       with cases over its existing scratch-tree fixtures: both lines present on the `generated`
       arm; both present on a degrade arm; `changes:` renders the "none recorded" wording when
       `route_verdicts`/`spawned_tasks` are absent and the real values when present;
       `next milestone:` renders a no-candidate wording when every milestone is closed; the
       existing byte-identity checksum guard over the real `specs/` files still holds.
+      *(completed: cases NM-A/B/C/D, 78 passed / 0 failed total; Isolation case unaffected)*
 
 **Timing**: 2 hours
 

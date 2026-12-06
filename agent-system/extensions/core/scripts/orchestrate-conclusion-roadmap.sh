@@ -109,6 +109,17 @@ source "${SCRIPT_DIR}/lib/task-lookup-lib.sh"
 source "${SCRIPT_DIR}/lib/runtime-file-patterns.sh"
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib/roadmap-entries-lib.sh"
+# task_is_ready()/task_readiness_reason() (the "next milestone:" line's classifier -- never a
+# third readiness predicate) need is_terminal_status() from task-classification-lib.sh first,
+# per task-readiness-lib.sh's own caller contract.
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/task-classification-lib.sh"
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/task-readiness-lib.sh"
+# milestone_maturity_candidate() -- the roadmap's own "first non-closed milestone in array
+# order" predicate, sourced rather than re-derived.
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/milestone-maturity-lib.sh"
 
 usage() {
   cat <<'USAGE'
@@ -164,6 +175,24 @@ mt_json="$(jq -c '.' "$state_file" 2>/dev/null)" || {
   exit 2
 }
 
+# ─── Task-to-milestone map: the same derivation the lint's class-(i) jq program already uses
+# (roadmap_milestones[].batches[].task_ids inverted), never a second milestone-membership
+# structure. Used by both the "changes:" line's per-task attribution and (indirectly, via
+# milestone_maturity_candidate()) the "next milestone:" line below. Reads specs/state.json
+# directly, on every verdict arm, since the authored entries are the source of truth regardless
+# of whether the rendered roadmap file exists or regenerated this invocation.
+TASK_TO_MILESTONE_JSON="$(jq -c '
+  [ (.roadmap_milestones // [])[] | .id as $mid | (.batches // [])[].task_ids[]?
+    | {key: (. | tostring), value: $mid} ] | from_entries
+' "$STATE_JSON_PATH" 2>/dev/null)" || TASK_TO_MILESTONE_JSON='{}'
+[ -z "$TASK_TO_MILESTONE_JSON" ] && TASK_TO_MILESTONE_JSON='{}'
+
+# task_is_ready()/task_readiness_reason() (the "next milestone:" line's classifier) need
+# STATE_FILE set and build_ready_set() called once before use, per task-readiness-lib.sh's own
+# caller contract. One-time, independent of verdict.
+STATE_FILE="$STATE_JSON_PATH"
+build_ready_set
+
 # ─── Resolve this invocation's own task directories (degrade-loop use only) ────────────────────
 # Never an ad hoc glob -- task-lookup-lib.sh's archive-aware helpers are the sanctioned resolver.
 resolved_task_dirs=()
@@ -193,10 +222,13 @@ pw_outcome_stdout_line="previous work: not recorded (no dispatch this invocation
 pw_roster_json="$(echo "$mt_json" | jq -c '[(.dispatch_start_ts // {}) | keys[] | tonumber] | sort' 2>/dev/null)" \
   || pw_roster_json='[]'
 pw_task_count="$(echo "$pw_roster_json" | jq -r 'length' 2>/dev/null)" || pw_task_count=0
+pw_tasks_json='[]'
+pw_milestones_json='[]'
 
-if [ "$dry_run" = "true" ]; then
-  pw_outcome_stdout_line="previous work: not recorded (--dry-run)"
-elif [ "$pw_task_count" -gt 0 ]; then
+# This roster/outcome derivation runs whenever this invocation dispatched anything, REGARDLESS
+# of --dry-run: the "changes:" line below needs it on every verdict arm, even a dry run, even
+# though the write/commit further down stays dry-run-gated exactly as before.
+if [ "$pw_task_count" -gt 0 ]; then
   pw_tasks_json='[]'
   while IFS= read -r _pw_t; do
     [ -z "$_pw_t" ] && continue
@@ -217,15 +249,35 @@ elif [ "$pw_task_count" -gt 0 ]; then
           then ($cs | tostring | ascii_downcase | gsub("[ \t\n\r]+"; "-"))
           else "unknown" end
       end' 2>/dev/null)" || _pw_outcome="unknown"
+    # Per-task milestone attribution (Phase 3): looked up from TASK_TO_MILESTONE_JSON, never a
+    # second milestone-membership derivation. null when the task is not a member of any
+    # authored milestone's batches.
+    _pw_milestone="$(echo "$TASK_TO_MILESTONE_JSON" | jq -r --arg t "$_pw_t" '.[$t] // ""' 2>/dev/null)" || _pw_milestone=""
     pw_tasks_json="$(jq -c -n --argjson arr "$pw_tasks_json" --argjson n "$_pw_t" \
-      --arg title "$_pw_title" --arg outcome "$_pw_outcome" \
-      '$arr + [{number: $n, title: $title, outcome: $outcome}]' 2>/dev/null)" || pw_tasks_json='[]'
+      --arg title "$_pw_title" --arg outcome "$_pw_outcome" --arg mid "$_pw_milestone" \
+      '$arr + [{number: $n, title: $title, outcome: $outcome, milestone: (if ($mid | length) > 0 then $mid else null end)}]' 2>/dev/null)" || pw_tasks_json='[]'
   done < <(echo "$pw_roster_json" | jq -r '.[]' 2>/dev/null)
-  unset _pw_t _pw_entry _pw_title _pw_outcome
+  unset _pw_t _pw_entry _pw_title _pw_outcome _pw_milestone
 
+  pw_milestones_json="$(echo "$pw_tasks_json" | jq -c '[.[].milestone] | map(select(. != null)) | unique | sort' 2>/dev/null)" || pw_milestones_json='[]'
+fi
+
+# route_verdicts / spawned_tasks (Decision 1): read defensively from the multi-task state file
+# -- neither field exists in this codebase's schema yet (no producer emits either today), so
+# this degrades to an empty array exactly like this script's own existing absent/unknown arms,
+# never a failure. The moment a sibling series task starts populating either field, this read
+# picks up the real values automatically with no change needed here.
+pw_route_verdicts_json="$(echo "$mt_json" | jq -c '.route_verdicts // []' 2>/dev/null)" || pw_route_verdicts_json='[]'
+pw_spawned_tasks_json="$(echo "$mt_json" | jq -c '.spawned_tasks // []' 2>/dev/null)" || pw_spawned_tasks_json='[]'
+
+if [ "$dry_run" = "true" ]; then
+  pw_outcome_stdout_line="previous work: not recorded (--dry-run)"
+elif [ "$pw_task_count" -gt 0 ]; then
   pw_record="$(jq -c -n --arg sid "$session_id" --arg ts "$(common_timestamp_iso)" \
-    --argjson tasks "$pw_tasks_json" \
-    '{session_id: $sid, recorded_at: $ts, tasks: $tasks}' 2>/dev/null)" || pw_record=""
+    --argjson tasks "$pw_tasks_json" --argjson milestones "$pw_milestones_json" \
+    --argjson route_verdicts "$pw_route_verdicts_json" --argjson spawned_tasks "$pw_spawned_tasks_json" \
+    '{session_id: $sid, recorded_at: $ts, tasks: $tasks, milestones: $milestones,
+      route_verdicts: $route_verdicts, spawned_tasks: $spawned_tasks}' 2>/dev/null)" || pw_record=""
 
   if [ -n "$pw_record" ]; then
     pw_write_rc=0
@@ -250,6 +302,90 @@ elif [ "$pw_task_count" -gt 0 ]; then
   else
     echo "WARNING: orchestrate-conclusion-roadmap.sh: failed to compose the roadmap_previous_batch record; skipping the write" >&2
     pw_outcome_stdout_line="previous work: not recorded (record composition failed, see stderr)"
+  fi
+fi
+
+# ─── "changes:" outcome line (Phase 3): tasks completed, route verdicts that re-routed work,
+# and new tasks spawned this invocation, each attributed to a milestone where one applies.
+# Rendered on EVERY verdict arm below, including the degrade arms -- it reads this invocation's
+# own roster and the multi-task state file, never the rendered roadmap file, so it has the same
+# input regardless of whether --regenerate ran. "none recorded this invocation" per absent
+# ingredient (Decision 1's universal degrade posture), never a line omitted entirely.
+changes_completed_json="$(echo "$pw_tasks_json" | jq -c '[.[] | select(.outcome == "completed")]' 2>/dev/null)" || changes_completed_json='[]'
+changes_completed_count="$(echo "$changes_completed_json" | jq -r 'length' 2>/dev/null)" || changes_completed_count=0
+if [ "$changes_completed_count" -gt 0 ]; then
+  changes_completed_desc="$(echo "$changes_completed_json" | jq -r '
+    map(if .milestone then "\(.number) [\(.milestone)]" else "\(.number)" end) | join(", ")
+  ' 2>/dev/null)"
+  changes_completed_part="completed ${changes_completed_count} task(s) (${changes_completed_desc})"
+else
+  changes_completed_part="completed: none recorded this invocation"
+fi
+
+pw_route_verdicts_count="$(echo "$pw_route_verdicts_json" | jq -r 'length' 2>/dev/null)" || pw_route_verdicts_count=0
+if [ "$pw_route_verdicts_count" -gt 0 ]; then
+  changes_route_part="route verdicts: ${pw_route_verdicts_count} re-routed"
+else
+  changes_route_part="route verdicts: none recorded this invocation"
+fi
+
+pw_spawned_tasks_count="$(echo "$pw_spawned_tasks_json" | jq -r 'length' 2>/dev/null)" || pw_spawned_tasks_count=0
+if [ "$pw_spawned_tasks_count" -gt 0 ]; then
+  changes_spawned_part="spawned: ${pw_spawned_tasks_count} new task(s)"
+else
+  changes_spawned_part="spawned: none recorded this invocation"
+fi
+
+changes_stdout_line="changes: ${changes_completed_part}; ${changes_route_part}; ${changes_spawned_part}"
+
+# ─── "next milestone:" outcome line (Phase 3): resolves milestone_maturity_candidate() (never a
+# second milestone-candidate predicate) and classifies that milestone's remaining members
+# through task_is_ready()/task_readiness_reason() (never a third readiness classifier) into a
+# ready list and a blocked list with reasons. Rendered on every verdict arm, reading authored
+# roadmap_milestones entries directly, exactly like the advisory lint already does, so a
+# hand-authored roadmap store still gets this line.
+next_milestone_candidate="$(milestone_maturity_candidate "$STATE_JSON_PATH")"
+if [ -z "$next_milestone_candidate" ]; then
+  next_milestone_stdout_line="next milestone: none (every milestone closed)"
+else
+  nm_member_ids_json="$(jq -c --arg mid "$next_milestone_candidate" '
+    [(.roadmap_milestones // [])[] | select(.id == $mid) | (.batches // [])[].task_ids[]?] | unique
+  ' "$STATE_JSON_PATH" 2>/dev/null)" || nm_member_ids_json='[]'
+  nm_member_count="$(echo "$nm_member_ids_json" | jq -r 'length' 2>/dev/null)" || nm_member_count=0
+  if [ "$nm_member_count" -eq 0 ]; then
+    next_milestone_stdout_line="next milestone: ${next_milestone_candidate} -- no remaining members"
+  else
+    nm_ready_list=()
+    nm_blocked_list=()
+    while IFS= read -r nm_tid; do
+      [ -z "$nm_tid" ] && continue
+      if task_is_ready "$nm_tid"; then
+        nm_ready_list+=("$nm_tid")
+      else
+        nm_reason="$(task_readiness_reason "$nm_tid")"
+        case "$nm_reason" in
+          terminal:*) : ;; # done -- not a "remaining" member, never rendered
+          status:*) nm_blocked_list+=("${nm_tid} (${nm_reason#status:})") ;;
+          waiting:*)
+            nm_pred_full="${nm_reason#waiting:}"
+            nm_pred_num="${nm_pred_full%%(*}"
+            nm_blocked_list+=("${nm_tid} (waiting on ${nm_pred_num})")
+            ;;
+          absent) : ;; # stale roadmap member -- validate-state.sh's territory, not this line's
+          *) nm_blocked_list+=("${nm_tid} (${nm_reason})") ;;
+        esac
+      fi
+    done < <(echo "$nm_member_ids_json" | jq -r '.[]')
+    unset nm_tid nm_reason nm_pred_full nm_pred_num
+    nm_ready_desc="none"
+    if [ "${#nm_ready_list[@]}" -gt 0 ]; then
+      nm_ready_desc="$(IFS=', '; echo "${nm_ready_list[*]}")"
+    fi
+    nm_blocked_desc="none"
+    if [ "${#nm_blocked_list[@]}" -gt 0 ]; then
+      nm_blocked_desc="$(IFS=', '; echo "${nm_blocked_list[*]}")"
+    fi
+    next_milestone_stdout_line="next milestone: ${next_milestone_candidate} -- ready: ${nm_ready_desc}; blocked: ${nm_blocked_desc}"
   fi
 fi
 
@@ -446,6 +582,8 @@ fi
 echo "=== orchestrate-conclusion-roadmap: outcome ==="
 echo "verdict: ${verdict}"
 echo "${pw_outcome_stdout_line}"
+echo "${changes_stdout_line}"
+echo "${next_milestone_stdout_line}"
 case "$verdict" in
   generated)
     echo "${outcome_line}"
