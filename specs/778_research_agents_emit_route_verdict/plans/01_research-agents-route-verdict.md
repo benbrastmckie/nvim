@@ -1,7 +1,7 @@
 # Implementation Plan: Task #778
 
 - **Task**: 778 - Every research round ends with a calibrated route verdict
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7.5 hours
 - **Dependencies**: Task 777 (route-verdict vocabulary/storage/validation contract — COMPLETED)
 - **Research Inputs**: specs/778_research_agents_emit_route_verdict/reports/01_research-agents-route-verdict.md
@@ -168,14 +168,14 @@ never as an absolute clean pass.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Author the shared rubric contract and register it [NOT STARTED]
+### Phase 1: Author the shared rubric contract and register it [COMPLETED]
 
 **Goal**: `context/contracts/research-route-rubric.md` exists in the core source store, carries
 the canonical agent-facing paragraph the fan-out and the lint both read, and is registered in
 the context index with an exact `line_count`.
 
 **Tasks**:
-- [ ] Write `agent-system/extensions/core/context/contracts/research-route-rubric.md` with these
+- [x] Write `agent-system/extensions/core/context/contracts/research-route-rubric.md` with these
       sections: purpose; a `## Signals` section covering all five the description names (premise
       claims the description makes about current code, each checked or refuted; unknowns
       remaining; file count and likely phase count of the change; divisibility into independent
@@ -187,26 +187,26 @@ the context index with an exact `line_count`.
       naming the two excluded agents with the measured `delegation_path[1]` reason; and a
       `## Canonical Agent-Facing Paragraph` section holding the exact paragraph in a fenced
       block.
-- [ ] Reference `context/contracts/route-verdict.md` for the closed verdict set, the `next`
+- [x] Reference `context/contracts/route-verdict.md` for the closed verdict set, the `next`
       payload shape, and the `hold_until` condition vocabulary — pointer only, never a restated
       copy of either set (the same "referenced, not restated" discipline `route-verdict.md`'s own
       header models).
-- [ ] Give the fenced canonical paragraph a stable, unique first line usable as a `grep -F`
+- [x] Give the fenced canonical paragraph a stable, unique first line usable as a `grep -F`
       anchor by the Phase 5 lint, and confirm by grep that the chosen anchor string occurs
       nowhere else under `agent-system/` before committing to it.
-- [ ] Add one entry to `agent-system/extensions/core/index-entries.json` modeled on the existing
+- [x] Add one entry to `agent-system/extensions/core/index-entries.json` modeled on the existing
       `contracts/route-verdict.md` entry: `path: "contracts/research-route-rubric.md"`,
       `domain: "core"`, `subdomain: "contracts"`, a one-sentence `summary`, `line_count`,
       `keywords`, `topics`, empty `load_when` arrays, `on_demand: true`. Required keys per
       `check-extension-docs.sh` Rule T are path/domain/subdomain/summary/line_count; `description`
       and `tags` are forbidden keys; `load_when` keys are limited to
       agents/commands/task_types/always.
-- [ ] Set the entry's `line_count` exactly, by running
+- [x] Set the entry's `line_count` exactly, by running
       `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/contracts/research-route-rubric.md`
       (the deployed copy — the script refuses to run from the source-store `scripts/` tree). The
       `--only` narrowing is required, not optional: this tree has concurrent siblings and an
       unnarrowed `--write` would sweep their drift into this task's commit.
-- [ ] Keep `on_demand: true` so the entry adds nothing to the eager context load gate 20
+- [x] Keep `on_demand: true` so the entry adds nothing to the eager context load gate 20
       measures.
 
 **Timing**: 1.0 hours

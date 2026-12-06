@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/778_research_agents_emit_route_verdict/plans/01_research-agents-route-verdict.md",
-      "summary": "Six-phase plan: author the shared research-route rubric contract, fan its canonical paragraph plus a next-emission requirement across the 19 in-scope research agents, add a strict next-presence check to validate-return-meta.sh and a check_q lint to lint-agent-contracts.sh, cover both with fixtures, and redeploy."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 15,
   "metadata": {
-    "session_id": "sess_1796575885_7ed420_778",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 6,
-    "estimated_hours": 7.5,
-    "dependency_waves": 4
-  },
-  "memory_candidates": [
-    {
-      "content": "When a validator's gate must fire for a whole agent population, check each agent file's own DOCUMENTED delegation_path example before choosing the gate's phase predicate. Measured in this repo: 2 of 21 *research*agent.md files (founder/deck-research-agent, present/slides-research-agent) document delegation_path[1] as 'deck'/'slides' rather than 'research', so a gate keyed on delegation_path[1]=='research' silently cannot see them -- AND a 'next' key emitted from either would be actively REJECTED by the pre-existing wrong-phase rule. The agent file's own worked example is the de facto runtime value, because the agent writes its own .return-meta.json by copying that example. A second, independent lesson from the same task: before fearing a strict new validator check's blast radius, read the validator's production CALL SITE -- here the only caller (orchestrate-cycle-postflight.sh WORK (l)) greps for one check family's FAIL lines and never branches on the aggregate exit code, so strictness cost nothing at runtime and the plan's phases could run as one parallel wave instead of a forced late-validator serialization.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/778_research_agents_emit_route_verdict/plans/01_research-agents-route-verdict.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["delegation-path", "validator-gate", "agent-population-fanout", "call-site-blast-radius", "route-verdict", "return-meta"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 778 to execute the plan",
-  "dispatch_seq": 12
+    "session_id": "sess_1796575885_7ed420",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
