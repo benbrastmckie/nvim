@@ -1,0 +1,19 @@
+{
+  "status": "planned",
+  "task_number": 770,
+  "phase": "plan",
+  "session_id": "sess_1796530985_5c3d63_770",
+  "dispatch_seq": 7,
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Authored a three-phase plan ruling that suite_selection_select anchors suite discovery on repository structure, mode-detected over the LOADED extension set, rejecting both self-location anchoring and a caller-passed root with recorded reasoning. Re-measured every carried figure live at commit 0762bfaf8: the divergence reproduces verbatim, the two library copies are byte-identical, and no dual-copy fixture exists yet. Plan-time measurement refined the research recommendation (an on-disk extension union would flip the divergence rather than close it) and surfaced two further divergence cases on CORE paths plus a pre-existing unrelated test-gate-slow-bucket-split.sh failure now recorded as the plan's baseline. One issue and one win were recorded to the issue log during this dispatch.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/770_suite_selection_self_dir_anchoring_divergence/plans/01_suite-selection-anchoring-ruling.md",
+      "summary": "Three-phase plan: dual-copy identity fixture observed red, one-file library fix with its ruling recorded in the library header, then redeploy and end-to-end identity verification."
+    }
+  ],
+  "next_steps": "Run /orchestrate 770 to execute the plan"
+}

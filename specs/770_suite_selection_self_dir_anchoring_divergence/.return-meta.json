@@ -1,32 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796530985_5c3d63_770",
-  "dispatch_seq": 2,
-  "findings_count": 5,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/770_suite_selection_self_dir_anchoring_divergence/reports/01_suite-selection-anchoring-ruling.md",
-      "summary": "Live-reproduces the suite_selection_select dual-copy divergence, traces it to _SSL_SELF_DIR's source-time self-location anchoring in suite-selection-lib.sh, rules that the correct anchoring is mode-detected repository structure (not the sourced copy's location, not a caller-passed root), and records why each rejected alternative breaks."
+      "type": "plan",
+      "path": "specs/770_suite_selection_self_dir_anchoring_divergence/plans/01_suite-selection-anchoring-ruling.md",
+      "summary": "Three-phase plan ruling that suite discovery anchors on repository structure over the loaded extension set: dual-copy identity fixture observed red, the one-file library fix with its reasoning recorded in the library header, then redeploy and end-to-end identity verification."
     }
   ],
   "memory_candidates": [
     {
-      "content": "suite-selection-lib.sh (agent-system/extensions/core/scripts/lib/) computes its default suite-discovery tree once at source time from BASH_SOURCE[0] (_SSL_SELF_DIR -> _SSL_SCRIPTS_ROOT/_SSL_TESTS_DIR). In source-store mode this default is core-only; in deployed mode it is the whole merged corpus (deploy flattens every extension's tests into one tree) -- these are NOT the same population for any touched path outside a scripts/ directory, causing suite_selection_select to return different results for the same input depending on which byte-identical copy is sourced. The file already has 2-of-3 precedent for the correct fix in its own code: _ssl_roots_for_path's named-extension override and suite_selection_classify's cross-extension suite-FILE lookup both already union across every extension in source-store mode (mirroring tests/run-all.sh's own mode-detected per-extension discovery); only _ssl_resolve_one's default fall-through path (exercised by the majority of real touched paths) was never similarly widened.",
-      "category": "PATTERN",
-      "source_artifact": "specs/770_suite_selection_self_dir_anchoring_divergence/reports/01_suite-selection-anchoring-ruling.md",
+      "content": "A deployed tree is the merge of only the LOADED extension set (.claude-extensions.json's .extensions keys), while the source store holds every extension directory on disk. Measured in this repo: 9 declared vs 24 on disk, with 8 suites living in undeclared extensions (books, typescript, typst) and none of them present in .claude/scripts/tests/. Any source-store-mode logic that aims to reproduce deployed-tree behaviour by iterating 'every extension directory' therefore produces a strict SUPERSET, not parity -- and names suites that cannot run in a deploy-consumer repo. The correct population for a source-store/deployed parity invariant is the declared set, resolved by an upward walk to the nearest .claude-extensions.json, never a fixed-depth walk.",
+    "category": "INSIGHT",
+      "source_artifact": "specs/770_suite_selection_self_dir_anchoring_divergence/plans/01_suite-selection-anchoring-ruling.md",
       "confidence": 0.85,
-      "suggested_keywords": ["suite-selection-lib", "source-store", "deployed", "self-dir anchoring", "run-all.sh", "dual-copy divergence"]
-    },
-    {
-      "content": "This corpus has no standing universal pre-exported REPO_ROOT convention available to a sourced library at source time: scripts/lib/common.sh's common_repo_root() takes an explicit `levels` parameter specifically because callers sit at different filesystem depths relative to repo root (2 for scripts/ callers, 3 for scripts/lib|tests|lint callers), and its own doc-comment flags a prior real root-resolution bug of this exact family in lint-agent-contracts.sh for the source-store/deployed depth asymmetry. Any self-location-based path resolution in this codebase must treat source-store vs. deployed nesting depth as structurally different, never assume a fixed levels-up walk works in both modes.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/770_suite_selection_self_dir_anchoring_divergence/reports/01_suite-selection-anchoring-ruling.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["common_repo_root", "REPO_ROOT", "source-store", "deployed", "path resolution depth"]
+      "suggested_keywords": ["source-store", "deployed-tree", "extension-set", "parity", "loaded-extensions", "path-anchoring"]
     }
   ],
-  "next_steps": "Run /orchestrate 770 to create implementation plan"
+  "metadata": {
+    "session_id": "sess_1796530985_5c3d63_770",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 3,
+    "estimated_hours": 4,
+    "dependency_waves": [[1], [2], [3]]
+  },
+  "next_steps": "Run /orchestrate 770 to execute the plan",
+  "dispatch_seq": 7
 }
