@@ -269,7 +269,7 @@ describe("shared.extensions.merge hook identity dedupe", function()
   )
 
   it(
-    "the six hooks moved into core/merge-sources/settings-hooks.json are present there and "
+    "the five hooks moved into core/merge-sources/settings-hooks.json are present there and "
       .. "propagate into a target via an ordinary merge_settings call",
     function()
       -- Reads the REAL, on-disk fragment file (read-only) -- this is exactly the file
@@ -296,9 +296,11 @@ describe("shared.extensions.merge hook identity dedupe", function()
       end
       local joined = table.concat(all_commands, "\n")
 
+      -- memory-nudge.sh was retired and deregistered everywhere (see git history for
+      -- "retire memory-nudge.sh and deregister it everywhere"); it is intentionally absent
+      -- from this list rather than a fixture oversight.
       local moved_hooks = {
         "log%-session%.sh",
-        "memory%-nudge%.sh",
         "post%-command%.sh",
         "subagent%-postflight%.sh",
         "tts%-notify%.sh",
@@ -524,6 +526,16 @@ describe("shared.extensions.merge orphan sweep for hook registrations", function
     return vim.json.decode(table.concat(vim.fn.readfile(path), "\n"))
   end
 
+  -- The git extension is active in this repo (see .claude-extensions.json) and now owns
+  -- please-grant.sh's registration (relocated out of core's own settings-hooks.json); the
+  -- fixture below legitimately carries that registration, so the valid set built for this
+  -- test must include git's own fragment alongside core's, or please-grant.sh would be
+  -- mistaken for an orphan.
+  local function read_real_git_fragment()
+    local path = vim.fn.getcwd() .. "/agent-system/extensions/git/settings-hooks.json"
+    return vim.json.decode(table.concat(vim.fn.readfile(path), "\n"))
+  end
+
   -- Resolved relative to this spec file's own on-disk location (via debug.getinfo, the same
   -- arg[0]-independent idiom hook_identity_cli.lua uses) rather than vim.fn.getcwd(): the
   -- fixture now lives beside the spec as host_settings_fixture.json (recovered verbatim from
@@ -544,7 +556,8 @@ describe("shared.extensions.merge orphan sweep for hook registrations", function
       local fixture = read_host_fixture()
       vim.fn.writefile({ vim.json.encode(fixture) }, target_path)
 
-      local valid_set = build_valid_set(read_real_fragment(), read_real_root_files())
+      local valid_set =
+        build_valid_set(read_real_fragment(), read_real_root_files(), read_real_git_fragment())
       local ok, removed_count, removed_entries = merge.remove_orphaned_hook_registrations(target_path, valid_set)
       assert.is_true(ok)
       assert.equals(1, removed_count)
