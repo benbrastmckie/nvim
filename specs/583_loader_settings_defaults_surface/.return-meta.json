@@ -1,16 +1,86 @@
 {
-  "status": "in_progress",
-  "started_at": "2026-12-05T00:00:00Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Agent started, loaded plan 02_governed-defaults-picker.md, beginning Phase 1"
+  "status": "implemented",
+  "summary": "Implemented a [Defaults] section in the <leader>al agent-system loader picker, surfacing outputStyle, model, and enableAllProjectMcpServers with their current source-store values, each selectable from a fixed allowed-value list. Selecting a value writes only that key into the source-store settings.local.json template and resyncs the current repo, leaving every other key untouched. Found and fixed a real defect during the dispatch's own adversarial verification (the picker's config object lacked the field manifest.get_extension needs), and demonstrated all five dispatch-owed verification criteria against the real production code path, including the destructive [Regenerate] path.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/583_loader_settings_defaults_surface/plans/02_governed-defaults-picker.md",
+      "summary": "4-phase plan, fully annotated with completion evidence and the Phase 4 deviation."
+    },
+    {
+      "type": "summary",
+      "path": "specs/583_loader_settings_defaults_surface/summaries/02_governed-defaults-picker-summary.md",
+      "summary": "Full implementation summary covering all four phases."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/shared/extensions/loader.lua",
+      "summary": "Enriched governed-key descriptors, shape-aware reconcile, M.governed_keys()."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/shared/extensions/loader_spec.lua",
+      "summary": "New spec file; 7 assertions over scratch files via the public copy_category entry point."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/claude/commands/picker/init.lua",
+      "summary": "is_default_key selection handler, four extended keymap guards, Phase 4 config-resolution fix."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/claude/commands/picker/display/entries.lua",
+      "summary": "[Defaults] heading-grouped picker section, Phase 4 config-resolution fix, OpenCode no-op guard."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a governed-defaults picker surface ([Defaults] section) to the <leader>al loader, covering outputStyle, model, and enableAllProjectMcpServers; a selection writes the source-store template and resyncs the current repo. All five dispatch verification criteria confirmed against the live code path."
   },
+  "modified_files": [
+    "lua/neotex/plugins/ai/claude/commands/picker/display/entries.lua",
+    "lua/neotex/plugins/ai/claude/commands/picker/init.lua",
+    "lua/neotex/plugins/ai/shared/extensions/loader.lua",
+    "lua/neotex/plugins/ai/shared/extensions/loader_spec.lua"
+  ],
+  "memory_candidates": [],
+  "sapience_notes": [
+    {
+      "subject": "Claude Code settings.local.json model key",
+      "predicate": "finding is",
+      "value": "The string \"default\" is not a valid value for the model key in a Claude Code settings.local.json -- confirmed empirically: writing model: \"default\" into a scratch settings.local.json and running `claude --settings <path> -p ...` produces an immediate [claude-code:unrecognized_model] error before any API call, not a fallback to a real model.",
+      "confidence": 0.9
+    },
+    {
+      "subject": "neotex picker config vs extension-system config",
+      "predicate": "constraint is",
+      "value": "In the neotex Neovim config's agent-system loader, the picker's own config object (neotex.plugins.ai.shared.picker.config) is a DIFFERENT shape from the extension-system config (neotex.plugins.ai.shared.extensions.config): the picker config has no global_extensions_dir field. Passing it directly to manifest.get_extension always silently resolves to nil. The correct resolution path is require(picker_config.extensions_module .. \".config\").get(picker_config.global_source_dir).",
+      "confidence": 0.9
+    },
+    {
+      "subject": "merge.write_json round-trip key ordering",
+      "value": "In this same codebase, writing a JSON file through decode -> mutate -> merge.write_json (vim.json.decode/encode) does not preserve the original top-level key order, even when only one key's value actually changes. A byte-identical-after-round-trip assertion on such a file will fail even though every value is unchanged; a value-level (jq -S) comparison is the correct check.",
+      "confidence": 0.85
+    },
+    {
+      "subject": "manager.wipe restore-then-reconcile ordering",
+      "value": "In the neotex Neovim config, the destructive manager.wipe operation (triggered by the loader picker's [Regenerate] entry) restores a settings.local.json snapshot BEFORE calling manager.resync_all, which re-triggers the authoritative-key reconcile. Empirically confirmed: a governed key changed just before a [Regenerate] run survives the wipe at its new (governed) value, not the pre-change snapshot value.",
+      "confidence": 0.9
+    },
+    {
+      "subject": "AUTHORITATIVE_ROOT_FILE_KEYS shape-change blast radius",
+      "value": "Changing AUTHORITATIVE_ROOT_FILE_KEYS's per-key entries from bare strings to descriptor tables in this codebase's loader.lua required updating exactly one consumer (reconcile_authoritative_keys, in the same file) -- confirmed by grep showing zero external consumers before the change. A shape change to an internal data table is low-risk when its own module owns every read site.",
+      "confidence": 0.8
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796522124_cd4690",
+    "duration_seconds": 14400,
     "agent_type": "neovim-implementation-agent",
     "delegation_depth": 1,
     "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4,
     "dispatch_seq": 6
-  }
+  },
+  "next_steps": "Task is ready for postflight; no further implementation work is pending."
 }

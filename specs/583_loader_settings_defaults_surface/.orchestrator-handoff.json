@@ -1,15 +1,37 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
-  "phases_total": 4,
-  "summary": "Wrote a 4-phase plan for the governed-defaults loader-picker surface, adopting research report 02's decisions D1-D7 directly. Phase order is deliberately handler-before-display because picker/init.lua's four secondary-keymap guard lists would otherwise reach an unguarded [Defaults] row. Two authoring-time findings narrowed scope: the source-store template already carries all three governed values correctly, so no source-store edit and therefore no redeploy or __WHOLE_TREE__ claim is needed (no territory overlap with the concurrent sibling), and the subsumed concise-output-style record is already archived, so no disposal action is owed. Measured the scoped verification baseline at starting commit 3810cb078 (102 passed, 0 failed) and Gate 20's pre-existing eager-load FAIL (75013 B vs 72700 B baseline), both recorded in the plan so the final phase's criteria are honest.",
-  "blockers": [],
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 6,
+  "summary": "Added a [Defaults] section to the <leader>al loader picker surfacing outputStyle, model, and enableAllProjectMcpServers with their current source-store values, selectable from a fixed allowed-value list; selecting a value writes the source-store template and resyncs the current repo. Also found and fixed a real defect during Phase 4's own adversarial verification: the picker's config object lacked the field manifest.get_extension needs, which would have made every selection silently fail. All five dispatch-owed verification criteria were demonstrated against the real production code path.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/583_loader_settings_defaults_surface/plans/02_governed-defaults-picker.md",
-      "summary": "4-phase plan: enriched governed-key descriptors in loader.lua with specs, the is_default_key selection handler plus four keymap guards in picker/init.lua, the heading-grouped [Defaults] section in entries.lua, and an end-to-end verification phase covering all five owed criteria."
+      "type": "summary",
+      "path": "specs/583_loader_settings_defaults_surface/summaries/02_governed-defaults-picker-summary.md",
+      "summary": "Full implementation summary: all four phases, decisions, the Phase 4 bugfix deviation, and verification evidence."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/shared/extensions/loader.lua",
+      "summary": "Enriched governed-key descriptors (outputStyle, model, enableAllProjectMcpServers), shape-aware reconcile, M.governed_keys()."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/claude/commands/picker/init.lua",
+      "summary": "is_default_key selection handler, four extended keymap guards, and the Phase 4 config-resolution fix."
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/ai/claude/commands/picker/display/entries.lua",
+      "summary": "[Defaults] heading-grouped picker section, SYNC OBLIGATION extension, and the Phase 4 config-resolution fix plus OpenCode no-op guard."
     }
   ],
-  "dispatch_seq": 4
+  "phases_completed": 4,
+  "phases_total": 4,
+  "blockers": [],
+  "modified_files": [
+    "lua/neotex/plugins/ai/claude/commands/picker/display/entries.lua",
+    "lua/neotex/plugins/ai/claude/commands/picker/init.lua",
+    "lua/neotex/plugins/ai/shared/extensions/loader.lua",
+    "lua/neotex/plugins/ai/shared/extensions/loader_spec.lua"
+  ]
 }
