@@ -67,6 +67,7 @@ CENSUS_DIR="$WORKDIR/specs/.orchestration/census"
 (
   cd "$WORKDIR" || exit 2
   rm -f "$CENSUS_DIR/case1-session.jsonl"
+  # shellcheck source=/dev/null
   source "$LIB"
   # Re-exported before EACH call, matching the real caller's own contract (see the leak-guard
   # note in deploy_findings_snapshot's header): the override is consumed per-call and stripped
@@ -95,6 +96,7 @@ fi
   export DEPLOY_SNAPSHOT_CENSUS_SESSION="case2-session"
   export DEPLOY_SNAPSHOT_CENSUS_SITE="my-override-site"
   rm -f "$CENSUS_DIR/case2-session.jsonl"
+  # shellcheck source=/dev/null
   source "$LIB"
   deploy_findings_snapshot "$VERIFY_OK" >/dev/null
   unset DEPLOY_SNAPSHOT_CENSUS_SITE
@@ -115,6 +117,7 @@ fi
   export DEPLOY_SNAPSHOT_CENSUS_SESSION="case3-session"
   unset DEPLOY_SNAPSHOT_CENSUS_SITE 2>/dev/null || true
   rm -f "$CENSUS_DIR/case3-session.jsonl"
+  # shellcheck source=/dev/null
   source "$LIB"
   deploy_findings_snapshot "$VERIFY_OK" >/dev/null
 )
@@ -140,6 +143,7 @@ writable_out="$(
   cd "$WORKDIR" || exit 2
   export DEPLOY_SNAPSHOT_CENSUS_SESSION="case4-writable"
   rm -f "$CENSUS_DIR/case4-writable.jsonl"
+  # shellcheck source=/dev/null
   source "$LIB"
   deploy_findings_snapshot "$VERIFY_FINDINGS"
 )"
@@ -149,6 +153,7 @@ chmod 000 "$WORKDIR/specs/.orchestration"
 unwritable_out="$(
   cd "$WORKDIR" || exit 2
   export DEPLOY_SNAPSHOT_CENSUS_SESSION="case4-unwritable"
+  # shellcheck source=/dev/null
   source "$LIB"
   deploy_findings_snapshot "$VERIFY_FINDINGS"
 )"
@@ -201,6 +206,7 @@ chmod +x "$NESTED_OUTER"
 (
   cd "$WORKDIR" || exit 2
   rm -f "$CENSUS_DIR/case6-outer.jsonl" "$CENSUS_DIR/unknown.jsonl"
+  # shellcheck source=/dev/null
   source "$LIB"
   export DEPLOY_SNAPSHOT_CENSUS_SESSION="case6-outer"
   export DEPLOY_SNAPSHOT_CENSUS_SITE="case6-outer-site"
