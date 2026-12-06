@@ -402,18 +402,18 @@ file differed.
 
 ---
 
-### Phase 4: Fan the rubric reference out across the remaining ten research agents [IN PROGRESS]
+### Phase 4: Fan the rubric reference out across the remaining ten research agents [COMPLETED]
 
 **Goal**: The other ten in-scope research agents carry the same paragraph and the same `next`
 requirement; the two excluded agents are left untouched.
 
 **Tasks**:
-- [ ] Apply the identical edit shape as Phase 3 to the ten files below, re-reading each
+- [x] Apply the identical edit shape as Phase 3 to the ten files below, re-reading each
       immediately before editing and committing per green sub-step.
-- [ ] Leave `founder/agents/deck-research-agent.md` and `present/agents/slides-research-agent.md`
+- [x] Leave `founder/agents/deck-research-agent.md` and `present/agents/slides-research-agent.md`
       UNEDITED. They are the recorded exclusions; adding the `next` requirement to either would
       produce a return that the existing Check 7 wrong-phase rule rejects.
-- [ ] After the ten edits, re-run the population glob and confirm the arithmetic holds: 21 glob
+- [x] After the ten edits, re-run the population glob and confirm the arithmetic holds: 21 glob
       matches, 19 carrying the anchor, 2 not carrying it and both being the named exclusions.
 
 The ten files (AGENTS_ROOT-relative): `cslib/agents/pr-review-research-agent.md`,
