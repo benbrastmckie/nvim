@@ -1,5 +1,5 @@
 ---
-next_project_number: 777
+next_project_number: 787
 ---
 
 # TODO
@@ -13,10 +13,10 @@ next_project_number: 777
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,593,640,671,674,686,718,730,745,747,750,753,754,757,764,768,775,776 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 540,542,548,566,576,586,594,679,719,728,749,752,755,756 | 439,480,530,533,536,593,718,730,747,750,754,776 | core-agent-system, extensions, neovim, ... |
-| 3 | 552,553,595,605,720,729,769 | 523,542,548,586,594,719,728,755 | core-agent-system, extensions, neovim, ... |
-| 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
+| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,593,640,671,674,686,718,730,745,747,750,753,754,757,764,768,775,776,777,783,784,785 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 540,542,548,566,576,586,594,679,719,728,749,752,755,756,778,779,780 | 439,480,530,533,536,593,718,730,747,750,754,776,777 | core-agent-system, extensions, neovim, ... |
+| 3 | 552,553,595,605,720,729,769,781,782 | 523,542,548,586,594,719,728,755,780 | core-agent-system, extensions, neovim, ... |
+| 4 | 561,596,598,670,721,786 | 552,553,595,720,778,779,781,782,783,784,785 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
 | 6 | 641,751 | 454,655 | orchestrator, agent-system |
 | 7 | 642 | 641 | agent-system |
@@ -29,12 +29,12 @@ next_project_number: 777
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 521 [PARTIAL] — Fix the agent glob to match the -implement-agent.md variant
-523 [RESEARCHED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
+523 [PLANNING] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
-776 [RESEARCHED] — Resolve the two SCOPE-DEFERRED decisions and the one UNBUILT...
+776 [PLANNING] — Resolve the two SCOPE-DEFERRED decisions and the one UNBUILT...
   └─ 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
     └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite... (see above)
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
@@ -70,7 +70,23 @@ next_project_number: 777
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-753 [RESEARCHED] — Make every batch-presenting surface agree with live...
+753 [PLANNING] — Make every batch-presenting surface agree with live...
+777 [NOT STARTED] — Route-verdict vocabulary, storage and validation contract
+  └─ 778 [NOT STARTED] — Every research round ends with a calibrated route verdict
+    └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
+  └─ 779 [NOT STARTED] — Tiered plans sized to the research verdict, ending in a plan...
+    └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
+  └─ 780 [NOT STARTED] — Orchestrator next-move policy consumes stored route verdicts
+    └─ 781 [NOT STARTED] — Divide, probe and hold-until moves wired end to end
+      └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
+    └─ 782 [NOT STARTED] — Task creation records an entry route estimate
+      └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
+783 [NOT STARTED] — Faster sequencing: rolling dispatch and shared-record territory
+  └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
+784 [NOT STARTED] — Roadmap tracks what changed and names the next natural milestone
+  └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
+785 [NOT STARTED] — Loop robustness: quota failures and watchdog reaping
+  └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
 655 [NOT STARTED] — Declare generated paths so they collapse in review
   └─ 751 [NOT STARTED] — Adaptive task orchestration in the core extension, for...
 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
@@ -116,8 +132,222 @@ next_project_number: 777
 
 ## Tasks
 
+### 786. Simplify the orchestration layer after the route policy lands
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: Task 778, Task 779, Task 780, Task 781, Task 782, Task 783, Task 784, Task 785
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+Part of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.
+
+GOAL: After the route policy, rolling dispatch and robustness work land, delete or merge mechanisms they supersede: the needs_research fork, research-first default triage rows, forced-phase special cases the policy now covers, redundant recovery paths. Slim the Move 4/5 conclusion stage (fewer steps, fewer approval gates, one compact report; context/contracts/conclusion-stage.md). Shrink orchestrate-cycle-plan.sh and orchestrate-cycle-postflight.sh (currently ~3.5k and ~3k lines). Rewrite docs/architecture/orchestrate-state-machine.md and the /orchestrate command doc (commands/orchestrate.md, skills/skill-orchestrate/SKILL.md) to state the new design only (no record-versioning language).
+
+MEASUREMENT: on the next real batch, measure pre-implementation share of wall-clock and plan size against the 150-task baseline (30% median research+plan share, 44KB median plan), and record route-verdict accuracy (implement_direct tasks that later needed a plan; light plans that needed revision).
+
+Evidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.
+
+DONE WHEN: removed paths have no remaining callers (grep-verified); every remaining suite passes; line counts of orchestrate-cycle-plan.sh and orchestrate-cycle-postflight.sh drop materially; the measurement and verdict-accuracy figures are recorded in the implementation summary; redeploy clean.
+
+---
+
+### 785. Loop robustness: quota failures and watchdog reaping
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+Part of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.
+
+GOAL:
+(a) A dispatch that ends with a model usage-limit / quota failure (e.g. an idle notification whose failureReason names a usage limit) is classified as INFRASTRUCTURE: no stall re-prompt (it would hit the same limit), no RECOVERY_DECLINED system defect, the task keeps its pre-dispatch status rather than being left at an in-progress status, and the run stops cleanly with a resume line naming the reset time and the model alternatives. Observed: a usage-limit failure was classified as stranded / RECOVERY_DECLINED.
+(b) The dispatch watchdog (orchestrate-dispatch-watchdog.sh) re-execs under `timeout`, so killing its pidfile pid leaves the child alive. Run it in its own process group (or record the inner pid) so the reap kills the `timeout` child too; also reap prior-cycle watchdogs at each new launch.
+
+DONE WHEN: fixtures for a quota failure (status preserved, infra classification, clean stop with resume line) and for watchdog reaping (no surviving child after reap; prior-cycle watchdogs reaped at launch) pass; context/patterns/infra-failure-discrimination.md documents the quota class; existing suites pass; redeploy clean.
+
+---
+
+### 784. Roadmap tracks what changed and names the next natural milestone
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+Part of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.
+
+GOAL: Each orchestration run records what changed (tasks completed, route verdicts that re-routed work, new tasks spawned) against roadmap milestones, and the conclusion names the next natural milestone with its remaining ready and blocked tasks. The batch-proposal lint (lint-roadmap-batch-proposals.sh) is scoped by default to milestones the run touched and to findings with a concrete remedy (the last run emitted 92 findings nobody acted on); a full scan stays available behind a flag. The next-batch suggester (orchestrate-suggest-next-batch.sh) prefers the batch that completes the next natural milestone.
+
+DONE WHEN: a run's conclusion shows a changes line and a next-milestone line; the lint emits only touched-milestone, remedy-bearing findings by default and the full scan behind a flag; a suggester fixture prefers the milestone-completing batch; context/patterns/roadmap-update.md documents the behavior; existing suites pass; redeploy clean.
+
+---
+
+### 783. Faster sequencing: rolling dispatch and shared-record territory
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+Part of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.
+
+GOAL: Increase speed of sequencing tasks in series and in parallel.
+(a) Rolling dispatch: when one task's dispatch returns, run its postflight and admit/dispatch newly eligible work immediately instead of waiting for every Agent call in the cycle to return (the cycle barrier), keeping the per-run cycle budget meaningful.
+(b) Shared append-only records (e.g. a diagnostics result.json / history.jsonl every task appends to) are declared as a shared-record territory class that serializes at COMMIT time (git-commit-scoped.sh), not at dispatch admission.
+(c) An unordered in-batch file_scope overlap gets a serialization edge automatically at admission (recorded with dependency_rationale kind serialization) instead of a defer that needs a hand-added edge.
+
+EVIDENCE: in the latest sf1-engine run, shared diagnostics files forced dispatch-time serialization with hand-added edges.
+
+DONE WHEN: a fixture batch of three tasks where one finishes early starts its dependent before the others return; two tasks sharing only a declared shared-record file dispatch in parallel and both commits land; an unordered overlap is auto-edged and drains without manual intervention; context/patterns/batch-orchestration-guardrails.md documents all three; existing suites pass; redeploy clean.
+
+---
+
+### 782. Task creation records an entry route estimate
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: Task 780
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+Part of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.
+
+GOAL: /task, /meta and /spawn record an initial route estimate on each created task using the cheap signals of research_agents_emit_route_verdict's rubric (context/contracts/research-route-rubric.md): a description that asserts facts about current code starts at research; a self-contained spec may start at light_plan or implement_direct. Stored in the route_verdict_contract shape (phase = creation). The orchestrator's route policy honors it as the first move, still validated by the policy (budget/admission) like any other proposal.
+
+Evidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.
+
+DONE WHEN: each creation path (commands/task.md, context/workflows/meta-interview.md + agents/meta-builder-agent.md, skills/skill-spawn/SKILL.md) writes the estimate; the policy dispatches a self-contained-spec fixture straight to plan or implement and a code-claim fixture to research; existing suites pass; redeploy clean.
+
+---
+
+### 781. Divide, probe and hold-until moves wired end to end
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: Task 780
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+Part of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.
+
+GOAL: Fill the refused-by-name slots orchestrator_route_policy leaves for three moves:
+- divide: spawn child tasks with dependency edges from the parent onto them, keeping the parent LIVE (no `expanded` write); the parent delivers after its children complete; a split depth bound is respected. Align split semantics with the SF-1 record's live-parent rulings (sf1-engine vision/design/adaptive-tasks.md).
+- probe: one cheap, bounded dispatch (via orchestrate-build-aux-dispatch.sh) that answers a single named question and returns a verdict; produces no plan.
+- hold_until: records a machine-checkable condition (a task completes, a file exists, a command exits 0, a date) and the cycle plan re-admits the task automatically when the condition is met; a human-only condition surfaces in Needs Attention instead.
+
+SF-1 COMPATIBILITY (binding): this series supersedes adaptive_task_orchestration_for_comparison and keeps cross-harness compatibility with sf1-engine's vision/design/adaptive-tasks.md (/home/benjamin/Projects/Sapience/sf1-engine). The verdict travels as the optional `next` proposal key on .return-meta.json; the verdict vocabulary is a SUPERSET of that record's closed move union (research | plan | implement | pr | deliver | ask | split) -- every verdict maps onto exactly one of those moves plus a tier/qualifier field; status values, state fields and task-directory formats stay readable and rewritable by the SF-1 kernel with no field lost; every proposal is validated against depth budget, effort budget and admission before being acted on, with refusals recorded and the default move taken (that record's rulings AT1-AT3, AT10).
+
+DONE WHEN: end-to-end fixtures pass for each move (divide with live parent and child edges, probe returning a verdict with no plan artifact, hold_until re-admission for each condition kind, human-only hold surfacing in Needs Attention); a task depending on a split parent waits instead of being handed to a person; existing suites pass; redeploy clean.
+
+---
+
+### 780. Orchestrator next-move policy consumes stored route verdicts
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: Task 777
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+Part of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.
+
+GOAL: One named policy function in orchestrate-cycle-plan.sh's decision pass maps a task's stored route verdict to its next dispatch:
+- implement_direct -> implement with no plan artifact. Implement admission becomes "a plan OR an accepted implement_direct verdict"; general-implementation-agent (and the dispatch built by orchestrate-build-dispatch.sh) receives the research report as its spec.
+- needs_more_research / research -> another research round, within a per-task effort budget.
+- light_plan / phased_plan -> plan at that tier.
+- revise -> reviser.
+- probe / divide / hold_until -> hand-off slots for the moves built in divide_probe_hold_moves; refused BY NAME until those exist (refusal recorded, default move taken).
+Every proposal is validated against depth budget, effort budget and admission; a refusal is appended to the verdict history with the refusing gate's name and the default linear move is taken. orchestrate-cycle-postflight.sh reads `next` from .return-meta.json and persists it through the route_verdict_contract write path.
+
+REPLACES: the needs_research fork and the `--fast` research skip (orchestrate-triage-classify.sh and related). Decide and document whether `--fast` survives as an alias that only lowers reasoning effort or is removed.
+
+SF-1 COMPATIBILITY (binding): this series supersedes adaptive_task_orchestration_for_comparison and keeps cross-harness compatibility with sf1-engine's vision/design/adaptive-tasks.md (/home/benjamin/Projects/Sapience/sf1-engine). The verdict travels as the optional `next` proposal key on .return-meta.json; the verdict vocabulary is a SUPERSET of that record's closed move union (research | plan | implement | pr | deliver | ask | split) -- every verdict maps onto exactly one of those moves plus a tier/qualifier field; status values, state fields and task-directory formats stay readable and rewritable by the SF-1 kernel with no field lost; every proposal is validated against depth budget, effort budget and admission before being acted on, with refusals recorded and the default move taken (that record's rulings AT1-AT3, AT10).
+
+Evidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.
+
+DONE WHEN: with no verdict written, every orchestration suite passes unchanged; end-to-end fixtures run for (a) research twice then plan, (b) research -> implement_direct -> completed with no plan artifact, (c) light_plan -> implement, (d) a refused proposal falling back to the linear move with the refusal recorded; docs/architecture/orchestrate-state-machine.md describes the policy; redeploy clean.
+
+---
+
+### 779. Tiered plans sized to the research verdict, ending in a plan verdict
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: Task 777
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+Part of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.
+
+GOAL: planner-agent and reviser-agent read the task's stored research verdict and produce a plan at the matching tier:
+- light plan: phases, files, acceptance checks only; target <= ~10KB; NO baseline measurement and NO re-verification of research (the implementer measures at HEAD).
+- phased plan: multiple phases with explicit phase dependencies (waves) so the implementer can run independent phases in parallel.
+Every plan round ends with a plan verdict (research | probe | revise | divide | hold_until <condition> | implement, per route_verdict_contract's context/contracts/route-verdict.md) plus a one-line rationale in `next`.
+
+FORMAT: context/formats/plan-format.md, rules/plan-format-enforcement.md and scripts/validate-artifact.sh updated so both tiers validate (light-tier plans are not failed for omitting sections only the phased tier requires).
+
+Evidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.
+
+DONE WHEN: both tiers validate under validate-artifact.sh; a light plan produced for a fixture small task is under the size target; planner and reviser return contracts require `next`; fixtures exist for each plan verdict value; existing suites pass; redeploy clean.
+
+---
+
+### 778. Every research round ends with a calibrated route verdict
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: Task 777
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+Part of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.
+
+GOAL: Every research agent -- core and extension (general-research-agent plus every *-research-agent under agent-system/extensions/*/agents/: python, typescript, lean, nix, latex, etc.; enumerate from the source store, do not rely on this list) -- ends each research round by writing a research verdict (needs_more_research | implement_direct | light_plan | phased_plan | divide, as defined by route_verdict_contract's context/contracts/route-verdict.md) plus a one-line rationale and its evidence signals into the `next` key of .return-meta.json.
+
+RUBRIC: one shared contract file, context/contracts/research-route-rubric.md, referenced (not restated) by every research agent. Signals: premise claims the description makes about current code, each checked or refuted; unknowns remaining; file count and likely phase count of the change; divisibility into independent children; risk (shared territory, gates, irreversible state). Short calibration examples drawn from the evidence below: a description asserting stale code facts -> research was needed (and may need another round); a self-contained spec with no code claims -> implement_direct or light_plan; many files with ordered phases -> phased_plan; independent separable pieces -> divide.
+
+Evidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.
+
+DONE WHEN: every research agent definition in the source store references the rubric and its return contract requires `next`; validators reject a research return without `next` (a grace mode that warns rather than fails is allowed for extension agents not yet updated, if needed, and must be named and documented); fixtures cover each research verdict value; existing suites pass; redeploy clean.
+
+---
+
+### 777. Route-verdict vocabulary, storage and validation contract
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+Part of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.
+
+GOAL: Define the route-verdict contract every later task in the series consumes. Two closed sets:
+- Research verdict (ends every research round): needs_more_research; implement_direct (skip planning; the research report is the implementer's spec); light_plan; phased_plan (multi-phase with explicit phase dependencies / waves); divide (spawn child tasks).
+- Plan verdict (ends every plan round): research (back to research); probe (one cheap bounded question); revise; divide; hold_until (carries a named, machine-checkable condition: a task completes, a file exists, a command exits 0, a date, or an explicitly human-only condition); implement.
+Each verdict carries a one-line rationale and the evidence signals that produced it.
+
+STORAGE: carried as the optional `next` proposal key on .return-meta.json; persisted on the task entry in state.json as the current verdict plus an append-only history (verdict, phase, dispatch_seq, timestamp, disposition: accepted | refused+gate name). Write path through update-task-status.sh / state-write.sh (no raw jq writes).
+
+MAPPING: a table in a new contract file (context/contracts/route-verdict.md) mapping every verdict onto exactly one SF-1 move (research | plan | implement | pr | deliver | ask | split) plus a tier/qualifier field (e.g. light_plan -> plan+tier=light, phased_plan -> plan+tier=phased, implement_direct -> implement+qualifier=no_plan, divide -> split, hold_until -> ask or a held qualifier per the SF-1 record, probe -> research+qualifier=probe). The contract records that it supersedes the comparison-only scope of adaptive_task_orchestration_for_comparison (the lead abandons that task separately).
+
+SF-1 COMPATIBILITY (binding): this series supersedes adaptive_task_orchestration_for_comparison and keeps cross-harness compatibility with sf1-engine's vision/design/adaptive-tasks.md (/home/benjamin/Projects/Sapience/sf1-engine). The verdict travels as the optional `next` proposal key on .return-meta.json; the verdict vocabulary is a SUPERSET of that record's closed move union (research | plan | implement | pr | deliver | ask | split) -- every verdict maps onto exactly one of those moves plus a tier/qualifier field; status values, state fields and task-directory formats stay readable and rewritable by the SF-1 kernel with no field lost; every proposal is validated against depth budget, effort budget and admission before being acted on, with refusals recorded and the default move taken (that record's rulings AT1-AT3, AT10).
+
+SCHEMA SURFACES: context/schemas/state-schema.json (documented-optional fields; absent means no verdict), context/formats/return-metadata-file.md (`next` key), docs/architecture/handoff-schema.md. Validators reject an unknown verdict value, a hold_until without a condition, and a verdict from the wrong set for the phase.
+
+Evidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.
+
+DONE WHEN: schema + validators + fixtures exist for every verdict value in both sets (valid and rejected cases); a state file carrying a verdict history round-trips through the SF-1 kernel's reader with no field lost (or a documented fixture proves the shared-contract shape if the kernel reader is not runnable from this repo); every existing test suite passes unchanged when no verdict is written; deploy-headless.sh redeploy is clean.
+
+---
+
 ### 776. Battery invocation cost profile and fix
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -813,7 +1043,7 @@ BACKLOG AUDIT: both this proposal and its companion rule task returned covered-b
 ---
 
 ### 753. Make every batch-presenting surface agree with live admission, so a presented /orchestrate command is never refused wholesale
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
@@ -4835,7 +5065,7 @@ repository before being written.
 ---
 
 ### 523. Make Gate 27 MISSING_DECLARATION count call sites, not whole-file substring mentions
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 448, Task 511
