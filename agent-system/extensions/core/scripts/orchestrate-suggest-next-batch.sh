@@ -420,6 +420,13 @@ if ! . "${SCRIPT_DIR}/lib/batch-admission-lib.sh" 2>/dev/null; then
   echo "ERROR: orchestrate-suggest-next-batch.sh: could not source ${SCRIPT_DIR}/lib/batch-admission-lib.sh." >&2
   exit 3
 fi
+# milestone_maturity_candidate() (the roadmap's own "first non-closed milestone in array order"
+# predicate): sourced here, never re-derived inline, so read_roadmap_batches()'s stable
+# partition below prefers the exact same candidate milestone the conclusion stage names.
+if ! . "${SCRIPT_DIR}/lib/milestone-maturity-lib.sh" 2>/dev/null; then
+  echo "ERROR: orchestrate-suggest-next-batch.sh: could not source ${SCRIPT_DIR}/lib/milestone-maturity-lib.sh." >&2
+  exit 3
+fi
 
 # ── read_roadmap_batches(): reads specs/state.json's authored batches through
 #    lib/roadmap-entries-lib.sh -- the batches of every non-closed milestone in
@@ -436,12 +443,39 @@ fi
 #    batch in either shape yields zero lines, so an absent key and an empty array are tolerated
 #    IDENTICALLY: both are a zero-probe skip straight to the mechanical render, never a usage
 #    error. ───────────────────────────────────────────────────────────────────────────────────
+#    Milestone-completing preference: resolves milestone_maturity_candidate() once per call and
+#    applies a STABLE PARTITION over the batches above -- the candidate milestone's own batches
+#    first, in their own authored order, then every other batch, in its own authored order.
+#    Never a sort or a score: a no-op whenever the candidate milestone has no batch (empty
+#    candidate id, or no batch carries it), which includes the flat `roadmap_batches` shape
+#    (milestone field is always "-", so it never equals a real candidate id) and the
+#    every-milestone-closed case (milestone_maturity_candidate() itself returns empty). This
+#    changes which authored batch carries which displayed "Authored roadmap batch N" ordinal
+#    (batches_total in suggest_from_roadmap_batches() counts batches WALKED, in this
+#    post-partition order, never an authored array index) -- intended, and the one thing this
+#    seam is meant to change.
 read_roadmap_batches() {
+  local candidate_mid
+  candidate_mid="$(milestone_maturity_candidate "$STATE_FILE")"
   roadmap_entries_batches "$STATE_FILE" | jq -r '
     [((.task_ids // []) | map(tostring) | join(",")), (.milestone // "-"),
      (.ordinal | tostring), (if (.flags // "") == "" then "-" else .flags end),
      (.description // "")]
     | @tsv
+  ' | awk -F'\t' -v cand="$candidate_mid" '
+    {
+      lines[NR] = $0
+      mid[NR] = $2
+      n = NR
+    }
+    END {
+      if (cand != "") {
+        for (i = 1; i <= n; i++) if (mid[i] == cand) print lines[i]
+        for (i = 1; i <= n; i++) if (mid[i] != cand) print lines[i]
+      } else {
+        for (i = 1; i <= n; i++) print lines[i]
+      }
+    }
   '
 }
 

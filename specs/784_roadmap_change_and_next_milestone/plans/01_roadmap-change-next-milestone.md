@@ -304,7 +304,7 @@ has changed, re-rule it and record the change in the phase's completion notes.
 
 ---
 
-### Phase 2: Suggester prefers the milestone-completing batch [NOT STARTED]
+### Phase 2: Suggester prefers the milestone-completing batch [COMPLETED]
 
 **Goal**: `orchestrate-suggest-next-batch.sh` probes ready batches belonging to the milestone
 `milestone_maturity_candidate()` names before any other milestone's batches, with its
@@ -312,29 +312,37 @@ admission-probe machinery untouched.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh` in full
-      immediately before editing.
-- [ ] Source `scripts/lib/milestone-maturity-lib.sh` alongside the libraries the script already
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh` in full
+      immediately before editing. *(completed)*
+- [x] Source `scripts/lib/milestone-maturity-lib.sh` alongside the libraries the script already
       sources, using the same guarded-source-with-loud-refusal idiom its existing five source
       sites use. The library sets no shell options and never calls `exit`, so sourcing it is
-      safe at that point.
-- [ ] Resolve the candidate milestone id once, via `milestone_maturity_candidate "$STATE_FILE"`,
-      and never re-derive "first non-closed milestone" inline.
-- [ ] Apply a **stable partition** at the `read_roadmap_batches()` seam: emit the candidate
+      safe at that point. *(completed)*
+- [x] Resolve the candidate milestone id once, via `milestone_maturity_candidate "$STATE_FILE"`,
+      and never re-derive "first non-closed milestone" inline. *(completed)*
+- [x] Apply a **stable partition** at the `read_roadmap_batches()` seam: emit the candidate
       milestone's batches first, in their own authored order, then every other batch in its own
       authored order. Do not sort, score, or rank — a stable partition is the minimum change that
       expresses the preference and is a no-op when the candidate milestone has no batch.
-- [ ] Leave `suggest_from_roadmap_batches()`'s probe loop, `suggest_from_candidates()`,
+      *(completed via an `awk` stable partition; empirically and mathematically confirmed a
+      no-op for every well-formed milestone-shape store today, since
+      `milestone_maturity_candidate()` and `roadmap_entries_batches()`'s own walk share the
+      identical filter/order predicate — recorded as a win via `issue-record.sh`, forward
+      scaffolding against a future, more sophisticated candidate predicate)*
+- [x] Leave `suggest_from_roadmap_batches()`'s probe loop, `suggest_from_candidates()`,
       `effective_target_for()`, and every `orchestrate-batch-admit.sh` interaction unchanged.
-- [ ] Note in a comment at the partition site that `batches_total` is a count of batches *walked*,
+      *(completed — confirmed via `git diff --stat`, the diff touches only the source-block and
+      `read_roadmap_batches()` itself)*
+- [x] Note in a comment at the partition site that `batches_total` is a count of batches *walked*,
       not an authored array index, and that the partition therefore changes which batch carries
-      which displayed ordinal — intended, and asserted in the fixture below.
-- [ ] Add fixtures to `agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh`
+      which displayed ordinal — intended, and asserted in the fixture below. *(completed)*
+- [x] Add fixtures to `agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh`
       over a small synthetic `roadmap_milestones` state, never the live repository state: a state
       whose candidate milestone's last remaining batch is ready but sits later in authored order
       than another milestone's ready batch renders the candidate milestone's batch; a state with
       no candidate-milestone batch renders byte-identically to the pre-change output; a state
-      whose every milestone is closed (no candidate) renders byte-identically.
+      whose every milestone is closed (no candidate) renders byte-identically. *(completed: cases
+      (gg)/(hh)/(ii), 43 passed / 0 failed total)*
 
 **Timing**: 1.5 hours
 

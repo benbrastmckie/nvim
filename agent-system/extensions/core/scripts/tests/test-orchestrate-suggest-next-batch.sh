@@ -1045,6 +1045,84 @@ SID="sess_test_$$_suggest"
   fi
 }
 
+# =====================================================================================
+# Milestone-completing batch preference (read_roadmap_batches()'s stable partition).
+# =====================================================================================
+
+# Case (gg): the candidate milestone (first non-closed, "M-CAND") has an unready first batch
+# and a ready second batch; a second milestone ("M-OTHER") has a ready batch too. The
+# candidate's own ready batch renders -- this is the preference the partition exists to
+# express. Assertion is on the rendered batch description and milestone id, never on the
+# partition's internal ordering, so it cannot pass by re-reading the same logic it verifies.
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 800 implementing '[]' '[]'
+  add_task "$scratch" 801 not_started '["agent-system/extensions/core/gg801"]' '[]'
+  add_task "$scratch" 802 not_started '["agent-system/extensions/core/gg802"]' '[]'
+  set_roadmap_milestones "$scratch" '[
+    {"id":"M-CAND","title":"Candidate","aim":"a","progress":{"status":"active"},
+     "batches":[{"task_ids":[800],"description":"Case gg candidate unready batch"},
+                {"task_ids":[801],"description":"Case gg candidate ready batch"}]},
+    {"id":"M-OTHER","title":"Other","aim":"a","progress":{"status":"active"},
+     "batches":[{"task_ids":[802],"description":"Case gg other ready batch"}]}]'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] \
+    && echo "$out" | grep -q 'Case gg candidate ready batch' \
+    && echo "$out" | grep -q '(milestone M-CAND, batch 2)' \
+    && echo "$out" | grep -q 'task 801: admit' \
+    && ! echo "$out" | grep -q 'Case gg other ready batch'; then
+    common_test_pass "(gg) milestone-completing preference: the candidate milestone's own ready batch renders ahead of another milestone's ready batch"
+  else
+    common_test_fail "(gg) milestone-completing preference: rc=$rc -- $out"
+  fi
+}
+
+# Case (hh): the candidate milestone ("M-EMPTY") has no batches at all -- the partition is a
+# no-op (nothing of the candidate's to move first), and the other milestone's batch renders
+# exactly as it would pre-change: byte-identical to case (u)'s own open-milestone rendering
+# shape.
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 803 not_started '["agent-system/extensions/core/hh803"]' '[]'
+  set_roadmap_milestones "$scratch" '[
+    {"id":"M-EMPTY","title":"Empty","aim":"a","progress":{"status":"active"},"batches":[]},
+    {"id":"M-REAL","title":"Real","aim":"a","progress":{"status":"active"},
+     "batches":[{"task_ids":[803],"description":"Case hh real batch"}]}]'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] \
+    && echo "$out" | grep -q 'Authored roadmap batch 1 -- Case hh real batch' \
+    && echo "$out" | grep -q '(milestone M-REAL, batch 1)' \
+    && echo "$out" | grep -q 'task 803: admit'; then
+    common_test_pass "(hh) no candidate-milestone batch: the other milestone's batch renders byte-identically to the pre-change shape"
+  else
+    common_test_fail "(hh) no candidate-milestone batch: rc=$rc -- $out"
+  fi
+}
+
+# Case (ii): every milestone is closed -- milestone_maturity_candidate() returns empty, the
+# partition is a no-op, and the suggester falls straight through to its existing
+# no-authored-batch-at-all path (case (l)'s own shape), byte-identical to the pre-change
+# behavior.
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 804 not_started '["agent-system/extensions/core/ii804"]' '[]'
+  set_roadmap_milestones "$scratch" '[
+    {"id":"M-DONE1","title":"Done1","aim":"a","progress":{"status":"closed","closed":"2026-01-01"},
+     "batches":[{"task_ids":[804],"description":"Case ii closed batch"}]}]'
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] \
+    && ! echo "$out" | grep -q 'Case ii closed batch' \
+    && ! echo "$out" | grep -q 'Authored roadmap batch' \
+    && echo "$out" | grep -q 'task 804: admit'; then
+    common_test_pass "(ii) every milestone closed: no candidate, partition is a no-op, falls through to the mechanical options exactly as pre-change"
+  else
+    common_test_fail "(ii) every milestone closed: rc=$rc -- $out"
+  fi
+}
+
 echo ""
 echo "=== Results: $PASSED passed, $FAILED failed ==="
 if [ "$FAILED" -gt 0 ]; then
