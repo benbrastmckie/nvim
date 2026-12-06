@@ -1,17 +1,21 @@
 {
-  "status": "partial",
+  "status": "implemented",
   "phase": "implement",
   "dispatch_seq": 7,
-  "phases_completed": 5,
+  "phases_completed": 6,
   "phases_total": 6,
   "blockers": [],
-  "summary": "Phases 1-5 of the six-phase route-verdict implementation plan are COMPLETED and committed: the contract document, the executable vocabulary anchor, all schema/doc surfaces, the three validator checks with fixtures, and the full state write path (update-task-status.sh's --route-verdict/--dispatch-seq flags plus skill-base.sh's read-and-pass arms). A scoped verify-touched.sh run during Phase 5 surfaced a real gap (five fixture builders missing a new unconditional library dependency) and a stale-SUT hazard in verify-touched.sh itself; both are resolved and all 8 affected/dependent suites are confirmed green by direct foreground source-store invocation (1305 passed, 0 failed total). This dispatch is continuing to Phase 6 (round-trip fixture, redeploy, close) in the same turn; this is a checkpoint write, not a final return.",
+  "summary": "Implemented all six phases of the route-verdict contract: the contract document, the executable vocabulary anchor, schema/doc surfaces on return-meta/state/handoff, validator checks across all three validators, the full update-task-status.sh write path with skill-base.sh wiring, and a cross-harness round-trip fixture. Verification surfaced and fixed a real gap (five test fixtures missing a new mandatory library dependency) and a verify-touched.sh stale-SUT hazard; all affected/dependent suites (1305+ cases across 9 suites) confirmed green by direct foreground source-store invocation. deploy-headless.sh redeploy landed; the only non-clean gate (20, eager-load total) is the pre-existing baseline red this task's own plan documented as unrelated and unchanged.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/777_route_verdict_contract/plans/01_route-verdict-contract.md",
-      "summary": "Six-phase implementation plan for the route-verdict vocabulary, storage and validation contract; phases 1-5 completed."
+      "type": "summary",
+      "path": "specs/777_route_verdict_contract/summaries/01_route-verdict-contract-summary.md",
+      "summary": "Implementation summary for the route-verdict vocabulary, storage and validation contract."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/777_route_verdict_contract/handoffs/phase-5-handoff-20261206T201500Z.md",
+      "summary": "Phase 5 handoff recording the state-write-path implementation and the verify-touched.sh stale-SUT finding."
     }
-  ],
-  "continuation_path": "specs/777_route_verdict_contract/handoffs/phase-5-handoff-20261206T201500Z.md"
+  ]
 }

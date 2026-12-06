@@ -1,6 +1,16 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 7,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/777_route_verdict_contract/summaries/01_route-verdict-contract-summary.md",
+      "summary": "Implementation summary for the route-verdict vocabulary, storage and validation contract: all six plan phases completed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Defined and implemented the route-verdict contract: two closed verdict sets, the next proposal key on return-meta/handoff, documented-optional route_verdict/route_verdict_history state.json fields, validator enforcement across all three validators, the full update-task-status.sh write path with skill-base.sh read-and-pass wiring, and a cross-harness round-trip fixture proving the shape survives the SF-1 kernel's reader. All six phases completed and verified; deploy-headless.sh redeploy landed clean apart from the pre-existing, unrelated Gate 20 baseline red."
+  },
   "metadata": {
     "session_id": "sess_1796575885_7ed420",
     "agent_type": "general-implementation-agent",
@@ -9,14 +19,124 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
   },
-  "proposed_file_scope": [
+  "modified_files": [
+    "agent-system/extensions/core/context/contracts/route-verdict.md",
+    "agent-system/extensions/core/scripts/lib/route-verdict-vocabulary.sh",
+    "agent-system/extensions/core/scripts/tests/test-route-verdict-vocabulary.sh",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/scripts/tests/suite-selection-map.data",
+    "agent-system/extensions/core/index-entries.json",
     "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/context/formats/return-metadata-file.md",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/context/schemas/orchestrator-handoff-schema.json",
+    "agent-system/extensions/core/docs/architecture/handoff-schema.md",
+    "agent-system/extensions/core/context/reference/state-management-schema.md",
+    "agent-system/extensions/core/scripts/validate-return-meta.sh",
+    "agent-system/extensions/core/scripts/validate-state.sh",
+    "agent-system/extensions/core/scripts/validate-handoff.sh",
+    "agent-system/extensions/core/scripts/update-task-status.sh",
+    "agent-system/extensions/core/scripts/skill-base.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-return-meta.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-handoff.sh",
+    "agent-system/extensions/core/scripts/tests/test-update-task-status.sh",
+    "agent-system/extensions/core/scripts/tests/test-skill-base-lifecycle.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/tests/test-postflight-deploy-gate.sh",
+    "agent-system/extensions/core/scripts/tests/test-redeploy-checkpoint-promotion.sh",
     "agent-system/extensions/core/scripts/tests/test-lint-fixture-dependency-declaration.sh",
     "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
-    "agent-system/extensions/core/scripts/tests/test-orchestrate-unwind-dispatch.sh",
-    "agent-system/extensions/core/scripts/tests/test-postflight-deploy-gate.sh",
-    "agent-system/extensions/core/scripts/tests/test-redeploy-checkpoint-promotion.sh"
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-unwind-dispatch.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a new source-store script adds an UNCONDITIONAL `source`/`.` of a new shared library at startup (not only when a new optional flag is used), every existing test fixture that resolves that script 'source-store-first' (deliberately overriding the deployed copy with the edited source-store copy, to test the real edit pre-redeploy) must ALSO copy the new library into that fixture's own lib/ directory -- even fixtures that never exercise the new flag at all. Missing this produces an 'exit 5: shared library not found' cascade across every case in that fixture, easily misread as unrelated logic regressions. The mechanical lint-fixture-dependency-declaration.sh catches this class of gap directly (parses the script's own source lines for its transitive mandatory lib set, compares against each fixture's declared/copied set) and is the fastest way to find every affected fixture in one pass, including ones a manual code-search would miss.",
+      "category": "PATTERN",
+      "source_artifact": "specs/777_route_verdict_contract/summaries/01_route-verdict-contract-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "fixture-dependency",
+        "unconditional-source",
+        "stale-fixture",
+        "lint-fixture-dependency-declaration",
+        "test-isolation",
+        "shared-library-sourcing"
+      ]
+    },
+    {
+      "content": "verify-touched.sh resolves the DEPLOYED run-all.sh runner and (for most suites) the deployed SUT first. For a task still mid-implementation (source-store edits not yet redeployed), a verify-touched.sh failure can be a genuine artifact of testing stale deployed logic rather than a real regression in the source-store edit -- but it can ALSO correctly surface a real gap (observed both in the same run: a genuine missing-fixture-dependency bug alongside stale-SUT noise). The correct diagnostic move is never to assume either explanation -- re-run the SAME failing suite directly against the source store (bypassing verify-touched.sh and run-all.sh's deployed-tree resolution entirely) and compare; only that direct comparison discriminates the two causes.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/777_route_verdict_contract/summaries/01_route-verdict-contract-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "verify-touched",
+        "stale-sut",
+        "true-read",
+        "source-store-first",
+        "pre-redeploy-verification",
+        "diagnostic-discrimination"
+      ]
+    },
+    {
+      "content": "A jq_filter composed across multiple optional CLI flags inside one state-write.sh invocation must APPEND each flag's own clause onto the already-built filter string (via ' | ') rather than wholesale-reassigning jq_filter per flag, whenever two flags can legitimately co-occur on the same call. Wholesale reassignment is only safe when the flags are genuinely mutually exclusive by their own restriction rules (never both non-zero on one invocation) -- a condition that must be verified explicitly, not assumed from a neighboring flag's existing pattern. A newly-added flag that CAN coexist with an existing one (e.g. a planner's needs_research outcome legitimately carrying both research_questions and a route verdict) silently breaks if it copies the wholesale-reassignment idiom from a flag that was mutually exclusive by different rules.",
+      "category": "INSIGHT",
+      "source_artifact": "agent-system/extensions/core/scripts/update-task-status.sh",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "jq-filter-composition",
+        "state-write",
+        "mutually-exclusive-flags",
+        "update-task-status",
+        "silent-clobber"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "route-verdict contract implementation",
+      "value": "Defined the two closed route-verdict sets (five research-round, six plan-round values), the next proposal key on .return-meta.json/.orchestrator-handoff.json, documented-optional route_verdict/route_verdict_history fields on a specs/state.json task entry, and validator enforcement across validate-return-meta.sh/validate-state.sh/validate-handoff.sh. No agent emits a verdict yet and no orchestrator script acts on one -- both are later orchestration route-policy series tasks' scope.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/contracts/route-verdict.md"
+    },
+    {
+      "subject": "update-task-status.sh's --route-verdict and --research-questions flags",
+      "value": "The needs_research arm legitimately carries BOTH --research-questions and --route-verdict on the same postflight call. A new flag's jq_filter clause must APPEND onto the existing filter string rather than wholesale-reassign it whenever it can coexist with another flag on the same call -- wholesale reassignment silently discards the other flag's clause. This is distinct from flags that genuinely are mutually exclusive by their own restriction rules, where wholesale reassignment is correct and already the established pattern.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/update-task-status.sh"
+    },
+    {
+      "subject": "sf1-engine's untracked kernel/src/ tree",
+      "value": "The external sf1-engine repository's sf1-v2/kernel/src/ directory (containing model/task.ts, child/state.ts, cycle-plan/policy.ts, admit/types.ts, triage/types.ts) is entirely UNTRACKED by that repository's own git history. Read and confirmed present on 2026-12-06 during one dispatch's early phase; found entirely absent (directory wiped to just .agent-logs/ and negctrl/) hours later in the same day during a later phase. Its presence or absence at any given moment reflects that repository's own unrelated, concurrent build/worktree churn, not a stable design artifact -- any future task citing specific file paths under sf1-v2/kernel/src/ should expect this volatility and re-verify at read time rather than trusting a prior session's citation.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "/home/benjamin/Projects/Sapience/sf1-engine/sf1-v2/kernel"
+    },
+    {
+      "subject": "verify-touched.sh's deployed-tree-first resolution",
+      "value": "verify-touched.sh resolves the deployed .claude/scripts/tests/run-all.sh runner (and, for most suites, the deployed SUT) first. For a task mid-implementation with source-store edits not yet redeployed via deploy-headless.sh, a verify-touched.sh failure can be a stale-SUT artifact, a real regression, or both simultaneously in the same run. The only reliable discriminator is re-invoking the same failing suite directly against the source store and comparing results.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "lint-fixture-dependency-declaration.sh's per-file (not per-call-site) LIBSET",
+      "value": "This lint collects a test file's declared/copied lib set ONCE per whole file (a union across every require_file/cp/array-literal occurrence anywhere in that file), then checks it against every script the file copies' transitive mandatory dependencies. A single file with multiple separate fixture-building call sites that all copy update-task-status.sh needs only ONE cp line anywhere in the file for a newly-mandatory library, not one per call site.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-fixture-dependency-declaration.sh"
+    }
   ]
 }

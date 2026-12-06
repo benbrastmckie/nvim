@@ -6428,7 +6428,7 @@
     {
       "project_number": 777,
       "project_name": "route_verdict_contract",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Route-verdict vocabulary, storage and validation contract",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: Define the route-verdict contract every later task in the series consumes. Two closed sets:\n- Research verdict (ends every research round): needs_more_research; implement_direct (skip planning; the research report is the implementer's spec); light_plan; phased_plan (multi-phase with explicit phase dependencies / waves); divide (spawn child tasks).\n- Plan verdict (ends every plan round): research (back to research); probe (one cheap bounded question); revise; divide; hold_until (carries a named, machine-checkable condition: a task completes, a file exists, a command exits 0, a date, or an explicitly human-only condition); implement.\nEach verdict carries a one-line rationale and the evidence signals that produced it.\n\nSTORAGE: carried as the optional `next` proposal key on .return-meta.json; persisted on the task entry in state.json as the current verdict plus an append-only history (verdict, phase, dispatch_seq, timestamp, disposition: accepted | refused+gate name). Write path through update-task-status.sh / state-write.sh (no raw jq writes).\n\nMAPPING: a table in a new contract file (context/contracts/route-verdict.md) mapping every verdict onto exactly one SF-1 move (research | plan | implement | pr | deliver | ask | split) plus a tier/qualifier field (e.g. light_plan -> plan+tier=light, phased_plan -> plan+tier=phased, implement_direct -> implement+qualifier=no_plan, divide -> split, hold_until -> ask or a held qualifier per the SF-1 record, probe -> research+qualifier=probe). The contract records that it supersedes the comparison-only scope of adaptive_task_orchestration_for_comparison (the lead abandons that task separately).\n\nSF-1 COMPATIBILITY (binding): this series supersedes adaptive_task_orchestration_for_comparison and keeps cross-harness compatibility with sf1-engine's vision/design/adaptive-tasks.md (/home/benjamin/Projects/Sapience/sf1-engine). The verdict travels as the optional `next` proposal key on .return-meta.json; the verdict vocabulary is a SUPERSET of that record's closed move union (research | plan | implement | pr | deliver | ask | split) -- every verdict maps onto exactly one of those moves plus a tier/qualifier field; status values, state fields and task-directory formats stay readable and rewritable by the SF-1 kernel with no field lost; every proposal is validated against depth budget, effort budget and admission before being acted on, with refusals recorded and the default move taken (that record's rulings AT1-AT3, AT10).\n\nSCHEMA SURFACES: context/schemas/state-schema.json (documented-optional fields; absent means no verdict), context/formats/return-metadata-file.md (`next` key), docs/architecture/handoff-schema.md. Validators reject an unknown verdict value, a hold_until without a condition, and a verdict from the wrong set for the phase.\n\nEvidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.\n\nDONE WHEN: schema + validators + fixtures exist for every verdict value in both sets (valid and rejected cases); a state file carrying a verdict history round-trips through the SF-1 kernel's reader with no field lost (or a documented fixture proves the shared-contract shape if the kernel reader is not runnable from this repo); every existing test suite passes unchanged when no verdict is written; deploy-headless.sh redeploy is clean.",
@@ -6477,10 +6477,15 @@
           "path": "specs/777_route_verdict_contract/plans/01_route-verdict-contract.md",
           "type": "plan",
           "summary": "Six-phase implementation plan for the route-verdict vocabulary, storage and validation contract."
+        },
+        {
+          "path": "specs/777_route_verdict_contract/summaries/01_route-verdict-contract-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary for the route-verdict vocabulary, storage and validation contract."
         }
       ],
       "created": "2026-12-06T08:46:36Z",
-      "last_updated": "2026-12-06T17:17:56Z",
+      "last_updated": "2026-12-06T18:44:17Z",
       "session_id": "sess_1796575885_7ed420",
       "audit_verdict": {
         "proposal": {
@@ -6522,7 +6527,8 @@
         },
         "degradations_count": 45
       },
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Defined and implemented the route-verdict contract: two closed verdict sets, the next proposal key on return-meta/handoff, documented-optional route_verdict/route_verdict_history state.json fields, validator enforcement across all three validators, the full update-task-status.sh write path with skill-base.sh read-and-pass wiring, and a cross-harness round-trip fixture proving the shape survives the SF-1 kernel's reader. All six phases completed and verified; deploy-headless.sh redeploy landed clean apart from the pre-existing, unrelated Gate 20 baseline red."
     },
     {
       "project_number": 778,

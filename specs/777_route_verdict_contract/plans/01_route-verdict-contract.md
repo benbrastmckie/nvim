@@ -1,7 +1,7 @@
 # Implementation Plan: Route-Verdict Vocabulary, Storage and Validation Contract
 
 - **Task**: 777 - Route-verdict vocabulary, storage and validation contract
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 9 hours
 - **Dependencies**: None declared
 - **Research Inputs**: specs/777_route_verdict_contract/reports/01_route-verdict-contract.md
