@@ -255,36 +255,36 @@ source-store-nested `project_dir`, and no caller is told a refused ledger write 
 
 ---
 
-### Phase 3: Filesystem-asserted init_spec.lua and final verification [NOT STARTED]
+### Phase 3: Filesystem-asserted init_spec.lua and final verification [COMPLETED]
 
 **Goal**: The dispatch's VERIFICATION requirement is discharged by tests that assert against the
 filesystem rather than inferring from a return value, including the required negative control.
 
 **Tasks**:
-- [ ] Create `lua/neotex/plugins/ai/shared/extensions/init_spec.lua` (none exists today — confirmed
+- [x] Create `lua/neotex/plugins/ai/shared/extensions/init_spec.lua` (none exists today — confirmed
       live at plan time), following the `vim.fn.tempname()`/`mkdir`/`after_each(delete)` fixture
       convention and the `-- Run with: nvim --headless -c "PlenaryBustedFile %"` header comment
       used by every other spec in this directory. No test may use a real
       `agent-system/extensions/` path as a write target; fabricate the shape under a temp root, as
       `state_spec.lua` already does.
-- [ ] Case (a) — **refusal, filesystem-asserted**: invoke `manager.load` with a `project_dir`
+- [x] Case (a) — **refusal, filesystem-asserted**: invoke `manager.load` with a `project_dir`
       under a fabricated `<temp>/agent-system/extensions/<name>/`. Assert the call returns
       `false` with a non-nil error, **and** that no `.claude/` directory and no
       `.claude-extensions.json` exist anywhere beneath that path afterward
       (`vim.fn.isdirectory` / `vim.fn.filereadable`), not merely that the return value was false.
-- [ ] Case (b) — **git-toplevel redirection**: create a temp directory, `git init` it, create a
+- [x] Case (b) — **git-toplevel redirection**: create a temp directory, `git init` it, create a
       subdirectory inside it, set cwd to that subdirectory, invoke `manager.load` with
       `project_dir` **omitted**, and assert the ledger lands at the temp repo's root rather than
       in the subdirectory.
-- [ ] Case (c) — **negative control, required by the dispatch**: invoke `manager.load` against an
+- [x] Case (c) — **negative control, required by the dispatch**: invoke `manager.load` against an
       ordinary non-git temp directory and assert it behaves exactly as before — the ledger lands
       at that root and records the same extension set. This case is mandatory, not optional.
-- [ ] Case (d) — the other five entry points: `manager.unload`, `manager.reload`,
+- [x] Case (d) — the other five entry points: `manager.unload`, `manager.reload`,
       `manager.resync_all`, `manager.regenerate` and `manager.wipe` each refuse a
       source-store-nested explicit `project_dir` with **no filesystem mutation**. The
       `manager.wipe` case specifically asserts that the would-be `target_dir` still exists
       afterward, since wipe's unguarded path is a recursive delete.
-- [ ] Run the new spec and confirm green.
+- [x] Run the new spec and confirm green.
 
 **Timing**: 1.25 hours
 
@@ -299,26 +299,26 @@ filesystem rather than inferring from a return value, including the required neg
 - `nvim --headless -c "PlenaryBustedFile lua/neotex/plugins/ai/shared/extensions/init_spec.lua" -c "q"` reports zero failures, with cases (a) through (d) all present and the negative control (c) passing.
 - Scoped touched-path check, this phase's own in-dispatch obligation under `/orchestrate`:
   `bash .claude/scripts/verify-touched.sh lua/neotex/plugins/ai/shared/extensions/state.lua lua/neotex/plugins/ai/shared/extensions/state_spec.lua lua/neotex/plugins/ai/shared/extensions/init.lua lua/neotex/plugins/ai/shared/extensions/init_spec.lua` exits 0.
-- The complete gate set (`bash .claude/scripts/verify-deploy.sh`) is **deferred to the orchestration close** (`context/contracts/batch-gate-stage.md`), not independently invoked by this phase. This phase's closure notes must record that deferral explicitly.
+- The complete gate set (`bash .claude/scripts/verify-deploy.sh`) is **deferred to the orchestration close** (`context/contracts/batch-gate-stage.md`), not independently invoked by this phase. This phase's closure notes must record that deferral explicitly. *(Closure note: deferred as directed by this dispatch's Batch Gate Deferral section — the scoped `verify-touched.sh` invocation above ran instead, selecting `test-deploy-freshness.sh`, `test-deploy-orphans.sh`, `test-deploy-verify-overlap.sh`, `test-mcp-merge-target.sh` plus the OWED fallback set (102 suites total), all passing; the once-per-batch `verify-deploy.sh` close runs exactly once at the end of this `/orchestrate` invocation and is attributed back to this task via `modified_files`.)*
 
 ---
 
 ## Testing & Validation
 
-- [ ] `state_spec.lua` green, including both pre-existing `M.write` guard assertions, unchanged.
-- [ ] `init_spec.lua` green, with the refusal asserted against the filesystem (no `.claude/` tree
+- [x] `state_spec.lua` green, including both pre-existing `M.write` guard assertions, unchanged.
+- [x] `init_spec.lua` green, with the refusal asserted against the filesystem (no `.claude/` tree
       and no ledger created under the fabricated source-store path) rather than against a return
       value.
-- [ ] The negative control passes: a normal non-git-root load writes its ledger at that root and
+- [x] The negative control passes: a normal non-git-root load writes its ledger at that root and
       records the same extension set as before the change.
-- [ ] The git-toplevel redirection case passes: a load from a subdirectory of a git repo, with
+- [x] The git-toplevel redirection case passes: a load from a subdirectory of a git repo, with
       `project_dir` omitted, lands at the repo root.
-- [ ] `manager.wipe` refuses a source-store-nested `project_dir` with its target directory still
+- [x] `manager.wipe` refuses a source-store-nested `project_dir` with its target directory still
       intact afterward.
-- [ ] Zero remaining `opts.project_dir or vim.fn.getcwd()` occurrences in `init.lua`.
-- [ ] Both `state_mod.write` call sites bind and propagate their return value.
-- [ ] `verify-touched.sh` exits 0 over the four touched paths.
-- [ ] The complete gate set runs once at the orchestration close.
+- [x] Zero remaining `opts.project_dir or vim.fn.getcwd()` occurrences in `init.lua`.
+- [x] Both `state_mod.write` call sites bind and propagate their return value.
+- [x] `verify-touched.sh` exits 0 over the four touched paths.
+- [ ] The complete gate set runs once at the orchestration close. *(deferred per this dispatch's Batch Gate Deferral section -- not yet run as of this phase's close)*
 
 ## Artifacts & Outputs
 
