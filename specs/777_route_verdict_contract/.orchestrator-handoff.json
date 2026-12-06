@@ -1,16 +1,17 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "partial",
+  "phase": "implement",
+  "dispatch_seq": 7,
+  "phases_completed": 5,
   "phases_total": 6,
   "blockers": [],
-  "summary": "Authored a six-phase plan for the route-verdict contract: contract document with a four-way verdict disambiguation and a dual-column SF-1 mapping table, an executable vocabulary anchor, schema surfaces on return-meta/state/handoff, validator checks with per-verdict valid and rejected fixtures, the state write path through update-task-status.sh, and an SF-1 round-trip fixture plus redeploy. Plan-time re-derivation against live sf1-engine source corrected two load-bearing premises: the live kernel Move union is not the design record's seven-member union the task description binds to, and the kernel's TaskSchema is passthrough, which settles the no-field-lost round-trip question by construction. All six drift/budget gate baselines were measured at starting commit 3c4124e90 and recorded in the plan; Gate 20 is red at baseline, so criteria naming it are phrased per-check and baseline-relative.",
+  "summary": "Phases 1-5 of the six-phase route-verdict implementation plan are COMPLETED and committed: the contract document, the executable vocabulary anchor, all schema/doc surfaces, the three validator checks with fixtures, and the full state write path (update-task-status.sh's --route-verdict/--dispatch-seq flags plus skill-base.sh's read-and-pass arms). A scoped verify-touched.sh run during Phase 5 surfaced a real gap (five fixture builders missing a new unconditional library dependency) and a stale-SUT hazard in verify-touched.sh itself; both are resolved and all 8 affected/dependent suites are confirmed green by direct foreground source-store invocation (1305 passed, 0 failed total). This dispatch is continuing to Phase 6 (round-trip fixture, redeploy, close) in the same turn; this is a checkpoint write, not a final return.",
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/777_route_verdict_contract/plans/01_route-verdict-contract.md",
-      "summary": "Six-phase implementation plan for the route-verdict vocabulary, storage and validation contract."
+      "summary": "Six-phase implementation plan for the route-verdict vocabulary, storage and validation contract; phases 1-5 completed."
     }
   ],
-  "dispatch_seq": 4
+  "continuation_path": "specs/777_route_verdict_contract/handoffs/phase-5-handoff-20261206T201500Z.md"
 }

@@ -3705,7 +3705,7 @@
       "domain": "core",
       "subdomain": "contracts",
       "summary": "Route-verdict vocabulary: two closed sets (research-round, plan-round) ending a research or plan round, the hold_until condition vocabulary, the dual mapping onto the ruled SF-1 move union and the live kernel GROUPS vocabulary, and the verdict-history bound",
-      "line_count": 213,
+      "line_count": 282,
       "keywords": [
         "route-verdict",
         "hold_until",

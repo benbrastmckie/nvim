@@ -208,6 +208,75 @@ Each history entry carries `verdict`, `phase`, `dispatch_seq`, `timestamp`, and 
 (`accepted`, or `refused` paired with the refusing gate's name). See
 `context/reference/state-management-schema.md`'s Route Verdict Field section for the full field
 definition and the overwrite-current/append-history asymmetry (`route_verdict` is overwritten;
-`route_verdict_history` is appended to and trimmed). The cross-harness round-trip fixture
-proving this shape survives the SF-1 kernel's reader is added in a later phase of this task,
-once the schema surfaces below are in place.
+`route_verdict_history` is appended to and trimmed).
+
+## Cross-Harness Round-Trip Fixture
+
+A complete `specs/state.json` task entry carrying `route_verdict` and a two-entry
+`route_verdict_history`, shown verbatim, demonstrating the shape this contract defines:
+
+```json
+{
+  "id": 9001,
+  "title": "Example task carrying a route verdict",
+  "status": "planned",
+  "task_type": "meta",
+  "route_verdict": {
+    "verdict": "implement",
+    "rationale": "Plan is complete and every phase is scoped.",
+    "evidence": ["all six phases verified", "no open premise"]
+  },
+  "route_verdict_history": [
+    {
+      "verdict": "phased_plan",
+      "phase": "research",
+      "dispatch_seq": 3,
+      "timestamp": "2026-12-01T00:00:00Z",
+      "disposition": "accepted"
+    },
+    {
+      "verdict": "implement",
+      "phase": "plan",
+      "dispatch_seq": 6,
+      "timestamp": "2026-12-05T00:00:00Z",
+      "disposition": "accepted"
+    }
+  ]
+}
+```
+
+**Mechanical ground for no-field-lost, by citation, not assertion.** Confirmed by direct source
+read earlier in this same task's own execution (2026-12-06, during this task's Phase 1 dispatch):
+`sf1-v2/kernel/src/model/task.ts`'s header stated "Every object schema here is open: a key the
+kernel does not know stays on the value and is written back untouched," and `TaskSchema` was
+declared `passthrough(...)` in that same file. `sf1-v2/kernel/src/child/state.ts`'s `stateRead`
+function, under its default `view: "task"`, returned the parsed task entry produced by that open
+schema — so a task entry carrying `route_verdict` and `route_verdict_history` survives the
+reader with no field lost as a property of the schema layer itself, not as an accident of this
+particular fixture.
+
+`OPTIONAL_TASK_FIELDS` in that same `task.ts`, read at the same time, already carried
+`done_when`, `effort_budget`, and `depth_budget` — none of them `next`. No `next` field existed
+on the task model at that reading: the route verdict travels on the return surfaces
+(`.return-meta.json`'s `next` key, mirrored optionally on `.orchestrator-handoff.json`) and
+lands on `specs/state.json`'s task entry as `route_verdict`/`route_verdict_history`, never as a
+task-model field the kernel itself interprets.
+
+**Volatility note, recorded rather than silently re-asserted.** Re-attempting this same read at
+this task's own Phase 6 (hours later, same day) found `sf1-v2/kernel/src/` absent from the
+external `sf1-engine` checkout entirely — that whole `sf1-v2/kernel/` directory is untracked by
+that repository's own git history (confirmed via `git status`), so its presence or absence at
+any given moment reflects that repository's own unrelated, concurrent build/worktree state, not
+a change to the kernel's actual design. This volatility is exactly why the plan's own Decision
+chose the documented-fixture route over a live dependency on invoking the kernel's CLI: a
+criterion that could only be discharged by re-reading that external tree at an arbitrary later
+moment would have been unreliable by construction, as this same-day disappearance demonstrates
+directly. The citations above are retained as a dated, firsthand reading rather than deleted or
+re-derived against a currently-absent tree.
+
+An optional, explicitly non-load-bearing, read-only `bun`-driven confirmation against an
+isolated copy of a verdict-carrying state fixture was not attempted at Phase 6 for the same
+reason: the kernel source tree the confirmation would exercise is the one found absent above.
+Its outcome, whichever way it would have come out, would not change this section's conclusion,
+because the `passthrough` citation above — read firsthand, dated, and cited by file and quoted
+header sentence — is the actual evidence for the no-field-lost claim.

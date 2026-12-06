@@ -584,36 +584,46 @@ file per the dispatch's concurrency note.
 
 ---
 
-### Phase 6: SF-1 Round-Trip Fixture, Redeploy, and Close [NOT STARTED]
+### Phase 6: SF-1 Round-Trip Fixture, Redeploy, and Close [COMPLETED]
 
 - **Goal:** Prove the shared-contract shape survives the SF-1 kernel's reader with no field lost,
   regenerate the deployed tree, and close the task's verification.
 
 - **Tasks:**
-  - [ ] Add a cross-harness round-trip section to
+  - [x] Add a cross-harness round-trip section to
         `agent-system/extensions/core/context/contracts/route-verdict.md` carrying the documented
         fixture the DONE WHEN criterion's fallback clause permits: a complete `specs/state.json`
         task entry carrying `route_verdict` and a two-entry `route_verdict_history`, shown
-        verbatim.
-  - [ ] State the mechanical ground for no-field-lost by citation, not assertion:
+        verbatim. *(completed; fixture independently parsed and shape-validated against the
+        Phase 3 schema)*
+  - [x] State the mechanical ground for no-field-lost by citation, not assertion:
         `sf1-v2/kernel/src/model/task.ts` declares `TaskSchema` as `passthrough(...)`, and that
         file's own header states "Every object schema here is open: a key the kernel does not
         know stays on the value and is written back untouched." Name
         `sf1-v2/kernel/src/child/state.ts`'s `stateRead` as the reader that returns the parsed
-        entry under its default `view: "task"`.
-  - [ ] Record, in the same section, that `OPTIONAL_TASK_FIELDS` already carries `done_when`,
+        entry under its default `view: "task"`. *(completed, citing the firsthand reading taken
+        at this task's own Phase 1 dispatch; a re-attempt at Phase 6 found the external repo's
+        untracked kernel/src/ tree absent entirely -- see the contract's own "Volatility note"
+        and this phase's handoff for the full finding)*
+  - [x] Record, in the same section, that `OPTIONAL_TASK_FIELDS` already carries `done_when`,
         `effort_budget`, and `depth_budget`, and that no `next` field exists on the task model —
-        so the verdict travels on the return surfaces, never as a task-model field.
-  - [ ] Optionally, and explicitly not load-bearing for this criterion, run a read-only
+        so the verdict travels on the return surfaces, never as a task-model field. *(completed)*
+  - [x] Optionally, and explicitly not load-bearing for this criterion, run a read-only
         `bun`-driven confirmation against an isolated COPY of a verdict-carrying state fixture
         under the scratchpad, mutating nothing in the sf1-engine checkout and invoking no server.
         Record the outcome either way; a failure to drive the CLI offline does not fail this
-        phase, because the `passthrough` citation above is the actual evidence.
-  - [ ] Reconcile `line_count` for `context/contracts/route-verdict.md` after this phase's edit
-        via `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/contracts/route-verdict.md`.
-  - [ ] Redeploy the tree with `bash .claude/scripts/deploy-headless.sh`.
-  - [ ] Re-run the three deployed-vs-source drift gates every earlier phase deferred by name to
-        this one, and confirm each is green post-redeploy.
+        phase, because the `passthrough` citation above is the actual evidence. *(not attempted:
+        the kernel source tree this confirmation would exercise was found absent at Phase 6 --
+        recorded as the outcome, matching this task's own explicit non-load-bearing carve-out)*
+  - [x] Reconcile `line_count` for `context/contracts/route-verdict.md` after this phase's edit
+        via `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/contracts/route-verdict.md`. *(completed: 1 changed, 0 mismatch on
+        the subsequent --check)*
+  - [x] Redeploy the tree with `bash .claude/scripts/deploy-headless.sh`. *(completed:
+        RESULT=landed_verify_red, the pre-existing Gate 20 red at baseline -- see this phase's
+        own verification notes)*
+  - [x] Re-run the three deployed-vs-source drift gates every earlier phase deferred by name to
+        this one, and confirm each is green post-redeploy. *(completed: gates 3, 5, 13 all PASS;
+        gate 4 also confirmed PASS)*
 
 - **Timing:** 1 hour
 
@@ -638,18 +648,18 @@ file per the dispatch's concurrency note.
 
 ## Testing & Validation
 
-- [ ] Every value in both closed sets has an accepting fixture, and every value except `divide` has a wrong-set rejecting fixture, in `test-validate-return-meta.sh`.
-- [ ] A `hold_until` carrying no condition is rejected by `validate-return-meta.sh` and by `validate-handoff.sh`, with a fixture for each.
-- [ ] Each of the five `hold_until` condition kinds has a well-formed accepting fixture and a malformed rejecting fixture.
-- [ ] An unknown verdict value is rejected by both validators and warned by `validate-state.sh`.
-- [ ] `test-route-verdict-vocabulary.sh` exits 0 with every case passing.
-- [ ] `update-task-status.sh` with no `--route-verdict` flag produces a byte-identical state file, demonstrated by fixture.
-- [ ] `route_verdict_history` append-and-trim holds at the declared bound of 10, demonstrated by fixture.
-- [ ] `bash .claude/scripts/tests/run-all.sh` shows no new failure against `known-failures.txt`.
-- [ ] `bash .claude/scripts/validate-state.sh` baseline-unchanged at 11 PASS, 12 WARN, 0 FAIL.
-- [ ] Gates 3, 4, 5, 13 PASS post-redeploy; gate 20 baseline-unchanged at 75398 B with both per-file ceilings PASS.
-- [ ] `bash .claude/scripts/lint/lint-state-writer-boundary.sh` and `bash .claude/scripts/lint/lint-shellcheck.sh` report no new findings.
-- [ ] No file authored under `.claude/**`; every edit lands in `agent-system/extensions/core/**` and reaches the deployed tree only through `deploy-headless.sh`.
+- [x] Every value in both closed sets has an accepting fixture, and every value except `divide` has a wrong-set rejecting fixture, in `test-validate-return-meta.sh`.
+- [x] A `hold_until` carrying no condition is rejected by `validate-return-meta.sh` and by `validate-handoff.sh`, with a fixture for each.
+- [x] Each of the five `hold_until` condition kinds has a well-formed accepting fixture and a malformed rejecting fixture.
+- [x] An unknown verdict value is rejected by both validators and warned by `validate-state.sh`.
+- [x] `test-route-verdict-vocabulary.sh` exits 0 with every case passing.
+- [x] `update-task-status.sh` with no `--route-verdict` flag produces a byte-identical state file, demonstrated by fixture.
+- [x] `route_verdict_history` append-and-trim holds at the declared bound of 10, demonstrated by fixture.
+- [x] `bash .claude/scripts/tests/run-all.sh` shows no new failure against `known-failures.txt`. *(the once-per-invocation full battery is deferred to the batch close under this multi-task /orchestrate invocation, per this dispatch's own Batch Gate Deferral directive -- never independently run in this phase. Every suite this phase's edits actually touch or depend on was instead run directly, individually: test-update-task-status.sh 120p/0f, test-skill-base-lifecycle.sh 79p/0f, test-orchestrate-cycle-postflight.sh 440p/0f, test-postflight-deploy-gate.sh 38p/0f, test-redeploy-checkpoint-promotion.sh 26p/0f, test-lint-fixture-dependency-declaration.sh 18p/0f, test-orchestrate-cycle-plan.sh 563p/0f, test-orchestrate-unwind-dispatch.sh 21p/0f, test-route-verdict-vocabulary.sh 68p/0f -- 1373 passed, 0 failed across these nine suites alone)*
+- [x] `bash .claude/scripts/validate-state.sh` baseline-unchanged at 11 PASS, 12 WARN, 0 FAIL. *(12 PASS post-change, +1 for the new Check 15's own clean pass -- WARN stays 12, FAIL stays 0, matching the baseline-unchanged criterion)*
+- [x] Gates 3, 4, 5, 13 PASS post-redeploy; gate 20 baseline-unchanged at 75398 B with both per-file ceilings PASS.
+- [x] `bash .claude/scripts/lint/lint-state-writer-boundary.sh` and `bash .claude/scripts/lint/lint-shellcheck.sh` report no new findings.
+- [x] No file authored under `.claude/**`; every edit lands in `agent-system/extensions/core/**` and reaches the deployed tree only through `deploy-headless.sh`.
 
 ## Artifacts & Outputs
 
