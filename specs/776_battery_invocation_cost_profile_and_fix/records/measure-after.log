@@ -1,0 +1,206 @@
+=== measure-capture-confirm.sh: label=after session=sess-776-after ===
+loadavg before: 0.61 1.47 4.00 3/1504 770971
+sibling processes (orchestrate/dispatch heuristics):
+--- Capture done in 1004s ---
+CAPTURE_FINDING: FINDING gate20 orchestrator context budget: eager-load total over baseline
+CAPTURE_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:111:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CAPTURE_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:136:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CAPTURE_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:145:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CAPTURE_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:71:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CAPTURE_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:91:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CAPTURE_FINDING: FINDING gate31 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-gate-cache-equivalence.sh
+CAPTURE_FINDING: FINDING gate31 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-verify-deploy-context-budget.sh
+CAPTURE_FINDING: FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/lib/deploy-baseline-lib.sh
+CAPTURE_FINDING: FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/orchestrate-batch-gate.sh
+CAPTURE_FINDING: FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/tests/test-deploy-baseline-lib.sh
+CAPTURE_FINDING: FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/tests/test-orchestrate-batch-gate.sh
+CAPTURE_FINDING: FINDING gate3 [core] FAIL: Rule R: index-entries.json entry 'patterns/orchestrate-batch-results-template.md' line_count mismatch: declared 390, actual 402 -- remedy: bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write (deploy-headless.sh also runs this automatically before every deploy)
+CAPTURE_FINDING: FINDING gate5 core: Content differs from source: context/patterns/orchestrate-batch-results-template.md
+CAPTURE_FINDING: FINDING gate5 core: Content differs from source: scripts/lib/deploy-baseline-lib.sh
+CAPTURE_FINDING: FINDING gate5 core: Content differs from source: scripts/orchestrate-batch-gate.sh
+CAPTURE_FINDING: FINDING gate5 core: Content differs from source: scripts/tests/test-deploy-baseline-lib.sh
+CAPTURE_FINDING: FINDING gate5 core: Content differs from source: scripts/tests/test-orchestrate-batch-gate.sh
+CAPTURE_FINDING: FINDING gate5 core: Missing scripts: scripts/lib/full-sweep-cadence-lib.sh
+CAPTURE_FINDING: FINDING gate5 core: Missing scripts: scripts/tests/test-full-sweep-cadence.sh
+CAPTURE_FINDING: FINDING gate8 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-gate-lock.sh
+CAPTURE_FINDING: FINDING gate8 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-lint-unit-integration-boundary.sh
+CAPTURE_FINDING: FINDING gate8 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-suite-selection-dual-copy.sh
+--- Confirm done in 973s ---
+CONFIRM_FINDING: FINDING gate20 orchestrator context budget: eager-load total over baseline
+CONFIRM_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:111:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CONFIRM_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:136:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CONFIRM_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:145:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CONFIRM_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:71:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CONFIRM_FINDING: FINDING gate22 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-battery-census.sh:91:10: warning: ShellCheck can't follow non-constant source. Use a directive to specify location. [SC1090]
+CONFIRM_FINDING: FINDING gate31 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-gate-cache-equivalence.sh
+CONFIRM_FINDING: FINDING gate31 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-verify-deploy-context-budget.sh
+CONFIRM_FINDING: FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/lib/deploy-baseline-lib.sh
+CONFIRM_FINDING: FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/orchestrate-batch-gate.sh
+CONFIRM_FINDING: FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/tests/test-deploy-baseline-lib.sh
+CONFIRM_FINDING: FINDING gate3 [core] FAIL: deployed script content drift (deployed != extension source): scripts/tests/test-orchestrate-batch-gate.sh
+CONFIRM_FINDING: FINDING gate3 [core] FAIL: Rule R: index-entries.json entry 'contracts/batch-gate-stage.md' line_count mismatch: declared 666, actual 769 -- remedy: bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write (deploy-headless.sh also runs this automatically before every deploy)
+CONFIRM_FINDING: FINDING gate3 [core] FAIL: Rule R: index-entries.json entry 'patterns/orchestrate-batch-results-template.md' line_count mismatch: declared 390, actual 402 -- remedy: bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write (deploy-headless.sh also runs this automatically before every deploy)
+CONFIRM_FINDING: FINDING gate3 [core] FAIL: Rule R: index-entries.json entry 'standards/orchestrator-runtime-files.md' line_count mismatch: declared 854, actual 856 -- remedy: bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write (deploy-headless.sh also runs this automatically before every deploy)
+CONFIRM_FINDING: FINDING gate5 core: Content differs from source: context/contracts/batch-gate-stage.md
+CONFIRM_FINDING: FINDING gate5 core: Content differs from source: context/patterns/orchestrate-batch-results-template.md
+CONFIRM_FINDING: FINDING gate5 core: Content differs from source: context/standards/orchestrator-runtime-files.md
+CONFIRM_FINDING: FINDING gate5 core: Content differs from source: scripts/lib/deploy-baseline-lib.sh
+CONFIRM_FINDING: FINDING gate5 core: Content differs from source: scripts/orchestrate-batch-gate.sh
+CONFIRM_FINDING: FINDING gate5 core: Content differs from source: scripts/tests/test-deploy-baseline-lib.sh
+CONFIRM_FINDING: FINDING gate5 core: Content differs from source: scripts/tests/test-orchestrate-batch-gate.sh
+CONFIRM_FINDING: FINDING gate5 core: Missing scripts: scripts/lib/full-sweep-cadence-lib.sh
+CONFIRM_FINDING: FINDING gate5 core: Missing scripts: scripts/tests/test-full-sweep-cadence.sh
+CONFIRM_FINDING: FINDING gate8 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-gate-lock.sh
+CONFIRM_FINDING: FINDING gate8 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-lint-unit-integration-boundary.sh
+CONFIRM_FINDING: FINDING gate8 /home/benjamin/.config/nvim/agent-system/extensions/core/scripts/tests/test-suite-selection-dual-copy.sh
+loadavg after: 5.40 5.03 5.28 1/1485 4122919
+=== total wall: 1977s ===
+--- census rows written to /home/benjamin/.config/nvim/specs/.orchestration/census/sess-776-after.jsonl ---
+{"ts":"2026-12-06T13:05:21Z","site":"harness:after:Capture","depth":"full","gate_selection":"all","wall_ms":4,"pid":1082765,"ppid":1082764,"spawn_delta":25,"loadavg":"4.64 2.86 4.03","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:05:21Z","site":"harness:after:Capture","depth":"full","gate_selection":"all","wall_ms":4,"pid":1082765,"ppid":1082764,"spawn_delta":31,"loadavg":"4.64 2.86 4.03","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:05:21Z","site":"harness:after:Capture","depth":"full","gate_selection":"all","wall_ms":4,"pid":1082765,"ppid":1082764,"spawn_delta":29,"loadavg":"4.64 2.86 4.03","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:05:21Z","site":"harness:after:Capture","depth":"only-gate:10","gate_selection":"10","wall_ms":5,"pid":1082765,"ppid":1082764,"spawn_delta":35,"loadavg":"4.64 2.86 4.03","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:05:21Z","site":"harness:after:Capture","depth":"only-gate:7","gate_selection":"7","wall_ms":4,"pid":1082765,"ppid":1082764,"spawn_delta":38,"loadavg":"4.64 2.86 4.03","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:05:21Z","site":"harness:after:Capture","depth":"only-gate:7","gate_selection":"7","wall_ms":4,"pid":1082765,"ppid":1082764,"spawn_delta":31,"loadavg":"4.64 2.86 4.03","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:05:21Z","site":"harness:after:Capture","depth":"full","gate_selection":"all","wall_ms":5,"pid":1082765,"ppid":1082764,"spawn_delta":30,"loadavg":"4.64 2.86 4.03","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:05:21Z","site":"harness:after:Capture","depth":"full","gate_selection":"all","wall_ms":4,"pid":1082765,"ppid":1082764,"spawn_delta":32,"loadavg":"4.64 2.86 4.03","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:05:21Z","site":"harness:after:Capture","depth":"full","gate_selection":"all","wall_ms":4,"pid":1082765,"ppid":1082764,"spawn_delta":31,"loadavg":"4.64 2.86 4.03","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:06:30Z","site":"harness:after:Capture","depth":"only-gate:8","gate_selection":"8","wall_ms":3811,"pid":1173694,"ppid":1173692,"spawn_delta":8990,"loadavg":"3.79 2.99 3.99","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:06:34Z","site":"harness:after:Capture","depth":"only-gate:8","gate_selection":"8","wall_ms":3805,"pid":1173694,"ppid":1173692,"spawn_delta":8099,"loadavg":"3.81 3.00 3.99","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:06:37Z","site":"harness:after:Capture","depth":"only-gate:8","gate_selection":"8","wall_ms":3810,"pid":1173694,"ppid":1173692,"spawn_delta":7434,"loadavg":"3.82 3.02 3.99","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:06:41Z","site":"harness:after:Capture","depth":"only-gate:8","gate_selection":"8","wall_ms":3795,"pid":1173694,"ppid":1173692,"spawn_delta":8793,"loadavg":"3.76 3.02 3.99","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:06:45Z","site":"harness:after:Capture","depth":"only-gate:8","gate_selection":"8","wall_ms":3795,"pid":1173694,"ppid":1173692,"spawn_delta":6438,"loadavg":"3.76 3.02 3.99","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:09Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":1449266,"ppid":1322414,"spawn_delta":27,"loadavg":"4.83 3.38 4.02","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:09Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":4,"pid":1450024,"ppid":1322414,"spawn_delta":26,"loadavg":"4.83 3.38 4.02","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:09Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1450024,"ppid":1322414,"spawn_delta":31,"loadavg":"4.83 3.38 4.02","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:09Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1450024,"ppid":1322414,"spawn_delta":28,"loadavg":"4.83 3.38 4.02","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:10Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1451508,"ppid":1322414,"spawn_delta":35,"loadavg":"4.83 3.38 4.02","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:10Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":1451508,"ppid":1322414,"spawn_delta":43,"loadavg":"4.83 3.38 4.02","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:10Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":1452953,"ppid":1322414,"spawn_delta":28,"loadavg":"4.83 3.38 4.02","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:10Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1452953,"ppid":1322414,"spawn_delta":38,"loadavg":"4.83 3.38 4.02","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:10Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1452953,"ppid":1322414,"spawn_delta":32,"loadavg":"4.83 3.38 4.02","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:10Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":1454423,"ppid":1322414,"spawn_delta":44,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:10Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":1454423,"ppid":1322414,"spawn_delta":47,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:11Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":1454423,"ppid":1322414,"spawn_delta":49,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:11Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":1456073,"ppid":1322414,"spawn_delta":31,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:11Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1456073,"ppid":1322414,"spawn_delta":41,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:11Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":1456073,"ppid":1322414,"spawn_delta":38,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:11Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":1457503,"ppid":1322414,"spawn_delta":34,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:11Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1457503,"ppid":1322414,"spawn_delta":30,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:11Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":1457503,"ppid":1322414,"spawn_delta":38,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:12Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":1458802,"ppid":1322414,"spawn_delta":31,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:12Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1458802,"ppid":1322414,"spawn_delta":33,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:12Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":1459936,"ppid":1322414,"spawn_delta":34,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:12Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1459936,"ppid":1322414,"spawn_delta":40,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:12Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":1461180,"ppid":1322414,"spawn_delta":24,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:12Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1461180,"ppid":1322414,"spawn_delta":25,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:12Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1461180,"ppid":1322414,"spawn_delta":31,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:14Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":1466280,"ppid":1322414,"spawn_delta":41,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:14Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":1466280,"ppid":1322414,"spawn_delta":41,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:14Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":4,"pid":1468703,"ppid":1322414,"spawn_delta":33,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:14Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1468703,"ppid":1322414,"spawn_delta":37,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:15Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":1470677,"ppid":1322414,"spawn_delta":36,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:15Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1470677,"ppid":1322414,"spawn_delta":38,"loadavg":"5.01 3.44 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:15Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":1472389,"ppid":1322414,"spawn_delta":32,"loadavg":"5.01 3.47 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:15Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1472389,"ppid":1322414,"spawn_delta":37,"loadavg":"5.01 3.47 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:15Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1472389,"ppid":1322414,"spawn_delta":34,"loadavg":"5.01 3.47 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:16Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":1474023,"ppid":1322414,"spawn_delta":33,"loadavg":"5.01 3.47 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:16Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":1474023,"ppid":1322414,"spawn_delta":36,"loadavg":"5.01 3.47 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:16Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":1475443,"ppid":1475211,"spawn_delta":30,"loadavg":"5.01 3.47 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:16Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1475443,"ppid":1475211,"spawn_delta":38,"loadavg":"5.01 3.47 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:17Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":1479006,"ppid":1478837,"spawn_delta":31,"loadavg":"5.01 3.47 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:17Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1479006,"ppid":1478837,"spawn_delta":34,"loadavg":"5.01 3.47 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:18Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":1480170,"ppid":1478837,"spawn_delta":32,"loadavg":"5.01 3.47 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:18Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1480170,"ppid":1478837,"spawn_delta":33,"loadavg":"5.01 3.47 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:18Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":4,"pid":1481456,"ppid":1478837,"spawn_delta":28,"loadavg":"5.01 3.47 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:18Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1481456,"ppid":1478837,"spawn_delta":36,"loadavg":"5.01 3.47 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:18Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":1482891,"ppid":1322414,"spawn_delta":32,"loadavg":"5.01 3.47 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:18Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1482891,"ppid":1322414,"spawn_delta":33,"loadavg":"5.01 3.47 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:19Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":4,"pid":1484227,"ppid":1322414,"spawn_delta":27,"loadavg":"5.01 3.47 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:19Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1484227,"ppid":1322414,"spawn_delta":27,"loadavg":"5.01 3.47 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:08:20Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":1486827,"ppid":1322414,"spawn_delta":22,"loadavg":"5.01 3.47 4.04","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:09:11Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":1600647,"ppid":1322414,"spawn_delta":22,"loadavg":"6.77 4.12 4.22","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:09:11Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":11,"pid":1600647,"ppid":1322414,"spawn_delta":17,"loadavg":"6.77 4.12 4.22","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:09:24Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":4,"pid":1626880,"ppid":1322414,"spawn_delta":17,"loadavg":"6.94 4.25 4.27","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:09:25Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":4,"pid":1627603,"ppid":1322414,"spawn_delta":14,"loadavg":"6.94 4.25 4.27","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:09:25Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1627603,"ppid":1322414,"spawn_delta":30,"loadavg":"6.94 4.25 4.27","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:09:26Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":4,"pid":1629804,"ppid":1322414,"spawn_delta":12,"loadavg":"6.62 4.22 4.26","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:09:26Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1629804,"ppid":1322414,"spawn_delta":14,"loadavg":"6.62 4.22 4.26","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:09:28Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":4,"pid":1635212,"ppid":1322414,"spawn_delta":9,"loadavg":"6.62 4.22 4.26","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:09:28Z","site":"harness:after:Capture","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":1635212,"ppid":1322414,"spawn_delta":22,"loadavg":"6.62 4.22 4.26","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:14:06Z","site":"harness:after:Capture","depth":"only-gate:20","gate_selection":"20","wall_ms":4160,"pid":1882536,"ppid":1882535,"spawn_delta":7113,"loadavg":"6.93 6.56 5.27","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:18:43Z","site":"harness:after:Capture","depth":"full","gate_selection":"all","wall_ms":1003877,"pid":770968,"ppid":1347,"spawn_delta":1762057,"loadavg":"6.42 5.16 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:22:11Z","site":"harness:after:Confirm","depth":"full","gate_selection":"all","wall_ms":5,"pid":2842743,"ppid":2842742,"spawn_delta":26,"loadavg":"5.97 5.21 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:22:11Z","site":"harness:after:Confirm","depth":"full","gate_selection":"all","wall_ms":5,"pid":2842743,"ppid":2842742,"spawn_delta":26,"loadavg":"5.97 5.21 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:22:11Z","site":"harness:after:Confirm","depth":"full","gate_selection":"all","wall_ms":4,"pid":2842743,"ppid":2842742,"spawn_delta":22,"loadavg":"5.97 5.21 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:22:11Z","site":"harness:after:Confirm","depth":"only-gate:10","gate_selection":"10","wall_ms":4,"pid":2842743,"ppid":2842742,"spawn_delta":24,"loadavg":"5.97 5.21 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:22:11Z","site":"harness:after:Confirm","depth":"only-gate:7","gate_selection":"7","wall_ms":4,"pid":2842743,"ppid":2842742,"spawn_delta":25,"loadavg":"5.97 5.21 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:22:11Z","site":"harness:after:Confirm","depth":"only-gate:7","gate_selection":"7","wall_ms":4,"pid":2842743,"ppid":2842742,"spawn_delta":22,"loadavg":"5.97 5.21 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:22:11Z","site":"harness:after:Confirm","depth":"full","gate_selection":"all","wall_ms":4,"pid":2842743,"ppid":2842742,"spawn_delta":22,"loadavg":"5.97 5.21 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:22:11Z","site":"harness:after:Confirm","depth":"full","gate_selection":"all","wall_ms":5,"pid":2842743,"ppid":2842742,"spawn_delta":22,"loadavg":"5.97 5.21 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:22:11Z","site":"harness:after:Confirm","depth":"full","gate_selection":"all","wall_ms":5,"pid":2842743,"ppid":2842742,"spawn_delta":23,"loadavg":"5.97 5.21 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:23:19Z","site":"harness:after:Confirm","depth":"only-gate:8","gate_selection":"8","wall_ms":3811,"pid":2933303,"ppid":2933300,"spawn_delta":8921,"loadavg":"4.90 5.10 4.89","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:23:23Z","site":"harness:after:Confirm","depth":"only-gate:8","gate_selection":"8","wall_ms":3825,"pid":2933303,"ppid":2933300,"spawn_delta":8932,"loadavg":"4.99 5.12 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:23:27Z","site":"harness:after:Confirm","depth":"only-gate:8","gate_selection":"8","wall_ms":3794,"pid":2933303,"ppid":2933300,"spawn_delta":7267,"loadavg":"4.91 5.10 4.89","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:23:31Z","site":"harness:after:Confirm","depth":"only-gate:8","gate_selection":"8","wall_ms":3790,"pid":2933303,"ppid":2933300,"spawn_delta":8557,"loadavg":"4.92 5.10 4.89","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:23:34Z","site":"harness:after:Confirm","depth":"only-gate:8","gate_selection":"8","wall_ms":3792,"pid":2933303,"ppid":2933300,"spawn_delta":6821,"loadavg":"4.92 5.10 4.89","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:24:59Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":4,"pid":3228861,"ppid":3089541,"spawn_delta":20,"loadavg":"5.21 4.98 4.86","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:00Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3229610,"ppid":3089541,"spawn_delta":40,"loadavg":"5.21 4.98 4.86","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:00Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3229610,"ppid":3089541,"spawn_delta":45,"loadavg":"5.21 4.98 4.86","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:00Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3229610,"ppid":3089541,"spawn_delta":47,"loadavg":"5.21 4.98 4.86","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:00Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3231102,"ppid":3089541,"spawn_delta":28,"loadavg":"5.21 4.98 4.86","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:00Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3231102,"ppid":3089541,"spawn_delta":36,"loadavg":"5.21 4.98 4.86","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:00Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3232407,"ppid":3089541,"spawn_delta":39,"loadavg":"5.21 4.98 4.86","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:00Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3232407,"ppid":3089541,"spawn_delta":47,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:00Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3232407,"ppid":3089541,"spawn_delta":49,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:01Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":3234006,"ppid":3089541,"spawn_delta":30,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:01Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3234006,"ppid":3089541,"spawn_delta":36,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:01Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3234006,"ppid":3089541,"spawn_delta":32,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:01Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3235460,"ppid":3089541,"spawn_delta":34,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:01Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3235460,"ppid":3089541,"spawn_delta":38,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:01Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3235460,"ppid":3089541,"spawn_delta":38,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:02Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3236872,"ppid":3089541,"spawn_delta":28,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:02Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":8,"pid":3236872,"ppid":3089541,"spawn_delta":37,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:02Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":8,"pid":3236872,"ppid":3089541,"spawn_delta":34,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:02Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":3238135,"ppid":3089541,"spawn_delta":34,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:02Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":8,"pid":3238135,"ppid":3089541,"spawn_delta":37,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:02Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3239314,"ppid":3089541,"spawn_delta":34,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:03Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3239314,"ppid":3089541,"spawn_delta":36,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:03Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3240445,"ppid":3089541,"spawn_delta":31,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:03Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3240445,"ppid":3089541,"spawn_delta":33,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:03Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":8,"pid":3240445,"ppid":3089541,"spawn_delta":38,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:05Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":3246069,"ppid":3089541,"spawn_delta":38,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:05Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3246069,"ppid":3089541,"spawn_delta":43,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:05Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":3248409,"ppid":3089541,"spawn_delta":37,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:05Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3248409,"ppid":3089541,"spawn_delta":42,"loadavg":"5.43 5.03 4.88","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:06Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":3250482,"ppid":3089541,"spawn_delta":37,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:06Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3250482,"ppid":3089541,"spawn_delta":42,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:06Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":3252138,"ppid":3089541,"spawn_delta":35,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:06Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":3252138,"ppid":3089541,"spawn_delta":32,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:06Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":8,"pid":3252138,"ppid":3089541,"spawn_delta":36,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:07Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3253741,"ppid":3089541,"spawn_delta":27,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:07Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":8,"pid":3253741,"ppid":3089541,"spawn_delta":36,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:07Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3255132,"ppid":3254885,"spawn_delta":29,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:07Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3255132,"ppid":3254885,"spawn_delta":37,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:09Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3258659,"ppid":3258470,"spawn_delta":27,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:09Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3258659,"ppid":3258470,"spawn_delta":35,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:09Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3259890,"ppid":3258470,"spawn_delta":28,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:09Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":3259890,"ppid":3258470,"spawn_delta":36,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:09Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3261190,"ppid":3258470,"spawn_delta":23,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:09Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3261190,"ppid":3258470,"spawn_delta":31,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:10Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3262638,"ppid":3089541,"spawn_delta":19,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:10Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3262638,"ppid":3089541,"spawn_delta":32,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:10Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3263808,"ppid":3089541,"spawn_delta":17,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:10Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":3263808,"ppid":3089541,"spawn_delta":37,"loadavg":"5.72 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:25:11Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3266299,"ppid":3089541,"spawn_delta":17,"loadavg":"5.66 5.10 4.90","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:26:09Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3384743,"ppid":3089541,"spawn_delta":14,"loadavg":"8.23 5.82 5.16","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:26:09Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":10,"pid":3384743,"ppid":3089541,"spawn_delta":25,"loadavg":"8.23 5.82 5.16","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:26:22Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3411447,"ppid":3089541,"spawn_delta":16,"loadavg":"7.92 5.88 5.19","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:26:23Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3412255,"ppid":3089541,"spawn_delta":19,"loadavg":"7.92 5.88 5.19","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:26:23Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":6,"pid":3412255,"ppid":3089541,"spawn_delta":25,"loadavg":"7.92 5.88 5.19","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:26:24Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3414247,"ppid":3089541,"spawn_delta":21,"loadavg":"7.92 5.88 5.19","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:26:24Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":7,"pid":3414247,"ppid":3089541,"spawn_delta":30,"loadavg":"7.92 5.88 5.19","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:26:26Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":4,"pid":3419862,"ppid":3089541,"spawn_delta":20,"loadavg":"7.60 5.85 5.18","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:26:26Z","site":"harness:after:Confirm","depth":"skip-slow","gate_selection":"all","wall_ms":5,"pid":3419862,"ppid":3089541,"spawn_delta":24,"loadavg":"7.60 5.85 5.18","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:31:08Z","site":"harness:after:Confirm","depth":"only-gate:20","gate_selection":"20","wall_ms":4117,"pid":3666650,"ppid":3666649,"spawn_delta":8973,"loadavg":"6.49 7.12 5.95","session_id":"sess-776-after"}
+{"ts":"2026-12-06T13:34:56Z","site":"harness:after:Confirm","depth":"full","gate_selection":"all","wall_ms":973560,"pid":770968,"ppid":1347,"spawn_delta":1589398,"loadavg":"5.40 5.03 5.28","session_id":"sess-776-after"}

@@ -578,19 +578,19 @@ suite-level touched-paths input. Confirm by asserting in `test-orchestrate-batch
 
 ---
 
-### Phase 6: After-census, before/after comparison, and the invocation census [NOT STARTED]
+### Phase 6: After-census, before/after comparison, and the invocation census [COMPLETED]
 
 **Goal**: Deliverables A and E — demonstrate the saving with a captured measurement rather than
 projecting it, and deliver the invocation census the owner reports not having.
 
 **Tasks**:
 
-- [ ] Re-run Phase 2's harness unchanged — same explicit TARGET, same flags, same detached bounded
+- [x] Re-run Phase 2's harness unchanged — same explicit TARGET, same flags, same detached bounded
       waiter — and capture `records/census-after.jsonl` and `records/measure-after.log`.
-- [ ] Record `/proc/loadavg` and the concurrent-sibling situation around this run too, and state
+- [x] Record `/proc/loadavg` and the concurrent-sibling situation around this run too, and state
       the comparison's load conditions on both sides. Do not present either side as a clean
       isolated baseline.
-- [ ] Run **the source-store copy**,
+- [x] Run **the source-store copy**,
       `bash agent-system/extensions/core/scripts/report-battery-census.sh`, over both census
       files — never `.claude/scripts/report-battery-census.sh`, which does not yet exist at this
       point in the plan (Phase 1 created the reader in the source store and Phase 8's redeploy has
@@ -599,16 +599,16 @@ projecting it, and deliver the invocation census the owner reports not having.
       `records/invocation-census.md`: entries end to end, attributed per call site, with each
       entry's depth, gate selection and measured wall clock, plus the spawn count — labelled as a
       system-wide counter, never attributed to one invocation.
-- [ ] State the before/after delta per entry and in aggregate battery-seconds. Where the delta is
+- [x] State the before/after delta per entry and in aggregate battery-seconds. Where the delta is
       smaller than the research report projected, say so plainly rather than presenting the
       projection as the result.
-- [ ] Record the research report's own prediction and whether this measurement corroborates or
+- [x] Record the research report's own prediction and whether this measurement corroborates or
       overturns it: that Confirm, not Capture, is where the win lives, because gate 8's
       `@extensions` `input_corpus` makes it cache-MISS on Capture for any batch touching
       `agent-system/**`.
-- [ ] Note where the instrumentation appears in its own census — the recursive hazard the task
+- [x] Note where the instrumentation appears in its own census — the recursive hazard the task
       description names — and keep those rows rather than filtering them out.
-- [ ] Hand the `--timings` material to #586 as an input: copy the research report's raw comparison
+- [x] Hand the `--timings` material to #586 as an input: copy the research report's raw comparison
       table into `records/timings-for-586.md` with an explicit note that it is
       contention-contaminated and that no suite disposition is ruled on here.
 
