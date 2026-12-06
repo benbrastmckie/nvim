@@ -1,5 +1,5 @@
 ---
-next_project_number: 776
+next_project_number: 777
 ---
 
 # TODO
@@ -13,9 +13,9 @@ next_project_number: 776
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,753,754,757,764,768,775 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 540,542,548,566,576,594,605,679,719,728,749,752,755,756 | 439,480,523,530,533,536,586,593,718,730,747,750,754 | core-agent-system, extensions, neovim, ... |
-| 3 | 552,553,595,720,729,769 | 542,548,594,719,728,755 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,593,640,671,674,686,718,730,745,747,750,753,754,757,764,768,775,776 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 540,542,548,566,576,586,594,679,719,728,749,752,755,756 | 439,480,530,533,536,593,718,730,747,750,754,776 | core-agent-system, extensions, neovim, ... |
+| 3 | 552,553,595,605,720,729,769 | 523,542,548,586,594,719,728,755 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
 | 6 | 641,751 | 454,655 | orchestrator, agent-system |
@@ -31,11 +31,12 @@ next_project_number: 776
 521 [PARTIAL] — Fix the agent glob to match the -implement-agent.md variant
 523 [NOT STARTED] — Make Gate 27 MISSING\_DECLARATION count call sites, not...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
-586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
-  └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite... (see above)
 745 [NOT STARTED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
+776 [NOT STARTED] — Resolve the two SCOPE-DEFERRED decisions and the one UNBUILT...
+  └─ 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
+    └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite... (see above)
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 
@@ -114,6 +115,62 @@ next_project_number: 776
 764 [NOT STARTED] — Carve out the gitignored-specs case in...
 
 ## Tasks
+
+### 776. Battery invocation cost profile and fix
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: Resolve the two SCOPE-DEFERRED decisions and the one UNBUILT compensating mechanism that together pin the agent-system shell battery's per-orchestration cost, and land the fix. The battery's length has been audited repeatedly; its INVOCATION COUNT AND DEPTH have never been profiled, and the three records that came closest each declined the decisive change as out of their own scope while naming the next record's job. This is that record.
+
+=== THE HEART: TWO DEFERRALS AND ONE MISSING MECHANISM ===
+
+(A) --skip-unchanged WAS NEVER REJECTED ON MERIT FOR THE BATCH-GATE CLOSE -- IT WAS DECLINED ON SCOPE. context/contracts/batch-gate-stage.md's "Decisions Carried as Contract" records: "Adopting it would require amending that shared library's policy for all six call sites, or bypassing the function and losing its own SENTINEL/FINDING-line normalization -- neither is in scope here." That is an out-of-scope deferral wearing a rejection's clothes. THIS record carries exactly the scope that one lacked: amending lib/deploy-baseline-lib.sh's policy per call site is in scope here.
+
+The deferral also rests on a characterization that must be checked before it is inherited: both the contract and deploy-baseline-lib.sh's own header justify the unconditional filter by "a cache skip landing on one side of THIS STAGE'S OWN pre/post findings diff." The batch-gate close is not a pre/post diff. It is one absolute Capture snapshot, optionally followed by a Confirm snapshot whose purpose is a FLAKE FILTER (intersect to drop findings that did not reproduce), not a before/after comparison -- and a flake-filter pair's two halves would cache identically, so the asymmetry the rationale names cannot arise between them. The four genuinely pre/post callers (command-gate-out.sh:235/:258, orchestrate-cycle-plan.sh:1063/:1131/:1207) are a different case and their filter must survive untouched. Adjudicate PER CALL SITE, not globally. If the filter should hold even for a one-sided absolute capture, state the reason affirmatively so this is never re-proposed on scope grounds again.
+
+(B) THE DEPTH ASYMMETRY WAS REPORTED, NOT RESOLVED. #181 ("Unify the /orchestrate inter-cycle redeploy checkpoint gate depth and verdict trustworthiness", COMPLETED 2026-09-08) found the fast/full depth mismatch between deploy-headless.sh's internal --skip-slow verify and the checkpoint's full-depth comparison, and deliberately chose to SURFACE it -- a "DEPTH NOTE" stderr line plus a depth_disagreement field on the defer_ledger entry -- rather than unify it. Reporting a disagreement is not resolving it. Measured live 2026-12-06: four of five deploy_findings_snapshot call sites pass --skip-slow; orchestrate-batch-gate.sh:329/:345 alone runs full depth, its own comment reading "Capture: full depth (no --skip-slow)". Revisit #181's choice against measured cost: name what property a full-depth gate 8 at batch close establishes that the --skip-slow snapshots during the same orchestration run did not. #181 also INTRODUCED the Confirm filter as a correctness measure, so its filter semantics are owned and must be preserved -- the open question is only whether Confirm's GATE SELECTION can narrow to the gate set Capture actually indicted, since those are the only findings it can confirm or drop.
+
+(C) THE COMPENSATING MECHANISM IS NAMED AS NOT YET BUILT. batch-gate-stage.md rejects --gate8-touched because narrowing the suite signal "absent a periodic full-sweep cadence would trade that signal away for a per-batch cost reduction with nothing yet built to compensate." That names the real architectural answer to "how often does this need to run": the full suite signal belongs on a CADENCE, not on every batch close. The primitives already exist and are unused for this -- records/full-sweep-owed.jsonl with its recorded_ts/discharged_ts-null-until-paid shape, orchestrate-batch-gate.sh's owed-sweep discharge (already gated on scope == "full"), and report-suite-coverage.sh's whole-tree unconverged backlog. Rule on whether a cadence built from these primitives discharges the signal --gate8-touched was protecting, and if it does, build it; (C) is the gate that unlocks both (A) and (B) without trading coverage for wall clock.
+
+=== WHY THIS IS NOT A DUPLICATE OF THE STANDING SUITE-COST CONSUMER (#586) ===
+
+#586 owns the CORPUS -- which suites exist, how long each takes, delete/keep/demote per suite -- with the serial wall clock of ONE run-all.sh sweep as its objective function. It has landed a verdict table and five phases and remains [partial].
+
+This record owns the INVOCATION -- entries per orchestration run, depth per entry, cache eligibility per call site, and the cadence that lets an entry be skipped safely -- with total battery-seconds per orchestration run as its objective function. The two MULTIPLY; neither substitutes for the other. #586's own 2026-11-26 amendment names a real captured --timings profile as a deliverable it never produced, and no suite verdict can be correct without knowing how often that suite's battery is entered, which is why the serializing dependency edge runs from #586 to this record rather than the reverse. The backlog audit returned overlaps-open on #586 at semantic 0.17 and covered-by-closed on #696/#181 at 0.17/0.13 -- all three read and reconciled above, none of them the decision this record makes.
+
+=== LIVE EVIDENCE, MEASURED 2026-12-06, RE-DERIVE BEFORE ACTING ===
+
+(1) THE COST SHAPE IS FORK/EXEC CHURN, NOT CPU SATURATION. 621 new processes per second sustained, at load average 3.1 on a 24-core host (~13% utilization), 17Gi of 62Gi memory. Every existing probe (measure-gate-costs.sh, suite-cost-hints.txt, run-all.sh --timings) measures wall clock per suite or per gate; NONE emits a spawn count or a battery-entry count. That is precisely why this cost shape has stayed invisible to every prior pass, and why "optimize the slow suites" has not moved the fans.
+
+(2) OBSERVED NESTING FOUR LEVELS DEEP. One ancestry chain showed a timeout-1800 wrapper above three successive verify-deploy.sh frames above two run-all.sh frames above test-gate-cache-equivalence.sh. Separately, two test-gate-cache-equivalence.sh processes were live simultaneously, started about six minutes apart. Both run-all.sh and verify-deploy.sh carry nesting guards (RUN_ALL_NESTED / RUN_ALL_WAS_NESTED_AT_ENTRY forcing --jobs 1, plus verify-deploy's own equivalent) whose stated purpose is to stop exactly this multiplication. Establish whether they fired and this is benign re-entry, or whether they were defeated -- and if defeated, how.
+
+(3) THE NARROW PATH WORKS AND IS SOMETIMES TAKEN. #696 built it: scopes_overlap() against the batch's union of invocation_modified_files selects scope "narrowed" (--only-gate 10 on both Capture and Confirm) or "full". Observed working in a sibling repository's close on the same date -- narrowed, finished in seconds. In THIS repository, the source store, most tasks touch agent-system/** and so take the full path. The predicate is sound; the open question is granularity -- whether per-gate input_corpus intersection, data gate-registry-lib.sh already carries, narrows far further than "touched the deploy tree at all" without losing attestation.
+
+(4) ELAPSED COST AT OBSERVATION. The close had run 12 minutes under its BATCH_GATE_BATTERY_TIMEOUT_SEC bound of 1800s and had not reached Confirm. Gate 8 is ~457s by its own header; test-gate-cache-equivalence.sh is 543s isolated and has been observed exceeding run-all.sh's uniform 600s per-suite bound and being killed -- spending the single largest cost block to return no verification signal (that specific suite's disposition is #586's to rule on, not this record's; cited here only as a cost input).
+
+=== DELIVERABLES ===
+
+A. AN INVOCATION CENSUS, measured on an instrumented run, not inferred from call sites: for one representative /orchestrate run in this repository, how many times the battery is entered end to end, attributed per call site, with each entry's depth, gate selection and measured wall clock, plus a spawn count. This is the number the owner reports not having and no probe emits.
+
+B. A REAL --timings PROFILE from run-all.sh's own --timings on the current corpus, stating which of #586's carried figures it corroborates and which it overturns. Hand the result to #586 rather than ruling on suite dispositions here.
+
+C. A PER-CALL-SITE RULING TABLE over all six deploy_findings_snapshot callers plus orchestrate-batch-gate.sh's Capture and Confirm: required depth (full / --skip-slow / --only-gate N), cache eligibility under (A)'s adjudication, and the evidence for the row. A row preserving today's behavior must cite the property that justifies it, never retain it by default.
+
+D. A RULING ON THE FULL-SWEEP CADENCE per (C) above, and if affirmative, the cadence built on the existing owed-ledger primitives.
+
+E. THE FIX, landed and verified, plus a RE-MEASURED census (A) afterward, so the saving is demonstrated rather than projected.
+
+=== INVARIANT, NON-NEGOTIABLE, INHERITED FROM #586 AND TIGHTENED ===
+
+Coverage may not be reduced to buy wall clock. This record carries MORE temptation toward that failure than #586 did: skipping a battery entry is cheaper than making a battery fast, and a silently skipped entry is indistinguishable at the report surface from one that ran clean. Every entry removed, narrowed or cache-served must either (i) be shown redundant against a named other entry in the same orchestration run establishing the same property, or (ii) have its lost property named and re-established at a named place -- which is what (C)'s cadence is for. Converting a slow check into an absent one, or into a cache hit that can mask a real finding, is the failure mode to avoid. The batch gate's attestation contract -- its [COMPLETED]-is-provisional semantics, its red-close demotion path via orchestrate-close-status-bind.sh, and its owed-sweep discharge -- must still hold after the fix.
+
+=== SOURCE STORE IS THE EDIT TARGET ===
+
+agent-system/extensions/core/** -- never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store (see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. Recursive hazard specific to this record: the battery under investigation is the same battery that verifies this record's own redeploy, so measure with an explicitly captured before/after rather than trusting a single post-change run, and expect the instrumentation itself to appear in its own census.
+
+---
 
 ### 775. Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief card and startup banner clutter; keep only OpenCode's own context row.
 - **Status**: [NOT STARTED]
@@ -2598,7 +2655,7 @@ not be carried across.
 - **Status**: [PARTIAL]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 476
+- **Dependencies**: Task 476, Task 776
 - **Research**: [586_suite_gate_cost_standing_consumer/reports/02_suite-cost-verdict-table.md]
 - **Plan**: [586_suite_gate_cost_standing_consumer/plans/02_suite-cost-consumer-actions.md]
 - **Summary**: [586_suite_gate_cost_standing_consumer/summaries/02_suite-cost-consumer-actions-summary.md]
