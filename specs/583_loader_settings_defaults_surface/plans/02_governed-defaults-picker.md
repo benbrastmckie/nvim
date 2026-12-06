@@ -1,7 +1,7 @@
 # Implementation Plan: Governed Session-Defaults Picker Surface
 
 - **Task**: 583 - Add a settings-defaults surface to the agent system loader picker
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None blocking. The enforcement half (`reconcile_authoritative_keys`) already
   landed and is verified working; this plan builds only the control surface on top of it.

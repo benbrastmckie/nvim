@@ -13,8 +13,8 @@ next_project_number: 776
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,583,586,593,640,671,674,679,686,718,731,745,747,750,753,754,757,764,768,770,771,772,773,774,775 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 540,542,548,566,576,594,605,663,719,728,749,752,755,756 | 439,480,523,530,533,536,583,586,593,718,747,750,754 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,586,593,640,663,671,674,679,686,718,731,745,747,750,753,754,757,764,768,770,771,772,773,774,775 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 540,542,548,566,576,594,605,719,728,749,752,755,756 | 439,480,523,530,533,536,586,593,718,747,750,754 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729,769 | 542,548,594,719,728,755 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
@@ -62,8 +62,7 @@ next_project_number: 776
 
 ### Neovim
 
-583 [IMPLEMENTING] — Add a settings-defaults surface to the agent system loader picker
-  └─ 663 [NOT STARTED] — Resolve the extension loader's project\_dir to the git...
+663 [NOT STARTED] — Resolve the extension loader's project\_dir to the git...
 718 [NOT STARTED] — Audit the himalaya UI tree and settle the notmuch.nvim...
   └─ 719 [NOT STARTED] — Install notmuch.nvim and build the notmuch data-layer adapter
     └─ 720 [NOT STARTED] — Port the preserved email UI layer onto the notmuch adapter
@@ -2668,12 +2667,13 @@ named explicitly. Converting a slow check into a silent one is the failure mode 
 ---
 
 ### 583. Add a settings-defaults surface to the agent system loader picker
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: Task 369, Task 563
 - **Research**: [583_loader_settings_defaults_surface/reports/02_governed-defaults-picker-decisions.md]
 - **Plan**: [583_loader_settings_defaults_surface/plans/02_governed-defaults-picker.md]
+- **Summary**: [583_loader_settings_defaults_surface/summaries/02_governed-defaults-picker-summary.md]
 
 **Description**: GOAL. Extend the `<leader>al` agent system loader picker so it is the single control surface for
 agent-system-governed session defaults -- not only which extensions are loaded, but the default

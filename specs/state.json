@@ -4170,7 +4170,7 @@
     {
       "project_number": 583,
       "project_name": "loader_settings_defaults_surface",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "neovim",
       "topic": "neovim",
       "priority": "high",
@@ -4425,11 +4425,17 @@
           "path": "specs/583_loader_settings_defaults_surface/plans/02_governed-defaults-picker.md",
           "type": "plan",
           "summary": "4-phase plan: enriched governed-key descriptors in loader.lua with specs, the is_default_key selection handler plus four keymap guards in picker/init.lua, the heading-grouped [Defaults] section in entries.lua, and an end-to-end verification phase covering all five owed criteria."
+        },
+        {
+          "path": "specs/583_loader_settings_defaults_surface/summaries/02_governed-defaults-picker-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary: all four phases, decisions, the Phase 4 bugfix deviation, and verification evidence."
         }
       ],
       "next_artifact_number": 3,
-      "last_updated": "2026-12-06T02:18:10Z",
-      "session_id": "sess_1796522124_cd4690"
+      "last_updated": "2026-12-06T02:50:50Z",
+      "session_id": "sess_1796522124_cd4690",
+      "completion_summary": "Added a governed-defaults picker surface ([Defaults] section) to the <leader>al loader, covering outputStyle, model, and enableAllProjectMcpServers; a selection writes the source-store template and resyncs the current repo. All five dispatch verification criteria confirmed against the live code path."
     },
     {
       "project_number": 586,
