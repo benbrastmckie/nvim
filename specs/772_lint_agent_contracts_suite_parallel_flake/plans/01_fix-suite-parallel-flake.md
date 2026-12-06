@@ -252,7 +252,13 @@ unfixed files sharing the idiom are recorded as a follow-up rather than left as 
       match rather than live-pipe-then-match for a producer invoked inside the conditional, and
       a captured intermediate rather than a second pipe stage for a two-stage filter). State the
       current convention only — no draft history, no task-number references.
-- [ ] Regenerate the coupled index entry, narrowed so no unrelated drift is swept in:
+- [x] Regenerate the coupled index entry, narrowed so no unrelated drift is swept in. *(completed:
+      line_count 1564 -> 1603 for the shell-script-testing.md entry; --check now reports 0
+      numeric mismatches total, because a foreign, pre-existing, already-correct uncommitted fix
+      to the formats/plan-format.md entry -- not made by this task -- was already present in the
+      working tree before this phase ran; recorded via issue-record.sh per the Observation Duty,
+      not reverted, and folded into this phase's single-file index-entries.json commit since the
+      two entries share one JSON file with no narrower commit granularity)*
       `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/standards/shell-script-testing.md`
       This script refuses to run from the source store by design and must be invoked from
       `.claude/scripts/`; that is safe pre-redeploy here because the deployed and source copies
