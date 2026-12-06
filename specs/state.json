@@ -7764,7 +7764,7 @@
     {
       "project_name": "pre_dispatch_surfaces_share_dirty_tree_admission_verdict",
       "title": "Make every batch-presenting surface agree with live admission, so a presented /orchestrate command is never refused wholesale",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "priority": "medium",
       "topic": "orchestrator",
@@ -7787,10 +7787,16 @@
         "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh"
       ],
       "created": "2026-12-02T23:45:28Z",
-      "last_updated": "2026-12-06T08:25:52Z",
-      "session_id": "sess_1796545510_ae3f40_753",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-06T08:45:49Z",
+      "session_id": "sess_1796545510_ae3f40",
+      "artifacts": [
+        {
+          "path": "specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/reports/01_shared-admission-verdict-and-dirty-tree-warning.md",
+          "type": "report",
+          "summary": "Confirms batch_admission_evaluate has exactly one production call site (orchestrate-cycle-plan.sh), that --dry-run already reports off_integration_branch (the live-path gap is refusal timing, not dry-run reporting), that git-commit-scoped.sh's V10 is belt-and-braces not sole protection for the dirty-tree warning, and pins the exact mechanism behind deliverable (f)'s terminal-vs-not-ready rendering gap, with concrete file/line citations and recommendations for each deliverable."
+        }
+      ],
+      "next_artifact_number": 2,
       "project_number": 753,
       "audit_verdict": {
         "proposal": {

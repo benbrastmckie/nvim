@@ -70,7 +70,7 @@ next_project_number: 777
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-753 [RESEARCHING] — Make every batch-presenting surface agree with live...
+753 [RESEARCHED] — Make every batch-presenting surface agree with live...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
   └─ 751 [NOT STARTED] — Adaptive task orchestration in the core extension, for...
 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
@@ -813,10 +813,11 @@ BACKLOG AUDIT: both this proposal and its companion rule task returned covered-b
 ---
 
 ### 753. Make every batch-presenting surface agree with live admission, so a presented /orchestrate command is never refused wholesale
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
+- **Research**: [753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/reports/01_shared-admission-verdict-and-dirty-tree-warning.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 

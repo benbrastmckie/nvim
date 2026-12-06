@@ -1,43 +1,42 @@
 {
-  "status": "tasks_created",
-  "summary": "Created 1 meta task (#753) in the orchestrator topic: make every batch-presenting surface read the same whole-invocation admission verdict the live cycle uses, refuse before session mint, and keep the presented /orchestrate command identical to the runnable one.",
+  "status": "researched",
   "artifacts": [
     {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/state.json",
-      "summary": "active_projects entry for task 753 with file_scope (8 paths), topic orchestrator, dependencies [], and audit_verdict evidence"
-    },
-    {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/TODO.md",
-      "summary": "Regenerated via generate-todo.sh; task 753 rendered [NOT STARTED]"
+      "type": "report",
+      "path": "specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/reports/01_shared-admission-verdict-and-dirty-tree-warning.md",
+      "summary": "Confirms batch_admission_evaluate has exactly one production call site (orchestrate-cycle-plan.sh), that --dry-run already reports off_integration_branch (the live-path gap is refusal timing, not dry-run reporting), that git-commit-scoped.sh's V10 is belt-and-braces not sole protection for the dirty-tree warning, and pins the exact mechanism behind deliverable (f)'s terminal-vs-not-ready rendering gap, with concrete file/line citations and recommendations for each deliverable."
     }
   ],
-  "modified_files": [
-    "/home/benjamin/.config/nvim/specs/state.json",
-    "/home/benjamin/.config/nvim/specs/TODO.md"
-  ],
-  "proposed_file_scope": [
-    "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh",
-    "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh",
-    "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
-    "agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh",
-    "agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh",
-    "agent-system/extensions/core/commands/orchestrate.md",
-    "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh",
-    "agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh"
-  ],
-  "next_steps": "Run /orchestrate 753 to begin the research phase. No git commit was made here; the calling skill commits specs/TODO.md and specs/state.json.",
+  "next_steps": "Run /orchestrate 753 to create an implementation plan",
   "metadata": {
-    "session_id": "sess_1796254398_0fc6bc",
-    "agent_type": "meta-builder-agent",
+    "session_id": "sess_1796545510_ae3f40_753",
+    "agent_type": "general-research-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
-    "mode": "prompt",
-    "mode_target": "global",
-    "target_root": "/home/benjamin/.config/nvim",
-    "tasks_created": 1,
-    "task_numbers": [753]
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
   },
-  "errors": []
+  "memory_candidates": [
+    {
+      "content": "batch_admission_evaluate (agent-system/extensions/core/scripts/lib/batch-admission-lib.sh), the whole-invocation admission gate for integration_branch/worktree_isolation/dirty-primary-tree, has exactly one production call site: orchestrate-cycle-plan.sh's cycle_plan_admission(). Every batch-presenting surface (orchestrate-batch-admit.sh, orchestrate-predispatch-review.sh, orchestrate-suggest-next-batch.sh, lint-roadmap-batch-proposals.sh) instead consults a different, narrower predicate (orchestrate-batch-admit.sh's per-candidate dirty_scope_advisory, keyed on a candidate's own file_scope) that cannot see branch/dirty-tree verdicts. A caller of batch_admission_evaluate for presentation purposes only (not the live cycle) must pass dry_run=\"true\" unconditionally, else it risks writing/pre-empting the one per-session batch record outside Move 1's own first-cycle write site.",
+      "category": "PATTERN",
+      "source_artifact": "specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/reports/01_shared-admission-verdict-and-dirty-tree-warning.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["batch_admission_evaluate", "batch-admission-lib", "orchestrate-cycle-plan", "dirty_primary_tree", "off_integration_branch"]
+    },
+    {
+      "content": "orchestrate.md's STAGE 0 already mints batch_session_id and runs Pre-Dispatch Review + the blocking queue-check BEFORE skill-orchestrate/SKILL.md's Setup calls task-lock.sh session-register/queue-register, which in turn precede Move 1 (orchestrate-cycle-plan.sh), the only place batch_admission_evaluate runs. An admission refusal that needs to land before session mint/register must therefore be a NEW, small, session-free check placed in commands/orchestrate.md itself (adjacent to the existing queue-check block), not a reuse of cycle_plan_admission() (which needs a session_id and calls the cycle-plan-local emit_and_exit control-flow primitive unavailable in orchestrate.md's shell context).",
+      "category": "INSIGHT",
+      "source_artifact": "specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/reports/01_shared-admission-verdict-and-dirty-tree-warning.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["orchestrate.md", "session mint", "queue-check", "off_integration_branch", "admission timing"]
+    },
+    {
+      "content": "git-commit-scoped.sh's V10 check (comment block ~line 247) already drops (WARN, never refuses) a positive pathspec that resolves inside the repo but outside the dispatching task's own effective file_scope, with a non-fatal issue-record.sh --class \"scope excursion\" call. It fails open unconditionally when --task is omitted or file_scope is missing/empty/malformed, and is drop-and-warn rather than a hard stop. It is real, pre-existing protection against a dispatch accidentally staging a pre-existing dirty path, but it is belt-and-braces, not a substitute for an explicit do-not-stage operator instruction, because it can fail open and does not block a caller that force-stages anyway.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/reports/01_shared-admission-verdict-and-dirty-tree-warning.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["git-commit-scoped.sh", "V10", "file_scope", "staging safety", "belt-and-braces"]
+    }
+  ],
+  "errors": [],
+  "dispatch_seq": 2
 }
