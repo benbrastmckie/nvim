@@ -1,0 +1,32 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796522124_cd4690_730",
+  "dispatch_seq": 1,
+  "findings_count": 7,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/730_sapience_capture_coupling_seed_if_absent/reports/01_capture-coupling-seed-if-absent.md",
+      "summary": "Confirms the diagnosed asymmetric steady-state check in process_capture_set()'s on branch (setup-sapience-mcp.sh:359), pins the one-line fix, audits the 72-case test suite (none of cases 56-61/66-71 need edits, but no case proves the new disabled-untouched semantics -- recommends two new appended cases), flags the per-repo-scoping.md dated-amendment requirement and the index-entries.json line_count companion update, and records the cross-repo ~/.dotfiles/docs/sapience.md correction as an owner handover issue-log entry rather than an edit."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "In agent-system/extensions/sapience's setup-sapience-mcp.sh, process_capture_set()'s steady-state check for value=on only short-circuited on before=enabled, not before=disabled, making a disabled capture entry get silently re-asserted to on at every active session start. The vendor's own capture_sync() in upload.py is already a fully bidirectional, timestamp-arbitrated two-way sync (GET /v1/capture, adopt newer panel_at, then POST machine's map back) -- the local hook's one-sided re-assertion was the only thing defeating that existing bidirectionality. Fix: compare before != 'absent' instead of before == 'enabled', so an existing enabled OR disabled entry is never overwritten, and only an absent entry is seeded.",
+      "category": "PATTERN",
+      "source_artifact": "specs/730_sapience_capture_coupling_seed_if_absent/reports/01_capture-coupling-seed-if-absent.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["sapience", "capture", "seed-if-absent", "steady-state", "bidirectional-sync"]
+    },
+    {
+      "content": "When auditing a numbered bash test-case file for a semantics change, check whether existing cases merely fail to prove the NEW behavior (a coverage gap) versus actually asserting the OLD behavior (a regression risk) before deciding whether to edit or append. In test-sapience-mcp-registration.sh's 72 cases, none asserted the buggy overwrite-disabled behavior, so the fix needed zero edits to existing cases -- only two new appended cases to prove the new seed-if-absent semantics. Appending new case numbers after the existing max, rather than inserting mid-sequence, avoids a renumbering cascade when no cross-reference to a specific case number exists elsewhere in the repo.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/730_sapience_capture_coupling_seed_if_absent/reports/01_capture-coupling-seed-if-absent.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["test-suite-audit", "case-numbering", "regression-vs-coverage-gap", "bash-tests"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 730 to create the implementation plan."
+}
