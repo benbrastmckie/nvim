@@ -1,22 +1,16 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/583_loader_settings_defaults_surface/plans/02_governed-defaults-picker.md",
-      "summary": "4-phase plan for the [Defaults] loader-picker section: enriched governed-key descriptors in loader.lua, selection handler plus keymap guards in picker/init.lua, the heading-grouped display section in entries.lua, and an end-to-end verification phase. No source-store edit, so no redeploy and no whole-tree claim."
-    }
-  ],
-  "memory_candidates": [],
-  "metadata": {
-    "session_id": "sess_1796522124_cd4690_583",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 4,
-    "estimated_hours": 5,
-    "dependency_waves": [[1], [2], [3], [4]]
+  "status": "in_progress",
+  "started_at": "2026-12-05T00:00:00Z",
+  "artifacts": [],
+  "partial_progress": {
+    "stage": "initializing",
+    "details": "Agent started, loaded plan 02_governed-defaults-picker.md, beginning Phase 1"
   },
-  "next_steps": "Run /orchestrate 583 to execute the plan",
-  "dispatch_seq": 4
+  "metadata": {
+    "session_id": "sess_1796522124_cd4690",
+    "agent_type": "neovim-implementation-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"],
+    "dispatch_seq": 6
+  }
 }

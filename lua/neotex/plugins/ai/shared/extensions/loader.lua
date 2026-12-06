@@ -153,13 +153,81 @@ M.INSTALL_ONCE_ROOT_FILES = INSTALL_ONCE_ROOT_FILES
 --- file yet. A key listed here is governed by the template instead, so changing it there and
 --- reloading propagates it everywhere.
 ---
+--- Each entry is a descriptor table `{ key, label, allowed_values, help }` rather than a bare
+--- key-name string, so the loader picker can present a governed key (label, fixed choice list,
+--- help text) without the picker itself knowing anything key-specific. Use `M.governed_keys()`
+--- to read this table rather than indexing it directly, so no call site has to re-derive the
+--- shape.
+---
 --- Keep this list minimal. Every entry removes a key from the protection the guard exists to
---- provide, so a key belongs here only when the source store is genuinely its owner.
+--- provide, so a key belongs here only when a measured cross-repo drift justifies governing it
+--- (the admission bar: a key stays off this list until drift evidence, not convenience, puts it
+--- on). Revisit the "stays a Lua table" decision (vs. promoting to manifest.json data) if this
+--- list grows past roughly 5-6 keys.
 local AUTHORITATIVE_ROOT_FILE_KEYS = {
-  ["settings.local.json"] = { "outputStyle" },
+  ["settings.local.json"] = {
+    {
+      key = "outputStyle",
+      label = "Output Style",
+      allowed_values = { "default", "Concise" },
+      help = "Controls the harness's response verbosity. 'Concise' is this system's governed "
+        .. "default; 'default' is the harness's own built-in style.",
+    },
+    {
+      key = "model",
+      label = "Model",
+      -- "default" deliberately excluded: empirically confirmed (scratch settings.local.json,
+      -- `claude --settings ... -p ...`) to fail at session start with
+      -- [claude-code:unrecognized_model] rather than resolve to any real model -- exactly the
+      -- silent-session-start failure this feature exists to prevent.
+      allowed_values = { "opus", "sonnet", "haiku", "fable" },
+      help = "Default model for new sessions. Measured drift: one repo pinned a stale dated "
+        .. "model id, another had no key at all.",
+    },
+    {
+      key = "enableAllProjectMcpServers",
+      label = "Enable All Project MCP Servers",
+      allowed_values = { true, false },
+      help = "Whether project-declared MCP servers auto-enable without a per-server prompt. "
+        .. "Measured absent in one repo.",
+    },
+  },
 }
 
 M.AUTHORITATIVE_ROOT_FILE_KEYS = AUTHORITATIVE_ROOT_FILE_KEYS
+
+--- Normalize one authoritative-key entry to its bare key-name string, regardless of whether it
+--- is a descriptor table (the live shape) or a bare string (defensive fallback for any future
+--- caller that constructs an entry without the full descriptor shape).
+--- @param entry table|string
+--- @return string|nil key
+local function authoritative_key_name(entry)
+  if type(entry) == "table" then
+    return entry.key
+  elseif type(entry) == "string" then
+    return entry
+  end
+  return nil
+end
+
+--- Return the normalized governed-key descriptor list for a given root file, for consumers
+--- (the loader picker) that need label/allowed_values/help rather than just the key name.
+--- @param filename string Root-file name, e.g. "settings.local.json"
+--- @return table descriptors Empty list when the file declares no governed keys
+function M.governed_keys(filename)
+  local entries = AUTHORITATIVE_ROOT_FILE_KEYS[filename]
+  if not entries then
+    return {}
+  end
+
+  local descriptors = {}
+  for _, entry in ipairs(entries) do
+    if type(entry) == "table" and entry.key then
+      table.insert(descriptors, entry)
+    end
+  end
+  return descriptors
+end
 
 --- Re-assert the declared authoritative keys from a source root file into an existing target.
 ---
@@ -173,7 +241,7 @@ M.AUTHORITATIVE_ROOT_FILE_KEYS = AUTHORITATIVE_ROOT_FILE_KEYS
 ---
 --- @param source_path string Source-store root file
 --- @param target_path string Existing deployed root file
---- @param keys table List of key names the source store governs
+--- @param keys table List of governed-key descriptor tables (or bare key-name strings)
 --- @return boolean changed True when the target was rewritten
 local function reconcile_authoritative_keys(source_path, target_path, keys)
   if vim.fn.filereadable(source_path) ~= 1 or vim.fn.filereadable(target_path) ~= 1 then
@@ -187,10 +255,11 @@ local function reconcile_authoritative_keys(source_path, target_path, keys)
   end
 
   local changed = false
-  for _, key in ipairs(keys) do
+  for _, entry in ipairs(keys) do
+    local key = authoritative_key_name(entry)
     -- A key the template does not define is not governed; absence is not an instruction
     -- to delete the target's value.
-    if source[key] ~= nil and not vim.deep_equal(target[key], source[key]) then
+    if key and source[key] ~= nil and not vim.deep_equal(target[key], source[key]) then
       target[key] = source[key]
       changed = true
     end

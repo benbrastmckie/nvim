@@ -1,7 +1,7 @@
 # Implementation Plan: Governed Session-Defaults Picker Surface
 
 - **Task**: 583 - Add a settings-defaults surface to the agent system loader picker
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: None blocking. The enforcement half (`reconcile_authoritative_keys`) already
   landed and is verified working; this plan builds only the control surface on top of it.
@@ -162,7 +162,7 @@ output is the next phase's input.
 
 ---
 
-### Phase 1: Enrich the governed-key table and resolve the open `model` value [NOT STARTED]
+### Phase 1: Enrich the governed-key table and resolve the open `model` value [COMPLETED]
 
 **Goal**: The governed-key declaration carries everything the picker needs to present a key —
 label, allowed values, help text — and the final governed set (`outputStyle`, `model`,
@@ -171,38 +171,45 @@ and covered by specs.
 
 **Tasks**:
 
-- [ ] Resolve D3's open empirical point: determine whether `"default"` is a valid `model` value
+- [x] Resolve D3's open empirical point: determine whether `"default"` is a valid `model` value
       in a `settings.local.json`. Write it into a scratch repo's `settings.local.json` (use the
       session scratchpad, never a real repo's deployed file), start a session there, and confirm
       no session-start error. If the check cannot be completed, OMIT `"default"` from `model`'s
       `allowed_values` rather than including it unverified — report 02's Risks table prescribes
-      this fallback explicitly.
-- [ ] Change `AUTHORITATIVE_ROOT_FILE_KEYS`'s per-key entries in
+      this fallback explicitly. *(completed — check ran to completion with a definitive negative
+      result: `claude --settings <scratch>/.claude/settings.local.json -p ...` with
+      `model: "default"` failed immediately with `[claude-code:unrecognized_model]`, before any
+      API call. `"default"` omitted from `model`'s `allowed_values` on this positive evidence.)*
+- [x] Change `AUTHORITATIVE_ROOT_FILE_KEYS`'s per-key entries in
       `lua/neotex/plugins/ai/shared/extensions/loader.lua` from bare strings to descriptor
       tables of the shape `{ key = "...", label = "...", allowed_values = { ... }, help = "..." }`,
       keeping the outer `{[filename] = { ... }}` shape exactly as it is (D2).
-- [ ] Add the `model` descriptor (allowed values per the first task's outcome) and the
+- [x] Add the `model` descriptor (allowed values per the first task's outcome) and the
       `enableAllProjectMcpServers` descriptor (`{true, false}`) alongside the existing
       `outputStyle` descriptor (`{"default", "Concise"}`, excluding the plugin-backed
       `Explanatory`/`Learning` per D3).
-- [ ] Update `reconcile_authoritative_keys` to read each entry's `key` field instead of treating
+- [x] Update `reconcile_authoritative_keys` to read each entry's `key` field instead of treating
       the entry itself as the key name. Do this through one normalizing accessor rather than
       inlining the field read at the loop site, so no future call site re-derives the shape.
-- [ ] Add `M.governed_keys(filename)` returning the normalized descriptor list for a given root
+      *(implemented as `authoritative_key_name(entry)`, accepting a descriptor table or a bare
+      string so no caller can break on shape.)*
+- [x] Add `M.governed_keys(filename)` returning the normalized descriptor list for a given root
       file (empty list when the file declares none), as the one public read path the picker will
       consume in Phases 2 and 3.
-- [ ] Add a code comment on the enriched table stating D4's admission bar for a new governed key:
+- [x] Add a code comment on the enriched table stating D4's admission bar for a new governed key:
       a measured drift across deployed repos is required, because every entry removes a key from
       the protection `INSTALL_ONCE_ROOT_FILES` exists to provide. Note D2's reconsideration
       trigger (revisit the manifest-data option if the count grows past roughly 5-6 keys) in the
       same comment.
-- [ ] Create `lua/neotex/plugins/ai/shared/extensions/loader_spec.lua` covering: a governed key
+- [x] Create `lua/neotex/plugins/ai/shared/extensions/loader_spec.lua` covering: a governed key
       is re-asserted from a scratch source file into a scratch target; a non-governed key present
       only in the target survives untouched; a key the template does not define is not deleted
       from the target; each degenerate case (unreadable file, malformed JSON, non-object root)
       fails soft and leaves the target byte-identical. Operate only on files under
       `vim.fn.tempname()`, never the real `.claude/` or `agent-system/` trees — follow
-      `merge_spec.lua`'s existing header convention and run instructions.
+      `merge_spec.lua`'s existing header convention and run instructions. *(7 specs, all green via
+      `PlenaryBustedFile`, exercised through the public `M.copy_category("root_files", ...)` entry
+      point rather than calling the private reconcile function directly.)*
 
 **Timing**: 1.5 hours
 
