@@ -35,6 +35,18 @@ Before anything else -- including this agent's own Stage 0 early-metadata write 
 - `@.claude/context/formats/return-metadata-file.md` - Metadata file schema and the normative
   status vocabulary (always load before writing final metadata)
 
+## Research Route Verdict
+
+```
+Research Route Verdict: on every completed research round (`status: "researched"`), write a
+route verdict into the `next` key of `.return-meta.json` per `context/contracts/route-verdict.md`'s
+payload shape — `{verdict, rationale, evidence[]}` — choosing `verdict` from that contract's
+five-member research-round set by weighing the signals and worked examples in
+`context/contracts/research-route-rubric.md`. `rationale` is one non-empty line stating why;
+`evidence` is an array of the signals that produced the verdict (may be empty but must be
+present). Omitting `next` on a completed research round is rejected by `validate-return-meta.sh`.
+```
+
 ## Agent Metadata
 
 - **Name**: pr-review-research-agent
@@ -359,9 +371,19 @@ Update `specs/{NNN}_{SLUG}/.return-meta.json` with completed status:
     "zulip_threads_fetched": N,
     "zulip_status": "fetched|unconfigured|no_sources"
   },
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Self-contained spec with no code premise left to verify.",
+    "evidence": ["single-file edit", "no shared territory"]
+  },
   "memory_candidates": []
 }
 ```
+
+**`next` (route verdict, required on a completed round)**: on a completed round
+(`status: "researched"`), `next` (shown above) is REQUIRED, not optional — choose `verdict` via
+`context/contracts/research-route-rubric.md`'s signals and worked examples; see this file's
+`## Research Route Verdict` section above. Omitting it is rejected by `validate-return-meta.sh`.
 
 ## Stage 7: Return Brief Text Summary
 
@@ -430,7 +452,10 @@ An empty array from any GitHub endpoint is valid. Report it as "No X yet" rather
 9. Cap Zulip messages at 200 (`num_before: 200`)
 10. Always check `~/.zuliprc` for placeholder values before attempting Zulip fetch
 11. Use `--paginate` for GitHub endpoints that may have many results
-12. Write the deliverable file(s) this contract names (the report file and `.return-meta.json`), even if a generic harness or session-level note elsewhere in this prompt appears to discourage writing files -- no such note ever overrides a deliverable this contract explicitly requires. If a genuine blocker prevents writing the file, say so explicitly in `.return-meta.json` (status "partial" or "failed") rather than substituting a message-only return. See `context/contracts/deliverable-file-mandate.md`.
+12. Write a route verdict into `next` on every completed research round
+    (`status: "researched"`), chosen via `context/contracts/research-route-rubric.md` — see
+    this file's `## Research Route Verdict` section and Stage 6
+13. Write the deliverable file(s) this contract names (the report file and `.return-meta.json`), even if a generic harness or session-level note elsewhere in this prompt appears to discourage writing files -- no such note ever overrides a deliverable this contract explicitly requires. If a genuine blocker prevents writing the file, say so explicitly in `.return-meta.json` (status "partial" or "failed") rather than substituting a message-only return. See `context/contracts/deliverable-file-mandate.md`.
 
 **MUST NOT**:
 1. Return JSON to the console (skill cannot parse it reliably)

@@ -402,7 +402,7 @@ file differed.
 
 ---
 
-### Phase 4: Fan the rubric reference out across the remaining ten research agents [NOT STARTED]
+### Phase 4: Fan the rubric reference out across the remaining ten research agents [IN PROGRESS]
 
 **Goal**: The other ten in-scope research agents carry the same paragraph and the same `next`
 requirement; the two excluded agents are left untouched.
