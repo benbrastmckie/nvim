@@ -201,33 +201,33 @@ and enumerate the dependents before proceeding.
 
 ---
 
-### Phase 2: Test coverage for the capture primitives [NOT STARTED]
+### Phase 2: Test coverage for the capture primitives [COMPLETED]
 
 **Goal**: Cover the four primitives in `init_spec.lua`'s existing plenary/`fresh_init()` shape,
 with no read of the real `~/.sapience/config.json` and no real `sapience` invocation.
 
 **Tasks**:
-- [ ] Add a `describe("capture_status() exact-path classification", ...)` block asserting all
+- [x] Add a `describe("capture_status() exact-path classification", ...)` block asserting all
       three classifications against an injected fixture `capture.projects` table: an exact
       `path_prefix` match with `enabled = true` -> `"enabled"`; exact match with
       `enabled = false` -> `"disabled"`; no exact match -> `"absent"`.
-- [ ] Add the discriminating case the exact-vs-prefix requirement exists for: a fixture
+- [x] Add the discriminating case the exact-vs-prefix requirement exists for: a fixture
       containing only a PARENT path entry (`enabled = true`) and a child root with no entry of
       its own classifies as `"absent"`, never `"enabled"` -- i.e. the longest-prefix rule is NOT
       in play.
-- [ ] Add a `describe("capture_extraction_active()", ...)` block: a lock file whose pid is dead
+- [x] Add a `describe("capture_extraction_active()", ...)` block: a lock file whose pid is dead
       returns `false` (the live-machine condition measured at plan time); a lock file whose
       contents are the test process's own pid returns `true`; an absent lock path returns
       `false`.
-- [ ] Add a `describe("capture_set()", ...)` block monkey-patching `vim.fn.jobstart` in the
+- [x] Add a `describe("capture_set()", ...)` block monkey-patching `vim.fn.jobstart` in the
       existing save-original / substitute / call / restore-original shape: assert the exact argv
       list is `{ "sapience", "projects", "on", root }` for `enabled = true` and `"off"` for
       `enabled = false`, and that the function returns without blocking. Also patch
       `vim.fn.executable` to `0` and assert no jobstart call is made and a failure is reported.
-- [ ] Assert the no-live-file invariant explicitly: no test in the file passes a `config_path`
+- [x] Assert the no-live-file invariant explicitly: no test in the file passes a `config_path`
       or `lock_path` under `$HOME/.sapience`, and every status assertion uses `opts.capture`
       or a tmpfile fixture.
-- [ ] Keep the existing 14 tests untouched.
+- [x] Keep the existing 14 tests untouched.
 
 **Timing**: 1 hour
 

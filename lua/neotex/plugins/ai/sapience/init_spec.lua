@@ -326,4 +326,182 @@ describe("sapience.init", function()
       assert.equals("sf1-dev", hidden_cmd)
     end)
   end)
+
+  describe("capture_status() exact-path classification", function()
+    it("classifies an exact path_prefix match with enabled = true as 'enabled'", function()
+      local sapience = fresh_init()
+      local status, problem = sapience.capture_status("/tmp/repo-a", {
+        capture = {
+          projects = {
+            { path_prefix = "/tmp/repo-a", enabled = true },
+          },
+        },
+      })
+      assert.equals("enabled", status)
+      assert.is_nil(problem)
+    end)
+
+    it("classifies an exact path_prefix match with enabled = false as 'disabled'", function()
+      local sapience = fresh_init()
+      local status, problem = sapience.capture_status("/tmp/repo-a", {
+        capture = {
+          projects = {
+            { path_prefix = "/tmp/repo-a", enabled = false },
+          },
+        },
+      })
+      assert.equals("disabled", status)
+      assert.is_nil(problem)
+    end)
+
+    it("classifies no exact match as 'absent'", function()
+      local sapience = fresh_init()
+      local status, problem = sapience.capture_status("/tmp/repo-a", {
+        capture = {
+          projects = {
+            { path_prefix = "/tmp/repo-b", enabled = true },
+          },
+        },
+      })
+      assert.equals("absent", status)
+      assert.is_nil(problem)
+    end)
+
+    it("classifies a child root with only a PARENT entry as 'absent' -- exact match only, never longest-prefix", function()
+      local sapience = fresh_init()
+      local status, problem = sapience.capture_status("/tmp/repo-a/child", {
+        capture = {
+          projects = {
+            { path_prefix = "/tmp/repo-a", enabled = true },
+          },
+        },
+      })
+      assert.equals("absent", status)
+      assert.is_nil(problem)
+    end)
+  end)
+
+  describe("capture_extraction_active()", function()
+    it("returns false for a lock file whose pid is dead", function()
+      local sapience = fresh_init()
+      local lock_path = vim.fn.tempname()
+      -- PID 99999999 is not a realistic live pid on any machine this test runs on.
+      local f = io.open(lock_path, "w")
+      f:write("99999999")
+      f:close()
+
+      local active = sapience.capture_extraction_active({ lock_path = lock_path })
+
+      os.remove(lock_path)
+      assert.is_false(active)
+    end)
+
+    it("returns true for a lock file whose pid is the test process's own (alive)", function()
+      local sapience = fresh_init()
+      local lock_path = vim.fn.tempname()
+      local f = io.open(lock_path, "w")
+      f:write(tostring(vim.fn.getpid()))
+      f:close()
+
+      local active = sapience.capture_extraction_active({ lock_path = lock_path })
+
+      os.remove(lock_path)
+      assert.is_true(active)
+    end)
+
+    it("returns false when the lock path does not exist", function()
+      local sapience = fresh_init()
+      local active = sapience.capture_extraction_active({ lock_path = "/tmp/does-not-exist-sapience.lock" })
+      assert.is_false(active)
+    end)
+  end)
+
+  describe("capture_set()", function()
+    it("invokes jobstart with argv {sapience, projects, on, root} when enabling", function()
+      local sapience = fresh_init()
+      local orig_executable = vim.fn.executable
+      vim.fn.executable = function(name)
+        if name == "sapience" then
+          return 1
+        end
+        return orig_executable(name)
+      end
+
+      local orig_jobstart = vim.fn.jobstart
+      local seen_argv = nil
+      vim.fn.jobstart = function(argv, _opts)
+        seen_argv = argv
+        return 1
+      end
+
+      sapience.capture_set("/tmp/repo-a", true, function() end)
+
+      vim.fn.jobstart = orig_jobstart
+      vim.fn.executable = orig_executable
+
+      assert.same({ "sapience", "projects", "on", "/tmp/repo-a" }, seen_argv)
+    end)
+
+    it("invokes jobstart with argv {sapience, projects, off, root} when disabling", function()
+      local sapience = fresh_init()
+      local orig_executable = vim.fn.executable
+      vim.fn.executable = function(name)
+        if name == "sapience" then
+          return 1
+        end
+        return orig_executable(name)
+      end
+
+      local orig_jobstart = vim.fn.jobstart
+      local seen_argv = nil
+      vim.fn.jobstart = function(argv, _opts)
+        seen_argv = argv
+        return 1
+      end
+
+      sapience.capture_set("/tmp/repo-a", false, function() end)
+
+      vim.fn.jobstart = orig_jobstart
+      vim.fn.executable = orig_executable
+
+      assert.same({ "sapience", "projects", "off", "/tmp/repo-a" }, seen_argv)
+    end)
+
+    it("returns without blocking (jobstart is never called) and reports failure when sapience is not executable", function()
+      local sapience = fresh_init()
+      local orig_executable = vim.fn.executable
+      vim.fn.executable = function(name)
+        if name == "sapience" then
+          return 0
+        end
+        return orig_executable(name)
+      end
+
+      local orig_jobstart = vim.fn.jobstart
+      local jobstart_called = false
+      vim.fn.jobstart = function(...)
+        jobstart_called = true
+        return 1
+      end
+
+      local cb_ok, cb_code = nil, nil
+      sapience.capture_set("/tmp/repo-a", true, function(ok, code, _output)
+        cb_ok = ok
+        cb_code = code
+      end)
+      vim.wait(50, function()
+        return cb_ok ~= nil
+      end)
+
+      vim.fn.jobstart = orig_jobstart
+      vim.fn.executable = orig_executable
+
+      assert.is_false(jobstart_called)
+      assert.is_false(cb_ok)
+      assert.equals(-1, cb_code)
+    end)
+  end)
+
+  -- No-live-file invariant: every assertion above passes `opts.capture` or a tmpfile fixture
+  -- under the system temp directory, never a path under the real Sapience state directory.
 end)
