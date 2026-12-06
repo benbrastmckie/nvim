@@ -2129,19 +2129,24 @@ route_verdict_policy_refuse() {
   mt_set --argjson t "$t" --arg v "$verdict" --arg ph "${rphase:-}" --arg fg "$from_group" --arg d "$disposition" \
     '.route_verdicts += [{task: $t, verdict: $v, phase: $ph, from_group: $fg, to_group: $fg, disposition: $d}]'
 
-  bash "$SCRIPT_DIR/state-write.sh" \
-    '(.active_projects[] | select(.project_number == $num)) |= (
-      .route_verdict_history = (((.route_verdict_history // []) + [{verdict: $v, phase: $ph, dispatch_seq: $seq, timestamp: $ts, disposition: $d}]) | .[-10:])
-      | .route_verdict_usage.consumed_seq = $seq
-    )' \
-    --session-id "$session_id" \
-    --argjson num "$t" \
-    --arg v "$verdict" \
-    --arg ph "${rphase:-}" \
-    --argjson seq "$seq" \
-    --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-    --arg d "$disposition" \
-    || echo "[orchestrate] WARNING: route-verdict policy could not persist the refusal for task #$t (gate '$gate'; non-fatal)." >&2
+  # Durable write guarded by dry_run, matching every other specs/state.json mutation in this
+  # script -- the in-memory triage_group/triage_reason/mt.route_verdicts above are what --dry-run
+  # previews (unconditional, so the preview is accurate), but a dry run must never persist.
+  if [ "$dry_run" != "true" ]; then
+    bash "$SCRIPT_DIR/state-write.sh" \
+      '(.active_projects[] | select(.project_number == $num)) |= (
+        .route_verdict_history = (((.route_verdict_history // []) + [{verdict: $v, phase: $ph, dispatch_seq: $seq, timestamp: $ts, disposition: $d}]) | .[-10:])
+        | .route_verdict_usage.consumed_seq = $seq
+      )' \
+      --session-id "$session_id" \
+      --argjson num "$t" \
+      --arg v "$verdict" \
+      --arg ph "${rphase:-}" \
+      --argjson seq "$seq" \
+      --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+      --arg d "$disposition" \
+      || echo "[orchestrate] WARNING: route-verdict policy could not persist the refusal for task #$t (gate '$gate'; non-fatal)." >&2
+  fi
 }
 
 apply_route_verdict_policy() {
@@ -2247,7 +2252,12 @@ apply_route_verdict_policy() {
   if [ "$verdict" = "implement_direct" ]; then
     local _rvp_task_dir_abs _rvp_report_count
     _rvp_task_dir_abs="${PROJECT_ROOT}/$(task_lookup_dir "$t" "${project_names[$t]:-}" "$PROJECT_ROOT")"
-    _rvp_report_count=$(find "${_rvp_task_dir_abs}/reports" -maxdepth 1 -name '*.md' 2>/dev/null | wc -l | tr -d '[:space:]')
+    # `|| _rvp_report_count=0`: under `set -e -o pipefail`, `find` on a NOT-YET-EXISTING
+    # reports/ directory (the exact case this gate exists to catch) makes the whole pipeline
+    # exit non-zero even with its own stderr silenced, which would otherwise abort this entire
+    # script silently right here -- confirmed by direct reproduction. The fallback is itself the
+    # correct answer (zero reports found), not a swallowed error.
+    _rvp_report_count=$(find "${_rvp_task_dir_abs}/reports" -maxdepth 1 -name '*.md' 2>/dev/null | wc -l | tr -d '[:space:]') || _rvp_report_count=0
     if [ -z "$_rvp_report_count" ] || [ "$_rvp_report_count" -eq 0 ] 2>/dev/null; then
       route_verdict_policy_refuse "$t" "route_verdict_policy:implement_direct_no_report" "$verdict" "$rphase"
       return 0
@@ -2260,7 +2270,9 @@ apply_route_verdict_policy() {
   if [ "$verdict" = "revise" ]; then
     local _rvp_task_dir_abs2 _rvp_plan_count
     _rvp_task_dir_abs2="${PROJECT_ROOT}/$(task_lookup_dir "$t" "${project_names[$t]:-}" "$PROJECT_ROOT")"
-    _rvp_plan_count=$(find "${_rvp_task_dir_abs2}/plans" -maxdepth 1 -name '*.md' 2>/dev/null | wc -l | tr -d '[:space:]')
+    # Same `|| ... =0` guard as the implement_direct admission gate above, for the identical
+    # set -e/pipefail hazard against a not-yet-existing plans/ directory.
+    _rvp_plan_count=$(find "${_rvp_task_dir_abs2}/plans" -maxdepth 1 -name '*.md' 2>/dev/null | wc -l | tr -d '[:space:]') || _rvp_plan_count=0
     if [ -z "$_rvp_plan_count" ] || [ "$_rvp_plan_count" -eq 0 ] 2>/dev/null; then
       route_verdict_policy_refuse "$t" "route_verdict_policy:revise_without_plan" "$verdict" "$rphase"
       return 0
@@ -2278,17 +2290,21 @@ apply_route_verdict_policy() {
 
   local is_research_bump="false"
   [ "$to_group" = "research" ] && is_research_bump="true"
-  bash "$SCRIPT_DIR/state-write.sh" \
-    '(.active_projects[] | select(.project_number == $num)) |= (
-      .route_verdict_usage.research_rounds = ((.route_verdict_usage.research_rounds // 0) + (if $isr == "true" then 1 else 0 end))
-      | .route_verdict_usage.overrides = ((.route_verdict_usage.overrides // 0) + 1)
-      | .route_verdict_usage.consumed_seq = $seq
-    )' \
-    --session-id "$session_id" \
-    --argjson num "$t" \
-    --argjson seq "$verdict_seq" \
-    --arg isr "$is_research_bump" \
-    || echo "[orchestrate] WARNING: route-verdict policy could not persist route_verdict_usage for task #$t (non-fatal; the override is still applied in-memory for this cycle)." >&2
+  # Durable write guarded by dry_run, matching every other specs/state.json mutation in this
+  # script and route_verdict_policy_refuse's own identical guard above.
+  if [ "$dry_run" != "true" ]; then
+    bash "$SCRIPT_DIR/state-write.sh" \
+      '(.active_projects[] | select(.project_number == $num)) |= (
+        .route_verdict_usage.research_rounds = ((.route_verdict_usage.research_rounds // 0) + (if $isr == "true" then 1 else 0 end))
+        | .route_verdict_usage.overrides = ((.route_verdict_usage.overrides // 0) + 1)
+        | .route_verdict_usage.consumed_seq = $seq
+      )' \
+      --session-id "$session_id" \
+      --argjson num "$t" \
+      --argjson seq "$verdict_seq" \
+      --arg isr "$is_research_bump" \
+      || echo "[orchestrate] WARNING: route-verdict policy could not persist route_verdict_usage for task #$t (non-fatal; the override is still applied in-memory for this cycle)." >&2
+  fi
 }
 
 # route_spec_from_report/route_plan_tier are read by the build_args block forwarding

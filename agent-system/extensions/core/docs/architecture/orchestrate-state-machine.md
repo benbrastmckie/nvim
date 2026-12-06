@@ -125,6 +125,130 @@ keeps the research-first default.
 
 ---
 
+## Route-Verdict Policy: Mapping a Stored Verdict to the Next Dispatch
+
+A task's already-persisted `route_verdict` (`specs/state.json`, written by a research or plan
+round's `.return-meta.json` `next` key through `update-task-status.sh`'s `--route-verdict=`
+flag — see `context/contracts/route-verdict.md` for the two closed verdict sets) is consumed by
+one named function, `apply_route_verdict_policy`, inside `orchestrate-cycle-plan.sh`'s decision
+pass. The function lives in the POST-TRIAGE seam, placed strictly AFTER the existing
+blocker-research override (the one that withholds implement readmission while a
+blocker-research obligation is outstanding) and strictly BEFORE the per-task `force_phases`
+consumption step, so an explicit `/orchestrate --research|--plan|--implement` forcing flag
+structurally bypasses it exactly as it already bypasses the blocker-research override — the
+forced branch never consults `triage_group[$t]` at all. It reads only `specs/state.json` (the
+task's own `route_verdict`, `route_verdict_history`, `effort_budget`, `depth_budget`,
+`route_verdict_usage`) plus this invocation's own multi-task state file; it never edits
+`orchestrate-triage-classify.sh`'s live routing table or the degraded fallback table beside it —
+both stay byte-identical for the no-verdict case, which is every task today (no agent emits a
+`route_verdict` yet).
+
+**No-verdict short-circuit and the `needs_human` carve-out.** When a task carries no
+`route_verdict`, the function returns immediately, leaving `triage_group[$t]` and
+`triage_reason[$t]` exactly as the classifier (or its degraded fallback) set them — this is the
+invariant that makes "with no verdict written, every orchestration suite passes unchanged" true.
+A `needs_human` group is never overridden by a verdict either, unconditionally: the
+blocker-research withhold (or `orchestrate-triage-classify.sh`'s own `blocked`-discharge arm)
+already takes precedence, and a verdict is never allowed to re-admit a task that withhold just
+excluded.
+
+**Once-only consumption.** The function acts on a verdict only when
+`route_verdict_usage.consumed_seq` is absent or strictly less than `verdict_seq` (the
+`dispatch_seq` of `route_verdict_history`'s last entry) — so the SAME verdict is never
+re-proposed, accepted or refused, on a later cycle. When `verdict_seq` cannot be resolved
+(history absent, or its last entry carries no `dispatch_seq`), the proposal is refused by name
+under `route_verdict_policy:unresolvable_verdict_seq` rather than retried forever.
+
+**The verdict-to-override mapping.** Every verdict value is sourced from
+`scripts/lib/route-verdict-vocabulary.sh` (never hardcoded), keyed off the round that produced it
+(`route_verdict_history`'s last entry's own `phase` field, `research` or `plan`):
+
+| Verdict | Round | Mapped group | Additional signal |
+|---|---|---|---|
+| `needs_more_research` | research | `research` | — |
+| `research` | plan | `research` | — |
+| `implement_direct` | research | `implement` | `route_spec_from_report[$t]=true` |
+| `light_plan` | research | `plan` | `route_plan_tier[$t]=light` |
+| `phased_plan` | research | `plan` | `route_plan_tier[$t]=phased` |
+| `revise` | plan | `plan` | (unchanged group; `resolve_agent`'s plan arm already selects `reviser-agent` when a plan artifact exists) |
+| `implement` | plan | `implement` | — |
+| `probe` | either | refused by name (`:probe_unsupported`) | no override |
+| `divide` | either | refused by name (`:divide_unsupported`) | no override |
+| `hold_until` | plan | refused by name (`:hold_until_unsupported`) | no override |
+
+`implement_direct`'s `route_spec_from_report[$t]` and `light_plan`/`phased_plan`'s
+`route_plan_tier[$t]` are forwarded, empty-value-skips-flag, into
+`orchestrate-build-dispatch.sh`'s `--spec-from-report` / `--plan-tier light|phased` flags from
+`orchestrate-cycle-plan.sh`'s own `build_args` block.
+
+**Budget fields: documented-optional, absence-means-default, never zero.** `effort_budget`
+(default `3`) bounds accepted back-to-research overrides (`needs_more_research`, or the
+plan-round `research` verdict); `depth_budget` (default `6`) bounds accepted overrides of any
+kind. `route_verdict_usage` (`{research_rounds, overrides, consumed_seq}`) is the policy's own
+durable per-task counter object. An absent `effort_budget`/`depth_budget` on a pre-existing task
+entry reads as its documented default, never as an exhausted budget. See
+`context/reference/state-management-schema.md`'s Route Verdict Budget Fields subsection for the
+full field definitions.
+
+**Admission and the budget gates, applied in order before an accept:**
+1. Effort-budget gate (`route_verdict_policy:effort_budget_exhausted`) — refuses a back-to-research
+   override once `route_verdict_usage.research_rounds` already meets or exceeds `effort_budget`.
+2. Depth-budget gate (`route_verdict_policy:depth_budget_exhausted`) — refuses ANY override once
+   `route_verdict_usage.overrides` already meets or exceeds `depth_budget`.
+3. `implement_direct` admission (`route_verdict_policy:implement_direct_no_report`) — refuses when
+   the task directory holds no `reports/*.md`: an implement dispatch composed with the research
+   report as its spec cannot be built without one. The pre-existing forced-implement no-plan gate
+   elsewhere in this script is NOT edited; this is the concrete form of "a plan OR an accepted
+   `implement_direct` verdict."
+4. `revise` advisory (`route_verdict_policy:revise_without_plan`) — the resulting group is `plan`
+   either way, so the refusal is recorded for audit and the default move is taken; the group is
+   never changed by this one.
+
+**The single refusal writer.** Every refusal — the three unsupported-move gates, the
+unresolvable-seq case, and the four gates above — is recorded through one function,
+`route_verdict_policy_refuse`, which: appends one `route_verdict_history` entry with
+`disposition` set to `refused:<gate-name>` (Pinned in `context/contracts/route-verdict.md`'s
+Verdict-History Bound section; no new history-entry key is introduced, so
+`validate-state.sh`'s Check 15 required-key set is unchanged), trimmed to the same last-10 bound
+the accept path uses; sets `route_verdict_usage.consumed_seq` so the refused verdict is never
+re-proposed; mirrors the refusal into the multi-task state file's `route_verdicts` array (see the
+`mt_state_file` Field Reference below); leaves `triage_group[$t]` exactly as the classifier set
+it — the refusal is audit trail, never itself a routing decision; and emits one `[orchestrate]
+ROUTE-VERDICT REFUSED` stderr line naming the task, the verdict, the round, and the refusing
+gate, so the refusal is audible in the cycle's own output. Every accept is mirrored into the same
+`route_verdicts` array with `disposition: "accepted"`, and both the accept and refusal paths'
+own `specs/state.json` writes are skipped under `--dry-run` — the in-memory
+`triage_group`/`triage_reason`/`route_verdicts` overrides stay unconditional so a `--dry-run`
+preview is still accurate, but neither path ever persists under a dry run, matching every other
+mutation in this script.
+
+**No-verdict invariance, pinned by an explicit fixture.** A task entry carrying none of
+`route_verdict`, `route_verdict_history`, `effort_budget`, `depth_budget`, or
+`route_verdict_usage` produces a decision pass and a composed dispatch identical to the
+pre-policy behavior — asserted directly by an explicit suite case
+(`scripts/tests/test-orchestrate-cycle-plan.sh`), not only by the pre-existing suites staying
+green.
+
+### The `--fast` Decision
+
+**`--fast` survives.** Its target end state is an alias that only lowers reasoning effort, never
+a routing mechanism in its own right. Its `not_started` plan-first routing row (the inversion of
+the research-first default, described above in "The `needs_research` Fork") is deliberately
+RETAINED by this policy: removing it would change the behavior the orchestration suites pin, in
+direct conflict with the no-verdict invariance just described, and no research agent emits
+`implement_direct` yet, so removing it would leave an un-researched task with no fast path at
+all. The row is removed only once a research agent actually emits `implement_direct` in
+practice — a condition on live agent behavior, not a point in this document's own history.
+
+**The `needs_research` fork stays live and compatible.** A plan round's `research` verdict
+reaches the research group through this SAME policy function (see the mapping table above); the
+fork's own mechanism (`orchestrate-cycle-postflight.sh`'s `needs_research` resolution,
+`research_questions` composed into `--focus`) is not removed or altered by this policy — the two
+mechanisms converge on the same `research` group through two different entry points (the fork's
+own status-and-questions path, and an accepted plan-round `research` verdict), never conflicting.
+
+---
+
 ## State Transition Diagram (ASCII)
 
 ```
@@ -1682,6 +1806,17 @@ Two invocation-scoped fields backing the inter-cycle redeploy checkpoint (full c
 Two more fields back the **forward-progress invariant** (full contract in `context/patterns/batch-orchestration-guardrails.md`'s "The Forward-Progress Invariant" subsection): `defer_ledger: []` (an append-only observation log of every per-cycle defer/exclusion event, entries shaped `{"task": <int>, "defer_reason": <string>, "collision_scope": <string|null>, "cycle": <int>, "detail": <string>}`, with one `defer_reason`-specific extension: a `"deploy_checkpoint"` entry reached via the confirmation/attribution filter pipeline (see `context/patterns/batch-orchestration-guardrails.md`'s "Confirmation and attribution filters" and "Gate depth" subsections) also carries `depth_disagreement: <bool>`, set `true` when `deploy-headless.sh`'s own `--skip-slow` verify passed yet the checkpoint's own (matching-depth, also `--skip-slow`) comparison still found a blocking finding -- EFFECTIVELY DEAD in real operation since the checkpoint's `deploy-headless.sh` call now always passes `--skip-verify` (see `context/patterns/regeneration-is-manual-only.md`'s `--skip-verify` subsection), so `deploy-headless.sh`'s own verify does not run at all on this path and this field is always `false` there; retained for the fixture test that exercises it directly and for the operational `--skip-verify` rollback path; never read by any eligibility/admission decision, not a fifth admission gate, additive to `deferred_self_modifying` and `deferred_deploy_checkpoint` rather than a replacement) and `detected_defects: []` (an append-only observation log of every system-defect detection that fired during the run; the single canonical definition of the field's contract across the whole engine, since there is only one engine file). `detected_defects` entries are shaped `{"task": <int>, "defect_class": <string>, "attributed_source_path": <string>, "detecting_site": <string>, "cycle": <int>, "detail": <string>, "record_result": <string|null>}`, and `task` is always populated. The append fires whenever the caller's own detection fires and is never gated on `system-defect-record.sh`'s exit code or a suppression value — the recorder's dedup key is cross-run, while this log answers "what fired during THIS run." Each append emits `[orchestrate] [system-defect:auto] queued for postflight summary — defect_class=<CLASS> attributed_path=<PATH> detecting_site=<SITE>` immediately, so a detection is never a silent no-op. **Absolute constraint**: no site in this mechanism may call `AskUserQuestion` — `orchestrator_mode` means no human is watching mid-run, so accumulate-then-render is the deterministic default (this is a distinct, unrelated mechanism from the `user_decision`/`AskUserQuestion` relay the loop's branch move performs; do not conflate the two). `detected_defects` is additive to `defer_ledger` and to `verify_deploy_baseline_notices`, never merged into either — three separate logs, three separate operator remedies. It is never consulted by `exit_status` branch selection: a batch that succeeded and also observed a defect is still a successful batch.
 
 `forward_progress_violated: false` — initialized false, computed and written once at the batch-postflight move from `dispatch_start_ts`; never read by any loop condition. `idle_overlap_ledger: []` — an append-only observation log of every admitted verdict a cycle carries with a non-empty `idle_overlap_advisory`, entries shaped `{"task": <int>, "colliding_task_number": <int>, "colliding_task_status": <string>, "overlapping_path": <string>, "cycle": <int>}`; follows `defer_ledger`'s exact MUST NOT — never read by any eligibility/admission decision, and never merged into `defer_ledger` since the candidates it names were admitted, not deferred.
+
+`route_verdicts: []` — an append-only log of every route-verdict policy decision this invocation
+made, entries shaped `{"task": <int>, "verdict": <string>, "phase": "research"|"plan", "from_group":
+<string>, "to_group": <string>, "disposition": "accepted"|"refused:<gate-name>"}`. Written by
+`apply_route_verdict_policy`/`route_verdict_policy_refuse` (see the "Route-Verdict Policy" section
+above) once per accepted or refused proposal; read by `orchestrate-conclusion-roadmap.sh`, which
+renders a "route verdicts: N re-routed" clause from it in the batch's own conclusion output. Like
+`idle_overlap_ledger` above, this array existed with no writer before this policy; unlike the
+durable `route_verdict_history` this mirrors (`specs/state.json`, trimmed to 10, cross-invocation),
+`route_verdicts` is this ONE invocation's own in-memory/mt-file log only — never read by any
+eligibility, admission, or convergence check.
 
 Three fields back the **stall re-prompt relay** (see "Abandoned Wrap-Up" above for the full
 mechanism, including its "The Strand Variant: `stranded_suspected`" and "Idle-Notice Variant"
