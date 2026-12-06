@@ -109,7 +109,7 @@ next_project_number: 776
 
 730 [PARTIAL] — Make the Sapience capture/activation coupling seed once...
   └─ 679 [RESEARCHED] — Give a collaborator who does not use this extension picker a...
-773 [RESEARCHING] — Port .opencode/plugins/wezterm-hooks.js to the OpenCode v2...
+773 [RESEARCHED] — Port .opencode/plugins/wezterm-hooks.js to the OpenCode v2...
 775 [NOT STARTED] — Quiet sf1-dev presentation: remove the tab-title text, SF-1...
 
 ### Agent System Git Surface
@@ -215,10 +215,11 @@ The proposal audit returned covered-by-closed / mechanical_class `subset` agains
 ---
 
 ### 773. Port .opencode/plugins/wezterm-hooks.js to the OpenCode v2 plugin format so sf1-dev stops reporting a failed plugin.
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: general
 - **Topic**: sapience
 - **Dependencies**: None
+- **Research**: [773_port_wezterm_hooks_plugin_to_opencode_v2/reports/01_port-wezterm-hooks-opencode-v2.md]
 
 **Description**: Edit target: `.opencode/plugins/wezterm-hooks.js` (and, only if needed, `.opencode/hooks/`).
 

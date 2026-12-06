@@ -1,0 +1,50 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796530985_5c3d63_773",
+  "dispatch_seq": 6,
+  "task_number": 773,
+  "findings_count": 7,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/773_port_wezterm_hooks_plugin_to_opencode_v2/reports/01_port-wezterm-hooks-opencode-v2.md",
+      "summary": "Confirms the v2 plugin-module root cause against sf1-dev's actual OpenCode v2.2.0 source, resolves 3 of 4 flagged event-name mappings (session.idle/session.status and permission.asked unchanged, question.asked renamed to form.created), establishes that command.execute.before has no v2 equivalent at all, finds an independent pre-existing wezterm-clear-status.sh filename bug, and identifies the sf1-engine config-generator suppression mechanism for the not-wanted path."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "sf1-dev runs a third, separately-versioned OpenCode checkout (~/coretx-worktrees/sf1-opencode/opencode, v2.2.0) distinct from ~/.config/opencode (v1.4.0) and the harness-local ~/.config/.opencode (v1.1.11). Only the v2.2.0 checkout's own source is authoritative for sf1-dev's plugin loader/schema/event manifest; the two npm @opencode-ai/plugin packages on this machine still use the older factory-function Plugin = (input) => Promise<Hooks> shape and do not describe what sf1-dev's loader enforces.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/773_port_wezterm_hooks_plugin_to_opencode_v2/reports/01_port-wezterm-hooks-opencode-v2.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["sf1-dev", "opencode", "plugin", "v2", "coretx-worktrees"]
+    },
+    {
+      "content": "OpenCode v2's plugin module loader (packages/core/src/plugin/module.ts) requires a module's default export to satisfy {id, effect} | {id, setup}. A Promise plugin (the simple, no-build-step shape) is {id: string, setup: (ctx: Context) => Promise<Cleanup|void>}. The Context a Promise plugin receives has NO shell-execute helper ($ or otherwise) -- use node:child_process directly, matching the sapience.sf1 reference plugin's own use of spawnSync. Event subscription replaces the old event:async({event})=>{} callback with `for await (const ev of ctx.event.subscribe({types:[...]})) {...}`.",
+      "category": "PATTERN",
+      "source_artifact": "specs/773_port_wezterm_hooks_plugin_to_opencode_v2/reports/01_port-wezterm-hooks-opencode-v2.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["opencode", "plugin", "v2", "promise-plugin", "child_process", "event.subscribe"]
+    },
+    {
+      "content": "OpenCode v2 has no event or plugin hook that fires with a slash command's literal name+arguments before it executes. The only command-related event is command.updated (registry change, not invocation). A markdown-defined command's execute() only receives the ARGUMENTS portion of the invocation (command name is split out by the caller), expands its template, then calls session.prompt() -- so the only observable plugin hook (session.hook(\"prompt\")) fires on the fully-expanded template text, not the literal command line. There is no way for a Promise plugin to reconstruct \"/research 773\" at any hook point.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/773_port_wezterm_hooks_plugin_to_opencode_v2/reports/01_port-wezterm-hooks-opencode-v2.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["opencode", "v2", "command.execute.before", "session.prompt", "plugin-hooks"]
+    }
+  ],
+  "user_decision": {
+    "question": "Should the WezTerm TTS / amber-tab alerts (and specifically the task-number display / clear-status behavior) be ported into sf1-dev's OpenCode v2 plugin, given research found no v2 mechanism that can reproduce the task-number/clear-status half faithfully (only the TTS/idle/permission half ports cleanly)?",
+    "options": [
+      "Port the TTS/amber-tab behavior only (session.idle, session.status, permission.asked all port cleanly) and explicitly drop the task-number-display/clear-status feature from the sf1-dev plugin, keeping it working under plain OpenCode v1.4.0 where the current file still loads",
+      "Port everything including task-number-display, accepting a materially different implementation (observing session.hook(\"prompt\") for free text only; slash-command task-number detection will not fire inside sf1-dev)",
+      "Do not port at all: suppress sf1-dev's auto-discovery of this plugin via a \"-<path>\" removal entry in sf1-engine's own config generator (bin/sf1.ts), leaving the plugin solely for plain OpenCode v1.4.0"
+    ],
+    "recommended": "Port the TTS/amber-tab behavior only (session.idle, session.status, permission.asked all port cleanly) and explicitly drop the task-number-display/clear-status feature from the sf1-dev plugin, keeping it working under plain OpenCode v1.4.0 where the current file still loads",
+    "blocking": false
+  },
+  "next_steps": "Run /orchestrate 773 to create implementation plan"
+}
