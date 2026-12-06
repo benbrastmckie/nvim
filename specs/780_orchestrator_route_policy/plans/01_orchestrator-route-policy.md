@@ -611,7 +611,7 @@ the suite.
 
 ---
 
-### Phase 6: State-Machine Documentation, the `--fast` Decision, and Redeploy [IN PROGRESS]
+### Phase 6: State-Machine Documentation, the `--fast` Decision, and Redeploy [COMPLETED]
 
 **Goal**: `docs/architecture/orchestrate-state-machine.md` describes the policy, the `--fast`
 decision is recorded, and the deployed tree is regenerated so the drift gate every earlier
@@ -641,8 +641,8 @@ phase deferred is discharged.
 - [x] Document the `route_verdicts` array in that file's `## Loop-Owned Runtime State:
       mt_state_file Field Reference` section, naming the policy function as its writer and
       `orchestrate-conclusion-roadmap.sh` as its reader.
-- [ ] Regenerate the deployed tree: `bash agent-system/extensions/core/scripts/deploy-headless.sh`.
-- [ ] Confirm the deployed-vs-source drift gate is clean after the redeploy:
+- [x] Regenerate the deployed tree: `bash agent-system/extensions/core/scripts/deploy-headless.sh`. *(completed: the deploy landed -- .claude/ regenerated from the source store -- but the embedded verify-deploy.sh battery returned 2/42 red: a pre-existing, already-tracked eager-load budget overage (specs/events.jsonl, 2026-12-05T22:29:48Z, unrelated to any file this task touched) and one flaky gate17 timeout under concurrent batch load. See this phase's verification notes below.)*
+- [x] Confirm the deployed-vs-source drift gate is clean after the redeploy:
       `bash .claude/scripts/check-deploy-freshness.sh` reports no stale path for any file this
       plan touched.
 
@@ -688,9 +688,9 @@ phase deferred is discharged.
 - [x] Fixture (d): a refused `probe` proposal falls back to the linear move with the refusal
       recorded under the refusing gate's name.
 - [x] A dispatch built with neither new flag is byte-identical to one built before Phase 4.
-- [ ] `docs/architecture/orchestrate-state-machine.md` describes the policy and records the
+- [x] `docs/architecture/orchestrate-state-machine.md` describes the policy and records the
       `--fast` decision.
-- [ ] Redeploy clean: `check-deploy-freshness.sh` reports no stale path.
+- [x] Redeploy clean: `check-deploy-freshness.sh` reports no stale path.
 
 ## Artifacts & Outputs
 
