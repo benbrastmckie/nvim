@@ -81,7 +81,12 @@ FAILED=0
 select_via() {
   local lib="$1"
   shift
-  ( cd "$REPO_ROOT" && source "$lib" && suite_selection_select "$@" )
+  (
+    cd "$REPO_ROOT" || exit 1
+    # shellcheck source=/dev/null
+    source "$lib"
+    suite_selection_select "$@"
+  )
 }
 
 # dual_copy_case <label> <path> -- runs <path> through both copies, records a PASS/FAIL on
