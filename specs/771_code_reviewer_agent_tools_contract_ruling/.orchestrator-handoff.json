@@ -1,0 +1,15 @@
+{
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Authored a two-phase plan adopting the research pass's ruling: narrow code-reviewer-agent.md's frontmatter to tools: Read, Glob, Grep rather than widening its documented body section. Re-validated every carried claim against live state at 0762bfaf8 and measured two baselines the description lacked (lint-agent-contracts.sh exit 0 at Failed: 0 / Warnings: 12; both covering suites green). Added one finding the research report did not surface: two items under the agent's own Review Checklist (Build passes, TypeScript strict mode compliant) require build execution that Read/Glob/Grep cannot discharge, so Phase 1 reconciles them statically rather than widening the grant to Bash. Phase 2 declares the __WHOLE_TREE__ sentinel for its redeploy and discharges verify-deploy gates 3, 5 and 13, which Phase 1 defers by name because gate 5 is already red at the starting commit.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/771_code_reviewer_agent_tools_contract_ruling/plans/01_tools-contract-ruling.md",
+      "summary": "Two-phase plan: land the narrowing ruling plus its in-file rationale in the source-store agent contract, then redeploy and clear the deployed-vs-source drift gates."
+    }
+  ],
+  "dispatch_seq": 8
+}
