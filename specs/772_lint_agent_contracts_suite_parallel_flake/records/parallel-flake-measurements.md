@@ -103,4 +103,21 @@ and the plan's Phase 1 acceptance bar.
 
 ## Coverage check
 
-<!-- populated by task 1e -->
+- Standalone run after both rewrites still reports `Results: 73 passed, 0 failed` — the same
+  case count as the pre-fix baseline.
+- `git diff <starting-commit> -- agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh`
+  (1 file changed, 75 insertions, 63 deletions) touches only: the 53 single-stage sites rewritten
+  from `echo "$VAR" | grep -qF "..."` to `grep -qF "..." <<<"$VAR"` (including the two
+  compound-condition sites, `[ "$frag_code" -eq 1 ] && ...` and `[ "$help_code" -eq 0 ] && ...`,
+  whose prefixes survived unchanged); the 10 two-stage sites rewritten from
+  `echo "$VAR" | grep -F "<fixed>" | grep -q "FAIL"` to `lines_matching_contain "$VAR" "<fixed>" "FAIL"`
+  (including the `"$repaired_fixture"`-as-fixed-argument and `"$rel: ..."`-as-pattern sites,
+  which preserved their variable arguments and indentation exactly); and the one new
+  `lines_matching_contain()` helper added above `run_lint()`. No assertion's matched substring,
+  message text, or pass/fail polarity changed anywhere in the diff.
+- The suite's own checks (`Check A` through `Check P`, minus `Check J`, which the file's header
+  comments reference but whose own assertion text does not literally contain the string
+  "Check J" — true of this file both before and after this task's edit, unrelated to the fix) are
+  exercised identically before and after: `grep -oE 'Check [A-Z]\b'` against both the file's
+  source and a standalone run's stdout returns the same set pre- and post-fix. Combined with the
+  unchanged 73-case count and the line-for-line diff above, no coverage was lost.

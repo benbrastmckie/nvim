@@ -124,7 +124,7 @@ modified.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Remove every pipe-into-grep assertion and prove the fix under load [IN PROGRESS]
+### Phase 1: Remove every pipe-into-grep assertion and prove the fix under load [COMPLETED]
 
 **Goal**: The suite reports 73 passed, 0 failed in every run of repeated deliberate parallel
 self-competition, with the pre-fix red control recorded alongside it, and no `| grep` pipeline
@@ -171,7 +171,8 @@ remains anywhere in the file.
       total). Every run must report `Results: 73 passed, 0 failed`. Append the per-batch results
       to the measurements record. If any run is red, STOP and treat it as a surviving instance of
       the same hazard or a second defect — do not accept a majority-green result.
-- [ ] **1e — Prove no coverage was lost.** Confirm the standalone run still reports 73 cases;
+- [x] **1e — Prove no coverage was lost.** *(completed: 73-case count unchanged, line-for-line
+      diff confirms only idiom rewritten, same Check A-P coverage pre/post)* Confirm the standalone run still reports 73 cases;
       confirm `git diff` against the starting commit touches only assertion-idiom lines plus the
       one added helper (no assertion's matched substring, polarity, or `common_test_pass` /
       `common_test_fail` message changed); confirm the suite still exercises every check named in
