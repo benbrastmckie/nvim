@@ -266,8 +266,9 @@ unfixed files sharing the idiom are recorded as a follow-up rather than left as 
       relying on it) and because the script resolves each entry's subject from the SOURCE store
       (`agent-system/extensions/<ext>/context/<entry.path>`), never from the deployed tree — so
       it reads the edit this phase just made, not a stale deployed mirror.
-- [ ] Record the follow-up non-fatally, naming the files left unfixed so the knowledge is not
-      lost: `bash .claude/scripts/issue-record.sh --task-dir "<task_dir>" --kind issue
+- [x] Record the follow-up non-fatally, naming the files left unfixed so the knowledge is not
+      lost. *(completed: issue-record.sh entry naming all 11 unfixed sibling suites, class
+      "deferred scope")* `bash .claude/scripts/issue-record.sh --task-dir "<task_dir>" --kind issue
       --class "deferred scope" --severity minor --phase implement --what-happened "..."`,
       listing `test-lint-state-writer-boundary.sh` (which pipes the lint script's live stdout
       straight into `grep -q` — the same shape, one level more direct) and the ten `test-*.sh`
