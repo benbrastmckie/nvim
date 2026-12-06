@@ -247,7 +247,7 @@ either path), so the covering check is the `local` row's own module check: the n
 
 ---
 
-### Phase 2: Wire the governed-key selection handler and the keymap guards [NOT STARTED]
+### Phase 2: Wire the governed-key selection handler and the keymap guards [COMPLETED]
 
 **Goal**: `picker/init.lua` knows how to act on a governed-key row and excludes it from the
 artifact-oriented secondary keymaps — landed while no such row yet exists, so the change is inert
@@ -255,27 +255,29 @@ and every intermediate state is safe.
 
 **Tasks**:
 
-- [ ] Add an `is_default_key` branch to the selection handler in
+- [x] Add an `is_default_key` branch to the selection handler in
       `lua/neotex/plugins/ai/claude/commands/picker/init.lua`, placed beside the existing
       `is_regenerate` / `is_reload_all` / `is_global_update` branches. It closes the picker and
       opens a `vim.ui.select` over the row's own `allowed_values`, reusing the exact UI primitive
       the `is_reload_all` submenu already uses, plus a `Cancel` entry that reopens the picker
       unchanged.
-- [ ] On a chosen value, resolve core's source-store directory through the existing extension
+- [x] On a chosen value, resolve core's source-store directory through the existing extension
       lookup (`manifest.get_extension("core", config).path`), read
       `<core_path>/root-files/settings.local.json`, set only the selected key, and write it back
       through `merge.write_json` so the file stays jq-pretty-printed and hand-editable. Never
       write any other key, and never write under a deployed `.claude/**` tree.
-- [ ] After a successful write, apply the change to the current repo via the same
+- [x] After a successful write, apply the change to the current repo via the same
       non-destructive `resync_all` path `[Reload All]` uses, then reopen the picker so the row's
       displayed value reflects the new state. Report the outcome through `helpers.notify`, naming
       the key, the new value, and the current-repo scope.
-- [ ] Fail soft and report, never half-write: an unresolvable core source dir, an unreadable or
+- [x] Fail soft and report, never half-write: an unresolvable core source dir, an unreadable or
       malformed template, or a failed `write_json` each leave the template untouched and surface
       an ERROR notification.
-- [ ] Add `is_default_key` to the special-entry exclusion guard in each of the four secondary
+- [x] Add `is_default_key` to the special-entry exclusion guard in each of the four secondary
       keymaps (`<C-l>`, `<C-u>`, `<C-s>`, `<C-e>`), alongside the existing `is_help`,
-      `is_reload_all`, `is_regenerate`, `is_global_update`, and `is_heading` flags.
+      `is_reload_all`, `is_regenerate`, `is_global_update`, and `is_heading` flags. *(verified by
+      count parity: `is_global_update` and `is_default_key` each appear 5 times in the file -- 4
+      guard lists plus 1 primary-handler branch -- matching the Scope Hypothesis exactly.)*
 
 **Timing**: 1.5 hours
 

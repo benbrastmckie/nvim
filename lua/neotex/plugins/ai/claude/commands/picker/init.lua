@@ -381,6 +381,128 @@ function M.show_commands_picker(opts, config)
           return
         end
 
+        -- Defaults special entry: a governed-key child row (loader.governed_keys). Opens a
+        -- submenu over the row's own allowed_values, reusing the exact vim.ui.select primitive
+        -- the is_reload_all submenu above already uses, plus a Cancel entry that reopens the
+        -- picker unchanged. On a chosen value: write only that key into the source-store
+        -- settings.local.json template, apply it to the current repo via the same
+        -- non-destructive resync_all path [Reload All] uses, then reopen the picker. Fails soft
+        -- and reports via helpers.notify on any unresolvable source dir, unreadable/malformed
+        -- template, or failed write -- the template is left untouched in every such case.
+        if selection.value.is_default_key then
+          local key = selection.value.key
+          local label = selection.value.label or key
+          local allowed_values = selection.value.allowed_values or {}
+
+          actions.close(prompt_bufnr)
+
+          local choice_labels = {}
+          for _, v in ipairs(allowed_values) do
+            table.insert(choice_labels, tostring(v))
+          end
+          table.insert(choice_labels, "Cancel")
+
+          vim.schedule(function()
+            vim.ui.select(
+              choice_labels,
+              { prompt = "Set " .. label .. " to:" },
+              function(choice)
+                if not choice or choice == "Cancel" then
+                  vim.defer_fn(function()
+                    M.show_commands_picker(opts, config)
+                  end, 100)
+                  return
+                end
+
+                -- Map the chosen display string back to its original typed value: allowed
+                -- values may be booleans (enableAllProjectMcpServers), not just strings.
+                local chosen_value = choice
+                for _, v in ipairs(allowed_values) do
+                  if tostring(v) == choice then
+                    chosen_value = v
+                    break
+                  end
+                end
+
+                local manifest = require("neotex.plugins.ai.shared.extensions.manifest")
+                local merge = require("neotex.plugins.ai.shared.extensions.merge")
+
+                local core_ext = manifest.get_extension("core", config)
+                if not core_ext or not core_ext.path then
+                  helpers.notify(
+                    "Defaults: could not resolve the core extension's source directory",
+                    "ERROR"
+                  )
+                  vim.defer_fn(function()
+                    M.show_commands_picker(opts, config)
+                  end, 100)
+                  return
+                end
+
+                local template_path = core_ext.path .. "/root-files/settings.local.json"
+                if vim.fn.filereadable(template_path) ~= 1 then
+                  helpers.notify(
+                    "Defaults: " .. template_path .. " is unreadable",
+                    "ERROR"
+                  )
+                  vim.defer_fn(function()
+                    M.show_commands_picker(opts, config)
+                  end, 100)
+                  return
+                end
+
+                local ok_decode, template = pcall(
+                  vim.json.decode,
+                  table.concat(vim.fn.readfile(template_path), "\n")
+                )
+                if not ok_decode or type(template) ~= "table" then
+                  helpers.notify(
+                    "Defaults: " .. template_path .. " is malformed JSON",
+                    "ERROR"
+                  )
+                  vim.defer_fn(function()
+                    M.show_commands_picker(opts, config)
+                  end, 100)
+                  return
+                end
+
+                template[key] = chosen_value
+                local write_ok = merge.write_json(template_path, template)
+                if not write_ok then
+                  helpers.notify(
+                    "Defaults: failed to write " .. template_path,
+                    "ERROR"
+                  )
+                  vim.defer_fn(function()
+                    M.show_commands_picker(opts, config)
+                  end, 100)
+                  return
+                end
+
+                -- Apply to the current repo only, via the same non-destructive resync_all path
+                -- [Reload All] uses. No cross-repo propagation here (D5): another repo picks
+                -- up the template change on its own next load, or via [Global Update].
+                local exts = require(extensions_module)
+                exts.resync_all()
+
+                helpers.notify(
+                  string.format(
+                    "Defaults: %s set to %s (current repo; another repo picks this up on its "
+                      .. "own next load, or via Global Update)",
+                    label,
+                    tostring(chosen_value)
+                  ),
+                  "INFO"
+                )
+                vim.defer_fn(function()
+                  M.show_commands_picker(opts, config)
+                end, 100)
+              end
+            )
+          end)
+          return
+        end
+
         -- Help section: does nothing
         if selection.value.is_help then
           return
@@ -469,7 +591,7 @@ function M.show_commands_picker(opts, config)
       -- Load artifact locally with Ctrl-l
       map("i", "<C-l>", function()
         local selection = action_state.get_selected_entry()
-        if not selection or selection.value.is_help or selection.value.is_reload_all or selection.value.is_regenerate or selection.value.is_global_update or selection.value.is_heading then
+        if not selection or selection.value.is_help or selection.value.is_reload_all or selection.value.is_regenerate or selection.value.is_global_update or selection.value.is_default_key or selection.value.is_heading then
           return
         end
 
@@ -493,7 +615,7 @@ function M.show_commands_picker(opts, config)
       -- Update from global with Ctrl-u
       map("i", "<C-u>", function()
         local selection = action_state.get_selected_entry()
-        if not selection or selection.value.is_help or selection.value.is_reload_all or selection.value.is_regenerate or selection.value.is_global_update or selection.value.is_heading then
+        if not selection or selection.value.is_help or selection.value.is_reload_all or selection.value.is_regenerate or selection.value.is_global_update or selection.value.is_default_key or selection.value.is_heading then
           return
         end
 
@@ -517,7 +639,7 @@ function M.show_commands_picker(opts, config)
       -- Save to global with Ctrl-s
       map("i", "<C-s>", function()
         local selection = action_state.get_selected_entry()
-        if not selection or selection.value.is_help or selection.value.is_reload_all or selection.value.is_regenerate or selection.value.is_global_update or selection.value.is_heading then
+        if not selection or selection.value.is_help or selection.value.is_reload_all or selection.value.is_regenerate or selection.value.is_global_update or selection.value.is_default_key or selection.value.is_heading then
           return
         end
 
@@ -541,7 +663,7 @@ function M.show_commands_picker(opts, config)
       -- Edit file with Ctrl-e
       map("i", "<C-e>", function()
         local selection = action_state.get_selected_entry()
-        if not selection or selection.value.is_help or selection.value.is_reload_all or selection.value.is_regenerate or selection.value.is_global_update or selection.value.is_heading then
+        if not selection or selection.value.is_help or selection.value.is_reload_all or selection.value.is_regenerate or selection.value.is_global_update or selection.value.is_default_key or selection.value.is_heading then
           return
         end
 
