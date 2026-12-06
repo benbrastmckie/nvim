@@ -730,29 +730,29 @@ corrected in this phase.
 
 ---
 
-### Phase 8: Redeploy, re-verify, and close [NOT STARTED]
+### Phase 8: Redeploy, re-verify, and close [COMPLETED]
 
 **Goal**: Regenerate the deployed tree from the source store, reconcile every coupled generated
 surface, and verify the whole change with the attestation contract intact.
 
 **Tasks**:
 
-- [ ] Take a durable, non-reverting checkpoint before the regeneration:
+- [x] Take a durable, non-reverting checkpoint before the regeneration:
       `bash .claude/scripts/git-snapshot.sh 776 --no-revert`. **Not** the default reverting form —
       two sibling tasks are live on this tree this cycle and a revert would discard their work.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree, which also
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree, which also
       auto-repairs `index-entries.json`'s `line_count` entries for the context files Phases 4 and
       7 edited.
-- [ ] Confirm the regeneration landed every new file: `report-battery-census.sh`,
+- [x] Confirm the regeneration landed every new file: `report-battery-census.sh`,
       `lib/full-sweep-cadence-lib.sh`, and both new test suites must now exist under the deployed
       `.claude/` tree.
-- [ ] Re-derive the census one final time against the **deployed** copy, confirming the
+- [x] Re-derive the census one final time against the **deployed** copy, confirming the
       instrumentation is live on the path an `/orchestrate` run actually uses — the first point in
       this plan where a deployed-tree read is a true read of this task's own edits.
-- [ ] Verify the attestation contract explicitly, not by inference: the
+- [x] Verify the attestation contract explicitly, not by inference: the
       provisional-`[COMPLETED]` semantics, the red-close demotion path through
       `orchestrate-close-status-bind.sh`, and owed-sweep discharge gating all still hold.
-- [ ] Confirm no file outside this task's declared scope was modified, and that no sibling's
+- [x] Confirm no file outside this task's declared scope was modified, and that no sibling's
       in-flight edit was staged: `git status --short` reviewed, then targeted explicit-file-list
       staging only — never `git add -A`, `git add .`, a directory or glob pathspec, or
       `git commit -am`.

@@ -106,6 +106,21 @@ stays static between Capture and Confirm — e.g. a batch with no further source
 landing mid-close, which Phase 5's `--gate8-touched` narrowing (a different, independent axis)
 addresses more directly for the dominant Gate 8 cost regardless of cache warmth.
 
+## Deployed-tree confirmation (Phase 8)
+
+After `deploy-headless.sh`'s redeploy, the deployed-tree copy of the instrumentation was
+exercised directly — the first point in this plan where a deployed-tree read is a true read of
+this record's own edits:
+
+```
+{"ts":"2026-12-06T14:39:36Z","site":":6","depth":"only-gate:10","gate_selection":"10","wall_ms":7081,"pid":1363822,"ppid":1363813,"spawn_delta":20522,"loadavg":"4.64 4.57 4.57","session_id":"phase8-deployed-smoke"}
+```
+
+Produced by sourcing `.claude/scripts/lib/deploy-baseline-lib.sh` (the deployed copy) and
+calling `deploy_findings_snapshot` against `.claude/scripts/verify-deploy.sh` (the deployed
+copy); `.claude/scripts/report-battery-census.sh` (the deployed copy) ran successfully against
+it. The instrumentation is confirmed live on the exact path an `/orchestrate` run actually uses.
+
 ## Spawn count (the research report's own honesty constraint)
 
 `spawn_delta` is a SYSTEM-WIDE `/proc/stat` counter sampled either side of each snapshot, never
