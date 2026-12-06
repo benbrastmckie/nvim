@@ -9055,7 +9055,8 @@
         "note": "One ready head, 583, with 663 behind it by edge. The repo-registry ruling landed and its gate clause retired with it."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-06"
       },
       "batches": [
         {
