@@ -1,10 +1,121 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 11,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/784_roadmap_change_and_next_milestone/summaries/01_roadmap-change-next-milestone-summary.md",
+      "summary": "All six phases complete: milestone-attributed changes/next-milestone outcome lines on the conclusion stage, default touched-milestone remedy-bearing lint scoping with a --full escape, a milestone-completing batch preference in the suggester, roadmap-update.md documentation, and a clean redeploy with the three deferred drift gates (3, 5, 13) discharged. Phase 6 closed COMPLETED WITH EXCLUSIONS over two confirmed pre-existing, unrelated failures."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented all six plan phases: the conclusion stage's changes:/next milestone: outcome lines with milestone attribution, the lint's default touched-milestone + remedy-bearing-class scoping with a --full escape, the suggester's milestone-completing batch preference, roadmap-update.md documentation, and a clean redeploy discharging the three deferred drift gates (3, 5, 13). Fixed one own-caused shellcheck finding mid-phase; two pre-existing, unrelated failures (an eager-load context-budget overage and a test-validate-handoff-location.sh regression) were confirmed via byte-for-byte diff to predate this task and are recorded as exclusions, not fixed."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/patterns/roadmap-update.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh",
+    "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh",
+    "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-roadmap-batch-proposals.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A stable-partition 'preference' feature layered on top of two existing predicates can be a provable no-op: milestone_maturity_candidate() ('first non-closed milestone in array order') and roadmap_entries_batches()'s own milestone-then-batch walk share the IDENTICAL filter/order predicate over the same ordered array, so the 'candidate' milestone's batches are mathematically ALWAYS already first in the natural walk among non-closed milestones. Before adding a reordering/preference layer on top of two primitives, check whether their predicates already coincide -- if so, the new layer is forward-compatible scaffolding (safe to add, matches the design intent, has fixtures asserting correct behavior) but currently inert, and that should be stated explicitly rather than left implicit.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/784_roadmap_change_and_next_milestone/summaries/01_roadmap-change-next-milestone-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["stable-partition", "milestone-maturity-lib", "roadmap-entries-lib", "no-op-verification", "candidate-predicate"]
+    },
+    {
+      "content": "A shell variable assigned in a caller SOLELY so a sourced library function can consume it (e.g. `STATE_FILE=\"$X\"` before calling a library's `build_ready_set()`, which reads `STATE_FILE` internally) trips shellcheck's SC2034 'appears unused' warning, because shellcheck cannot see the cross-file consumption inside the sourced library. The house fix is an inline `# shellcheck disable=SC2034  # consumed by <function> in the sourced <lib>.sh, not referenced in this file` comment at the assignment site -- never a file-wide or repo-wide disable. This pattern already existed once in lint-roadmap-batch-proposals.sh before this task added a second instance in orchestrate-conclusion-roadmap.sh.",
+      "category": "PATTERN",
+      "source_artifact": "specs/784_roadmap_change_and_next_milestone/summaries/01_roadmap-change-next-milestone-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["shellcheck", "SC2034", "sourced-library-variable", "task-readiness-lib", "cross-file-consumption"]
+    },
+    {
+      "content": "To prove a failing suite/gate predates a given task's own edits under a shared, concurrently-written working tree: diff the failing test file plus every source file it exercises against their content at the commit immediately preceding that task's own first commit. If all are byte-identical, the failure is provably unrelated to the task's work, regardless of how many other sibling tasks have landed in between -- this is stronger and faster than re-deriving root cause, and is the right evidence to cite in a COMPLETED WITH EXCLUSIONS record.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/784_roadmap_change_and_next_milestone/summaries/01_roadmap-change-next-milestone-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["reasoned-exclusions", "byte-diff", "pre-existing-failure", "concurrent-batch", "territory"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "milestone_maturity_candidate() vs roadmap_entries_batches() walk order",
+      "value": "Both share the identical 'first non-closed milestone, array order' filter, so a stable-partition preference for the candidate milestone's own batches is mathematically a no-op for every well-formed milestone-shape store today -- confirmed empirically with a scratch fixture, not just by reading the source.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh"
+    },
+    {
+      "subject": "route_verdicts/spawned_tasks defensive read",
+      "value": "Neither field has a producer anywhere in this codebase; orchestrate-conclusion-roadmap.sh reads them as `.route_verdicts // []` / `.spawned_tasks // []` off the multi-task state file, rendering 'none recorded this invocation' until a sibling route-verdict task starts populating them -- no change needed here when that lands.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh"
+    },
+    {
+      "subject": "live advisory-lint finding count volatility under concurrent orchestration",
+      "value": "The unscoped lint's finding count against specs/state.json drifted 58 -> 64 -> 63 across roughly two hours of this one task's own implementation window, purely from concurrent sibling-task activity touching the roadmap/task backlog -- a live-state figure in this repository is not stable even within a single implement dispatch.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/state.json"
+    },
+    {
+      "subject": "shellcheck SC2034 on a sourced-library-consumed variable",
+      "value": "Setting a variable purely for a sourced library function to read internally (e.g. STATE_FILE before calling task-readiness-lib.sh's build_ready_set()) trips SC2034 because shellcheck cannot see cross-file consumption; the established fix is an inline disable comment with a one-line reason at the assignment site, never a broader suppression.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh"
+    },
+    {
+      "subject": "proving a failure predates a task under concurrent multi-task batches",
+      "value": "Diffing a failing suite's own test file plus every source file it exercises against their content at the commit immediately preceding a task's first commit is a reliable, fast way to prove the failure is unrelated to that task's work, regardless of how many sibling tasks landed in between.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "specs/784_roadmap_change_and_next_milestone/plans/01_roadmap-change-next-milestone.md"
+    },
+    {
+      "subject": "finding/outcome-line milestone attribution for an unattributable item",
+      "value": "An item with no determinable milestone (a global roadmap_context/primary_goals citation, a task outside every milestone's batches) is excluded from every scoped render by construction rather than attributed to 'the nearest milestone' by heuristic -- this keeps the filter mechanical and auditable in one read.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh"
+    },
+    {
+      "subject": "verify-touched.sh OWED-NOT-PAID fallback for an unmapped markdown path",
+      "value": "A touched markdown path with no suite/class mapping in verify-touched.sh's selector runs a 'free fallback set' and records the obligation to <task_dir>/records/full-sweep-owed.jsonl automatically, deferred to the once-per-batch close -- this is expected behavior, not a task-level defect, when it fires.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/784_roadmap_change_and_next_milestone/records/full-sweep-owed.jsonl"
+    },
+    {
+      "subject": "pre-existing eager-load context-budget overage traced to a sibling task",
+      "value": "measure-eager-context.sh --check reported 75398 B against a 72700 B recorded baseline; git log on every file in the eager-load corpus (CLAUDE.md, agent-system/extensions/*/rules/*.md) showed the most recent landed touch was a sibling task's own documentation phase, not any edit from this task -- re-deriving the baseline is a deliberate decision this task does not own.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "specs/784_roadmap_change_and_next_milestone/plans/01_roadmap-change-next-milestone.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796575885_7ed420",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 6,
+    "phases_total": 6
   }
 }
