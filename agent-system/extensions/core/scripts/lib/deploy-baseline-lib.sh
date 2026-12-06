@@ -24,7 +24,27 @@
 # entirely) -- and had drifted apart. Both now source this file instead of carrying their own
 # copy, so they cannot drift apart again.
 #
-# Exports SIX functions:
+# Exports SEVEN functions:
+#
+#   deploy_findings_census_record <site> <depth> <gate_selection> <wall_ms> <spawn_delta>
+#     Battery-entry census instrumentation (gate-ceiling-fit invocation-cost-profile work). Called
+#     internally by deploy_findings_snapshot around its own verify-deploy.sh invocation -- never
+#     called directly by any caller outside this file except scripts/tests/test-battery-census.sh.
+#     Appends exactly one JSON object line to <repo_root>/specs/.orchestration/census/
+#     <session_id>.jsonl (session_id resolved from ${DEPLOY_SNAPSHOT_CENSUS_SESSION:-unknown};
+#     see orchestrate-batch-gate.sh's export of that variable for why a plain, non-function
+#     environment export is what crosses the `export -f`/`bash -c` child-shell boundary that
+#     DEPLOY_SNAPSHOT_CENSUS_SITE's own sibling override exists to cross). Fields: ts, site,
+#     depth, gate_selection, wall_ms, pid, ppid, spawn_delta, loadavg, session_id. `spawn_delta` is
+#     SYSTEM-WIDE (sampled from /proc/stat's `processes` counter either side of the invocation,
+#     which counts every fork on the whole host, not just this invocation's own descendants) --
+#     never read as this one invocation's own attributable spawn count. Repo root is resolved via
+#     `git rev-parse --show-toplevel` rather than any caller-supplied PROJECT_ROOT variable,
+#     because this function must remain callable from inside the `export -f` + `bash -c` child
+#     shell `_bg_bounded_snapshot` runs it in for the batch-gate call sites, where a caller-side
+#     shell variable (never itself exported) is invisible. FAIL-OPEN AND SILENT on any failure
+#     (missing git, unwritable directory, jq failure) -- never aborts, never raises, and NEVER
+#     writes to stdout, which every call site captures as the snapshot's own findings text.
 #
 #   deploy_baseline_command_snapshot <command> <run_dir>
 #     Usage: deploy_baseline_command_snapshot "$command" "$run_dir" -- the generic counterpart to
@@ -194,32 +214,123 @@ deploy_baseline_command_snapshot() {
   return 0
 }
 
+# ─── deploy_findings_census_record <site> <depth> <gate_selection> <wall_ms> <spawn_delta> ─────
+# See this file's header for the full contract. Internal to this library -- called only from
+# deploy_findings_snapshot below.
+deploy_findings_census_record() {
+  local _dfcr_site="$1" _dfcr_depth="$2" _dfcr_gate_selection="$3" _dfcr_wall_ms="$4" _dfcr_spawn_delta="$5"
+  {
+    local _dfcr_repo_root
+    _dfcr_repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" || return 0
+    [ -z "$_dfcr_repo_root" ] && return 0
+    local _dfcr_session="${DEPLOY_SNAPSHOT_CENSUS_SESSION:-unknown}"
+    local _dfcr_census_dir="${_dfcr_repo_root}/specs/.orchestration/census"
+    mkdir -p "$_dfcr_census_dir" 2>/dev/null || return 0
+    local _dfcr_census_file="${_dfcr_census_dir}/${_dfcr_session}.jsonl"
+    local _dfcr_loadavg
+    _dfcr_loadavg="$(cut -d' ' -f1-3 /proc/loadavg 2>/dev/null)" || _dfcr_loadavg=""
+    local _dfcr_ts
+    _dfcr_ts="$(date -u +%Y-%m-%dT%H:%M:%SZ 2>/dev/null)" || _dfcr_ts=""
+    case "$_dfcr_wall_ms" in ''|*[!0-9]*) _dfcr_wall_ms=0 ;; esac
+    case "$_dfcr_spawn_delta" in ''|*[!0-9-]*) _dfcr_spawn_delta=0 ;; esac
+    local _dfcr_row
+    _dfcr_row="$(jq -n -c \
+      --arg ts "$_dfcr_ts" --arg site "$_dfcr_site" --arg depth "$_dfcr_depth" \
+      --arg gate_selection "$_dfcr_gate_selection" --argjson wall_ms "$_dfcr_wall_ms" \
+      --argjson pid "$$" --argjson ppid "${PPID:-0}" --argjson spawn_delta "$_dfcr_spawn_delta" \
+      --arg loadavg "$_dfcr_loadavg" --arg session_id "$_dfcr_session" \
+      '{ts: $ts, site: $site, depth: $depth, gate_selection: $gate_selection, wall_ms: $wall_ms,
+        pid: $pid, ppid: $ppid, spawn_delta: $spawn_delta, loadavg: $loadavg,
+        session_id: $session_id}' 2>/dev/null)" || return 0
+    [ -z "$_dfcr_row" ] && return 0
+    printf '%s\n' "$_dfcr_row" >> "$_dfcr_census_file" 2>/dev/null
+  } 2>/dev/null
+  return 0
+}
+
 # ─── deploy_findings_snapshot <verify_deploy_path> [extra args...] ─────────────────────────────
 #
-# WHY --skip-unchanged IS REJECTED HERE, UNCONDITIONALLY (re-aim gate-cost-model work, input-
-# scoped invalidation's Attestation Integrity phase): this function backs every pre/post findings
-# comparison in the codebase (see the six call sites listed in this file's own header), one of
-# which gates whether an entire orchestration batch proceeds. If the pre-redeploy snapshot ran a
-# gate for real and the post-redeploy snapshot then cache-skipped that SAME gate (a warm cache
-# left over from some unrelated earlier run), a finding the change under test just introduced on
-# that gate would silently disappear from the new-findings diff -- a skip landing on one side of
-# a baseline comparison and not the other is a correctness hole, not a speedup. `--skip-unchanged`
-# is therefore filtered out of the passthrough UNCONDITIONALLY below, regardless of whether any
-# caller ever actually passes it today (none currently do -- see the re-verification note at each
-# of the six call sites) -- this makes the fast path structurally UNREACHABLE from a findings
-# snapshot, not merely unused by convention. A caller that does pass it gets a loud stderr notice
-# (always a caller bug, never an intentional snapshot request) but the snapshot still completes
-# normally; this function's own documented contract ("never aborts") is preserved.
+# --skip-unchanged ADJUDICATED PER CALL SITE (battery-invocation-cost-fix work; supersedes the
+# prior unconditional rejection recorded here, which this per-site adjudication REPLACES rather
+# than relaxes uniformly): this function backs all SEVEN pre/post findings comparison call sites
+# in the codebase (see this file's own header). They split into two structurally different
+# groups:
+#
+#   FIVE PRE/POST CALLERS keep the filter, UNCONDITIONALLY, and the reason is structural, not a
+#   residual scope limit: command-gate-out.sh's rc==6 handler and orchestrate-cycle-plan.sh's own
+#   pre/post redeploy snapshots each take their two snapshots on OPPOSITE SIDES of a genuine
+#   `deploy-headless.sh` redeploy. If the pre-redeploy snapshot ran a gate for real and the
+#   post-redeploy snapshot then cache-skipped that SAME gate (a warm cache left over from some
+#   unrelated earlier run, now stale relative to what the redeploy just changed), a finding the
+#   redeploy just introduced on that gate would silently disappear from the new-findings diff --
+#   a skip landing on one side of a real before/after comparison and not the other is a
+#   correctness hole, not a speedup. For these five, `--skip-unchanged` stays structurally
+#   UNREACHABLE: a caller passing it bare gets the loud stderr warning and the flag is dropped,
+#   exactly as before this adjudication.
+#
+#   TWO CAPTURE/CONFIRM CALLERS (orchestrate-batch-gate.sh's shared batch-gate stage) may now
+#   REACH the cache-skip path via the `--allow-skip-unchanged` sentinel below, because the hazard
+#   above cannot arise there: Capture and Confirm are two ABSOLUTE snapshots of ONE unchanged,
+#   already-deployed tree, combined by `deploy_baseline_confirm_new_findings`'s `comm -12`
+#   INTERSECTION (a flake filter -- keep what reproduced) rather than a `comm -13` DIFFERENCE
+#   across a deploy boundary. No redeploy happens between Capture and Confirm, so a cache skip
+#   landing on one snapshot cannot land asymmetrically relative to the other: both halves of a
+#   flake-filter pair over an unchanged tree would cache IDENTICALLY. This is the affirmative
+#   ruling the record that first raised this adjudication asked to have stated explicitly, so it
+#   is never re-proposed on scope grounds again.
+#
+# MECHANISM: `--allow-skip-unchanged`, a caller-supplied SENTINEL (never forwarded to
+# verify-deploy.sh; stripped before the passthrough array is built, same as `--skip-unchanged`
+# itself). Its presence anywhere in the caller's own argument list -- order-independent, detected
+# by a dedicated pre-scan below rather than relying on positional ordering -- flips this one
+# call's own `--skip-unchanged` handling from "filter with a warning" to "pass through
+# unmodified". Absent the sentinel, behavior is BYTE-IDENTICAL to before this adjudication: filter
+# plus the loud stderr warning. The five pre/post callers never pass the sentinel, so they remain
+# provably unaffected -- see test-deploy-baseline-lib.sh's own regression-guard case asserting
+# byte-identical forwarded args and stderr text for a sentinel-absent call.
+#
+# CENSUS INSTRUMENTATION (gate-ceiling-fit invocation-cost-profile work): wraps the invocation
+# below to derive `site` (from ${DEPLOY_SNAPSHOT_CENSUS_SITE:-} when the caller set it -- required
+# for a caller that dispatches this function through an `export -f` + `bash -c` child shell, where
+# ${BASH_SOURCE[1]} cannot see the real caller -- else derived from
+# ${BASH_SOURCE[1]##*/}:${BASH_LINENO[0]}, which correctly attributes a caller that sources this
+# library directly into its own shell), `depth` (full / skip-slow / only-gate:<list>, read from
+# the filtered arg list), `gate_selection` (the --only-gate value, or "all"), `wall_ms` (measured
+# around the invocation), and a system-wide `spawn_delta` (/proc/stat's `processes` counter,
+# sampled either side) -- then calls deploy_findings_census_record. This never changes this
+# function's own return value or stdout; the census call is wrapped fail-open at both this call
+# site and inside the function itself.
 deploy_findings_snapshot() {
   local verify_deploy_path="$1"
   shift || true
+  # Pre-scan for the --allow-skip-unchanged sentinel -- order-independent (the sentinel may
+  # appear before or after a literal --skip-unchanged in the caller's own argument list; a
+  # single left-to-right filtering pass alone would be order-dependent, which this pre-scan
+  # avoids). The sentinel itself is never added to the filtered/forwarded array below.
+  local _dfs_allow_skip_unchanged=0
+  local _dfs_scan_arg
+  for _dfs_scan_arg in "$@"; do
+    if [ "$_dfs_scan_arg" = "--allow-skip-unchanged" ]; then
+      _dfs_allow_skip_unchanged=1
+      break
+    fi
+  done
   local -a _dfs_filtered_args=()
   local _dfs_arg
   for _dfs_arg in "$@"; do
-    if [ "$_dfs_arg" = "--skip-unchanged" ]; then
-      echo "WARNING: deploy_findings_snapshot: ignoring --skip-unchanged passed by caller -- a findings snapshot always runs the full gate set, never the cache-skip fast path (see this function's header)" >&2
-      continue
-    fi
+    case "$_dfs_arg" in
+      --allow-skip-unchanged)
+        continue
+        ;;
+      --skip-unchanged)
+        if [ "$_dfs_allow_skip_unchanged" -eq 1 ]; then
+          _dfs_filtered_args+=("$_dfs_arg")
+        else
+          echo "WARNING: deploy_findings_snapshot: ignoring --skip-unchanged passed by caller -- a findings snapshot always runs the full gate set, never the cache-skip fast path, unless the caller also passed --allow-skip-unchanged (see this function's header)" >&2
+        fi
+        continue
+        ;;
+    esac
     _dfs_filtered_args+=("$_dfs_arg")
   done
   # --override-batch-gate-deferral (gate-ceiling-fit Phase 5/8): added UNCONDITIONALLY, for
@@ -234,9 +345,45 @@ deploy_findings_snapshot() {
   # full battery" -- so none of them should ever be deferred by this guard. Harmless if a
   # caller already passed the same flag (a boolean, idempotent either way).
   _dfs_filtered_args+=(--override-batch-gate-deferral)
+
+  # ─── Census: derive site/depth/gate_selection before invoking (see header note above) ─────────
+  local _dfs_site="${DEPLOY_SNAPSHOT_CENSUS_SITE:-}"
+  [ -z "$_dfs_site" ] && _dfs_site="${BASH_SOURCE[1]##*/}:${BASH_LINENO[0]}"
+  local _dfs_depth="full"
+  local _dfs_gate_selection="all"
+  local _dfs_i
+  for (( _dfs_i=0; _dfs_i<${#_dfs_filtered_args[@]}; _dfs_i++ )); do
+    case "${_dfs_filtered_args[$_dfs_i]}" in
+      --skip-slow) _dfs_depth="skip-slow" ;;
+      --only-gate)
+        _dfs_gate_selection="${_dfs_filtered_args[$(( _dfs_i + 1 ))]:-}"
+        _dfs_depth="only-gate:${_dfs_gate_selection}"
+        ;;
+    esac
+  done
+  local _dfs_spawn_before _dfs_spawn_after _dfs_spawn_delta=0
+  _dfs_spawn_before="$(awk '/^processes/ {print $2}' /proc/stat 2>/dev/null)" || _dfs_spawn_before=""
+  local _dfs_t0 _dfs_t1 _dfs_wall_ms=0
+  _dfs_t0="$(date +%s%3N 2>/dev/null)" || _dfs_t0=""
+
   local rc=0
   local out
   out="$(bash "$verify_deploy_path" --findings --quiet "${_dfs_filtered_args[@]}" 2>/dev/null)" || rc=$?
+
+  _dfs_t1="$(date +%s%3N 2>/dev/null)" || _dfs_t1=""
+  _dfs_spawn_after="$(awk '/^processes/ {print $2}' /proc/stat 2>/dev/null)" || _dfs_spawn_after=""
+  case "$_dfs_t0" in ''|*[!0-9]*) _dfs_t0="" ;; esac
+  case "$_dfs_t1" in ''|*[!0-9]*) _dfs_t1="" ;; esac
+  if [ -n "$_dfs_t0" ] && [ -n "$_dfs_t1" ]; then
+    _dfs_wall_ms=$(( _dfs_t1 - _dfs_t0 ))
+  fi
+  case "$_dfs_spawn_before" in ''|*[!0-9]*) _dfs_spawn_before="" ;; esac
+  case "$_dfs_spawn_after" in ''|*[!0-9]*) _dfs_spawn_after="" ;; esac
+  if [ -n "$_dfs_spawn_before" ] && [ -n "$_dfs_spawn_after" ]; then
+    _dfs_spawn_delta=$(( _dfs_spawn_after - _dfs_spawn_before ))
+  fi
+  deploy_findings_census_record "$_dfs_site" "$_dfs_depth" "$_dfs_gate_selection" "$_dfs_wall_ms" "$_dfs_spawn_delta" 2>/dev/null || true
+
   if [ "$rc" -eq 2 ]; then
     echo "FINDING gate0 [SENTINEL] verify-deploy could not run (exit 2)"
   else

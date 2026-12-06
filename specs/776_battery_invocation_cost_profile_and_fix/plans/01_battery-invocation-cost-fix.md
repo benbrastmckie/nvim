@@ -1,7 +1,7 @@
 # Implementation Plan: Task #776
 
 - **Task**: 776 - Battery invocation cost profile and fix
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 14 hours
 - **Dependencies**: None (the serializing edge runs FROM #586 TO this record, not the reverse)
 - **Research Inputs**: specs/776_battery_invocation_cost_profile_and_fix/reports/01_invocation-cost-profile.md
@@ -242,43 +242,43 @@ landed before it, and Phase 7's ruling-table rows cite Phase 6's measured figure
 
 ---
 
-### Phase 1: Battery-entry census instrumentation [NOT STARTED]
+### Phase 1: Battery-entry census instrumentation [COMPLETED]
 
 **Goal**: Emit one durable census row per `deploy_findings_snapshot` entry, attributed per call
 site, so deliverable A is a standing mechanical measurement rather than a one-off manual pass.
 
 **Tasks**:
 
-- [ ] Re-derive the seven call sites and the five-of-five `--skip-slow` finding live before
+- [x] Re-derive the seven call sites and the five-of-five `--skip-slow` finding live before
       editing (`grep -n "deploy_findings_snapshot" agent-system/extensions/core/scripts/*.sh`);
       record the result even if it only confirms the table in this plan's Premise Re-Validation.
-- [ ] Add `deploy_findings_census_record` to `scripts/lib/deploy-baseline-lib.sh`: appends one
+- [x] Add `deploy_findings_census_record` to `scripts/lib/deploy-baseline-lib.sh`: appends one
       JSON object per line to `specs/.orchestration/census/{session_id}.jsonl` with fields
       `ts`, `site`, `depth` (`full` | `skip-slow` | `only-gate:<list>`), `gate_selection`,
       `wall_ms`, `pid`, `ppid`, `spawn_delta`, `loadavg`, `session_id`. One `printf` of one
       complete line, append mode. **Fail-open and silent on any write failure** — it must never
       abort or alter a snapshot, and must never emit on stdout (which the caller captures).
-- [ ] Call it from inside `deploy_findings_snapshot`, wrapping the existing
+- [x] Call it from inside `deploy_findings_snapshot`, wrapping the existing
       `bash "$verify_deploy_path" ...` invocation to capture `wall_ms`, and deriving `depth`/
       `gate_selection` from the already-filtered arg list.
-- [ ] Derive `site` from `${DEPLOY_SNAPSHOT_CENSUS_SITE:-}` when set, else from
+- [x] Derive `site` from `${DEPLOY_SNAPSHOT_CENSUS_SITE:-}` when set, else from
       `${BASH_SOURCE[1]##*/}:${BASH_LINENO[0]}`. Confirm the five non-batch-gate callers need no
       edit (see D6) before concluding the derivation works; if it does not, STOP and report rather
       than editing `orchestrate-cycle-plan.sh`, which is task 753's declared territory this cycle.
-- [ ] Export `DEPLOY_SNAPSHOT_CENSUS_SITE="batch-gate:${_bgbs_label}"` inside
+- [x] Export `DEPLOY_SNAPSHOT_CENSUS_SITE="batch-gate:${_bgbs_label}"` inside
       `_bg_bounded_snapshot` in `scripts/orchestrate-batch-gate.sh`, before the `timeout` call, so
       Capture and Confirm are attributed through the `bash -c` child boundary.
-- [ ] Capture `spawn_delta` from `/proc/stat`'s `processes` field sampled either side of the
+- [x] Capture `spawn_delta` from `/proc/stat`'s `processes` field sampled either side of the
       invocation. Record it in the row's own schema documentation as a **system-wide** counter,
       never attributed to this one invocation — the research report's own honesty constraint.
-- [ ] Add `scripts/report-battery-census.sh`: reads one or all census files and reports entries
+- [x] Add `scripts/report-battery-census.sh`: reads one or all census files and reports entries
       total, entries per site, per-entry depth and wall clock, aggregate battery-seconds, and the
       spawn-delta range. Tolerate and count malformed lines rather than aborting.
-- [ ] Add `scripts/tests/test-battery-census.sh` covering: a row is emitted per entry; the
+- [x] Add `scripts/tests/test-battery-census.sh` covering: a row is emitted per entry; the
       override wins over derivation; derivation attributes a sourced caller correctly; a
       non-writable census directory is fail-open and silent and leaves the snapshot's stdout
       byte-identical; the reader tolerates a malformed line.
-- [ ] Register the new suite wherever this repository's suite inventory requires it, and re-run
+- [x] Register the new suite wherever this repository's suite inventory requires it, and re-run
       the selector over this phase's declared paths afterward to confirm it resolves.
 
 **Timing**: 2 hours

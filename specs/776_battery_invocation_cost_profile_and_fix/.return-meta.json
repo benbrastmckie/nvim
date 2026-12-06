@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/776_battery_invocation_cost_profile_and_fix/plans/01_battery-invocation-cost-fix.md",
-      "summary": "8-phase plan landing the battery-entry census, the per-caller --skip-unchanged opt-in at Capture/Confirm, the full-sweep cadence, cadence-gated --gate8-touched, a measured before/after, and the seven-row per-call-site ruling table."
-    }
-  ],
-  "memory_candidates": [
-    {
-      "content": "When a plan's Tier Justification names a scoped verify-touched.sh invocation, validate-artifact.sh scans the WHOLE justification line for suite basenames and reads a test-suite PATH passed as an argument as a claimed covering suite. A phase that creates a brand-new test suite therefore cannot list that suite's own path in the justification's invocation without tripping a 'fabricates coverage' warning, because suite_selection_select returns nothing for a file with no map row yet. The honest shape is to scope the justification's invocation to the paths the selector actually resolves, and to state that the new suite is covered by running it directly, naming it in the phase's Verification block instead. The Files to modify block still declares every path unchanged - the harvest and territory consumers read that block, not the justification.",
-      "category": "PATTERN",
-      "source_artifact": "specs/776_battery_invocation_cost_profile_and_fix/plans/01_battery-invocation-cost-fix.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["tier-justification", "validate-artifact", "suite-selection", "new-test-suite", "plan-authoring", "fabricates-coverage"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 9,
   "metadata": {
-    "session_id": "sess_1796545510_ae3f40_776",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 8,
-    "estimated_hours": 14,
-    "dependency_waves": [[1],[2],[3],[4],[5],[6],[7],[8]]
-  },
-  "next_steps": "Run /orchestrate 776 to execute the plan",
-  "dispatch_seq": 4
+    "session_id": "sess_1796545510_ae3f40",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

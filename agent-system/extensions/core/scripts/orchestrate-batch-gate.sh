@@ -137,6 +137,19 @@ _bg_bounded_snapshot() {
   # confirmed working at runtime (export -f accepts the expanded name correctly; shellcheck's
   # warning is a known false positive for this exact "export -f over a variable" shape).
   export -f "$_bgbs_fn" >/dev/null 2>&1
+  # Census instrumentation (gate-ceiling-fit invocation-cost-profile work): deploy_findings_snapshot
+  # (one candidate $_bgbs_fn) calls deploy_findings_census_record internally, a SEPARATE function
+  # in the same sourced library -- `export -f` only exports the one named function into the
+  # `bash -c` child below, so the census recorder must be exported too or the child's call to it
+  # fails with "command not found". Harmless no-op when $_bgbs_fn is _bg_closing_gate_snapshot
+  # instead, which never calls it. DEPLOY_SNAPSHOT_CENSUS_SITE/_SESSION are plain environment
+  # exports (not `export -f`), which cross the same child-shell boundary automatically -- site is
+  # attributed per label (Capture or Confirm) so the two snapshots are distinguishable in the
+  # census; session is this invocation's own --session argument, since $session_id itself (a
+  # plain, unexported shell variable) is invisible inside the child.
+  export -f deploy_findings_census_record >/dev/null 2>&1 || true
+  export DEPLOY_SNAPSHOT_CENSUS_SITE="batch-gate:${_bgbs_label}"
+  export DEPLOY_SNAPSHOT_CENSUS_SESSION="$session_id"
   local _bgbs_rc=0
   local _bgbs_out
   # shellcheck disable=SC2016  # the single-quoted bash -c script body is deliberate: it must
@@ -279,6 +292,17 @@ if [ "$bg_scope" = "narrowed" ]; then
   echo "[orchestrate-batch-gate] NARROWED: scope=narrowed, gate selection=--only-gate ${BATCH_GATE_NARROWED_ONLY_GATES}, reason: ${bg_narrowed_reason}" >&2
 fi
 
+# ─── Cache-eligibility opt-in (battery-invocation-cost-fix work): --allow-skip-unchanged
+# --skip-unchanged, UNCONDITIONALLY on both Capture and Confirm, regardless of bg_scope -- see
+# scripts/lib/deploy-baseline-lib.sh's deploy_findings_snapshot header for the full per-call-site
+# adjudication (D1/D2 in the plan this lands). Capture and Confirm are two absolute snapshots of
+# one static, already-deployed tree combined by comm -12 intersection, never a before/after
+# redeploy comparison, so the asymmetric-cache-skip hazard the unconditional filter exists to
+# prevent cannot arise here. Never applied to the declared-closing_gate branch below (which calls
+# _bg_closing_gate_snapshot, an entirely separate function with its own CLI, not
+# deploy_findings_snapshot) -- that branch is structurally untouched by this opt-in.
+bg_cache_args=(--allow-skip-unchanged --skip-unchanged)
+
 if [ -n "$closing_gate_cmd" ]; then
   echo "[orchestrate-batch-gate] running this repository's own declared closing gate once for this invocation's batch: ${closing_gate_cmd}" >&2
 elif [ "$bg_scope" = "full" ]; then
@@ -323,10 +347,16 @@ fi
 # have been harmless (a boolean, idempotent either way). This NOTE applies only to the
 # verify-deploy.sh branch; a declared closing_gate command has its own CLI and is invoked
 # through _bg_closing_gate_snapshot instead (see that function's own header above).
+#
+# DEPTH stays unchanged (full, no --skip-slow) -- CACHE ELIGIBILITY now differs
+# (battery-invocation-cost-fix work): bg_cache_args (--allow-skip-unchanged --skip-unchanged) is
+# passed on both Capture and Confirm, regardless of bg_scope, per the per-call-site adjudication
+# in deploy-baseline-lib.sh's own header. The declared-closing_gate branch below never receives
+# it (a different function, its own CLI).
 if [ -n "$closing_gate_cmd" ]; then
   first_findings="$(_bg_bounded_snapshot "Capture" _bg_closing_gate_snapshot "$closing_gate_cmd" "$PROJECT_ROOT")"
 else
-  first_findings="$(_bg_bounded_snapshot "Capture" deploy_findings_snapshot "$VERIFY_DEPLOY_PATH" "$PROJECT_ROOT" "${bg_only_gate_args[@]}")"
+  first_findings="$(_bg_bounded_snapshot "Capture" deploy_findings_snapshot "$VERIFY_DEPLOY_PATH" "$PROJECT_ROOT" "${bg_only_gate_args[@]}" "${bg_cache_args[@]}")"
 fi
 first_exit=0
 printf '%s\n' "$first_findings" | grep -q '\[SENTINEL\]' && first_exit=2
@@ -342,7 +372,7 @@ else
   if [ -n "$closing_gate_cmd" ]; then
     confirm_snapshot="$(_bg_bounded_snapshot "Confirm" _bg_closing_gate_snapshot "$closing_gate_cmd" "$PROJECT_ROOT")"
   else
-    confirm_snapshot="$(_bg_bounded_snapshot "Confirm" deploy_findings_snapshot "$VERIFY_DEPLOY_PATH" "$PROJECT_ROOT" "${bg_only_gate_args[@]}")"
+    confirm_snapshot="$(_bg_bounded_snapshot "Confirm" deploy_findings_snapshot "$VERIFY_DEPLOY_PATH" "$PROJECT_ROOT" "${bg_only_gate_args[@]}" "${bg_cache_args[@]}")"
   fi
   confirmed_findings="$(deploy_baseline_confirm_new_findings "$first_findings" "$confirm_snapshot")"
   flaky_findings="$(comm -23 <(printf '%s\n' "$first_findings" | sort -u) <(printf '%s\n' "$confirmed_findings" | sort -u) 2>/dev/null || true)"

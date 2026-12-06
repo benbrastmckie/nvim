@@ -1,0 +1,2 @@
+{"path":"agent-system/extensions/core/scripts/report-battery-census.sh","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-06T11:30:01Z","discharged_ts":null}
+{"path":"agent-system/extensions/core/scripts/tests/test-battery-census.sh","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-06T11:30:01Z","discharged_ts":null}
