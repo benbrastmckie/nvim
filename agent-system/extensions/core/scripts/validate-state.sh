@@ -579,6 +579,30 @@ fi
 # shellcheck disable=SC1090
 . "$PNUM_LIB"
 
+# --- Shared route-verdict vocabulary library (deploy-tree-first / source-store-fallback) ---
+# "route verdict" is the fourth, distinct sense of "verdict" -- see route-verdict-vocabulary.sh's
+# own header. Check 15 below sources this rather than hardcoding either closed set.
+ROUTE_VERDICT_LIB_CANDIDATES=(
+  "$SCRIPT_DIR/lib/route-verdict-vocabulary.sh"
+  "$SCRIPT_DIR/../../.claude/scripts/lib/route-verdict-vocabulary.sh"
+)
+ROUTE_VERDICT_LIB=""
+for _candidate in "${ROUTE_VERDICT_LIB_CANDIDATES[@]}"; do
+  if [[ -f "$_candidate" ]]; then
+    ROUTE_VERDICT_LIB="$_candidate"
+    break
+  fi
+done
+if [[ -z "$ROUTE_VERDICT_LIB" ]]; then
+  echo "ERROR: shared library route-verdict-vocabulary.sh not found at any of:" >&2
+  for _candidate in "${ROUTE_VERDICT_LIB_CANDIDATES[@]}"; do
+    echo "  $_candidate" >&2
+  done
+  exit 2
+fi
+# shellcheck disable=SC1090
+. "$ROUTE_VERDICT_LIB"
+
 # --- FILE_SCOPE_COARSE_MIN_OVERLAP: default 3, hard error (exit 2) on a non-integer override ---
 if [[ -n "${FILE_SCOPE_COARSE_MIN_OVERLAP:-}" ]]; then
   if ! [[ "$FILE_SCOPE_COARSE_MIN_OVERLAP" =~ ^[0-9]+$ ]]; then
@@ -896,6 +920,7 @@ KNOWN_ENTRY_FIELDS=(
   blockers previous_status resume_phase researched migrated_from
   roadmap_annotation roadmap_ext_blocked
   declared_abandon_on_completion declared_abandon_reason
+  route_verdict route_verdict_history
 )
 unknown_entry=$(jq -r '.active_projects[] | keys[]' "$STATE_FILE" 2>/dev/null | sort -u | while IFS= read -r k; do
   known=0
@@ -1470,6 +1495,50 @@ else
     [[ -z "$_c14_msg" ]] && continue
     log_warn "Check 14: $_c14_msg"
   done <<< "$check14_findings"
+fi
+
+# ─── Check 15: route_verdict / route_verdict_history shape (WARN-only, base mode) ──────────────
+# Advisory-first, matching every neighbouring entry-field check on this page (Checks 8, 11, 13,
+# 14 above): a route_verdict whose value is outside BOTH closed sets, a hold_until carrying no
+# condition, or a route_verdict_history entry missing a required key each WARNS and names the
+# offending project_number. "Outside both sets" (the union), not a wrong-set-for-phase check --
+# validate-state.sh has no dispatch-phase signal on a state entry the way
+# validate-return-meta.sh does via metadata.delegation_path; the wrong-set rule is enforced
+# there, not here. Sources route-verdict-vocabulary.sh; neither set is hardcoded.
+_check15_findings=0
+while IFS=$'\t' read -r _c15_pnum _c15_verdict; do
+  [[ -z "$_c15_pnum" ]] && continue
+  if ! is_route_verdict_research_value "$_c15_verdict" && ! is_route_verdict_plan_value "$_c15_verdict"; then
+    log_warn "Check 15: project_number $_c15_pnum: route_verdict.verdict '$_c15_verdict' is not a member of either closed set (see context/contracts/route-verdict.md)"
+    _check15_findings=$((_check15_findings + 1))
+    continue
+  fi
+  if [[ "$_c15_verdict" == "hold_until" ]]; then
+    _c15_has_condition=$(jq -r --arg pn "$_c15_pnum" '(.active_projects[] | select((.project_number|tostring) == $pn) | .route_verdict.condition // null) != null' "$STATE_FILE" 2>/dev/null)
+    if [[ "$_c15_has_condition" != "true" ]]; then
+      log_warn "Check 15: project_number $_c15_pnum: route_verdict.verdict is 'hold_until' but carries no condition"
+      _check15_findings=$((_check15_findings + 1))
+    fi
+  fi
+done < <(jq -r '.active_projects[] | select(.route_verdict != null) | [(.project_number|tostring), (.route_verdict.verdict // "__MISSING__")] | @tsv' "$STATE_FILE" 2>/dev/null)
+
+while IFS=$'\t' read -r _c15h_pnum _c15h_missing; do
+  [[ -z "$_c15h_pnum" ]] && continue
+  log_warn "Check 15: project_number $_c15h_pnum: a route_verdict_history entry is missing required key(s): $_c15h_missing"
+  _check15_findings=$((_check15_findings + 1))
+done < <(jq -r '
+  .active_projects[]
+  | select(.route_verdict_history != null)
+  | . as $entry
+  | ($entry.route_verdict_history // [])[]
+  | ([ "verdict","phase","dispatch_seq","timestamp","disposition" ] - (keys)) as $missing
+  | select(($missing | length) > 0)
+  | [($entry.project_number|tostring), ($missing | join(","))]
+  | @tsv
+' "$STATE_FILE" 2>/dev/null)
+
+if [[ "$_check15_findings" -eq 0 ]]; then
+  log_pass "Check 15: route_verdict / route_verdict_history shape (no off-enum verdict, conditionless hold_until, or malformed history entry)"
 fi
 
 fi  # end of: if _base_shape_ok (Checks 4-12, plus the base-mode-promoted uniqueness check) ... fi

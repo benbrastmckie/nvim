@@ -38,8 +38,8 @@ while [[ $# -gt 0 ]]; do
       echo ""
       echo "Required fields: status, summary, artifacts, phases_completed, phases_total, blockers"
       echo "Optional fields: phase, plan_markers_verified, skeleton, sorry_inventory, dispatch_seq,"
-      echo "  continuation_path, continuation_context (deprecated, read-only), next_action_hint,"
-      echo "  git_checkpoint"
+      echo "  next, continuation_path, continuation_context (deprecated, read-only),"
+      echo "  next_action_hint, git_checkpoint"
       echo "Conditionally-required field: skeleton (boolean, defaults to false)"
       echo ""
       echo "Validation rules:"
@@ -55,6 +55,10 @@ while [[ $# -gt 0 ]]; do
       echo "    follow_up_task"
       echo "  - dispatch_seq: present-and-integer passes; absent WARNs (never rejects -- the strict"
       echo "    reject-on-absent form is deliberately not adopted); present-but-non-integer FAILs"
+      echo "  - next, when present, must be an object {verdict, rationale, evidence[], condition?}."
+      echo "    verdict must be a member of the set matching this handoff's own phase field"
+      echo "    ('research' or 'plan'); rationale non-empty; evidence an array; condition required"
+      echo "    iff verdict is hold_until. Absent is a pass (no verdict proposed)."
       echo "  - sorry_inventory absence is not reported outside skeleton mode (hard-mode-only field;"
       echo "    expected absent on every base-mode handoff)"
       echo "  - continuation-pointer (continuation_path/continuation_context) absence is reported"
@@ -99,6 +103,38 @@ log_warn() {
   echo -e "${YELLOW}[WARN]${NC} $1"
   WARNINGS=$((WARNINGS + 1))
 }
+
+# --- Shared route-verdict vocabulary library (deploy-tree-first / source-store-fallback) ---
+# "route verdict" is the fourth, distinct sense of "verdict" -- see route-verdict-vocabulary.sh's
+# own header. The mirrored `next` check below sources this rather than hardcoding either set.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-}"
+if [[ -z "$REPO_ROOT" ]]; then
+  REPO_ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null || true)"
+fi
+if [[ -z "$REPO_ROOT" ]]; then
+  REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+fi
+ROUTE_VERDICT_LIB_CANDIDATES=(
+  "$REPO_ROOT/.claude/scripts/lib/route-verdict-vocabulary.sh"
+  "$REPO_ROOT/agent-system/extensions/core/scripts/lib/route-verdict-vocabulary.sh"
+)
+ROUTE_VERDICT_LIB=""
+for _candidate in "${ROUTE_VERDICT_LIB_CANDIDATES[@]}"; do
+  if [[ -f "$_candidate" ]]; then
+    ROUTE_VERDICT_LIB="$_candidate"
+    break
+  fi
+done
+if [[ -z "$ROUTE_VERDICT_LIB" ]]; then
+  echo "Error: shared library route-verdict-vocabulary.sh not found at any of:" >&2
+  for _candidate in "${ROUTE_VERDICT_LIB_CANDIDATES[@]}"; do
+    echo "  $_candidate" >&2
+  done
+  exit 2
+fi
+# shellcheck disable=SC1090
+. "$ROUTE_VERDICT_LIB"
 
 echo "Validating handoff: $HANDOFF_FILE"
 echo ""
@@ -248,6 +284,73 @@ elif [[ "$dispatch_seq_raw" =~ ^-?[0-9]+$ ]]; then
   log_pass "dispatch_seq present and is an integer: $dispatch_seq_raw"
 else
   log_fail "dispatch_seq present but not an integer: '$dispatch_seq_raw'"
+fi
+
+# --- Check 3c: next (route verdict) -- presence-guarded, mirrored from validate-return-meta.sh ---
+# Optional mirror of .return-meta.json's own `next` key (the authoritative carrier -- see
+# context/formats/return-metadata-file.md's `### next (optional)` section and
+# context/contracts/route-verdict.md). Absent is a pass. When present: verdict must be a member
+# of the set matching this handoff's own `phase` field (research or plan -- the direct signal
+# this file already carries, unlike validate-return-meta.sh which infers it from
+# metadata.delegation_path); rationale non-empty; evidence an array; condition required iff
+# verdict is hold_until, shape-validated against the five closed condition kinds.
+next_present=$(jq -r 'has("next") and (.next != null)' "$HANDOFF_FILE" 2>/dev/null)
+if [[ "$next_present" == "true" ]]; then
+  next_type=$(jq -r '.next | type' "$HANDOFF_FILE")
+  next_ok=true
+  if [[ "$next_type" != "object" ]]; then
+    log_fail "next is a $next_type, not an object (required shape: {verdict, rationale, evidence[], condition?})"
+    next_ok=false
+  else
+    next_verdict=$(jq -r '.next.verdict // ""' "$HANDOFF_FILE")
+    next_rationale=$(jq -r '.next.rationale // ""' "$HANDOFF_FILE")
+    next_evidence_type=$(jq -r '(.next.evidence // null) | type' "$HANDOFF_FILE")
+    handoff_phase=$(jq -r '.phase // ""' "$HANDOFF_FILE")
+
+    if [[ -z "$next_verdict" ]]; then
+      log_fail "next.verdict is missing or empty"
+      next_ok=false
+    elif [[ "$handoff_phase" != "research" ]] && [[ "$handoff_phase" != "plan" ]]; then
+      log_fail "next is present but phase ('$handoff_phase') is neither 'research' nor 'plan' -- next may only be carried by a research-round or plan-round handoff"
+      next_ok=false
+    elif ! is_route_verdict_value_for_phase "$handoff_phase" "$next_verdict"; then
+      log_fail "next.verdict '$next_verdict' is not a member of the $handoff_phase-round verdict set (wrong-set rule; see context/contracts/route-verdict.md)"
+      next_ok=false
+    fi
+
+    if [[ -z "$next_rationale" ]]; then
+      log_fail "next.rationale is missing or empty"
+      next_ok=false
+    fi
+
+    if [[ "$next_evidence_type" != "array" ]]; then
+      log_fail "next.evidence is a $next_evidence_type, not an array (must be present, may be empty)"
+      next_ok=false
+    fi
+
+    if [[ "$next_verdict" == "hold_until" ]]; then
+      next_condition_json=$(jq -c '.next.condition // null' "$HANDOFF_FILE")
+      if [[ "$next_condition_json" == "null" ]]; then
+        log_fail "next.verdict is 'hold_until' but next.condition is missing -- hold_until requires a condition"
+        next_ok=false
+      elif ! route_verdict_hold_condition_shape_ok "$next_condition_json"; then
+        log_fail "next.condition is malformed for a hold_until verdict: $next_condition_json"
+        next_ok=false
+      fi
+    else
+      next_condition_present=$(jq -r '(.next.condition // null) != null' "$HANDOFF_FILE" 2>/dev/null || echo "false")
+      if [[ "$next_condition_present" == "true" ]]; then
+        log_fail "next.condition is present but next.verdict is '$next_verdict', not 'hold_until' -- condition is only permitted on a hold_until verdict"
+        next_ok=false
+      fi
+    fi
+  fi
+
+  if [[ "$next_ok" == "true" ]]; then
+    log_pass "next is a well-formed route verdict ('$next_verdict') for phase '$handoff_phase'"
+  fi
+else
+  log_pass "next is absent (no route verdict proposed)"
 fi
 
 # continuation_path or continuation_context (one of these two forms is acceptable).

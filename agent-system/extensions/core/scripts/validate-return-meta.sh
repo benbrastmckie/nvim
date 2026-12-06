@@ -84,6 +84,30 @@ fi
 # shellcheck disable=SC1090
 . "$STATUS_LIB_FILE"
 
+# ─── Shared route-verdict vocabulary library (deploy-tree-first / source-store-fallback) ───────
+# "route verdict" is the fourth, distinct sense of "verdict" in this codebase -- see
+# route-verdict-vocabulary.sh's own header. Never hardcode either closed set here.
+ROUTE_VERDICT_LIB_CANDIDATES=(
+  "$REPO_ROOT/.claude/scripts/lib/route-verdict-vocabulary.sh"
+  "$REPO_ROOT/agent-system/extensions/core/scripts/lib/route-verdict-vocabulary.sh"
+)
+ROUTE_VERDICT_LIB_FILE=""
+for _candidate in "${ROUTE_VERDICT_LIB_CANDIDATES[@]}"; do
+  if [[ -f "$_candidate" ]]; then
+    ROUTE_VERDICT_LIB_FILE="$_candidate"
+    break
+  fi
+done
+if [[ -z "$ROUTE_VERDICT_LIB_FILE" ]]; then
+  echo "Error: shared library route-verdict-vocabulary.sh not found at any of:" >&2
+  for _candidate in "${ROUTE_VERDICT_LIB_CANDIDATES[@]}"; do
+    echo "  $_candidate" >&2
+  done
+  exit 2
+fi
+# shellcheck disable=SC1090
+. "$ROUTE_VERDICT_LIB_FILE"
+
 # ─── Argument parsing ───────────────────────────────────────────────────────────────────────────
 META_FILE=""
 FIX_MODE=false
@@ -120,6 +144,11 @@ while [[ $# -gt 0 ]]; do
       echo "  - partial_progress, when present and non-null, must be a JSON object with"
       echo "    non-empty stage and details."
       echo "  - partial_progress must be absent unless status is in_progress or partial."
+      echo "  - next, when present, must be an object {verdict, rationale, evidence[], condition?}."
+      echo "    verdict must be a member of the set matching metadata.delegation_path[1]"
+      echo "    ('research' or 'plan'); rationale must be non-empty; evidence must be an array;"
+      echo "    condition is required iff verdict is hold_until, shape-validated against the"
+      echo "    five closed hold_until condition kinds. Absent is a pass (no verdict proposed)."
       echo ""
       echo "--fix: opt-in only, never implicit. Promotes bare-string artifacts elements to the"
       echo "  object shape via the shared inference library, writes atomically (temp file plus"
@@ -355,6 +384,74 @@ if [[ "$partial_progress_present" == "true" ]]; then
   fi
 else
   log_pass "partial_progress is absent (not required for status='$status')"
+fi
+
+# ─── Check 7: next (route verdict) presence-guarded shape and wrong-set check ───────────────────
+# Per context/formats/return-metadata-file.md's `### next (optional)` section and
+# context/contracts/route-verdict.md: `next` is absent by default (a pass, changing nothing).
+# When present it must be an object whose `verdict` is a member of the set matching the
+# dispatch's own phase (metadata.delegation_path[1] -- the only phase signal this validator has,
+# since it takes only a file path argument), whose `rationale` is a non-empty string, whose
+# `evidence` is an array, and which carries a well-formed `condition` when and only when
+# `verdict` is `hold_until`. Every membership test below sources route-verdict-vocabulary.sh;
+# neither set is hardcoded here.
+next_present=$(jq -r 'has("next") and (.next != null)' "$META_FILE")
+if [[ "$next_present" == "true" ]]; then
+  next_type=$(jq -r '.next | type' "$META_FILE")
+  next_ok=true
+  if [[ "$next_type" != "object" ]]; then
+    log_fail "next is a $next_type, not an object (required shape: {verdict, rationale, evidence[], condition?})"
+    next_ok=false
+  else
+    next_verdict=$(jq -r '.next.verdict // ""' "$META_FILE")
+    next_rationale=$(jq -r '.next.rationale // ""' "$META_FILE")
+    next_evidence_type=$(jq -r '(.next.evidence // null) | type' "$META_FILE")
+    dispatch_phase=$(jq -r '.metadata.delegation_path[1] // ""' "$META_FILE")
+
+    if [[ -z "$next_verdict" ]]; then
+      log_fail "next.verdict is missing or empty"
+      next_ok=false
+    elif [[ "$dispatch_phase" != "research" ]] && [[ "$dispatch_phase" != "plan" ]]; then
+      log_fail "next is present but metadata.delegation_path[1] ('$dispatch_phase') is neither 'research' nor 'plan' -- next may only be carried by a research-round or plan-round return"
+      next_ok=false
+    elif ! is_route_verdict_value_for_phase "$dispatch_phase" "$next_verdict"; then
+      log_fail "next.verdict '$next_verdict' is not a member of the $dispatch_phase-round verdict set (wrong-set rule; see context/contracts/route-verdict.md)"
+      next_ok=false
+    fi
+
+    if [[ -z "$next_rationale" ]]; then
+      log_fail "next.rationale is missing or empty"
+      next_ok=false
+    fi
+
+    if [[ "$next_evidence_type" != "array" ]]; then
+      log_fail "next.evidence is a $next_evidence_type, not an array (must be present, may be empty)"
+      next_ok=false
+    fi
+
+    if [[ "$next_verdict" == "hold_until" ]]; then
+      next_condition_json=$(jq -c '.next.condition // null' "$META_FILE")
+      if [[ "$next_condition_json" == "null" ]]; then
+        log_fail "next.verdict is 'hold_until' but next.condition is missing -- hold_until requires a condition"
+        next_ok=false
+      elif ! route_verdict_hold_condition_shape_ok "$next_condition_json"; then
+        log_fail "next.condition is malformed for a hold_until verdict: $next_condition_json"
+        next_ok=false
+      fi
+    else
+      next_condition_present=$(jq -r 'has("condition") and (.next.condition != null)' <<< "$(jq -c '.next' "$META_FILE")" 2>/dev/null || echo "false")
+      if [[ "$next_condition_present" == "true" ]]; then
+        log_fail "next.condition is present but next.verdict is '$next_verdict', not 'hold_until' -- condition is only permitted on a hold_until verdict"
+        next_ok=false
+      fi
+    fi
+  fi
+
+  if [[ "$next_ok" == "true" ]]; then
+    log_pass "next is a well-formed route verdict ('$next_verdict') for phase '$dispatch_phase'"
+  fi
+else
+  log_pass "next is absent (no route verdict proposed)"
 fi
 
 # ─── Summary ─────────────────────────────────────────────────────────────────────────────────────

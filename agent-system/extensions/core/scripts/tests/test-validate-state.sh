@@ -1693,6 +1693,125 @@ JSON
     common_test_info "$out"
   fi
 
+  # --- route_verdict / route_verdict_history allowlist fixture: an entry carrying both new
+  # fields with a well-formed shape produces no Check 4 unknown-entry-field finding and no
+  # Check 15 shape finding ---
+  cat > "$WORKDIR/widen-route-verdict-positive-fixture.json" <<'JSON'
+{
+  "next_project_number": 2,
+  "active_projects": [
+    {
+      "project_number": 1,
+      "project_name": "route-verdict-fixture",
+      "status": "planned",
+      "task_type": "general",
+      "title": "Route verdict fixture",
+      "created": "2026-01-01T00:00:00Z",
+      "last_updated": "2026-01-01T00:00:00Z",
+      "route_verdict": {"verdict": "implement", "rationale": "ready", "evidence": ["all phases verified"]},
+      "route_verdict_history": [
+        {"verdict": "phased_plan", "phase": "research", "dispatch_seq": 3, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"},
+        {"verdict": "implement", "phase": "plan", "dispatch_seq": 6, "timestamp": "2026-01-02T00:00:00Z", "disposition": "accepted"}
+      ]
+    }
+  ]
+}
+JSON
+  out=$(bash "$WIDEN_VALIDATOR" "$WORKDIR/widen-route-verdict-positive-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] \
+      && ! grep -q "Unknown entry field: route_verdict" <<< "$out" \
+      && ! grep -q "WARN.*Check 15:" <<< "$out"; then
+    common_test_pass "route_verdict/route_verdict_history positive fixture: no Check 4 unknown-field finding, no Check 15 shape finding, exit 0"
+  else
+    common_test_fail "route_verdict/route_verdict_history positive fixture: expected exit 0 with no Check 4/15 finding (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  # --- route_verdict shape fixture: an off-enum verdict value WARNs via Check 15 (never FAILs,
+  # advisory-first per every neighbouring entry-field check) ---
+  cat > "$WORKDIR/widen-route-verdict-bad-value-fixture.json" <<'JSON'
+{
+  "next_project_number": 2,
+  "active_projects": [
+    {
+      "project_number": 1,
+      "project_name": "route-verdict-bad-value",
+      "status": "planned",
+      "task_type": "general",
+      "title": "Route verdict bad value fixture",
+      "created": "2026-01-01T00:00:00Z",
+      "last_updated": "2026-01-01T00:00:00Z",
+      "route_verdict": {"verdict": "frobnicated", "rationale": "x", "evidence": []}
+    }
+  ]
+}
+JSON
+  out=$(bash "$WIDEN_VALIDATOR" "$WORKDIR/widen-route-verdict-bad-value-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] && grep -q "Check 15:.*route_verdict.verdict 'frobnicated' is not a member of either closed set" <<< "$out"; then
+    common_test_pass "route_verdict off-enum-value fixture: Check 15 WARNs (never FAILs), exit still 0"
+  else
+    common_test_fail "route_verdict off-enum-value fixture: expected exit 0 with a Check 15 WARN naming the off-enum value (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  # --- route_verdict shape fixture: hold_until with no condition WARNs via Check 15 ---
+  cat > "$WORKDIR/widen-route-verdict-conditionless-hold-fixture.json" <<'JSON'
+{
+  "next_project_number": 2,
+  "active_projects": [
+    {
+      "project_number": 1,
+      "project_name": "route-verdict-conditionless-hold",
+      "status": "planned",
+      "task_type": "general",
+      "title": "Route verdict conditionless hold fixture",
+      "created": "2026-01-01T00:00:00Z",
+      "last_updated": "2026-01-01T00:00:00Z",
+      "route_verdict": {"verdict": "hold_until", "rationale": "x", "evidence": []}
+    }
+  ]
+}
+JSON
+  out=$(bash "$WIDEN_VALIDATOR" "$WORKDIR/widen-route-verdict-conditionless-hold-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] && grep -q "Check 15:.*hold_until.*but carries no condition" <<< "$out"; then
+    common_test_pass "route_verdict conditionless-hold_until fixture: Check 15 WARNs (never FAILs), exit still 0"
+  else
+    common_test_fail "route_verdict conditionless-hold_until fixture: expected exit 0 with a Check 15 WARN (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  # --- route_verdict_history shape fixture: an entry missing a required key WARNs via Check 15 ---
+  cat > "$WORKDIR/widen-route-verdict-history-malformed-fixture.json" <<'JSON'
+{
+  "next_project_number": 2,
+  "active_projects": [
+    {
+      "project_number": 1,
+      "project_name": "route-verdict-history-malformed",
+      "status": "planned",
+      "task_type": "general",
+      "title": "Route verdict history malformed fixture",
+      "created": "2026-01-01T00:00:00Z",
+      "last_updated": "2026-01-01T00:00:00Z",
+      "route_verdict_history": [
+        {"verdict": "implement", "phase": "plan", "dispatch_seq": 6, "timestamp": "2026-01-02T00:00:00Z"}
+      ]
+    }
+  ]
+}
+JSON
+  out=$(bash "$WIDEN_VALIDATOR" "$WORKDIR/widen-route-verdict-history-malformed-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] && grep -q "Check 15:.*route_verdict_history entry is missing required key(s): disposition" <<< "$out"; then
+    common_test_pass "route_verdict_history malformed-entry fixture: Check 15 WARNs naming the missing key, exit still 0"
+  else
+    common_test_fail "route_verdict_history malformed-entry fixture: expected exit 0 with a Check 15 WARN naming 'disposition' (rc=$rc)"
+    common_test_info "$out"
+  fi
+
   # --- Negative fixture: the three retired top-level fields still produce an unknown-field WARN
   # (not silence, not FAIL) -- guards against re-admitting them as "known" ---
   cat > "$WORKDIR/widen-retired-fixture.json" <<'JSON'

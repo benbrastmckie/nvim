@@ -495,6 +495,145 @@ assert_reject_with_pattern "reject-clears-when-non-object-element" "blockers\[0\
 }'
 
 # =====================================================================
+# next (route verdict) -- accepted, rejected, and absent cases, mirroring
+# test-validate-return-meta.sh's own Check 7 fixture set.
+# =====================================================================
+
+# Accept: every research-set value under phase "research".
+for v in needs_more_research implement_direct light_plan phased_plan divide; do
+  assert_accept "next-research-accept-$v" "{
+    \"status\": \"researched\",
+    \"phase\": \"research\",
+    \"summary\": \"fixture\",
+    \"artifacts\": [{\"type\": \"report\", \"path\": \"specs/000_x/reports/01_x.md\"}],
+    \"phases_completed\": 1,
+    \"phases_total\": 1,
+    \"blockers\": [],
+    \"next\": {\"verdict\": \"$v\", \"rationale\": \"fixture rationale\", \"evidence\": []}
+  }"
+done
+
+# Accept: every plan-set value under phase "plan".
+for v in research probe revise divide implement; do
+  assert_accept "next-plan-accept-$v" "{
+    \"status\": \"planned\",
+    \"phase\": \"plan\",
+    \"summary\": \"fixture\",
+    \"artifacts\": [{\"type\": \"plan\", \"path\": \"specs/000_x/plans/01_x.md\"}],
+    \"phases_completed\": 1,
+    \"phases_total\": 1,
+    \"blockers\": [],
+    \"next\": {\"verdict\": \"$v\", \"rationale\": \"fixture rationale\", \"evidence\": []}
+  }"
+done
+
+# Reject: a plan-only value under phase "research" (wrong-set rule).
+assert_reject_with_pattern "next-wrongset-plan-under-research" "wrong-set rule" "{
+  \"status\": \"researched\",
+  \"phase\": \"research\",
+  \"summary\": \"fixture\",
+  \"artifacts\": [{\"type\": \"report\", \"path\": \"specs/000_x/reports/01_x.md\"}],
+  \"phases_completed\": 1,
+  \"phases_total\": 1,
+  \"blockers\": [],
+  \"next\": {\"verdict\": \"implement\", \"rationale\": \"x\", \"evidence\": []}
+}"
+
+# Reject: a research-only value under phase "plan" (wrong-set rule).
+assert_reject_with_pattern "next-wrongset-research-under-plan" "wrong-set rule" "{
+  \"status\": \"planned\",
+  \"phase\": \"plan\",
+  \"summary\": \"fixture\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"specs/000_x/plans/01_x.md\"}],
+  \"phases_completed\": 1,
+  \"phases_total\": 1,
+  \"blockers\": [],
+  \"next\": {\"verdict\": \"phased_plan\", \"rationale\": \"x\", \"evidence\": []}
+}"
+
+# Accept: divide is the one shared member, accepted under both phases.
+assert_accept "next-divide-accepted-under-research" '{
+  "status": "researched",
+  "phase": "research",
+  "summary": "fixture",
+  "artifacts": [{"type": "report", "path": "specs/000_x/reports/01_x.md"}],
+  "phases_completed": 1,
+  "phases_total": 1,
+  "blockers": [],
+  "next": {"verdict": "divide", "rationale": "x", "evidence": []}
+}'
+assert_accept "next-divide-accepted-under-plan" '{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "fixture",
+  "artifacts": [{"type": "plan", "path": "specs/000_x/plans/01_x.md"}],
+  "phases_completed": 1,
+  "phases_total": 1,
+  "blockers": [],
+  "next": {"verdict": "divide", "rationale": "x", "evidence": []}
+}'
+
+# Reject: an unknown verdict value.
+assert_reject_with_pattern "next-unknown-value-rejected" "is not a member of the plan-round verdict set" '{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "fixture",
+  "artifacts": [{"type": "plan", "path": "specs/000_x/plans/01_x.md"}],
+  "phases_completed": 1,
+  "phases_total": 1,
+  "blockers": [],
+  "next": {"verdict": "frobnicated", "rationale": "x", "evidence": []}
+}'
+
+# Reject: hold_until with no condition.
+assert_reject_with_pattern "next-hold-until-no-condition" "hold_until requires a condition" '{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "fixture",
+  "artifacts": [{"type": "plan", "path": "specs/000_x/plans/01_x.md"}],
+  "phases_completed": 1,
+  "phases_total": 1,
+  "blockers": [],
+  "next": {"verdict": "hold_until", "rationale": "x", "evidence": []}
+}'
+
+# Accept: hold_until with a well-formed condition.
+assert_accept "next-hold-until-well-formed" '{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "fixture",
+  "artifacts": [{"type": "plan", "path": "specs/000_x/plans/01_x.md"}],
+  "phases_completed": 1,
+  "phases_total": 1,
+  "blockers": [],
+  "next": {"verdict": "hold_until", "rationale": "x", "evidence": [], "condition": {"kind": "human_only", "note": "needs a human call"}}
+}'
+
+# Reject: hold_until with a malformed condition.
+assert_reject_with_pattern "next-hold-until-malformed-condition" "next.condition is malformed" '{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "fixture",
+  "artifacts": [{"type": "plan", "path": "specs/000_x/plans/01_x.md"}],
+  "phases_completed": 1,
+  "phases_total": 1,
+  "blockers": [],
+  "next": {"verdict": "hold_until", "rationale": "x", "evidence": [], "condition": {"kind": "path_exists"}}
+}'
+
+# Accept: next entirely absent stays green (no verdict proposed).
+assert_accept "next-absent" '{
+  "status": "implemented",
+  "summary": "fixture",
+  "artifacts": [
+    {"type": "summary", "path": "specs/000_x/summaries/01_x-summary.md", "summary": "x"}
+  ],
+  "phases_completed": 1,
+  "phases_total": 1,
+  "blockers": []
+}'
+
+# =====================================================================
 # Summary
 # =====================================================================
 common_test_info "Validator resolved to: $VALIDATOR"

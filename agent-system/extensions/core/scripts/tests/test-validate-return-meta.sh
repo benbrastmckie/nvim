@@ -397,6 +397,146 @@ assert_exit "completed-still-rejected-with-registry-present" 1 '{
 assert_output_contains "completed-still-rejected-with-registry-present" "explicitly forbidden"
 
 # =====================================================================
+# Cases 23-32: `next` (route verdict) -- every research-set value accepted under phase
+# "research", every plan-set value accepted under phase "plan". Non-empty artifacts throughout
+# (Check 3 requires non-empty artifacts for status researched/planned/implemented -- unrelated
+# to Check 7, but these fixtures must satisfy it to isolate what Check 7 itself is testing).
+# =====================================================================
+for v in needs_more_research implement_direct light_plan phased_plan divide; do
+  assert_exit "next-research-accept-$v" 0 "{
+    \"status\": \"researched\",
+    \"artifacts\": [{\"type\": \"report\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+    \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"research\"]},
+    \"next\": {\"verdict\": \"$v\", \"rationale\": \"fixture rationale\", \"evidence\": []}
+  }"
+done
+
+for v in research probe revise divide implement; do
+  assert_exit "next-plan-accept-$v" 0 "{
+    \"status\": \"planned\",
+    \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+    \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]},
+    \"next\": {\"verdict\": \"$v\", \"rationale\": \"fixture rationale\", \"evidence\": []}
+  }"
+done
+
+# =====================================================================
+# Cases 33-41: wrong-set rejection -- every value except the shared `divide` member is rejected
+# under the OTHER round's phase.
+# =====================================================================
+for v in needs_more_research implement_direct light_plan phased_plan; do
+  assert_exit "next-wrongset-research-under-plan-$v" 1 "{
+    \"status\": \"planned\",
+    \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+    \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]},
+    \"next\": {\"verdict\": \"$v\", \"rationale\": \"fixture rationale\", \"evidence\": []}
+  }"
+done
+
+for v in research probe revise implement; do
+  assert_exit "next-wrongset-plan-under-research-$v" 1 "{
+    \"status\": \"researched\",
+    \"artifacts\": [{\"type\": \"report\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+    \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"research\"]},
+    \"next\": {\"verdict\": \"$v\", \"rationale\": \"fixture rationale\", \"evidence\": []}
+  }"
+done
+
+# divide is the one shared member: accepted under BOTH phases, never a wrong-set rejection case.
+assert_exit "next-divide-accepted-under-research" 0 "{
+  \"status\": \"researched\",
+  \"artifacts\": [{\"type\": \"report\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"research\"]},
+  \"next\": {\"verdict\": \"divide\", \"rationale\": \"fixture rationale\", \"evidence\": []}
+}"
+assert_exit "next-divide-accepted-under-plan" 0 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]},
+  \"next\": {\"verdict\": \"divide\", \"rationale\": \"fixture rationale\", \"evidence\": []}
+}"
+
+# =====================================================================
+# Case 42: an unknown verdict value is rejected
+# =====================================================================
+assert_exit "next-unknown-value-rejected" 1 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]},
+  \"next\": {\"verdict\": \"frobnicated\", \"rationale\": \"x\", \"evidence\": []}
+}"
+assert_output_contains "next-unknown-value-rejected" "is not a member of the plan-round verdict set"
+
+# =====================================================================
+# Case 43: hold_until with no condition is rejected
+# =====================================================================
+assert_exit "next-hold-until-no-condition" 1 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]},
+  \"next\": {\"verdict\": \"hold_until\", \"rationale\": \"x\", \"evidence\": []}
+}"
+assert_output_contains "next-hold-until-no-condition" "hold_until requires a condition"
+
+# =====================================================================
+# Cases 44-48: hold_until with each of the five well-formed condition kinds is accepted.
+# =====================================================================
+assert_exit "next-hold-until-task-status-is" 0 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]},
+  \"next\": {\"verdict\": \"hold_until\", \"rationale\": \"x\", \"evidence\": [], \"condition\": {\"kind\": \"task_status_is\", \"task\": 598, \"status\": \"not_started\"}}
+}"
+assert_exit "next-hold-until-path-exists" 0 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]},
+  \"next\": {\"verdict\": \"hold_until\", \"rationale\": \"x\", \"evidence\": [], \"condition\": {\"kind\": \"path_exists\", \"path\": \"specs/state.json\"}}
+}"
+assert_exit "next-hold-until-command-exits-zero" 0 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]},
+  \"next\": {\"verdict\": \"hold_until\", \"rationale\": \"x\", \"evidence\": [], \"condition\": {\"kind\": \"command_exits_zero\", \"command\": \"true\"}}
+}"
+assert_exit "next-hold-until-date-after" 0 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]},
+  \"next\": {\"verdict\": \"hold_until\", \"rationale\": \"x\", \"evidence\": [], \"condition\": {\"kind\": \"date_after\", \"date\": \"2026-12-31\"}}
+}"
+assert_exit "next-hold-until-human-only" 0 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]},
+  \"next\": {\"verdict\": \"hold_until\", \"rationale\": \"x\", \"evidence\": [], \"condition\": {\"kind\": \"human_only\", \"note\": \"needs a human call\"}}
+}"
+
+# =====================================================================
+# Case 49: a malformed condition is rejected
+# =====================================================================
+assert_exit "next-hold-until-malformed-condition" 1 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]},
+  \"next\": {\"verdict\": \"hold_until\", \"rationale\": \"x\", \"evidence\": [], \"condition\": {\"kind\": \"path_exists\"}}
+}"
+assert_output_contains "next-hold-until-malformed-condition" "next.condition is malformed"
+
+# =====================================================================
+# Case 50: an absent `next` key leaves the existing exit code unchanged (still exit 0 for an
+# otherwise well-formed implemented return).
+# =====================================================================
+assert_exit "next-absent-exit-code-unchanged" 0 "{
+  \"status\": \"implemented\",
+  \"artifacts\": [
+    {\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"A plan artifact.\"}
+  ],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"a\", \"b\"]}
+}"
+assert_output_contains "next-absent-exit-code-unchanged" "next is absent"
+
+# =====================================================================
 # Summary
 # =====================================================================
 common_test_info "Validator resolved to: $VALIDATOR"

@@ -6443,6 +6443,7 @@
         "agent-system/extensions/core/context/schemas/state-schema.json",
         "agent-system/extensions/core/docs/architecture/handoff-schema.md",
         "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/manifest.json",
         "agent-system/extensions/core/scripts/lib/route-verdict-vocabulary.sh",
         "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
         "agent-system/extensions/core/scripts/skill-base.sh",

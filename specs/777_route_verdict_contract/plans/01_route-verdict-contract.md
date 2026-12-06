@@ -440,7 +440,7 @@ file per the dispatch's concurrency note.
 
 ---
 
-### Phase 4: Validator Checks and Rejection Fixtures [NOT STARTED]
+### Phase 4: Validator Checks and Rejection Fixtures [COMPLETED]
 
 - **Goal:** Make the three validators reject an unknown verdict value, a `hold_until` with no
   condition, and a verdict from the wrong set for the phase, with fixtures covering every verdict
@@ -460,29 +460,29 @@ file per the dispatch's concurrency note.
         `agent-system/extensions/core/scripts/validate-state.sh`'s `KNOWN_ENTRY_FIELDS` array, in
         the same phase as Phase 3's schema addition is consumed, closing the hand-synced drift
         that file's own NOTE warns about.
-  - [ ] Add a presence-guarded route-verdict shape check to `validate-state.sh`, advisory-first
+  - [x] Add a presence-guarded route-verdict shape check to `validate-state.sh`, advisory-first
         (`log_warn`, never `log_fail`) in keeping with every neighbouring entry-field check on
         that page: a `route_verdict` whose value is outside both sets, a `hold_until` carrying no
         condition, or a `route_verdict_history` entry missing a required key each warns and names
-        the offending project number.
-  - [ ] Add the mirrored presence-guarded `next` check to
+        the offending project number. *(completed: Check 15)*
+  - [x] Add the mirrored presence-guarded `next` check to
         `agent-system/extensions/core/scripts/validate-handoff.sh`, in the same conditionally-
-        required idiom its existing `dispatch_seq` check (Check 3b) uses.
-  - [ ] Extend `agent-system/extensions/core/scripts/tests/test-validate-return-meta.sh` with a
+        required idiom its existing `dispatch_seq` check (Check 3b) uses. *(completed: Check 3c)*
+  - [x] Extend `agent-system/extensions/core/scripts/tests/test-validate-return-meta.sh` with a
         case per research-set value and per plan-set value accepted under its own phase, the same
         values rejected under the wrong phase, an unknown value rejected, `hold_until` with no
         condition rejected, `hold_until` with each of the five well-formed condition kinds
         accepted, a malformed condition rejected, and an absent `next` key leaving the existing
-        exit code unchanged.
-  - [ ] Extend `agent-system/extensions/core/scripts/tests/test-validate-state.sh` with the
+        exit code unchanged. *(completed: 63/63 cases pass)*
+  - [x] Extend `agent-system/extensions/core/scripts/tests/test-validate-state.sh` with the
         allowlist cases (an entry carrying both new fields produces no unknown-entry-field warn)
         and the shape cases (bad verdict value, conditionless `hold_until`, malformed history
-        entry each warn; a well-formed entry does not).
-  - [ ] Extend `agent-system/extensions/core/scripts/tests/test-validate-handoff.sh` with the
-        accepted, rejected, and absent cases for the handoff's own `next` key.
-  - [ ] Keep every new fixture inside its own scratch repo under a `mktemp -d` workdir with
+        entry each warn; a well-formed entry does not). *(completed)*
+  - [x] Extend `agent-system/extensions/core/scripts/tests/test-validate-handoff.sh` with the
+        accepted, rejected, and absent cases for the handoff's own `next` key. *(completed: 47/47 cases pass)*
+  - [x] Keep every new fixture inside its own scratch repo under a `mktemp -d` workdir with
         `REPO_ROOT` pointed at it, per `test-validate-return-meta.sh`'s own ISOLATION CONTRACT;
-        no fixture resolves a path against the live `specs/` tree.
+        no fixture resolves a path against the live `specs/` tree. *(completed)*
 
 - **Timing:** 2 hours
 
