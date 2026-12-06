@@ -1,7 +1,7 @@
 # Implementation Plan: Pre-dispatch surfaces share dirty-tree admission verdict
 
 - **Task**: 753 - pre_dispatch_surfaces_share_dirty_tree_admission_verdict
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 11 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/reports/01_shared-admission-verdict-and-dirty-tree-warning.md

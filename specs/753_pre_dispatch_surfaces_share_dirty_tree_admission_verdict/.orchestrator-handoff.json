@@ -1,15 +1,20 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phases_completed": 7,
   "phases_total": 7,
-  "summary": "Authored a seven-phase implementation plan for the shared whole-invocation admission verdict and the warn-and-proceed dirty-tree warning. Research's four open questions were all closed and carried into the plan (one production call site for batch_admission_evaluate, --dry-run already reports both refusals, git-commit-scoped.sh V10 is belt-and-braces not sole protection, and deliverable (f)'s gap is in the render not a missing lint). Six plan-time decisions are recorded, the load-bearing one being how 'computed once on the first cycle' and 'carried into every dispatch file of the invocation' are reconciled via the batch record with explicit snapshot framing. All seven affected suites were measured green at commit bf835af42ef65177242a319b32eaf13fc4a6a214, so every phase criterion is absolute rather than baseline-relative; validate-artifact.sh now passes with zero warnings and the file-scope harvest yields 21 clean entries including the __WHOLE_TREE__ sentinel.",
+  "summary": "All seven plan phases completed: dirty_primary_tree converted to a non-blocking warning (computed once on the first cycle, persisted in the batch record, replayed on later cycles, threaded into every dispatch file), a three-layer bounded cause guess plus a /meta follow-up suggestion for a known-writer path, every batch-presenting surface (pre-dispatch review, next-batch suggester, roadmap-batch lint) routed through one shared batch_admission_present_verdict wrapper, the off_integration_branch/isolation_unimplemented refusals moved ahead of session mint, authored-batch omission reasons naming why each member is omitted, four prose surfaces updated, and the deployed tree regenerated. Two production bugs were found and fixed by the plan's own fixtures (a missing jq -c compact flag leaking pretty-printed JSON into a shell variable; a subshell-variable-loss bug making a refuse-branch dead code). Gates 3/5/13 (deployed-vs-source drift) are clean; all 7 suites the plan names as must-be-green pass (141+563+301+24+40+52+25 = 1146 cases, 0 failures). One pre-existing, out-of-scope condition remains: Gate 20's eager-load total was already over its fixed baseline before this task began and this task's required rules/git-workflow.md edit added a small further increment; both per-file ceilings stay green.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/plans/01_shared-admission-verdict-and-dirty-tree-warning.md",
-      "summary": "Seven phases in four waves, 11 hours estimated, covering deliverables (a) through (g)."
+      "type": "summary",
+      "path": "specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/summaries/01_shared-admission-verdict-and-dirty-tree-warning-summary.md",
+      "summary": "Full implementation summary covering all 7 phases, verification results, decisions, and the one recorded out-of-scope follow-up."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/handoffs/phase-7-handoff-20261206T054500Z.md",
+      "summary": "Final phase-end handoff: redeploy landed, gates 3/5/13 clean, end-to-end synthetic dirty-tree fixture confirmed, pre-existing eager-load-total overage recorded as out of scope."
     }
   ],
-  "dispatch_seq": 5
+  "dispatch_seq": 7
 }

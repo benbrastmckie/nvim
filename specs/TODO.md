@@ -13,7 +13,7 @@ next_project_number: 787
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,593,640,671,674,686,718,730,745,747,750,753,754,757,764,768,775,776,777,783,784,785 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775,776,777,783,784,785 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 540,542,548,566,576,586,594,679,719,728,749,752,755,756,778,779,780 | 439,480,530,533,536,593,718,730,747,750,754,776,777 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,605,720,729,769,781,782 | 523,542,548,586,594,719,728,755,780 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721,786 | 552,553,595,720,778,779,781,782,783,784,785 | neovim, orchestrator, agent-system |
@@ -70,7 +70,6 @@ next_project_number: 787
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-753 [IMPLEMENTING] — Make every batch-presenting surface agree with live...
 777 [NOT STARTED] — Route-verdict vocabulary, storage and validation contract
   └─ 778 [NOT STARTED] — Every research round ends with a calibrated route verdict
     └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
@@ -1043,12 +1042,13 @@ BACKLOG AUDIT: both this proposal and its companion rule task returned covered-b
 ---
 
 ### 753. Make every batch-presenting surface agree with live admission, so a presented /orchestrate command is never refused wholesale
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/reports/01_shared-admission-verdict-and-dirty-tree-warning.md]
 - **Plan**: [753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/plans/01_shared-admission-verdict-and-dirty-tree-warning.md]
+- **Summary**: [753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/summaries/01_shared-admission-verdict-and-dirty-tree-warning-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 

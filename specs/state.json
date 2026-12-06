@@ -7699,7 +7699,7 @@
     {
       "project_name": "pre_dispatch_surfaces_share_dirty_tree_admission_verdict",
       "title": "Make every batch-presenting surface agree with live admission, so a presented /orchestrate command is never refused wholesale",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "priority": "medium",
       "topic": "orchestrator",
@@ -7733,7 +7733,7 @@
         "agent-system/extensions/core/scripts/tests/test-task-readiness-lib.sh"
       ],
       "created": "2026-12-02T23:45:28Z",
-      "last_updated": "2026-12-06T09:03:02Z",
+      "last_updated": "2026-12-06T11:18:43Z",
       "session_id": "sess_1796545510_ae3f40",
       "artifacts": [
         {
@@ -7745,6 +7745,11 @@
           "path": "specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/plans/01_shared-admission-verdict-and-dirty-tree-warning.md",
           "type": "plan",
           "summary": "Seven phases in four waves, 11 hours estimated, covering deliverables (a) through (g)."
+        },
+        {
+          "path": "specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/summaries/01_shared-admission-verdict-and-dirty-tree-warning-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary covering all 7 phases, verification results, decisions, and the one recorded out-of-scope follow-up."
         }
       ],
       "next_artifact_number": 2,
@@ -7765,7 +7770,8 @@
           "semantic": true
         },
         "degradations_count": 45
-      }
+      },
+      "completion_summary": "Converted batch_admission_evaluate's dirty_primary_tree refusal into a non-blocking, replayed-on-later-cycles warning carried into every dispatch file; added a three-layer bounded cause guess with a /meta follow-up suggestion; routed orchestrate-predispatch-review.sh, orchestrate-suggest-next-batch.sh, and lint-roadmap-batch-proposals.sh through one shared batch_admission_present_verdict wrapper; moved off_integration_branch/isolation_unimplemented refusals ahead of session mint; made an authored roadmap batch's rendered command name why each omitted member is omitted; updated four prose surfaces; and regenerated the deployed tree, verified clean on gates 3/5/13 and all 7 mandated test suites (141+563+301+24+40+52+25 = 1146 cases, 0 failures)."
     },
     {
       "project_number": 754,

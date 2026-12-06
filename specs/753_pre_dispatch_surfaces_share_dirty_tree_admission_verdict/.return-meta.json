@@ -1,5 +1,135 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 7,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/summaries/01_shared-admission-verdict-and-dirty-tree-warning-summary.md",
+      "summary": "All 7 plan phases completed: dirty_primary_tree converted to a non-blocking warning threaded into every dispatch file, a three-layer bounded cause guess plus /meta suggestion, every batch-presenting surface sharing one admission verdict, the two surviving refusals moved ahead of session mint, authored-batch omission reasons, prose updated, and the deployed tree regenerated and verified clean."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Converted batch_admission_evaluate's dirty_primary_tree refusal into a non-blocking, replayed-on-later-cycles warning carried into every dispatch file; added a three-layer bounded cause guess with a /meta follow-up suggestion; routed orchestrate-predispatch-review.sh, orchestrate-suggest-next-batch.sh, and lint-roadmap-batch-proposals.sh through one shared batch_admission_present_verdict wrapper; moved off_integration_branch/isolation_unimplemented refusals ahead of session mint; made an authored roadmap batch's rendered command name why each omitted member is omitted; updated four prose surfaces; and regenerated the deployed tree, verified clean on gates 3/5/13 and all 7 mandated test suites (141+563+301+24+40+52+25 = 1146 cases, 0 failures)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/commands/orchestrate.md",
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/context/standards/git-workflow-narrative.md",
+    "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/rules/git-workflow.md",
+    "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh",
+    "agent-system/extensions/core/scripts/lib/task-readiness-lib.sh",
+    "agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh",
+    "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/orchestrate-predispatch-review.sh",
+    "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+    "agent-system/extensions/core/scripts/tests/test-batch-admission-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-fixture-dependency-declaration.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-roadmap-batch-proposals.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-predispatch-review.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh",
+    "agent-system/extensions/core/scripts/tests/test-task-readiness-lib.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A jq call whose output is assigned to a shell variable that later crosses a CLI-argument or single-line-log boundary MUST pass -c (compact). Omitting -c is invisible to any jq-based test assertion (jq -e/-c on the variable parses it as JSON regardless of embedded whitespace) and surfaces only via a literal single-line/grep-based check downstream -- e.g. a stub script's captured argv log, truncated at the first embedded newline.",
+      "category": "PATTERN",
+      "source_artifact": "specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/summaries/01_shared-admission-verdict-and-dirty-tree-warning-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "jq",
+        "compact-flag",
+        "shell-variable",
+        "subshell",
+        "test-fixture-blind-spot"
+      ]
+    },
+    {
+      "content": "A function call wrapped in `$(...)` forks a subshell; a global result variable the callee sets (e.g. batch_admission_evaluate's BATCH_ADMISSION_VERDICT) is lost to the caller. Branching on such a variable immediately after a command substitution of that call is silently dead code. Fix: redirect the direct (non-substitution) call's stdout to a temp file or named pipe instead, keeping the call a plain simple command so global assignments persist.",
+      "category": "PATTERN",
+      "source_artifact": "specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/summaries/01_shared-admission-verdict-and-dirty-tree-warning-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "subshell",
+        "command-substitution",
+        "global-variable",
+        "bash-pitfall"
+      ]
+    },
+    {
+      "content": "A shell-suite resolved via common_test_resolve_subject in deploy-tree-first mode gives a TRUE READ only when its edited subject(s) are staged to their deployed path first, then run DIRECTLY (not via verify-touched.sh's aggregate run-all pass, which also executes the DEPLOYED copy of the TEST FILE itself and can mismatch against a partially-staged subject). After confirming the true read, revert the staged subject(s) to their pre-edit (HEAD) content before any further aggregate verify-touched invocation in the same dispatch, to avoid a stale-test/fresh-subject (or fresh-test/stale-subject) mismatch -- the task's own final redeploy phase is what makes the staging unnecessary for good.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/summaries/01_shared-admission-verdict-and-dirty-tree-warning-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "deploy-tree-first",
+        "true-read",
+        "verify-touched",
+        "staging",
+        "test-resolution-mode"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "batch_admission_evaluate dirty-tree behavior",
+      "value": "dirty_primary_tree is no longer a refusal reason in this repository's orchestration admission predicate. A tracked path outside the state territory differing from HEAD now ADMITS with a non-blocking warning object (BATCH_ADMISSION_DIRTY_WARNING), computed once per invocation on the first cycle and replayed verbatim (never re-derived) on later cycles of the same invocation, threaded into every dispatch file.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh"
+    },
+    {
+      "subject": "a jq call feeding a shell variable that crosses a process boundary",
+      "value": "Must pass -c (compact); omitting it is invisible to any jq-based assertion (jq parses JSON regardless of input whitespace) and only surfaces via a literal single-line/grep check downstream, such as a stub script's captured argv log truncated at the first embedded newline.",
+      "predicate": "correction to assumption",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh"
+    },
+    {
+      "subject": "command substitution and global shell variables",
+      "value": "Wrapping a function call in $(...) forks a subshell; any global result variable the callee sets (e.g. a batch_admission_evaluate-style BATCH_ADMISSION_* side effect) never propagates back to the caller. Branching on such a variable right after the substitution is silently dead code -- the remedy is redirecting the direct call's stdout to a file/variable instead of substituting it.",
+      "predicate": "correction to assumption",
+      "ko_type": "insight",
+      "confidence": 0.9
+    },
+    {
+      "subject": "deploy-tree-first shell test suites in this repository",
+      "value": "A suite resolved via common_test_resolve_subject in deploy-tree-first mode only gives a true read of a source-store edit when the edited subject is staged to its deployed path and the suite is run DIRECTLY; verify-touched.sh's aggregate run-all pass instead runs the DEPLOYED copy of the TEST FILE too, which can mismatch a partially-staged subject and produce a false result in either direction.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Gate 20 orchestrator context budget, commands/orchestrate.md",
+      "value": "As of this change, commands/orchestrate.md's per-file ceiling is 23,500 B (raised from 22,000 B via a reviewed, dated ceiling move), measured at 23,020 B after adding a session-free early-refusal block to STAGE 0.",
+      "predicate": "measured fact",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    },
+    {
+      "subject": "Gate 20 eager-load total baseline",
+      "value": "The eager-load total (rules/*.md plus the CLAUDE.md parent chain) measures 75,398 B against a fixed baseline of 72,700 B, already red (75,013 B) before this change began. Both per-file ceilings (commands/orchestrate.md, skills/skill-orchestrate/SKILL.md) stay green; the total overage is pre-existing and unrelated to admission/dirty-tree work.",
+      "predicate": "measured fact",
+      "ko_type": "fact",
+      "confidence": 0.85
+    },
+    {
+      "subject": "batch-admission-lib.sh layer-2 known-writer table",
+      "value": "The three-layer dirty-path cause guess's layer 2 (known-writer lookup) has exactly one row: the declared slice_plan_dir path shape maps to /slice --plan's STEP 4a, whose source-store location is agent-system/extensions/git/commands/slice.md.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/batch-admission-lib.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796545510_ae3f40",
     "agent_type": "general-implementation-agent",
@@ -8,7 +138,9 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 7,
+    "phases_total": 7
   },
   "proposed_file_scope": [
     "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
