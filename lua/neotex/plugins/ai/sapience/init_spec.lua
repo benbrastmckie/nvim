@@ -403,10 +403,11 @@ describe("sapience.init", function()
       f:write(tostring(vim.fn.getpid()))
       f:close()
 
-      local active = sapience.capture_extraction_active({ lock_path = lock_path })
+      local active, pid = sapience.capture_extraction_active({ lock_path = lock_path })
 
       os.remove(lock_path)
       assert.is_true(active)
+      assert.equals(vim.fn.getpid(), pid)
     end)
 
     it("returns false when the lock path does not exist", function()

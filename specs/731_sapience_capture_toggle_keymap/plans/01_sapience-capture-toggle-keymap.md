@@ -262,38 +262,38 @@ still `0`.
 
 ---
 
-### Phase 3: Telescope-dropdown capture confirmation in the shared picker layer [NOT STARTED]
+### Phase 3: Telescope-dropdown capture confirmation in the shared picker layer [COMPLETED]
 
 **Goal**: Add the confirmation UI to `ai-tool-picker.lua`, modeled on
 `M.show_opencode_session_picker`'s options-array-with-inline-state idiom, not a bare
 `vim.ui.select`.
 
 **Tasks**:
-- [ ] Add `M.show_sapience_capture_picker()` to
+- [x] Add `M.show_sapience_capture_picker()` to
       `lua/neotex/plugins/ai/shared/picker/ai-tool-picker.lua`, using the same five-require
       Telescope preamble (`actions`, `action_state`, `pickers`, `finders`,
       `require("telescope.config").values`) and `get_dropdown` theme block that
       `show_opencode_session_picker` already uses. `telescope.nvim` is already a dependency of
       this file; no new dependency is introduced.
-- [ ] Resolve the root with `sapience.capture_repo_root(0)` (buffer, not cwd). On `nil`, report
+- [x] Resolve the root with `sapience.capture_repo_root(0)` (buffer, not cwd). On `nil`, report
       "not inside a repository -- no change made" via `neotex.util.notifications` and return
       before opening any picker.
-- [ ] Read state with `sapience.capture_status(root)`. On a read problem, report the named
+- [x] Read state with `sapience.capture_status(root)`. On a read problem, report the named
       problem and return. Render the state in the `prompt_title` and inline in the single
       action option's label, mirroring the research-recommended wording: absent -> "Add + enable
       capture for this repo"; `disabled` -> "Enable capture for this repo"; `enabled` ->
       "Disable capture for this repo". Include a second, explicit "Cancel -- no change" option
       so dismissal is a visible choice.
-- [ ] Before the picker opens, call `sapience.capture_extraction_active()`; when true, emit a
+- [x] Before the picker opens, call `sapience.capture_extraction_active()`; when true, emit a
       WARNING-category advisory naming the live extraction pid and stating that the config write
       may interleave -- then still open the picker. Do not wait, retry, remove the lock, or
       refuse.
-- [ ] On confirmation: emit an immediate "toggling capture for <root>..." notification, then
+- [x] On confirmation: emit an immediate "toggling capture for <root>..." notification, then
       call `sapience.capture_set(root, <opposite of current>, cb)`. In `cb`, report success with
       the resulting state and the CLI's own stdout, or failure with the exit code and stderr --
       all via `neotex.util.notifications` (`notify.ai(msg, notify.categories.USER_ACTION, ctx)`
       on success, `notify.categories.ERROR` on failure). Never `print()`.
-- [ ] Require the Sapience module lazily inside the function (`require("neotex.plugins.ai.sapience.init")`),
+- [x] Require the Sapience module lazily inside the function (`require("neotex.plugins.ai.sapience.init")`),
       so the picker module's load order is unchanged.
 
 **Timing**: 1.25 hours

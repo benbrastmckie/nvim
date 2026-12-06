@@ -466,6 +466,135 @@ function M.show_opencode_session_picker()
 end
 
 -----------------------------------------------------------------------
+-- STAGE 2: SAPIENCE CAPTURE TOGGLE (Telescope dropdown, confirm + toggle)
+-----------------------------------------------------------------------
+
+--- Confirm-and-toggle picker for THIS repository's Sapience capture state.
+---
+--- Resolves the repository root from the CURRENT BUFFER, never the cwd, so
+--- the result is correct regardless of where Neovim itself was launched.
+--- Modeled on `show_opencode_session_picker`'s options-array-with-inline-
+--- state idiom, not a bare `vim.ui.select`. Lua never writes
+--- `~/.sapience/config.json` here or anywhere else; the vendor `sapience`
+--- CLI, invoked via `neotex.plugins.ai.sapience.init`'s `capture_set`, is
+--- the sole sanctioned writer.
+function M.show_sapience_capture_picker()
+  local sapience = require("neotex.plugins.ai.sapience.init")
+  local notify = require("neotex.util.notifications")
+
+  local root = sapience.capture_repo_root(0)
+  if not root then
+    notify.ai("sapience capture: not inside a repository -- no change made", notify.categories.WARNING)
+    return
+  end
+
+  local status, problem = sapience.capture_status(root)
+  if problem then
+    notify.ai("sapience capture: " .. problem .. " -- no change made", notify.categories.ERROR)
+    return
+  end
+
+  local label_by_status = {
+    absent = "Add + enable capture for this repo",
+    disabled = "Enable capture for this repo",
+    enabled = "Disable capture for this repo",
+  }
+  local target_enabled = status ~= "enabled"
+
+  local extraction_active, extraction_pid = sapience.capture_extraction_active()
+  if extraction_active then
+    notify.ai(
+      string.format(
+        "sapience capture: a Sapience extraction (pid %d) appears to be running right now -- "
+          .. "the config write below may interleave with it",
+        extraction_pid
+      ),
+      notify.categories.WARNING
+    )
+  end
+
+  local options = {
+    {
+      display = label_by_status[status],
+      value = "toggle",
+      ord = label_by_status[status],
+    },
+    {
+      display = "Cancel -- no change",
+      value = "cancel",
+      ord = "Cancel",
+    },
+  }
+
+  local actions = require("telescope.actions")
+  local action_state = require("telescope.actions.state")
+  local pickers = require("telescope.pickers")
+  local finders = require("telescope.finders")
+  local conf = require("telescope.config").values
+
+  pickers.new(require("telescope.themes").get_dropdown({
+    winblend = 10,
+    width = 0.5,
+    previewer = false,
+    layout_config = {
+      width = 60,
+      height = 10,
+    },
+  }), {
+    prompt_title = string.format("Sapience capture: %s (%s)", root, status),
+    finder = finders.new_table({
+      results = options,
+      entry_maker = function(entry)
+        return {
+          value = entry,
+          display = entry.display,
+          ordinal = entry.ord,
+        }
+      end,
+    }),
+    sorter = conf.generic_sorter({}),
+    attach_mappings = function(prompt_bufnr)
+      actions.select_default:replace(function()
+        actions.close(prompt_bufnr)
+        local selection = action_state.get_selected_entry()
+        if not selection then
+          return
+        end
+        local choice = selection.value.value
+        if choice ~= "toggle" then
+          return
+        end
+
+        notify.ai(
+          string.format("sapience capture: toggling %s for %s...", target_enabled and "on" or "off", root),
+          notify.categories.USER_ACTION
+        )
+        sapience.capture_set(root, target_enabled, function(ok, code, output)
+          local suffix = (output and output ~= "") and (" -- " .. output) or ""
+          if ok then
+            notify.ai(
+              string.format(
+                "sapience capture: %s for %s%s",
+                target_enabled and "enabled" or "disabled",
+                root,
+                suffix
+              ),
+              notify.categories.USER_ACTION
+            )
+          else
+            notify.ai(
+              string.format("sapience capture: toggle failed for %s (exit %d)%s", root, code, suffix),
+              notify.categories.ERROR
+            )
+          end
+        end)
+      end)
+      return true
+    end,
+  }):find()
+end
+
+-----------------------------------------------------------------------
 -- SMART TOGGLE (primary entry point)
 -----------------------------------------------------------------------
 

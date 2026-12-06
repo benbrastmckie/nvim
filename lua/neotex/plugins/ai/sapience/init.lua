@@ -537,21 +537,25 @@ end
 ---@param opts { lock_path: string|nil }|nil
 ---@return boolean active True only when the lock file exists AND the pid it
 ---  names is still alive.
+---@return integer|nil pid The live pid, when `active` is true; nil otherwise.
 function M.capture_extraction_active(opts)
   opts = opts or {}
   local path = opts.lock_path or DEFAULT_CAPTURE_LOCK_PATH
   local f = io.open(path, "r")
   if not f then
-    return false
+    return false, nil
   end
   local content = f:read("*a")
   f:close()
   local pid = tonumber(vim.trim(content or ""))
   if not pid then
-    return false
+    return false, nil
   end
   local alive = vim.uv.kill(pid, 0)
-  return alive == 0
+  if alive == 0 then
+    return true, pid
+  end
+  return false, nil
 end
 
 --- Toggle Sapience capture for a repository root via the vendor CLI,
