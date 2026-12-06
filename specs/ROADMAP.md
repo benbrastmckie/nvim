@@ -19,11 +19,11 @@
 | [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 3/7 | none |
 | [M23: The living model: goal maturity computed, checked, and shown in Neovim](#milestone-m23) | planned | 6/6 | prepared |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 4/14 | none |
-| [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 0/3 | none |
+| [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 2/3 | none |
 | [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
 | [M18: What the system says about its own backlog and its own docs is true](#milestone-m18) | planned | 2/7 | none |
 | [M14: Extension-owned gates and hooks: promote cslib, rule the books hook](#milestone-m14) | planned | 0/4 | none |
-| [M19: The extension loader trusts its project root](#milestone-m19) | planned | 0/2 | none |
+| [M19: The extension loader trusts its project root](#milestone-m19) | planned | 2/2 | none |
 | [M21: Ground for the SF-1 comparison, and the port off Bash](#milestone-m21) | planned | 0/2 | none |
 | [M22: What /slice still owes its operator after the first real series](#milestone-m22) | planned | 1/4 | none |
 | [M20: Literature retrieval reports what actually happened](#milestone-m20) | planned | 0/2 | none |
@@ -42,16 +42,13 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-05T22:23:50Z -- session sess_1796489902_466cdd
+Recorded 2026-12-06T03:46:27Z -- session sess_1796522124_cd4690
 
 ```
-502 completed       Require research reports to enumerate generated doc-sync surfaces
-506 completed       Stop the bounded-waiter hook refusing a write whose prose documents the anti-...
-511 completed       Require git grep, not plain grep, for scope-hypothesis counts
-748 completed       Offer to create a preparation task from /slice
-765 completed       Rule on the maturity predicate family and give it one documented home
-766 completed       A goal-grain entry point for /slice, with the member file_scope union ruled on
-767 completed       Open /slice with a review-and-revise pass over the branch before any division
+583 completed       Add a settings-defaults surface to the agent system loader picker
+663 completed       Resolve the extension loader's project_dir to the git toplevel and refuse a l...
+730 completed       Make the Sapience capture/activation coupling seed once instead of asserting ...
+731 completed       Add a which-key keymap under the `<leader>a` Sapience group that toggles the ...
 ```
 
 ### Dispatch order
@@ -63,9 +60,9 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 439, 480, 498, 521, 523, 529, 530, 533, 536, 544, 546, 550, 559, 583, 586, 593, 640, 671, 674, 679, 686, 718, 730, 745, 747, 750, 753, 754, 756, 757, 764
-2. 540, 542, 548, 566, 576, 594, 605, 663, 719, 728, 731, 749, 752, 755
-3. 552, 553, 595, 720, 729
+1. 342, 384, 437, 439, 480, 498, 521, 523, 529, 530, 533, 536, 544, 546, 550, 559, 586, 593, 640, 671, 674, 679, 686, 718, 745, 747, 750, 753, 754, 757, 764, 768, 770, 771, 772, 773, 774, 775
+2. 540, 542, 548, 566, 576, 594, 605, 719, 728, 749, 752, 755, 756
+3. 552, 553, 595, 720, 729, 769
 4. 561, 596, 598, 670, 721
 5. 454, 655, 672, 722
 6. 641, 751
@@ -196,17 +193,17 @@ No command until 536 lands -- blocked by an out-of-batch predecessor not in this
 
 Make a linked repository workable by a second person, and let extension activation alone decide a repo capture: a collaborator setup that needs no help, a coupling that seeds once instead of asserting forever, and a toggle that turns a repo back on.
 
-- **Progress**: active -- 0/1 batches, 0/3 tasks done -- The link now decides every write and read and the token is out of the MCP entry; collaborator setup and the capture toggle remain.
+- **Progress**: active -- 0/1 batches, 2/3 tasks done -- The link now decides every write and read and the token is out of the MCP entry; collaborator setup and the capture toggle remain.
 - **Review**: none
 - **Gate**: A collaborator with their own account and a plain Claude Code install goes from a fresh clone of a linked repo to a verified project note without help; and extension activation seeds a repo capture once, never re-asserting it, with a which-key toggle to turn it back on.
 
-**Batch 1** -- Collaborator setup, then seed capture once and give it a which-key toggle
+**Batch 1** -- Collaborator setup, then seed capture once and give it a which-key toggle (2/3 done)
 
 ```
-/orchestrate 679, 730, 731
-731 blocked:730     Add a which-key keymap under the `<leader>a` Sapience group that toggles the ...
+/orchestrate 679
 679 ready           sapience_collaborator_setup_for_plain_claude_code
-730 ready           Make the Sapience capture/activation coupling seed once instead of asserting ...
+730 done            Make the Sapience capture/activation coupling seed once instead of asserting ...
+731 done            Add a which-key keymap under the `<leader>a` Sapience group that toggles the ...
 ```
 
 <a id="milestone-m13"></a>
@@ -275,17 +272,11 @@ Move the lint, CI and standards gates proved out in cslib up into the lean exten
 
 Settle what counts as a legitimate project root at load time, so no load writes a ledger outside the tree it deploys into, and give the loader picker a settings-defaults surface.
 
-- **Progress**: planned -- 0/1 batches, 0/2 tasks done -- One ready head, 583, with 663 behind it by edge. The repo-registry ruling landed and its gate clause retired with it.
+- **Progress**: planned -- 1/1 batches, 2/2 tasks done -- One ready head, 583, with 663 behind it by edge. The repo-registry ruling landed and its gate clause retired with it.
 - **Review**: none
 - **Gate**: No load, unload, reload or resync writes .claude-extensions.json to a directory that is not the root of the tree being deployed into; and the loader picker carries a settings-defaults surface.
 
-**Batch 1** -- The two open claimants on one init.lua, now ordered by an edge: the picker surface, then the root
-
-```
-/orchestrate 663, 583
-663 blocked:583     Resolve the extension loader's project_dir to the git toplevel and refuse a l...
-583 ready           Add a settings-defaults surface to the agent system loader picker
-```
+**Batch 1** (done) -- The two open claimants on one init.lua, now ordered by an edge: the picker surface, then the root
 
 <a id="milestone-m21"></a>
 ## M21: Ground for the SF-1 comparison, and the port off Bash
@@ -451,9 +442,17 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 674 HOLD            Build batch worktree cleanup, retention on partial batches, and orphan report...
 686 HOLD            Create the per-batch worktree and batch branch when isolation is declared on
 755 blocked:754     State merging explicitly in pr-prohibition.md instead of leaving it inferable...
+756 blocked:750     Report per-slice gate greenness at /slice proposal time, before any ref is built
+769 blocked:755     Bring the orchestrator eager-load budget back under baseline, trim before bump
 753 ready           Make every batch-presenting surface agree with live admission, so a presented...
 754 ready           Extend the /please grant mechanism to authorize pull-request merges and four ...
-756 ready           Report per-slice gate greenness at /slice proposal time, before any ref is built
 757 ready           fix_backlog_prompt_filter_arg_strlen
 764 ready           Carve out the gitignored-specs case in task-landing-verify.sh's V2 attributio...
+768 ready           Port the test-suite git guard into core common.sh
+770 ready           Rule on suite-selection library anchoring so byte-identical copies agree
+771 ready           Rule on code-reviewer-agent's tool contract, prose versus frontmatter
+772 ready           Fix test-lint-agent-contracts.sh failing under parallel execution only
+773 ready           Port .opencode/plugins/wezterm-hooks.js to the OpenCode v2 plugin format so s...
+774 ready           Distill the orchestration recap to accomplished, why, and next under a checke...
+775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...
 ```
