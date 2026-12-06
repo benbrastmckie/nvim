@@ -605,6 +605,15 @@ that the Context Flatness Constraint forbids. This is a deliberate choice, not a
 future change should not reintroduce a mechanical check without first solving that persistence
 problem.
 
+**D3 addendum (additive, not a reversal): the Step 6 spoken recap text IS mechanically bound.**
+D3 above refused a mechanical check specifically because the why-account paragraph is composed
+fresh at Move 4 and never persisted. The recap text Step 6 composes below is different: it IS
+durably persisted, as the `text` field of `specs/.orchestration/.recap-*.json`, and it passes
+through exactly one chokepoint — `orchestrate-recap.sh --write`, on stdin — which is what makes
+checking it mechanically (decisions D-A/D-B below) feasible where D3's check was not. This
+addendum is recorded here, next to D3 itself, so a future reader meets this distinction
+alongside D3 rather than reading D3 as forbidding the Step 6 bound check.
+
 **Standing disposition (D4): the existing >5-task clause cap is reused, retargeted and
 resentenced, not re-solved.** The why-account already rendered at most 5 per-task clauses and
 degraded beyond 5 to one aggregate line; that cap is unchanged. Two adjustments: the
@@ -631,12 +640,31 @@ RECAP_TEXT
 
 The recap text is composed by the lead itself, from the wins/channel-outcome/next-batch data
 already in hand at this point — the script only stores and plays, it never synthesizes prose.
-Keep it short, plainly worded, and pleasant read aloud: name what landed, what failed if
-anything, and the single most useful next action. No tables, no path strings, no session ids,
-no command-line flags — all of that belongs in the written report above, not the spoken text.
-This call is non-fatal: a failure warns on stderr and the step proceeds to the marker deletion
-below unchanged. Nothing in this step, or anywhere else on the orchestration path, ever speaks
-this text out loud — that only happens when the user separately runs `/recap`.
+Compose it as a distillation contract of exactly three elements, wasting no words: what was
+accomplished, why it mattered, and the single most useful next action. The "why" element is
+composed from `mt_state_file.task_summaries` — the same source R1(i)'s why-account paragraph
+above already reads, read a second way: not a new persisted field (disposition D2 holds) and
+not a new artifact read (the Context Flatness Constraint holds) (decision D-C). The whole text
+is bounded at 60 words — the `RECAP_WORD_BOUND` that `orchestrate-recap.sh --write` enforces
+mechanically, per the D3 addendum above (decision D-A) — and forbids filler, hedging, narration,
+verbatim status restatement, and negating an empty element ("with no failures", "nothing
+failed"): an element with nothing to report is omitted, never negated. No tables, no path
+strings, no session ids, no command-line flags — all of that belongs in the written report
+above, not the spoken text.
+
+`--write` refuses (exit 3, nothing stored) when the composed text exceeds the bound (decision
+D-B: warn-and-refuse-to-store). This call remains non-fatal from the conclusion stage's own
+perspective, exactly as before: a refusal, like any other non-zero exit here, warns on stderr
+and the step proceeds to the marker deletion below unchanged — a refusal leaves `/recap` on the
+distilled mechanical fallback for that session rather than on the lead's own composed text.
+
+Nothing in this step, or anywhere else on the orchestration path, ever speaks this text out loud
+— that only happens when the user separately runs `/recap`. When `/recap` instead falls through
+to the mechanically recomposed fallback (no recap file found, or this run's `--write` refused),
+that fallback carries no "why" clause by construction: its only input,
+`.return-meta-multi-*.json`, has no `task_summaries` key, so the fallback is
+accomplished-and-next only — a structural limit of that path, not an oversight (decision D-D;
+see `orchestrate-recap.sh`'s `recap_text_from_multi_meta()`).
 
 After rendering the report above, delete this invocation's own conclusion-stage pending marker
 (written by `orchestrate-conclusion-roadmap.sh` at Move 4; see Step 5 above and

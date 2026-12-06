@@ -357,7 +357,7 @@ recompose and generic-fallback cases.
 
 ---
 
-### Phase 3: Three-Element Composition Contract and Companion Prose [NOT STARTED]
+### Phase 3: Three-Element Composition Contract and Companion Prose [COMPLETED]
 
 **Goal**: Step 6's composition instruction states three elements, the bound, a forbidden-moves
 list, and omission-over-negation; the posture decision and the D3 distinction are recorded in the
@@ -367,8 +367,8 @@ reconciled in this same phase.
 
 **Tasks**:
 
-- [ ] Re-read `context/contracts/conclusion-stage.md` immediately before editing.
-- [ ] Replace Step 6's composition sentence ("Keep it short, plainly worded, and pleasant read
+- [x] Re-read `context/contracts/conclusion-stage.md` immediately before editing. *(completed)*
+- [x] Replace Step 6's composition sentence ("Keep it short, plainly worded, and pleasant read
       aloud: name what landed, what failed if anything, and the single most useful next action.")
       with the distillation contract: **three elements** — what was accomplished, why it mattered,
       and the single most useful next action; an **explicit bound** of 60 words, stated as the
@@ -376,38 +376,47 @@ reconciled in this same phase.
       verbatim status restatement, negated empty elements); and **omission over negation** — an
       element with nothing to report is dropped, never negated ("with no failures", "nothing
       failed"). Keep the existing prohibition on tables, path strings, session ids, and
-      command-line flags.
-- [ ] State in Step 6 that the "why" element is composed from `mt_state_file.task_summaries` —
+      command-line flags. *(completed)*
+- [x] State in Step 6 that the "why" element is composed from `mt_state_file.task_summaries` —
       the same source R1(i)'s why-account already reads, read a second way — and that no artifact
       read and no new persisted field is involved, so dispositions D2 and the Context Flatness
-      Constraint both hold (decision D-C).
-- [ ] Record the failure posture in Step 6 (decision D-B): `--write` refuses an over-bound text
+      Constraint both hold (decision D-C). *(completed)*
+- [x] Record the failure posture in Step 6 (decision D-B): `--write` refuses an over-bound text
       with exit 3 and stores nothing; the step's own non-fatal posture is unchanged, so the lead
       warns on stderr and proceeds to the marker deletion exactly as before. Note that a refusal
-      therefore leaves `/recap` on the distilled mechanical fallback for that session.
-- [ ] Record the D3 distinction in the contract, adjacent to D3 itself so a future reader meets
+      therefore leaves `/recap` on the distilled mechanical fallback for that session. *(completed)*
+- [x] Record the D3 distinction in the contract, adjacent to D3 itself so a future reader meets
       both together: D3's refusal turns on the why-account paragraph never being persisted; the
       recap text is durably persisted and passes through exactly one chokepoint, so a mechanical
-      check on it is additive to D3, not a reversal.
-- [ ] State in Step 6 that a mechanically recomposed recap (the speak-mode fallback) carries no
+      check on it is additive to D3, not a reversal. *(completed: added as a "D3 addendum"
+      paragraph immediately following D3's own disposition paragraph)*
+- [x] State in Step 6 that a mechanically recomposed recap (the speak-mode fallback) carries no
       "why" by construction, since its only input carries no `task_summaries` (decision D-D).
-- [ ] Update `commands/recap.md`'s Purpose line, which restates the two-element framing ("what
+      *(completed)*
+- [x] Update `commands/recap.md`'s Purpose line, which restates the two-element framing ("what
       landed, what failed if anything, and the single most useful next action"), to the
       three-element framing. Leave its Behavior list, Never Autonomous section, and Agent
-      Restrictions untouched — none of them states an element count.
-- [ ] Check `skills/skill-recap/SKILL.md` for any element-count framing. As measured at plan time
+      Restrictions untouched — none of them states an element count. *(completed)*
+- [x] Check `skills/skill-recap/SKILL.md` for any element-count framing. As measured at plan time
       it carries none, so the expected outcome is **no edit**; if that measurement no longer holds
-      when the phase runs, update the framing and record that the expectation moved.
-- [ ] Check `context/standards/postflight-tool-restrictions.md`'s Move 5 Allowed Bash row. Per
+      when the phase runs, update the framing and record that the expectation moved. *(completed:
+      confirmed no element-count framing; no edit, as expected)*
+- [x] Check `context/standards/postflight-tool-restrictions.md`'s Move 5 Allowed Bash row. Per
       decision D-H the caller contract is unchanged, so the expected outcome is **no edit**; edit
       only if the row turns out to describe an exit-status expectation that decision D-B
-      contradicts, and record the reason if so.
-- [ ] Reconcile the coupled generated surface in this same phase (decision D-F):
+      contradicts, and record the reason if so. *(completed: row names `--write` with no
+      exit-status caveat and D-B keeps the caller contract non-fatal exactly as before; no edit,
+      as expected)*
+- [x] Reconcile the coupled generated surface in this same phase (decision D-F):
       `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/contracts/conclusion-stage.md,agent-system/extensions/core/context/standards/postflight-tool-restrictions.md`
       — the deployed copy (the source-store copy refuses to run outside a deployed `scripts/`
       tree), narrowed with `--only` so it cannot sweep the pre-existing `plan-format.md`
       correction or a sibling's drift into this task's commit. Drop
       `postflight-tool-restrictions.md` from the `--only` list if that file ended up unedited.
+      *(completed: dropped postflight-tool-restrictions.md from the --only list since it was
+      confirmed unedited; ran with only conclusion-stage.md named — its line_count entry moved
+      from 650 to 678, and `git diff --stat` on index-entries.json shows exactly that one-line
+      change)*
 
 **Timing**: 45 minutes
 

@@ -6,8 +6,8 @@ allowed-tools: Bash
 # Command: /recap
 
 **Purpose**: Hears (or reads) a short, speech-shaped prose recap of the most recent
-`/orchestrate` run — what landed, what failed if anything, and the single most useful next
-action.
+`/orchestrate` run — what was accomplished, why it mattered, and the single most useful next
+action, wasting no words.
 **User Only**: YES - Agents MUST NOT invoke this command.
 **Layer**: 1 (Direct execution)
 **Delegates To**: skill-recap (Direct execution skill)
