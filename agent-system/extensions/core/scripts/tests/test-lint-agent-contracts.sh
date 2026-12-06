@@ -172,6 +172,18 @@ HANDOFF_SECTION_BLOCK='### `.orchestrator-handoff.json` (orchestrator-mode dispa
 
 Write this file always. `artifacts[]` entries use the {type, path, summary} object shape.'
 
+# lines_matching_contain: filters $haystack to the lines containing $fixed (a fixed-string
+# match), then tests whether any of those filtered lines contain $pattern (a plain grep match).
+# Deliberately pipe-free: a `producer | grep -q` pipeline can have the producer's SIGPIPE exit
+# (141) promoted into the pipeline's own status under `pipefail`, turning a genuine match into a
+# load-dependent miss -- see context/standards/shell-script-testing.md's pipefail/early-exit
+# section. Capturing the first stage into a variable before testing it avoids the hazard entirely.
+lines_matching_contain() {
+  local haystack="$1" fixed="$2" pattern="$3" filtered
+  filtered="$(grep -F "$fixed" <<<"$haystack" || true)"
+  grep -q "$pattern" <<<"$filtered"
+}
+
 # run_lint: invokes the real lint script against the scratch tree, capturing stdout+exit code.
 run_lint() {
   local out code
@@ -1146,7 +1158,7 @@ else
 fi
 
 # Negative: compliant-agent.md produces no FAIL line against it.
-if echo "$out" | grep -F "compliant-agent.md" | grep -q "FAIL"; then
+if lines_matching_contain "$out" "compliant-agent.md" "FAIL"; then
   common_test_fail "negative: compliant-agent.md unexpectedly failed a check"
 else
   common_test_pass "negative: compliant-agent.md produces no FAIL against it"
@@ -1169,7 +1181,7 @@ fi
 
 # Negative: check-f-conforming-agent.md (correct object-shaped template) passes Check F --
 # produces no FAIL line against it.
-if echo "$out" | grep -F "check-f-conforming-agent.md" | grep -q "FAIL"; then
+if lines_matching_contain "$out" "check-f-conforming-agent.md" "FAIL"; then
   common_test_fail "negative: check-f-conforming-agent.md unexpectedly failed a check"
 else
   common_test_pass "negative: check-f-conforming-agent.md produces no FAIL against it"
@@ -1219,7 +1231,7 @@ fi
 # Negative: check-e-falsepositive-guard-agent.md (conformant status + MUST-NOT prose containing
 # "completed") produces no FAIL line against it -- proves Detector B matches only the quoted
 # "status": "completed" pair, never the bare word in prose.
-if echo "$out" | grep -F "check-e-falsepositive-guard-agent.md" | grep -q "FAIL"; then
+if lines_matching_contain "$out" "check-e-falsepositive-guard-agent.md" "FAIL"; then
   common_test_fail "negative: check-e-falsepositive-guard-agent.md unexpectedly failed a check (Detector B false-positived on MUST-NOT prose)"
 else
   common_test_pass "negative: check-e-falsepositive-guard-agent.md produces no FAIL against it (Detector B does not false-positive on prose)"
@@ -1240,7 +1252,7 @@ if grep -qF "Check E: agent-system/extensions/core/agents/meta-builder-agent.md 
 else
   common_test_fail "negative: expected a named Check E exclusion INFO line for meta-builder-agent.md, not found in output"
 fi
-if echo "$out" | grep -F "meta-builder-agent.md" | grep -q "FAIL"; then
+if lines_matching_contain "$out" "meta-builder-agent.md" "FAIL"; then
   common_test_fail "negative: meta-builder-agent.md fixture (Check E exclusion) unexpectedly failed a check"
 else
   common_test_pass "negative: meta-builder-agent.md fixture (Check E exclusion) produces no FAIL against it"
@@ -1293,7 +1305,7 @@ fi
 
 # (b) Negative: cslib-implementation-agent.md fixture (verbatim bullet) produces no FAIL, and
 # explicitly passes Check G by name.
-if echo "$out" | grep -F "cslib/agents/cslib-implementation-agent.md" | grep -q "FAIL"; then
+if lines_matching_contain "$out" "cslib/agents/cslib-implementation-agent.md" "FAIL"; then
   common_test_fail "(b) negative: cslib-implementation-agent.md fixture unexpectedly failed a check"
 else
   common_test_pass "(b) negative: cslib-implementation-agent.md fixture produces no FAIL against it"
@@ -1318,7 +1330,7 @@ fi
 
 # (a) Negative/positive: cslib-implementation-agent.md fixture (now carrying both bounded-wait
 # bullets) produces no FAIL at all, and explicitly passes Check H by name.
-if echo "$out" | grep -F "cslib/agents/cslib-implementation-agent.md" | grep -q "FAIL"; then
+if lines_matching_contain "$out" "cslib/agents/cslib-implementation-agent.md" "FAIL"; then
   common_test_fail "(a) negative: cslib-implementation-agent.md fixture unexpectedly failed a check (Check H conforming fixture)"
 else
   common_test_pass "(a) negative: cslib-implementation-agent.md fixture produces no FAIL against it (Check H conforming fixture)"
@@ -1380,7 +1392,7 @@ fi
 # (c) Negative/positive: cslib-implementation-agent.md fixture (repaired to carry both canonical
 # lines plus a "modified_files" key) produces no FAIL at all, and explicitly passes Check L by
 # name.
-if echo "$out" | grep -F "cslib/agents/cslib-implementation-agent.md" | grep -q "FAIL"; then
+if lines_matching_contain "$out" "cslib/agents/cslib-implementation-agent.md" "FAIL"; then
   common_test_fail "(c) negative: cslib-implementation-agent.md fixture unexpectedly failed a check (Check L repaired fixture)"
 else
   common_test_pass "(c) negative: cslib-implementation-agent.md fixture produces no FAIL against it (Check L repaired fixture)"
@@ -1613,7 +1625,7 @@ fi
 
 # Negative: check-p-conforming-agent.md (paragraph present verbatim) passes Check P -- no FAIL
 # line against it anywhere in the output.
-if echo "$out" | grep -F "check-p-conforming-agent.md" | grep -q "FAIL"; then
+if lines_matching_contain "$out" "check-p-conforming-agent.md" "FAIL"; then
   common_test_fail "negative: check-p-conforming-agent.md unexpectedly failed a check"
 else
   common_test_pass "negative: check-p-conforming-agent.md produces no FAIL against it"
@@ -1626,13 +1638,13 @@ fi
 
 # Repaired shared fixtures: each must still produce no FAIL at all now that Check P scans it too.
 for repaired_fixture in compliant-agent.md check-f-conforming-agent.md check-e-falsepositive-guard-agent.md; do
-  if echo "$out" | grep -F "$repaired_fixture" | grep -q "FAIL"; then
+  if lines_matching_contain "$out" "$repaired_fixture" "FAIL"; then
     common_test_fail "negative: $repaired_fixture unexpectedly failed a check after the Check P repair"
   else
     common_test_pass "negative: $repaired_fixture still produces no FAIL against it after the Check P repair"
   fi
 done
-if echo "$out" | grep -F "cslib/agents/cslib-implementation-agent.md" | grep -q "FAIL"; then
+if lines_matching_contain "$out" "cslib/agents/cslib-implementation-agent.md" "FAIL"; then
   common_test_fail "negative: cslib-implementation-agent.md unexpectedly failed a check after the Check P repair"
 else
   common_test_pass "negative: cslib-implementation-agent.md still produces no FAIL against it after the Check P repair"

@@ -151,7 +151,9 @@ remains anywhere in the file.
       the `[ "$frag_code" -eq 1 ] && ...` and `[ "$help_code" -eq 0 ] && ...` prefixes on the two
       compound-condition sites, and leaves the file `bash -n`-clean. Verify `bash -n`, verify the
       single-stage count is now 0, run the suite standalone and confirm 73 cases, then commit.
-- [ ] **1c — Rewrite the 10 two-stage sites.** Add one local helper immediately above
+- [x] **1c — Rewrite the 10 two-stage sites.** *(completed: lines_matching_contain helper added
+      above run_lint(); all 10 sites rewritten, 0 surviving `| grep` pipelines; bash -n clean;
+      standalone run 73/0)* Add one local helper immediately above
       `run_lint()` (around line 176), with a comment stating why it is deliberately pipe-free —
       a `producer | grep -q` pipeline can have the producer's SIGPIPE exit (141) promoted into
       the pipeline's own status under `pipefail`, turning a genuine match into a load-dependent
