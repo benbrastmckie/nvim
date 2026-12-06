@@ -269,20 +269,20 @@ factored into one helper the early check in Phase 4 will share.
 
 ---
 
-### Phase 2: Readiness-Reason Classifier and the Authored-Batch Render [NOT STARTED]
+### Phase 2: Readiness-Reason Classifier and the Authored-Batch Render [COMPLETED]
 
 **Goal**: An authored roadmap batch's rendered command states exactly why each omitted member is
 omitted — terminal, or waiting on a named predecessor — so the presented command equals the
 runnable command. An in-batch-ordered member stays includable.
 
 **Tasks**:
-- [ ] Re-read all four files immediately before editing.
-- [ ] In `scripts/lib/task-readiness-lib.sh`, add a script-global `READY_REASON` associative array populated in `build_ready_set()`'s existing single loop — no second `jq` pass — with one of: `ready`, `terminal:<status>`, `status:<hold|implementing|blocked|partial>`, or `waiting:<predecessor>(<predecessor status>)` naming the FIRST unsatisfied dependency. Add `task_readiness_reason <task_num>` printing that value, or `absent` for a task number not in `active_projects` at all (the stale-roadmap-member case `task_is_ready()` already handles as false).
-- [ ] Keep `build_ready_set()`/`task_is_ready()`/`build_ready_pool()` behaviorally identical — the new array is purely additive, so the lint's existing consumption is untouched. Preserve the `if/then` (never `&&`) `set -e` footgun fix the library's own header documents as load-bearing.
-- [ ] In `orchestrate-suggest-next-batch.sh`'s `suggest_from_roadmap_batches()`, replace the undifferentiated `(omitting not-ready member(s): ... -- rendering only the ready subset)` line with one line per omitted member naming its reason via `task_readiness_reason`, followed by an explicit statement of the exact command that will run. A terminal member in an AUTHORED batch is additionally called out as a finding that names it, satisfying deliverable (f)'s first disjunct at this surface.
-- [ ] Verify the ordered-member case stays includable: a member ordered behind another member of the SAME batch by a dependency edge is reported as `waiting:<predecessor>` and remains eligible for inclusion in a later invocation, never dropped from the batch definition.
-- [ ] Add fixtures to `scripts/tests/test-task-readiness-lib.sh` for every `READY_REASON` value, including `absent`, and confirming `build_ready_pool()`'s output contract (one ascending number per line) is byte-identical to before.
-- [ ] Add fixtures to `scripts/tests/test-orchestrate-suggest-next-batch.sh` for an authored batch containing a terminal member (flagged by name), a member waiting on a named predecessor, and an in-batch-ordered member (present in the reason list, still includable).
+- [x] Re-read all four files immediately before editing. *(completed)*
+- [x] In `scripts/lib/task-readiness-lib.sh`, add a script-global `READY_REASON` associative array populated in `build_ready_set()`'s existing single loop — no second `jq` pass — with one of: `ready`, `terminal:<status>`, `status:<hold|implementing|blocked|partial>`, or `waiting:<predecessor>(<predecessor status>)` naming the FIRST unsatisfied dependency. Add `task_readiness_reason <task_num>` printing that value, or `absent` for a task number not in `active_projects` at all (the stale-roadmap-member case `task_is_ready()` already handles as false). *(completed)*
+- [x] Keep `build_ready_set()`/`task_is_ready()`/`build_ready_pool()` behaviorally identical — the new array is purely additive, so the lint's existing consumption is untouched. Preserve the `if/then` (never `&&`) `set -e` footgun fix the library's own header documents as load-bearing. *(completed)*
+- [x] In `orchestrate-suggest-next-batch.sh`'s `suggest_from_roadmap_batches()`, replace the undifferentiated `(omitting not-ready member(s): ... -- rendering only the ready subset)` line with one line per omitted member naming its reason via `task_readiness_reason`, followed by an explicit statement of the exact command that will run. A terminal member in an AUTHORED batch is additionally called out as a finding that names it, satisfying deliverable (f)'s first disjunct at this surface. *(completed)*
+- [x] Verify the ordered-member case stays includable: a member ordered behind another member of the SAME batch by a dependency edge is reported as `waiting:<predecessor>` and remains eligible for inclusion in a later invocation, never dropped from the batch definition. *(completed)*
+- [x] Add fixtures to `scripts/tests/test-task-readiness-lib.sh` for every `READY_REASON` value, including `absent`, and confirming `build_ready_pool()`'s output contract (one ascending number per line) is byte-identical to before. *(completed)*
+- [x] Add fixtures to `scripts/tests/test-orchestrate-suggest-next-batch.sh` for an authored batch containing a terminal member (flagged by name), a member waiting on a named predecessor, and an in-batch-ordered member (present in the reason list, still includable). *(completed)*
 
 **Timing**: 1.5 hours
 

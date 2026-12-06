@@ -8,6 +8,15 @@
 # this header's own explanatory comments on build_ready_set(), which are load-bearing
 # documentation of a real `set -e` footgun, not decoration.
 #
+# Also exports the READY_REASON associative array and task_readiness_reason(), populated
+# additively inside build_ready_set()'s existing single loop -- no second `jq` pass. One of:
+# `ready`, `terminal:<status>`, `status:<hold|implementing|blocked|partial>`, or
+# `waiting:<predecessor>(<predecessor status>)` naming the FIRST unsatisfied dependency in
+# declaration order. task_readiness_reason() prints `absent` for a task number not in
+# active_projects at all -- the same stale-roadmap-member case task_is_ready() already treats as
+# false. This is purely additive: READY_SET/task_is_ready()/build_ready_pool()'s own output
+# contract is unchanged.
+#
 # Caller contract: the caller must set STATE_FILE (the path to specs/state.json) before calling
 # build_ready_set()/build_ready_pool(), and must have already sourced
 # scripts/lib/task-classification-lib.sh for is_terminal_status() -- this library sources
@@ -29,25 +38,39 @@
 #    via task_is_ready(). Idempotent — safe to call more than once; it always starts from an
 #    empty set. ─────────────────────────────────────────────────────────────────────────────────
 declare -A READY_SET=()
+declare -A READY_REASON=()
 build_ready_set() {
   READY_SET=()
-  local task_num status dep_statuses_csv all_ok dep_status
-  while IFS=$'\t' read -r task_num status dep_statuses_csv; do
+  READY_REASON=()
+  local task_num status dep_pairs_csv all_ok dep_pair dep_num dep_status status_lc
+  local first_unsatisfied_num="" first_unsatisfied_status=""
+  while IFS=$'\t' read -r task_num status dep_pairs_csv; do
     [ -z "$task_num" ] && continue
+    status_lc="$(echo "$status" | tr '[:upper:]' '[:lower:]')"
     if is_terminal_status "$status"; then
+      READY_REASON["$task_num"]="terminal:${status_lc}"
       continue
     fi
-    case "$(echo "$status" | tr '[:upper:]' '[:lower:]')" in
-      hold|implementing|blocked|partial) continue ;;
+    case "$status_lc" in
+      hold|implementing|blocked|partial)
+        READY_REASON["$task_num"]="status:${status_lc}"
+        continue
+        ;;
     esac
     all_ok=true
-    if [ -n "$dep_statuses_csv" ]; then
-      local -a dep_statuses=()
-      IFS=',' read -ra dep_statuses <<< "$dep_statuses_csv"
-      for dep_status in "${dep_statuses[@]}"; do
-        [ -z "$dep_status" ] && continue
+    first_unsatisfied_num=""
+    first_unsatisfied_status=""
+    if [ -n "$dep_pairs_csv" ]; then
+      local -a dep_pairs=()
+      IFS=',' read -ra dep_pairs <<< "$dep_pairs_csv"
+      for dep_pair in "${dep_pairs[@]}"; do
+        [ -z "$dep_pair" ] && continue
+        dep_num="${dep_pair%%:*}"
+        dep_status="${dep_pair#*:}"
         if [ "$(echo "$dep_status" | tr '[:upper:]' '[:lower:]')" != "completed" ]; then
           all_ok=false
+          first_unsatisfied_num="$dep_num"
+          first_unsatisfied_status="$(echo "$dep_status" | tr '[:upper:]' '[:lower:]')"
           break
         fi
       done
@@ -63,6 +86,9 @@ build_ready_set() {
     # fixed here rather than re-introduced.
     if [ "$all_ok" = true ]; then
       READY_SET["$task_num"]=1
+      READY_REASON["$task_num"]="ready"
+    else
+      READY_REASON["$task_num"]="waiting:${first_unsatisfied_num}(${first_unsatisfied_status})"
     fi
   done < <(jq -r '
     (.active_projects | map({(.project_number|tostring): .status}) | add // {}) as $smap
@@ -70,7 +96,7 @@ build_ready_set() {
     | [
         .project_number,
         .status,
-        ((.dependencies // []) | map($smap[(.|tostring)] // "completed") | join(","))
+        ((.dependencies // []) | map(((.|tostring) as $d | $d + ":" + ($smap[$d] // "completed"))) | join(","))
       ]
     | @tsv
   ' "$STATE_FILE" | sort -n -k1,1)
@@ -83,6 +109,14 @@ build_ready_set() {
 task_is_ready() {
   local task_num="$1"
   [ -n "${READY_SET["$task_num"]:-}" ]
+}
+
+# ── task_readiness_reason(): membership read against READY_REASON (build_ready_set() must have
+#    been called first). Prints `absent` for a task_num with no active_projects entry at all --
+#    the same stale-roadmap-member case task_is_ready() treats as false. ──────────────────────
+task_readiness_reason() {
+  local task_num="$1"
+  printf '%s\n' "${READY_REASON["$task_num"]:-absent}"
 }
 
 # ── build_ready_pool(): thin consumer of READY_SET (Decision 4's shared readiness predicate,

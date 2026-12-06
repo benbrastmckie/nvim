@@ -169,6 +169,100 @@ else
 fi
 
 # =====================================================================
+# Fixture (j): READY_REASON values -- additive, populated by the same build_ready_set() call
+# above. Covers `terminal:<status>`, `status:<...>`, `ready`, `waiting:<predecessor>(<status>)`,
+# and `absent`.
+# =====================================================================
+if [ "$(task_readiness_reason 901)" = "terminal:completed" ]; then
+  common_test_pass "fixture (j): 901 (completed) reads terminal:completed"
+else
+  common_test_fail "fixture (j): 901 (completed) reads terminal:completed" "  got: $(task_readiness_reason 901)"
+fi
+if [ "$(task_readiness_reason 902)" = "ready" ]; then
+  common_test_pass "fixture (j): 902 (not_started, no deps) reads ready"
+else
+  common_test_fail "fixture (j): 902 (not_started, no deps) reads ready" "  got: $(task_readiness_reason 902)"
+fi
+for pair in "903:hold" "904:implementing" "905:blocked" "906:partial"; do
+  tn="${pair%%:*}"
+  label="${pair##*:}"
+  if [ "$(task_readiness_reason "$tn")" = "status:${label}" ]; then
+    common_test_pass "fixture (j): $tn ('${label}') reads status:${label}"
+  else
+    common_test_fail "fixture (j): $tn ('${label}') reads status:${label}" "  got: $(task_readiness_reason "$tn")"
+  fi
+done
+if [ "$(task_readiness_reason 907)" = "ready" ]; then
+  common_test_pass "fixture (j): 907 (dep 901 completed) reads ready"
+else
+  common_test_fail "fixture (j): 907 (dep 901 completed) reads ready" "  got: $(task_readiness_reason 907)"
+fi
+if [ "$(task_readiness_reason 908)" = "waiting:902(not_started)" ]; then
+  common_test_pass "fixture (j): 908 (dep 902 not_started) reads waiting:902(not_started)"
+else
+  common_test_fail "fixture (j): 908 (dep 902 not_started) reads waiting:902(not_started)" "  got: $(task_readiness_reason 908)"
+fi
+if [ "$(task_readiness_reason 909)" = "ready" ]; then
+  common_test_pass "fixture (j): 909 (dep 999 absent, treated satisfied) reads ready"
+else
+  common_test_fail "fixture (j): 909 (dep 999 absent, treated satisfied) reads ready" "  got: $(task_readiness_reason 909)"
+fi
+if [ "$(task_readiness_reason 999)" = "absent" ]; then
+  common_test_pass "fixture (j): 999 (no active_projects entry) reads absent"
+else
+  common_test_fail "fixture (j): 999 (no active_projects entry) reads absent" "  got: $(task_readiness_reason 999)"
+fi
+
+# =====================================================================
+# Fixture (k): a member with TWO dependencies, the first satisfied and the second not, names the
+# FIRST unsatisfied dependency (declaration order), not the satisfied one.
+# =====================================================================
+cat > "$STATE_FILE" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 901, "status": "completed", "dependencies": []},
+    {"project_number": 902, "status": "not_started", "dependencies": []},
+    {"project_number": 910, "status": "not_started", "dependencies": [901, 902]}
+  ]
+}
+EOF
+build_ready_set
+if [ "$(task_readiness_reason 910)" = "waiting:902(not_started)" ]; then
+  common_test_pass "fixture (k): a two-dependency member names the FIRST unsatisfied dependency in declaration order"
+else
+  common_test_fail "fixture (k): a two-dependency member names the FIRST unsatisfied dependency in declaration order" "  got: $(task_readiness_reason 910)"
+fi
+
+# Restore the primary fixture state and READY_SET/READY_REASON for any later fixture.
+cat > "$STATE_FILE" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 901, "status": "completed", "dependencies": []},
+    {"project_number": 902, "status": "not_started", "dependencies": []},
+    {"project_number": 903, "status": "hold", "dependencies": []},
+    {"project_number": 904, "status": "implementing", "dependencies": []},
+    {"project_number": 905, "status": "blocked", "dependencies": []},
+    {"project_number": 906, "status": "partial", "dependencies": []},
+    {"project_number": 907, "status": "not_started", "dependencies": [901]},
+    {"project_number": 908, "status": "not_started", "dependencies": [902]},
+    {"project_number": 909, "status": "not_started", "dependencies": [999]}
+  ]
+}
+EOF
+build_ready_set
+
+# =====================================================================
+# Fixture (l): build_ready_pool()'s output contract is byte-identical to before this additive
+# change -- re-asserted after the READY_REASON fixtures above to confirm no shared state leaked.
+# =====================================================================
+actual_pool_after="$(build_ready_pool)"
+if [ "$actual_pool_after" = "$expected_pool" ]; then
+  common_test_pass "fixture (l): build_ready_pool()'s output contract is unaffected by READY_REASON"
+else
+  common_test_fail "fixture (l): build_ready_pool()'s output contract is unaffected by READY_REASON" "  got '$actual_pool_after'"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

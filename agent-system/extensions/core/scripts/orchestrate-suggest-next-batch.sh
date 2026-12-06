@@ -471,6 +471,49 @@ read_roadmap_batches() {
 #    Checks PROBE_CAP_HIT after each probed batch and stops the walk via the existing
 #    cap-reached convention (the cap message itself is already printed inside
 #    run_candidate_round() — this function adds no second one). ───────────────────────────────
+# ── _render_omission_reasons(): prints one line per omitted member naming its readiness reason
+#    via task_readiness_reason() (Phase 2's additive READY_REASON classifier -- never a second
+#    jq pass), and a loudly-labelled FINDING line for any terminal member among them --
+#    deliverable (f)'s "flags terminal/not-ready members in an authored batch as a finding that
+#    names them" at this surface. $1 is the batch's 1-based ordinal (FINDING line only); the
+#    remaining args are the omitted task_ids. ─────────────────────────────────────────────────
+_render_omission_reasons() {
+  local batch_ordinal="$1"; shift
+  local tid reason pred_full pred_num pred_status
+  local -a terminal_names=()
+  for tid in "$@"; do
+    reason="$(task_readiness_reason "$tid")"
+    case "$reason" in
+      terminal:*)
+        echo "    - task ${tid}: terminal (${reason#terminal:}) -- never includable"
+        terminal_names+=("$tid")
+        ;;
+      status:*)
+        echo "    - task ${tid}: ${reason#status:} -- not ready for a fresh dispatch"
+        ;;
+      waiting:*)
+        pred_full="${reason#waiting:}"
+        pred_num="${pred_full%%(*}"
+        pred_status="${pred_full#*(}"
+        pred_status="${pred_status%)}"
+        echo "    - task ${tid}: waiting on task ${pred_num} (status: ${pred_status}) -- stays includable once that predecessor completes"
+        ;;
+      absent)
+        echo "    - task ${tid}: absent from active_projects (stale roadmap member)"
+        ;;
+      *)
+        echo "    - task ${tid}: ${reason}"
+        ;;
+    esac
+  done
+  if [ "${#terminal_names[@]}" -gt 0 ]; then
+    local IFS=', '
+    echo "  FINDING: authored roadmap batch ${batch_ordinal} lists terminal member(s) ${terminal_names[*]} -- roadmap authoring should drop them."
+    unset IFS
+  fi
+  return 0
+}
+
 suggest_from_roadmap_batches() {
   local ready_pool_size="${1:-0}"
   local batches_total=0 batches_skipped_empty=0 batches_deferred=0
@@ -497,6 +540,7 @@ suggest_from_roadmap_batches() {
     if [ "${#filtered[@]}" -eq 0 ]; then
       batches_skipped_empty=$((batches_skipped_empty + 1))
       echo "Authored roadmap batch ${batches_total}: skipped (every member not ready)."
+      _render_omission_reasons "$batches_total" "${task_ids[@]}"
       continue
     fi
 
@@ -506,9 +550,8 @@ suggest_from_roadmap_batches() {
       echo "  (milestone ${milestone_id}, batch ${ordinal})"
     fi
     if [ "${#omitted[@]}" -gt 0 ]; then
-      local IFS=', '
-      echo "  (omitting not-ready member(s): ${omitted[*]} -- rendering only the ready subset)"
-      unset IFS
+      echo "  omitted member(s) -- not part of the command below, each with its own reason:"
+      _render_omission_reasons "$batches_total" "${omitted[@]}"
     fi
 
     if [ "$flags_field" = "-" ]; then
