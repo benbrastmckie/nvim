@@ -13,9 +13,9 @@ next_project_number: 787
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775,778,779,780,783,784,785 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,521,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775,778,779,780,783,785 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 540,542,548,566,576,594,605,679,719,728,749,752,755,756,781,782 | 439,480,530,533,536,586,593,718,730,747,750,754,780 | core-agent-system, extensions, neovim, ... |
-| 3 | 552,553,595,720,729,769,786 | 542,548,594,719,728,755,778,779,781,782,783,784,785 | core-agent-system, extensions, neovim, ... |
+| 3 | 552,553,595,720,729,769,786 | 542,548,594,719,728,755,778,779,781,782,783,785 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
 | 6 | 641 | 454 | agent-system |
@@ -77,8 +77,6 @@ next_project_number: 787
   └─ 782 [NOT STARTED] — Task creation records an entry route estimate
     └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
 783 [PLANNED] — Faster sequencing: rolling dispatch and shared-record territory
-  └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
-784 [IMPLEMENTING] — Roadmap tracks what changed and names the next natural milestone
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
 785 [NOT STARTED] — Loop robustness: quota failures and watchdog reaping
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
@@ -165,12 +163,13 @@ DONE WHEN: fixtures for a quota failure (status preserved, infra classification,
 ---
 
 ### 784. Roadmap tracks what changed and names the next natural milestone
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [784_roadmap_change_and_next_milestone/reports/01_roadmap_change_and_next_milestone.md]
 - **Plan**: [784_roadmap_change_and_next_milestone/plans/01_roadmap-change-next-milestone.md]
+- **Summary**: [784_roadmap_change_and_next_milestone/summaries/01_roadmap-change-next-milestone-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
 

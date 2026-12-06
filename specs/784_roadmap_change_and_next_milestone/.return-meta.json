@@ -27,21 +27,39 @@
       "category": "INSIGHT",
       "source_artifact": "specs/784_roadmap_change_and_next_milestone/summaries/01_roadmap-change-next-milestone-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["stable-partition", "milestone-maturity-lib", "roadmap-entries-lib", "no-op-verification", "candidate-predicate"]
+      "suggested_keywords": [
+        "stable-partition",
+        "milestone-maturity-lib",
+        "roadmap-entries-lib",
+        "no-op-verification",
+        "candidate-predicate"
+      ]
     },
     {
       "content": "A shell variable assigned in a caller SOLELY so a sourced library function can consume it (e.g. `STATE_FILE=\"$X\"` before calling a library's `build_ready_set()`, which reads `STATE_FILE` internally) trips shellcheck's SC2034 'appears unused' warning, because shellcheck cannot see the cross-file consumption inside the sourced library. The house fix is an inline `# shellcheck disable=SC2034  # consumed by <function> in the sourced <lib>.sh, not referenced in this file` comment at the assignment site -- never a file-wide or repo-wide disable. This pattern already existed once in lint-roadmap-batch-proposals.sh before this task added a second instance in orchestrate-conclusion-roadmap.sh.",
       "category": "PATTERN",
       "source_artifact": "specs/784_roadmap_change_and_next_milestone/summaries/01_roadmap-change-next-milestone-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["shellcheck", "SC2034", "sourced-library-variable", "task-readiness-lib", "cross-file-consumption"]
+      "suggested_keywords": [
+        "shellcheck",
+        "SC2034",
+        "sourced-library-variable",
+        "task-readiness-lib",
+        "cross-file-consumption"
+      ]
     },
     {
       "content": "To prove a failing suite/gate predates a given task's own edits under a shared, concurrently-written working tree: diff the failing test file plus every source file it exercises against their content at the commit immediately preceding that task's own first commit. If all are byte-identical, the failure is provably unrelated to the task's work, regardless of how many other sibling tasks have landed in between -- this is stronger and faster than re-deriving root cause, and is the right evidence to cite in a COMPLETED WITH EXCLUSIONS record.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/784_roadmap_change_and_next_milestone/summaries/01_roadmap-change-next-milestone-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["reasoned-exclusions", "byte-diff", "pre-existing-failure", "concurrent-batch", "territory"]
+      "suggested_keywords": [
+        "reasoned-exclusions",
+        "byte-diff",
+        "pre-existing-failure",
+        "concurrent-batch",
+        "territory"
+      ]
     }
   ],
   "sapience_notes": [
@@ -114,7 +132,11 @@
     "session_id": "sess_1796575885_7ed420",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   }

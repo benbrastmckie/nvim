@@ -1,7 +1,7 @@
 # Implementation Plan: Task #784
 
 - **Task**: 784 - Roadmap tracks what changed and names the next natural milestone
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7 hours
 - **Dependencies**: None. The route-verdict infrastructure this task's GOAL mentions is a
   concurrent sibling in the same orchestration route-policy series; see Decision 1 below for why

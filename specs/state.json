@@ -7031,7 +7031,7 @@
     {
       "project_number": 784,
       "project_name": "roadmap_change_and_next_milestone",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Roadmap tracks what changed and names the next natural milestone",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: Each orchestration run records what changed (tasks completed, route verdicts that re-routed work, new tasks spawned) against roadmap milestones, and the conclusion names the next natural milestone with its remaining ready and blocked tasks. The batch-proposal lint (lint-roadmap-batch-proposals.sh) is scoped by default to milestones the run touched and to findings with a concrete remedy (the last run emitted 92 findings nobody acted on); a full scan stays available behind a flag. The next-batch suggester (orchestrate-suggest-next-batch.sh) prefers the batch that completes the next natural milestone.\n\nDONE WHEN: a run's conclusion shows a changes line and a next-milestone line; the lint emits only touched-milestone, remedy-bearing findings by default and the full scan behind a flag; a suggester fixture prefers the milestone-completing batch; context/patterns/roadmap-update.md documents the behavior; existing suites pass; redeploy clean.",
@@ -7058,10 +7058,15 @@
           "path": "specs/784_roadmap_change_and_next_milestone/plans/01_roadmap-change-next-milestone.md",
           "type": "plan",
           "summary": "Six-phase plan: milestone-attributed changes line and next-milestone line on the conclusion outcome block, default touched-milestone plus remedy-bearing lint scoping with a --full escape, a milestone-completing batch preference in the suggester, roadmap-update.md documentation, and a redeploy phase closing the deferred drift gates."
+        },
+        {
+          "path": "specs/784_roadmap_change_and_next_milestone/summaries/01_roadmap-change-next-milestone-summary.md",
+          "type": "summary",
+          "summary": "All six phases complete with Phase 6 closed COMPLETED WITH EXCLUSIONS over two confirmed pre-existing, unrelated failures."
         }
       ],
       "created": "2026-12-06T08:46:36Z",
-      "last_updated": "2026-12-06T18:48:01Z",
+      "last_updated": "2026-12-06T19:44:04Z",
       "session_id": "sess_1796575885_7ed420",
       "audit_verdict": {
         "proposal": {
@@ -7093,7 +7098,8 @@
         },
         "degradations_count": 45
       },
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Implemented all six plan phases: the conclusion stage's changes:/next milestone: outcome lines with milestone attribution, the lint's default touched-milestone + remedy-bearing-class scoping with a --full escape, the suggester's milestone-completing batch preference, roadmap-update.md documentation, and a clean redeploy discharging the three deferred drift gates (3, 5, 13). Fixed one own-caused shellcheck finding mid-phase; two pre-existing, unrelated failures (an eager-load context-budget overage and a test-validate-handoff-location.sh regression) were confirmed via byte-for-byte diff to predate this task and are recorded as exclusions, not fixed."
     },
     {
       "project_number": 785,
