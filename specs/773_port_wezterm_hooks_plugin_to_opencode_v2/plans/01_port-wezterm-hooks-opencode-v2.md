@@ -1,7 +1,7 @@
 # Implementation Plan: Task #773
 
 - **Task**: 773 - Port `.opencode/plugins/wezterm-hooks.js` to the OpenCode v2 plugin format so sf1-dev stops reporting a failed plugin
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/773_port_wezterm_hooks_plugin_to_opencode_v2/reports/01_port-wezterm-hooks-opencode-v2.md

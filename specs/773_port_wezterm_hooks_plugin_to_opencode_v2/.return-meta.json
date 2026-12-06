@@ -1,9 +1,117 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 13,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/773_port_wezterm_hooks_plugin_to_opencode_v2/summaries/01_port-wezterm-hooks-opencode-v2-summary.md",
+      "summary": "Dual-shaped .opencode/plugins/wezterm-hooks.js (v1 factory export preserved; v2 export default { id, setup, server } added) ports only the TTS/amber-tab half to OpenCode v2.2.0, fixes a stale hook-script filename, and records three owner-run and environment-blocked criteria as outstanding."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Ported .opencode/plugins/wezterm-hooks.js to satisfy the OpenCode v2.2.0 plugin loader by adding a dual-shaped export default { id, setup, server }, reproducing only the TTS/amber-tab behavior in the v2 setup path per the owner's recorded decision, while leaving the v1 factory export fully intact and fixing a stale wezterm-clear-status.sh reference. The static module-shape assertion confirms both loaders' contracts are satisfied; a headless v2 loader confirmation could not be reached due to an unrelated environment defect in the sf1-opencode worktree, and an owner-run interactive confirmation remains outstanding."
+  },
+  "modified_files": [
+    ".opencode/plugins/wezterm-hooks.js",
+    "specs/773_port_wezterm_hooks_plugin_to_opencode_v2/summaries/01_port-wezterm-hooks-opencode-v2-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Porting a Promise/factory-style opencode plugin to a schema-decoded v2 Module loader: adding `export default {id, setup, server: <v1 factory>}` lets v2's Schema.decodeUnknownEffect (which ignores excess properties on the default object) and a v1 loader reading `default.server` both succeed from one file, avoiding a two-file split when one plugin must support both loader generations.",
+      "category": "PATTERN",
+      "source_artifact": "specs/773_port_wezterm_hooks_plugin_to_opencode_v2/summaries/01_port-wezterm-hooks-opencode-v2-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "opencode",
+        "plugin-loader",
+        "schema-union",
+        "dual-export",
+        "migration"
+      ]
+    },
+    {
+      "content": "For spawn-based hook-script execution that must never throw into an event loop (replacing a shell `.nothrow()` guarantee), wrap `child_process.spawn()` in try/catch AND attach an `\"error\"` listener to the returned child -- either alone is insufficient, since the listener catches async spawn failures (e.g. ENOENT) while the try/catch only catches synchronous throws from the spawn() call itself.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/773_port_wezterm_hooks_plugin_to_opencode_v2/summaries/01_port-wezterm-hooks-opencode-v2-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "node:child_process",
+        "spawn",
+        "error-handling",
+        "fire-and-forget",
+        "isolation"
+      ]
+    },
+    {
+      "content": "A plan's `grep -c` verification criterion against an env-var name can be silently inflated when a local variable name contains that string as a substring (e.g. a variable `TTS_TRAILING_DELAY_MS` matches a grep for `TTS_TRAILING_DELAY`). Prefer a more specific anchor in the criterion (e.g. matching `process.env.NAME` or a word-boundary pattern) to avoid a verification criterion that cannot literally hold even when the underlying invariant is satisfied.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/773_port_wezterm_hooks_plugin_to_opencode_v2/summaries/01_port-wezterm-hooks-opencode-v2-summary.md",
+      "confidence": 0.7,
+      "suggested_keywords": [
+        "verification-criteria",
+        "grep",
+        "plan-authoring",
+        "false-mismatch"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "OpenCode v2.2.0 plugin loader Module schema",
+      "value": "The v2 plugin loader's Module schema is Schema.Struct({ default: Schema.Union([{id, effect}, {id, setup}]) }), decoded via Schema.decodeUnknownEffect, which ignores excess properties both on the module and inside the default object. This means a single default export object can carry an extra key (e.g. a v1.4.0 `server` field) harmlessly, enabling one file to satisfy two loader generations' schemas at once.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": ".opencode/plugins/wezterm-hooks.js"
+    },
+    {
+      "subject": "OpenCode v2 event payload envelope",
+      "value": "v2 event payloads from ctx.event.subscribe are enveloped: Event.ephemeral({type, schema}) produces {id, type, created, data: {...}, location?, metadata?}. Consumers must read application fields through ev.data (e.g. ev.data?.status?.type), not off the envelope root -- only ev.type itself is read at the root. Reading a payload field at the root instead of through ev.data produces a plugin that loads cleanly but silently never fires the intended logic.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": ".opencode/plugins/wezterm-hooks.js"
+    },
+    {
+      "subject": "OpenCode v2 event-type vocabulary vs v1",
+      "value": "v2 has no question.asked event type; its replacement for an elicitation/form-dialog notification is form.created. session.idle, session.status, and permission.asked are unchanged v2 event-type strings carried over from v1.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "sf1-opencode worktree bun CLI serve entrypoint",
+      "value": "Running the sf1-opencode worktree's bun CLI entrypoint (packages/cli/src/index.ts) with the `serve` subcommand fails immediately and reproducibly with 'error: preload not found \"@opentui/solid/preload\"', before reaching plugin loading, even though packages/cli/node_modules/@opentui/solid exists on disk. This is an unrelated pre-existing build/environment defect in that worktree's module resolution for the @opentui/solid TUI preload, blocking any headless server-start-based verification against it until resolved.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "~/coretx-worktrees/sf1-opencode/opencode/packages/cli/src/index.ts"
+    },
+    {
+      "subject": "verify-touched.sh OWED-fallback scope",
+      "value": "When verify-touched.sh classifies a touched path as OWED (no mapped shell suite covers it), its fallback runs the entire free-cost-class battery (102 suites in this repository as of starting commit 0762bfaf826f41afe6dc6b57bc20bf804ba8799e), not a battery scoped to the touched file. Under a concurrent multi-task batch this can surface an unrelated sibling task's in-flight incompleteness (e.g. a manifest-declaration gap for a file a sibling just added) or transient concurrency flakes as apparent failures of the current task's own scoped verification run.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8
+    },
+    {
+      "subject": "grep -c verification-criterion substring pitfall",
+      "value": "A plan verification criterion of the form 'grep -c ENV_VAR_NAME file returns N' can be invalidated by a local variable whose name contains ENV_VAR_NAME as a substring (e.g. TTS_TRAILING_DELAY_MS matching a grep for TTS_TRAILING_DELAY), inflating the matched-line count beyond what the author intended to count (one match per literal env-var read). The substantive invariant should be re-verified by direct read rather than treated as failed on the literal count mismatch.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796530985_5c3d63",
     "agent_type": "general-implementation-agent",
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_depth": 2,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }

@@ -1,16 +1,15 @@
 {
-  "status": "planned",
-  "task_number": 773,
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 13,
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Authored a three-phase plan for porting .opencode/plugins/wezterm-hooks.js to the OpenCode v2 Module schema, discharging the owner's recorded decision: port session.idle/session.status/permission.asked plus form.created (the v2 rename of question.asked), attempt no task-number substitute in sf1-dev, and fix the stale wezterm-clear-status.sh reference. Re-derived the loader schema, event-type strings and Context shape against the live v2.2.0 checkout and found two facts the research report omitted: v2 event payloads are enveloped (ev.data.status.type, not ev.status.type) and the project directory comes from ctx.location.project.directory. Measured at the starting commit that the one touched path maps to no shell suite (selector returns __FULL_SWEEP__, classified OWED) and that gate 4 is green, so phase criteria are phrased absolutely.",
-  "blockers": [],
+  "summary": "Ported .opencode/plugins/wezterm-hooks.js to a dual-shaped export satisfying both the OpenCode v2.2.0 loader (new export default { id, setup, server }) and the existing v1 factory-function loader, reproducing only the TTS/amber-tab behavior in the v2 path per the owner's recorded decision and fixing a stale wezterm-clear-status.sh filename reference. All three plan phases completed and committed; a static module-shape assertion confirms both loaders' contracts. A headless v2 loader confirmation could not be reached due to an unrelated environment defect in the sf1-opencode worktree (recorded, not a port defect), and three owner-run interactive criteria remain outstanding and are named explicitly in the summary rather than claimed.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/773_port_wezterm_hooks_plugin_to_opencode_v2/plans/01_port-wezterm-hooks-opencode-v2.md",
-      "summary": "Three-phase implementation plan: stale hook-path fix and contract comment; v2 default export with setup(ctx); loader-level confirmation with honest owner-run hand-off."
+      "type": "summary",
+      "path": "specs/773_port_wezterm_hooks_plugin_to_opencode_v2/summaries/01_port-wezterm-hooks-opencode-v2-summary.md",
+      "summary": "Dual-shaped .opencode/plugins/wezterm-hooks.js port: v2 TTS/amber-tab setup added, v1 factory preserved, stale hook filename fixed, three outstanding/environment-blocked criteria recorded."
     }
   ],
-  "dispatch_seq": 11
+  "blockers": []
 }

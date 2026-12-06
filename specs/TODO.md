@@ -13,7 +13,7 @@ next_project_number: 776
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,753,754,757,764,768,771,772,773,774,775 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,521,523,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,753,754,757,764,768,771,772,774,775 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 540,542,548,566,576,594,605,679,719,728,749,752,755,756 | 439,480,523,530,533,536,586,593,718,730,747,750,754 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729,769 | 542,548,594,719,728,755 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
@@ -108,7 +108,6 @@ next_project_number: 776
 
 730 [PARTIAL] — Make the Sapience capture/activation coupling seed once...
   └─ 679 [RESEARCHED] — Give a collaborator who does not use this extension picker a...
-773 [IMPLEMENTING] — Port .opencode/plugins/wezterm-hooks.js to the OpenCode v2...
 775 [NOT STARTED] — Quiet sf1-dev presentation: remove the tab-title text, SF-1...
 
 ### Agent System Git Surface
@@ -215,12 +214,13 @@ The proposal audit returned covered-by-closed / mechanical_class `subset` agains
 ---
 
 ### 773. Port .opencode/plugins/wezterm-hooks.js to the OpenCode v2 plugin format so sf1-dev stops reporting a failed plugin.
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: general
 - **Topic**: sapience
 - **Dependencies**: None
 - **Research**: [773_port_wezterm_hooks_plugin_to_opencode_v2/reports/01_port-wezterm-hooks-opencode-v2.md]
 - **Plan**: [773_port_wezterm_hooks_plugin_to_opencode_v2/plans/01_port-wezterm-hooks-opencode-v2.md]
+- **Summary**: [773_port_wezterm_hooks_plugin_to_opencode_v2/summaries/01_port-wezterm-hooks-opencode-v2-summary.md]
 
 **Description**: Edit target: `.opencode/plugins/wezterm-hooks.js` (and, only if needed, `.opencode/hooks/`).
 
