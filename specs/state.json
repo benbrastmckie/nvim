@@ -6428,7 +6428,7 @@
     {
       "project_number": 777,
       "project_name": "route_verdict_contract",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "title": "Route-verdict vocabulary, storage and validation contract",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: Define the route-verdict contract every later task in the series consumes. Two closed sets:\n- Research verdict (ends every research round): needs_more_research; implement_direct (skip planning; the research report is the implementer's spec); light_plan; phased_plan (multi-phase with explicit phase dependencies / waves); divide (spawn child tasks).\n- Plan verdict (ends every plan round): research (back to research); probe (one cheap bounded question); revise; divide; hold_until (carries a named, machine-checkable condition: a task completes, a file exists, a command exits 0, a date, or an explicitly human-only condition); implement.\nEach verdict carries a one-line rationale and the evidence signals that produced it.\n\nSTORAGE: carried as the optional `next` proposal key on .return-meta.json; persisted on the task entry in state.json as the current verdict plus an append-only history (verdict, phase, dispatch_seq, timestamp, disposition: accepted | refused+gate name). Write path through update-task-status.sh / state-write.sh (no raw jq writes).\n\nMAPPING: a table in a new contract file (context/contracts/route-verdict.md) mapping every verdict onto exactly one SF-1 move (research | plan | implement | pr | deliver | ask | split) plus a tier/qualifier field (e.g. light_plan -> plan+tier=light, phased_plan -> plan+tier=phased, implement_direct -> implement+qualifier=no_plan, divide -> split, hold_until -> ask or a held qualifier per the SF-1 record, probe -> research+qualifier=probe). The contract records that it supersedes the comparison-only scope of adaptive_task_orchestration_for_comparison (the lead abandons that task separately).\n\nSF-1 COMPATIBILITY (binding): this series supersedes adaptive_task_orchestration_for_comparison and keeps cross-harness compatibility with sf1-engine's vision/design/adaptive-tasks.md (/home/benjamin/Projects/Sapience/sf1-engine). The verdict travels as the optional `next` proposal key on .return-meta.json; the verdict vocabulary is a SUPERSET of that record's closed move union (research | plan | implement | pr | deliver | ask | split) -- every verdict maps onto exactly one of those moves plus a tier/qualifier field; status values, state fields and task-directory formats stay readable and rewritable by the SF-1 kernel with no field lost; every proposal is validated against depth budget, effort budget and admission before being acted on, with refusals recorded and the default move taken (that record's rulings AT1-AT3, AT10).\n\nSCHEMA SURFACES: context/schemas/state-schema.json (documented-optional fields; absent means no verdict), context/formats/return-metadata-file.md (`next` key), docs/architecture/handoff-schema.md. Validators reject an unknown verdict value, a hold_until without a condition, and a verdict from the wrong set for the phase.\n\nEvidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.\n\nDONE WHEN: schema + validators + fixtures exist for every verdict value in both sets (valid and rejected cases); a state file carrying a verdict history round-trips through the SF-1 kernel's reader with no field lost (or a documented fixture proves the shared-contract shape if the kernel reader is not runnable from this repo); every existing test suite passes unchanged when no verdict is written; deploy-headless.sh redeploy is clean.",
@@ -6442,10 +6442,16 @@
         "agent-system/extensions/core/scripts/state-write.sh",
         "agent-system/extensions/core/context/contracts/route-verdict.md"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/777_route_verdict_contract/reports/01_route-verdict-contract.md",
+          "type": "report",
+          "summary": "Maps the route-verdict contract onto SF-1's already-ruled move union and next-key proposal mechanism, flags a four-way 'verdict' naming collision, confirms nothing implements this yet on either side, and checks DONE WHEN's cross-harness round-trip feasibility."
+        }
+      ],
       "created": "2026-12-06T08:46:36Z",
-      "last_updated": "2026-12-06T08:46:36Z",
-      "session_id": "sess_1796548200_m3ta01",
+      "last_updated": "2026-12-06T17:01:12Z",
+      "session_id": "sess_1796575885_7ed420",
       "audit_verdict": {
         "proposal": {
           "id": "route_verdict_contract",
@@ -6485,7 +6491,8 @@
           "semantic": true
         },
         "degradations_count": 45
-      }
+      },
+      "next_artifact_number": 2
     },
     {
       "project_number": 778,
@@ -6872,7 +6879,7 @@
     {
       "project_number": 783,
       "project_name": "rolling_dispatch_and_shared_record_scope",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "title": "Faster sequencing: rolling dispatch and shared-record territory",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: Increase speed of sequencing tasks in series and in parallel.\n(a) Rolling dispatch: when one task's dispatch returns, run its postflight and admit/dispatch newly eligible work immediately instead of waiting for every Agent call in the cycle to return (the cycle barrier), keeping the per-run cycle budget meaningful.\n(b) Shared append-only records (e.g. a diagnostics result.json / history.jsonl every task appends to) are declared as a shared-record territory class that serializes at COMMIT time (git-commit-scoped.sh), not at dispatch admission.\n(c) An unordered in-batch file_scope overlap gets a serialization edge automatically at admission (recorded with dependency_rationale kind serialization) instead of a defer that needs a hand-added edge.\n\nEVIDENCE: in the latest sf1-engine run, shared diagnostics files forced dispatch-time serialization with hand-added edges.\n\nDONE WHEN: a fixture batch of three tasks where one finishes early starts its dependent before the others return; two tasks sharing only a declared shared-record file dispatch in parallel and both commits land; an unordered overlap is auto-edged and drains without manual intervention; context/patterns/batch-orchestration-guardrails.md documents all three; existing suites pass; redeploy clean.",
@@ -6886,8 +6893,8 @@
       ],
       "artifacts": [],
       "created": "2026-12-06T08:46:36Z",
-      "last_updated": "2026-12-06T08:46:36Z",
-      "session_id": "sess_1796548200_m3ta01",
+      "last_updated": "2026-12-06T16:52:16Z",
+      "session_id": "sess_1796575885_7ed420_783",
       "audit_verdict": {
         "proposal": {
           "id": "rolling_dispatch_and_shared_record_scope",
@@ -6921,7 +6928,7 @@
     {
       "project_number": 784,
       "project_name": "roadmap_change_and_next_milestone",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "title": "Roadmap tracks what changed and names the next natural milestone",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: Each orchestration run records what changed (tasks completed, route verdicts that re-routed work, new tasks spawned) against roadmap milestones, and the conclusion names the next natural milestone with its remaining ready and blocked tasks. The batch-proposal lint (lint-roadmap-batch-proposals.sh) is scoped by default to milestones the run touched and to findings with a concrete remedy (the last run emitted 92 findings nobody acted on); a full scan stays available behind a flag. The next-batch suggester (orchestrate-suggest-next-batch.sh) prefers the batch that completes the next natural milestone.\n\nDONE WHEN: a run's conclusion shows a changes line and a next-milestone line; the lint emits only touched-milestone, remedy-bearing findings by default and the full scan behind a flag; a suggester fixture prefers the milestone-completing batch; context/patterns/roadmap-update.md documents the behavior; existing suites pass; redeploy clean.",
@@ -6935,8 +6942,8 @@
       ],
       "artifacts": [],
       "created": "2026-12-06T08:46:36Z",
-      "last_updated": "2026-12-06T08:46:36Z",
-      "session_id": "sess_1796548200_m3ta01",
+      "last_updated": "2026-12-06T16:52:24Z",
+      "session_id": "sess_1796575885_7ed420_784",
       "audit_verdict": {
         "proposal": {
           "id": "roadmap_change_and_next_milestone",
