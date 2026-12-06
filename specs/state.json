@@ -7708,6 +7708,7 @@
       "file_scope": [
         "__WHOLE_TREE__",
         "agent-system/extensions/core/commands/orchestrate.md",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
         "agent-system/extensions/core/context/standards/git-workflow-narrative.md",
         "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
         "agent-system/extensions/core/context/standards/repo-level-declarations.md",

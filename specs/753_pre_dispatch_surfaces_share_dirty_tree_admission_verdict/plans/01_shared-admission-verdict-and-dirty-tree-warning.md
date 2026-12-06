@@ -381,22 +381,22 @@ invocation costs one line rather than a full Move 4 / Move 5 pass.
 
 ---
 
-### Phase 5: Thread the Warning Into Every Dispatch File [NOT STARTED]
+### Phase 5: Thread the Warning Into Every Dispatch File [COMPLETED]
 
 **Goal**: `orchestrate-cycle-plan.sh` carries the invocation's warning through
 `orchestrate-build-dispatch.sh` into an additive `## Dirty Tree Warning` section on every
 dispatch file composed for that invocation, byte-identical to today when there is no warning.
 
 **Tasks**:
-- [ ] Re-read both scripts immediately before editing — `scripts/orchestrate-cycle-plan.sh` is also in concurrent sibling 776's declared `file_scope` this cycle (R3), so confine edits to `cycle_plan_admission()` and the `build_args` assembly block in section `(l)`, and stage only those hunks by explicit file list.
-- [ ] In `cycle_plan_admission()`, capture `BATCH_ADMISSION_DIRTY_WARNING` into an invocation-scoped variable after the predicate call, and echo the operator-facing render (`batch_admission_dirty_warning_render ... operator`) to stderr when non-empty. Keep the refusal branch for the two surviving reasons exactly as it is.
-- [ ] Add `dirty_tree_warning` as an additive top-level key on `emit_and_exit()`'s `plan_json` (the object, or `null`), following the same additive-field convention the existing ledger keys use. Confirm no consumer rejects unknown keys before relying on this.
-- [ ] Add `--dirty-warning <json>` to `orchestrate-build-dispatch.sh`'s flag parsing and usage line, following the empty-value-skips-flag convention every other flag in that file already uses.
-- [ ] Emit an additive `## Dirty Tree Warning` section from `orchestrate-build-dispatch.sh` when the flag is non-empty, rendered via `batch_admission_dirty_warning_render ... dispatch` so the do-not-stage wording has one source. Follow the `## Outstanding Gate Finding` precedent exactly: byte-identical output when the flag is absent.
-- [ ] In `orchestrate-cycle-plan.sh`'s `build_args` block, append `--dirty-warning "$invocation_dirty_warning"` under the same empty-value-skips-flag convention, for EVERY dispatch row of the invocation — including rows composed on cycles after the first, which replay the recorded snapshot Phase 1 persisted (Decisions D2). Mirror it into the `--dry-run` row builder so a dry run shows what a real dispatch would carry.
-- [ ] Rewrite the three `dirty_primary_tree` assertions in `scripts/tests/test-orchestrate-cycle-plan.sh`'s Group 39 (cases (b), (c), (d)) to the new admit-plus-warning contract: the dirty tree ADMITS and dispatches, `.dirty_tree_warning` is non-null and names `src/g39.txt`, and the composed dispatch file contains the do-not-stage instruction naming that path. Case (e)'s `off_integration_branch` refusal and case (f)'s `isolation_unimplemented` refusal stay refusals, unchanged.
-- [ ] Add fixtures: a second cycle of the same session carries the SAME warning text, framed as a first-cycle snapshot, with no fresh tree read; state-territory-only dirt produces no `## Dirty Tree Warning` section at all; a clean tree produces a dispatch file byte-identical to one built before this flag existed.
-- [ ] Add a corresponding `--dirty-warning` section-rendering fixture to `scripts/tests/test-orchestrate-build-dispatch.sh`, including the absent-flag byte-identity case.
+- [x] Re-read both scripts immediately before editing — `scripts/orchestrate-cycle-plan.sh` is also in concurrent sibling 776's declared `file_scope` this cycle (R3), so confine edits to `cycle_plan_admission()` and the `build_args` assembly block in section `(l)`, and stage only those hunks by explicit file list. *(completed)*
+- [x] In `cycle_plan_admission()`, capture `BATCH_ADMISSION_DIRTY_WARNING` into an invocation-scoped variable after the predicate call, and echo the operator-facing render (`batch_admission_dirty_warning_render ... operator`) to stderr when non-empty. Keep the refusal branch for the two surviving reasons exactly as it is. *(completed)*
+- [x] Add `dirty_tree_warning` as an additive top-level key on `emit_and_exit()`'s `plan_json` (the object, or `null`), following the same additive-field convention the existing ledger keys use. Confirm no consumer rejects unknown keys before relying on this. *(completed)*
+- [x] Add `--dirty-warning <json>` to `orchestrate-build-dispatch.sh`'s flag parsing and usage line, following the empty-value-skips-flag convention every other flag in that file already uses. *(completed)*
+- [x] Emit an additive `## Dirty Tree Warning` section from `orchestrate-build-dispatch.sh` when the flag is non-empty, rendered via `batch_admission_dirty_warning_render ... dispatch` so the do-not-stage wording has one source. Follow the `## Outstanding Gate Finding` precedent exactly: byte-identical output when the flag is absent. *(completed)*
+- [x] In `orchestrate-cycle-plan.sh`'s `build_args` block, append `--dirty-warning "$invocation_dirty_warning"` under the same empty-value-skips-flag convention, for EVERY dispatch row of the invocation — including rows composed on cycles after the first, which replay the recorded snapshot Phase 1 persisted (Decisions D2). Mirror it into the `--dry-run` row builder so a dry run shows what a real dispatch would carry. *(completed)*
+- [x] Rewrite the three `dirty_primary_tree` assertions in `scripts/tests/test-orchestrate-cycle-plan.sh`'s Group 39 (cases (b), (c), (d)) to the new admit-plus-warning contract: the dirty tree ADMITS and dispatches, `.dirty_tree_warning` is non-null and names `src/g39.txt`, and the composed dispatch file contains the do-not-stage instruction naming that path. Case (e)'s `off_integration_branch` refusal and case (f)'s `isolation_unimplemented` refusal stay refusals, unchanged. *(completed)*
+- [x] Add fixtures: a second cycle of the same session carries the SAME warning text, framed as a first-cycle snapshot, with no fresh tree read; state-territory-only dirt produces no `## Dirty Tree Warning` section at all; a clean tree produces a dispatch file byte-identical to one built before this flag existed. *(completed)*
+- [x] Add a corresponding `--dirty-warning` section-rendering fixture to `scripts/tests/test-orchestrate-build-dispatch.sh`, including the absent-flag byte-identity case. *(completed)*
 
 **Timing**: 1.5 hours
 

@@ -2560,6 +2560,82 @@ fi
 build_fixture
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 28: --dirty-warning -- flag absent yields no "## Dirty Tree Warning" section, byte-
+# identical to a pre-flag build; flag present (a compact-JSON warning object, matching
+# scripts/lib/batch-admission-lib.sh's own shape) emits the section via
+# batch_admission_dirty_warning_render's `dispatch` audience: the do-not-stage sentence, every
+# named path, and (when present) the /meta suggestion block. Phase-agnostic, like
+# --pending-gate-finding: orchestrate-cycle-plan.sh threads it once per dispatched task
+# regardless of phase.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 28: --dirty-warning emits '## Dirty Tree Warning' (byte-identity when absent, dispatch-audience render when present)"
+
+run_sut implement --clean --seq 28 --dispatch-start-ts 1234567890
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_no_dw="$(cat "$LAST_DISPATCH_FILE")"
+  assert_not_contains "$content_no_dw" "Dirty Tree Warning" "implement (no --dirty-warning): section absent"
+  cp "$LAST_DISPATCH_FILE" "$WORKDIR/dispatch-no-dw.md"
+else
+  common_test_fail "implement (no --dirty-warning): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# Also pin the explicit-null and empty-string forms as equivalent to absence (the same
+# empty-value-skips-flag convention every other flag in this file follows).
+run_sut implement --clean --seq 28 --dispatch-start-ts 1234567890 --dirty-warning "null"
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  assert_not_contains "$(cat "$LAST_DISPATCH_FILE")" "Dirty Tree Warning" "implement (--dirty-warning null): section absent"
+else
+  common_test_fail "implement (--dirty-warning null): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+DW_JSON='{"computed_at":"2026-12-06T00:00:00Z","first_cycle":true,"replayed":false,"count":1,"state_territory":["specs",".claude-extensions.json",".memory"],"paths":[{"path":"src/leftover.txt","cause":{"layer1":"unknown","layer1_remedy":"No specific shape matched this path; inspect it directly before relying on any automatic remedy.","layer2_writer":"","layer2_suggestion":"","layer3_commit":""}}]}'
+run_sut implement --clean --seq 28 --dispatch-start-ts 1234567890 --dirty-warning "$DW_JSON"
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_dw="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content_dw" "## Dirty Tree Warning" "implement (--dirty-warning): section heading present"
+  assert_contains "$content_dw" "src/leftover.txt" "implement (--dirty-warning): names the dirty path"
+  assert_contains "$content_dw" "did not create them" "implement (--dirty-warning): states the dispatch did not create the dirt"
+  assert_contains "$content_dw" "must never stage" "implement (--dirty-warning): states this dispatch's commits must never stage them"
+  if diff -q "$WORKDIR/dispatch-no-dw.md" "$LAST_DISPATCH_FILE" >/dev/null 2>&1; then
+    common_test_fail "implement (--dirty-warning): expected a diff against the no-flag dispatch file, got none"
+  else
+    common_test_pass "implement (--dirty-warning): differs from the no-flag dispatch file"
+  fi
+else
+  common_test_fail "implement (--dirty-warning): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# A layer-2-attributed path additionally renders the /meta suggestion block.
+DW_JSON_L2='{"computed_at":"2026-12-06T00:00:00Z","first_cycle":true,"replayed":false,"count":1,"state_territory":["specs",".claude-extensions.json",".memory"],"paths":[{"path":".slice-plans/plan1.json","cause":{"layer1":"slice-plan-dir","layer1_remedy":"This is the declared slice_plan_dir; commit the division plan here, or discard it, before relying on a clean primary tree.","layer2_writer":"/slice --plan (STEP 4a)","layer2_suggestion":"SUGGESTED FOLLOW-UP: file a /meta task in the global source store ($CLAUDE_AGENT_GLOBAL_ROOT, default ~/.config/nvim) so /slice --plan (STEP 4a) commits its own output at agent-system/extensions/git/commands/slice.md instead of leaving it uncommitted.","layer3_commit":""}}]}'
+run_sut implement --clean --seq 28 --dispatch-start-ts 1234567890 --dirty-warning "$DW_JSON_L2"
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_dw_l2="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content_dw_l2" ".slice-plans/plan1.json" "implement (--dirty-warning, layer-2 attributed): names the path"
+  assert_contains "$content_dw_l2" "SUGGESTED FOLLOW-UP" "implement (--dirty-warning, layer-2 attributed): renders the /meta suggestion block"
+  assert_contains "$content_dw_l2" "agent-system/extensions/git/commands/slice.md" "implement (--dirty-warning, layer-2 attributed): suggestion names the writer's source-store path"
+else
+  common_test_fail "implement (--dirty-warning, layer-2 attributed): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# research/plan: phase-agnostic, like --pending-gate-finding.
+run_sut research --clean --seq 28 --dirty-warning "$DW_JSON"
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  assert_contains "$(cat "$LAST_DISPATCH_FILE")" "## Dirty Tree Warning" "research (--dirty-warning): section present (phase-agnostic)"
+else
+  common_test_fail "research (--dirty-warning): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+run_sut plan --clean --seq 28 --dirty-warning "$DW_JSON"
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  assert_contains "$(cat "$LAST_DISPATCH_FILE")" "## Dirty Tree Warning" "plan (--dirty-warning): section present (phase-agnostic)"
+else
+  common_test_fail "plan (--dirty-warning): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# Restore fixture state.
+build_fixture
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Summary
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""

@@ -107,6 +107,16 @@
 # dispatch built with no pending finding (the common case) stays byte-identical to one built
 # before this flag existed.
 #
+# --dirty-warning "<json>": the invocation-scoped dirty-tree warning object
+# orchestrate-cycle-plan.sh's cycle_plan_admission() captured once (first cycle only; a later
+# cycle replays the same object rather than re-deriving it -- see
+# scripts/lib/batch-admission-lib.sh's own header). Renders an additive "## Dirty Tree Warning"
+# section via batch_admission_dirty_warning_render's `dispatch` audience: the do-not-stage
+# instruction naming every pre-existing dirty path, with its layer 1-3 cause when known.
+# Empty-value-skips-section, the same convention as every other flag in this file: a dispatch
+# built with no warning (the common case -- a clean tree, or state-territory-only dirt) stays
+# byte-identical to one built before this flag existed.
+#
 # --phase-number N (implement phase only, hard mode's per-phase dispatch -- Decision Structure H1
 # in the task that ported single-task features into the batch engine): records the SINGLE plan
 # phase this dispatch is scoped to. Adds a "## Phase Mission" section to the dispatch file naming
@@ -178,6 +188,7 @@ Usage: orchestrate-build-dispatch.sh <task_number> <phase> --session SID --seq N
          [--clean] [--lit] [--compare] [--gate] [--batch-gate-deferral] [--hard] [--fast]
          [--model M] [--focus "..."] [--territory "..."] [--phase-number N]
          [--dispatch-start-ts TS] [--allow-terminal] [--pending-gate-finding "..."]
+         [--dirty-warning "..."]
 
 <phase> is one of: research | plan | implement
 USAGE
@@ -216,6 +227,7 @@ dispatch_start_ts=""
 phase_number=""
 allow_terminal="false"
 pending_gate_finding=""
+dirty_warning=""
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -235,6 +247,7 @@ while [ "$#" -gt 0 ]; do
     --dispatch-start-ts) dispatch_start_ts="${2:-}"; shift 2 ;;
     --allow-terminal) allow_terminal="true"; shift ;;
     --pending-gate-finding) pending_gate_finding="${2:-}"; shift 2 ;;
+    --dirty-warning) dirty_warning="${2:-}"; shift 2 ;;
     --help|-h) usage; exit 0 ;;
     *)
       echo "ERROR: orchestrate-build-dispatch.sh: unrecognized argument: $1" >&2
@@ -261,6 +274,8 @@ fi
 source "${SCRIPT_DIR}/skill-base.sh"
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib/task-lookup-lib.sh"
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/batch-admission-lib.sh"
 cd "$SKILL_REPO_ROOT"
 
 skill_validate_input "$task_number" "$allow_terminal"
@@ -1261,6 +1276,12 @@ dispatch_file="${dispatch_dir}/${dispatch_seq}.md"
     echo '```'
     echo "$pending_gate_finding"
     echo '```'
+    echo ""
+  fi
+  if [ -n "$dirty_warning" ] && [ "$dirty_warning" != "null" ]; then
+    echo "## Dirty Tree Warning"
+    echo ""
+    batch_admission_dirty_warning_render "$dirty_warning" dispatch
     echo ""
   fi
   echo "## Wait Discipline"

@@ -765,11 +765,16 @@ emit_and_exit() {
   else
     stop_json="null"
   fi
-  local plan_json
+  local plan_json dirty_warning_json
+  dirty_warning_json="${invocation_dirty_warning:-}"
+  if [ -z "$dirty_warning_json" ] || ! printf '%s' "$dirty_warning_json" | jq -e '.' >/dev/null 2>&1; then
+    dirty_warning_json="null"
+  fi
   plan_json=$(jq -n -c --argjson cycle "$cycle_val" --argjson dispatch "$dispatch_json" \
     --argjson aux_dispatch "$aux_dispatch_json" \
     --argjson deferred "$deferred_json" --argjson blocked "$blocked_json" --argjson stop "$stop_json" \
-    '{cycle: $cycle, dispatch: $dispatch, aux_dispatch: $aux_dispatch, deferred: $deferred, blocked: $blocked, stop: $stop}')
+    --argjson dirty_tree_warning "$dirty_warning_json" \
+    '{cycle: $cycle, dispatch: $dispatch, aux_dispatch: $aux_dispatch, deferred: $deferred, blocked: $blocked, stop: $stop, dirty_tree_warning: $dirty_tree_warning}')
 
   # Item (b): write plan_cache ONLY when this composition actually built >=1 REAL dispatch row
   # (i.e. actually charged a task's per-task budget) -- a no-dispatch composition already
@@ -863,6 +868,12 @@ emit_and_exit() {
 # evaluated and reported but nothing is written. A project root that is not a git work tree
 # skips silently. Diagnostics go to stderr only -- the library writes nothing to stdout, and the
 # JSON channel on fd 3 is reached only through emit_and_exit.
+# invocation_dirty_warning: the compact-JSON dirty-tree warning object (or "" for none),
+# captured once here and threaded, unmodified, into EVERY dispatch row's `--dirty-warning` flag
+# below (both the live build_args block and the --dry-run row builder) and into plan_json's own
+# additive `dirty_tree_warning` key -- see Decisions D2: this is the SAME first-cycle-computed
+# (or later-cycle-replayed) object `batch_admission_evaluate` returns, never re-derived here.
+invocation_dirty_warning=""
 cycle_plan_admission() {
   local tasks_json
   tasks_json="$(printf '%s\n' "${task_args[@]}" | jq -R -s -c 'split("\n") | map(select(length > 0) | tonumber)' 2>/dev/null)" || tasks_json="[]"
@@ -873,6 +884,10 @@ cycle_plan_admission() {
     stop_reason="$BATCH_ADMISSION_REASON"
     stop_message="$BATCH_ADMISSION_MESSAGE"
     emit_and_exit "$cycle_count"
+  fi
+  invocation_dirty_warning="${BATCH_ADMISSION_DIRTY_WARNING:-}"
+  if [ -n "$invocation_dirty_warning" ]; then
+    batch_admission_dirty_warning_render "$invocation_dirty_warning" operator >&2
   fi
   return 0
 }
@@ -2955,8 +2970,12 @@ if [ "$dry_run" = "true" ]; then
     dry_force_json="false"; [ "${forced_this_cycle[$t]:-false}" = "true" ] && dry_force_json="true"
     dry_focus=$(compose_focus "$t" "$g")
     dry_adv_frag=$(adv_fragment_json "$t")
-    out_dispatch_rows+=("$(jq -n -c --argjson t "$t" --arg p "$g" --arg a "$agent" --argjson force "$dry_force_json" --arg focus "$dry_focus" --argjson adv "$dry_adv_frag" \
-      '{task: $t, phase: $p, agent: $a, model: null, dispatch_file: null, force: $force, focus: $focus} + $adv')")
+    dry_dirty_warning_json="${invocation_dirty_warning:-}"
+    if [ -z "$dry_dirty_warning_json" ] || ! printf '%s' "$dry_dirty_warning_json" | jq -e '.' >/dev/null 2>&1; then
+      dry_dirty_warning_json="null"
+    fi
+    out_dispatch_rows+=("$(jq -n -c --argjson t "$t" --arg p "$g" --arg a "$agent" --argjson force "$dry_force_json" --arg focus "$dry_focus" --argjson adv "$dry_adv_frag" --argjson dw "$dry_dirty_warning_json" \
+      '{task: $t, phase: $p, agent: $a, model: null, dispatch_file: null, force: $force, focus: $focus, dirty_tree_warning: $dw} + $adv')")
   done
   convergence_guard_evaluate
   emit_and_exit "$cycle_count"
@@ -3213,6 +3232,13 @@ for t in "${probed_dispatch_post_h1[@]}"; do
   # value-skips-flag, the same convention as --focus/--territory above.
   if [ -n "$pending_gate_finding" ]; then
     build_args+=(--pending-gate-finding "$pending_gate_finding")
+  fi
+  # --dirty-warning: the invocation-scoped warning captured once by cycle_plan_admission()
+  # above, threaded unmodified into EVERY dispatch row of this invocation (first cycle and
+  # later cycles alike -- a later cycle replays the same first-cycle snapshot rather than
+  # re-deriving it). Empty-value-skips-flag, the same convention as --focus/--territory above.
+  if [ -n "${invocation_dirty_warning:-}" ]; then
+    build_args+=(--dirty-warning "$invocation_dirty_warning")
   fi
   if run_capture_stdout dispatch_json bash "$SCRIPT_DIR/orchestrate-build-dispatch.sh" "$t" "$g" "${build_args[@]}"; then
     build_exit=0

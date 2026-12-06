@@ -516,7 +516,7 @@ _bal_compose_dirty_paths_json() {
     fi
     rows="${rows}${path}"$'\t'"${class}"$'\t'"${remedy}"$'\t'"${writer}"$'\t'"${suggestion}"$'\t'"${layer3_by_path[$path]:-}"$'\n'
   done
-  printf '%s' "$rows" | jq -R -s '
+  printf '%s' "$rows" | jq -R -s -c '
     split("\n") | map(select(length > 0)) | map(split("\t")) | map({
       path: .[0],
       cause: {
@@ -596,7 +596,7 @@ batch_admission_evaluate() {
       if [ -n "$dirty" ]; then
         count="$(printf '%s\n' "$dirty" | grep -c . || true)"
         computed_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-        territory_json="$(printf '%s\n' "${BATCH_ADMISSION_STATE_TERRITORY[@]}" | jq -R -s 'split("\n") | map(select(length>0))' 2>/dev/null)"
+        territory_json="$(printf '%s\n' "${BATCH_ADMISSION_STATE_TERRITORY[@]}" | jq -R -s -c 'split("\n") | map(select(length>0))' 2>/dev/null)"
         local _dp
         local -a _dirty_arr=()
         while IFS= read -r _dp; do
@@ -605,7 +605,7 @@ batch_admission_evaluate() {
         paths_json="$(_bal_compose_dirty_paths_json "$root" "${_dirty_arr[@]}")"
         if [ -n "$territory_json" ] && [ -n "$paths_json" ]; then
           # shellcheck disable=SC2034  # result variable, read by the sourcing caller
-          BATCH_ADMISSION_DIRTY_WARNING="$(jq -n \
+          BATCH_ADMISSION_DIRTY_WARNING="$(jq -n -c \
             --arg computed_at "$computed_at" --argjson count "$count" \
             --argjson territory "$territory_json" --argjson paths "$paths_json" \
             '{computed_at: $computed_at, first_cycle: true, replayed: false, count: $count,

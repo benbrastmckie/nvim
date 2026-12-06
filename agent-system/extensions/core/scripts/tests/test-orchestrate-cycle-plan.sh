@@ -6729,35 +6729,134 @@ else
   common_test_fail "Group 39 (admit): unexpected advisory on a declared repository"
 fi
 
-# (b) A later cycle of the SAME session: this invocation's own dispatches may have left dirt, so
-# the dirty-tree test is not re-run, and the record is not rewritten.
+# (a2) A clean tree's plan_json carries dirty_tree_warning: null, and the dispatch argv built
+# for this cycle never gains a --dirty-warning flag -- byte-identical to a build before this
+# feature existed.
+if [ "$(jqf '.dirty_tree_warning')" = "null" ]; then
+  common_test_pass "Group 39 (admit): a clean tree's plan_json carries dirty_tree_warning: null"
+else
+  common_test_fail "Group 39 (admit): a clean tree's plan_json carries dirty_tree_warning: null" "  $(jqf '.dirty_tree_warning')"
+fi
+: > "$G35_ARGV_LOG"
+run_sut --session g39_a2 --no-plan-cache -- 9501
+if ! grep -q -- '--dirty-warning' "$G35_ARGV_LOG"; then
+  common_test_pass "Group 39 (admit): a clean tree's dispatch argv never gains --dirty-warning (byte-identical to pre-feature)"
+else
+  common_test_fail "Group 39 (admit): a clean tree's dispatch argv never gains --dirty-warning" "  $(cat "$G35_ARGV_LOG")"
+fi
+
+# (a3) State-territory-only dirt (specs/state.json, rewritten by g39_write_state) produces no
+# warning at all, exactly as it produces no refusal.
+g39_write_state
+: > "$G35_ARGV_LOG"
+run_sut --session g39_a3 --no-plan-cache -- 9501
+if [ "$LAST_EXIT" -eq 0 ] && [ "$(jqf '.stop')" = "null" ] && [ "$(jqf '.dirty_tree_warning')" = "null" ]; then
+  common_test_pass "Group 39 (state-territory dirt): admits with no warning at all"
+else
+  common_test_fail "Group 39 (state-territory dirt): expected an admit with no warning (stdout: $LAST_STDOUT)"
+fi
+if ! grep -q -- '--dirty-warning' "$G35_ARGV_LOG"; then
+  common_test_pass "Group 39 (state-territory dirt): dispatch argv never gains --dirty-warning"
+else
+  common_test_fail "Group 39 (state-territory dirt): dispatch argv unexpectedly gained --dirty-warning" "  $(cat "$G35_ARGV_LOG")"
+fi
+
+# (b) A later cycle of the SAME session (g39_a, admitted while clean): this invocation's own
+# dispatches may have left dirt, so the dirty-tree test is not re-run -- the record, written
+# while the tree was clean, carries a null dirty_tree_warning, and a later cycle replays that
+# null rather than inventing a warning for dirt the record never saw. The record is not
+# rewritten.
 g39_before="$(cat "$(g39_record g39_a)" 2>/dev/null)"
+g39_count_before_b="$(g39_record_count)"
 echo "dirtied by a dispatch" >> "$WORKDIR/src/g39.txt"
 run_sut --session g39_a --no-plan-cache -- 9501
-if [ "$LAST_EXIT" -eq 0 ] && [ "$(jqf '.stop.reason // ""')" != "dirty_primary_tree" ]; then
-  common_test_pass "Group 39 (later cycle): the dirty-tree test is not re-run once the session has a record"
+if [ "$LAST_EXIT" -eq 0 ] && [ "$(jqf '.stop')" = "null" ] && [ "$(jqf '.dirty_tree_warning')" = "null" ]; then
+  common_test_pass "Group 39 (later cycle): the dirty-tree test is not re-run once the session has a record (no warning invented either)"
 else
-  common_test_fail "Group 39 (later cycle): a later cycle was refused for dirt (stdout: $LAST_STDOUT)"
+  common_test_fail "Group 39 (later cycle): a later cycle unexpectedly refused or warned (stdout: $LAST_STDOUT)"
 fi
-if [ "$(cat "$(g39_record g39_a)" 2>/dev/null)" = "$g39_before" ] && [ "$(g39_record_count)" = "1" ]; then
-  common_test_pass "Group 39 (later cycle): the record is byte-identical and still the only one"
+if [ "$(cat "$(g39_record g39_a)" 2>/dev/null)" = "$g39_before" ] && [ "$(g39_record_count)" = "$g39_count_before_b" ]; then
+  common_test_pass "Group 39 (later cycle): the record is byte-identical and no new record appeared"
 else
-  common_test_fail "Group 39 (later cycle): the record changed or a second one appeared"
+  common_test_fail "Group 39 (later cycle): the record changed or a new one appeared"
 fi
+( cd "$WORKDIR" && git show HEAD:src/g39.txt > src/g39.txt )
 
-# (c) The same dirt, seen by a FRESH session's first cycle: refused, naming the path.
+# (c) The same dirt, seen by a FRESH session's first cycle: ADMITS (dirty_primary_tree is no
+# longer a refusal reason), with a structured warning naming the dirty path, threaded into the
+# dispatch argv built for this cycle.
 g39_write_state
+echo "dirtied again" >> "$WORKDIR/src/g39.txt"
+: > "$G35_ARGV_LOG"
 run_sut --session g39_c --no-plan-cache -- 9501
-g39_expect_refusal "dirty tree" g39_c dirty_primary_tree
-if [[ "$(jqf '.stop.message')" == *"src/g39.txt"* ]]; then
-  common_test_pass "Group 39 (dirty tree): the message lists the dirty path"
+if [ "$LAST_EXIT" -eq 0 ] && [ "$(jqf '.stop')" = "null" ]; then
+  common_test_pass "Group 39 (dirty tree): a dirty tree ADMITS (no longer a refusal)"
 else
-  common_test_fail "Group 39 (dirty tree): the message does not list src/g39.txt ($(jqf '.stop.message'))"
+  common_test_fail "Group 39 (dirty tree): expected an admit (exit $LAST_EXIT, stdout: $LAST_STDOUT, stderr: $LAST_STDERR)"
+fi
+if [[ "$(jqf '.dirty_tree_warning')" == *"src/g39.txt"* ]]; then
+  common_test_pass "Group 39 (dirty tree): plan_json's dirty_tree_warning names the dirty path"
+else
+  common_test_fail "Group 39 (dirty tree): plan_json's dirty_tree_warning does not list src/g39.txt ($(jqf '.dirty_tree_warning'))"
+fi
+if echo "$LAST_STDOUT" | jq -e '.dirty_tree_warning.first_cycle == true and .dirty_tree_warning.replayed == false' >/dev/null 2>&1; then
+  common_test_pass "Group 39 (dirty tree): the warning is a fresh first-cycle computation (not a replay)"
+else
+  common_test_fail "Group 39 (dirty tree): the warning is a fresh first-cycle computation" "  $(jqf '.dirty_tree_warning')"
+fi
+g39_dispatch_argv_c=$(grep '^9501 research' "$G35_ARGV_LOG" || true)
+if [[ "$g39_dispatch_argv_c" == *"--dirty-warning"* ]] && [[ "$g39_dispatch_argv_c" == *"src/g39.txt"* ]]; then
+  common_test_pass "Group 39 (dirty tree): the dispatch argv carries --dirty-warning, naming the dirty path"
+else
+  common_test_fail "Group 39 (dirty tree): the dispatch argv does not carry --dirty-warning naming the path (argv: $g39_dispatch_argv_c)"
+fi
+g39_c_warning1="$(jqf '.dirty_tree_warning')"
+
+# (c2) A SECOND cycle of the SAME session (g39_c): the recorded warning REPLAYS verbatim
+# (replayed: true), never re-derived from a fresh tree read -- pinned by a strict byte-identity
+# comparison against the first cycle's own warning (every field but `replayed` unchanged,
+# INCLUDING `computed_at`, which a fresh re-derivation would not reproduce).
+sleep 1
+: > "$G35_ARGV_LOG"
+run_sut --session g39_c --no-plan-cache -- 9501
+if [ "$LAST_EXIT" -eq 0 ] && [ "$(jqf '.stop')" = "null" ] \
+   && echo "$LAST_STDOUT" | jq -e '.dirty_tree_warning.replayed == true' >/dev/null 2>&1; then
+  common_test_pass "Group 39 (dirty tree, second cycle): the recorded warning replays with replayed: true"
+else
+  common_test_fail "Group 39 (dirty tree, second cycle): expected a replayed warning (stdout: $LAST_STDOUT)"
+fi
+g39_c_warning2="$(jqf '.dirty_tree_warning')"
+if [ "$(printf '%s' "$g39_c_warning1" | jq -c 'del(.replayed)')" = "$(printf '%s' "$g39_c_warning2" | jq -c 'del(.replayed)')" ]; then
+  common_test_pass "Group 39 (dirty tree, second cycle): the replayed warning is byte-identical to the first cycle's (including computed_at) -- no fresh tree read"
+else
+  common_test_fail "Group 39 (dirty tree, second cycle): the replayed warning differs from the first cycle's" "  first=$g39_c_warning1 second=$g39_c_warning2"
+fi
+g39_dispatch_argv_c2=$(grep '^9501 research' "$G35_ARGV_LOG" || true)
+if [[ "$g39_dispatch_argv_c2" == *"--dirty-warning"* ]]; then
+  common_test_pass "Group 39 (dirty tree, second cycle): the replayed warning is STILL threaded into the dispatch argv"
+else
+  common_test_fail "Group 39 (dirty tree, second cycle): the replayed warning was not threaded into the dispatch argv (argv: $g39_dispatch_argv_c2)"
 fi
 
-# (d) --dry-run reports the same refusal and writes nothing.
+# (d) --dry-run reports the SAME admit-plus-warning over a fresh session's first cycle, writes
+# no record, and the SYNTHESIZED dry-run dispatch row ALSO carries the warning (the dry-run row
+# builder mirror, Decisions D2).
 run_sut --session g39_d --dry-run -- 9501
-g39_expect_refusal "dry-run" g39_d dirty_primary_tree
+if [ "$LAST_EXIT" -eq 0 ] && [ "$(jqf '.stop')" = "null" ] && [[ "$(jqf '.dirty_tree_warning')" == *"src/g39.txt"* ]]; then
+  common_test_pass "Group 39 (dry-run): admits with a warning naming the dirty path"
+else
+  common_test_fail "Group 39 (dry-run): expected an admit-plus-warning (stdout: $LAST_STDOUT)"
+fi
+if [ ! -e "$(g39_record g39_d)" ]; then
+  common_test_pass "Group 39 (dry-run): writes no batch record"
+else
+  common_test_fail "Group 39 (dry-run): wrote $(g39_record g39_d)"
+fi
+if [[ "$(jqf '.dispatch[0].dirty_tree_warning')" == *"src/g39.txt"* ]]; then
+  common_test_pass "Group 39 (dry-run): the synthesized dispatch row also carries the warning (dry-run row builder mirror)"
+else
+  common_test_fail "Group 39 (dry-run): the synthesized dispatch row does not carry the warning ($(jqf '.dispatch[0].dirty_tree_warning'))"
+fi
 ( cd "$WORKDIR" && git show HEAD:src/g39.txt > src/g39.txt )
 
 # (e) Off the declared branch: refused, naming both; and still refused on a later cycle of a
