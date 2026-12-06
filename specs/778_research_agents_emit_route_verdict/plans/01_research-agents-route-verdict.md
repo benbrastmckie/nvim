@@ -329,7 +329,7 @@ exactly the kind of change those consumers could notice.
 
 ---
 
-### Phase 3: Fan the rubric reference out across the nine core-group research agents [NOT STARTED]
+### Phase 3: Fan the rubric reference out across the nine core-group research agents [IN PROGRESS]
 
 **Goal**: Nine research agents carry the canonical rubric paragraph verbatim and require `next`
 in their own metadata-writing stage.

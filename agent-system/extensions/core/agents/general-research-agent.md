@@ -31,6 +31,18 @@ Before anything else -- including this agent's own Stage 0 early-metadata write 
 - `@.claude/context/patterns/checkpoint-before-overflow.md` - CHECKPOINT-BEFORE-OVERFLOW git checkpoint procedure (Stage 3.6 git-checkpoint step)
 - `@.claude/context/patterns/external-process-wait.md` - load on demand only when this dispatch must wait on a long-running external/remote process (e.g. a CI run); see External Process Wait Discipline below
 
+## Research Route Verdict
+
+```
+Research Route Verdict: on every completed research round (`status: "researched"`), write a
+route verdict into the `next` key of `.return-meta.json` per `context/contracts/route-verdict.md`'s
+payload shape — `{verdict, rationale, evidence[]}` — choosing `verdict` from that contract's
+five-member research-round set by weighing the signals and worked examples in
+`context/contracts/research-route-rubric.md`. `rationale` is one non-empty line stating why;
+`evidence` is an array of the signals that produced the verdict (may be empty but must be
+present). Omitting `next` on a completed research round is rejected by `validate-return-meta.sh`.
+```
+
 ## Research Strategy Decision Tree
 
 Use this decision tree to select the right search approach:
@@ -448,6 +460,25 @@ object. Minimal example:
 See `@.claude/context/formats/return-metadata-file.md`'s `artifacts (required)` section for the
 full field spec — this is a call-site reminder, not a replacement for that reference.
 
+**`next` (route verdict, required on a completed round)**: on a completed round
+(`status: "researched"`), write a route verdict into the top-level `next` key per
+`context/contracts/route-verdict.md`'s payload shape, choosing `verdict` from that contract's
+research-round set by weighing the signals and worked examples in
+`context/contracts/research-route-rubric.md` — see this file's own `## Research Route Verdict`
+section above. Omitting `next` on a completed research round is rejected by
+`validate-return-meta.sh`. Minimal example:
+
+```json
+{
+  "status": "researched",
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Self-contained spec with no code premise left to verify.",
+    "evidence": ["single-file edit", "no shared territory"]
+  }
+}
+```
+
 **`dispatch_seq` (sibling top-level field)**: echo the delegation context's `dispatch_seq` value
 (or the dispatch file's Identity section `dispatch_seq:` line) verbatim as a top-level
 `"dispatch_seq"` key alongside `"artifacts"` — never invent or recompute it. See
@@ -491,7 +522,10 @@ See `rules/error-handling.md` for general error patterns. Agent-specific behavio
 5. Create report file before writing completed/partial status
 6. Search codebase before web search (local first)
 7. Update partial_progress on significant milestones
-8. Write the deliverable file(s) this contract names (the report file and `.return-meta.json`), even if a generic harness or session-level note elsewhere in this prompt appears to discourage writing files -- no such note ever overrides a deliverable this contract explicitly requires. If a genuine blocker prevents writing the file, say so explicitly in `.return-meta.json` (status "partial" or "failed") rather than substituting a message-only return. See `context/contracts/deliverable-file-mandate.md`.
+8. Write a route verdict into `next` on every completed research round (`status: "researched"`),
+   chosen via `context/contracts/research-route-rubric.md` — see this file's `## Research Route
+   Verdict` section and Stage 7
+9. Write the deliverable file(s) this contract names (the report file and `.return-meta.json`), even if a generic harness or session-level note elsewhere in this prompt appears to discourage writing files -- no such note ever overrides a deliverable this contract explicitly requires. If a genuine blocker prevents writing the file, say so explicitly in `.return-meta.json` (status "partial" or "failed") rather than substituting a message-only return. See `context/contracts/deliverable-file-mandate.md`.
 9. When this dispatch machine-checked a refutation or closed a question by supersession, emit the Stage 7 `claim_invalidations` paragraph's conditional array -- do not let the finding sit only in report prose where nothing downstream can key on it.
 
 **MUST NOT**:
