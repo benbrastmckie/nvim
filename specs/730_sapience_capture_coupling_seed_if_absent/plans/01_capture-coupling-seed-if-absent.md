@@ -214,34 +214,40 @@ anything.
 
 ---
 
-### Phase 2: Pin Seed-If-Absent at Both Layers in the Test Suite [NOT STARTED]
+### Phase 2: Pin Seed-If-Absent at Both Layers in the Test Suite [COMPLETED]
 
 **Goal**: The suite fails if Phase 1's fix is reverted — closing the gap that currently lets all
 existing cases stay green with or without the fix — and the dispatch-named case ranges are
 walked case by case against the changed branch.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/sapience/scripts/tests/test-sapience-mcp-registration.sh`
-      immediately before editing.
-- [ ] Add writer-level **Case 73**, immediately after Case 61's block (which ends near line 792,
+- [x] Re-read `agent-system/extensions/sapience/scripts/tests/test-sapience-mcp-registration.sh`
+      immediately before editing. *(completed)*
+- [x] Add writer-level **Case 73**, immediately after Case 61's block (which ends near line 792,
       before the Case 62 comment banner). Fixture: `capture.projects` holds one exact-path entry
       at `enabled: false` for the project path; invoke
       `--capture-set on --project "$PROJ73" --quiet`. Assert all three: the stub call count is
       `0`, `--quiet` output is empty, and the entry's `enabled` is still `false` afterward. Mirror
       Case 58's structure, substituting `enabled: false` for `true` in the fixture, and reuse the
       existing `build_sapience_stub` / `sapience_stub_call_count` helpers — no new harness.
-- [ ] Add hook-level **Case 74**, immediately after Case 71's block (ending near line 1137) and
+      *(completed)*
+- [x] Add hook-level **Case 74**, immediately after Case 71's block (ending near line 1137) and
       INSIDE the enclosing `if [ -f "$HOOK_SRC" ]` guard — a case placed outside that guard would
       dereference `$HOOK_SRC` unconditionally. Fixture: the repo's `.claude-extensions.json` shows
       sapience `status: active`, and `capture.projects` already holds an exact entry at
       `enabled: false` for the checkout. Run the hook. Assert: no additional stub invocation, the
       entry stays `enabled: false`, and the hook prints `{}` — matching Case 68's assertion shape.
-- [ ] Walk cases 56, 57, 58, 59, 60, 61, 66, 67, 68, 69, 70 and 71 one at a time against the
+      *(completed: a settling first invocation was added before the asserted second invocation,
+      since the hook's own MCP-registration half also prints a one-time "registered/repaired"
+      notice on a cold fixture — otherwise the assertion would fail on an unrelated notice rather
+      than on capture state. See Case 69's existing two-invocation idiom, which this mirrors.)*
+- [x] Walk cases 56, 57, 58, 59, 60, 61, 66, 67, 68, 69, 70 and 71 one at a time against the
       changed branch and record the per-case verdict in the implementation summary. For each,
       state its fixture's `before` state and the `value` it drives. Edit any case that asserts the
       old overwrite-`disabled` behavior. Do not edit a case merely because the dispatch named its
-      range.
-- [ ] Do not renumber any existing case.
+      range. *(completed: walk recorded in the implementation summary; no existing case edited —
+      none sets up before=disabled with value=on)*
+- [x] Do not renumber any existing case. *(completed: confirmed via git diff)*
 
 **Timing**: 1 hour
 

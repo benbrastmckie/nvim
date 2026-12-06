@@ -793,6 +793,27 @@ else
 fi
 
 # =====================================================================
+# Case 73: seed-if-absent -- --capture-set on against an already-DISABLED EXACT entry records no
+# stub invocation, prints nothing (--quiet), and leaves the entry disabled (the entry is left
+# untouched rather than re-enabled, pinning the asymmetric on-branch steady-state check).
+# =====================================================================
+HOME73="$WORKDIR/case73/home"
+PROJ73="$WORKDIR/case73/proj"
+mkdir -p "$HOME73/.sapience" "$PROJ73"
+jq -n --arg p "$PROJ73" '{"capture": {"projects": [{"path_prefix": $p, "enabled": false}]}}' > "$HOME73/.sapience/config.json"
+STUB73="$(build_sapience_stub)"
+
+OUT73="$(PATH="$STUB73:$PATH" STUB_DIR="$STUB73" HOME="$HOME73" bash "$WRITER_SRC" --capture-set on --project "$PROJ73" --quiet 2>&1)"
+CALLS73="$(sapience_stub_call_count "$STUB73")"
+ENABLED73="$(jq -r --arg p "$PROJ73" '(.capture.projects // []) | map(select(.path_prefix == $p)) | last.enabled' "$HOME73/.sapience/config.json")"
+
+if [ "$CALLS73" = "0" ] && [ -z "$OUT73" ] && [ "$ENABLED73" = "false" ]; then
+  pass "Case 73: seed-if-absent -- --capture-set on against an already-disabled exact entry records no stub invocation and leaves the entry disabled"
+else
+  fail "Case 73: calls=$CALLS73 out='$OUT73' enabled=$ENABLED73"
+fi
+
+# =====================================================================
 # Case 62: a vanished enabled:true capture entry is turned off (stub invoked with
 # `projects off <vanished-path>`) while a sibling entry whose path exists is left untouched,
 # proved in the same fixture/invocation (mirrors case 31's sibling-row idiom).
@@ -1134,6 +1155,35 @@ else
     pass "Case 71: an orphaned capture entry and an active current repo in one invocation both land, mentioned in a single JSON line"
   else
     fail "Case 71: lines=$LINES71 vanished=$VANISHED_STATE71 repo=$REPO_STATE71 output=$OUT71"
+  fi
+
+  # Case 74: seed-if-absent at the hook layer -- an active repo whose exact-path capture entry
+  # is already DISABLED stays disabled across a session start, with no additional stub
+  # invocation and the hook printing {} (mirrors case 68's steady-state assertion shape).
+  HOME74="$WORKDIR/case74/home"
+  REPO74="$WORKDIR/case74/repo"
+  mkdir -p "$HOME74/.sapience" "$HOME74/.claude/scripts" "$REPO74"
+  cp "$WRITER_SRC" "$HOME74/.claude/scripts/setup-sapience-mcp.sh"
+  chmod +x "$HOME74/.claude/scripts/setup-sapience-mcp.sh"
+  jq -n --arg p "$REPO74" '{"capture": {"projects": [{"path_prefix": $p, "enabled": false}]}}' > "$HOME74/.sapience/config.json"
+  jq -n '{"extensions": {"sapience": {"status": "active"}}}' > "$REPO74/.claude-extensions.json"
+  (cd "$REPO74" && git init -q 2>/dev/null || true)
+  STUB74="$(build_sapience_stub)"
+
+  # First invocation settles the MCP-registration half (the capture half makes no stub call,
+  # since the exact-path entry already exists at enabled:false under seed-if-absent). The
+  # assertion below is against the SECOND invocation, once MCP-registration is also steady.
+  (cd "$REPO74" && PATH="$STUB74:$PATH" STUB_DIR="$STUB74" HOME="$HOME74" bash "$HOOK_SRC" > /dev/null 2>&1)
+  CALLS74_AFTER_FIRST="$(sapience_stub_call_count "$STUB74")"
+
+  OUT74=$(cd "$REPO74" && PATH="$STUB74:$PATH" STUB_DIR="$STUB74" HOME="$HOME74" bash "$HOOK_SRC" 2>&1)
+  CALLS74="$(sapience_stub_call_count "$STUB74")"
+  CAPTURE74="$(jq -r --arg p "$REPO74" '(.capture.projects // []) | map(select(.path_prefix == $p)) | last.enabled' "$HOME74/.sapience/config.json")"
+
+  if [ "$OUT74" = '{}' ] && [ "$CALLS74_AFTER_FIRST" = "0" ] && [ "$CALLS74" = "0" ] && [ "$CAPTURE74" = "false" ]; then
+    pass "Case 74: seed-if-absent -- an active repo with an already-disabled exact-path capture entry stays disabled, no additional stub invocation, hook prints {}"
+  else
+    fail "Case 74: out='$OUT74' calls_after_first=$CALLS74_AFTER_FIRST calls=$CALLS74 capture=$CAPTURE74"
   fi
 fi
 
