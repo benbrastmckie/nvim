@@ -41,6 +41,7 @@ REQUIRED_LIB_SCRIPTS=(
   deploy-ledger-lib.sh runtime-file-patterns.sh territory-contention-lib.sh
   task-classification-lib.sh redeploy-checkpoint-lib.sh project-number-inuse.sh
   batch-gate-marker-lib.sh batch-admission-lib.sh transient-blocker-lib.sh
+  route-verdict-vocabulary.sh
 )
 
 missing=()

@@ -113,6 +113,11 @@ build_fixture_repo() {
   chmod +x "$root/.claude/scripts/reconcile-task-status.sh"
   cp "$UTS_SRC" "$root/.claude/scripts/update-task-status.sh"
   chmod +x "$root/.claude/scripts/update-task-status.sh"
+  # route-verdict-vocabulary.sh is a BRAND-NEW library a later authoring task added:
+  # update-task-status.sh (the source-store copy just overlaid above) now sources it
+  # UNCONDITIONALLY at startup, so every fixture using that override needs the library present
+  # too, or update-task-status.sh fails closed with its "shared library not found" exit 5.
+  cp "$SCRIPT_DIR/../lib/route-verdict-vocabulary.sh" "$root/.claude/scripts/lib/route-verdict-vocabulary.sh"
   cp "$FRESHNESS_LIB_SRC" "$root/.claude/scripts/lib/deploy-freshness-lib.sh"
   for f in "${REQUIRED_SCRIPTS[@]}"; do
     cp "$DEPLOY_SCRIPTS_SRC/$f" "$root/.claude/scripts/$f"

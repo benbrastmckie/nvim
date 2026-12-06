@@ -3387,6 +3387,11 @@ cp "$CORE_DIR/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/orchestra
 cp "$CORE_DIR/update-task-status.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
 cp "$CORE_DIR/state-write.sh" "$WORKDIR/.claude/scripts/state-write.sh"
 cp "$CORE_DIR/lib/project-number-inuse.sh" "$WORKDIR/.claude/scripts/lib/project-number-inuse.sh"
+# route-verdict-vocabulary.sh is a BRAND-NEW library a later authoring task added:
+# update-task-status.sh now sources it unconditionally at startup (not only when
+# --route-verdict is passed), so every real copy of update-task-status.sh in this file needs
+# it present, or that script fails closed with its "shared library not found" exit 5.
+cp "$CORE_DIR/lib/route-verdict-vocabulary.sh" "$WORKDIR/.claude/scripts/lib/route-verdict-vocabulary.sh"
 cp "$CORE_DIR/generate-todo.sh" "$WORKDIR/.claude/scripts/generate-todo.sh"
 # Transitive collaborators of the two REAL scripts copied just above. Omitting them does not fail
 # loudly at copy time -- the sandbox simply lacks them, and the first real invocation dies with a

@@ -190,7 +190,7 @@ cat > "$case8_dir/test-seeded-shape-iii.sh" << 'EOF'
 #!/usr/bin/env bash
 set -uo pipefail
 CORE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-REQUIRED_SCRIPTS=(update-task-status.sh lib/common.sh lib/phase-heading-patterns.sh lib/status-vocabulary.sh lib/redeploy-remedy-lib.sh)
+REQUIRED_SCRIPTS=(update-task-status.sh lib/common.sh lib/phase-heading-patterns.sh lib/status-vocabulary.sh lib/redeploy-remedy-lib.sh lib/route-verdict-vocabulary.sh)
 missing=()
 for f in "${REQUIRED_SCRIPTS[@]}"; do
   [ -f "$CORE_DIR/$f" ] || missing+=("$f")
