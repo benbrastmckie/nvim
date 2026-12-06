@@ -121,3 +121,17 @@ and the plan's Phase 1 acceptance bar.
   exercised identically before and after: `grep -oE 'Check [A-Z]\b'` against both the file's
   source and a standalone run's stdout returns the same set pre- and post-fix. Combined with the
   unchanged 73-case count and the line-for-line diff above, no coverage was lost.
+
+## Post-deploy confirmation
+
+After Phase 3's redeploy, the deployed copy of `test-lint-agent-contracts.sh` (and of
+`shell-script-testing.md`) is byte-identical to its source-store original (`diff -q` clean), and
+the deployed suite reports `73 passed, 0 failed`. One trailing fix was required: the new
+`lines_matching_contain()` helper's own explanatory comment originally contained the literal
+substring `| grep -q` as prose, which made `grep -cE '\| *grep'` on the file report 1 instead of
+0 — not a functional pipe, but a literal match against the acceptance criterion's own regex. The
+comment was reworded to describe the hazard without that substring, the file was re-verified
+(`bash -n` clean, 73/0 standalone, `grep -cE '\| *grep'` now 0), and `deploy-headless.sh` was
+re-run as a genuinely new final deploy step per this dispatch's Deploy Ordering requirement. The
+scoped drift gates (`verify-deploy.sh --only-gate 3,5 --skip-unchanged`) were re-confirmed green
+after this trailing fix.

@@ -174,7 +174,7 @@ Write this file always. `artifacts[]` entries use the {type, path, summary} obje
 
 # lines_matching_contain: filters $haystack to the lines containing $fixed (a fixed-string
 # match), then tests whether any of those filtered lines contain $pattern (a plain grep match).
-# Deliberately pipe-free: a `producer | grep -q` pipeline can have the producer's SIGPIPE exit
+# Deliberately pipe-free: a producer piped into `grep -q` can have the producer's SIGPIPE exit
 # (141) promoted into the pipeline's own status under `pipefail`, turning a genuine match into a
 # load-dependent miss -- see context/standards/shell-script-testing.md's pipefail/early-exit
 # section. Capturing the first stage into a variable before testing it avoids the hazard entirely.

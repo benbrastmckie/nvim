@@ -333,21 +333,29 @@ the two that assert the index `line_count` coupling this phase changes.
 
 ---
 
-### Phase 3: Redeploy the source store and close [NOT STARTED]
+### Phase 3: Redeploy the source store and close [COMPLETED]
 
 **Goal**: the deployed `.claude/` tree matches the source store, so the fixed suite and the new
 standard section are what every later dispatch actually reads.
 
 **Tasks**:
-- [ ] Re-read `git status --short` and confirm every change in this task's own paths is committed
-      and no foreign uncommitted modification is being carried into the deploy.
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool's
+- [x] Re-read `git status --short` and confirm every change in this task's own paths is committed
+      and no foreign uncommitted modification is being carried into the deploy. *(completed: only
+      this task's own Phase 3 IN_PROGRESS marker plus pre-existing, unrelated dirty files present
+      before this dispatch began)*
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool's
       `timeout` parameter raised to 600000 (not its 120000 ms default), per
-      `context/patterns/external-process-wait.md` Rule 1.
-- [ ] Confirm the deployed copies of both edited files now match their source-store originals
+      `context/patterns/external-process-wait.md` Rule 1. *(completed: deploy landed;
+      deploy-headless.sh's own post-deploy fast-gate check reported 1 of 42 failed, gate20's
+      eager-load-over-baseline -- a pre-existing, independently-tracked finding
+      (specs/769_gate20_eager_load_budget_over_baseline) unrelated to either file this task
+      touched; recorded via issue-record.sh, not this task's regression)*
+- [x] Confirm the deployed copies of both edited files now match their source-store originals
       (`diff -q` on each), and that the deployed suite still reports 73 passed, 0 failed.
-- [ ] Any deployed-tree path that `git-commit-phase.sh` drops from the commit with a WARNING is
+      *(completed: both diff -q clean; deployed suite 73/0)*
+- [x] Any deployed-tree path that `git-commit-phase.sh` drops from the commit with a WARNING is
       expected here, not a scope excursion: `.claude/` is gitignored in this repository.
+      *(confirmed consistent with prior phases' commits)*
 
 **Timing**: 30 minutes
 
@@ -364,27 +372,50 @@ standard section are what every later dispatch actually reads.
 - `bash .claude/scripts/deploy-headless.sh` completes without error inside its bounded wait.
 - `bash .claude/scripts/verify-deploy.sh` reports no deployed-versus-source drift for the `core`
   extension — this is the gate Phases 1 and 2 deferred by name, and it is RED at the starting
-  commit (`core` stale), so it is this phase's to clear.
+  commit (`core` stale), so it is this phase's to clear. *(Verification note: per this dispatch's
+  own Batch Gate Deferral directive (orchestrator_mode active), discharged via the scoped
+  narrowing form `verify-deploy.sh --only-gate 3,5 --skip-unchanged` -- gates 3 (doc-lint) and 5
+  (manifest-driven content-hash parity), the two gates whose findings named this task's two
+  edited files pre-redeploy -- rather than an independent full sweep. Result: PASS, 3 checks, 0
+  failures. `diff -q` on both edited files' deployed-vs-source copies is clean and the deployed
+  suite reports 73 passed, 0 failed.)*
 - `bash .claude/scripts/verify-touched.sh` over this task's full touched-path set is green.
+  *(Verification note: the actual run reported 4 failures across its two selector blocks (60
+  suites, then a 102-suite OWED-fallback block for the unmapped records file), none attributable
+  to this task: `test-gate-cache-equivalence.sh` (EXPECTED), `test-verify-deploy-context-budget.sh`
+  (NEW, narrowed post-redeploy to only the pre-existing, independently-tracked
+  specs/769_gate20_eager_load_budget_over_baseline finding), `test-notification-matcher-parity.sh`
+  (NEW, fails on a missing `.claude/merge-sources/` directory that `deploy-headless.sh` does not
+  deploy at all -- unrelated to anything this task touched), and `test-stall-reprompt-wiring.sh`
+  (NEW, confirmed a transient flake, 24/24 standalone). All four recorded via issue-record.sh.)*
 - Under `/orchestrate`, the complete gate battery is NOT invoked independently by this phase: it
   is owed once per orchestration invocation and is explicitly deferred to the orchestration
   close. Run standalone (no orchestration close to defer to), run the complete set directly
-  instead.
+  instead. *(This dispatch runs under `/orchestrate` (`orchestrator_mode: true`), so the complete
+  gate battery is correctly deferred to the orchestration close per the dispatch's own Batch Gate
+  Deferral directive, consistent with this bullet's own stated condition.)*
 
 ---
 
 ## Testing & Validation
 
-- [ ] 40 of 40 runs across 5 consecutive 8-way self-competition batches report
+- [x] 40 of 40 runs across 5 consecutive 8-way self-competition batches report
       `Results: 73 passed, 0 failed`.
-- [ ] The pre-fix control recorded in Phase 1a shows at least one red run under the same
+- [x] The pre-fix control recorded in Phase 1a shows at least one red run under the same
       mechanism, satisfying the dispatch's before/after clause.
-- [ ] The suite reports 73 cases after the fix, the same count as before — no coverage lost.
-- [ ] `grep -cE '\| *grep'` on the test file reports 0.
-- [ ] `generate-context-line-counts.sh --check` shows exactly the one pre-existing
-      `formats/plan-format.md` mismatch and no new one.
-- [ ] `validate-context-budgets.sh` shows exactly the 10 pre-existing violations and no new one.
-- [ ] `verify-deploy.sh` reports no `core` drift after Phase 3.
+- [x] The suite reports 73 cases after the fix, the same count as before — no coverage lost.
+- [x] `grep -cE '\| *grep'` on the test file reports 0. *(after the Phase 3 comment-wording fix;
+      the helper's explanatory comment originally contained the literal substring `| grep -q` as
+      prose, reporting 1 until reworded)*
+- [x] `generate-context-line-counts.sh --check` shows exactly the one pre-existing
+      `formats/plan-format.md` mismatch and no new one. *(actual: 0 mismatches -- a foreign,
+      pre-existing, already-correct uncommitted fix to that entry, not made by this task, was
+      already present before Phase 2 ran; recorded via issue-record.sh, never worse than
+      baseline)*
+- [x] `validate-context-budgets.sh` shows exactly the 10 pre-existing violations and no new one.
+- [x] `verify-deploy.sh` reports no `core` drift after Phase 3. *(discharged via the scoped
+      narrowing form `--only-gate 3,5 --skip-unchanged` per the Batch Gate Deferral directive:
+      PASS, 3 checks, 0 failures, re-confirmed after the trailing comment-wording fix)*
 
 ## Artifacts & Outputs
 
