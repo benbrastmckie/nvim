@@ -39,6 +39,9 @@ TERMINAL MODE KEYBINDINGS                      | DESCRIPTION
                                                 | terminals); OpenCode and SF-1 dev use <C-j>/<C-k>
                                                 | as menu up/down instead; SF-1 release takes only
                                                 | <C-h> (readline owns the rest); aerc takes none
+<C-u>, <C-d>                                   | SF-1 dev only: scroll the OpenCode message
+                                                | output half a page, wherever the input
+                                                | cursor is
 <M-h>, <M-l>, <M-Left>, <M-Right>              | Resize terminal window horizontally
 
 ----------------------------------------------------------------------------------
@@ -213,6 +216,16 @@ function M.setup()
       buf_map(0, "t", "<C-k>", "<Up>", "Menu up")
       buf_map(0, "t", "<C-h>", "<Cmd>wincmd h<CR>", "Navigate left")
       buf_map(0, "t", "<C-l>", "<Cmd>wincmd l<CR>", "Navigate right")
+      -- <C-u>/<C-d> scroll the message output by half a page wherever the
+      -- input cursor is, as in the rest of this config. They are sent as
+      -- ESC+<C-u>/<C-d>, i.e. ctrl+alt+u / ctrl+alt+d, OpenCode's own
+      -- session.half.page.up/down defaults, so no OpenCode keybind changes.
+      -- OpenCode never sees a bare ctrl+u / ctrl+d: delete-to-line-start,
+      -- delete-char and the ctrl+d app.exit default are all unreachable here.
+      -- Not applied to the `opencode` label: that config uses ctrl+d as its
+      -- leader key, which this would swallow.
+      buf_map(0, "t", "<C-u>", "<Esc><C-u>", "Scroll output up")
+      buf_map(0, "t", "<C-d>", "<Esc><C-d>", "Scroll output down")
     elseif label == "sf1" then
       -- sf1 drives a readline REPL on its default emacs keymap (it imports
       -- readline but binds no keys of its own), so three of the four carry a
