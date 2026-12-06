@@ -1,7 +1,7 @@
 # Implementation Plan: Task #730
 
 - **Task**: 730 - sapience capture coupling: seed-if-absent
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/730_sapience_capture_coupling_seed_if_absent/reports/01_capture-coupling-seed-if-absent.md
