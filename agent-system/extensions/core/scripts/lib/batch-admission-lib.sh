@@ -85,6 +85,14 @@
 #       context/standards/git-staging-scope.md's under-stage direction and
 #       rules/git-workflow.md's `git add -A` / glob-pathspec prohibitions, citing both by name.
 #
+#   batch_admission_present_verdict <project_root> <specs_dir> <session_id> [task_numbers_json]
+#       Presentation-only wrapper for a batch-presenting surface (orchestrate-predispatch-
+#       review.sh, orchestrate-suggest-next-batch.sh, lint-roadmap-batch-proposals.sh). Calls
+#       batch_admission_evaluate with <dry_run> hardcoded "true" internally -- no `dry_run`
+#       parameter exists, so no call site can write or pre-empt the live cycle's one batch
+#       record. Prints the up-front refusal banner, or the warning render on an admit carrying
+#       one, to STDOUT (this surface's own report channel); nothing on a clean admit.
+#
 #   _bal_refusal_message <project_root> <reason>
 #       The single source of the `isolation_unimplemented` and `off_integration_branch` refusal
 #       text, recomputing whatever state each reason needs from <project_root> rather than taking
@@ -635,6 +643,32 @@ batch_admission_evaluate() {
       _bal_write_record "$root" "$record" "$session_id" "$tasks_json" "$orch_id" \
         "$current_branch" "false" "$isolation" "${BATCH_ADMISSION_DIRTY_WARNING:-}"
     fi
+  fi
+  return 0
+}
+
+# batch_admission_present_verdict <project_root> <specs_dir> <session_id> [task_numbers_json]
+#     Presentation-only wrapper around batch_admission_evaluate for a batch-presenting surface
+#     (orchestrate-predispatch-review.sh, orchestrate-suggest-next-batch.sh,
+#     lint-roadmap-batch-proposals.sh). Calls batch_admission_evaluate with <dry_run> hardcoded
+#     "true" INTERNALLY -- this function takes no dry_run parameter at all, so no call site can
+#     get it wrong (R1): a presentation call never writes or pre-empts the one per-session batch
+#     record the live cycle owns. On refuse, prints the up-front banner (reason + remedy) to
+#     STDOUT (this is a presentation surface's own report channel, not the live cycle's
+#     stdout-is-JSON contract). On admit with a non-empty warning, prints the warning render
+#     (operator audience) to STDOUT. On a clean admit, prints nothing -- byte-identical to a
+#     call site that never wired this wrapper in. Sets the same BATCH_ADMISSION_* result
+#     variables batch_admission_evaluate itself sets, for a caller that wants the raw verdict
+#     too (e.g. to gate its own further rendering).
+batch_admission_present_verdict() {
+  local root="${1:-.}" specs_dir="${2:-}" session_id="${3:-}" tasks_json="${4:-[]}"
+  batch_admission_evaluate "$root" "$specs_dir" "$session_id" "true" "$tasks_json" ""
+  if [ "$BATCH_ADMISSION_VERDICT" = "refuse" ]; then
+    echo "ADMISSION WOULD REFUSE (${BATCH_ADMISSION_REASON}): ${BATCH_ADMISSION_MESSAGE}"
+    return 0
+  fi
+  if [ -n "${BATCH_ADMISSION_DIRTY_WARNING:-}" ] && [ "${BATCH_ADMISSION_DIRTY_WARNING}" != "null" ]; then
+    batch_admission_dirty_warning_render "$BATCH_ADMISSION_DIRTY_WARNING" operator
   fi
   return 0
 }

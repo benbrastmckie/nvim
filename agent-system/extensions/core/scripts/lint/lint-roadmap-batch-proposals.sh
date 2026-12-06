@@ -146,6 +146,16 @@ fi
 # shellcheck source=../lib/task-readiness-lib.sh
 source "${SCRIPT_DIR}/../lib/task-readiness-lib.sh"
 
+# Phase 6 (shared whole-invocation verdict): this lint gains the same up-front preamble the
+# other two batch-presenting surfaces render, via the one shared presentation wrapper -- never
+# a second copy of the admission predicate.
+if [[ ! -f "${SCRIPT_DIR}/../lib/batch-admission-lib.sh" ]]; then
+  echo "ERROR: shared library not found at ${SCRIPT_DIR}/../lib/batch-admission-lib.sh" >&2
+  exit 2
+fi
+# shellcheck source=../lib/batch-admission-lib.sh
+source "${SCRIPT_DIR}/../lib/batch-admission-lib.sh"
+
 if ! command -v jq >/dev/null 2>&1; then
   echo "ERROR: jq is required but not found on PATH" >&2
   exit 2
@@ -224,6 +234,23 @@ SHAPE="$(roadmap_entries_shape "$STATE_PATH")"
 # shellcheck disable=SC2034  # consumed by build_ready_set() in the sourced task-readiness-lib.sh, not referenced in this file
 STATE_FILE="$STATE_PATH"
 build_ready_set
+
+# Shared whole-invocation verdict (Decision D5 of the task that added this): an up-front
+# preamble, printed before any batch finding, never a twelfth finding class. Reuses
+# batch_admission_present_verdict (dry_run hardcoded internally; writes nothing) -- the same
+# wrapper orchestrate-predispatch-review.sh and orchestrate-suggest-next-batch.sh call, never a
+# second copy of the predicate. No session_id is available to this ad hoc lint (it is not tied
+# to any one orchestration session); an empty session identity still evaluates correctly (every
+# invocation is treated as a first cycle, which is the right behavior for an on-demand lint). On
+# a refusal, states the reason and remedy up front; on an admit carrying a dirty-tree warning,
+# renders it; on a clean admit, prints nothing.
+lrbp_tasks_json="$(jq -c '[.active_projects[]?.project_number]' "$STATE_PATH" 2>/dev/null)" || lrbp_tasks_json="[]"
+lrbp_verdict_out="$(batch_admission_present_verdict "$PROJECT_ROOT" "$(dirname "$STATE_PATH")" "" "$lrbp_tasks_json")"
+if [ -n "$lrbp_verdict_out" ]; then
+  echo "-- Whole-invocation admission verdict --"
+  printf '%s\n' "$lrbp_verdict_out"
+  echo ""
+fi
 
 # ---------------------------------------------------------------------------
 # Authored batches, through the accessor. One entry per batch, index-aligned:

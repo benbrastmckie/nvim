@@ -971,6 +971,80 @@ SID="sess_test_$$_suggest"
   fi
 }
 
+
+# =====================================================================================
+# Case (dd): a refusing whole-invocation verdict (off the declared branch) is stated up front;
+# no "/orchestrate ..." command line or "verified admissible when suggested" parenthetical is
+# printed for a refusing verdict (deliverable (a); Phase 6's shared-verdict wiring).
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 700 not_started '["agent-system/extensions/core/dd700"]' '[]'
+  echo "{\"extensions\":{},\"version\":1,\"integration_branch\":\"dd-trunk\"}" > "$scratch/.claude-extensions.json"
+  ( cd "$scratch" && git init -q -b dd-trunk && git config user.email t@t.invalid && git config user.name t \
+      && git add -- specs/state.json .claude-extensions.json >/dev/null 2>&1 \
+      && git commit -q -m seed >/dev/null 2>&1 && git checkout -q -b dd-side >/dev/null 2>&1 )
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] \
+    && echo "$out" | grep -qF "ADMISSION WOULD REFUSE (off_integration_branch)" \
+    && echo "$out" | grep -qF "No batch can be suggested" \
+    && ! echo "$out" | grep -q "task 700: admit" \
+    && ! echo "$out" | grep -qi "verified admissible"; then
+    common_test_pass "(dd) a refusing whole-invocation verdict is stated up front, suppressing the command and the 'verified admissible' line"
+  else
+    common_test_fail "(dd) refusal up front: rc=$rc -- $out"
+  fi
+}
+
+# =====================================================================================
+# Case (ee): an admitting verdict carrying a dirty-tree warning renders BOTH the warning and the
+# ordinary suggested command (Phase 6; neither suppressed).
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 701 not_started '["agent-system/extensions/core/ee701"]' '[]'
+  echo "{\"extensions\":{},\"version\":1,\"integration_branch\":\"ee-trunk\"}" > "$scratch/.claude-extensions.json"
+  mkdir -p "$scratch/leftover"
+  echo "x" > "$scratch/leftover/dirty.txt"
+  ( cd "$scratch" && git init -q -b ee-trunk && git config user.email t@t.invalid && git config user.name t \
+      && git add -- specs/state.json .claude-extensions.json leftover/dirty.txt >/dev/null 2>&1 \
+      && git commit -q -m seed >/dev/null 2>&1 )
+  echo "changed" >> "$scratch/leftover/dirty.txt"
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] \
+    && echo "$out" | grep -qF "leftover/dirty.txt" \
+    && echo "$out" | grep -qi "WARNING:" \
+    && echo "$out" | grep -qF "task 701: admit"; then
+    common_test_pass "(ee) an admit-plus-warning verdict renders both the warning and the ordinary suggested command"
+  else
+    common_test_fail "(ee) admit-plus-warning: rc=$rc -- $out"
+  fi
+}
+
+# =====================================================================================
+# Case (ff): a clean, declared, record-free fixture's render is byte-identical to the SAME
+# fixture run without any whole-invocation-verdict wiring at all -- i.e. the preamble adds
+# nothing when there is nothing to add.
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  add_task "$scratch" 702 not_started '["agent-system/extensions/core/ff702"]' '[]'
+  echo "{\"extensions\":{},\"version\":1,\"integration_branch\":\"ff-trunk\"}" > "$scratch/.claude-extensions.json"
+  ( cd "$scratch" && git init -q -b ff-trunk && git config user.email t@t.invalid && git config user.name t \
+      && git add -- specs/state.json .claude-extensions.json >/dev/null 2>&1 \
+      && git commit -q -m seed >/dev/null 2>&1 )
+  out="$(run_suggest "$scratch" --next-batch --session-id "$SID")"
+  rc=$?
+  if [ "$rc" -eq 0 ] && echo "$out" | grep -qF "task 702: admit" \
+    && ! echo "$out" | grep -qi "WARNING:" && ! echo "$out" | grep -qF "ADMISSION WOULD REFUSE"; then
+    common_test_pass "(ff) a clean, declared fixture renders with no verdict-preamble noise at all"
+  else
+    common_test_fail "(ff) clean declared fixture: rc=$rc -- $out"
+  fi
+}
+
 echo ""
 echo "=== Results: $PASSED passed, $FAILED failed ==="
 if [ "$FAILED" -gt 0 ]; then

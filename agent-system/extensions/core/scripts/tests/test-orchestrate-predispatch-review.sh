@@ -80,6 +80,7 @@ setup_sandbox() {
   cp "$CORE_DIR/lib/file-scope-overlap.sh" "$WORKDIR/.claude/scripts/lib/file-scope-overlap.sh"
   cp "$CORE_DIR/lib/project-number-inuse.sh" "$WORKDIR/.claude/scripts/lib/project-number-inuse.sh"
   cp "$CORE_DIR/lib/phase-heading-patterns.sh" "$WORKDIR/.claude/scripts/lib/phase-heading-patterns.sh"
+  cp "$CORE_DIR/lib/batch-admission-lib.sh" "$WORKDIR/.claude/scripts/lib/batch-admission-lib.sh"
   chmod +x "$WORKDIR"/.claude/scripts/*.sh
 }
 
@@ -657,6 +658,64 @@ if echo "$LAST_STDERR" | grep -qF "non-conforming"; then
   common_test_pass "scenario 15: the non-conformance warning reaches stderr"
 else
   common_test_fail "scenario 15: expected a non-conforming-heading warning on stderr; got: $LAST_STDERR"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Scenario 16: the shared whole-invocation verdict preamble (Phase 6) -- a refusing verdict (off
+# the declared branch) is stated up front, before the Class A-K walk, which still runs
+# afterward unchanged (D5: a preamble, never a twelfth class).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Scenario 16: whole-invocation verdict preamble -- a refusing verdict is stated up front"
+setup_sandbox
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 5001, "project_name": "preamble_refuse", "task_type": "meta", "status": "not_started", "description": "preamble refuse candidate #5001", "dependencies": [], "file_scope": []}]}
+EOF
+echo '{"extensions":{},"version":1,"integration_branch":"pdr-trunk"}' > "$WORKDIR/.claude-extensions.json"
+( cd "$WORKDIR" && git init -q -b pdr-trunk && git config user.email t@t.invalid && git config user.name t \
+    && git add -- specs/state.json .claude-extensions.json >/dev/null 2>&1 \
+    && git commit -q -m seed >/dev/null 2>&1 && git checkout -q -b pdr-side >/dev/null 2>&1 )
+run_sut -- 5001
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "scenario 16: SUT exits 0"
+else
+  common_test_fail "scenario 16: SUT exited $LAST_EXIT ($LAST_STDERR)"
+fi
+if echo "$LAST_STDOUT" | grep -qF "ADMISSION WOULD REFUSE (off_integration_branch)" \
+   && echo "$LAST_STDOUT" | grep -qF "'pdr-side'" && echo "$LAST_STDOUT" | grep -qF "'pdr-trunk'"; then
+  common_test_pass "scenario 16: the preamble states the refusal up front, naming both branches"
+else
+  common_test_fail "scenario 16: expected the refusal preamble; got: $LAST_STDOUT"
+fi
+if echo "$LAST_STDOUT" | grep -qF -- "-- Class A: Dependency edge classification --"; then
+  common_test_pass "scenario 16: the Class A-K walk still runs after the preamble (D5: a preamble, not a 12th class)"
+else
+  common_test_fail "scenario 16: the Class A-K walk did not run after the preamble; got: $LAST_STDOUT"
+fi
+( cd "$WORKDIR" && git checkout -q pdr-trunk >/dev/null 2>&1 )
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Scenario 17: an admitting verdict carrying a dirty-tree warning renders the warning in the
+# preamble, naming the dirty path, alongside the ordinary Class A-K walk.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Scenario 17: whole-invocation verdict preamble -- an admit-plus-warning verdict renders the warning"
+setup_sandbox
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 5002, "project_name": "preamble_warn", "task_type": "meta", "status": "not_started", "description": "preamble warn candidate #5002", "dependencies": [], "file_scope": []}]}
+EOF
+echo '{"extensions":{},"version":1,"integration_branch":"pdr2-trunk"}' > "$WORKDIR/.claude-extensions.json"
+mkdir -p "$WORKDIR/leftover"
+echo "x" > "$WORKDIR/leftover/dirty.txt"
+( cd "$WORKDIR" && git init -q -b pdr2-trunk && git config user.email t@t.invalid && git config user.name t \
+    && git add -- specs/state.json .claude-extensions.json leftover/dirty.txt >/dev/null 2>&1 \
+    && git commit -q -m seed >/dev/null 2>&1 )
+echo "changed" >> "$WORKDIR/leftover/dirty.txt"
+run_sut -- 5002
+if [ "$LAST_EXIT" -eq 0 ] && echo "$LAST_STDOUT" | grep -qF "leftover/dirty.txt" \
+   && echo "$LAST_STDOUT" | grep -qi "WARNING:" \
+   && echo "$LAST_STDOUT" | grep -qF -- "-- Class A: Dependency edge classification --"; then
+  common_test_pass "scenario 17: the preamble renders the dirty-tree warning, naming the path, alongside the Class A-K walk"
+else
+  common_test_fail "scenario 17: expected an admit-plus-warning preamble; got: $LAST_STDOUT"
 fi
 
 echo ""

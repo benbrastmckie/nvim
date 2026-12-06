@@ -787,6 +787,61 @@ else
 fi
 
 # =====================================================================
+common_test_info "=== Case 22: batch_admission_present_verdict -- presentation-only, writes nothing (R1) ==="
+
+# --- (22a) a clean, declared, record-free fixture: the wrapper admits silently and leaves the
+# batch-record directory EMPTY -- the direct mechanical check on R1 (a presentation call must
+# never write or pre-empt the live cycle's one batch record). ---
+r="$(mkrepo)"
+pv_out="$(batch_admission_present_verdict "$r" "$r/specs" sess_pv_clean '[1]')"
+if [ -z "$pv_out" ]; then
+  common_test_pass "(22a) a clean admit prints nothing"
+else
+  common_test_fail "(22a) a clean admit prints nothing" "  $pv_out"
+fi
+expect_no_record "(22a) a presentation call over a clean fixture leaves the batch-record directory empty" "$r"
+
+# --- (22b) a refusing verdict (off branch) is stated up front, naming reason and remedy, and
+# never prints "admit"/"verified admissible". ---
+r="$(mkrepo)"
+fgit -C "$r" checkout -q -b side
+# Direct invocation (stdout redirected to a file, not a `$(...)` command substitution) so the
+# BATCH_ADMISSION_* result variables the wrapper sets actually persist into THIS shell -- a
+# command substitution would fork a subshell and discard them.
+pv_tmp="$(mktemp)"
+batch_admission_present_verdict "$r" "$r/specs" sess_pv_refuse '[1]' > "$pv_tmp"
+pv_out="$(cat "$pv_tmp")"
+rm -f "$pv_tmp"
+if printf '%s' "$pv_out" | grep -qF "ADMISSION WOULD REFUSE (off_integration_branch)" \
+   && printf '%s' "$pv_out" | grep -qF "'side'" && printf '%s' "$pv_out" | grep -qF "'$BRANCH'"; then
+  common_test_pass "(22b) a refusing verdict is stated up front, naming the reason and both branches"
+else
+  common_test_fail "(22b) a refusing verdict is stated up front, naming the reason and both branches" "  $pv_out"
+fi
+if printf '%s' "$pv_out" | grep -qiE 'verified admissible'; then
+  common_test_fail "(22b) a refusing verdict never prints 'verified admissible'" "  $pv_out"
+else
+  common_test_pass "(22b) a refusing verdict never prints 'verified admissible'"
+fi
+expect_no_record "(22b) a refusing presentation call writes no batch record" "$r"
+[ "$BATCH_ADMISSION_VERDICT" = "refuse" ] && [ "$BATCH_ADMISSION_REASON" = "off_integration_branch" ] \
+  && common_test_pass "(22b) the wrapper still sets BATCH_ADMISSION_VERDICT/REASON for the caller" \
+  || common_test_fail "(22b) the wrapper still sets BATCH_ADMISSION_VERDICT/REASON for the caller"
+
+# --- (22c) an admitting verdict carrying a dirty-tree warning renders the warning (not
+# suppressed), and writes no record either. ---
+r="$(mkrepo)"
+echo 'new' > "$r/src/staged.txt"
+fgit -C "$r" add -- src/staged.txt
+pv_out="$(batch_admission_present_verdict "$r" "$r/specs" sess_pv_warn '[1]')"
+if printf '%s' "$pv_out" | grep -qF "src/staged.txt" && printf '%s' "$pv_out" | grep -qiF "WARNING:"; then
+  common_test_pass "(22c) an admit-with-warning verdict renders the warning, not suppressed"
+else
+  common_test_fail "(22c) an admit-with-warning verdict renders the warning, not suppressed" "  $pv_out"
+fi
+expect_no_record "(22c) an admit-with-warning presentation call writes no batch record" "$r"
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

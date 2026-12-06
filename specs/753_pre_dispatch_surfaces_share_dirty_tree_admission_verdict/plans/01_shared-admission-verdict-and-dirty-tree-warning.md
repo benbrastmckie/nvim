@@ -422,7 +422,7 @@ dispatch file composed for that invocation, byte-identical to today when there i
 
 ---
 
-### Phase 6: One Shared Verdict Across Every Batch-Presenting Surface [NOT STARTED]
+### Phase 6: One Shared Verdict Across Every Batch-Presenting Surface [COMPLETED]
 
 **Goal**: The next-batch suggester, the roadmap batch-proposal lint and the pre-dispatch review
 all read the SAME whole-invocation verdict the live cycle uses, through one shared presentation
@@ -430,13 +430,13 @@ wrapper. A refusal is stated up front with its reason and remedy instead of "adm
 "verified admissible"; the dirty-tree warning renders alongside an otherwise-unaffected admit.
 
 **Tasks**:
-- [ ] Re-read all five files immediately before editing.
-- [ ] Add `batch_admission_present_verdict <project_root> <specs_dir> <session_id> [task_numbers_json]` to `scripts/lib/batch-admission-lib.sh`. It calls `batch_admission_evaluate` with `dry_run` hardcoded `"true"` INTERNALLY and takes no `dry_run` parameter at all, so no call site can get it wrong (R1). It prints the up-front refusal banner (reason + remedy) on a refusal, the warning render on an admit carrying a warning, and nothing on a clean admit. Document the unconditional write-suppression and its reason in the library header's public-surface block.
-- [ ] Wire `scripts/orchestrate-predispatch-review.sh` to call the wrapper as an up-front preamble emitted BEFORE the Class A-K walk — not as a twelfth class (Decisions D5). Leave Class J exactly as it is: its narrower per-candidate `file_scope` meaning is preserved and is NOT merged into the new warning.
-- [ ] Wire `scripts/orchestrate-suggest-next-batch.sh` to call the wrapper before rendering any batch. When the verdict refuses, say so up front and do not print the `/orchestrate ...` command line or the "verified admissible when suggested" parenthetical as though the invocation would be admitted. When it admits with a warning, render BOTH the command and the warning — suppressing neither.
-- [ ] Wire `scripts/lint/lint-roadmap-batch-proposals.sh` to the same wrapper, with the same refuse-up-front / admit-plus-warning disposition. Keep its existing deferral of terminal-member integrity to `validate-state.sh` Check 13 by name; Phase 2 already added the terminal-member call-out at the suggester surface.
-- [ ] Add a fixture asserting that a presentation call against a clean, `integration_branch`-declared, record-free fixture leaves the batch-record directory EMPTY — the direct mechanical check on R1.
-- [ ] Add per-surface fixtures: a refusing verdict is stated up front with its reason and remedy and no "admit"/"verified admissible" text appears; an admitting verdict with a dirty warning renders both; a clean admit leaves each surface's output byte-identical to before this phase.
+- [x] Re-read all five files immediately before editing. *(completed)*
+- [x] Add `batch_admission_present_verdict <project_root> <specs_dir> <session_id> [task_numbers_json]` to `scripts/lib/batch-admission-lib.sh`. It calls `batch_admission_evaluate` with `dry_run` hardcoded `"true"` INTERNALLY and takes no `dry_run` parameter at all, so no call site can get it wrong (R1). It prints the up-front refusal banner (reason + remedy) on a refusal, the warning render on an admit carrying a warning, and nothing on a clean admit. Document the unconditional write-suppression and its reason in the library header's public-surface block. *(completed)*
+- [x] Wire `scripts/orchestrate-predispatch-review.sh` to call the wrapper as an up-front preamble emitted BEFORE the Class A-K walk — not as a twelfth class (Decisions D5). Leave Class J exactly as it is: its narrower per-candidate `file_scope` meaning is preserved and is NOT merged into the new warning. *(completed)*
+- [x] Wire `scripts/orchestrate-suggest-next-batch.sh` to call the wrapper before rendering any batch. When the verdict refuses, say so up front and do not print the `/orchestrate ...` command line or the "verified admissible when suggested" parenthetical as though the invocation would be admitted. When it admits with a warning, render BOTH the command and the warning — suppressing neither. *(completed)*
+- [x] Wire `scripts/lint/lint-roadmap-batch-proposals.sh` to the same wrapper, with the same refuse-up-front / admit-plus-warning disposition. Keep its existing deferral of terminal-member integrity to `validate-state.sh` Check 13 by name; Phase 2 already added the terminal-member call-out at the suggester surface. *(completed)*
+- [x] Add a fixture asserting that a presentation call against a clean, `integration_branch`-declared, record-free fixture leaves the batch-record directory EMPTY — the direct mechanical check on R1. *(completed)*
+- [x] Add per-surface fixtures: a refusing verdict is stated up front with its reason and remedy and no "admit"/"verified admissible" text appears; an admitting verdict with a dirty warning renders both; a clean admit leaves each surface's output byte-identical to before this phase. *(completed)*
 
 **Timing**: 2 hours
 

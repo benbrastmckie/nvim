@@ -186,6 +186,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/lib/common.sh"
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib/task-lookup-lib.sh"
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/batch-admission-lib.sh"
 # Class K below needs this library's PHASE_HEADING_ERE, has_nonconforming_phase_headings, and
 # warn_nonconforming. Plain `.` form (not the tested-`if` form lib/file-scope-overlap.sh below
 # requires): this library sources no files of its own and uses no heredoc idiom that returns
@@ -654,6 +656,20 @@ echo "=== Pre-dispatch review ==="
 echo ""
 echo "Invocation: ${task_args[*]}"
 echo ""
+
+# Shared whole-invocation verdict (Decision D5): an up-front preamble, never a twelfth
+# per-candidate class -- the verdict is a property of the INVOCATION, not of any one candidate.
+# Reuses batch_admission_present_verdict (dry_run hardcoded internally; writes nothing). On a
+# refusal, says so up front with the reason and remedy; on an admit carrying a dirty-tree
+# warning, renders it; on a clean admit, prints nothing. Class J's own narrower per-candidate
+# file_scope advisory below is unaffected and is NOT merged into this preamble.
+pdr_tasks_json="$(printf '%s\n' "${task_args[@]}" | jq -R -s -c 'split("\n") | map(select(length > 0) | tonumber)' 2>/dev/null)" || pdr_tasks_json="[]"
+pdr_verdict_out="$(batch_admission_present_verdict "$PROJECT_ROOT" "$(dirname "$STATE_FILE")" "$session_id" "$pdr_tasks_json")"
+if [ -n "$pdr_verdict_out" ]; then
+  echo "-- Whole-invocation admission verdict --"
+  printf '%s\n' "$pdr_verdict_out"
+  echo ""
+fi
 
 echo "-- Class A: Dependency edge classification --"
 # Split into a primary (loud) list and a separate, clearly-labeled informational list for

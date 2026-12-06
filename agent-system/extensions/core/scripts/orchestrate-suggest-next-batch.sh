@@ -416,6 +416,10 @@ if ! . "${SCRIPT_DIR}/lib/task-readiness-lib.sh" 2>/dev/null; then
   echo "ERROR: orchestrate-suggest-next-batch.sh: could not source ${SCRIPT_DIR}/lib/task-readiness-lib.sh." >&2
   exit 3
 fi
+if ! . "${SCRIPT_DIR}/lib/batch-admission-lib.sh" 2>/dev/null; then
+  echo "ERROR: orchestrate-suggest-next-batch.sh: could not source ${SCRIPT_DIR}/lib/batch-admission-lib.sh." >&2
+  exit 3
+fi
 
 # ── read_roadmap_batches(): reads specs/state.json's authored batches through
 #    lib/roadmap-entries-lib.sh -- the batches of every non-closed milestone in
@@ -1234,7 +1238,41 @@ suggest_from_pool() {
 #    existing explicit cap-reached line (from inside run_candidate_round) plus one additional
 #    line stating the option list was cut short by the cap, retains whatever already rendered,
 #    and stops -- never a silent truncation of the option list. ───────────────────────────────
+# ── snb_present_verdict_or_exit(): the shared whole-invocation verdict (same predicate the live
+#    cycle uses, via the presentation-only wrapper -- never a second copy), called up front by
+#    BOTH mode_next_batch() and mode_alternatives() before either renders any batch. A refusing
+#    verdict is stated with its reason and remedy, and this function `exit`s 0 WITHOUT returning
+#    -- neither caller prints any "/orchestrate ..." command line or "verified admissible when
+#    suggested" parenthetical after a refusal, since neither would actually be runnable. An
+#    admitting verdict carrying a dirty-tree warning renders it here and returns, so the
+#    caller's own ordinary suggested command still renders afterward (suppressing neither). A
+#    clean admit prints nothing and returns. ─────────────────────────────────────────────────
+snb_present_verdict_or_exit() {
+  local snb_tasks_json snb_tmp snb_verdict_out
+  snb_tasks_json="$(jq -c '[.active_projects[]?.project_number]' "$STATE_FILE" 2>/dev/null)" || snb_tasks_json="[]"
+  # Deliberately NOT `snb_verdict_out="$(batch_admission_present_verdict ...)"`: a command
+  # substitution forks a subshell, so the BATCH_ADMISSION_VERDICT the wrapper sets would never
+  # propagate back here. Redirecting a direct call's stdout to a temp file keeps this a plain
+  # simple command -- no subshell -- so the result variable persists for the check below.
+  snb_tmp="$(mktemp)"
+  batch_admission_present_verdict "$PROJECT_ROOT" "$(dirname "$STATE_FILE")" "$session_id_arg" "$snb_tasks_json" > "$snb_tmp"
+  snb_verdict_out="$(cat "$snb_tmp")"
+  rm -f "$snb_tmp"
+  if [ "$BATCH_ADMISSION_VERDICT" = "refuse" ]; then
+    echo "$snb_verdict_out"
+    echo "No batch can be suggested: this invocation would be refused at admission (see above)."
+    exit 0
+  fi
+  if [ -n "$snb_verdict_out" ]; then
+    echo "$snb_verdict_out"
+    echo ""
+  fi
+  return 0
+}
+
 mode_next_batch() {
+  snb_present_verdict_or_exit
+
   # build_ready_set() (not build_ready_pool() via a process substitution) is called directly
   # here, in THIS shell, not a subshell: READY_SET is a script-global associative array, and a
   # process substitution (`< <(...)`) runs its command in a forked subshell whose variable
@@ -1340,6 +1378,8 @@ mode_next_batch() {
 #    the ready pool before handing the remainder to the same suggest_from_pool() engine Mode A
 #    uses. An empty queue is a normal case, not an error. Read-only in its default form. ────────
 mode_alternatives() {
+  snb_present_verdict_or_exit
+
   local queue_ndjson
   if ! run_capture_stdout queue_ndjson bash "$TASK_LOCK_SCRIPT" queue-list; then
     echo "ERROR: orchestrate-suggest-next-batch.sh: task-lock.sh queue-list failed; cannot search for alternatives." >&2

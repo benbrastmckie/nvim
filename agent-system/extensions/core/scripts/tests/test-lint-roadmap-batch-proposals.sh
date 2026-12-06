@@ -365,6 +365,89 @@ else
   common_test_fail "advisory contract: expected exit 0 with at least one finding present" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
 fi
 
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Shared whole-invocation verdict preamble (Phase 6). This lint's own PROJECT_ROOT resolution
+# (resolve_project_root(), walking up from SCRIPT_DIR for a `specs/` directory) is independent
+# of --state, so the ordinary WORKDIR-fixture pattern above can never exercise it: SCRIPT_DIR is
+# always wherever the lint script itself lives (this repository), never the scratch state file's
+# directory. A dedicated scratch TREE is built here instead -- the lint script plus every
+# library it sources, copied from the SOURCE STORE (never the deployed copy, for a true read),
+# into a `<scratch>/.claude/scripts/lint/` + `<scratch>/.claude/scripts/lib/` layout so
+# SCRIPT_DIR resolves inside the scratch and PROJECT_ROOT walks up to the scratch root itself
+# (which has its own `specs/`).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+build_lint_scratch() {
+  local scratch
+  scratch="$(mktemp -d -p "$WORKDIR")"
+  mkdir -p "$scratch/.claude/scripts/lint" "$scratch/.claude/scripts/lib" "$scratch/specs"
+  cp "$SCRIPT_DIR/../lint/lint-roadmap-batch-proposals.sh" "$scratch/.claude/scripts/lint/lint-roadmap-batch-proposals.sh"
+  for f in common.sh file-scope-overlap.sh roadmap-entries-lib.sh task-classification-lib.sh \
+           task-readiness-lib.sh batch-admission-lib.sh runtime-file-patterns.sh; do
+    [ -f "$SCRIPT_DIR/../lib/$f" ] && cp "$SCRIPT_DIR/../lib/$f" "$scratch/.claude/scripts/lib/$f"
+  done
+  chmod +x "$scratch/.claude/scripts/lint/lint-roadmap-batch-proposals.sh"
+  echo '{"active_projects": [], "roadmap_milestones": []}' > "$scratch/specs/state.json"
+  echo "$scratch"
+}
+
+run_lint_scratch() {
+  # Usage: run_lint_scratch <scratch> [extra args...]
+  local scratch="$1"; shift
+  local stdout_file stderr_file
+  stdout_file="$(mktemp)"; stderr_file="$(mktemp)"
+  ( cd "$scratch" && bash "$scratch/.claude/scripts/lint/lint-roadmap-batch-proposals.sh" --verbose "$@" >"$stdout_file" 2>"$stderr_file" )
+  LAST_EXIT=$?
+  LAST_STDOUT="$(cat "$stdout_file")"
+  LAST_STDERR="$(cat "$stderr_file")"
+  rm -f "$stdout_file" "$stderr_file"
+}
+
+common_test_info "Whole-invocation verdict preamble: a refusing verdict (off the declared branch) is stated up front"
+scratch="$(build_lint_scratch)"
+echo '{"extensions":{},"version":1,"integration_branch":"lrbp-trunk"}' > "$scratch/.claude-extensions.json"
+( cd "$scratch" && git init -q -b lrbp-trunk && git config user.email t@t.invalid && git config user.name t \
+    && git add -- specs/state.json .claude-extensions.json >/dev/null 2>&1 \
+    && git commit -q -m seed >/dev/null 2>&1 && git checkout -q -b lrbp-side >/dev/null 2>&1 )
+run_lint_scratch "$scratch"
+if [ "$LAST_EXIT" -eq 0 ] && echo "$LAST_STDOUT" | grep -qF "ADMISSION WOULD REFUSE (off_integration_branch)" \
+   && echo "$LAST_STDOUT" | grep -qF "'lrbp-side'" && echo "$LAST_STDOUT" | grep -qF "'lrbp-trunk'" \
+   && echo "$LAST_STDOUT" | grep -qF "Scan complete."; then
+  common_test_pass "preamble: a refusing verdict is stated up front, naming both branches, and the scan still runs afterward"
+else
+  common_test_fail "preamble: expected the refusal preamble plus a completed scan" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
+fi
+
+common_test_info "Whole-invocation verdict preamble: an admit-plus-warning verdict renders the warning"
+scratch="$(build_lint_scratch)"
+echo '{"extensions":{},"version":1,"integration_branch":"lrbp2-trunk"}' > "$scratch/.claude-extensions.json"
+mkdir -p "$scratch/leftover"
+echo "x" > "$scratch/leftover/dirty.txt"
+( cd "$scratch" && git init -q -b lrbp2-trunk && git config user.email t@t.invalid && git config user.name t \
+    && git add -- specs/state.json .claude-extensions.json leftover/dirty.txt >/dev/null 2>&1 \
+    && git commit -q -m seed >/dev/null 2>&1 )
+echo "changed" >> "$scratch/leftover/dirty.txt"
+run_lint_scratch "$scratch"
+if [ "$LAST_EXIT" -eq 0 ] && echo "$LAST_STDOUT" | grep -qF "leftover/dirty.txt" \
+   && echo "$LAST_STDOUT" | grep -qi "WARNING:" && echo "$LAST_STDOUT" | grep -qF "Scan complete."; then
+  common_test_pass "preamble: an admit-plus-warning verdict renders the warning, and the scan still runs"
+else
+  common_test_fail "preamble: expected an admit-plus-warning preamble plus a completed scan" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
+fi
+
+common_test_info "Whole-invocation verdict preamble: a clean, declared scratch renders no preamble noise at all"
+scratch="$(build_lint_scratch)"
+echo '{"extensions":{},"version":1,"integration_branch":"lrbp3-trunk"}' > "$scratch/.claude-extensions.json"
+( cd "$scratch" && git init -q -b lrbp3-trunk && git config user.email t@t.invalid && git config user.name t \
+    && git add -- specs/state.json .claude-extensions.json >/dev/null 2>&1 \
+    && git commit -q -m seed >/dev/null 2>&1 )
+run_lint_scratch "$scratch"
+if [ "$LAST_EXIT" -eq 0 ] && ! echo "$LAST_STDOUT" | grep -qi "WARNING:" \
+   && ! echo "$LAST_STDOUT" | grep -qF "ADMISSION WOULD REFUSE" && echo "$LAST_STDOUT" | grep -qF "Scan complete."; then
+  common_test_pass "preamble: a clean declared scratch renders no preamble noise"
+else
+  common_test_fail "preamble: expected no preamble noise for a clean declared scratch" "exit=$LAST_EXIT stdout=$LAST_STDOUT"
+fi
+
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -eq 0 ]; then
