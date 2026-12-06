@@ -510,7 +510,7 @@ owed-sweep block.
 
 ---
 
-### Phase 5: (C) `--gate8-touched` adopted at the batch close, gated on the cadence [NOT STARTED]
+### Phase 5: (C) `--gate8-touched` adopted at the batch close, gated on the cadence [COMPLETED]
 
 **Goal**: Narrow Gate 8's own suite selection at the batch close, with the lost full-coverage
 property re-established at the named place Phase 4 built — satisfying the invariant rather than
@@ -518,31 +518,31 @@ trading coverage for wall clock.
 
 **Tasks**:
 
-- [ ] Re-derive the narrowing figures live rather than inheriting D3's plan-time numbers: run
+- [x] Re-derive the narrowing figures live rather than inheriting D3's plan-time numbers: run
       `suite_selection_select` once over a representative specs-only touched set and once over a
       representative source-store set, and record both counts against the live total suite count.
       If either has moved materially from 96/200 and 14/200, re-assess before proceeding.
-- [ ] Supply the batch's own union of `invocation_modified_files` to `verify-deploy.sh`'s existing
+- [x] Supply the batch's own union of `invocation_modified_files` to `verify-deploy.sh`'s existing
       `--gate8-touched PATH[,PATH...]` input at Capture and Confirm — the convergence point
       `batch-gate-stage.md`'s "Suite-Level Narrowing Convergence (Gate 8)" section already
       records for a future caller.
-- [ ] **Gate the narrowing on the cadence**: narrow only while Phase 4's staleness predicate says
+- [x] **Gate the narrowing on the cadence**: narrow only while Phase 4's staleness predicate says
       no full sweep is owed or overdue. When one is, force the unnarrowed full-depth suite sweep
       and discharge the obligation. Fail-safe toward the full sweep on any inconclusive input —
       an absent, empty or unresolvable `invocation_modified_files` union must never buy a
       narrowing, mirroring the existing narrowed-tier predicate's own posture.
-- [ ] Force the unnarrowed sweep after a red close as well, so a dirty result is never followed by
+- [x] Force the unnarrowed sweep after a red close as well, so a dirty result is never followed by
       a narrowed re-check that could cache or select its way past the finding.
-- [ ] Record the narrowing decision and its reason in the `batch_gate` JSON and in the stderr
+- [x] Record the narrowing decision and its reason in the `batch_gate` JSON and in the stderr
       line, in the same shape as the existing `NARROWED: scope=narrowed ... reason:` line, so a
       narrowed suite selection is never silent at the report surface. This directly addresses the
       invariant's "a silently skipped entry is indistinguishable at the report surface from one
       that ran clean."
-- [ ] Extend `scripts/tests/test-orchestrate-batch-gate.sh`: narrowing applies when the cadence is
+- [x] Extend `scripts/tests/test-orchestrate-batch-gate.sh`: narrowing applies when the cadence is
       satisfied; narrowing is refused when a sweep is owed/overdue; narrowing is refused on an
       inconclusive union; a red close forces the unnarrowed sweep; the attributed/unattributed
       split and the red-close demotion path are unchanged.
-- [ ] If Phase 4's cadence cannot be shown to hold under these cases, **stop and descope this
+- [x] If Phase 4's cadence cannot be shown to hold under these cases, **stop and descope this
       phase** rather than narrowing without a working compensator: mark it
       `[COMPLETED WITH EXCLUSIONS]` with a `#### Reasoned Exclusions` record, and carry the
       affirmative ruling into Phase 7 unchanged. The cadence from Phase 4 still stands on its own

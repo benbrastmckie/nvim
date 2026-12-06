@@ -1579,11 +1579,14 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
-# Case 42: a RED narrowed close records no cadence obligation, and a --dry-run close records
-# nothing either -- neither proves anything about the cadence, and --dry-run mutates nothing by
-# contract (same posture as the owed-sweep/close-obligations blocks).
+# Case 42: a RED, truly FULL (unnarrowed on both axes -- bg_scope=full AND no gate8-touched
+# narrowing) close records no NEW cadence obligation (it did not narrow anything -- there is
+# nothing to log), and discharges nothing either (gate_exit_code != 0). A --dry-run close records
+# nothing regardless of scope -- it mutates nothing by contract (same posture as the
+# owed-sweep/close-obligations blocks). A RED NARROWED close's own (different, Phase 5) behavior
+# is covered separately by Case 44 below.
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
-common_test_info "Case 42: a red close and a --dry-run close both record no cadence obligation"
+common_test_info "Case 42: a red, truly-full close and a --dry-run close both record no cadence obligation"
 setup_sandbox
 CADENCE_FILE_42="$WORKDIR/sandbox/specs/.orchestration/full-sweep-cadence.jsonl"
 rm -f "$CADENCE_FILE_42"
@@ -1591,15 +1594,20 @@ write_state <<'EOF'
 {
   "task_numbers": [986],
   "implement_agents": {"986": "general-implementation-agent"},
-  "invocation_modified_files": {"986": ["specs/986_red/plans/01_red.md"]}
+  "invocation_modified_files": {"986": ["agent-system/extensions/core/scripts/foo-red.sh"]}
 }
 EOF
 write_fake_verify_two_call 1 "FINDING gate10 a real red finding" "FINDING gate10 a real red finding"
 run_sut --session sess_test --state-file "$STATE_FILE"
-if [ ! -f "$CADENCE_FILE_42" ]; then
-  common_test_pass "Case 42: a red narrowed close recorded no cadence obligation"
+if jq -e '.batch_gate.scope == "full" and .batch_gate.gate8_touched_narrowed == false' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 42: the fixture's own run is indeed a truly-full close (sanity check)"
 else
-  common_test_fail "Case 42: expected no cadence file after a red close: $(cat "$CADENCE_FILE_42")"
+  common_test_fail "Case 42: expected scope=full, gate8_touched_narrowed=false for this fixture: $(cat "$STATE_FILE")"
+fi
+if [ ! -f "$CADENCE_FILE_42" ]; then
+  common_test_pass "Case 42: a red, truly-full close recorded no cadence obligation"
+else
+  common_test_fail "Case 42: expected no cadence file after a red truly-full close: $(cat "$CADENCE_FILE_42")"
 fi
 setup_sandbox
 write_state <<'EOF'
@@ -1671,6 +1679,175 @@ if [ "$owed_malformed" = "true" ]; then
   common_test_pass "Case 43: a malformed ledger fail-safes to owed=true"
 else
   common_test_fail "Case 43: expected owed=true for a malformed ledger, got '$owed_malformed'"
+fi
+
+# Shared helper for Cases 44-48: seed a cadence ledger whose only row is DISCHARGED, so
+# full_sweep_cadence_is_owed reads "false" (no open row) regardless of that row's own age --
+# the "cadence NOT owed" precondition --gate8-touched narrowing requires.
+seed_cadence_not_owed() {
+  local cadence_file="$WORKDIR/sandbox/specs/.orchestration/full-sweep-cadence.jsonl"
+  mkdir -p "$(dirname "$cadence_file")"
+  printf '%s\n' '{"recorded_ts": "2020-01-01T00:00:00Z", "discharged_ts": "2020-01-01T01:00:00Z", "scope": "narrowed", "session_id": "sess_ancient"}' \
+    > "$cadence_file"
+}
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 44 (battery-invocation-cost-fix (C), "force the unnarrowed sweep after a red close as
+# well"): a RED NARROWED (--only-gate 10) close DOES record a cadence obligation -- a dirty
+# narrowed result never silently fails to log the debt it owes, unlike the pre-Phase-5 behavior
+# that only recorded on a CLEAN narrowed close.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 44: a red narrowed close DOES record a cadence obligation"
+setup_sandbox
+CADENCE_FILE_44="$WORKDIR/sandbox/specs/.orchestration/full-sweep-cadence.jsonl"
+rm -f "$CADENCE_FILE_44"
+write_state <<'EOF'
+{
+  "task_numbers": [988],
+  "implement_agents": {"988": "general-implementation-agent"},
+  "invocation_modified_files": {"988": ["specs/988_rednarrow/plans/01_rednarrow.md"]}
+}
+EOF
+write_fake_verify_two_call 1 "FINDING gate10 a real red finding" "FINDING gate10 a real red finding"
+run_sut --session sess_test --state-file "$STATE_FILE"
+if jq -e '.batch_gate.scope == "narrowed"' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 44: the fixture's own run is indeed scope=narrowed (sanity check)"
+else
+  common_test_fail "Case 44: expected scope=narrowed for this fixture: $(cat "$STATE_FILE")"
+fi
+if [ -f "$CADENCE_FILE_44" ] && jq -e '.discharged_ts == null' "$CADENCE_FILE_44" >/dev/null 2>&1; then
+  common_test_pass "Case 44: a red narrowed close recorded an open cadence obligation"
+else
+  common_test_fail "Case 44: expected an open cadence row after a red narrowed close: $(cat "$CADENCE_FILE_44" 2>/dev/null || echo MISSING)"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 45 ((C) adoption): --gate8-touched IS applied at Capture, carrying the batch's own
+# invocation_modified_files union, when bg_scope=full AND the cadence is NOT owed.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 45: --gate8-touched is applied at Capture when scope=full and the cadence is not owed"
+setup_sandbox
+seed_cadence_not_owed
+write_state <<'EOF'
+{
+  "task_numbers": [989],
+  "implement_agents": {"989": "general-implementation-agent"},
+  "invocation_modified_files": {"989": ["agent-system/extensions/core/scripts/foo-touched.sh"]}
+}
+EOF
+argv_log_45="$WORKDIR/sandbox/argv-45.log"
+rm -f "$argv_log_45"
+write_fake_verify_two_call_argslog 0 "" "" "$argv_log_45"
+run_sut --session sess_test --state-file "$STATE_FILE"
+if [ -f "$argv_log_45" ] && grep -q -- '--gate8-touched agent-system/extensions/core/scripts/foo-touched.sh' "$argv_log_45"; then
+  common_test_pass "Case 45: --gate8-touched carries the batch's own touched-paths union"
+else
+  common_test_fail "Case 45: expected --gate8-touched with the touched path: $(cat "$argv_log_45" 2>/dev/null || echo MISSING)"
+fi
+if jq -e '.batch_gate.gate8_touched_narrowed == true' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Case 45: batch_gate record reports gate8_touched_narrowed: true"
+else
+  common_test_fail "Case 45: expected gate8_touched_narrowed: true: $(cat "$STATE_FILE")"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 46 ((C) cadence gating): when the cadence IS owed, --gate8-touched is NOT applied even
+# with scope=full and a non-empty touched-paths union -- the unnarrowed sweep is forced, and a
+# clean result discharges the (pre-seeded, open) obligation.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 46: cadence owed forces the unnarrowed Gate 8 sweep and discharges the obligation on a clean close"
+setup_sandbox
+CADENCE_FILE_46="$WORKDIR/sandbox/specs/.orchestration/full-sweep-cadence.jsonl"
+mkdir -p "$(dirname "$CADENCE_FILE_46")"
+printf '%s\n' '{"recorded_ts": "2020-01-01T00:00:00Z", "discharged_ts": null, "scope": "narrowed", "session_id": "sess_overdue"}' \
+  > "$CADENCE_FILE_46"
+write_state <<'EOF'
+{
+  "task_numbers": [990],
+  "implement_agents": {"990": "general-implementation-agent"},
+  "invocation_modified_files": {"990": ["agent-system/extensions/core/scripts/foo-overdue.sh"]}
+}
+EOF
+argv_log_46="$WORKDIR/sandbox/argv-46.log"
+rm -f "$argv_log_46"
+write_fake_verify_two_call_argslog 0 "" "" "$argv_log_46"
+run_sut --session sess_test --state-file "$STATE_FILE"
+if [ -f "$argv_log_46" ] && ! grep -q -- '--gate8-touched' "$argv_log_46"; then
+  common_test_pass "Case 46: --gate8-touched was NOT applied while the cadence was owed"
+else
+  common_test_fail "Case 46: expected no --gate8-touched while owed: $(cat "$argv_log_46" 2>/dev/null || echo MISSING)"
+fi
+if jq -e '.discharged_ts != null' "$CADENCE_FILE_46" >/dev/null 2>&1; then
+  common_test_pass "Case 46: the pre-seeded overdue obligation was discharged by this clean, truly-full close"
+else
+  common_test_fail "Case 46: expected the overdue obligation discharged: $(cat "$CADENCE_FILE_46")"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 47 (fail-safe toward full on inconclusive input): an empty invocation_modified_files map
+# never buys --gate8-touched narrowing, even when the cadence is not owed -- mirrors the existing
+# narrowed-tier predicate's own inconclusive-passes-through posture.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 47: an empty invocation_modified_files map never buys --gate8-touched narrowing"
+setup_sandbox
+seed_cadence_not_owed
+write_state <<'EOF'
+{
+  "task_numbers": [991],
+  "implement_agents": {"991": "general-implementation-agent"},
+  "invocation_modified_files": {}
+}
+EOF
+argv_log_47="$WORKDIR/sandbox/argv-47.log"
+rm -f "$argv_log_47"
+write_fake_verify_two_call_argslog 0 "" "" "$argv_log_47"
+run_sut --session sess_test --state-file "$STATE_FILE"
+if [ -f "$argv_log_47" ] && ! grep -q -- '--gate8-touched' "$argv_log_47"; then
+  common_test_pass "Case 47: no --gate8-touched narrowing on an empty invocation_modified_files map"
+else
+  common_test_fail "Case 47: expected no --gate8-touched for an empty map: $(cat "$argv_log_47" 2>/dev/null || echo MISSING)"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case 48 ("force the unnarrowed sweep after a red close as well", within-invocation form): when
+# Capture's own gate8-touched-narrowed run turns up a candidate finding, Confirm broadens to the
+# unnarrowed Gate 8 sweep rather than repeating the same narrowing -- a dirty Capture result is
+# never followed by a narrowed Confirm re-check.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Case 48: Confirm broadens to unnarrowed Gate 8 when Capture's narrowed run found something"
+setup_sandbox
+seed_cadence_not_owed
+write_state <<'EOF'
+{
+  "task_numbers": [992],
+  "implement_agents": {"992": "general-implementation-agent"},
+  "invocation_modified_files": {"992": ["agent-system/extensions/core/scripts/foo-dirty.sh"]}
+}
+EOF
+argv_log_48="$WORKDIR/sandbox/argv-48.log"
+rm -f "$argv_log_48"
+write_fake_verify_two_call_argslog 1 "FINDING gate8 touched-suite failure" "FINDING gate8 touched-suite failure" "$argv_log_48"
+run_sut --session sess_test --state-file "$STATE_FILE"
+if [ -f "$argv_log_48" ] && [ "$(wc -l < "$argv_log_48")" -eq 2 ]; then
+  call1_48="$(sed -n '1p' "$argv_log_48")"
+  call2_48="$(sed -n '2p' "$argv_log_48")"
+  case "$call1_48" in
+    *"--gate8-touched"*)
+      case "$call2_48" in
+        *"--gate8-touched"*)
+          common_test_fail "Case 48: expected Confirm (call 2) to carry NO --gate8-touched: call1='$call1_48' call2='$call2_48'"
+          ;;
+        *)
+          common_test_pass "Case 48: Capture carried --gate8-touched, Confirm broadened to unnarrowed"
+          ;;
+      esac
+      ;;
+    *)
+      common_test_fail "Case 48: expected Capture (call 1) to carry --gate8-touched: call1='$call1_48'"
+      ;;
+  esac
+else
+  common_test_fail "Case 48: expected exactly 2 argv lines: $(cat "$argv_log_48" 2>/dev/null || echo MISSING)"
 fi
 
 echo ""

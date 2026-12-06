@@ -305,6 +305,30 @@ fi
 # deploy_findings_snapshot) -- that branch is structurally untouched by this opt-in.
 bg_cache_args=(--allow-skip-unchanged --skip-unchanged)
 
+# ─── Gate 8 touched-paths narrowing (--gate8-touched), gated on the full-sweep cadence
+# (battery-invocation-cost-fix D3/(C)): a SEPARATE axis from bg_scope/bg_only_gate_args above --
+# this narrows Gate 8's OWN internal suite sweep (via verify-deploy.sh's existing
+# --gate8-touched PATH[,PATH...] input), never which gates run. Only reachable when bg_scope is
+# "full" (a "narrowed" --only-gate 10 run skips Gate 8 entirely, so this axis never applies
+# there) and no closing_gate_cmd is declared (an arbitrary repository command has no
+# --gate8-touched CLI). Gated on the cadence: narrow only while no full sweep is owed/overdue;
+# fail-safe toward the full (unnarrowed) sweep on any inconclusive input (bg_modified_count -eq 0
+# mirrors the existing deploy-tree predicate's own inconclusive-passes-through posture above).
+bg_cadence_owed_at_start="$(full_sweep_cadence_is_owed "$PROJECT_ROOT" 2>/dev/null)"
+[ "$bg_cadence_owed_at_start" = "true" ] || bg_cadence_owed_at_start="false"
+bg_gate8_narrowed="false"
+bg_gate8_touched_args=()
+if [ -z "$closing_gate_cmd" ] && [ "$bg_scope" = "full" ] && [ "$bg_modified_count" -gt 0 ] && [ "$bg_cadence_owed_at_start" = "false" ]; then
+  bg_gate8_touched_csv="$(echo "$bg_modified_union" | jq -r 'join(",")' 2>/dev/null)"
+  if [ -n "$bg_gate8_touched_csv" ]; then
+    bg_gate8_touched_args=(--gate8-touched "$bg_gate8_touched_csv")
+    bg_gate8_narrowed="true"
+    echo "[orchestrate-batch-gate] GATE8-TOUCHED: narrowing Gate 8's own suite sweep to this invocation's touched-paths union (full-sweep cadence not owed)" >&2
+  fi
+elif [ "$bg_cadence_owed_at_start" = "true" ] && [ "$bg_scope" = "full" ] && [ -z "$closing_gate_cmd" ]; then
+  echo "[orchestrate-batch-gate] full-sweep cadence is OWED/OVERDUE -- forcing the unnarrowed Gate 8 suite sweep this close" >&2
+fi
+
 if [ -n "$closing_gate_cmd" ]; then
   echo "[orchestrate-batch-gate] running this repository's own declared closing gate once for this invocation's batch: ${closing_gate_cmd}" >&2
 elif [ "$bg_scope" = "full" ]; then
@@ -358,11 +382,22 @@ fi
 if [ -n "$closing_gate_cmd" ]; then
   first_findings="$(_bg_bounded_snapshot "Capture" _bg_closing_gate_snapshot "$closing_gate_cmd" "$PROJECT_ROOT")"
 else
-  first_findings="$(_bg_bounded_snapshot "Capture" deploy_findings_snapshot "$VERIFY_DEPLOY_PATH" "$PROJECT_ROOT" "${bg_only_gate_args[@]}" "${bg_cache_args[@]}")"
+  first_findings="$(_bg_bounded_snapshot "Capture" deploy_findings_snapshot "$VERIFY_DEPLOY_PATH" "$PROJECT_ROOT" "${bg_only_gate_args[@]}" "${bg_cache_args[@]}" "${bg_gate8_touched_args[@]}")"
 fi
 first_exit=0
 printf '%s\n' "$first_findings" | grep -q '\[SENTINEL\]' && first_exit=2
 [ -n "$first_findings" ] && [ "$first_exit" -ne 2 ] && first_exit=1
+
+# ─── Force the unnarrowed Gate 8 sweep for Confirm whenever Capture's own gate8-touched-narrowed
+# run turned up a candidate finding (battery-invocation-cost-fix (C), "force the unnarrowed sweep
+# after a red close"): a dirty Capture result is never followed by a narrowed Confirm re-check
+# that could cache or select its way past the finding -- Confirm broadens to the full Gate 8
+# suite set so its confirm/drop verdict is never itself a product of the same narrowing that
+# might be hiding a real break. Harmless no-op when bg_gate8_touched_args was already empty.
+if [ "$bg_gate8_narrowed" = "true" ] && [ -n "$first_findings" ]; then
+  echo "[orchestrate-batch-gate] Capture's gate8-touched-narrowed run found candidate finding(s) -- Confirm runs the unnarrowed Gate 8 suite sweep rather than repeating the same narrowing." >&2
+  bg_gate8_touched_args=()
+fi
 
 if [ -z "$first_findings" ]; then
   echo "[orchestrate-batch-gate] shared gate run: clean (0 findings)." >&2
@@ -374,7 +409,7 @@ else
   if [ -n "$closing_gate_cmd" ]; then
     confirm_snapshot="$(_bg_bounded_snapshot "Confirm" _bg_closing_gate_snapshot "$closing_gate_cmd" "$PROJECT_ROOT")"
   else
-    confirm_snapshot="$(_bg_bounded_snapshot "Confirm" deploy_findings_snapshot "$VERIFY_DEPLOY_PATH" "$PROJECT_ROOT" "${bg_only_gate_args[@]}" "${bg_cache_args[@]}")"
+    confirm_snapshot="$(_bg_bounded_snapshot "Confirm" deploy_findings_snapshot "$VERIFY_DEPLOY_PATH" "$PROJECT_ROOT" "${bg_only_gate_args[@]}" "${bg_cache_args[@]}" "${bg_gate8_touched_args[@]}")"
   fi
   confirmed_findings="$(deploy_baseline_confirm_new_findings "$first_findings" "$confirm_snapshot")"
   flaky_findings="$(comm -23 <(printf '%s\n' "$first_findings" | sort -u) <(printf '%s\n' "$confirmed_findings" | sort -u) 2>/dev/null || true)"
@@ -541,17 +576,23 @@ owed_open_total="$(echo "$owed_open_roster_json" | jq 'length' 2>/dev/null)"
 case "$owed_open_total" in ''|*[!0-9]*) owed_open_total=0 ;; esac
 echo "[orchestrate-batch-gate] owed sweep: discharged=${owed_discharged_total} still_open=${owed_open_total}" >&2
 
-# ─── Full-sweep cadence (battery-invocation-cost-fix D3/D4): the compensating mechanism
-# batch-gate-stage.md named as not yet built when it rejected --gate8-touched. A clean NARROWED
-# close records a whole-tree full-sweep obligation (the suite-level signal this close did NOT
-# establish); a clean FULL close discharges every open obligation, alongside the existing
-# per-path owed-sweep discharge above. Never discharges, never records, on a red close or
-# --dry-run -- a failing or skipped run proves nothing about the obligation, and --dry-run
-# mutates nothing by contract (same posture as the owed-sweep/close-obligations blocks above).
+# ─── Full-sweep cadence (battery-invocation-cost-fix D3/D4, extended by (C)'s Gate 8
+# touched-paths narrowing): the compensating mechanism batch-gate-stage.md named as not yet
+# built when it rejected --gate8-touched. The suite-level signal is narrowed in either of TWO
+# ways -- bg_scope == "narrowed" (skips Gate 8 entirely) or bg_gate8_narrowed == "true" (Gate 8
+# ran, but its own internal suite sweep was narrowed to the touched-paths cover) -- and recording
+# an obligation covers BOTH, independent of gate_exit_code: even a RED gate8-touched-narrowed
+# close did not establish the full suite signal, so "force the unnarrowed sweep after a red
+# close as well" means the obligation must be recorded then too, not only on a clean narrowed
+# close. Discharge is the mirror-opposite and stricter: it fires ONLY on a clean (gate_exit_code
+# -eq 0) close that was BOTH bg_scope == "full" AND NOT bg_gate8_narrowed -- the one case that
+# actually ran the complete, unnarrowed Gate 8 suite sweep. Never records or discharges on
+# --dry-run -- it mutates nothing by contract (same posture as the owed-sweep/close-obligations
+# blocks above).
 cadence_recorded="false"
 cadence_discharged_count=0
 if [ "$dry_run" != "true" ]; then
-  if [ "$gate_exit_code" -eq 0 ] && [ "$bg_scope" = "narrowed" ]; then
+  if [ "$bg_scope" = "narrowed" ] || [ "$bg_gate8_narrowed" = "true" ]; then
     full_sweep_cadence_record_narrowed "$PROJECT_ROOT" "$session_id"
     cadence_recorded="true"
   elif [ "$gate_exit_code" -eq 0 ] && [ "$bg_scope" = "full" ]; then
@@ -637,6 +678,7 @@ batch_gate_record="$(jq -n -c \
   --argjson cadence_recorded "$([ "$cadence_recorded" = "true" ] && echo true || echo false)" \
   --argjson cadence_discharged "$cadence_discharged_count" \
   --argjson cadence_owed "$([ "$cadence_is_owed" = "true" ] && echo true || echo false)" \
+  --argjson gate8_touched_narrowed "$([ "$bg_gate8_narrowed" = "true" ] && echo true || echo false)" \
   --arg ts "$(common_timestamp_iso 2>/dev/null || date -u +%Y-%m-%dT%H:%M:%SZ)" \
   '{
     ran_at: $ts,
@@ -656,7 +698,8 @@ batch_gate_record="$(jq -n -c \
     narrowed_reason: (if $narrowed_reason == "" then null else $narrowed_reason end),
     full_sweep_cadence_recorded: $cadence_recorded,
     full_sweep_cadence_discharged_count: $cadence_discharged,
-    full_sweep_cadence_owed: $cadence_owed
+    full_sweep_cadence_owed: $cadence_owed,
+    gate8_touched_narrowed: $gate8_touched_narrowed
   }')"
 
 # dry-run early exit: returns before the state-file write below, so it deliberately never
