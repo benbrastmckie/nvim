@@ -199,6 +199,12 @@ correct writer of one vocabulary by imposing another's rule.
 A writer that is correct for its own vocabulary should never be changed to match a different
 vocabulary's rule just because the two files use an overlapping word.
 
+The word "verdict" is a fourth instance of the same phenomenon, documented separately in
+`context/contracts/route-verdict.md`'s own four-way disambiguation table (gate verdict, audit
+verdict, the informal planner `needs_research` verdict above, and the route verdict this file's
+own `### next (optional)` section carries) — see that table rather than re-deriving the
+distinction here.
+
 ### artifacts (required)
 
 **Type**: array of objects
@@ -768,6 +774,37 @@ overwrite-on-write (not append) semantics — see
 `context/reference/state-management-schema.md`. It is later read back at research-dispatch
 build time and joined into a single string passed as `--focus` to
 `orchestrate-build-dispatch.sh`.
+
+### next (optional)
+
+**Type**: optional object at the **top level** of `.return-meta.json` — a sibling of
+`proposed_file_scope`, `research_questions`, and `modified_files`.
+
+**Include if**: the dispatch's own `phase` is `research` or `plan` (conditioned on phase, never
+on `status`) and the agent has a genuine route verdict to propose. Absent means no verdict was
+proposed — every existing consumer behaves exactly as it does today when this key is missing.
+
+**Shape**: `{verdict, rationale, evidence[], condition?}` — see
+`context/contracts/route-verdict.md` for the full per-field definition, the two closed verdict
+sets (five research-round values, six plan-round values), and the `hold_until` condition
+vocabulary. `condition` is required when and only when `verdict` is `hold_until`.
+`scripts/lib/route-verdict-vocabulary.sh` is the sole executable anchor for both sets and the
+wrong-set predicate; no consumer holds a private copy.
+
+**Producer**: any research or plan agent (`general-research-agent`, `planner-agent`, and, in
+principle, an extension-specific research or plan agent) that has evaluated its own round and
+reached a verdict. No agent is wired to emit this key yet — this section documents the surface a
+later series task wires emission against.
+
+**Consumer chain**, modeled step for step on `research_questions`' own producer/consumer chain
+above: `agent-system/extensions/core/scripts/skill-base.sh`'s `skill_postflight_update()` reads
+`next` off the agent's `.return-meta.json` and forwards it as
+`agent-system/extensions/core/scripts/update-task-status.sh --route-verdict=<json-object>`,
+restricted to `operation==postflight`, which validates it against the Phase 2 vocabulary library
+and persists it to the task's own `route_verdict` (overwritten) and `route_verdict_history`
+(appended, trimmed to the last 10 entries) fields in `specs/state.json` — see
+`context/reference/state-management-schema.md`'s Route Verdict Field section. No orchestrator
+script acts on the landed value yet; that wiring is a later series task's scope.
 
 ### landing_target (optional)
 

@@ -157,6 +157,8 @@ real defect, caught by the schema-to-validator drift test in
 | `dependency_rationale` | object | No | Documented-optional, audit-facing only. Per-predecessor `{kind, consumes}` discriminator for a `dependencies[]` edge's rationale; absent means unlabelled, never `semantic`. See [Dependency Rationale Field](#dependency-rationale-field) |
 | `file_scope` | array of strings | No | Anticipated repo-relative paths/prefixes this task expects to touch (default: `[]`) |
 | `research_questions` | array of strings | No | Planner-issued focused question list, present only after a `needs_research` verdict; overwrite-on-write, see [Research Questions Field](#research-questions-field) |
+| `route_verdict` | object | No | Documented-optional; absence means no verdict. The current route verdict carried from a research or plan round's `.return-meta.json` `next` key; overwrite-on-write, see [Route Verdict Field](#route-verdict-field) |
+| `route_verdict_history` | array of objects | No | Documented-optional; absence means no verdict history. Append-only, trimmed to the last 10 entries; see [Route Verdict Field](#route-verdict-field) |
 | `hold_reason` | string | No | Documented-optional; present only while status is `hold`. Why the task is paused. See [Hold Fields](#hold-fields) |
 | `held_at` | string | No | Documented-optional; present only while status is `hold`. YYYY-MM-DD date the hold was set -- the state.json twin of TODO.md's `- **Held**: YYYY-MM-DD` line. See [Hold Fields](#hold-fields) |
 | `prior_status` | string | No | Documented-optional; present only while status is `hold`. The status the task returns to when the hold lifts -- the field that makes a hold reversible. See [Hold Fields](#hold-fields) |
@@ -568,6 +570,46 @@ hand-off, requiring no change inside that script.
 **Validation**: same shape as `--file-scope-add` -- a malformed value (non-array, or an array
 containing a non-string element) is a hard validation error (exit 1) at `update-task-status.sh`,
 never a silent no-op.
+
+**state.json-only**: no TODO.md rendering, matching `file_scope`'s own convention.
+
+### Route Verdict Field
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|--------------|
+| `route_verdict` | object | No | absent | The current route verdict: `{verdict, rationale, evidence[], condition?}` -- see `context/contracts/route-verdict.md` for the two closed verdict sets and the `hold_until` condition vocabulary |
+| `route_verdict_history` | array of objects | No | absent (or `[]`) | Append-only history of every accepted or refused verdict: `{verdict, phase, dispatch_seq, timestamp, disposition}` per entry |
+
+**Producer**: `scripts/update-task-status.sh`'s `--route-verdict=<json-object>` flag, restricted
+to `operation==postflight`, forwarding the value `skill-base.sh`'s `skill_postflight_update()`
+(and `orchestrate-cycle-postflight.sh`'s parallel arm) reads off the dispatching agent's own
+`.return-meta.json` `next` key (see `context/formats/return-metadata-file.md`'s `### next
+(optional)` section).
+
+**Semantics: an OVERWRITE/APPEND ASYMMETRY on the same write, unlike `research_questions`'
+single overwrite-on-write field above.** Each accepted `--route-verdict=` call performs both of
+the following inside the same `state-write.sh` invocation, never a second write:
+- `route_verdict` is OVERWRITTEN (current-verdict semantics, exactly as `research_questions` is
+  overwritten) -- the latest verdict always replaces the prior one.
+- `route_verdict_history` is APPENDED TO, then trimmed by the writer to the last 10 entries (see
+  `context/contracts/route-verdict.md`'s Verdict-History Bound section for why a bound exists at
+  all: no per-task history-array precedent existed on a `specs/state.json` entry before this
+  field, so an unbounded array on a long-lived task would otherwise grow the file indefinitely).
+
+**Validation**: eagerly validated against `scripts/lib/route-verdict-vocabulary.sh` before any
+write is attempted -- verdict membership in the set matching the target phase (the wrong-set
+rule), and `condition` presence and shape when and only when `verdict` is `hold_until`. A
+malformed value is a hard validation error (exit 1), never a silent no-op, matching
+`research_questions`' own validation posture.
+
+**Absent is a byte-for-byte no-op.** An `update-task-status.sh postflight` invocation with no
+`--route-verdict` flag produces a state file identical to the same invocation before this field
+existed -- every existing consumer and every existing test fixture is unaffected.
+
+**Consumer**: no orchestrator script acts on the landed `route_verdict` value yet; that wiring is
+a later series task's scope (`context/contracts/route-verdict.md`'s Non-Goals). This task's own
+scope ends at the field existing, being validated, and round-tripping through the SF-1 kernel's
+reader with no field lost.
 
 **state.json-only**: no TODO.md rendering, matching `file_scope`'s own convention.
 

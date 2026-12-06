@@ -474,6 +474,59 @@
             "type": "string"
           }
         },
+        "route_verdict": {
+          "type": "object",
+          "description": "Documented-optional. Absence means no verdict. The current route verdict (overwrite-on-write, like research_questions) carried from a research or plan round's .return-meta.json `next` key -- see context/contracts/route-verdict.md for the two closed verdict sets and the hold_until condition vocabulary, and context/reference/state-management-schema.md's Route Verdict Field section for the overwrite-current/append-history asymmetry against route_verdict_history below.",
+          "properties": {
+            "verdict": {
+              "type": "string",
+              "description": "One member of the research-round five-value set or the plan-round six-value set, matching the dispatch phase that produced it."
+            },
+            "rationale": {
+              "type": "string",
+              "description": "One-line, non-empty rationale for this verdict."
+            },
+            "evidence": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "The signals that produced this verdict; may be empty but must be present."
+            },
+            "condition": {
+              "type": "object",
+              "description": "Required when and only when verdict is hold_until; one of the five closed condition kinds in context/contracts/route-verdict.md."
+            }
+          },
+          "required": ["verdict", "rationale", "evidence"]
+        },
+        "route_verdict_history": {
+          "type": "array",
+          "description": "Documented-optional. Absence means no verdict history. Append-only, trimmed by the writer to the last 10 entries -- see context/contracts/route-verdict.md's Verdict-History Bound section.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "verdict": {
+                "type": "string"
+              },
+              "phase": {
+                "type": "string",
+                "description": "The round that produced this entry: research or plan."
+              },
+              "dispatch_seq": {
+                "type": "integer"
+              },
+              "timestamp": {
+                "type": "string"
+              },
+              "disposition": {
+                "type": "string",
+                "description": "accepted, or refused paired with the refusing gate's name."
+              }
+            },
+            "required": ["verdict", "phase", "dispatch_seq", "timestamp", "disposition"]
+          }
+        },
         "artifacts": {
           "type": "array",
           "items": {

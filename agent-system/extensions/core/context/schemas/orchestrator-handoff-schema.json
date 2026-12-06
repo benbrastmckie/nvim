@@ -28,6 +28,28 @@
       "description": "Orchestrator-minted, unforgeable per-dispatch identity. Minted by the orchestrator immediately before the Agent tool call for this dispatch, embedded in the dispatch's delegation context, and echoed back unchanged by the dispatched agent in this handoff. Stage 5 of both orchestrate engines compares the handoff's dispatch_seq against the value minted for the current cycle to discriminate a still-live predecessor's late write (which always carries a newer mtime than the current dispatch window, defeating an mtime-only staleness check) from this dispatch's own report. Absent when the writer predates this contract or omits it by omission -- readers WARN on absent, they do not reject; only a present-but-mismatched value is rejected. Not in the required set for exactly this reason.",
       "minimum": 0
     },
+    "next": {
+      "type": "object",
+      "description": "Optional mirror of .return-meta.json's own `next` key (the authoritative carrier -- see context/formats/return-metadata-file.md's `### next (optional)` section and context/contracts/route-verdict.md). additionalProperties is already true on this schema, so this is additive documentation of a key already tolerated, not a widening. Shape: {verdict, rationale, evidence[], condition?}, condition required when and only when verdict is hold_until -- see that same contract's clears_when cross-reference for the deliberate-separation ruling against orchestrator-handoff-schema.json's own blockers[].clears_when.",
+      "properties": {
+        "verdict": {
+          "type": "string"
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "condition": {
+          "type": "object"
+        }
+      },
+      "required": ["verdict", "rationale", "evidence"]
+    },
     "summary": {
       "type": "string",
       "description": "One to two sentence human-readable summary. Read unconditionally by both orchestrate engines as dispatch_summary."

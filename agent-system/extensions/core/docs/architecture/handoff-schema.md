@@ -217,6 +217,26 @@ notification AND `dispatch-strand-probe.sh`'s own confirmation before it fires. 
 the trigger for a re-prompt" ruling above stands unchanged: the probe's confirmation is what
 actually triggers the re-prompt, not the stale seq by itself.
 
+### `next` (optional)
+Optional mirror of `.return-meta.json`'s own `next` key. **`.return-meta.json` is the
+authoritative carrier; this field is an optional mirror, never a second source of truth.**
+Shape: `{verdict, rationale, evidence[], condition?}`, `condition` required when and only when
+`verdict` is `hold_until` — see `context/contracts/route-verdict.md` for the two closed verdict
+sets and the five-kind `hold_until` condition vocabulary, and
+`context/formats/return-metadata-file.md`'s own `### next (optional)` section for the full
+producer/consumer chain. `orchestrator-handoff-schema.json` already declares
+`additionalProperties: true`, so documenting this key here is additive, not a widening.
+
+**Relationship to `clears_when` above, stated once rather than re-derived.** `next`'s
+`hold_until` condition and `blockers[].clears_when` above are shape-kin — both are a bounded,
+enumerated, read-only(-except-one-kind) predicate object stating when a condition is satisfied —
+but they are **deliberately separate schemas**, not a shared one. `clears_when`'s own invariant
+(`scripts/lib/transient-blocker-lib.sh`'s header) is that its predicates execute nothing;
+`hold_until`'s `command_exits_zero` kind is the one condition kind across either vocabulary that
+does, which is why it lives in its own schema rather than widening `clears_when`. See
+`context/contracts/route-verdict.md`'s own `## The hold_until Condition Vocabulary` section for
+the full five-kind definition.
+
 ### `status` (required)
 Outcome of this dispatch cycle.
 - `"researched"`: Research complete, report written

@@ -368,50 +368,50 @@ file per the dispatch's concurrency note.
 
 ---
 
-### Phase 3: Schema and Format Surfaces [NOT STARTED]
+### Phase 3: Schema and Format Surfaces [COMPLETED]
 
 - **Goal:** Document the `next` key on both return surfaces and the two new task-entry fields on
   `specs/state.json`, each documented-optional so absence means no verdict and every existing
   consumer is unaffected.
 
 - **Tasks:**
-  - [ ] Add a `### next (optional)` section to
+  - [x] Add a `### next (optional)` section to
         `agent-system/extensions/core/context/formats/return-metadata-file.md`, structured on the
         existing `### research_questions (optional)` section: Type, Include-if (conditioned on
         the dispatch's phase, not on `status`), the field's internal shape
         (`{verdict, rationale, evidence[], condition?}`), producer ownership, and the named
         consumer chain down to the `state.json` landing field. Name the executable anchor from
-        Phase 2 as the vocabulary's sole mechanical source.
-  - [ ] Cross-link the new contract file from that document's "Three distinct vocabularies
-        sharing the same words" section as a fourth instance of the same phenomenon.
-  - [ ] Add `route_verdict` and `route_verdict_history` to
+        Phase 2 as the vocabulary's sole mechanical source. *(completed)*
+  - [x] Cross-link the new contract file from that document's "Three distinct vocabularies
+        sharing the same words" section as a fourth instance of the same phenomenon. *(completed)*
+  - [x] Add `route_verdict` and `route_verdict_history` to
         `agent-system/extensions/core/context/schemas/state-schema.json` under
         `definitions.projectEntry`, each with a `Documented-optional.` description opening, in
         the style the neighbouring `research_questions` and `hold_reason` entries use. Absence
-        means no verdict.
-  - [ ] Shape `route_verdict_history` as an array of objects carrying `verdict`, `phase`,
+        means no verdict. *(completed)*
+  - [x] Shape `route_verdict_history` as an array of objects carrying `verdict`, `phase`,
         `dispatch_seq`, `timestamp`, and `disposition` (`accepted`, or `refused` paired with the
         refusing gate's name), and state the bound in the description: append-only, trimmed by
-        the writer to the last 10 entries.
-  - [ ] Add `next` to `agent-system/extensions/core/context/schemas/orchestrator-handoff-schema.json`
+        the writer to the last 10 entries. *(completed)*
+  - [x] Add `next` to `agent-system/extensions/core/context/schemas/orchestrator-handoff-schema.json`
         as an optional property mirroring the `.return-meta.json` shape. That schema already
         declares `additionalProperties: true`, so this is additive documentation of a key already
-        tolerated rather than a widening.
-  - [ ] Add the matching `### next (optional)` subsection to
+        tolerated rather than a widening. *(completed)*
+  - [x] Add the matching `### next (optional)` subsection to
         `agent-system/extensions/core/docs/architecture/handoff-schema.md`, stating that
         `.return-meta.json` is the authoritative carrier and the handoff copy is an optional
         mirror, and cross-referencing the `clears_when` subsection for the condition-object shape
-        kinship together with the deliberate-separation ruling.
-  - [ ] Add a Route Verdict Field section to
+        kinship together with the deliberate-separation ruling. *(completed)*
+  - [x] Add a Route Verdict Field section to
         `agent-system/extensions/core/context/reference/state-management-schema.md`, alongside
         the existing Research Questions Field section, covering both new fields, the history
-        bound, and the overwrite-current/append-history asymmetry.
-  - [ ] Reconcile `line_count` for every indexed file this phase edits
+        bound, and the overwrite-current/append-history asymmetry. *(completed)*
+  - [x] Reconcile `line_count` for every indexed file this phase edits
         (`context/formats/return-metadata-file.md`, `context/schemas/state-schema.json`,
         `context/reference/state-management-schema.md`) in this same phase via
         `bash .claude/scripts/generate-context-line-counts.sh --write --only <full repo-root-relative paths, comma-separated>`.
         `context/schemas/orchestrator-handoff-schema.json` and `docs/architecture/handoff-schema.md`
-        carry no index entry and no line_count obligation.
+        carry no index entry and no line_count obligation. *(completed: 3 changed, 0 mismatch remaining)*
 
 - **Timing:** 2 hours
 
