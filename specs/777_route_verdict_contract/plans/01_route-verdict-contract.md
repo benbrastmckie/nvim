@@ -310,38 +310,38 @@ file per the dispatch's concurrency note.
 
 ---
 
-### Phase 2: Executable Route-Verdict Vocabulary Anchor [NOT STARTED]
+### Phase 2: Executable Route-Verdict Vocabulary Anchor [COMPLETED]
 
 - **Goal:** One sourced library exporting both closed sets and the predicates every validator and
   later consumer calls, so no script ever holds a private copy of either enum.
 
 - **Tasks:**
-  - [ ] Create `agent-system/extensions/core/scripts/lib/route-verdict-vocabulary.sh`, modelled
+  - [x] Create `agent-system/extensions/core/scripts/lib/route-verdict-vocabulary.sh`, modelled
         structurally on `scripts/lib/return-meta-status-vocabulary.sh`: Class C (sourced only, no
         shell options set, no side effects at source time), deploy-tree-first with
         source-store fallback for anything it needs, and a header stating the trap it exists to
         avoid — that `route_verdict` is not `audit_verdict`, not a gate verdict, and not the
-        informal `needs_research` planner verdict.
-  - [ ] Export `ROUTE_VERDICT_RESEARCH_VALUES` and `ROUTE_VERDICT_PLAN_VALUES` as bash arrays,
+        informal `needs_research` planner verdict. *(completed)*
+  - [x] Export `ROUTE_VERDICT_RESEARCH_VALUES` and `ROUTE_VERDICT_PLAN_VALUES` as bash arrays,
         copied from Phase 1's contract document with order preserved so a manual diff between
-        the two is trivial.
-  - [ ] Export `ROUTE_VERDICT_HOLD_CONDITION_KINDS` as a bash array of the five condition kinds.
-  - [ ] Define predicates `is_route_verdict_research_value`, `is_route_verdict_plan_value`,
+        the two is trivial. *(completed)*
+  - [x] Export `ROUTE_VERDICT_HOLD_CONDITION_KINDS` as a bash array of the five condition kinds. *(completed)*
+  - [x] Define predicates `is_route_verdict_research_value`, `is_route_verdict_plan_value`,
         `is_route_verdict_value_for_phase <phase> <value>` (the wrong-set check), and
         `route_verdict_hold_condition_shape_ok <json>` (shape only; evaluates nothing and
-        executes nothing, matching `transient-blocker-lib.sh`'s own non-executing posture).
-  - [ ] Create `agent-system/extensions/core/scripts/tests/test-route-verdict-vocabulary.sh`
+        executes nothing, matching `transient-blocker-lib.sh`'s own non-executing posture). *(completed)*
+  - [x] Create `agent-system/extensions/core/scripts/tests/test-route-verdict-vocabulary.sh`
         covering: every member of both sets accepted by its own predicate; every member rejected
         by the other set's predicate except `divide`; `divide` accepted by both; an unknown value
         rejected; `is_route_verdict_value_for_phase` accepting and rejecting across both phases;
         every condition kind's well-formed and malformed shape; and a malformed-JSON condition
-        failing closed.
-  - [ ] Add a row for the new suite to `agent-system/extensions/core/scripts/tests/suite-classification.data`
+        failing closed. *(completed: 68/68 cases pass)*
+  - [x] Add a row for the new suite to `agent-system/extensions/core/scripts/tests/suite-classification.data`
         (`lint/lint-unit-integration-boundary.sh` fails loudly on an unclassified discovered
-        suite; `run-all.sh` discovers `test-*.sh` by glob, so no `run-all.sh` edit is needed).
-  - [ ] Add a row for the new library to `agent-system/extensions/core/scripts/tests/suite-selection-map.data`
+        suite; `run-all.sh` discovers `test-*.sh` by glob, so no `run-all.sh` edit is needed). *(completed)*
+  - [x] Add a row for the new library to `agent-system/extensions/core/scripts/tests/suite-selection-map.data`
         pairing it with its own suite — the documented "brand-new library under `scripts/lib/`
-        whose own test suite exists" case that file's header names.
+        whose own test suite exists" case that file's header names. *(completed)*
 
 - **Timing:** 1.5 hours
 

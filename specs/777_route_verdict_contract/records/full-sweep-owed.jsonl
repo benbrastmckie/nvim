@@ -1,1 +1,3 @@
 {"path":"agent-system/extensions/core/context/contracts/route-verdict.md","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-06T17:22:40Z","discharged_ts":null}
+{"path":"agent-system/extensions/core/scripts/lib/route-verdict-vocabulary.sh","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-06T17:29:09Z","discharged_ts":null}
+{"path":"agent-system/extensions/core/scripts/tests/test-route-verdict-vocabulary.sh","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-06T17:29:09Z","discharged_ts":null}

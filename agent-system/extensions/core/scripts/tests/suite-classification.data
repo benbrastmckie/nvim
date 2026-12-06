@@ -211,6 +211,7 @@ test-return-meta-status-vocabulary.sh	unit	-
 test-roadmap-command-registration.sh	unit	-
 test-roadmap-entries-lib.sh	unit	-
 test-roadmap-generation.sh	unit	-
+test-route-verdict-vocabulary.sh	unit	-
 test-routing-resolution.sh	unit	-
 test-run-all-failure-reporting.sh	integration	invokes:run-all.sh
 test-run-all-parallel.sh	integration	invokes:verify-deploy.sh,run-all.sh
