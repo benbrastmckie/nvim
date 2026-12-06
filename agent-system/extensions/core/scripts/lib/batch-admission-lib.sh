@@ -231,9 +231,14 @@ batch_admission_dirty_warning_render() {
   echo "${lead}${snap}"
   printf '%s' "$warning" | jq -r '.paths[]? |
     "  - " + .path +
-    (if (.cause.layer1 // "") != "" then " [" + .cause.layer1 + "]" else " [no attribution]" end) +
-    (if (.cause.layer2_writer // "") != "" then " -- written by " + .cause.layer2_writer else "" end) +
-    (if (.cause.layer3_commit // "") != "" then " (last touched by " + .cause.layer3_commit + ")" else "" end)
+    " [" + (.cause.layer1 // "unknown") + "]" +
+    (if (.cause.layer1_remedy // "") != "" then " -- " + .cause.layer1_remedy else "" end) +
+    (
+      if (.cause.layer2_writer // "") != "" then " (written by " + .cause.layer2_writer + ")"
+      elif (.cause.layer3_commit // "") != "" then " (last touched by commit " + .cause.layer3_commit + ")"
+      else " (no attribution)"
+      end
+    )
   ' 2>/dev/null
   printf '%s' "$warning" | jq -r '.paths[]? | select((.cause.layer2_suggestion // "") != "") | .cause.layer2_suggestion' 2>/dev/null
   return 0
@@ -387,6 +392,144 @@ _bal_write_record() {
   return 0
 }
 
+# ── Three-layer cause guess for the dirty-tree warning ────────────────────────────────────────
+# Layer 1 (_bal_classify_path): always runs, never fails, pure string work against already-
+# loaded declarations. Prints TAB-separated `<class>\t<generic remedy>` for exactly one of
+# `source-store`, `slice-plan-dir`, `repo-declaration`, `test`, `deliverable`, `unknown`.
+_bal_classify_path() {
+  local root="${1:-.}" path="${2:-}" slice_dir ext_dir rel base
+  if [ "$(basename -- "$path")" = ".claude-extensions.json" ]; then
+    printf 'repo-declaration\tA repo-level declaration file is dirty; review and commit the change, or revert it, before relying on any declaration it reads.\n'
+    return 0
+  fi
+  slice_dir="$(batch_admission_slice_plan_dir "$root")"
+  case "$path" in
+    "${slice_dir}"/*)
+      printf 'slice-plan-dir\tThis is the declared slice_plan_dir; commit the division plan here, or discard it, before relying on a clean primary tree.\n'
+      return 0
+      ;;
+  esac
+  while IFS= read -r ext_dir; do
+    [ -n "$ext_dir" ] || continue
+    rel="${ext_dir#"${root}"/}"
+    [ -n "$rel" ] || continue
+    case "$path" in
+      "${rel}"/*)
+        printf 'source-store\tAn uncommitted source-store edit under %s; commit it there, or discard it, before relying on a clean primary tree.\n' "$rel"
+        return 0
+        ;;
+    esac
+  done < <(_bal_declared "$root" '(.extensions // {}) | to_entries | map(.value.source_dir) | map(select(type=="string")) | .[]')
+  base="$(basename -- "$path")"
+  case "$base" in
+    test-*.sh|test_*.lua|*_test.lua|*_spec.lua|*.spec.*)
+      printf 'test\tAn uncommitted edit to a test file; commit it, or discard it, before relying on a clean primary tree.\n'
+      return 0
+      ;;
+  esac
+  case "$path" in
+    */tests/*|*/test/*)
+      printf 'test\tAn uncommitted edit under a tests directory; commit it, or discard it, before relying on a clean primary tree.\n'
+      return 0
+      ;;
+  esac
+  case "$path" in
+    lua/*|after/*|ftplugin/*|docs/*|README.md|*.lua|*.vim|*.md|*.sh|*.nix|*.py)
+      printf 'deliverable\tAn uncommitted edit to ordinary deliverable/source content; commit it, or discard it, before relying on a clean primary tree.\n'
+      return 0
+      ;;
+  esac
+  printf 'unknown\tNo specific shape matched this path; inspect it directly before relying on any automatic remedy.\n'
+  return 0
+}
+
+# Layer 2 (_bal_known_writer_lookup): cheap, static, one-row lookup from a layer-1 classification
+# to the agent-system surface that writes that shape without committing it. Prints TAB-separated
+# `<writer label>\t<writer's source-store path>` for a match, nothing for a miss. A miss is
+# normal, not an error -- the table's value is that it stays correct when empty, never that it
+# stays complete. No scan, no discovery mechanism, no registration convention.
+_bal_known_writer_lookup() {
+  local class="${1:-}"
+  case "$class" in
+    slice-plan-dir)
+      printf '/slice --plan (STEP 4a)\tagent-system/extensions/git/commands/slice.md\n'
+      ;;
+    *) : ;;
+  esac
+  return 0
+}
+
+# Layer 3 (_bal_layer3_last_commits): strictly bounded, strictly optional. Exactly ONE `git log`
+# invocation over the WHOLE dirty-path set -- never one call per path, never a retry, never an
+# unbounded walk -- wrapped in `timeout` with a hard `--max-count`. Prints TAB-separated
+# `<path>\t<commit sha>` for every path with a hit, in no particular order; a path with no hit
+# (including every path, on a `timeout`/non-zero-exit/empty-output outcome) prints nothing for
+# that path -- the normal empty result, never an error.
+_bal_layer3_last_commits() {
+  local root="${1:-.}"; shift
+  [ "$#" -gt 0 ] || return 0
+  command -v git >/dev/null 2>&1 || return 0
+  command -v timeout >/dev/null 2>&1 || return 0
+  local raw current="" line p
+  raw="$(timeout 5 git -C "$root" log --max-count=50 --name-only --format='COMMIT:%H' -- "$@" 2>/dev/null)" || true
+  [ -n "$raw" ] || return 0
+  local -A seen=()
+  while IFS= read -r line; do
+    case "$line" in
+      COMMIT:*) current="${line#COMMIT:}" ;;
+      "") : ;;
+      *)
+        for p in "$@"; do
+          if [ "$line" = "$p" ] && [ -z "${seen[$p]:-}" ]; then
+            printf '%s\t%s\n' "$p" "$current"
+            seen["$p"]=1
+          fi
+        done
+        ;;
+    esac
+  done <<< "$raw"
+  return 0
+}
+
+# _bal_compose_dirty_paths_json <root> <path...> -- runs all three layers over <path...> and
+# returns the finished `paths` array for the warning object: one
+# `{path, cause: {layer1, layer1_remedy, layer2_writer, layer2_suggestion, layer3_commit}}`
+# element per path, in the given order. Exactly one `_bal_layer3_last_commits` call (hence
+# exactly one `git log` subprocess) for the whole set, regardless of how many paths are given
+# (R7). layer2_suggestion is populated ONLY when layer 2 matched (deliverable (d)): a path with
+# no layer-2 attribution produces no suggestion at all.
+_bal_compose_dirty_paths_json() {
+  local root="${1:-.}"; shift
+  [ "$#" -gt 0 ] || { echo "[]"; return 0; }
+  local path class remedy writer writer_path l3row l3_commit suggestion rows=""
+  local -A layer3_by_path=()
+  while IFS=$'\t' read -r l3row l3_commit; do
+    [ -n "$l3row" ] || continue
+    layer3_by_path["$l3row"]="$l3_commit"
+  done < <(_bal_layer3_last_commits "$root" "$@")
+  for path in "$@"; do
+    IFS=$'\t' read -r class remedy < <(_bal_classify_path "$root" "$path")
+    writer=""; writer_path=""; suggestion=""
+    IFS=$'\t' read -r writer writer_path < <(_bal_known_writer_lookup "$class")
+    if [ -n "$writer" ]; then
+      suggestion="SUGGESTED FOLLOW-UP: file a /meta task in the global source store (\$CLAUDE_AGENT_GLOBAL_ROOT, default ~/.config/nvim) so ${writer} commits its own output at ${writer_path} instead of leaving it uncommitted."
+    fi
+    rows="${rows}${path}"$'\t'"${class}"$'\t'"${remedy}"$'\t'"${writer}"$'\t'"${suggestion}"$'\t'"${layer3_by_path[$path]:-}"$'\n'
+  done
+  printf '%s' "$rows" | jq -R -s '
+    split("\n") | map(select(length > 0)) | map(split("\t")) | map({
+      path: .[0],
+      cause: {
+        layer1: .[1],
+        layer1_remedy: .[2],
+        layer2_writer: (.[3] // ""),
+        layer2_suggestion: (.[4] // ""),
+        layer3_commit: (.[5] // "")
+      }
+    })' 2>/dev/null || echo "[]"
+  return 0
+}
+
 batch_admission_evaluate() {
   local root="${1:-.}" specs_dir="${2:-}" session_id="${3:-}" dry_run="${4:-false}"
   local tasks_json="${5:-[]}" orch_id="${6:-}"
@@ -454,7 +597,12 @@ batch_admission_evaluate() {
         count="$(printf '%s\n' "$dirty" | grep -c . || true)"
         computed_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
         territory_json="$(printf '%s\n' "${BATCH_ADMISSION_STATE_TERRITORY[@]}" | jq -R -s 'split("\n") | map(select(length>0))' 2>/dev/null)"
-        paths_json="$(printf '%s\n' "$dirty" | jq -R -s 'split("\n") | map(select(length>0)) | map({path: ., cause: null})' 2>/dev/null)"
+        local _dp
+        local -a _dirty_arr=()
+        while IFS= read -r _dp; do
+          [ -n "$_dp" ] && _dirty_arr+=("$_dp")
+        done <<< "$dirty"
+        paths_json="$(_bal_compose_dirty_paths_json "$root" "${_dirty_arr[@]}")"
         if [ -n "$territory_json" ] && [ -n "$paths_json" ]; then
           # shellcheck disable=SC2034  # result variable, read by the sourcing caller
           BATCH_ADMISSION_DIRTY_WARNING="$(jq -n \

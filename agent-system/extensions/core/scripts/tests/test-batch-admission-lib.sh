@@ -645,6 +645,148 @@ got="$(batch_admission_slice_plan_dir "$r")"
   || common_test_fail "a declared value with a trailing slash normalizes" "  got='$got'"
 
 # =====================================================================
+common_test_info "=== Case 21: three-layer cause guess and the /meta suggestion ==="
+
+cause_of() { # <warning_json> <path> -- the .cause object for <path>, or "null"
+  printf '%s' "$1" | jq -c --arg p "$2" '(.paths // []) | map(select(.path == $p)) | .[0].cause // null'
+}
+
+# --- (21a) layer 1: source-store classification ---
+r="$(mkrepo)"
+mkdir -p "$r/agent-system/extensions/core/scripts"
+echo "{\"extensions\":{\"core\":{\"source_dir\":\"$r/agent-system/extensions/core\"}},\"version\":1,\"integration_branch\":\"$BRANCH\"}" > "$r/.claude-extensions.json"
+echo 'x' > "$r/agent-system/extensions/core/scripts/foo.sh"
+fgit -C "$r" add -- agent-system/extensions/core/scripts/foo.sh
+fgit -C "$r" commit -q -m "seed agent-system path"
+echo 'dirty' >> "$r/agent-system/extensions/core/scripts/foo.sh"
+evaluate "$r"
+expect_verdict "a source-store dirty path admits" "admit"
+cause="$(cause_of "$BATCH_ADMISSION_DIRTY_WARNING" "agent-system/extensions/core/scripts/foo.sh")"
+if printf '%s' "$cause" | jq -e '.layer1 == "source-store" and (.layer1_remedy // "") != ""' >/dev/null 2>&1; then
+  common_test_pass "(21a) a path under a declared source_dir classifies source-store with a remedy"
+else
+  common_test_fail "(21a) a path under a declared source_dir classifies source-store with a remedy" "  cause=$cause"
+fi
+
+# --- (21b) layer 1: slice-plan-dir classification (default dir, undeclared) ---
+r="$(mkrepo)"
+mkdir -p "$r/.slice-plans"
+echo '{}' > "$r/.slice-plans/plan1.json"
+fgit -C "$r" add -- .slice-plans/plan1.json
+fgit -C "$r" commit -q -m "seed slice plan"
+echo '{"changed":true}' > "$r/.slice-plans/plan1.json"
+evaluate "$r"
+cause="$(cause_of "$BATCH_ADMISSION_DIRTY_WARNING" ".slice-plans/plan1.json")"
+if printf '%s' "$cause" | jq -e '.layer1 == "slice-plan-dir"' >/dev/null 2>&1; then
+  common_test_pass "(21b) a path under the declared slice_plan_dir classifies slice-plan-dir"
+else
+  common_test_fail "(21b) a path under the declared slice_plan_dir classifies slice-plan-dir" "  cause=$cause"
+fi
+if printf '%s' "$cause" | jq -e '(.layer2_writer // "") == "/slice --plan (STEP 4a)"' >/dev/null 2>&1; then
+  common_test_pass "(21b) layer 2 attributes the slice-plan-dir path to /slice --plan STEP 4a"
+else
+  common_test_fail "(21b) layer 2 attributes the slice-plan-dir path to /slice --plan STEP 4a" "  cause=$cause"
+fi
+if printf '%s' "$cause" | jq -e '(.layer2_suggestion // "") | contains("agent-system/extensions/git/commands/slice.md") and contains("/meta")' >/dev/null 2>&1; then
+  common_test_pass "(21b) the /meta suggestion names the writer's source-store path"
+else
+  common_test_fail "(21b) the /meta suggestion names the writer's source-store path" "  cause=$cause"
+fi
+rendered="$(batch_admission_dirty_warning_render "$BATCH_ADMISSION_DIRTY_WARNING" operator)"
+if printf '%s' "$rendered" | grep -qF "SUGGESTED FOLLOW-UP" && printf '%s' "$rendered" | grep -qF "/meta"; then
+  common_test_pass "(21b) the renderer emits the suggestion block for a layer-2-attributed path"
+else
+  common_test_fail "(21b) the renderer emits the suggestion block for a layer-2-attributed path" "  $rendered"
+fi
+
+# --- (21c) layer 1: test / deliverable / unknown classifications, and a .txt path (used by
+#     every earlier case in this suite) classifying unknown, confirming nothing above was
+#     accidentally relying on a narrower fallback ---
+r="$(mkrepo)"
+echo 'x' > "$r/test-sample.sh"
+mkdir -p "$r/lua"
+echo 'x' > "$r/lua/foo.lua"
+echo 'x' > "$r/weirdfile"
+fgit -C "$r" add -- test-sample.sh lua/foo.lua weirdfile
+fgit -C "$r" commit -q -m "seed layer-1 shape fixtures"
+echo y >> "$r/test-sample.sh"; echo y >> "$r/lua/foo.lua"; echo y >> "$r/weirdfile"
+evaluate "$r"
+cause="$(cause_of "$BATCH_ADMISSION_DIRTY_WARNING" "test-sample.sh")"
+[ "$(printf '%s' "$cause" | jq -r '.layer1')" = "test" ] \
+  && common_test_pass "(21c) a test-*.sh basename classifies test" \
+  || common_test_fail "(21c) a test-*.sh basename classifies test" "  cause=$cause"
+cause="$(cause_of "$BATCH_ADMISSION_DIRTY_WARNING" "lua/foo.lua")"
+[ "$(printf '%s' "$cause" | jq -r '.layer1')" = "deliverable" ] \
+  && common_test_pass "(21c) a lua/ path classifies deliverable" \
+  || common_test_fail "(21c) a lua/ path classifies deliverable" "  cause=$cause"
+cause="$(cause_of "$BATCH_ADMISSION_DIRTY_WARNING" "weirdfile")"
+[ "$(printf '%s' "$cause" | jq -r '.layer1')" = "unknown" ] \
+  && common_test_pass "(21c) an unrecognised shape classifies unknown -- never an error" \
+  || common_test_fail "(21c) an unrecognised shape classifies unknown -- never an error" "  cause=$cause"
+[ "$(_bal_classify_path "$r" "src/a.txt" | cut -f1)" = "unknown" ] \
+  && common_test_pass "(21c) a plain .txt path (used throughout this suite) classifies unknown directly" \
+  || common_test_fail "(21c) a plain .txt path (used throughout this suite) classifies unknown directly"
+
+# --- (21d) layers 2 and 3 both yielding nothing: still admits, warning still renders, no
+#     suggestion block, no error. A freshly staged (never-before-committed) deliverable path has
+#     no layer-2 row and no prior git history to find. ---
+r="$(mkrepo)"
+mkdir -p "$r/lua"
+echo 'brand new' > "$r/lua/newfile.lua"
+fgit -C "$r" add -- lua/newfile.lua
+evaluate "$r"
+expect_verdict "a never-committed staged file still admits" "admit"
+expect_warning_names_path "the warning still names the never-committed path" "lua/newfile.lua"
+cause="$(cause_of "$BATCH_ADMISSION_DIRTY_WARNING" "lua/newfile.lua")"
+if printf '%s' "$cause" | jq -e '
+    .layer1 == "deliverable" and ((.layer2_writer // "") == "") and ((.layer2_suggestion // "") == "")
+    and ((.layer3_commit // "") == "")' >/dev/null 2>&1; then
+  common_test_pass "(21d) layers 2 and 3 both yield nothing -- no error, no suggestion"
+else
+  common_test_fail "(21d) layers 2 and 3 both yield nothing -- no error, no suggestion" "  cause=$cause"
+fi
+rendered="$(batch_admission_dirty_warning_render "$BATCH_ADMISSION_DIRTY_WARNING" operator)"
+if printf '%s' "$rendered" | grep -qF "lua/newfile.lua" && printf '%s' "$rendered" | grep -qF "(no attribution)" \
+   && ! printf '%s' "$rendered" | grep -qF "SUGGESTED FOLLOW-UP"; then
+  common_test_pass "(21d) the render shows '(no attribution)' and no suggestion block for this path"
+else
+  common_test_fail "(21d) the render shows '(no attribution)' and no suggestion block for this path" "  $rendered"
+fi
+
+# --- (21e) layer 3's subprocess count does not grow with the dirty-path count (R7) ---
+fakebin="$(mktemp -d -p "$TOP_WORKDIR")"
+counter="$TOP_WORKDIR/git_call_count"
+real_git="$(command -v git)"
+cat > "$fakebin/git" <<FAKEEOF
+#!/usr/bin/env bash
+echo x >> "$counter"
+exec "$real_git" "\$@"
+FAKEEOF
+chmod +x "$fakebin/git"
+r="$(mkrepo)"
+: > "$counter"
+PATH="$fakebin:$PATH" _bal_layer3_last_commits "$r" "src/a.txt" >/dev/null
+count_1=$(wc -l < "$counter" | tr -d ' ')
+: > "$counter"
+PATH="$fakebin:$PATH" _bal_layer3_last_commits "$r" \
+  "p/1" "p/2" "p/3" "p/4" "p/5" "p/6" "p/7" "p/8" "p/9" "p/10" >/dev/null
+count_10=$(wc -l < "$counter" | tr -d ' ')
+if [ "$count_1" = "$count_10" ] && [ "$count_1" = "1" ]; then
+  common_test_pass "(21e) layer 3 issues exactly one git subprocess, regardless of dirty-path count (1 vs 10)"
+else
+  common_test_fail "(21e) layer 3 issues exactly one git subprocess, regardless of dirty-path count (1 vs 10)" "  count_1=$count_1 count_10=$count_10"
+fi
+
+# --- (21f) a forced layer-3 failure (nonexistent root) renders as nothing, never an error ---
+out3="$(_bal_layer3_last_commits "$TOP_WORKDIR/does-not-exist-at-all" "a.txt" 2>"$ERR")"
+rc3=$?
+if [ -z "$out3" ] && [ "$rc3" = "0" ]; then
+  common_test_pass "(21f) layer 3 over a nonexistent root renders as nothing"
+else
+  common_test_fail "(21f) layer 3 over a nonexistent root renders as nothing" "  out='$out3' rc=$rc3"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""
