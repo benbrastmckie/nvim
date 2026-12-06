@@ -1,7 +1,7 @@
 # Implementation Plan: Task #779
 
 - **Task**: 779 - Tiered plans sized to the research verdict, ending in a plan verdict
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7.5 hours
 - **Dependencies**: 777 (route-verdict contract; completed)
 - **Research Inputs**: specs/779_planner_tiers_and_plan_verdict/reports/01_planner-tiers-plan-verdict.md
@@ -263,7 +263,7 @@ the format standard rather than behind it.
 
 ---
 
-### Phase 1: Plan-Tier Vocabulary in the Format Standard [NOT STARTED]
+### Phase 1: Plan-Tier Vocabulary in the Format Standard [COMPLETED]
 
 **Goal**: `plan-format.md` and `rules/plan-format-enforcement.md` define the `**Plan Tier**:`
 field, the required-sections-by-tier split, the light-tier size target, and the light-tier
@@ -272,9 +272,9 @@ implement against.
 
 **Tasks**:
 
-- [ ] Re-read `context/formats/plan-format.md` and `rules/plan-format-enforcement.md`
-      immediately before editing (a sibling may have changed either; see the Territory block).
-- [ ] Add a compact `## Plan Tiers` section to `context/formats/plan-format.md`, positioned
+- [x] Re-read `context/formats/plan-format.md` and `rules/plan-format-enforcement.md`
+      immediately before editing (a sibling may have changed either; see the Territory block). *(completed)*
+- [x] Add a compact `## Plan Tiers` section to `context/formats/plan-format.md`, positioned
       after `## Plan Metadata Schema` and before `## Structure` (it governs which `## Structure`
       items are required). Content, capped at ~50 added lines total:
       - The field: `- **Plan Tier**: light` or `- **Plan Tier**: phased`, an **optional**
@@ -312,19 +312,19 @@ implement against.
       - A one-line pointer, per D6, that the plan-round route verdict is a return-contract
         obligation on `.return-meta.json`/`.orchestrator-handoff.json` (see
         `context/contracts/route-verdict.md`), not a required section of the plan artifact.
-- [ ] Add `- **Plan Tier**: {light|phased}` to `## Example Metadata Block` and to the
-      `## Example Skeleton` section's metadata block.
-- [ ] Add the matching checklist items to `rules/plan-format-enforcement.md`: the optional
+- [x] Add `- **Plan Tier**: {light|phased}` to `## Example Metadata Block` and to the
+      `## Example Skeleton` section's metadata block. *(completed)*
+- [x] Add the matching checklist items to `rules/plan-format-enforcement.md`: the optional
       `**Plan Tier**` field with its `phased` default and the accepted punctuation forms; the
       tier-conditional required-sections split; the light-tier size target; and a
       **Current enforcement level** paragraph stating WARN-in-default / `--strict`-enforces for
-      both new checks, in the same shape the file's existing enforcement-level paragraphs use.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to repair
+      both new checks, in the same shape the file's existing enforcement-level paragraphs use. *(completed)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to repair
       `index-entries.json`'s `line_count` for `formats/plan-format.md`. This invokes the
       **deployed** copy deliberately: the regenerator's own `deploy-root-guard.sh` refuses to run
       from the source store, and its write target is the source-store `index-entries.json`, so
-      this is a source-store write made through a deployed tool, not a deployed-tree edit.
-- [ ] Commit this phase's files by explicit file list.
+      this is a source-store write made through a deployed tool, not a deployed-tree edit. *(completed: used --only agent-system/extensions/core/context/formats/plan-format.md narrowing, per dispatch directive 4)*
+- [x] Commit this phase's files by explicit file list. *(completed)*
 
 **Timing**: 1.25 hours
 

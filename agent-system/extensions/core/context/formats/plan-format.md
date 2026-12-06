@@ -22,6 +22,7 @@
   - .claude/rules/artifact-formats.md
   - .claude/rules/state-management.md
 - **Type**: markdown
+- **Plan Tier**: phased
 ```
 
 ## Plan Metadata Schema
@@ -61,6 +62,48 @@ reintroduced, not as a description of live behavior.
   "follow_up_tasks": []
 }
 ```
+
+## Plan Tiers
+
+An optional plan-level `- **Plan Tier**: light` or `- **Plan Tier**: phased` metadata field
+(both `**Plan Tier**:` and `**Plan Tier:**` punctuation accepted). Absent means `phased` — the
+field is backward-compatible by default, never retroactively failing a plan authored before it
+existed.
+
+**Required-sections-by-tier**: `phased` requires all seven `## Structure` sections below
+(`Overview`, `Goals & Non-Goals`, `Risks & Mitigations`, `Implementation Phases`, `Testing &
+Validation`, `Artifacts & Outputs`, `Rollback/Contingency`). `light` requires only `Overview`,
+`Implementation Phases`, `Testing & Validation` — the other four are permitted, not discouraged,
+in a light plan. Per-phase `**Files to modify**:` and `**Verification Tier**:` stay required
+under **both** tiers: `plan-file-scope-harvest.sh`'s admission-overlap gate reads only the
+former, and in-phase strictness depends on the latter, independently of plan length. The
+`Dependency Analysis` wave table is expected for `phased`, may be a single row or omitted for a
+genuinely single-phase `light` plan, and is not validator-enforced under either tier (it is not
+a `PLAN_SECTIONS` member).
+
+**Light-tier size target**: a `light` plan targets <= ~10KB. Enforcement is WARN in default
+mode; `--strict` promotes it, per `## Verification Tiers`' existing strictness branch — no new
+strictness logic. Promotion criterion: promote WARN to error once a default-mode sweep of every
+non-terminal, plan-linked task under `specs/` shows zero `light` plans newly warning (for a
+future task to execute; see `## Verification Tiers`'s own `### Enforcement level (Tier
+Justification measurement)` subsection for the identical shape).
+
+**Light-tier measurement rule** (cross-reference, not a parallel mechanism): a `light` plan does
+not measure gate or suite baselines at plan time and does not re-verify its research report's
+findings — it states counts, file lists, and scope estimates as `**Scope Hypothesis**:` lines per
+the existing `### Counts-are-hypotheses obligation` below, and the implementer measures at HEAD.
+One carve-out: the `**Tier Justification**:` selector call stays required under both tiers — it
+costs a `grep`, not a gate run.
+
+**Naming collision note**: `**Plan Tier**:` (this field, plan-level) is orthogonal to the
+per-phase `**Verification Tier**:` vocabulary (`prose` < `local` < `interface` < `full`) defined
+under `## Verification Tiers` below. The two do not collide at `validate-artifact.sh`'s
+literal-match level; the distinct spelling is for human readability — do not "simplify" either
+to a bare `**Tier**:`.
+
+The plan-round route verdict (`context/contracts/route-verdict.md`) is a return-contract
+obligation on `.return-meta.json`/`.orchestrator-handoff.json`, not a required section of the
+plan artifact — no `## Plan Verdict` section exists here.
 
 ## Structure
 1. **Overview** – 2-4 sentences: problem, scope, constraints, definition of done. May include "Research Integration" subsection listing integrated reports.
@@ -1500,6 +1543,7 @@ subsection.
 - **Artifacts**: plans/MM_{short-slug}.md (this file)
 - **Standards**: plan.md; status-markers.md; artifact-management.md; tasks.md
 - **Type**: markdown
+- **Plan Tier**: phased
 
 ## Overview
 {summary}

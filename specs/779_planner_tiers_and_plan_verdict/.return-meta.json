@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/779_planner_tiers_and_plan_verdict/plans/01_planner-tiers-plan-verdict.md",
-      "summary": "Six-phase, three-wave phased plan wiring the plan-level Plan Tier field, a tier-keyed required-sections branch plus light-tier size gate in validate-artifact.sh, planner/reviser next route-verdict emission, and the validate-return-meta.sh Check 7 revise-phase fix."
-    }
-  ],
-  "next_steps": "Run /orchestrate 779 to execute the plan",
-  "memory_candidates": [
-    {
-      "content": "When deciding whether new standards content goes inline into an already-large, eagerly-loaded context file or into a new focused file, the deciding measurement is which VIOLATION COUNT moves, not which file grows. validate-context-budgets.sh reports two independent things: per-agent token-budget OVER rows (a magnitude on a row that may already be red -- planner-agent measured 34344 against a 15000 cap) and a dead-entry check (a discrete count of index entries with empty load_when arrays). Inlining worsens an already-red budget row's magnitude but adds no new violation; a new file with empty load_when hooks adds a NEW dead entry, incrementing the total violation count; a new file WITH hooks adds the same budget magnitude as inlining plus a file. So for a repo whose agent budgets are already over, inline-and-keep-it-compact is the cheapest option by violation count, and the intuitive 'split the big file' instinct is the more expensive one. Measure both axes before choosing.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/779_planner_tiers_and_plan_verdict/plans/01_planner-tiers-plan-verdict.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["context-budget", "dead-entry", "index-entries", "file-placement", "validate-context-budgets", "eager-loading"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796575885_7ed420_779",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 6,
-    "estimated_hours": 7.5,
-    "dependency_waves": [[1, 2], [3, 4, 5], [6]]
+    "session_id": "sess_1796575885_7ed420",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 13
+  "dispatch_seq": 17
 }

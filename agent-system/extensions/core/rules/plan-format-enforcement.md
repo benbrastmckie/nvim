@@ -8,7 +8,23 @@ Full specification: `.claude/context/formats/plan-format.md`
 
 **Required metadata fields**: Task, Status, Effort, Dependencies, Research Inputs, Artifacts, Standards, Type (Markdown block, not YAML frontmatter).
 
-**Required sections**: Overview, Goals & Non-Goals, Risks & Mitigations, Implementation Phases, Testing & Validation, Artifacts & Outputs, Rollback/Contingency.
+**Required sections**: Overview, Goals & Non-Goals, Risks & Mitigations, Implementation Phases, Testing & Validation, Artifacts & Outputs, Rollback/Contingency. These seven are the `phased`-tier set; see the next item for the `light`-tier set.
+
+**Optional `**Plan Tier**` field** (`light` | `phased`; both `**Plan Tier**:` and
+`**Plan Tier:**` punctuation accepted): absent means `phased`, so this field never retroactively
+fails a plan authored before it existed. `phased` requires all seven sections listed above;
+`light` requires only Overview, Implementation Phases, Testing & Validation (the other four are
+permitted, not failed, in a light plan). A `light` plan also targets <= ~10KB. See
+plan-format.md's `## Plan Tiers` section for the full required-sections-by-tier table, the
+light-tier measurement rule, and the naming-collision note against the per-phase
+`**Verification Tier**` vocabulary below.
+
+**Current enforcement level (both new checks above)**: WARN in default mode; `--strict`
+promotes, through the same `total_issues = errors + warnings` branch every other advisory check
+here uses — no new strictness logic. Promotion criterion: promote to error once a default-mode
+sweep of every non-terminal, plan-linked task under `specs/` shows zero `light` plans newly
+warning (future task). An unrecognized `**Plan Tier**` value warns and falls back to the
+`phased` (stricter) set, never to `light`.
 
 **Phase heading format**: `### Phase N: {name} [STATUS]` -- status lives ONLY in the heading. The
 valid-marker list is CLOSED at six documented values: `[NOT STARTED]`, `[IN PROGRESS]`,
