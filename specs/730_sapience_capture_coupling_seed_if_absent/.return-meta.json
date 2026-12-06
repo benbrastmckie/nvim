@@ -1,10 +1,87 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 5,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/730_sapience_capture_coupling_seed_if_absent/summaries/01_capture-coupling-seed-if-absent-summary.md",
+      "summary": "Covers all four completed phases: the seed-if-absent writer fix, the two new pinning test cases plus the full existing-case walk, the dated reconciliation-doc amendment with line-count reconciliation, and the cross-repository owner handover record."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Changed process_capture_set()'s on branch in setup-sapience-mcp.sh to seed-if-absent (skip whenever an exact-path capture entry exists at all, seed only when absent), added writer- and hook-level pinning test cases (73, 74; suite now 77 passing), amended per-repo-scoping.md's Capture/Activation Reconciliation subsection with a dated precedence note and reconciled its index-entries.json line_count, and wrote a durable owner handover record for the now-falsified claim in ~/.dotfiles/docs/sapience.md."
+  },
+  "modified_files": [
+    "agent-system/extensions/sapience/scripts/setup-sapience-mcp.sh",
+    "agent-system/extensions/sapience/scripts/tests/test-sapience-mcp-registration.sh",
+    "agent-system/extensions/sapience/context/project/sapience/domain/per-repo-scoping.md",
+    "agent-system/extensions/sapience/index-entries.json",
+    "specs/730_sapience_capture_coupling_seed_if_absent/records/dotfiles-capture-precedence-handover.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A shell test asserting a SessionStart hook's JSON output against a cold (never-before-run) fixture can spuriously fail if the hook has an independent half (e.g. MCP-registration) that also emits its own one-time notice on first run, unrelated to the condition under test. Fix by running the hook once first to settle the unrelated half, then asserting against the second invocation -- mirrors the pre-existing two-invocation idiom already used elsewhere in the same suite (test-sapience-mcp-registration.sh's Case 69).",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/730_sapience_capture_coupling_seed_if_absent/summaries/01_capture-coupling-seed-if-absent-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["shell-test", "fixture-settling", "sessionstart-hook", "two-invocation-idiom", "sapience"]
+    },
+    {
+      "content": "On a shared working tree with a concurrent sibling /orchestrate dispatch, verify-touched.sh's own scoped battery (not just the deployed-mirror run-all.sh default-derivation case) can show transient NEW failures unrelated to the current task's touched paths. Before attributing a failure to a regression, re-run the failing suite directly in isolation and re-run the full scoped verify-touched.sh invocation; a failure that disappears on immediate re-run with no code change is shared-worktree interference from a sibling's commit landing mid-sweep, not a real regression.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/730_sapience_capture_coupling_seed_if_absent/summaries/01_capture-coupling-seed-if-absent-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["shared-worktree", "flaky-test", "verify-touched", "concurrent-dispatch", "multi-task-batch"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "sapience extension capture coupling",
+      "value": "process_capture_set()'s on-branch steady-state check in setup-sapience-mcp.sh was changed from re-asserting enabled whenever before != enabled to a strict seed-if-absent rule (skip whenever before != absent). This makes session-start re-assertion (driven by extension load/reload) never override a capture state the app panel or CLI already set, resolving an intent-level precedence conflict that the vendor client's own bidirectional, timestamp-arbitrated capture_sync() does not touch (that conflict is purely a local-hook artifact).",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/sapience/scripts/setup-sapience-mcp.sh"
+    },
+    {
+      "subject": "owner decision on sapience capture seed-if-absent",
+      "value": "A repository whose capture entry was deliberately turned off now stays off across every later reload of the extension, because the entry still exists and seed-if-absent only seeds an absent entry. Re-enabling such a repository's capture is an explicit act (the CLI, the app panel, or a companion keymap task) -- this is an intended consequence, not a defect, and was an explicit owner decision rather than something discovered mid-implementation.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/sapience/scripts/setup-sapience-mcp.sh"
+    },
+    {
+      "subject": "sapience SessionStart hook test fixture settling",
+      "value": "A SessionStart hook with two independent halves (MCP-registration and capture-coupling) emits its own one-time 'registered/repaired' additionalContext notice on a cold fixture's first invocation, regardless of what the capture half does. Any new test asserting the hook's JSON output must run it once to settle the MCP-registration half before asserting against a second invocation, or the assertion will fail on an unrelated notice.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/sapience/scripts/tests/test-sapience-mcp-registration.sh"
+    },
+    {
+      "subject": "~/.dotfiles/docs/sapience.md capture-off claim",
+      "value": "The sentence 'Turning capture off for a repository whose extension stays loaded therefore does not hold -- unload the extension instead' in ~/.dotfiles/docs/sapience.md's Adding a repository section (line 250 as of 2026-12-05) is now false: seed-if-absent means a disabled entry survives every later session start regardless of whether the extension stays loaded. This correction could not be applied directly because the file lives in a different repository; a durable owner handover record was written instead.",
+      "predicate": "correction is",
+      "ko_type": "correction",
+      "confidence": 0.9,
+      "source_loc": "specs/730_sapience_capture_coupling_seed_if_absent/records/dotfiles-capture-precedence-handover.md"
+    },
+    {
+      "subject": "shared-worktree test flakiness during multi-task /orchestrate batches",
+      "value": "verify-touched.sh's own scoped suite battery can report transient NEW failures caused by a concurrent sibling task's commit landing mid-sweep on the same shared working tree, not by the current task's own edits. Measured directly: test-lint-agent-contracts.sh and test-lint-state-writer-boundary.sh both failed on one run and passed cleanly on every subsequent re-run (in isolation and as part of a full re-run of the same verify-touched.sh invocation) with zero code changes in between.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/730_sapience_capture_coupling_seed_if_absent/issues.jsonl"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796522124_cd4690",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }

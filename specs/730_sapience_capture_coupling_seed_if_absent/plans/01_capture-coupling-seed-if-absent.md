@@ -424,21 +424,22 @@ any file outside `specs/730_sapience_capture_coupling_seed_if_absent/`. Confirm 
 
 Mapped directly to the dispatch's "Done when" criteria:
 
-- [ ] An active repository with a `disabled` exact-path entry is left untouched across a session
+- [x] An active repository with a `disabled` exact-path entry is left untouched across a session
       start — pinned by new hook-level Case 74, and falsified against the old condition per
-      Phase 2's falsification check.
-- [ ] A repository with no entry still acquires one enabled — existing Case 56 (writer) and
-      Case 66 (hook), confirmed still passing.
-- [ ] Unloading still disables — existing Case 57 (writer, `off` against `enabled`) and Case 67
-      (hook, inactive branch), confirmed still passing with the `off` branch untouched.
-- [ ] A writer-level `disabled` entry is left untouched under `--capture-set on` — new Case 73.
-- [ ] The test suite passes: `bash agent-system/extensions/sapience/scripts/tests/test-sapience-mcp-registration.sh`
-      reports `Failed: 0` and exits 0.
-- [ ] `per-repo-scoping.md` states the new precedence, in a dated amendment that leaves the
-      serialization claim intact.
-- [ ] `index-entries.json`'s `line_count` for that file equals its live `wc -l`.
-- [ ] The owner handover record for `~/.dotfiles/docs/sapience.md` exists under this task's
-      `records/`.
+      Phase 2's falsification check. *(completed)*
+- [x] A repository with no entry still acquires one enabled — existing Case 56 (writer) and
+      Case 66 (hook), confirmed still passing. *(completed)*
+- [x] Unloading still disables — existing Case 57 (writer, `off` against `enabled`) and Case 67
+      (hook, inactive branch), confirmed still passing with the `off` branch untouched. *(completed)*
+- [x] A writer-level `disabled` entry is left untouched under `--capture-set on` — new Case 73.
+      *(completed)*
+- [x] The test suite passes: `bash agent-system/extensions/sapience/scripts/tests/test-sapience-mcp-registration.sh`
+      reports `Failed: 0` and exits 0. *(completed: Passed 77, Failed 0, exit 0)*
+- [x] `per-repo-scoping.md` states the new precedence, in a dated amendment that leaves the
+      serialization claim intact. *(completed)*
+- [x] `index-entries.json`'s `line_count` for that file equals its live `wc -l`. *(completed: 671 == 671)*
+- [x] The owner handover record for `~/.dotfiles/docs/sapience.md` exists under this task's
+      `records/`. *(completed)*
 
 ## Artifacts & Outputs
 
