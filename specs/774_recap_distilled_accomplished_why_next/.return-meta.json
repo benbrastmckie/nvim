@@ -1,32 +1,30 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796530985_5c3d63_774",
-  "dispatch_seq": 5,
-  "findings_count": 9,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/774_recap_distilled_accomplished_why_next/reports/01_recap-distillation-contract.md",
-      "summary": "Confirms all four measured gaps against the live source store; identifies that the speak-mode recompose fallback's data source structurally lacks task_summaries (so it cannot carry a why-clause without scope expansion); points to the existing validate-state.sh character-bound precedent and task_summaries as the recap's why-source; and lays out the warn-and-refuse-to-store vs warn-and-store-anyway tradeoff for the plan phase to settle."
+      "type": "plan",
+      "path": "specs/774_recap_distilled_accomplished_why_next/plans/01_distill-recap-word-bound.md",
+      "summary": "Four-phase plan distilling the orchestration recap to accomplished/why/next under a mechanically checked 60-word bound at the --write chokepoint, with the fallback prose distilled and honestly annotated."
     }
   ],
+  "next_steps": "Run /orchestrate 774 to execute the plan",
+  "phase_count": 4,
+  "estimated_hours": 2.5,
+  "dependency_waves": [[1], [2, 3], [4]],
   "memory_candidates": [
     {
-      "content": "orchestrate-recap.sh's speak-mode recompose fallback (recap_text_from_multi_meta) reads only specs/.orchestration/.return-meta-multi-{session_id}.json, whose schema (status, session_id, metadata.{tasks_completed,tasks_failed,...}) never includes task_summaries. Any future attempt to give this fallback path a per-task 'why' clause requires either widening that file's write schema at skill-orchestrate/SKILL.md's Move 4 finalize step or adding a second read -- both are scope-expanding changes, not something the existing fallback can be made to do in place.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/774_recap_distilled_accomplished_why_next/reports/01_recap-distillation-contract.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["orchestrate-recap", "return-meta-multi", "task_summaries", "conclusion-stage", "fallback-schema"]
-    },
-    {
-      "content": "scripts/validate-state.sh:1271 (`($b.description // \"\") | length) > 100`) is this codebase's one existing mechanical prose-length-bound precedent, cited by context/contracts/conclusion-stage.md's D3 as the reason a character-count check is feasible only once a string is durably persisted and read back through a single chokepoint. Any future task proposing a new mechanical prose bound should check this precedent and D3's reasoning before assuming a bound is or isn't feasible for a given field.",
+      "content": "Planning hazard for any task editing a core source-store script and testing it before redeploy: core's shell test suites resolve their subject through common_test_resolve_subject in deploy-tree-first mode, so a pre-redeploy suite run exercises the STALE deployed .claude/scripts/ copy, not the source-store edit just made. The suite passes vacuously and the new behavior is never exercised. Detection is cheap and positive: the suite prints its own [SUBJECT] lines, so a run naming .claude/scripts/... instead of agent-system/extensions/core/scripts/... is the tell. Remedy is the sanctioned env override CORE_TEST_SUBJECT_MODE=source-store, which deploy-tree-first mode consults (and which is permitted mechanism (ii) of plan-format.md's True-read obligation). Corollary for phase decomposition: a plan whose redeploy phase is last must carry this override on EVERY pre-redeploy suite invocation, not only the one that looks most at risk.",
       "category": "PATTERN",
-      "source_artifact": "specs/774_recap_distilled_accomplished_why_next/reports/01_recap-distillation-contract.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["mechanical-bound", "validate-state", "prose-length", "D3", "conclusion-stage"]
+      "source_artifact": "specs/774_recap_distilled_accomplished_why_next/plans/01_distill-recap-word-bound.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["source-store", "deploy-tree-first", "CORE_TEST_SUBJECT_MODE", "true-read", "stale-deployed-subject", "plan-authoring"]
     }
   ],
-  "next_steps": "Run /orchestrate 774 to create implementation plan"
+  "metadata": {
+    "session_id": "sess_1796530985_5c3d63_774",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 10
 }

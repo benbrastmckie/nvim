@@ -1,0 +1,17 @@
+{
+  "status": "planned",
+  "task_number": 774,
+  "phase": "plan",
+  "dispatch_seq": 10,
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Authored a four-phase plan for the recap distillation contract, settling the two decisions the task description left open: a 60-word bound counted with wc -w (following the task title's own word-bound framing, sized against a measured 33-word worked example) and a warn-and-refuse-to-store failure posture on a new exit code 3, leaving Step 6's non-fatal caller contract unchanged. Re-validated all four measured gaps verbatim against the live source store and recorded seven gate baselines at starting commit 0762bfaf, two of which are red (gates 3 and 5, both tracing to one undeployed plan-format.md edit) and are therefore phrased baseline-relative. Caught two research-report defects the plan now corrects: the recap test suite resolves its subject in deploy-tree-first mode, so every pre-redeploy suite run needs CORE_TEST_SUBJECT_MODE=source-store or it verifies the stale deployed copy; and the existing Case 3 asserts the literal status word 'partial', which the fallback distillation necessarily breaks, so the distillation and that case's update are placed in one phase rather than split across a phase boundary that would commit red. Plan validates clean (0 warnings) and the file-scope harvester recovers all eight entries.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/774_recap_distilled_accomplished_why_next/plans/01_distill-recap-word-bound.md",
+      "summary": "Four-phase plan: bound check at the --write chokepoint, fallback distillation, three-element composition contract plus companion prose, then redeploy and drift-gate discharge."
+    }
+  ]
+}
