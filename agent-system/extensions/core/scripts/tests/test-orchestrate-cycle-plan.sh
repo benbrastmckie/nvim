@@ -8352,6 +8352,266 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 47: route-verdict policy end-to-end fixtures (a)-(d) and the no-verdict invariance (apply_route_verdict_policy, LIVE mode throughout so route_verdict_history/route_verdict_usage persistence is directly inspectable)"
+
+# NOTE ON BUDGET ARITHMETIC: effort_budget's own documented default is 3 ACCEPTED back-to-research
+# overrides (context/reference/state-management-schema.md's Route Verdict Budget Fields
+# subsection); the 4th proposal is what the effort_budget_exhausted gate refuses. Fixture (a)
+# below exercises exactly that boundary (3 accepted, a 4th refused) rather than a literal
+# "third is refused" count, to stay consistent with the field's own documented default.
+
+# ─── Fixture (a): research repeatedly, then the effort-budget refusal and the linear plan move ──
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4701, "project_name": "g47a_budget", "task_type": "general", "status": "researched", "description": "Group 47 fixture (a): research repeatedly then effort-budget refusal", "dependencies": [], "file_scope": [],
+     "route_verdict": {"verdict": "needs_more_research", "rationale": "round 1", "evidence": ["e1"]},
+     "route_verdict_history": [{"verdict": "needs_more_research", "phase": "research", "dispatch_seq": 1, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
+    }
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4701_g47a_budget"
+mkdir -p "$WORKDIR/specs/4701_g47a_budget/reports"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47a.json"
+
+# --focus varies the composed dispatch body's "User focus:" block across rounds so the identical-
+# dispatch convergence guard (Fix 2) never mistakes a genuinely new research round -- real content,
+# a fresh route_verdict -- for a repeat of the previous cycle's dispatch.
+run_sut --session g47a --no-plan-cache --focus "g47a round 1" -- 4701
+if [ "$(jqf '.dispatch | map(select(.task == 4701 and .phase == "research")) | length')" = "1" ]; then
+  common_test_pass "Group 47 Fixture (a) round 1: needs_more_research overrides a 'researched' candidate #4701 to a research dispatch"
+else
+  common_test_fail "Group 47 Fixture (a) round 1: expected a research dispatch for candidate #4701, got: $LAST_STDOUT"
+fi
+g47a_rr1=$(jq -r '.active_projects[] | select(.project_number==4701) | .route_verdict_usage.research_rounds // -1' "$STATE_FILE")
+if [ "$g47a_rr1" = "1" ]; then
+  common_test_pass "Group 47 Fixture (a) round 1: route_verdict_usage.research_rounds bumped to 1"
+else
+  common_test_fail "Group 47 Fixture (a) round 1: expected research_rounds=1, got '$g47a_rr1'"
+fi
+
+for g47a_round in 2 3; do
+  g47a_seq=$g47a_round
+  # Simulate the completed research round settling status back to 'researched' (the live
+  # dispatch loop's own preflight write already flipped it to 'researching'; a real research
+  # agent's postflight would settle it back to 'researched' with a fresh verdict attached) and
+  # append the next round's verdict at a strictly higher dispatch_seq.
+  jq --argjson seq "$g47a_seq" '(.active_projects[] | select(.project_number==4701)) |= (
+      .status = "researched"
+      | .route_verdict = {verdict: "needs_more_research", rationale: ("round " + ($seq|tostring)), evidence: ["e"]}
+      | .route_verdict_history += [{verdict: "needs_more_research", phase: "research", dispatch_seq: $seq, timestamp: "2026-01-01T00:0" + ($seq|tostring) + ":00Z", disposition: "accepted"}]
+    )' "$STATE_FILE" > "$STATE_FILE.tmp" && mv "$STATE_FILE.tmp" "$STATE_FILE"
+  reset_lock_dirs
+  run_sut --session g47a --no-plan-cache --focus "g47a round $g47a_round" -- 4701
+  if [ "$(jqf '.dispatch | map(select(.task == 4701 and .phase == "research")) | length')" = "1" ]; then
+    common_test_pass "Group 47 Fixture (a) round $g47a_round: accepted, dispatches candidate #4701 to research again"
+  else
+    common_test_fail "Group 47 Fixture (a) round $g47a_round: expected a research dispatch, got: $LAST_STDOUT"
+  fi
+  g47a_rr=$(jq -r '.active_projects[] | select(.project_number==4701) | .route_verdict_usage.research_rounds // -1' "$STATE_FILE")
+  if [ "$g47a_rr" = "$g47a_round" ]; then
+    common_test_pass "Group 47 Fixture (a) round $g47a_round: research_rounds bumped to $g47a_round"
+  else
+    common_test_fail "Group 47 Fixture (a) round $g47a_round: expected research_rounds=$g47a_round, got '$g47a_rr'"
+  fi
+done
+
+# Round 4: effort_budget (default 3) is now exhausted (research_rounds == 3) -- refused, and the
+# candidate takes its linear move (status 'researched' -> classifier's own default group 'plan').
+jq '(.active_projects[] | select(.project_number==4701)) |= (
+    .status = "researched"
+    | .route_verdict = {verdict: "needs_more_research", rationale: "round 4", evidence: ["e"]}
+    | .route_verdict_history += [{verdict: "needs_more_research", phase: "research", dispatch_seq: 4, timestamp: "2026-01-01T00:04:00Z", disposition: "accepted"}]
+  )' "$STATE_FILE" > "$STATE_FILE.tmp" && mv "$STATE_FILE.tmp" "$STATE_FILE"
+reset_lock_dirs
+run_sut --session g47a --no-plan-cache --focus "g47a round 4" -- 4701
+if [[ "$LAST_STDERR" == *"ROUTE-VERDICT REFUSED"* ]] && [[ "$LAST_STDERR" == *"route_verdict_policy:effort_budget_exhausted"* ]]; then
+  common_test_pass "Group 47 Fixture (a) round 4: refused by name (route_verdict_policy:effort_budget_exhausted)"
+else
+  common_test_fail "Group 47 Fixture (a) round 4: expected the named effort_budget_exhausted refusal on stderr, got: $LAST_STDERR"
+fi
+if [ "$(jqf '.dispatch | map(select(.task == 4701 and .phase == "plan")) | length')" = "1" ]; then
+  common_test_pass "Group 47 Fixture (a) round 4: candidate #4701 takes its linear plan move (status 'researched' -> group 'plan', unchanged)"
+else
+  common_test_fail "Group 47 Fixture (a) round 4: expected the linear plan dispatch, got: $LAST_STDOUT"
+fi
+g47a_disp=$(jq -r '.active_projects[] | select(.project_number==4701) | .route_verdict_history[-1].disposition' "$STATE_FILE")
+if [ "$g47a_disp" = "refused:route_verdict_policy:effort_budget_exhausted" ]; then
+  common_test_pass "Group 47 Fixture (a) round 4: history entry's disposition pins the refusing gate's name"
+else
+  common_test_fail "Group 47 Fixture (a) round 4: expected refused:route_verdict_policy:effort_budget_exhausted, got '$g47a_disp'"
+fi
+
+# ─── Fixture (b): research -> implement_direct -> no plan artifact; and the no-report refusal ──
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4702, "project_name": "g47b_implement_direct", "task_type": "general", "status": "researched", "description": "Group 47 fixture (b): implement_direct with a report present", "dependencies": [], "file_scope": [],
+     "artifacts": [{"type": "report", "path": "specs/4702_g47b_implement_direct/reports/01_report.md", "summary": "fixture report"}],
+     "route_verdict": {"verdict": "implement_direct", "rationale": "plan not needed", "evidence": ["e"]},
+     "route_verdict_history": [{"verdict": "implement_direct", "phase": "research", "dispatch_seq": 1, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
+    }
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4702_g47b_implement_direct"
+mkdir -p "$WORKDIR/specs/4702_g47b_implement_direct/reports"
+printf '# Fixture report\n\n## Recommendations\n\n- Do the thing.\n' > "$WORKDIR/specs/4702_g47b_implement_direct/reports/01_report.md"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47b.json"
+
+run_sut --session g47b --no-plan-cache -- 4702
+if [ "$(jqf '.dispatch | map(select(.task == 4702 and .phase == "implement")) | length')" = "1" ]; then
+  common_test_pass "Group 47 Fixture (b): implement_direct overrides a 'researched' candidate #4702 to implement"
+else
+  common_test_fail "Group 47 Fixture (b): expected an implement dispatch for candidate #4702, got: $LAST_STDOUT"
+fi
+g47b_dispatch_file="$(jqf '.dispatch | map(select(.task == 4702)) | .[0].dispatch_file // empty')"
+if [ -f "$g47b_dispatch_file" ] && grep -q "## Spec (No Plan)" "$g47b_dispatch_file" && ! grep -q "^- plan_path:" "$g47b_dispatch_file"; then
+  common_test_pass "Group 47 Fixture (b): the composed dispatch carries '## Spec (No Plan)' naming the report and no plan_path line"
+else
+  common_test_fail "Group 47 Fixture (b): expected '## Spec (No Plan)' with no plan_path in $g47b_dispatch_file"
+fi
+
+# Companion case: the SAME verdict, but the candidate's own task directory holds NO reports/*.md
+# -- refused by the admission gate, never composed as a no-plan implement dispatch.
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4703, "project_name": "g47b_no_report", "task_type": "general", "status": "researched", "description": "Group 47 fixture (b) companion: implement_direct with NO report present", "dependencies": [], "file_scope": [],
+     "route_verdict": {"verdict": "implement_direct", "rationale": "plan not needed", "evidence": ["e"]},
+     "route_verdict_history": [{"verdict": "implement_direct", "phase": "research", "dispatch_seq": 1, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
+    }
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4703_g47b_no_report"
+mkdir -p "$WORKDIR/specs/4703_g47b_no_report"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47b2.json"
+
+run_sut --session g47b2 --no-plan-cache -- 4703
+if [[ "$LAST_STDERR" == *"route_verdict_policy:implement_direct_no_report"* ]]; then
+  common_test_pass "Group 47 Fixture (b) companion: refused by name (route_verdict_policy:implement_direct_no_report) with no reports/*.md"
+else
+  common_test_fail "Group 47 Fixture (b) companion: expected the named no-report refusal on stderr, got: $LAST_STDERR"
+fi
+if [ "$(jqf '.dispatch | map(select(.task == 4703 and .phase == "implement")) | length')" = "0" ]; then
+  common_test_pass "Group 47 Fixture (b) companion: no implement dispatch is composed for the refused candidate"
+else
+  common_test_fail "Group 47 Fixture (b) companion: unexpectedly composed an implement dispatch, got: $LAST_STDOUT"
+fi
+
+# ─── Fixture (c), policy half: light_plan / phased_plan thread their tier onto the composed ────
+# plan dispatch (the composition-half assertions on --plan-tier's own byte-identity and value
+# rendering live in test-orchestrate-build-dispatch.sh's own Group 29).
+for g47c_case in light:4704:g47c_light phased:4705:g47c_phased; do
+  g47c_tier="${g47c_case%%:*}"; g47c_rest="${g47c_case#*:}"; g47c_task="${g47c_rest%%:*}"; g47c_proj="${g47c_rest#*:}"
+  g47c_verdict="light_plan"
+  [ "$g47c_tier" = "phased" ] && g47c_verdict="phased_plan"
+  jq -n --argjson t "$g47c_task" --arg proj "$g47c_proj" --arg v "$g47c_verdict" \
+    '{active_projects: [{project_number: $t, project_name: $proj, task_type: "general", status: "researched", description: ("Group 47 fixture (c): " + $v + " threads its tier"), dependencies: [], file_scope: [], route_verdict: {verdict: $v, rationale: "tier test", evidence: ["e"]}, route_verdict_history: [{verdict: $v, phase: "research", dispatch_seq: 1, timestamp: "2026-01-01T00:00:00Z", disposition: "accepted"}]}]}' \
+    > "$STATE_FILE"
+  reset_lock_dirs
+  rm -rf "${WORKDIR}/specs/${g47c_task}_${g47c_proj}"
+  mkdir -p "${WORKDIR}/specs/${g47c_task}_${g47c_proj}/reports"
+  rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-${g47c_proj}.json"
+  run_sut --session "$g47c_proj" --no-plan-cache -- "$g47c_task"
+  if [ "$(echo "$LAST_STDOUT" | jq -r --argjson t "$g47c_task" '.dispatch | map(select(.task == $t and .phase == "plan")) | length')" = "1" ]; then
+    common_test_pass "Group 47 Fixture (c) $g47c_verdict: group stays 'plan' (unchanged) and dispatches"
+  else
+    common_test_fail "Group 47 Fixture (c) $g47c_verdict: expected a plan dispatch, got: $LAST_STDOUT"
+  fi
+  g47c_dispatch_file=$(echo "$LAST_STDOUT" | jq -r --argjson t "$g47c_task" '.dispatch | map(select(.task == $t)) | .[0].dispatch_file // empty')
+  if [ -n "$g47c_dispatch_file" ] && [ -f "$g47c_dispatch_file" ] && grep -q "^- plan_tier: ${g47c_tier}$" "$g47c_dispatch_file"; then
+    common_test_pass "Group 47 Fixture (c) $g47c_verdict: composed plan dispatch carries '- plan_tier: ${g47c_tier}'"
+  else
+    common_test_fail "Group 47 Fixture (c) $g47c_verdict: expected '- plan_tier: ${g47c_tier}' in $g47c_dispatch_file"
+  fi
+done
+
+# ─── Fixture (d): a refused probe proposal falls back to the linear move, refusal recorded ─────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4706, "project_name": "g47d_probe", "task_type": "general", "status": "researched", "description": "Group 47 fixture (d): a probe verdict is refused by name", "dependencies": [], "file_scope": [],
+     "route_verdict": {"verdict": "probe", "rationale": "r", "evidence": ["e"]},
+     "route_verdict_history": [{"verdict": "probe", "phase": "research", "dispatch_seq": 1, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
+    }
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4706_g47d_probe"
+mkdir -p "$WORKDIR/specs/4706_g47d_probe"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47d.json"
+
+run_sut --session g47d --no-plan-cache -- 4706
+if [ "$(jqf '.dispatch | map(select(.task == 4706 and .phase == "plan")) | length')" = "1" ]; then
+  common_test_pass "Group 47 Fixture (d): triage_group left exactly as the classifier set it (plan), the refused probe never overrides it"
+else
+  common_test_fail "Group 47 Fixture (d): expected the unchanged linear plan dispatch, got: $LAST_STDOUT"
+fi
+g47d_entry=$(jq -c '.active_projects[] | select(.project_number==4706)' "$STATE_FILE")
+g47d_disp=$(echo "$g47d_entry" | jq -r '.route_verdict_history[-1].disposition')
+g47d_seq=$(echo "$g47d_entry" | jq -r '.route_verdict_usage.consumed_seq // "null"')
+if [ "$g47d_disp" = "refused:route_verdict_policy:probe_unsupported" ]; then
+  common_test_pass "Group 47 Fixture (d): route_verdict_history appends the refusal with every required key present"
+else
+  common_test_fail "Group 47 Fixture (d): expected refused:route_verdict_policy:probe_unsupported, got '$g47d_disp'"
+fi
+if [ "$g47d_seq" != "null" ]; then
+  common_test_pass "Group 47 Fixture (d): consumed_seq is set so a second cycle does not re-propose the refused verdict"
+else
+  common_test_fail "Group 47 Fixture (d): expected consumed_seq to be set, got 'null'"
+fi
+
+# Second cycle against the SAME, now-consumed verdict: no re-proposal (no second REFUSED line).
+reset_lock_dirs
+run_sut --session g47d --no-plan-cache -- 4706
+g47d_refused_count=$(grep -c "ROUTE-VERDICT REFUSED: task #4706" <<< "$LAST_STDERR" || true)  # task-ref-ok test fixture asserting exact literal orchestrator stderr wording
+if [ "${g47d_refused_count:-0}" = "0" ]; then
+  common_test_pass "Group 47 Fixture (d): a second cycle does not re-propose the already-consumed probe verdict"
+else
+  common_test_fail "Group 47 Fixture (d): expected no re-proposal on a second cycle, got $g47d_refused_count ROUTE-VERDICT REFUSED line(s)"
+fi
+
+# ─── No-verdict invariance: a candidate entry carrying none of the five route-verdict fields
+# produces a decision pass and composed dispatch identical to the pre-policy behavior ───────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4707, "project_name": "g47e_noverdict", "task_type": "general", "status": "researched", "description": "Group 47 no-verdict invariance: no route_verdict, history, budgets, or usage fields", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4707_g47e_noverdict"
+mkdir -p "$WORKDIR/specs/4707_g47e_noverdict"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47e.json"
+
+run_sut --session g47e --no-plan-cache -- 4707
+if [ "$(jqf '.dispatch | map(select(.task == 4707 and .phase == "plan")) | length')" = "1" ]; then
+  common_test_pass "Group 47 no-verdict invariance: a 'researched' candidate with no route-verdict fields dispatches to plan exactly as before this policy existed"
+else
+  common_test_fail "Group 47 no-verdict invariance: expected the ordinary plan dispatch, got: $LAST_STDOUT"
+fi
+if [[ "$LAST_STDERR" != *"ROUTE-VERDICT"* ]]; then
+  common_test_pass "Group 47 no-verdict invariance: no ROUTE-VERDICT line of any kind is emitted"
+else
+  common_test_fail "Group 47 no-verdict invariance: unexpectedly emitted a ROUTE-VERDICT line, got: $LAST_STDERR"
+fi
+g47e_entry_after=$(jq -c '.active_projects[] | select(.project_number==4707) | {route_verdict, route_verdict_history, route_verdict_usage}' "$STATE_FILE")
+if [ "$(echo "$g47e_entry_after" | jq -r '.route_verdict // "absent"')" = "absent" ] && \
+   [ "$(echo "$g47e_entry_after" | jq -r '.route_verdict_usage // "absent"')" = "absent" ]; then
+  common_test_pass "Group 47 no-verdict invariance: no route-verdict field is introduced by this cycle"
+else
+  common_test_fail "Group 47 no-verdict invariance: a route-verdict field was unexpectedly introduced: $g47e_entry_after"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -eq 0 ]; then

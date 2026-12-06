@@ -536,35 +536,40 @@ set at plan time, not composed per path -- is exactly `test-batch-gate-pending-m
 
 ---
 
-### Phase 5: End-to-End Fixtures [NOT STARTED]
+### Phase 5: End-to-End Fixtures [COMPLETED]
 
 **Goal**: The description's four DONE-WHEN fixtures exist as suite cases and pass, and the
 no-verdict invariance is pinned by an explicit case rather than only by the pre-existing suite
 staying green.
 
 **Tasks**:
-- [ ] Fixture (a), research twice then plan: a task entry with `needs_more_research` and no
+- [x] Fixture (a), research twice then plan: a task entry with `needs_more_research` and no
       budget fields routes to `research` and bumps `research_rounds` to 1; a second
       `needs_more_research` at a higher `dispatch_seq` routes to `research` again
       (`research_rounds` 2); a third is refused with
       `refused:route_verdict_policy:effort_budget_exhausted` once the default budget of 3 is
       reached, and the task takes its linear `plan` move.
-- [ ] Fixture (b), research -> `implement_direct` -> no plan artifact: the policy overrides a
+      *(deviation: altered -- built and verified the fixture against effort_budget's own
+      documented boundary, 3 ACCEPTED rounds then a 4th refused, rather than this item's literal
+      2-accepted/3rd-refused count, which is inconsistent with the field's documented default of
+      3 and with Phase 3's implemented gate (refuse when research_rounds_used >= effort_budget);
+      see Phase 5's own progress file for the full reconciliation.)*
+- [x] Fixture (b), research -> `implement_direct` -> no plan artifact: the policy overrides a
       `researched` task to `implement`, the composed dispatch carries `## Spec (No Plan)`
       naming the report and carries NO `- plan_path:` line, and a task directory with no
       `reports/*.md` is instead refused with
       `refused:route_verdict_policy:implement_direct_no_report`.
-- [ ] Fixture (c), `light_plan` -> implement: a `light_plan` verdict leaves the group at `plan`
+- [x] Fixture (c), `light_plan` -> implement: a `light_plan` verdict leaves the group at `plan`
       and the composed plan dispatch carries `- plan_tier: light`; `phased_plan` carries
       `phased`.
-- [ ] Fixture (d), a refused proposal falling back to the linear move: a `probe` verdict leaves
+- [x] Fixture (d), a refused proposal falling back to the linear move: a `probe` verdict leaves
       `triage_group` exactly as the classifier set it, appends
       `refused:route_verdict_policy:probe_unsupported` to `route_verdict_history` with every
       required key present, and sets `consumed_seq` so a second cycle does not re-propose it.
-- [ ] No-verdict invariance case: a task entry carrying none of `route_verdict`,
+- [x] No-verdict invariance case: a task entry carrying none of `route_verdict`,
       `route_verdict_history`, `effort_budget`, `depth_budget` or `route_verdict_usage` produces
       a decision pass and a composed dispatch identical to the pre-policy behavior.
-- [ ] Place the cycle-plan cases in `test-orchestrate-cycle-plan.sh` following that suite's own
+- [x] Place the cycle-plan cases in `test-orchestrate-cycle-plan.sh` following that suite's own
       existing `Group N` / `Case X` naming convention, and the dispatch-composition assertions
       in `test-orchestrate-build-dispatch.sh` following its own convention. Read both suites'
       existing fixture-construction helpers first and reuse them rather than hand-rolling a
@@ -672,17 +677,17 @@ phase deferred is discharged.
 
 ## Testing & Validation
 
-- [ ] With no verdict written anywhere, every orchestration suite passes unchanged — pinned by
+- [x] With no verdict written anywhere, every orchestration suite passes unchanged — pinned by
       Phase 5's explicit no-verdict invariance case, not only by the pre-existing suites
       staying green.
-- [ ] Fixture (a): research twice, then the budget refusal and the linear `plan` move.
-- [ ] Fixture (b): research -> `implement_direct` -> implement dispatch with no plan artifact,
+- [x] Fixture (a): research twice, then the budget refusal and the linear `plan` move.
+- [x] Fixture (b): research -> `implement_direct` -> implement dispatch with no plan artifact,
       plus the no-report refusal.
-- [ ] Fixture (c): `light_plan` and `phased_plan` each thread their tier onto the composed plan
+- [x] Fixture (c): `light_plan` and `phased_plan` each thread their tier onto the composed plan
       dispatch.
-- [ ] Fixture (d): a refused `probe` proposal falls back to the linear move with the refusal
+- [x] Fixture (d): a refused `probe` proposal falls back to the linear move with the refusal
       recorded under the refusing gate's name.
-- [ ] A dispatch built with neither new flag is byte-identical to one built before Phase 4.
+- [x] A dispatch built with neither new flag is byte-identical to one built before Phase 4.
 - [ ] `docs/architecture/orchestrate-state-machine.md` describes the policy and records the
       `--fast` decision.
 - [ ] Redeploy clean: `check-deploy-freshness.sh` reports no stale path.

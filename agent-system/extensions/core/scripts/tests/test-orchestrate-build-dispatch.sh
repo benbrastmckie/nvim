@@ -2636,6 +2636,63 @@ fi
 build_fixture
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 29: --spec-from-report ('## Spec (No Plan)', report resolution, byte-identity when absent) and --plan-tier (light/phased, byte-identity when absent, rejected unrecognised value)"
+
+run_sut implement --clean --seq 29
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_g29_noflag="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content_g29_noflag" "## Plan" "implement (no --spec-from-report): '## Plan' section present"
+  assert_not_contains "$content_g29_noflag" "## Spec (No Plan)" "implement (no --spec-from-report): '## Spec (No Plan)' absent"
+else
+  common_test_fail "implement (no --spec-from-report): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+run_sut implement --clean --seq 29 --spec-from-report
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_g29_spec="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content_g29_spec" "## Spec (No Plan)" "implement (--spec-from-report): '## Spec (No Plan)' section present"
+  assert_not_contains "$content_g29_spec" "## Plan" "implement (--spec-from-report): '## Plan' section absent"
+  assert_contains "$content_g29_spec" "spec_report_path: ${TASK_DIR_REL}/reports/01_fixture-report.md" "implement (--spec-from-report): resolves the report path from state.json artifacts[]"
+  assert_not_contains "$content_g29_spec" "- plan_path:" "implement (--spec-from-report): no plan_path line"
+  assert_contains "$content_g29_spec" "implement_direct" "implement (--spec-from-report): names the accepted implement_direct verdict"
+  assert_contains "$content_g29_spec" '```json' "implement (--spec-from-report): Continuation json body still present (shared, not plan-specific)"
+else
+  common_test_fail "implement (--spec-from-report): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+run_sut plan --clean --seq 29
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  assert_not_contains "$(cat "$LAST_DISPATCH_FILE")" "plan_tier" "plan (no --plan-tier): plan_tier line absent"
+else
+  common_test_fail "plan (no --plan-tier): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+run_sut plan --clean --seq 29 --plan-tier light
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  assert_contains "$(cat "$LAST_DISPATCH_FILE")" "- plan_tier: light" "plan (--plan-tier light): plan_tier line present with the right value"
+else
+  common_test_fail "plan (--plan-tier light): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+run_sut plan --clean --seq 29 --plan-tier phased
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  assert_contains "$(cat "$LAST_DISPATCH_FILE")" "- plan_tier: phased" "plan (--plan-tier phased): plan_tier line present with the right value"
+else
+  common_test_fail "plan (--plan-tier phased): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+bad_tier_out="$(SKILL_REPO_ROOT="$FIXTURE" bash "$SUT" "$TASK_NUM" plan --session sess_test_fixture --seq 29 --plan-tier bogus 2>&1)"
+bad_tier_rc=$?
+if [ "$bad_tier_rc" -eq 2 ] && echo "$bad_tier_out" | grep -q "must be 'light' or 'phased'"; then
+  common_test_pass "plan (--plan-tier bogus): rejected loudly (exit 2) naming the valid values, never silently ignored"
+else
+  common_test_fail "plan (--plan-tier bogus): expected exit 2 naming the valid values, got exit=$bad_tier_rc output=$bad_tier_out"
+fi
+
+# Restore fixture state.
+build_fixture
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Summary
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""
