@@ -1,7 +1,128 @@
 {
   "version": "1.1.0",
-  "next_project_number": 773,
+  "next_project_number": 776,
   "active_projects": [
+    {
+      "project_number": 775,
+      "project_name": "sf1_dev_quiet_presentation_pass",
+      "status": "not_started",
+      "task_type": "general",
+      "title": "Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief card and startup banner clutter; keep only OpenCode's own context row.",
+      "description": "Edit targets are mostly outside this repo: the TUI and launcher live in ~/Projects/Sapience/sf1-engine (sf1-engine task #200 already specifies SF1_QUIET_START and SF1_FOOTER=off and is not implemented), the service/env defaults in ~/.dotfiles. This task tracks the whole presentation outcome from this repo and records what each piece of clutter in the launch screenshots comes from.\n\nGoal: the sf1-dev screen shows only OpenCode's own `context used (%) · $` row; everything below is removed or made conditional.\n\nInventory (each item: source and where it is fixed):\n(1) Tab-bar text `1: OC | <session title>` / `1: OpenCode`: set by the OpenCode TUI as the terminal title; nvim shows `term://...:sf1-dev` for the same buffer after exit. UNVERIFIED who draws the bar: ~/.dotfiles/config/wezterm.lua's `format-tab-title` renders `<n> <project>` with no colon or `OC |`, so the screenshots' bar may be WezTerm's default tab bar or another client. First identify the drawer, then suppress at the cheapest layer (an OpenCode terminal-title switch if v2 has one; otherwise a title override in the sf1-dev wrapper or the WezTerm `format-tab-title` rule for sf1-dev panes; the OpenCode v2 source is not checked out on this host).\n(2) Footer row `SF-1 · project main · /sources = what the answer used · memory 7/200 calls, $0.344/$2.00 today` and `memory DEGRADED (keyword only): error`: opencode-plugin/src/footer.ts; SF1_FOOTER=off switch is part of sf1-engine #200. Must not remove OpenCode's own context row.\n(3) Right-hand card `SF-1 noticed overnight ... (alt+b hides this)`: opencode-plugin/src/brief.ts. SF1_BRIEF=off is already the default in ~/.dotfiles packages/sf1-dev.nix (commit 11d5a67) but takes effect only after `home-manager switch --flake .#benjamin` and a fresh launch (the running wrapper in /nix/store still lacks it). The false \"nightly review has not written a report\" line is sf1-engine #200 (make it conditional on the job being installed; no ~/.sapience/nightly-review exists).\n(4) Startup stderr/say lines (write-back, memory rerank, note-taker, ripgrep, no-Chinese-labs, main conversation, build/profile): bin/sf1.ts ~1089-1131; quiet-start switch is sf1-engine #200, shown only when degraded or unknown.\n(5) `memory DEGRADED: keyword only (store not readable (LocalStoreError))`: sf1-local-store has no /v1/changes route; fixed by SF1_LOCAL_STORE_URL=off (same dotfiles commit, same switch) and dotfiles #151 steps 2-4.\n(6) `1 plugin failed` badge, toast and \"Server plugin error\" modal: separate task port_wezterm_hooks_plugin_to_opencode_v2.\n(7) Bottom DevTools strip: already off via `\"debug\":{\"devtools\":false}` in ~/.sf1/opencode/cli.json; confirm it is gone in a fresh launch.\n\nRequirements: (a) implement or confirm sf1-engine #200 with the defaults changed for sf1-dev only, upstream defaults unchanged; (b) run the home-manager switch with the owner's go-ahead; (c) resolve item (1); (d) verify in a real sf1-dev TUI launch, not headless.\n\nDone when a fresh sf1-dev launch from nvim (<leader>as) shows no banner lines, no brief card, no SF-1 footer row, no failed-plugin badge and no `OC | ...` title text, and the context-used row is still present.",
+      "topic": "sapience",
+      "dependencies": [],
+      "artifacts": [],
+      "file_scope": [
+        "lua/neotex/plugins/ai/sapience/"
+      ],
+      "created": "2026-12-06T02:46:28Z",
+      "last_updated": "2026-12-06T02:46:28Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "sf1_dev_quiet_presentation_pass",
+          "project_number": null,
+          "title": "Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief card and startup banner clutter; keep only OpenCode's own context row."
+        },
+        "verdict_counts": {
+          "covered-by-closed": 4,
+          "overlaps-open": 1,
+          "scope-blind": 44
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 731,
+            "project_name": "sapience_capture_toggle_keymap",
+            "shared_paths": [
+              "lua/neotex/plugins/ai/sapience/init.lua",
+              "lua/neotex/plugins/ai/sapience/init_spec.lua"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.05972746029387886
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 44
+      }
+    },
+    {
+      "project_name": "recap_distilled_accomplished_why_next",
+      "title": "Distill the orchestration recap to accomplished, why, and next under a checked word bound",
+      "status": "not_started",
+      "task_type": "meta",
+      "priority": "high",
+      "topic": "core-agent-system",
+      "description": "SOURCE STORE IS THE EDIT TARGET: every file this task modifies lives under agent-system/extensions/core/ (never a deployed .claude/** tree, which is a gitignored disposable deploy artifact regenerated by the <leader>al loader; see .claude/rules/source-store-deploy-boundary.md). The source directory is resolved from .claude-extensions.json's .extensions.core.source_dir. Because verification requires a redeploy, this task's file_scope declares the __WHOLE_TREE__ sentinel alongside its six real source paths.\n\nOPERATOR'S AIM (verbatim): \"I want the recap message to always be distilled at the end of any session where the aim is to provide as concise and simple a statement as possible that is accurate and I can rely on to know exactly what was accomplished, why, and what's next. Wasting no words.\"\n\nWHAT THIS TASK DOES: rewrite the conclusion stage's Step 6 recap composition instruction as a three-element distillation contract (what was accomplished, why, what's next), enforce a bound on the recap text mechanically at the orchestrate-recap.sh --write chokepoint, and distill the script's wordy mechanical fallback sentences on the same contract.\n\n== SCOPE DECISION (settled by the operator at the clarification gate -- do NOT widen it) ==\n\nThe operator's phrase \"any session\" admits a broader reading: today a recap is written ONLY at /orchestrate's conclusion stage (Move 5 Step 6), so a non-orchestrate session (conversational work, /meta, /email, /review) writes no recap at all, and /recap replays an older run's text with nothing marking it stale. The operator was shown that reading explicitly and chose the NARROW scope: tighten the distillation contract where a recap is ALREADY written, and add NO new write sites.\n\nOut of scope, and NOT to be reintroduced by research or planning:\n- A recap write site for non-orchestrate sessions.\n- A staleness guard on the speak path.\n\n== ENFORCEMENT DECISION (settled by the operator at the same gate) ==\n\nThe bound on the recap text is to be MECHANICALLY CHECKED at the --write site, not merely stated in prose.\n\nThis is feasible here and is NOT a reversal of disposition D3 in context/contracts/conclusion-stage.md. D3 refused a mechanical check on the on-screen why-account paragraph precisely because that paragraph is composed fresh at Move 4 and never persisted. The recap text is different: it IS durably persisted, as the `text` field of specs/.orchestration/.recap-*.json, and it already passes through exactly one chokepoint -- orchestrate-recap.sh --write, on stdin. State this distinction explicitly in the implementation so D3 is not later read as forbidding the check.\n\n== THE FOUR MEASURED GAPS THIS TASK CLOSES ==\n\n(Measured at task-creation time against the live source store. Do not take them on faith -- re-verify -- but they are the starting point.)\n\n1. \"Why\" is absent from the recap contract. The Step 6 instruction in context/contracts/conclusion-stage.md reads: \"Keep it short, plainly worded, and pleasant read aloud: name what landed, what failed if anything, and the single most useful next action.\" It names what landed, what failed, and the next action -- it never asks for WHY. A why-account paragraph does exist, but only in the on-screen report (Move 4 / R1(i)), never in the spoken recap. The operator wants three elements: accomplished, why, next.\n\n2. \"Wasting no words\" is a tone hint, not a contract. \"Short, plainly worded, and pleasant read aloud\" states no bound, forbids no filler or hedging, and gives no instruction to OMIT an element with nothing to report rather than negate it (\"with no failures\", \"nothing failed\"). The replacement should state the three elements, an explicit bound, a forbidden-moves list (filler, hedging, narration, verbatim status restatement, negated empty elements), and omission-over-negation.\n\n3. The mechanical fallback sentences are wordy and shapeless. orchestrate-recap.sh's recap_text_from_multi_meta() composes \"The last orchestration run finished with status ${status}. ${N} task or tasks completed, with no failures. Check the written report for the next recommended step.\" plus a failure variant; GENERIC_SENTENCE is \"No recent orchestration recap is available right now.\" These spend words on \"task or tasks\", restate the status verbatim, carry no why, and end by pointing at a report instead of naming a next action. If the operator is to RELY on the recap, this path must be distilled on the same contract -- or must say plainly that a mechanically recomposed recap cannot carry a why, rather than papering over the gap.\n\n4. The checked bound needs a settled failure posture. --write's caller contract is currently non-fatal by design: the conclusion stage warns on stderr and proceeds on a non-zero exit (stated both in the script header and in the Step 6 body). Adding a refusal above the bound interacts with that. Settle and RECORD whether an over-bound refusal is fatal, warn-and-store-anyway, or warn-and-refuse-to-store -- and keep the conclusion stage's own non-fatal posture coherent with whatever is picked.\n\n== BINDING CONSTRAINTS THE IMPLEMENTATION MUST RESPECT ==\n\n- Source store only. Every edit lands under agent-system/extensions/core/, never under .claude/**.\n\n- Context Flatness Constraint. The conclusion stage MUST NOT read reports/*.md, plans/*.md, summaries/*.md, or handoffs/*.md (see skills/skill-orchestrate/SKILL.md's \"## MUST NOT (Context Flatness Constraint)\" section and the Prohibited list in context/standards/postflight-tool-restrictions.md's Move 5 table). The per-task \"why\" material must be sourced from mt_state_file.task_summaries, which already holds it. Adding an artifact read to reach a better \"why\" is FORBIDDEN.\n\n- Disposition D2 (no second why-account prose field). Do not introduce a second durable prose field alongside the existing why-account. The recap's why is composed from the same task_summaries source, not from a new persisted field.\n\n- Disposition D5. The recap mechanism's wiring is untouched: orchestrate-recap.sh --write still runs at Step 6 on every invocation, and /recap still plays it. Only the composition contract, the bound check, and the fallback prose change.\n\n- Allowed-tool surface. orchestrate-recap.sh's --write form is already named in context/standards/postflight-tool-restrictions.md's Move 5 Allowed Bash row. If the refusal posture changes the caller contract described there, that file is in scope to update; if not, leave it untouched.\n\n- Regression coverage. scripts/tests/test-orchestrate-recap.sh already covers write round-trip, speak-with-file, recompose, generic fallback, and malformed input. The new bound check needs coverage there -- both an at-bound pass and an over-bound refusal.\n\n== BACKLOG RECONCILIATION FINDING (recorded so it is not re-litigated) ==\n\nThe proposal audit returned covered-by-closed / mechanical_class `subset` against archived task 644 orchestration_recap_spoken_on_demand, because all six files in scope are ones 644 created. Semantic similarity was 0.021. 644's own summary (specs/archive/644_orchestration_recap_spoken_on_demand/summaries/01_orchestration-recap-spoken-summary.md) confirms it BUILT the recap mechanism and deliberately left prose composition to the lead's own instruction (\"The orchestrate lead composes the recap prose at Step 6 ... the script only stores and plays\"); it settled no three-element contract and no length bound. The `subset` class is a file-footprint artifact of 644 having created these files, NOT semantic coverage. This task is therefore a genuine gap fill on top of 644's mechanism, not a reversal of anything 644 decided. The other 11 corroborated verdicts are low-similarity co-tenants of conclusion-stage.md / postflight-tool-restrictions.md and need no per-row treatment.\n\n== ACCEPTANCE SHAPE (for the plan phase to sharpen) ==\n\n- Step 6's composition instruction states three elements, an explicit bound, and a forbidden-moves list.\n- --write mechanically enforces the bound, with a settled and documented failure posture.\n- The mechanical fallback sentences are distilled on the same contract, or honestly annotated as unable to meet it.\n- The regression suite covers the bound (at-bound pass and over-bound refusal).\n- Nothing was written under .claude/**.\n- No artifact read was added at the conclusion stage.\n- No new recap write site exists.",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+        "agent-system/extensions/core/scripts/orchestrate-recap.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-recap.sh",
+        "agent-system/extensions/core/commands/recap.md",
+        "agent-system/extensions/core/skills/skill-recap/SKILL.md",
+        "agent-system/extensions/core/context/standards/postflight-tool-restrictions.md",
+        "__WHOLE_TREE__"
+      ],
+      "created": "2026-12-06T02:46:13Z",
+      "last_updated": "2026-12-06T02:46:13Z",
+      "session_id": "sess_1796524618_2801e5",
+      "artifacts": [],
+      "next_artifact_number": 1,
+      "project_number": 774,
+      "audit_verdict": {
+        "proposal": {
+          "id": "recap_distilled_accomplished_why_next",
+          "project_number": null,
+          "title": "Distill the orchestration recap to accomplished/why/next under a checked word bound"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 46,
+          "scope-blind": 44
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 44
+      }
+    },
+    {
+      "project_number": 773,
+      "project_name": "port_wezterm_hooks_plugin_to_opencode_v2",
+      "status": "not_started",
+      "task_type": "general",
+      "title": "Port .opencode/plugins/wezterm-hooks.js to the OpenCode v2 plugin format so sf1-dev stops reporting a failed plugin.",
+      "description": "Edit target: `.opencode/plugins/wezterm-hooks.js` (and, only if needed, `.opencode/hooks/`).\n\nROOT CAUSE (verified in ~/.local/share/opencode/log/opencode-local.log, refs err_7ac04a84, err_3f713a25, err_7536f82f, err_dadc8783; 16 identical failures): sf1-dev runs OpenCode v2, whose loader (`PluginModule`) requires `export default { id, setup | effect }`. The plugin has only the old named export `export const WeztermHooksPlugin = async ({ $, directory }) => ({ event, \"command.execute.before\" })` (line 28), so the load fails with `SchemaError(Missing key [\"default\"])`. sf1-dev auto-discovers it because it runs with this repo as its working directory; it is not listed in any config (`~/.sf1/opencode/opencode.jsonc` lists only `sapience.sf1`; `~/.config/opencode` has no plugin entry). No credential, dependency or environment variable is involved. The user sees a \"Server plugin error\" modal, a \"1 plugin failed\" footer badge and a toast on every launch.\n\nReference for the v2 shape: `~/Projects/Sapience/sf1-engine/sf1-v2/opencode-plugin/src/plugin.ts` (`const plugin = { id: \"sapience.sf1\", async setup(ctx) {...} }`, line ~1753) and its `index.ts` re-export. The v2 plugin receives `ctx` and consumes an event stream (types such as `session.execution.succeeded`), not the v1 `event` / `command.execute.before` callbacks or the `$` shell helper; the exact v2 equivalents of session.idle, permission.asked, question.asked and command.execute.before MUST be confirmed against the v2 runtime/docs before porting, not guessed.\n\nRequirements: (1) Decide with the owner whether the WezTerm TTS / amber-tab alerts are wanted inside sf1-dev. If not, do not port: stop sf1-dev loading project plugins through its config generator in sf1-engine (not by editing the generated `~/.sf1/opencode/opencode.jsonc`, which `sf1 install` rewrites). (2) If wanted, port to `export default { id: \"wezterm-hooks\", setup(ctx) }`, keeping the same hook scripts, the trailing-edge TTS debounce (`TTS_TRAILING_DELAY`, default 1500 ms) and the task-number / clear-status behaviour. (3) Keep plain OpenCode (v1.4.0, `~/.config/opencode`) working, or record explicitly that it is dropped.\n\nDone when a fresh `sf1-dev` launch shows no \"plugin failed\" badge, `/plugins` lists no failed server plugin, the log has no new \"failed to load plugin\" line for this file, and (if ported) an idle turn still triggers the TTS and amber tab.",
+      "topic": "sapience",
+      "dependencies": [],
+      "artifacts": [],
+      "file_scope": [
+        ".opencode/plugins/wezterm-hooks.js",
+        ".opencode/hooks/"
+      ],
+      "created": "2026-12-06T02:45:50Z",
+      "last_updated": "2026-12-06T02:45:50Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "port_wezterm_hooks_plugin_to_opencode_v2",
+          "project_number": null,
+          "title": "Port .opencode/plugins/wezterm-hooks.js to the OpenCode v2 plugin format so sf1-dev stops reporting a failed plugin."
+        },
+        "verdict_counts": {
+          "scope-blind": 44
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 44
+      }
+    },
     {
       "project_number": 758,
       "project_name": "sf1_picker_choose_release_or_dev_on_launch",
