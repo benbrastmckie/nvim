@@ -1,0 +1,213 @@
+# Route-Verdict Contract
+
+Defines the route-verdict vocabulary every research round and every plan round ends in: two
+closed sets, the payload shape each verdict carries, the `hold_until` condition vocabulary, the
+mapping onto both SF-1 move vocabularies, and the verdict-history bound. No agent emits a route
+verdict yet and no orchestrator script acts on one — this contract defines the surface; later
+tasks in the orchestration route-policy series wire emission and action.
+
+## Four Senses of "Verdict"
+
+The word "verdict" is already live in three other, unrelated senses in this codebase. A fourth
+is defined here. Conflating any of the four is a recurring mistake — do not "fix" a correct
+writer of one vocabulary by imposing another's rule. This table mirrors the shape of
+`context/formats/return-metadata-file.md`'s "Three distinct vocabularies sharing the same words"
+section, which is itself a third instance of the same phenomenon (that section's own table
+governs "completed"/"implemented", not "verdict").
+
+| Sense | Owner | Grain | Consumer |
+|-------|-------|-------|----------|
+| Gate verdict | `scripts/lib/gate-verdict-extract-lib.sh` | Per-line `[PASS]`/`[FAIL]`/`[VIOLATION]` row extracted from a gate producer's output | `verify-deploy.sh`'s gate blocks, folding a producer's rows into FINDING rows |
+| Audit verdict | `scripts/state-write.sh`'s `--audit-verdict FILE` flag and the resulting `audit_verdict` entry field | Per-task-creation JSON/NDJSON evidence document proving duplicate-detection was run | The audit-evidence gate; `validate-state.sh`'s advisory check on the `audit_verdict`/`audit_override` entry fields |
+| Informal planner verdict | `context/formats/return-metadata-file.md`'s `needs_research` status value | A single status enum member: the planner declined to plan and asks for research | `skill-base.sh`, `orchestrate-recover-outcome.sh`'s recovery arm |
+| **Route verdict** (this file) | `context/contracts/route-verdict.md` | A structured `{verdict, rationale, evidence[], condition?}` object ending a research or plan round | `.return-meta.json`'s `next` key; `specs/state.json`'s `route_verdict`/`route_verdict_history` task-entry fields |
+
+Every identifier this contract introduces is spelled `route_verdict` (snake_case field/variable
+names) or `route-verdict` (kebab-case file/doc names), never bare "verdict" — the same
+disambiguation discipline `return-metadata-file.md` already applies to "status"/"completed".
+
+## The Two Closed Sets
+
+### Research-round verdict set (five members)
+
+Ends every research round. A research-round return may carry only a value from this set.
+
+| Value | Meaning |
+|-------|---------|
+| `needs_more_research` | The research round could not produce a sufficient report; another research round is needed before planning |
+| `implement_direct` | Skip planning entirely; the research report itself is the implementer's spec |
+| `light_plan` | A single-phase or near-trivial plan suffices |
+| `phased_plan` | A multi-phase plan with explicit phase dependencies and waves is warranted |
+| `divide` | The task should be split into child tasks before further research or planning |
+
+### Plan-round verdict set (six members)
+
+Ends every plan round. A plan-round return may carry only a value from this set.
+
+| Value | Meaning |
+|-------|---------|
+| `research` | The plan round needs to go back to research (a premise could not be settled at plan time) |
+| `probe` | One cheap, bounded question needs answering before planning can proceed |
+| `revise` | The existing plan needs a new version rather than a fresh one |
+| `divide` | The task should be split into child tasks |
+| `hold_until` | The plan round pauses until a named, machine-checkable (or explicitly human-only) condition is met — see `## The hold_until Condition Vocabulary` below |
+| `implement` | The plan is ready; proceed to implementation |
+
+### The wrong-set rule
+
+A research-round return may carry only a research-set value; a plan-round return may carry only
+a plan-set value. `divide` is the one value that is a member of **both** sets — the only verdict
+with no wrong-set rejection case. Every other value belongs to exactly one set, and a validator
+checking a return's verdict against its own round's set (never the other round's set) is
+checking the wrong-set rule.
+
+## The Verdict Payload
+
+Every route verdict is carried as an object with this shape:
+
+```json
+{
+  "verdict": "<one value from the set matching this round's phase>",
+  "rationale": "<one-line, non-empty string stating why this verdict>",
+  "evidence": ["<signal 1 that produced this verdict>", "<signal 2>"],
+  "condition": { }
+}
+```
+
+- `verdict` (string, required): exactly one member of the set matching the round that produced
+  it (research-round set for a research return, plan-round set for a plan return).
+- `rationale` (string, required): one line, non-empty.
+- `evidence` (array, required): the signals that produced the verdict — may be empty but must be
+  present as an array.
+- `condition` (object): required when and only when `verdict` is `hold_until`; absent for every
+  other verdict value, including `divide`'s shared membership in both sets.
+
+`scripts/lib/route-verdict-vocabulary.sh` (defined in this series' next phase) is the sole
+executable anchor for both sets and the wrong-set predicate; no validator or consumer holds a
+private copy.
+
+## The hold_until Condition Vocabulary
+
+`hold_until`'s `condition` field is a closed five-kind set, shape-validated only — nothing in
+this task evaluates any kind. The vocabulary is modelled on
+`docs/architecture/handoff-schema.md`'s `blockers[].clears_when` field
+(`scripts/lib/transient-blocker-lib.sh`), which already defines exactly the same kind of object
+(a bounded, enumerated, read-only predicate stating when a condition is satisfied), but it is a
+**separate schema**, not an extension of `clears_when`. `transient-blocker-lib.sh`'s own header
+states its invariant plainly: `clears_when` predicates execute nothing. The description's
+`hold_until` additionally wants "a command exits 0" as a condition kind, and adding a
+command-executing kind to `clears_when` would break that invariant for every consumer that
+re-evaluates it every cycle (`orchestrate-triage-classify.sh`). `hold_until` therefore gets its
+own closed kind set instead of widening `clears_when`:
+
+| Kind | Required fields | Meaning |
+|------|------------------|---------|
+| `task_status_is` | `task` (int), `status` (string) | True when the named task reaches the named status — shape-kin to `clears_when`'s own `task_status_is` kind |
+| `path_exists` | `path` (repo-root-relative string) | True when the named path exists — the positive counterpart of `clears_when`'s `path_absent` |
+| `command_exits_zero` | `command` (string) | True when the named command exits 0 — the one kind `clears_when` deliberately does not carry, because `clears_when`'s own invariant is that it executes nothing |
+| `date_after` | `date` (ISO-8601 date string) | True after the named date |
+| `human_only` | `note` (string, the condition in prose) | Deliberately not machine-checkable; the condition is satisfied only by a human decision, recorded in `note` |
+
+**Executability difference from `clears_when`, stated explicitly**: `clears_when`'s two kinds
+(`task_status_is`, `path_absent`) are both read-only and are re-evaluated every cycle by
+`orchestrate-triage-classify.sh` with no execution risk. `hold_until`'s `command_exits_zero` kind
+is the one member of either vocabulary that executes something, which is exactly why it lives in
+its own schema rather than inside `clears_when`. Nothing in this task builds the evaluator for
+either vocabulary's command-executing or non-executing kinds against a `hold_until` condition —
+shape validation only.
+
+`human_only` is declared as the deliberately non-machine-checkable member: a `hold_until`
+verdict carrying a `human_only` condition can never be auto-cleared by any evaluator this or a
+later task builds; it resumes only when a human acts.
+
+### Relationship to done_when (not unification)
+
+`hold_until`'s condition and SF-1's `done_when` task-model field (`OPTIONAL_TASK_FIELDS` in
+`sf1-v2/kernel/src/model/task.ts`) are structurally kin — both are "a condition gates a
+transition" — but they gate different transitions. `done_when` declares when a task is
+**finished**; `hold_until` declares when a **paused plan round resumes**. This contract notes
+the kinship and explicitly declines to unify the two condition schemas in this task.
+
+## Mapping Table: Route Verdict to SF-1 Move
+
+Every route verdict maps onto exactly one SF-1 move, in **two separate columns**, because the
+live kernel does not implement the move union the compatibility ruling names. The ruled union
+(`vision/design/adaptive-tasks.md`'s ruling AT1, cited by the task description that bound this
+contract to it) names seven members: `research | plan | implement | pr | deliver | ask | split`.
+The live kernel instead implements:
+
+- `sf1-v2/kernel/src/cycle-plan/policy.ts` exports `type Move` as a five-kind union —
+  `dispatch` (carrying a `phase`) | `terminal` | `held` | `to_person` | `skipped` — with
+  `MOVE_KINDS = ["dispatch", "terminal", "held", "to_person", "skipped"]`.
+- `sf1-v2/kernel/src/admit/types.ts` defines `PHASES = ["research", "plan", "implement"]` (the
+  three phases a `dispatch` move can carry).
+- `sf1-v2/kernel/src/triage/types.ts` defines
+  `GROUPS = ["research", "plan", "implement", "needs_human", "skip", "hold", "terminal"]` — the
+  classification vocabulary the kernel's triage layer actually sorts a task into.
+- `vision/design/adaptive-tasks.md` itself states, of the one wired policy (`linear`): "It never
+  returns `deliver`, `ask` or `split` — those three moves exist in the union for a later policy
+  to reach."
+
+No live `split`, `pr`, `deliver`, or `ask` move exists in code today. The table below therefore
+carries both columns rather than asserting a single mapping onto a vocabulary the kernel does
+not implement.
+
+| Route verdict | Ruled union member (AT1) | Live kernel `GROUPS` member | Tier / qualifier |
+|----------------|---------------------------|------------------------------|-------------------|
+| `needs_more_research` | `research` | `research` | — |
+| `implement_direct` | `implement` | `implement` | `qualifier=no_plan` |
+| `light_plan` | `plan` | `plan` | `tier=light` |
+| `phased_plan` | `plan` | `plan` | `tier=phased` |
+| `divide` (research round) | `split` | `skip` | — |
+| `research` (plan round) | `research` | `research` | — |
+| `probe` | `research` | `research` | `qualifier=probe` |
+| `revise` | `plan` | `plan` | — |
+| `divide` (plan round) | `split` | `skip` | — |
+| `hold_until` | `ask` | `hold` | per the SF-1 record's held qualifier |
+| `implement` (plan round) | `implement` | `implement` | — |
+
+`divide` maps onto the live kernel's `skip` group (not `needs_human`) because the kernel has no
+live split machinery; a divided task's children are scheduled through this repository's own
+`/spawn`/`/task --expand` machinery, which the kernel's `skip` group — "no phase applies this
+cycle and nobody is asked" — classifies correctly for a task that has handed its work elsewhere.
+`hold_until` maps onto the live kernel's `hold` group, which the live `Move` union's `held` kind
+(carrying an optional `holdReason`) backs directly — unlike `divide`'s ruled-union mapping onto
+`split`, this one has a live, wired-up kernel counterpart already.
+
+### deliver has no route verdict mapping
+
+Stated affirmatively, per the research report's recommendation: no route verdict in either set
+maps onto `deliver`. `deliver` is reached through SF-1's `done_when` gate (ruling AT5), never
+through a dispatched child's `next` proposal — a task becomes deliverable by satisfying its own
+completion condition, not by a research or plan round proposing it. The live kernel implements
+no `deliver` move at all today, per the `adaptive-tasks.md` citation above.
+
+## Supersession
+
+This contract supersedes the comparison-only scope of
+`adaptive_task_orchestration_for_comparison`. That record's abandonment is tracked separately by
+the task that owns it; this contract records the supersession in prose only and takes no further
+action on it.
+
+## Cross-Harness Safety Ground
+
+The route verdict travels as the optional `next` key on `.return-meta.json`, and the
+cross-harness compatibility ground for adding an optional key to that file is already ruled, not
+re-derived here: ruling EC1 in `vision/decisions/task-engine-architecture.md` states that
+`.return-meta.json` and `.orchestrator-handoff.json` are both in the compatibility contract with
+"unknown keys are tolerated." An additive, documented-optional, absent-by-default `next` key is
+therefore safe under that existing ruling.
+
+## Verdict-History Bound
+
+A task entry's `route_verdict_history` array is append-only but bounded: the writer trims it to
+the last 10 entries. No per-task history-array precedent on a `specs/state.json` entry existed
+before this contract, so the bound is set explicitly here rather than left unbounded — an
+unbounded history on a long-lived task would otherwise grow `specs/state.json` indefinitely.
+Each history entry carries `verdict`, `phase`, `dispatch_seq`, `timestamp`, and `disposition`
+(`accepted`, or `refused` paired with the refusing gate's name). See
+`context/reference/state-management-schema.md`'s Route Verdict Field section for the full field
+definition and the overwrite-current/append-history asymmetry (`route_verdict` is overwritten;
+`route_verdict_history` is appended to and trimmed). The cross-harness round-trip fixture
+proving this shape survives the SF-1 kernel's reader is added in a later phase of this task,
+once the schema surfaces below are in place.

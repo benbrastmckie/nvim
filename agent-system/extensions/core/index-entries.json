@@ -3701,6 +3701,32 @@
       "on_demand": true
     },
     {
+      "path": "contracts/route-verdict.md",
+      "domain": "core",
+      "subdomain": "contracts",
+      "summary": "Route-verdict vocabulary: two closed sets (research-round, plan-round) ending a research or plan round, the hold_until condition vocabulary, the dual mapping onto the ruled SF-1 move union and the live kernel GROUPS vocabulary, and the verdict-history bound",
+      "line_count": 213,
+      "keywords": [
+        "route-verdict",
+        "hold_until",
+        "sf1-engine",
+        "move-vocabulary",
+        "next-key",
+        "verdict-history"
+      ],
+      "topics": [
+        "contracts",
+        "orchestration",
+        "route-policy"
+      ],
+      "load_when": {
+        "agents": [],
+        "commands": [],
+        "task_types": []
+      },
+      "on_demand": true
+    },
+    {
       "path": "patterns/ci-deploy-tree-bootstrap.md",
       "domain": "core",
       "subdomain": "patterns",

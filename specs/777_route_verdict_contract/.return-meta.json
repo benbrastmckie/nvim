@@ -1,30 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/777_route_verdict_contract/plans/01_route-verdict-contract.md",
-      "summary": "Six-phase plan defining the route-verdict contract: contract document, executable vocabulary anchor, schema surfaces, validator checks with per-verdict fixtures, state write path, and SF-1 round-trip fixture plus redeploy."
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 7,
   "metadata": {
-    "session_id": "sess_1796575885_7ed420_777",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 6,
-    "estimated_hours": 9,
-    "dependency_waves": [[1], [2, 3], [4], [5], [6]]
-  },
-  "memory_candidates": [
-    {
-      "content": "A cross-harness compatibility contract whose authority is a DESIGN RECORD can diverge silently from the live code that record describes, and the divergence is invisible to a plan that cites the record alone. Concretely: sf1-engine's vision/design/adaptive-tasks.md ruling AT1 fixes a seven-member move union (research|plan|implement|pr|deliver|ask|split), and a downstream task description bound a vocabulary to it as a declared SUPERSET; the live kernel instead implements a five-kind Move union (dispatch|terminal|held|to_person|skipped) over PHASES=[research,plan,implement] with a separate seven-member triage GROUPS vocabulary whose members differ (needs_human|skip|hold|terminal, not pr|deliver|ask|split), and the record itself states the one wired policy never returns three of its own union's members. The reusable pattern: when a plan must map onto another system's vocabulary, read that system's SOURCE for the enum, not only its design record, and when the two disagree carry BOTH as separate columns rather than collapsing to one asserted mapping. A declared-but-unreachable enum member is the specific tell.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/777_route_verdict_contract/plans/01_route-verdict-contract.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["cross-harness-contract", "design-record-drift", "move-vocabulary", "sf1-engine", "premise-revalidation", "enum-divergence"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 777 to execute the plan",
-  "dispatch_seq": 4
+    "session_id": "sess_1796575885_7ed420",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

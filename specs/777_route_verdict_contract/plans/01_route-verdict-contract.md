@@ -1,7 +1,7 @@
 # Implementation Plan: Route-Verdict Vocabulary, Storage and Validation Contract
 
 - **Task**: 777 - Route-verdict vocabulary, storage and validation contract
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9 hours
 - **Dependencies**: None declared
 - **Research Inputs**: specs/777_route_verdict_contract/reports/01_route-verdict-contract.md
@@ -224,40 +224,40 @@ file per the dispatch's concurrency note.
 
 ---
 
-### Phase 1: Route-Verdict Contract Document [NOT STARTED]
+### Phase 1: Route-Verdict Contract Document [COMPLETED]
 
 - **Goal:** Establish `context/contracts/route-verdict.md` as the prose source of truth for both
   closed verdict sets, the disambiguation, the condition vocabulary, and the dual mapping table,
   so every later phase and every later series task reads one definition.
 
 - **Tasks:**
-  - [ ] Create `agent-system/extensions/core/context/contracts/route-verdict.md`.
-  - [ ] Open with the four-way disambiguation table listing all four senses of "verdict" in this
+  - [x] Create `agent-system/extensions/core/context/contracts/route-verdict.md`. *(completed)*
+  - [x] Open with the four-way disambiguation table listing all four senses of "verdict" in this
         codebase — gate verdict (`scripts/lib/gate-verdict-extract-lib.sh`), audit verdict
         (`state-write.sh --audit-verdict`, the `audit_verdict` entry field), the informal planner
         `needs_research` verdict (`context/formats/return-metadata-file.md`), and the route
         verdict this file defines — each with its own owner, grain, and consumer. Mirror the
         shape of `return-metadata-file.md`'s "Three distinct vocabularies sharing the same words"
-        section and cross-link it as a fourth instance of the same phenomenon.
-  - [ ] Define the research-round verdict set as a closed five-member enum:
-        `needs_more_research`, `implement_direct`, `light_plan`, `phased_plan`, `divide`.
-  - [ ] Define the plan-round verdict set as a closed six-member enum: `research`, `probe`,
-        `revise`, `divide`, `hold_until`, `implement`.
-  - [ ] State the wrong-set rule explicitly: a research-round return may carry only a
+        section and cross-link it as a fourth instance of the same phenomenon. *(completed)*
+  - [x] Define the research-round verdict set as a closed five-member enum:
+        `needs_more_research`, `implement_direct`, `light_plan`, `phased_plan`, `divide`. *(completed)*
+  - [x] Define the plan-round verdict set as a closed six-member enum: `research`, `probe`,
+        `revise`, `divide`, `hold_until`, `implement`. *(completed)*
+  - [x] State the wrong-set rule explicitly: a research-round return may carry only a
         research-set value and a plan-round return only a plan-set value, and `divide` is the one
-        member of both sets.
-  - [ ] Define the per-verdict payload: the verdict value, a one-line `rationale`, and an
+        member of both sets. *(completed)*
+  - [x] Define the per-verdict payload: the verdict value, a one-line `rationale`, and an
         `evidence` array naming the signals that produced it; plus `condition` required when and
-        only when the verdict is `hold_until`.
-  - [ ] Define the `hold_until` condition vocabulary as a closed five-kind set —
+        only when the verdict is `hold_until`. *(completed)*
+  - [x] Define the `hold_until` condition vocabulary as a closed five-kind set —
         `task_status_is`, `path_exists`, `command_exits_zero`, `date_after`, `human_only` — with
         each kind's required fields. State the relationship to
         `orchestrator-handoff-schema.json`'s `blockers[].clears_when`: same predicate-object
         shape, deliberately a separate schema, and `clears_when`'s non-executing invariant
         (`scripts/lib/transient-blocker-lib.sh`'s header) is why `command_exits_zero` does not
         go there. State that `human_only` is deliberately not machine-checkable, and that
-        nothing in this task evaluates any kind.
-  - [ ] Write the mapping table: one row per route verdict, with separate columns for the ruled
+        nothing in this task evaluates any kind. *(completed)*
+  - [x] Write the mapping table: one row per route verdict, with separate columns for the ruled
         SF-1 union member (`research | plan | implement | pr | deliver | ask | split`) and the
         live kernel `GROUPS` member (`research | plan | implement | needs_human | skip | hold |
         terminal`), plus the tier/qualifier field. State the divergence between the two columns
@@ -265,26 +265,28 @@ file per the dispatch's concurrency note.
         `sf1-v2/kernel/src/admit/types.ts` (`PHASES`), and
         `sf1-v2/kernel/src/triage/types.ts` (`GROUPS`), and citing
         `vision/design/adaptive-tasks.md`'s own statement that the one wired policy never
-        returns `deliver`, `ask`, or `split`.
-  - [ ] State affirmatively that no route verdict maps onto `deliver`, and why (reached through
-        the `done_when` gate, never through a child's `next` proposal).
-  - [ ] State the relationship-not-unification ruling for `hold_until`'s condition versus SF-1's
-        `done_when` field.
-  - [ ] Cite the cross-harness safety ground by file and ruling id — ruling EC1 in
+        returns `deliver`, `ask`, or `split`. *(completed)*
+  - [x] State affirmatively that no route verdict maps onto `deliver`, and why (reached through
+        the `done_when` gate, never through a child's `next` proposal). *(completed)*
+  - [x] State the relationship-not-unification ruling for `hold_until`'s condition versus SF-1's
+        `done_when` field. *(completed)*
+  - [x] Cite the cross-harness safety ground by file and ruling id — ruling EC1 in
         `vision/decisions/task-engine-architecture.md`, "unknown keys are tolerated" — rather
-        than re-deriving it.
-  - [ ] Record that this contract supersedes the comparison-only scope of
+        than re-deriving it. *(completed)*
+  - [x] Record that this contract supersedes the comparison-only scope of
         `adaptive_task_orchestration_for_comparison`, naming that record by its durable name, not
-        by task number.
-  - [ ] State the verdict-history bound decided in Phase 3 (last 10 entries) and the reason a
-        bound exists at all.
-  - [ ] Add the matching entry to `agent-system/extensions/core/index-entries.json` with
+        by task number. *(completed)*
+  - [x] State the verdict-history bound decided in Phase 3 (last 10 entries) and the reason a
+        bound exists at all. *(completed: Phase 1's prose states the bound; the round-trip
+        fixture demonstrating it is deferred to Phase 6 per that phase's own task list — not a
+        deviation, matching the plan's own phase split)*
+  - [x] Add the matching entry to `agent-system/extensions/core/index-entries.json` with
         `domain: core`, `subdomain: contracts`, a one-line `summary`, `keywords`, `topics`,
-        `load_when` with all three arrays empty, `on_demand: true`, and an accurate `line_count`.
-  - [ ] Reconcile `line_count` in the same phase via
+        `load_when` with all three arrays empty, `on_demand: true`, and an accurate `line_count`. *(completed)*
+  - [x] Reconcile `line_count` in the same phase via
         `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/contracts/route-verdict.md`
         (the full repo-root-relative path, not the bare `index-entries.json` `entry.path`, which
-        is refused with exit 2).
+        is refused with exit 2). *(completed: 0 mismatch, 0 changed)*
 
 - **Timing:** 2 hours
 

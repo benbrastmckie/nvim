@@ -67,7 +67,7 @@ next_project_number: 787
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-777 [PLANNED] — Route-verdict vocabulary, storage and validation contract
+777 [IMPLEMENTING] — Route-verdict vocabulary, storage and validation contract
   └─ 778 [NOT STARTED] — Every research round ends with a calibrated route verdict
     └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
   └─ 779 [NOT STARTED] — Tiered plans sized to the research verdict, ending in a plan...
@@ -317,7 +317,7 @@ DONE WHEN: every research agent definition in the source store references the ru
 ---
 
 ### 777. Route-verdict vocabulary, storage and validation contract
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
