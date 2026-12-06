@@ -5063,6 +5063,7 @@ repository before being written.
 - **Parent**: Task 418
 - **Research**: [523_gate27_missing_declaration_call_site_counting/reports/01_gate27-call-site-counting-predicate.md]
 - **Plan**: [523_gate27_missing_declaration_call_site_counting/plans/01_gate27-call-site-counting-predicate.md]
+- **Summary**: [523_gate27_missing_declaration_call_site_counting/summaries/01_gate27-call-site-counting-predicate-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

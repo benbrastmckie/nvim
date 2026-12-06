@@ -1,18 +1,16 @@
 {
-  "status": "planned",
-  "task_number": 523,
-  "phase": "plan",
-  "session_id": "sess_1796545510_ae3f40_523",
-  "dispatch_seq": 6,
-  "phases_completed": 0,
-  "phases_total": 3,
-  "summary": "Authored a three-phase plan adopting the research report's recommended call-shape counting predicate for Gate 27's MISSING_DECLARATION check, reusing lint-test-harness-adoption.sh's call_re precedent with full-line-comment exclusion. Phase 1 lands the predicate, rewrites the KNOWN LIMITATION block, and adds the false-positive regression case; phase 2 restores the de-identified prose across 7 suites; phase 3 clarifies shell-script-testing.md, regenerates the coupled line_count, redeploys, and verifies Gate 27. Gate 27 was measured green at starting commit 90bef628a (201 checked, 4 exempted, 0 violations), so absolute criteria are legitimate throughout. The plan validates clean in both default and strict mode with zero warnings.",
-  "blockers": [],
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 8,
+  "summary": "All 3 plan phases completed: replaced Gate 27's MISSING_DECLARATION whole-file substring count with a call-shape-anchored, comment-excluding predicate; restored de-identified prose in 7 suites; clarified shell-script-testing.md, regenerated the coupled index field, redeployed, and confirmed Gate 27 green on the deployed tree.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/523_gate27_missing_declaration_call_site_counting/plans/01_gate27-call-site-counting-predicate.md",
-      "summary": "Three-phase plan for the call-shape counting predicate, prose restoration, and documentation/redeploy reconciliation."
+      "type": "summary",
+      "path": "specs/523_gate27_missing_declaration_call_site_counting/summaries/01_gate27-call-site-counting-predicate-summary.md",
+      "summary": "All 3 plan phases completed: call-shape counting predicate replaces whole-file substring counts in Gate 27's MISSING_DECLARATION check; de-identified prose restored in 7 suites; docs clarified, index regenerated, redeployed, Gate 27 confirmed green."
     }
-  ]
+  ],
+  "phases_completed": 3,
+  "phases_total": 3,
+  "blockers": []
 }
