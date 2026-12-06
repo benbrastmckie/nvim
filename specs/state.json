@@ -9385,27 +9385,37 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796522124_cd4690",
-    "recorded_at": "2026-12-06T03:46:27Z",
+    "session_id": "sess_1796530985_5c3d63",
+    "recorded_at": "2026-12-06T07:17:22Z",
     "tasks": [
       {
-        "number": 583,
-        "title": "Add a settings-defaults surface to the agent system loader picker",
+        "number": 679,
+        "title": "sapience_collaborator_setup_for_plain_claude_code",
+        "outcome": "researched"
+      },
+      {
+        "number": 770,
+        "title": "Rule on suite-selection library anchoring so byte-identical copies agree",
         "outcome": "completed"
       },
       {
-        "number": 663,
-        "title": "Resolve the extension loader's project_dir to the git toplevel and refuse a load rooted in a source store",
+        "number": 771,
+        "title": "Rule on code-reviewer-agent's tool contract, prose versus frontmatter",
         "outcome": "completed"
       },
       {
-        "number": 730,
-        "title": "Make the Sapience capture/activation coupling seed once instead of asserting forever, so the app panel and the local CLI become a genuine two-way pair.",
+        "number": 772,
+        "title": "Fix test-lint-agent-contracts.sh failing under parallel execution only",
         "outcome": "completed"
       },
       {
-        "number": 731,
-        "title": "Add a which-key keymap under the `<leader>a` Sapience group that toggles the current repository's Sapience capture on or off.",
+        "number": 773,
+        "title": "Port .opencode/plugins/wezterm-hooks.js to the OpenCode v2 plugin format so sf1-dev stops reporting a failed plugin.",
+        "outcome": "completed"
+      },
+      {
+        "number": 774,
+        "title": "Distill the orchestration recap to accomplished, why, and next under a checked word bound",
         "outcome": "completed"
       }
     ]
