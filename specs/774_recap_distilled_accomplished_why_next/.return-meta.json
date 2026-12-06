@@ -1,0 +1,32 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1796530985_5c3d63_774",
+  "dispatch_seq": 5,
+  "findings_count": 9,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/774_recap_distilled_accomplished_why_next/reports/01_recap-distillation-contract.md",
+      "summary": "Confirms all four measured gaps against the live source store; identifies that the speak-mode recompose fallback's data source structurally lacks task_summaries (so it cannot carry a why-clause without scope expansion); points to the existing validate-state.sh character-bound precedent and task_summaries as the recap's why-source; and lays out the warn-and-refuse-to-store vs warn-and-store-anyway tradeoff for the plan phase to settle."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "orchestrate-recap.sh's speak-mode recompose fallback (recap_text_from_multi_meta) reads only specs/.orchestration/.return-meta-multi-{session_id}.json, whose schema (status, session_id, metadata.{tasks_completed,tasks_failed,...}) never includes task_summaries. Any future attempt to give this fallback path a per-task 'why' clause requires either widening that file's write schema at skill-orchestrate/SKILL.md's Move 4 finalize step or adding a second read -- both are scope-expanding changes, not something the existing fallback can be made to do in place.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/774_recap_distilled_accomplished_why_next/reports/01_recap-distillation-contract.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["orchestrate-recap", "return-meta-multi", "task_summaries", "conclusion-stage", "fallback-schema"]
+    },
+    {
+      "content": "scripts/validate-state.sh:1271 (`($b.description // \"\") | length) > 100`) is this codebase's one existing mechanical prose-length-bound precedent, cited by context/contracts/conclusion-stage.md's D3 as the reason a character-count check is feasible only once a string is durably persisted and read back through a single chokepoint. Any future task proposing a new mechanical prose bound should check this precedent and D3's reasoning before assuming a bound is or isn't feasible for a given field.",
+      "category": "PATTERN",
+      "source_artifact": "specs/774_recap_distilled_accomplished_why_next/reports/01_recap-distillation-contract.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["mechanical-bound", "validate-state", "prose-length", "D3", "conclusion-stage"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 774 to create implementation plan"
+}

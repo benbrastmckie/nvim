@@ -49,7 +49,7 @@
     {
       "project_name": "recap_distilled_accomplished_why_next",
       "title": "Distill the orchestration recap to accomplished, why, and next under a checked word bound",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "priority": "high",
       "topic": "core-agent-system",
@@ -65,10 +65,16 @@
         "__WHOLE_TREE__"
       ],
       "created": "2026-12-06T02:46:13Z",
-      "last_updated": "2026-12-06T04:24:09Z",
-      "session_id": "sess_1796530985_5c3d63_774",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-06T04:41:18Z",
+      "session_id": "sess_1796530985_5c3d63",
+      "artifacts": [
+        {
+          "path": "specs/774_recap_distilled_accomplished_why_next/reports/01_recap-distillation-contract.md",
+          "type": "report",
+          "summary": "Confirms all four measured gaps against the live source store; identifies that the speak-mode recompose fallback's data source structurally lacks task_summaries (so it cannot carry a why-clause without scope expansion); points to the existing validate-state.sh character-bound precedent and task_summaries as the recap's why-source; and lays out the warn-and-refuse-to-store vs warn-and-store-anyway tradeoff for the plan phase to settle."
+        }
+      ],
+      "next_artifact_number": 2,
       "project_number": 774,
       "audit_verdict": {
         "proposal": {
