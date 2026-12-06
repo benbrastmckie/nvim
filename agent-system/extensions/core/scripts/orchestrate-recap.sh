@@ -66,7 +66,7 @@ SPECS_DIR="${PROJECT_ROOT}/specs"
 TTS_ENABLED="${TTS_ENABLED:-1}"
 PIPER_VOICE="${PIPER_VOICE:-$HOME/.local/share/piper/en_US-lessac-medium.onnx}"
 
-GENERIC_SENTENCE="No recent orchestration recap is available right now."
+GENERIC_SENTENCE="No recap is available yet."
 
 # RECAP_WORD_BOUND - the single home for the --write word bound (see cmd_write()'s guard below
 # and context/contracts/conclusion-stage.md Step 6, which states this same number).
@@ -181,20 +181,26 @@ recap_text_from_recap_file() {
 
 # recap_text_from_multi_meta <file> - echoes a mechanically composed sentence, or nothing if the
 # file is absent, unparseable, or missing the expected keys.
+#
+# NO-WHY-BY-CONSTRUCTION (decision D-D): this branch reads only `.return-meta-multi-*.json`,
+# whose schema carries no `task_summaries` key anywhere -- the only source the recap's "why"
+# element is composed from (see context/contracts/conclusion-stage.md Step 6, decision D-C). A
+# mechanically recomposed recap is therefore accomplished-and-next only, by construction, not by
+# oversight: it never attempts a "why" clause, because the one input it has access to cannot
+# carry one.
 recap_text_from_multi_meta() {
   local file="$1"
   [ -n "$file" ] && [ -f "$file" ] || return 0
   if ! jq -e '(.status != null) and (.metadata.tasks_completed != null) and (.metadata.tasks_failed != null)' "$file" >/dev/null 2>&1; then
     return 0
   fi
-  local status completed_n failed_n
-  status="$(jq -r '.status' "$file")"
+  local completed_n failed_n
   completed_n="$(jq -r '.metadata.tasks_completed | length' "$file")"
   failed_n="$(jq -r '.metadata.tasks_failed | length' "$file")"
   if [ "$failed_n" = "0" ]; then
-    echo "The last orchestration run finished with status ${status}. ${completed_n} task or tasks completed, with no failures. Check the written report for the next recommended step."
+    echo "Completed ${completed_n} tasks, no failures. Run /orchestrate again to continue."
   else
-    echo "The last orchestration run finished with status ${status}. ${completed_n} task or tasks completed and ${failed_n} task or tasks failed. Check the written report for what went wrong and the next recommended step."
+    echo "Completed ${completed_n} tasks, ${failed_n} failed. Review the failures, then run /orchestrate again."
   fi
 }
 

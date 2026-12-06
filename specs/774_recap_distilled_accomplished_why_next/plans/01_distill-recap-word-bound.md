@@ -287,7 +287,7 @@ behaviour changes.
 
 ---
 
-### Phase 2: Distill the Mechanical Fallback Prose [NOT STARTED]
+### Phase 2: Distill the Mechanical Fallback Prose [COMPLETED]
 
 **Goal**: the speak-mode recompose sentences and `GENERIC_SENTENCE` are short and shaped on the
 same contract, the branch that cannot carry a "why" says so plainly, and the existing Case 3 is
@@ -295,23 +295,30 @@ updated to assert the new shape instead of the status word it no longer echoes.
 
 **Tasks**:
 
-- [ ] Re-read both declared files immediately before editing.
-- [ ] Rewrite `recap_text_from_multi_meta()`'s two sentences: drop the `"${N} task or tasks"`
+- [x] Re-read both declared files immediately before editing. *(completed)*
+- [x] Rewrite `recap_text_from_multi_meta()`'s two sentences: drop the `"${N} task or tasks"`
       construction, stop restating `${status}` verbatim, and close on a named next action rather
       than on "Check the written report for the next recommended step". Keep the existing
-      `failed_n = 0` / non-zero branch split and the existing jq key guard untouched.
-- [ ] Shorten `GENERIC_SENTENCE` on the same contract.
-- [ ] Add a function-header comment stating plainly that this branch reads only
+      `failed_n = 0` / non-zero branch split and the existing jq key guard untouched. *(completed:
+      no-failure branch is "Completed N tasks, no failures. Run /orchestrate again to continue."
+      (10 words); failure branch is "Completed N tasks, M failed. Review the failures, then run
+      /orchestrate again." (12 words); `$status` is no longer read at all)*
+- [x] Shorten `GENERIC_SENTENCE` on the same contract. *(completed: "No recap is available yet.",
+      5 words, down from 9)*
+- [x] Add a function-header comment stating plainly that this branch reads only
       `.return-meta-multi-*.json`, whose schema carries no `task_summaries` key, and therefore
       **cannot** carry a "why" clause — a mechanically recomposed recap is accomplished-and-next
-      only, by construction, not by oversight (decision D-D).
-- [ ] Update Case 3's assertion. It currently requires the literal substring `partial`, which the
+      only, by construction, not by oversight (decision D-D). *(completed)*
+- [x] Update Case 3's assertion. It currently requires the literal substring `partial`, which the
       distilled text no longer contains; re-point it at the new shape (for example, that the text
       is non-empty, mentions the completed and failed counts, and does **not** contain the raw
       status token). Update the case's own description string to match what it now asserts.
-- [ ] Re-check Cases 4 and 5, which assert only non-emptiness and exit 0 on the generic sentence —
+      *(completed: asserts presence of "2" and "1" (the fixture's completed/failed counts) and
+      absence of "partial")*
+- [x] Re-check Cases 4 and 5, which assert only non-emptiness and exit 0 on the generic sentence —
       expected to pass unchanged; if either in fact asserts on the old wording, update it the same
-      way and note it.
+      way and note it. *(completed: confirmed via grep both assert only non-emptiness/exit 0; no
+      edit needed, matching the plan's own expectation)*
 
 **Timing**: 40 minutes
 

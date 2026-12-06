@@ -190,7 +190,8 @@ rm -rf "$SCRATCH2"
 
 # =====================================================================
 # Case 3: speak mode with no recap file recomposes from a fixture runtime metadata file, exit 0,
-# non-empty output.
+# a distilled sentence naming the completed/failed counts and never the raw status token
+# (decision D-D: this branch cannot carry a "why", so it is accomplished-and-next only).
 # =====================================================================
 SCRATCH3="$(build_sandbox)"
 mkdir -p "$SCRATCH3/specs/.orchestration"
@@ -201,10 +202,11 @@ FAKEBIN3="$(build_fakebin "$SCRATCH3" skip skip skip)"
 RESULT3="$(run_recap "$SCRATCH3" "$FAKEBIN3" TTS_ENABLED=0 -- )"
 OUT3="${RESULT3%:*}"; CODE3="${RESULT3##*:}"
 TEXT3="$(cat "$OUT3")"
-if [ "$CODE3" -eq 0 ] && [ -n "$TEXT3" ] && [[ "$TEXT3" == *"partial"* ]]; then
-  common_test_pass "Case 3: no recap file recomposes from a fixture multi-meta file, exit 0, non-empty"
+if [ "$CODE3" -eq 0 ] && [ -n "$TEXT3" ] && [[ "$TEXT3" == *"2"* ]] && [[ "$TEXT3" == *"1"* ]] \
+  && [[ "$TEXT3" != *"partial"* ]]; then
+  common_test_pass "Case 3: recomposed sentence names the completed/failed counts, never the raw status token"
 else
-  common_test_fail "Case 3: expected a non-empty recomposed sentence mentioning 'partial', got '$TEXT3' (exit=$CODE3)"
+  common_test_fail "Case 3: expected a distilled sentence mentioning counts 2 and 1 and never 'partial', got '$TEXT3' (exit=$CODE3)"
 fi
 rm -rf "$SCRATCH3"
 
