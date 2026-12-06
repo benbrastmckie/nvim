@@ -100,6 +100,26 @@ expect_message_has() {
   fi
 }
 
+expect_warning_names_path() {
+  local label="$1" path="$2"
+  if [ -n "$BATCH_ADMISSION_DIRTY_WARNING" ] \
+     && printf '%s' "$BATCH_ADMISSION_DIRTY_WARNING" | jq -e --arg p "$path" '
+       (type == "object") and ((.paths // []) | map(.path) | index($p) != null)' >/dev/null 2>&1; then
+    common_test_pass "$label"
+  else
+    common_test_fail "$label" "  warning: ${BATCH_ADMISSION_DIRTY_WARNING:-<empty>}"
+  fi
+}
+
+expect_warning_empty() {
+  local label="$1"
+  if [ -z "$BATCH_ADMISSION_DIRTY_WARNING" ]; then
+    common_test_pass "$label"
+  else
+    common_test_fail "$label" "  warning: $BATCH_ADMISSION_DIRTY_WARNING"
+  fi
+}
+
 expect_no_record() {
   local label="$1" root="$2"
   if [ ! -e "$root/specs/.orchestration" ]; then
@@ -126,11 +146,17 @@ if [ -f "$rec" ] && jq -e --arg s "$SESSION" --arg b "$BRANCH" --arg tip "$tip" 
 else
   common_test_fail "record carries every stated field" "  $(cat "$rec" 2>/dev/null || echo '<no record>')"
 fi
-if [ -f "$rec" ] && jq -e '(has("isolation") | not) and (keys | length == 10)' "$rec" >/dev/null; then
-  common_test_pass "record has no isolation key and exactly ten fields"
+if [ -f "$rec" ] && jq -e '(has("isolation") | not) and (keys | length == 11)' "$rec" >/dev/null; then
+  common_test_pass "record has no isolation key and exactly eleven fields"
 else
-  common_test_fail "record has no isolation key and exactly ten fields"
+  common_test_fail "record has no isolation key and exactly eleven fields"
 fi
+if [ -f "$rec" ] && jq -e '.dirty_tree_warning == null' "$rec" >/dev/null; then
+  common_test_pass "a clean tree's record carries a null dirty_tree_warning"
+else
+  common_test_fail "a clean tree's record carries a null dirty_tree_warning"
+fi
+expect_warning_empty "a clean tree's warning variable is empty, output unchanged"
 if [ "$(find "$r/specs/.orchestration/batch" -type f | wc -l)" = "1" ]; then
   common_test_pass "exactly one file under batch/ (no tmp file left behind)"
 else
@@ -150,6 +176,7 @@ echo '{"n":1}' > "$r/.memory/memory-index.json"
 echo "{\"extensions\":{\"x\":1},\"version\":1,\"integration_branch\":\"$BRANCH\"}" > "$r/.claude-extensions.json"
 evaluate "$r"
 expect_verdict "state-territory dirt admits" "admit"
+expect_warning_empty "state-territory-only dirt produces no warning at all"
 if [ -z "$(batch_admission_dirty_paths "$r")" ]; then
   common_test_pass "dirty-path listing is empty for state-territory dirt"
 else
@@ -164,36 +191,57 @@ evaluate "$r"
 expect_verdict "untracked file never refuses" "admit"
 
 # =====================================================================
-common_test_info "=== Case 4: staged new file outside the state territory -> refuse ==="
+common_test_info "=== Case 4: staged new file outside the state territory -> admit, warning names it ==="
 r="$(mkrepo)"
 echo 'new' > "$r/src/staged.txt"
 fgit -C "$r" add -- src/staged.txt
 evaluate "$r"
-expect_verdict "staged new file refuses" "refuse" "dirty_primary_tree"
-expect_message_has "refusal names the staged path" "src/staged.txt"
-expect_no_record "a refusal writes no record" "$r"
+expect_verdict "staged new file admits" "admit"
+expect_warning_names_path "warning names the staged path" "src/staged.txt"
 
 # =====================================================================
-common_test_info "=== Case 5: staged rename -> refuse, naming the new path ==="
+common_test_info "=== Case 5: staged rename -> admit, warning names the new path ==="
 r="$(mkrepo)"
 fgit -C "$r" mv src/a.txt src/renamed.txt
 evaluate "$r"
-expect_verdict "staged rename refuses" "refuse" "dirty_primary_tree"
-expect_message_has "refusal names the renamed path" "src/renamed.txt"
+expect_verdict "staged rename admits" "admit"
+expect_warning_names_path "warning names the renamed path" "src/renamed.txt"
 
 # =====================================================================
-common_test_info "=== Case 6: working-tree deletion and modification -> refuse, listing every path ==="
+common_test_info "=== Case 6: working-tree deletion and modification -> admit, warning lists every path ==="
 r="$(mkrepo)"
 rm "$r/src/a.txt"
 echo 'changed' >> "$r/src/b.txt"
 evaluate "$r"
-expect_verdict "deletion plus modification refuses" "refuse" "dirty_primary_tree"
-expect_message_has "refusal names the deleted path" "src/a.txt"
-expect_message_has "refusal names the modified path" "src/b.txt"
-expect_message_has "refusal counts both paths" "2 tracked path(s)"
+expect_verdict "deletion plus modification admits" "admit"
+expect_warning_names_path "warning names the deleted path" "src/a.txt"
+expect_warning_names_path "warning names the modified path" "src/b.txt"
+if printf '%s' "$BATCH_ADMISSION_DIRTY_WARNING" | jq -e '.count == 2' >/dev/null 2>&1; then
+  common_test_pass "warning counts both paths"
+else
+  common_test_fail "warning counts both paths" "  $BATCH_ADMISSION_DIRTY_WARNING"
+fi
 for member in "${BATCH_ADMISSION_STATE_TERRITORY[@]}"; do
-  expect_message_has "refusal names state-territory member ${member}" "$member"
+  if printf '%s' "$BATCH_ADMISSION_DIRTY_WARNING" | jq -e --arg m "$member" '
+      (.state_territory // []) | index($m) != null' >/dev/null 2>&1; then
+    common_test_pass "warning's state_territory names member ${member}"
+  else
+    common_test_fail "warning's state_territory names member ${member}" "  $BATCH_ADMISSION_DIRTY_WARNING"
+  fi
 done
+if printf '%s' "$BATCH_ADMISSION_DIRTY_WARNING" | jq -e '.first_cycle == true and .replayed == false' >/dev/null 2>&1; then
+  common_test_pass "a fresh first-cycle warning carries first_cycle true, replayed false"
+else
+  common_test_fail "a fresh first-cycle warning carries first_cycle true, replayed false" "  $BATCH_ADMISSION_DIRTY_WARNING"
+fi
+rendered="$(batch_admission_dirty_warning_render "$BATCH_ADMISSION_DIRTY_WARNING" dispatch)"
+if printf '%s' "$rendered" | grep -qF "src/a.txt" && printf '%s' "$rendered" | grep -qF "src/b.txt" \
+   && printf '%s' "$rendered" | grep -qiF "did not create them" \
+   && printf '%s' "$rendered" | grep -qiF "must never stage"; then
+  common_test_pass "the dispatch-audience render names every path and carries the do-not-stage sentence"
+else
+  common_test_fail "the dispatch-audience render names every path and carries the do-not-stage sentence" "  $rendered"
+fi
 
 # =====================================================================
 common_test_info "=== Case 7: on another branch -> refuse, naming both ==="
@@ -275,6 +323,7 @@ r="$(mkrepo '{"extensions":{},"version":1}')"
 echo 'changed' >> "$r/src/b.txt"
 evaluate "$r"
 expect_verdict "undeclared admits even with dirt outside the state territory" "admit"
+expect_warning_empty "an undeclared integration_branch over a dirty tree yields no warning at all (D1)"
 if [ "$(grep -c '^ADVISORY:' "$ERR")" = "1" ] && grep -q 'integration_branch' "$ERR" \
   && grep -q '\.claude-extensions\.json' "$ERR" && grep -qF "'$BRANCH'" "$ERR"; then
   common_test_pass "one advisory names the key, the declarations file and the checked-out branch"
@@ -356,14 +405,63 @@ else
   common_test_fail "second cycle leaves the record byte-identical"
 fi
 evaluate "$r" false "sess_fixture_other"
-expect_verdict "a different session is a first cycle again and refuses the same dirt" "refuse" "dirty_primary_tree"
+expect_verdict "a different session is a first cycle again and computes a fresh warning over the same dirt" "admit"
+expect_warning_names_path "the fresh session's warning names the same dirty path" "src/b.txt"
+if printf '%s' "$BATCH_ADMISSION_DIRTY_WARNING" | jq -e '.first_cycle == true and .replayed == false' >/dev/null 2>&1; then
+  common_test_pass "the fresh session's warning is a fresh first-cycle computation, not a replay"
+else
+  common_test_fail "the fresh session's warning is a fresh first-cycle computation, not a replay" "  $BATCH_ADMISSION_DIRTY_WARNING"
+fi
 fgit -C "$r" checkout -q -b side
 evaluate "$r"
 expect_verdict "the branch test still runs on a later cycle" "refuse" "off_integration_branch"
-if [ "$(cat "$rec")" = "$before" ] && [ "$(find "$r/specs/.orchestration/batch" -type f | wc -l)" = "1" ]; then
+if [ "$(cat "$rec")" = "$before" ] && [ "$(find "$r/specs/.orchestration/batch" -type f | wc -l)" = "2" ]; then
   common_test_pass "one record per session, untouched by later refusals"
 else
   common_test_fail "one record per session, untouched by later refusals"
+fi
+
+# =====================================================================
+common_test_info "=== Case 15b: a second cycle of the SAME session replays the recorded warning, never a fresh tree read ==="
+r="$(mkrepo)"
+echo 'dirty before the first cycle' >> "$r/src/b.txt"
+evaluate "$r"
+expect_verdict "first cycle over pre-existing dirt admits" "admit"
+first_warning="$BATCH_ADMISSION_DIRTY_WARNING"
+expect_warning_names_path "first-cycle warning names the dirty path" "src/b.txt"
+rec="$(record_of "$r")"
+if jq -e '.dirty_tree_warning != null and (.dirty_tree_warning.replayed == false)' "$rec" >/dev/null 2>&1; then
+  common_test_pass "the persisted record carries the warning with replayed false"
+else
+  common_test_fail "the persisted record carries the warning with replayed false" "  $(cat "$rec")"
+fi
+# Make the tree dirtier still, to prove a second cycle does not re-read it.
+echo 'dirty after the first cycle' >> "$r/src/a.txt"
+evaluate "$r"
+expect_verdict "second cycle of the same session admits" "admit"
+if printf '%s' "$BATCH_ADMISSION_DIRTY_WARNING" | jq -e '.replayed == true' >/dev/null 2>&1; then
+  common_test_pass "second cycle's warning is marked replayed"
+else
+  common_test_fail "second cycle's warning is marked replayed" "  $BATCH_ADMISSION_DIRTY_WARNING"
+fi
+expect_warning_names_path "second cycle's replayed warning still names the FIRST-cycle path" "src/b.txt"
+if printf '%s' "$BATCH_ADMISSION_DIRTY_WARNING" | jq -e '
+    (.paths | map(.path) | index("src/a.txt")) == null' >/dev/null 2>&1; then
+  common_test_pass "second cycle's replayed warning does NOT name the path dirtied after the first cycle (no fresh tree read)"
+else
+  common_test_fail "second cycle's replayed warning does NOT name the path dirtied after the first cycle (no fresh tree read)" "  $BATCH_ADMISSION_DIRTY_WARNING"
+fi
+if [ "$(printf '%s' "$BATCH_ADMISSION_DIRTY_WARNING" | jq -c 'del(.replayed)')" \
+     = "$(printf '%s' "$first_warning" | jq -c 'del(.replayed)')" ]; then
+  common_test_pass "the replayed warning is byte-identical to the first-cycle warning but for the replayed flag"
+else
+  common_test_fail "the replayed warning is byte-identical to the first-cycle warning but for the replayed flag" "  first=$first_warning second=$BATCH_ADMISSION_DIRTY_WARNING"
+fi
+rendered="$(batch_admission_dirty_warning_render "$BATCH_ADMISSION_DIRTY_WARNING" operator)"
+if printf '%s' "$rendered" | grep -qiF "snapshot"; then
+  common_test_pass "the operator-audience render frames a replayed warning as a snapshot"
+else
+  common_test_fail "the operator-audience render frames a replayed warning as a snapshot" "  $rendered"
 fi
 
 # =====================================================================
@@ -374,8 +472,9 @@ expect_verdict "dry-run admit" "admit"
 expect_no_record "dry-run admit writes no record" "$r"
 echo 'changed' >> "$r/src/b.txt"
 evaluate "$r" true
-expect_verdict "dry-run still reports a refusal" "refuse" "dirty_primary_tree"
-expect_no_record "dry-run refusal writes no record" "$r"
+expect_verdict "dry-run still reports an admit" "admit"
+expect_warning_names_path "dry-run still reports the warning, naming the dirty path" "src/b.txt"
+expect_no_record "dry-run admit-with-warning writes no record" "$r"
 
 # =====================================================================
 common_test_info "=== Case 17: safe under a caller's set -euo pipefail, and idempotent to source ==="
@@ -430,7 +529,7 @@ else
   grep -qF "$BATCH_ADMISSION_ISOLATION_WORK" "$SCHEMA_DOC" \
     && common_test_pass "schema document names the implementing work" \
     || common_test_fail "schema document names the implementing work"
-  for reason in isolation_unimplemented off_integration_branch dirty_primary_tree; do
+  for reason in isolation_unimplemented off_integration_branch; do
     grep -qF "\`$reason\`" "$SCHEMA_DOC" \
       && common_test_pass "schema document names stop reason $reason" \
       || common_test_fail "schema document names stop reason $reason"

@@ -1,30 +1,9 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/plans/01_shared-admission-verdict-and-dirty-tree-warning.md",
-      "summary": "Seven-phase plan converting the dirty_primary_tree refusal into a non-blocking warning carried into every dispatch file, adding a three-layer bounded cause guess and /meta suggestion, routing all three batch-presenting surfaces through one shared whole-invocation verdict wrapper, moving off_integration_branch and isolation_unimplemented ahead of session mint, and making an authored roadmap batch's rendered command state why each member is omitted."
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796545510_ae3f40_753",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 7,
-    "estimated_hours": 11,
-    "dependency_waves": [[1, 2], [3, 4], [5, 6], [7]]
-  },
-  "memory_candidates": [
-    {
-      "content": "When planning a source-store (agent-system/extensions/**) task whose edits land in a script before the plan's own redeploy phase, check each affected suite's SUT resolution mode before writing its verification criteria: suites differ, and two of the core orchestration suites resolve DEPLOYED-first. test-orchestrate-suggest-next-batch.sh and test-lint-roadmap-batch-proposals.sh both call common_test_resolve_subject with mode deploy-tree-first, so a pre-redeploy run silently tests the STALE deployed copy of an edited script. By contrast test-batch-admission-lib.sh resolves LIB_PATH relative to its own location, test-task-readiness-lib.sh and test-orchestrate-build-dispatch.sh pass explicit source-store mode, and test-orchestrate-cycle-plan.sh / test-orchestrate-predispatch-review.sh copy from the source store into a fixture workdir -- all five are true reads with no staging needed. The cheap mitigation for a deploy-tree-first suite is a targeted single-file cp of the edited script to its deployed path immediately before the suite run, superseded by the plan's own whole-tree redeploy phase; .claude/** is gitignored so the copy stages nothing. common_test_resolve_subject does WARN when it resolves a deployed copy older than the source-store copy, so a missed staging is loud rather than silent -- but only if the implementer reads stderr.",
-      "category": "PATTERN",
-      "source_artifact": "specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/plans/01_shared-admission-verdict-and-dirty-tree-warning.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["sut-resolution-mode", "deploy-tree-first", "true-read", "source-store", "shell-suite", "pre-redeploy"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 753 to execute the plan",
-  "dispatch_seq": 5
+    "session_id": "sess_1796545510_ae3f40",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

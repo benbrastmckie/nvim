@@ -1,7 +1,7 @@
 # Implementation Plan: Pre-dispatch surfaces share dirty-tree admission verdict
 
 - **Task**: 753 - pre_dispatch_surfaces_share_dirty_tree_admission_verdict
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 11 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/753_pre_dispatch_surfaces_share_dirty_tree_admission_verdict/reports/01_shared-admission-verdict-and-dirty-tree-warning.md
@@ -228,7 +228,7 @@ defers them **by name to Phase 7**, and Phase 7 is where they are legitimately a
 
 ---
 
-### Phase 1: Warn-and-Proceed Conversion and the Warning Object [NOT STARTED]
+### Phase 1: Warn-and-Proceed Conversion and the Warning Object [COMPLETED]
 
 **Goal**: `batch_admission_evaluate` stops refusing for `dirty_primary_tree` and instead admits
 with a structured warning object, computed once on the first cycle, persisted in the batch
@@ -236,16 +236,16 @@ record, and replayed with snapshot framing on later cycles. The refusal-message 
 factored into one helper the early check in Phase 4 will share.
 
 **Tasks**:
-- [ ] Re-read `scripts/lib/batch-admission-lib.sh` immediately before editing (concurrent sibling on the shared tree).
-- [ ] Add a new result variable `BATCH_ADMISSION_DIRTY_WARNING` (compact JSON object, or the empty string when there is nothing to warn about), documented in the library's "Public surface" header block alongside `BATCH_ADMISSION_VERDICT`/`REASON`/`MESSAGE`, and initialized to empty at the top of `batch_admission_evaluate` exactly as the other three are.
-- [ ] Replace step 5's refusal branch: on first cycle with non-empty `batch_admission_dirty_paths` output, build the warning object (`{computed_at, first_cycle: true, count, state_territory, paths: [...]}`, with the per-path `cause` slots left for Phase 3 to populate) and leave the verdict at `admit`. Remove `dirty_primary_tree` from the reason vocabulary in the header's predicate-order comment and from the `BATCH_ADMISSION_REASON` enumeration, keeping `isolation_unimplemented` and `off_integration_branch`.
-- [ ] Persist the warning in the batch record as one additive `dirty_tree_warning` field (schema stays `1`), written by `_bal_write_record` on the first cycle only, following the header's own stated precedent for `isolation` as an additive field write.
-- [ ] On a later cycle (a record already exists), read `dirty_tree_warning` back from the record into `BATCH_ADMISSION_DIRTY_WARNING` without re-reading the working tree, and set a `replayed: true` marker so the renderer can frame it as a first-cycle snapshot rather than a fresh read (see Decisions D2).
-- [ ] Add `batch_admission_dirty_warning_render <warning_json> <audience>` with `audience` in `{operator, dispatch}` — the single home of the warning's prose, including the do-not-stage sentence ("these paths were already modified before this dispatch began; this dispatch did not create them; they must never be staged by this dispatch's own commits") and the snapshot-framing clause for a replayed warning. Compose with, never restate, `context/standards/git-staging-scope.md`'s under-stage direction and `rules/git-workflow.md`'s `git add -A` / glob-pathspec prohibitions, citing both by name.
-- [ ] Factor the isolation and branch refusal-message construction out of `batch_admission_evaluate` into one internal helper (`_bal_refusal_message <reason> ...`) that both the predicate and Phase 4's early check call, so the refusal text has one source.
-- [ ] Preserve exactly: the state-territory exemption (`BATCH_ADMISSION_STATE_TERRITORY` unchanged); the first-cycle-only computation window; `off_integration_branch` as a refusal tested every cycle; and the arming rule that the dirty path is reached only when `integration_branch` is declared (Decisions D1).
-- [ ] Rewrite the six fixtures in `scripts/tests/test-batch-admission-lib.sh` that currently pin `dirty_primary_tree` as a refusal to the new admit-plus-warning contract. Each asserts BOTH `verdict == "admit"` AND that the warning is non-empty and names the specific dirty path the fixture created (mitigating R5).
-- [ ] Add fixtures for: state-territory-only dirt yields an EMPTY warning and an admit; a clean tree yields an empty warning and output unchanged; a second cycle of the same session replays the recorded warning with `replayed: true` and performs no fresh tree read; a fresh session over the same dirt computes a fresh first-cycle warning; `--dry-run` reports the warning and writes no record; an undeclared `integration_branch` over a dirty tree yields no warning at all (D1); `off_integration_branch` and `isolation_unimplemented` still refuse with their messages unchanged.
+- [x] Re-read `scripts/lib/batch-admission-lib.sh` immediately before editing (concurrent sibling on the shared tree). *(completed)*
+- [x] Add a new result variable `BATCH_ADMISSION_DIRTY_WARNING` (compact JSON object, or the empty string when there is nothing to warn about), documented in the library's "Public surface" header block alongside `BATCH_ADMISSION_VERDICT`/`REASON`/`MESSAGE`, and initialized to empty at the top of `batch_admission_evaluate` exactly as the other three are. *(completed)*
+- [x] Replace step 5's refusal branch: on first cycle with non-empty `batch_admission_dirty_paths` output, build the warning object (`{computed_at, first_cycle: true, count, state_territory, paths: [...]}`, with the per-path `cause` slots left for Phase 3 to populate) and leave the verdict at `admit`. Remove `dirty_primary_tree` from the reason vocabulary in the header's predicate-order comment and from the `BATCH_ADMISSION_REASON` enumeration, keeping `isolation_unimplemented` and `off_integration_branch`. *(completed)*
+- [x] Persist the warning in the batch record as one additive `dirty_tree_warning` field (schema stays `1`), written by `_bal_write_record` on the first cycle only, following the header's own stated precedent for `isolation` as an additive field write. *(completed)*
+- [x] On a later cycle (a record already exists), read `dirty_tree_warning` back from the record into `BATCH_ADMISSION_DIRTY_WARNING` without re-reading the working tree, and set a `replayed: true` marker so the renderer can frame it as a first-cycle snapshot rather than a fresh read (see Decisions D2). *(completed)*
+- [x] Add `batch_admission_dirty_warning_render <warning_json> <audience>` with `audience` in `{operator, dispatch}` — the single home of the warning's prose, including the do-not-stage sentence ("these paths were already modified before this dispatch began; this dispatch did not create them; they must never be staged by this dispatch's own commits") and the snapshot-framing clause for a replayed warning. Compose with, never restate, `context/standards/git-staging-scope.md`'s under-stage direction and `rules/git-workflow.md`'s `git add -A` / glob-pathspec prohibitions, citing both by name. *(completed)*
+- [x] Factor the isolation and branch refusal-message construction out of `batch_admission_evaluate` into one internal helper (`_bal_refusal_message <reason> ...`) that both the predicate and Phase 4's early check call, so the refusal text has one source. *(completed)*
+- [x] Preserve exactly: the state-territory exemption (`BATCH_ADMISSION_STATE_TERRITORY` unchanged); the first-cycle-only computation window; `off_integration_branch` as a refusal tested every cycle; and the arming rule that the dirty path is reached only when `integration_branch` is declared (Decisions D1). *(completed)*
+- [x] Rewrite the six fixtures in `scripts/tests/test-batch-admission-lib.sh` that currently pin `dirty_primary_tree` as a refusal to the new admit-plus-warning contract. Each asserts BOTH `verdict == "admit"` AND that the warning is non-empty and names the specific dirty path the fixture created (mitigating R5). *(completed)*
+- [x] Add fixtures for: state-territory-only dirt yields an EMPTY warning and an admit; a clean tree yields an empty warning and output unchanged; a second cycle of the same session replays the recorded warning with `replayed: true` and performs no fresh tree read; a fresh session over the same dirt computes a fresh first-cycle warning; `--dry-run` reports the warning and writes no record; an undeclared `integration_branch` over a dirty tree yields no warning at all (D1); `off_integration_branch` and `isolation_unimplemented` still refuse with their messages unchanged. *(completed)*
 
 **Timing**: 1.5 hours
 

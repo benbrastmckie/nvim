@@ -21,6 +21,9 @@
 #       tracked dirt never refuses an invocation.
 #   BATCH_ADMISSION_ISOLATION_WORK   the name of the work that implements `worktree_isolation:
 #       batch`, named in the refusal message.
+#   BATCH_ADMISSION_DIRTY_WARNING    compact JSON warning object (or the empty string when there
+#       is nothing to warn about), set by `batch_admission_evaluate`. See that function's own
+#       doc block below for the object's shape and the first-cycle/replay distinction.
 #
 #   batch_admission_worktree_isolation <project_root>
 #       Prints `off`, `batch`, or the raw unrecognised declared value (a string verbatim, any
@@ -48,13 +51,45 @@
 #   batch_admission_evaluate <project_root> <specs_dir> <session_id> <dry_run> \
 #                            [task_numbers_json] [orchestration_id]
 #       The predicate. Sets:
-#         BATCH_ADMISSION_VERDICT  `admit`, `skip` (not a git work tree), or `refuse`
-#         BATCH_ADMISSION_REASON   on refuse: `isolation_unimplemented`,
-#                                  `off_integration_branch`, or `dirty_primary_tree`; else empty
-#         BATCH_ADMISSION_MESSAGE  on refuse: the operator-facing message; else empty
+#         BATCH_ADMISSION_VERDICT      `admit`, `skip` (not a git work tree), or `refuse`
+#         BATCH_ADMISSION_REASON       on refuse: `isolation_unimplemented` or
+#                                      `off_integration_branch`; else empty. `dirty_primary_tree`
+#                                      is no longer a refusal reason -- see
+#                                      BATCH_ADMISSION_DIRTY_WARNING below.
+#         BATCH_ADMISSION_MESSAGE      on refuse: the operator-facing message; else empty
+#         BATCH_ADMISSION_DIRTY_WARNING  on `admit`, when tracked dirt outside the state
+#                                      territory is present: a compact JSON object
+#                                      `{computed_at, first_cycle, replayed, count,
+#                                      state_territory: [...], paths: [{path, cause}, ...]}`.
+#                                      Empty string when there is nothing to warn about. Computed
+#                                      fresh ONLY on the first cycle (no batch record yet for this
+#                                      session) and persisted in that record's additive
+#                                      `dirty_tree_warning` field; every later cycle reads it back
+#                                      from the record verbatim, with `replayed` set to `true`,
+#                                      and never re-reads the working tree for this purpose. The
+#                                      per-path `cause` slot is populated by
+#                                      `_bal_classify_path`/the known-writer table/the bounded git
+#                                      lookup (layers 1-3); this function only allocates the slot.
 #       On `admit` it writes the batch record when none exists for the session and <dry_run> is
 #       not `true`. One named advisory goes to standard error when `integration_branch` is
 #       undeclared, on the first cycle only. Nothing is ever written to standard output.
+#
+#   batch_admission_dirty_warning_render <warning_json> <audience>
+#       The single home of the warning's prose, for `audience` in `{operator, dispatch}`. Prints
+#       nothing for an empty or `null` <warning_json>. Otherwise prints the do-not-stage sentence
+#       ("these paths were already modified before this dispatch began; this dispatch did not
+#       create them; they must never be staged by this dispatch's own commits"), the
+#       first-cycle-snapshot framing when `.replayed == true`, one line per dirty path (with its
+#       layer 1/2/3 cause when Phase 3 has populated it), and a `/meta` follow-up suggestion for
+#       any layer-2-attributed path. Composes with, never restates,
+#       context/standards/git-staging-scope.md's under-stage direction and
+#       rules/git-workflow.md's `git add -A` / glob-pathspec prohibitions, citing both by name.
+#
+#   _bal_refusal_message <project_root> <reason>
+#       The single source of the `isolation_unimplemented` and `off_integration_branch` refusal
+#       text, recomputing whatever state each reason needs from <project_root> rather than taking
+#       it as arguments, so both the predicate (internal) and an early, session-free caller
+#       (commands/orchestrate.md's pre-mint check) produce byte-identical wording.
 #
 #   batch_admission_record_for_task <specs_dir> <task_number> [all]
 #       Prints the path of the batch record whose `task_numbers` lists <task_number>, the one
@@ -76,8 +111,15 @@
 #   4. declared, and the checked-out branch differs or HEAD is
 #      detached (tested every cycle)                             -> refuse, off_integration_branch
 #   5. declared, no batch record for this session (the first
-#      cycle), tracked dirt outside the state territory          -> refuse, dirty_primary_tree
+#      cycle), tracked dirt outside the state territory          -> admit, BATCH_ADMISSION_DIRTY_WARNING set
 #   6. otherwise                                                 -> admit
+#
+# Step 5 is a WARNING, not a refusal: a dirty tree outside the state territory never refuses an
+# invocation. It arms only where step 4 is reached (`integration_branch` declared) -- an
+# undeclaring repository gets no dirty warning, matching the fail-open default it already gets
+# for the branch test. The warning is computed once, on the first cycle, persisted in the batch
+# record, and replayed verbatim (never re-derived from a fresh tree read) on every later cycle of
+# the same invocation. See batch_admission_dirty_warning_render above.
 #
 # Step 1 is the one deliberate exception to the declarations surface's fail-open posture: a
 # repository that declares a mode the system cannot honour is refused loudly, never run as if
@@ -99,6 +141,7 @@ BATCH_ADMISSION_ISOLATION_WORK="batch_worktree_creation_when_isolation_on"
 BATCH_ADMISSION_VERDICT=""
 BATCH_ADMISSION_REASON=""
 BATCH_ADMISSION_MESSAGE=""
+BATCH_ADMISSION_DIRTY_WARNING=""
 
 # _bal_declared <project_root> <jq_filter> -- stdout: the filter's raw output over
 # <project_root>/.claude-extensions.json, or nothing for every absence/cannot-parse case.
@@ -133,6 +176,66 @@ batch_admission_integration_branch() {
     if (type == "object") and ((.integration_branch | type) == "string")
        and (.integration_branch != "")
     then .integration_branch else empty end'
+  return 0
+}
+
+# _bal_refusal_message <project_root> <reason> -- the single source of the
+# `isolation_unimplemented` and `off_integration_branch` refusal text. Recomputes whatever each
+# reason needs from <project_root> rather than taking it as arguments, so the predicate
+# (internal) and an early, session-free caller produce byte-identical wording. Prints nothing
+# for an unrecognised <reason>.
+_bal_refusal_message() {
+  local root="${1:-.}" reason="${2:-}" isolation shown declared_branch current_branch
+  case "$reason" in
+    isolation_unimplemented)
+      isolation="$(batch_admission_worktree_isolation "$root")"
+      if [ "$isolation" = "batch" ]; then
+        echo "Admission refused: .claude-extensions.json declares worktree_isolation \"batch\", which is declared but not implemented. No worktree machinery exists; it is built by ${BATCH_ADMISSION_ISOLATION_WORK}. Remove the key or declare \"off\" to run in the primary working tree."
+      else
+        shown="$(_bal_declared "$root" '.worktree_isolation | tojson')"
+        echo "Admission refused: .claude-extensions.json declares worktree_isolation ${shown:-$isolation}, which is not a recognised value. The live value is \"off\"; \"batch\" is declared but not implemented, pending ${BATCH_ADMISSION_ISOLATION_WORK}. Remove the key or declare \"off\" to run in the primary working tree."
+      fi
+      ;;
+    off_integration_branch)
+      declared_branch="$(batch_admission_integration_branch "$root")"
+      current_branch="$(git -C "$root" symbolic-ref -q --short HEAD 2>/dev/null || true)"
+      if [ -n "$current_branch" ]; then
+        echo "Admission refused: the primary working tree is on branch '${current_branch}', but .claude-extensions.json declares integration_branch '${declared_branch}'. Switch the primary tree to '${declared_branch}' before invoking /orchestrate."
+      else
+        echo "Admission refused: the primary working tree has a detached HEAD, but .claude-extensions.json declares integration_branch '${declared_branch}'. Switch the primary tree to '${declared_branch}' before invoking /orchestrate."
+      fi
+      ;;
+  esac
+  return 0
+}
+
+# batch_admission_dirty_warning_render <warning_json> <audience> -- see the function's own doc
+# block near the top of this file. Prints nothing for an empty or "null" <warning_json>.
+batch_admission_dirty_warning_render() {
+  local warning="${1:-}" audience="${2:-operator}" count computed_at replayed lead snap
+  [ -n "$warning" ] && [ "$warning" != "null" ] || return 0
+  command -v jq >/dev/null 2>&1 || return 0
+  count="$(printf '%s' "$warning" | jq -r '.count // 0' 2>/dev/null)"
+  computed_at="$(printf '%s' "$warning" | jq -r '.computed_at // ""' 2>/dev/null)"
+  replayed="$(printf '%s' "$warning" | jq -r '.replayed // false' 2>/dev/null)"
+  if [ "$audience" = "dispatch" ]; then
+    lead="WARNING: ${count} tracked path(s) outside the state territory were already modified before this dispatch began. This dispatch did not create them, and this dispatch's own commits must never stage them -- see context/standards/git-staging-scope.md's under-stage-not-over-stage direction and rules/git-workflow.md's \`git add -A\` / glob-pathspec prohibitions."
+  else
+    lead="WARNING: ${count} tracked path(s) outside the state territory were already modified before this invocation began. This invocation did not create them, and no dispatch it composes may stage them in its own commits -- see context/standards/git-staging-scope.md's under-stage-not-over-stage direction and rules/git-workflow.md's \`git add -A\` / glob-pathspec prohibitions."
+  fi
+  if [ "$replayed" = "true" ]; then
+    snap=" This is the snapshot computed at the start of this invocation's first cycle (${computed_at}); it is replayed verbatim on this later cycle, not re-derived from a fresh tree read."
+  else
+    snap=""
+  fi
+  echo "${lead}${snap}"
+  printf '%s' "$warning" | jq -r '.paths[]? |
+    "  - " + .path +
+    (if (.cause.layer1 // "") != "" then " [" + .cause.layer1 + "]" else " [no attribution]" end) +
+    (if (.cause.layer2_writer // "") != "" then " -- written by " + .cause.layer2_writer else "" end) +
+    (if (.cause.layer3_commit // "") != "" then " (last touched by " + .cause.layer3_commit + ")" else "" end)
+  ' 2>/dev/null
+  printf '%s' "$warning" | jq -r '.paths[]? | select((.cause.layer2_suggestion // "") != "") | .cause.layer2_suggestion' 2>/dev/null
   return 0
 }
 
@@ -234,11 +337,14 @@ batch_admission_append_landing_proof() {
 
 # _bal_write_record <project_root> <record_path> <session_id> <task_numbers_json>
 #                   <orchestration_id> <branch> <declared: true|false> <isolation>
+#                   <dirty_tree_warning_json: object|empty>
 # Tmp-file-then-rename; creates the record's directory on demand. A failure to write is a named
-# warning on standard error, never a refusal.
+# warning on standard error, never a refusal. <dirty_tree_warning_json> is persisted verbatim as
+# the additive `dirty_tree_warning` field (null when empty) -- the first-cycle-computed warning
+# that every later cycle of this session replays rather than re-derives.
 _bal_write_record() {
   local root="$1" record="$2" session_id="$3" tasks_json="$4" orch_id="$5"
-  local branch="$6" declared="$7" isolation="$8"
+  local branch="$6" declared="$7" isolation="$8" dirty_warning_json="${9:-}"
   local tip dir tmp now
   command -v jq >/dev/null 2>&1 || return 0
   if [ -n "$branch" ] && [ "$declared" = "true" ]; then
@@ -247,6 +353,9 @@ _bal_write_record() {
     tip="$(git -C "$root" rev-parse -q --verify 'HEAD^{commit}' 2>/dev/null || true)"
   fi
   printf '%s' "$tasks_json" | jq -e 'type == "array"' >/dev/null 2>&1 || tasks_json="[]"
+  if [ -z "$dirty_warning_json" ] || ! printf '%s' "$dirty_warning_json" | jq -e '.' >/dev/null 2>&1; then
+    dirty_warning_json="null"
+  fi
   now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   dir="$(dirname "$record")"
   if ! mkdir -p "$dir" 2>/dev/null; then
@@ -257,7 +366,7 @@ _bal_write_record() {
   if jq -n \
       --arg session_id "$session_id" --arg orch_id "$orch_id" --argjson tasks "$tasks_json" \
       --arg admitted_at "$now" --arg branch "$branch" --arg declared "$declared" \
-      --arg tip "$tip" --arg isolation "$isolation" \
+      --arg tip "$tip" --arg isolation "$isolation" --argjson dirty_tree_warning "$dirty_warning_json" \
       '{
         schema: 1,
         session_id: $session_id,
@@ -268,6 +377,7 @@ _bal_write_record() {
         integration_branch_declared: ($declared == "true"),
         integration_tip_at_cut: (if $tip == "" then null else $tip end),
         worktree_isolation: $isolation,
+        dirty_tree_warning: $dirty_tree_warning,
         landing_proofs: []
       }' > "$tmp" 2>/dev/null && mv -f "$tmp" "$record" 2>/dev/null; then
     return 0
@@ -281,23 +391,19 @@ batch_admission_evaluate() {
   local root="${1:-.}" specs_dir="${2:-}" session_id="${3:-}" dry_run="${4:-false}"
   local tasks_json="${5:-[]}" orch_id="${6:-}"
   local isolation declared_branch current_branch record="" first_cycle="true"
-  local dirty count listed territory member shown
+  local dirty count computed_at territory_json paths_json
 
   BATCH_ADMISSION_VERDICT="admit"
   BATCH_ADMISSION_REASON=""
   BATCH_ADMISSION_MESSAGE=""
+  BATCH_ADMISSION_DIRTY_WARNING=""
 
   # 1. Isolation mode. Needs no git; runs every cycle.
   isolation="$(batch_admission_worktree_isolation "$root")"
   if [ "$isolation" != "off" ]; then
     BATCH_ADMISSION_VERDICT="refuse"
     BATCH_ADMISSION_REASON="isolation_unimplemented"
-    if [ "$isolation" = "batch" ]; then
-      BATCH_ADMISSION_MESSAGE="Admission refused: .claude-extensions.json declares worktree_isolation \"batch\", which is declared but not implemented. No worktree machinery exists; it is built by ${BATCH_ADMISSION_ISOLATION_WORK}. Remove the key or declare \"off\" to run in the primary working tree."
-    else
-      shown="$(_bal_declared "$root" '.worktree_isolation | tojson')"
-      BATCH_ADMISSION_MESSAGE="Admission refused: .claude-extensions.json declares worktree_isolation ${shown:-$isolation}, which is not a recognised value. The live value is \"off\"; \"batch\" is declared but not implemented, pending ${BATCH_ADMISSION_ISOLATION_WORK}. Remove the key or declare \"off\" to run in the primary working tree."
-    fi
+    BATCH_ADMISSION_MESSAGE="$(_bal_refusal_message "$root" isolation_unimplemented)"
     return 0
   fi
 
@@ -328,45 +434,58 @@ batch_admission_evaluate() {
     # 4. Branch test, every cycle. symbolic-ref (not rev-parse --abbrev-ref) so a detached HEAD
     #    reads as no branch rather than as the literal string "HEAD".
     if [ "$current_branch" != "$declared_branch" ]; then
+      # shellcheck disable=SC2034  # result variable, read by the sourcing caller
       BATCH_ADMISSION_VERDICT="refuse"
+      # shellcheck disable=SC2034  # result variable, read by the sourcing caller
       BATCH_ADMISSION_REASON="off_integration_branch"
-      if [ -n "$current_branch" ]; then
-        BATCH_ADMISSION_MESSAGE="Admission refused: the primary working tree is on branch '${current_branch}', but .claude-extensions.json declares integration_branch '${declared_branch}'. Switch the primary tree to '${declared_branch}' before invoking /orchestrate."
-      else
-        BATCH_ADMISSION_MESSAGE="Admission refused: the primary working tree has a detached HEAD, but .claude-extensions.json declares integration_branch '${declared_branch}'. Switch the primary tree to '${declared_branch}' before invoking /orchestrate."
-      fi
+      # shellcheck disable=SC2034  # result variable, read by the sourcing caller
+      BATCH_ADMISSION_MESSAGE="$(_bal_refusal_message "$root" off_integration_branch)"
       return 0
     fi
 
-    # 5. Dirty test, first cycle only: later cycles see this invocation's own uncommitted work.
+    # 5. Dirty WARNING (never a refusal), first cycle only: computed fresh when no batch record
+    #    exists yet for this session, then persisted; every later cycle of the same session
+    #    reads it back from the record verbatim (never re-reading the working tree) and marks it
+    #    replayed. A later cycle legitimately sees this invocation's own uncommitted work, which
+    #    is exactly why the computation window stays first-cycle-only.
     if [ "$first_cycle" = "true" ]; then
       dirty="$(batch_admission_dirty_paths "$root")"
       if [ -n "$dirty" ]; then
         count="$(printf '%s\n' "$dirty" | grep -c . || true)"
-        listed="$(printf '%s\n' "$dirty" | paste -sd, - | sed 's/,/, /g')"
-        territory=""
-        for member in "${BATCH_ADMISSION_STATE_TERRITORY[@]}"; do
-          territory="${territory:+${territory}, }${member}"
-        done
+        computed_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+        territory_json="$(printf '%s\n' "${BATCH_ADMISSION_STATE_TERRITORY[@]}" | jq -R -s 'split("\n") | map(select(length>0))' 2>/dev/null)"
+        paths_json="$(printf '%s\n' "$dirty" | jq -R -s 'split("\n") | map(select(length>0)) | map({path: ., cause: null})' 2>/dev/null)"
+        if [ -n "$territory_json" ] && [ -n "$paths_json" ]; then
+          # shellcheck disable=SC2034  # result variable, read by the sourcing caller
+          BATCH_ADMISSION_DIRTY_WARNING="$(jq -n \
+            --arg computed_at "$computed_at" --argjson count "$count" \
+            --argjson territory "$territory_json" --argjson paths "$paths_json" \
+            '{computed_at: $computed_at, first_cycle: true, replayed: false, count: $count,
+              state_territory: $territory, paths: $paths}' 2>/dev/null)"
+        fi
+      fi
+    elif [ -n "$record" ] && [ -f "$record" ]; then
+      # Replay: read the first-cycle snapshot back from the record, never the tree.
+      BATCH_ADMISSION_DIRTY_WARNING="$(jq -c '.dirty_tree_warning // empty' "$record" 2>/dev/null || true)"
+      if [ -n "$BATCH_ADMISSION_DIRTY_WARNING" ] && [ "$BATCH_ADMISSION_DIRTY_WARNING" != "null" ]; then
         # shellcheck disable=SC2034  # result variable, read by the sourcing caller
-        BATCH_ADMISSION_VERDICT="refuse"
-        # shellcheck disable=SC2034  # result variable, read by the sourcing caller
-        BATCH_ADMISSION_REASON="dirty_primary_tree"
-        # shellcheck disable=SC2034  # result variable, read by the sourcing caller
-        BATCH_ADMISSION_MESSAGE="Admission refused: ${count} tracked path(s) outside the state territory (${territory}) differ from HEAD: ${listed}. Commit them or set them aside, then re-run."
-        return 0
+        BATCH_ADMISSION_DIRTY_WARNING="$(printf '%s' "$BATCH_ADMISSION_DIRTY_WARNING" | jq -c '.replayed = true' 2>/dev/null)"
+      else
+        BATCH_ADMISSION_DIRTY_WARNING=""
       fi
     fi
   fi
 
-  # 6. Admit. One record per invocation: written only when none exists for this session.
+  # 6. Admit. One record per invocation: written only when none exists for this session. The
+  #    dirty-tree warning (first cycle only; empty on every later cycle, which never rewrites
+  #    the record) is persisted as the record's additive `dirty_tree_warning` field.
   if [ "$first_cycle" = "true" ] && [ "$dry_run" != "true" ] && [ -n "$record" ]; then
     if [ -n "$declared_branch" ]; then
       _bal_write_record "$root" "$record" "$session_id" "$tasks_json" "$orch_id" \
-        "$declared_branch" "true" "$isolation"
+        "$declared_branch" "true" "$isolation" "${BATCH_ADMISSION_DIRTY_WARNING:-}"
     else
       _bal_write_record "$root" "$record" "$session_id" "$tasks_json" "$orch_id" \
-        "$current_branch" "false" "$isolation"
+        "$current_branch" "false" "$isolation" "${BATCH_ADMISSION_DIRTY_WARNING:-}"
     fi
   fi
   return 0
