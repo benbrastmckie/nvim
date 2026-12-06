@@ -510,9 +510,20 @@ fi
 # ─── Advisory batch lint: every verdict ────────────────────────────────────────────────────────
 # The lint reads the authored roadmap entries in specs/state.json and never the rendered file,
 # so it runs on the degrade arm exactly as on the regenerate arm. Its exit code is never acted
-# on.
+# on. Scoped to THIS invocation's own touched-milestone set (pw_milestones_json, already derived
+# above for the "changes:"/record composition -- reused here, never re-derived) via the lint's
+# own `--touched-milestones`, so the advisory block shows only in-scope remedy-bearing findings
+# rather than the unscoped wall; an empty touched set still invokes the lint (never `--full`),
+# which is this script's own documented default ("no milestone touched" -> no scoped findings).
+lint_touched_csv="$(echo "$pw_milestones_json" | jq -r 'join(",")' 2>/dev/null)" || lint_touched_csv=""
+lint_scope_header_suffix="(no touched milestone this invocation)"
+lint_args=()
+if [ -n "$lint_touched_csv" ]; then
+  lint_args+=(--touched-milestones "$lint_touched_csv")
+  lint_scope_header_suffix="(scope: touched milestone(s) ${lint_touched_csv}, remedy-bearing classes only)"
+fi
 lint_rc=0
-lint_output="$(bash "$LINT_SCRIPT" 2>&1)" || lint_rc=$?
+lint_output="$(bash "$LINT_SCRIPT" "${lint_args[@]}" 2>&1)" || lint_rc=$?
 echo "[orchestrate-conclusion-roadmap] advisory lint exit=${lint_rc} (never acted on)" >&2
 printf '%s\n' "$lint_output" >&2
 
@@ -599,7 +610,10 @@ case "$verdict" in
     fi
     ;;
 esac
-echo "--- advisory batch-proposal lint findings (never acted on) ---"
+echo "--- advisory batch-proposal lint findings ${lint_scope_header_suffix} (never acted on) ---"
+if [ -z "$lint_touched_csv" ]; then
+  echo "(no touched milestone this invocation)"
+fi
 if [ -n "$lint_output" ]; then
   printf '%s\n' "$lint_output"
 else

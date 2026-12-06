@@ -1019,6 +1019,114 @@ else
 fi
 
 # =====================================================================================
+# Case P4-A/B/C: the advisory lint call site is scoped to this invocation's own touched
+# milestone set. Fixture project numbers 960-964 fall inside the 920-981 range this file's own
+# top-of-file task-ref-ok note already covers.
+# =====================================================================================
+
+# --- Case P4-A: the invocation touches exactly one milestone (M-X) -- the advisory block shows
+#     only M-X's remedy-bearing finding, never M-Y's (an unrelated, untouched milestone with its
+#     own real territory-overlap finding).
+common_test_info "Case P4-A: scoped lint call shows only the touched milestone's remedy-bearing finding"
+SCRATCH_P4A="$(build_sandbox)"
+cat > "$SCRATCH_P4A/specs/state.json" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 960, "status": "completed", "title": "Fixture item 960", "dependencies": [], "file_scope": ["agent-system/extensions/core/p4x1"]},
+    {"project_number": 961, "status": "not_started", "title": "Fixture item 961", "dependencies": [], "file_scope": ["agent-system/extensions/core/p4x1"]},
+    {"project_number": 962, "status": "not_started", "title": "Fixture item 962", "dependencies": [], "file_scope": ["agent-system/extensions/core/p4y1"]},
+    {"project_number": 963, "status": "not_started", "title": "Fixture item 963", "dependencies": [], "file_scope": ["agent-system/extensions/core/p4y1"]}
+  ],
+  "roadmap_milestones": [
+    {"id": "M-X", "title": "Touched milestone", "aim": "a", "progress": {"status": "active"},
+     "batches": [{"task_ids": [960], "description": "x work"}]},
+    {"id": "M-Y", "title": "Untouched milestone", "aim": "a", "progress": {"status": "active"},
+     "batches": [{"task_ids": [962], "description": "y work"}]}
+  ]
+}
+EOF
+write_generated_roadmap_stale "$SCRATCH_P4A"
+git -C "$SCRATCH_P4A" add specs/ROADMAP.md specs/state.json
+git -C "$SCRATCH_P4A" commit -q -m "seed"
+mt_state_write "$MT_STATE" '[960]' '[]' '{"960": 1700000020}' '[960]' '{"960": "completed"}'
+run_sut "$SCRATCH_P4A" --session sess_caseP4A --state-file "$MT_STATE"
+if echo "$LAST_STDOUT" | grep -qF "milestone M-X batch 1" && echo "$LAST_STDOUT" | grep -qF "FINDING (a)"; then
+  common_test_pass "Case P4-A: the touched milestone M-X's finding (a) is shown"
+else
+  common_test_fail "Case P4-A: expected M-X's FINDING (a) in stdout" "stdout=$LAST_STDOUT"
+fi
+if ! echo "$LAST_STDOUT" | grep -qF "milestone M-Y"; then
+  common_test_pass "Case P4-A: the untouched milestone M-Y's finding is not shown"
+else
+  common_test_fail "Case P4-A: M-Y should not appear in the scoped advisory block" "stdout=$LAST_STDOUT"
+fi
+if echo "$LAST_STDOUT" | grep -qF -- "--- advisory batch-proposal lint findings (scope: touched milestone(s) M-X, remedy-bearing classes only) (never acted on) ---"; then
+  common_test_pass "Case P4-A: the advisory header names the active scope"
+else
+  common_test_fail "Case P4-A: expected the scope-naming advisory header" "stdout=$LAST_STDOUT"
+fi
+
+# --- Case P4-B: the invocation dispatches a task that is not a member of any milestone's
+#     batches -- the touched set is empty, and the explicit no-touched-milestone line renders
+#     (rather than an empty block), with neither M-X's nor M-Y's finding shown.
+common_test_info "Case P4-B: no milestone-member task touched -- explicit no-touched-milestone line, no findings"
+SCRATCH_P4B="$(build_sandbox)"
+cat > "$SCRATCH_P4B/specs/state.json" <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 964, "status": "completed", "title": "Fixture item 964", "dependencies": []},
+    {"project_number": 965, "status": "not_started", "title": "Fixture item 965", "dependencies": [], "file_scope": ["agent-system/extensions/core/p4x1"]},
+    {"project_number": 966, "status": "not_started", "title": "Fixture item 966", "dependencies": [], "file_scope": ["agent-system/extensions/core/p4x1"]}
+  ],
+  "roadmap_milestones": [
+    {"id": "M-X", "title": "Unrelated milestone", "aim": "a", "progress": {"status": "active"},
+     "batches": [{"task_ids": [965], "description": "x work"}]}
+  ]
+}
+EOF
+write_generated_roadmap_stale "$SCRATCH_P4B"
+git -C "$SCRATCH_P4B" add specs/ROADMAP.md specs/state.json
+git -C "$SCRATCH_P4B" commit -q -m "seed"
+mt_state_write "$MT_STATE" '[964]' '[]' '{"964": 1700000021}' '[964]' '{"964": "completed"}'
+run_sut "$SCRATCH_P4B" --session sess_caseP4B --state-file "$MT_STATE"
+if echo "$LAST_STDOUT" | grep -qF "(no touched milestone this invocation)"; then
+  common_test_pass "Case P4-B: the explicit no-touched-milestone line renders"
+else
+  common_test_fail "Case P4-B: expected the no-touched-milestone line" "stdout=$LAST_STDOUT"
+fi
+if ! echo "$LAST_STDOUT" | grep -qF "FINDING (a)"; then
+  common_test_pass "Case P4-B: no finding renders when the touched set is empty"
+else
+  common_test_fail "Case P4-B: expected zero findings with an empty touched set" "stdout=$LAST_STDOUT"
+fi
+
+# --- Case P4-C: the lint exits non-zero -- the conclusion stage's own exit status is unaffected.
+common_test_info "Case P4-C: the scoped lint call's non-zero exit never affects this script's own exit status"
+SCRATCH_P4C="$(build_sandbox)"
+cat > "$SCRATCH_P4C/.claude/scripts/lint/lint-roadmap-batch-proposals.sh" <<'STUB'
+#!/usr/bin/env bash
+echo "STUB-LINT: simulated internal failure" >&2
+exit 7
+STUB
+chmod +x "$SCRATCH_P4C/.claude/scripts/lint/lint-roadmap-batch-proposals.sh"
+write_state "$SCRATCH_P4C" 967
+write_generated_roadmap_stale "$SCRATCH_P4C"
+git -C "$SCRATCH_P4C" add specs/ROADMAP.md specs/state.json
+git -C "$SCRATCH_P4C" commit -q -m "seed"
+mt_state_write "$MT_STATE" '[967]'
+run_sut "$SCRATCH_P4C" --session sess_caseP4C --state-file "$MT_STATE"
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Case P4-C: the conclusion stage still exits 0 when the scoped lint call exits 7"
+else
+  common_test_fail "Case P4-C: expected exit 0, got exit=$LAST_EXIT" "stderr=$LAST_STDERR"
+fi
+if grep -q "advisory lint exit=7 (never acted on)" <<< "$LAST_STDERR"; then
+  common_test_pass "Case P4-C: the non-zero exit code is reported verbatim and marked never acted on"
+else
+  common_test_fail "Case P4-C: expected 'exit=7 (never acted on)'" "stderr=$LAST_STDERR"
+fi
+
+# =====================================================================================
 # Case GE-A/B/C: the third advisory block -- the roadmap gate-evidence checker.
 #
 # The checker is copied in PER CASE rather than from build_sandbox, so every case above keeps

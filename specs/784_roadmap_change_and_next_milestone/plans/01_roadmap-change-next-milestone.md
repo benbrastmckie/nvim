@@ -476,7 +476,7 @@ concurrent sibling's `file_scope`.
 
 ---
 
-### Phase 4: Wire the conclusion stage to the lint's new default scope [NOT STARTED]
+### Phase 4: Wire the conclusion stage to the lint's new default scope [COMPLETED]
 
 **Goal**: the conclusion stage invokes the lint with this invocation's touched milestones, so the
 advisory block shows only scoped remedy-bearing findings, and says so explicitly when the
@@ -484,22 +484,25 @@ invocation touched no milestone.
 
 **Tasks**:
 
-- [ ] Re-read `agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh` in full
+- [x] Re-read `agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh` in full
       immediately before editing (it was last edited by Phase 3; re-read, do not assume).
-- [ ] Replace the unflagged `bash "$LINT_SCRIPT" 2>&1` invocation with one carrying
+      *(completed)*
+- [x] Replace the unflagged `bash "$LINT_SCRIPT" 2>&1` invocation with one carrying
       `--touched-milestones` built from the touched-milestone set Phase 3 already derived — reuse
-      that value, do not re-derive it.
-- [ ] Preserve the existing capture idiom exactly: stderr folded into stdout, exit code captured
+      that value, do not re-derive it. *(completed: reuses `pw_milestones_json`)*
+- [x] Preserve the existing capture idiom exactly: stderr folded into stdout, exit code captured
       and never acted on, output rendered under the existing
-      `--- advisory batch-proposal lint findings (never acted on) ---` header.
-- [ ] Update that header's wording to name the active scope and class filter, so a reader cannot
+      `--- advisory batch-proposal lint findings (never acted on) ---` header. *(completed)*
+- [x] Update that header's wording to name the active scope and class filter, so a reader cannot
       mistake a scoped block for a full scan, and keep the `(none)` arm for genuinely empty output.
-- [ ] Render an explicit "(no touched milestone this invocation)" line when the touched set is
-      empty, rather than an empty advisory block.
-- [ ] Add cases to `test-orchestrate-conclusion-roadmap.sh`: a fixture whose invocation touches
+      *(completed)*
+- [x] Render an explicit "(no touched milestone this invocation)" line when the touched set is
+      empty, rather than an empty advisory block. *(completed)*
+- [x] Add cases to `test-orchestrate-conclusion-roadmap.sh`: a fixture whose invocation touches
       one milestone shows only that milestone's remedy-bearing findings; a fixture touching no
       milestone-member task shows the explicit no-touched-milestone line; the lint's non-zero
-      exit still never affects this script's own exit status.
+      exit still never affects this script's own exit status. *(completed: cases P4-A/B/C, 85
+      passed / 0 failed total)*
 
 **Timing**: 1 hour
 
