@@ -67,7 +67,7 @@ next_project_number: 787
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-777 [RESEARCHED] — Route-verdict vocabulary, storage and validation contract
+777 [PLANNED] — Route-verdict vocabulary, storage and validation contract
   └─ 778 [NOT STARTED] — Every research round ends with a calibrated route verdict
     └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
   └─ 779 [NOT STARTED] — Tiered plans sized to the research verdict, ending in a plan...
@@ -77,9 +77,9 @@ next_project_number: 787
       └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
     └─ 782 [NOT STARTED] — Task creation records an entry route estimate
       └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
-783 [RESEARCHED] — Faster sequencing: rolling dispatch and shared-record territory
+783 [PLANNING] — Faster sequencing: rolling dispatch and shared-record territory
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
-784 [RESEARCHED] — Roadmap tracks what changed and names the next natural milestone
+784 [PLANNING] — Roadmap tracks what changed and names the next natural milestone
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
 785 [NOT STARTED] — Loop robustness: quota failures and watchdog reaping
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
@@ -166,7 +166,7 @@ DONE WHEN: fixtures for a quota failure (status preserved, infra classification,
 ---
 
 ### 784. Roadmap tracks what changed and names the next natural milestone
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
@@ -183,7 +183,7 @@ DONE WHEN: a run's conclusion shows a changes line and a next-milestone line; th
 ---
 
 ### 783. Faster sequencing: rolling dispatch and shared-record territory
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
@@ -315,11 +315,12 @@ DONE WHEN: every research agent definition in the source store references the ru
 ---
 
 ### 777. Route-verdict vocabulary, storage and validation contract
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [777_route_verdict_contract/reports/01_route-verdict-contract.md]
+- **Plan**: [777_route_verdict_contract/plans/01_route-verdict-contract.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
 

@@ -1,41 +1,30 @@
 {
-  "status": "researched",
-  "dispatch_seq": 1,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/777_route_verdict_contract/reports/01_route-verdict-contract.md",
-      "summary": "Maps the route-verdict contract onto SF-1's already-ruled move union and next-key proposal mechanism, flags a four-way 'verdict' naming collision, confirms nothing implements this yet on either side, and checks DONE WHEN's cross-harness round-trip feasibility."
+      "type": "plan",
+      "path": "specs/777_route_verdict_contract/plans/01_route-verdict-contract.md",
+      "summary": "Six-phase plan defining the route-verdict contract: contract document, executable vocabulary anchor, schema surfaces, validator checks with per-verdict fixtures, state write path, and SF-1 round-trip fixture plus redeploy."
     }
   ],
-  "next_steps": "Run /orchestrate 777 to create implementation plan",
   "metadata": {
     "session_id": "sess_1796575885_7ed420_777",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 9,
+    "dependency_waves": [[1], [2, 3], [4], [5], [6]]
   },
   "memory_candidates": [
     {
-      "content": "This codebase already has at least three distinct, live senses of the word 'verdict' before any new one is added: gate-verdict-extract-lib.sh's [PASS]/[FAIL] line extraction, state-write.sh's --audit-verdict/audit_verdict duplicate-detection classification on a task entry, and return-metadata-file.md's informal 'needs_research verdict' phrasing tied to research_questions. Any new verdict-shaped field or contract should name itself with a distinguishing prefix (the way audit_verdict already does) and include a disambiguation table, mirroring return-metadata-file.md's existing 'Three distinct vocabularies sharing the same words' section for status/completed.",
-      "category": "PATTERN",
-      "source_artifact": "specs/777_route_verdict_contract/reports/01_route-verdict-contract.md",
+      "content": "A cross-harness compatibility contract whose authority is a DESIGN RECORD can diverge silently from the live code that record describes, and the divergence is invisible to a plan that cites the record alone. Concretely: sf1-engine's vision/design/adaptive-tasks.md ruling AT1 fixes a seven-member move union (research|plan|implement|pr|deliver|ask|split), and a downstream task description bound a vocabulary to it as a declared SUPERSET; the live kernel instead implements a five-kind Move union (dispatch|terminal|held|to_person|skipped) over PHASES=[research,plan,implement] with a separate seven-member triage GROUPS vocabulary whose members differ (needs_human|skip|hold|terminal, not pr|deliver|ask|split), and the record itself states the one wired policy never returns three of its own union's members. The reusable pattern: when a plan must map onto another system's vocabulary, read that system's SOURCE for the enum, not only its design record, and when the two disagree carry BOTH as separate columns rather than collapsing to one asserted mapping. A declared-but-unreachable enum member is the specific tell.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/777_route_verdict_contract/plans/01_route-verdict-contract.md",
       "confidence": 0.85,
-      "suggested_keywords": ["verdict", "naming-collision", "audit_verdict", "gate-verdict", "return-meta", "disambiguation"]
-    },
-    {
-      "content": "The SF-1 kernel (sf1-engine) has a real, runnable CLI at sf1-v2/kernel/bin/sf1-kernel.ts (run via bun, which is on PATH) exposing a 'state-read' verb among nine dispatched-child verbs (phase-status, plan-status, heartbeat, issue-record, return-meta, handoff, state-read, commit, snapshot). This is the concrete entrypoint to check before assuming a Claude-Code/SF-1 cross-harness round-trip test is infeasible and falling back to a documented-fixture-only proof -- but it requires a --dispatch-file and likely a live engine context, so offline read-only feasibility against an arbitrary state.json copy is unconfirmed and should be checked early.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/777_route_verdict_contract/reports/01_route-verdict-contract.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["sf1-engine", "sf1-kernel", "state-read", "cross-harness", "round-trip", "bun"]
-    },
-    {
-      "content": "vision/decisions/task-engine-architecture.md ruling EC1 explicitly lists .return-meta.json and .orchestrator-handoff.json as 'in the compatibility contract' with 'unknown keys are tolerated' as what compatible means. This is the direct textual ground for why adding a new optional top-level key to .return-meta.json is safe for SF-1 cross-harness compatibility -- cite it by ruling id rather than re-deriving the argument.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/777_route_verdict_contract/reports/01_route-verdict-contract.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["EC1", "compatibility-contract", "unknown-keys-tolerated", "sf1-engine", "return-meta"]
+      "suggested_keywords": ["cross-harness-contract", "design-record-drift", "move-vocabulary", "sf1-engine", "premise-revalidation", "enum-divergence"]
     }
-  ]
+  ],
+  "next_steps": "Run /orchestrate 777 to execute the plan",
+  "dispatch_seq": 4
 }
