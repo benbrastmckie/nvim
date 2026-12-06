@@ -1,0 +1,19 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/731_sapience_capture_toggle_keymap/reports/01_sapience-capture-toggle-keymap.md",
+      "summary": "Research report covering entry-point selection in the shared picker layer, config.json exact-path vs longest-prefix matching, the .run.lock hazard mechanism, async shell-out options, which-key letter survey, and the existing test pattern -- flags a file_scope discrepancy (which-key.lua and ai-tool-picker.lua are the real edit targets, not keymaps.lua)."
+    }
+  ],
+  "next_steps": "Run /orchestrate 731 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1796522124_cd4690_731",
+    "agent_type": "neovim-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "neovim-research-agent"],
+    "findings_count": 9
+  },
+  "dispatch_seq": 7
+}
