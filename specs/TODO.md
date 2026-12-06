@@ -67,7 +67,7 @@ next_project_number: 787
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-778 [RESEARCHING] — Every research round ends with a calibrated route verdict
+778 [RESEARCHED] — Every research round ends with a calibrated route verdict
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
 779 [RESEARCHING] — Tiered plans sized to the research verdict, ending in a plan...
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
@@ -296,10 +296,11 @@ DONE WHEN: both tiers validate under validate-artifact.sh; a light plan produced
 ---
 
 ### 778. Every research round ends with a calibrated route verdict
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 777
+- **Research**: [778_research_agents_emit_route_verdict/reports/01_research-agents-route-verdict.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
 
