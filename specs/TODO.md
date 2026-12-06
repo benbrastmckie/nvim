@@ -69,7 +69,7 @@ next_project_number: 787
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 778 [RESEARCHED] — Every research round ends with a calibrated route verdict
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
-779 [RESEARCHING] — Tiered plans sized to the research verdict, ending in a plan...
+779 [RESEARCHED] — Tiered plans sized to the research verdict, ending in a plan...
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
 780 [RESEARCHING] — Orchestrator next-move policy consumes stored route verdicts
   └─ 781 [NOT STARTED] — Divide, probe and hold-until moves wired end to end
@@ -273,10 +273,11 @@ DONE WHEN: with no verdict written, every orchestration suite passes unchanged; 
 ---
 
 ### 779. Tiered plans sized to the research verdict, ending in a plan verdict
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 777
+- **Research**: [779_planner_tiers_and_plan_verdict/reports/01_planner-tiers-plan-verdict.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
 

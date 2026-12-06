@@ -6616,7 +6616,7 @@
     {
       "project_number": 779,
       "project_name": "planner_tiers_and_plan_verdict",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "title": "Tiered plans sized to the research verdict, ending in a plan verdict",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: planner-agent and reviser-agent read the task's stored research verdict and produce a plan at the matching tier:\n- light plan: phases, files, acceptance checks only; target <= ~10KB; NO baseline measurement and NO re-verification of research (the implementer measures at HEAD).\n- phased plan: multiple phases with explicit phase dependencies (waves) so the implementer can run independent phases in parallel.\nEvery plan round ends with a plan verdict (research | probe | revise | divide | hold_until <condition> | implement, per route_verdict_contract's context/contracts/route-verdict.md) plus a one-line rationale in `next`.\n\nFORMAT: context/formats/plan-format.md, rules/plan-format-enforcement.md and scripts/validate-artifact.sh updated so both tiers validate (light-tier plans are not failed for omitting sections only the phased tier requires).\n\nEvidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.\n\nDONE WHEN: both tiers validate under validate-artifact.sh; a light plan produced for a fixture small task is under the size target; planner and reviser return contracts require `next`; fixtures exist for each plan verdict value; existing suites pass; redeploy clean.",
@@ -6629,12 +6629,20 @@
         "agent-system/extensions/core/agents/reviser-agent.md",
         "agent-system/extensions/core/context/formats/plan-format.md",
         "agent-system/extensions/core/rules/plan-format-enforcement.md",
-        "agent-system/extensions/core/scripts/validate-artifact.sh"
+        "agent-system/extensions/core/scripts/tests/test-validate-return-meta.sh",
+        "agent-system/extensions/core/scripts/validate-artifact.sh",
+        "agent-system/extensions/core/scripts/validate-return-meta.sh"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/779_planner_tiers_and_plan_verdict/reports/01_planner-tiers-plan-verdict.md",
+          "type": "report",
+          "summary": "Maps the already-shipped route-verdict surface (task 777) and recommends: an optional, default-phased markdown 'Plan Tier' field driving a tier-keyed required-sections branch in validate-artifact.sh; a WARN-level light-tier size gate; planner-agent reading specs/state.json's route_verdict directly via jq (no dispatch-builder change needed); next-verdict emission added to planner-agent/reviser-agent Stage 6 return shapes; and flags a real validator gap (validate-return-meta.sh Check 7 rejects reviser-agent's next because it keys off delegation_path[1]=='revise', outside this task's declared file_scope) that needs a planning-time scope decision."
+        }
+      ],
       "created": "2026-12-06T08:46:36Z",
-      "last_updated": "2026-12-06T18:47:46Z",
-      "session_id": "sess_1796575885_7ed420_779",
+      "last_updated": "2026-12-06T19:43:36Z",
+      "session_id": "sess_1796575885_7ed420",
       "dependency_rationale": {
         "777": {
           "kind": "semantic",
@@ -6722,7 +6730,8 @@
           "semantic": true
         },
         "degradations_count": 45
-      }
+      },
+      "next_artifact_number": 2
     },
     {
       "project_number": 780,

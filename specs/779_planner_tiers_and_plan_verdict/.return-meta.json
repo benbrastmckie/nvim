@@ -1,0 +1,47 @@
+{
+  "status": "researched",
+  "dispatch_seq": 9,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/779_planner_tiers_and_plan_verdict/reports/01_planner-tiers-plan-verdict.md",
+      "summary": "Maps the already-shipped route-verdict surface (task 777) and recommends: an optional, default-phased markdown 'Plan Tier' field driving a tier-keyed required-sections branch in validate-artifact.sh; a WARN-level light-tier size gate; planner-agent reading specs/state.json's route_verdict directly via jq (no dispatch-builder change needed); next-verdict emission added to planner-agent/reviser-agent Stage 6 return shapes; and flags a real validator gap (validate-return-meta.sh Check 7 rejects reviser-agent's next because it keys off delegation_path[1]=='revise', outside this task's declared file_scope) that needs a planning-time scope decision."
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1796575885_7ed420_779",
+    "agent_type": "general-research-agent",
+    "duration_seconds": 3300,
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 9
+  },
+  "next_steps": "Run /orchestrate 779 to create implementation plan",
+  "memory_candidates": [
+    {
+      "content": "validate-return-meta.sh Check 7 (the optional `next` route-verdict wrong-set check) derives the dispatch's phase from metadata.delegation_path[1], accepting only literal 'research' or 'plan'. reviser-agent.md documents its delegation_path as [\"orchestrator\", \"revise\", \"reviser-agent\"] on every call path, so any `next` it emits is hard-rejected ('neither research nor plan') even though a /revise plan-revision round is semantically a plan round. validate-handoff.sh's parallel check (Check 3c) does NOT have this bug because it reads the handoff's own top-level `.phase` field directly instead of delegation_path, and that field is set correctly to 'plan' on the orchestrator-mode call path. update-task-status.sh's route_verdict/route_verdict_history write path also does not have this bug, because it derives phase from the postflight target_status argument, and command-gate-out.sh already maps '/revise' completions onto target_status 'plan'. The fix, if ever needed: treat delegation_path[1]=='revise' as phase 'plan' in validate-return-meta.sh's Check 7 specifically.",
+      "category": "PATTERN",
+      "source_artifact": "specs/779_planner_tiers_and_plan_verdict/reports/01_planner-tiers-plan-verdict.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["route-verdict", "delegation_path", "reviser-agent", "validate-return-meta", "next field"]
+    },
+    {
+      "content": "validate-artifact.sh (the shared plan/report/summary validator) is purely markdown-content-driven -- it never reads specs/state.json or any other JSON file. Any agent-contract mechanism that wants a validator-visible signal (e.g. a plan 'tier') must be carried as a markdown metadata field (`**Field**:` text the validator can grep), not solely as a specs/state.json plan_metadata entry. A state.json mirror field is fine for programmatic consumers, but it is never sufficient on its own for validate-artifact.sh to branch on.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/779_planner_tiers_and_plan_verdict/reports/01_planner-tiers-plan-verdict.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["validate-artifact.sh", "plan-format", "markdown metadata", "state.json"]
+    },
+    {
+      "content": "This codebase's established pattern for introducing a new plan-format structural check (Verification Tier, Files to modify, cross-phase ceiling consistency, Tier Justification measurement) is to ship it WARN-level under default-mode validate-artifact.sh validation (errors only under --strict), explicitly so plans authored before the new vocabulary existed keep passing, then promote to stricter enforcement later once battle-tested. plan-format.md documents this per-check via its own '### Enforcement level' subsections. Any new plan-format check (e.g. a light-tier byte-size gate) should default to this same advisory-first posture rather than introducing a first-day hard error.",
+      "category": "PATTERN",
+      "source_artifact": "specs/779_planner_tiers_and_plan_verdict/reports/01_planner-tiers-plan-verdict.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["plan-format.md", "enforcement level", "advisory-first", "validate-artifact.sh", "--strict"]
+    }
+  ],
+  "proposed_file_scope": [
+    "agent-system/extensions/core/scripts/validate-return-meta.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-return-meta.sh"
+  ]
+}
