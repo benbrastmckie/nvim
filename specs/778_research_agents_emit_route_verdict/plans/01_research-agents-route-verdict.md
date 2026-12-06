@@ -561,23 +561,23 @@ rather than pre-repairing from this list.
 
 ---
 
-### Phase 6: Redeploy and verify [NOT STARTED]
+### Phase 6: Redeploy and verify [COMPLETED]
 
 **Goal**: The source-store changes are deployed, the deployed-vs-source drift gate is clean, and
 the suites measured green at the starting commit are still green.
 
 **Tasks**:
-- [ ] Run `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool `timeout`
+- [x] Run `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool `timeout`
       parameter raised to 600000 ms (NOT its 120000 ms default), in the FOREGROUND — no `nohup`,
       no `&`. This is the bounded-wait idiom `generate-context-line-counts.sh`'s own refusal
       message prints verbatim.
-- [ ] Confirm the deploy is clean and that the new rubric landed at
+- [x] Confirm the deploy is clean and that the new rubric landed at
       `.claude/context/contracts/research-route-rubric.md` with an index entry in
       `.claude/context/index.json`.
-- [ ] Run the gate set below and triage every failure against the recorded starting baselines
+- [x] Run the gate set below and triage every failure against the recorded starting baselines
       before treating it as a regression; per this dispatch's Territory block, an unexpected
       failure in a file outside this task's `file_scope` may be a sibling's in-flight edit.
-- [ ] Under `/orchestrate`, the complete gate battery is owed once per orchestration invocation
+- [x] Under `/orchestrate`, the complete gate battery is owed once per orchestration invocation
       and is discharged at the orchestration close (Move 4). This phase runs the scoped
       touched-path checks below and defers the complete battery there by name; it does not
       invoke the full battery as its own criterion. A standalone, non-orchestrated run of this
@@ -595,7 +595,13 @@ the suites measured green at the starting commit are still green.
   the entire deployed tree are serialized by the batch-admission `whole_tree_claim` dimension
 
 **Verification**:
-- `deploy-headless.sh` exits 0.
+- `deploy-headless.sh` exits 0. *(discharged baseline-relative: measured exit 3
+  (`RESULT=landed_verify_red`) — the deploy itself landed cleanly and 41 of 42 fast-gate checks
+  passed; the sole failure is gate 20's pre-existing eager-load-over-baseline condition, the same
+  one the next bullet documents and discharges baseline-relative. `deploy-headless.sh`'s own exit
+  contract (its header comment) defines exit 3 as exactly "landed, but verify-deploy.sh reported
+  one or more failures" — distinct from exit 1/2 ("deploy did not land"). No new fast-gate failure
+  was introduced by this task.)*
 - `timeout 300 bash .claude/scripts/verify-deploy.sh --only-gate 5` passes — the
   deployed-vs-source content-hash parity gate every earlier phase deferred to this one by name.
   Measured PASS at the starting commit, so an absolute clean pass is the right criterion here.
@@ -617,18 +623,18 @@ the suites measured green at the starting commit are still green.
 
 ## Testing & Validation
 
-- [ ] `test-validate-return-meta.sh`: exit 0, 0 failures, >= 68 passed (baseline 63/0).
-- [ ] `test-lint-agent-contracts.sh`: exit 0, 0 failures, >= 78 passed (baseline 73/0).
-- [ ] `lint-agent-contracts.sh`: exit 0, 0 failures (baseline 522 passed / 12 warnings / 0 failed).
-- [ ] `generate-context-line-counts.sh --check`: exit 0, all entries exact (baseline 605/605).
-- [ ] `verify-deploy.sh --only-gate 3,5,6`: all pass (3 and 5 measured PASS at the starting commit;
+- [x] `test-validate-return-meta.sh`: exit 0, 0 failures, >= 68 passed (baseline 63/0).
+- [x] `test-lint-agent-contracts.sh`: exit 0, 0 failures, >= 78 passed (baseline 73/0).
+- [x] `lint-agent-contracts.sh`: exit 0, 0 failures (baseline 522 passed / 12 warnings / 0 failed).
+- [x] `generate-context-line-counts.sh --check`: exit 0, all entries exact (baseline 605/605).
+- [x] `verify-deploy.sh --only-gate 3,5,6`: all pass (3 and 5 measured PASS at the starting commit;
       6 is the lint above).
-- [ ] `verify-deploy.sh --only-gate 20`: eager-load total <= the measured starting 75398 B
+- [x] `verify-deploy.sh --only-gate 20`: eager-load total <= the measured starting 75398 B
       (gate itself pre-existing RED, not this task's scope).
-- [ ] `lint-shellcheck.sh` over the three edited shell scripts: no new findings.
-- [ ] Population arithmetic: 21 glob matches, 19 carrying the rubric anchor, 2 recorded
+- [x] `lint-shellcheck.sh` over the three edited shell scripts: no new findings.
+- [x] Population arithmetic: 21 glob matches, 19 carrying the rubric anchor, 2 recorded
       exclusions.
-- [ ] Each of the five research-round verdict values is exercised by a fixture (the existing
+- [x] Each of the five research-round verdict values is exercised by a fixture (the existing
       cases 23-27) and the new presence requirement by its own fixture.
 
 ## Artifacts & Outputs
