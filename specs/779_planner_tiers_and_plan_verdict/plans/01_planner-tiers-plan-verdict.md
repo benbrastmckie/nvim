@@ -365,7 +365,7 @@ cap is the mitigation for D3's measured budget overage, not a stylistic preferen
 
 ---
 
-### Phase 2: Accept a Reviser-Round Verdict in `validate-return-meta.sh` [NOT STARTED]
+### Phase 2: Accept a Reviser-Round Verdict in `validate-return-meta.sh` [COMPLETED]
 
 **Goal**: Check 7 stops hard-rejecting a plan-round `next` emitted by `reviser-agent`, whose
 documented `delegation_path[1]` is the literal `"revise"` — making `reviser-agent`'s half of the
@@ -374,29 +374,33 @@ string anywhere else.
 
 **Tasks**:
 
-- [ ] Re-read `scripts/validate-return-meta.sh` and `scripts/tests/test-validate-return-meta.sh`
-      immediately before editing.
-- [ ] In Check 7, split the phase derivation into a raw read and a normalized value: keep
+- [x] Re-read `scripts/validate-return-meta.sh` and `scripts/tests/test-validate-return-meta.sh`
+      immediately before editing. *(completed: found Check 8 already landed by task 778 as a
+      separate, independent check appended after Check 7 — unaffected by this fix; test file is
+      69 cases at baseline, not 63)*
+- [x] In Check 7, split the phase derivation into a raw read and a normalized value: keep
       `dispatch_phase_raw=$(jq -r '.metadata.delegation_path[1] // ""' "$META_FILE")`, then set
       `dispatch_phase` to `plan` when the raw value is exactly `revise`, and to the raw value
       otherwise. Leave the `is_route_verdict_value_for_phase "$dispatch_phase" "$next_verdict"`
-      call unchanged — the wrong-set rule must still be enforced, now under the normalized phase.
-- [ ] Update the rejection message so it names the **raw** value and states the three accepted
-      values (`research`, `plan`, `revise`), rather than the current two-value text.
-- [ ] Update the `log_pass` line so it reports the normalized phase, and the preceding block
+      call unchanged — the wrong-set rule must still be enforced, now under the normalized phase. *(completed)*
+- [x] Update the rejection message so it names the **raw** value and states the three accepted
+      values (`research`, `plan`, `revise`), rather than the current two-value text. *(completed)*
+- [x] Update the `log_pass` line so it reports the normalized phase, and the preceding block
       comment, which currently documents `metadata.delegation_path[1]` as the phase signal
       without the normalization. Name the precedent in that comment:
       `update-task-status.sh`'s `ROUTE_VERDICT_PHASE` derivation and `command-gate-out.sh`'s own
       `revise -> plan` *target_status* mapping already treat a revise round as a plan round, so
       this normalization aligns Check 7 with two existing consumers rather than inventing a
-      third convention.
-- [ ] Add fixture cases to `scripts/tests/test-validate-return-meta.sh`, adjacent to the
+      third convention. *(completed: log_pass already referenced the normalized variable
+      $dispatch_phase, so only the block comment needed the new paragraph)*
+- [x] Add fixture cases to `scripts/tests/test-validate-return-meta.sh`, adjacent to the
       existing cases 23-41 `next` block: each of the six plan-set values accepted under
       `delegation_path: ["orchestrator", "revise"]` (including `hold_until` with a well-formed
       condition, following the existing separate-case convention for that value); and at least
       one research-set value (`light_plan`) still **rejected** under that same path, proving the
-      normalization did not disable the wrong-set rule.
-- [ ] Commit this phase's files by explicit file list.
+      normalization did not disable the wrong-set rule. *(completed: 7 new assert_exit cases
+      41a-41g plus 1 assert_output_contains; suite rose from 69 to 77 passing, 0 failed)*
+- [x] Commit this phase's files by explicit file list. *(completed)*
 
 **Timing**: 0.75 hours
 

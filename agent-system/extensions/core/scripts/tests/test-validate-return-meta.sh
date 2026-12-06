@@ -457,6 +457,40 @@ assert_exit "next-divide-accepted-under-plan" 0 "{
 }"
 
 # =====================================================================
+# Cases 41a-41f: revise-phase acceptance -- delegation_path[1] == "revise" (reviser-agent's
+# documented value) is normalized to the plan-round phase, so all six plan-set values are
+# accepted here exactly as they are under delegation_path[1] == "plan" above. hold_until is
+# listed separately (cases 41a-41e cover the five non-conditional values; 41f covers
+# hold_until with a well-formed condition, following the existing separate-case convention
+# cases 44-48 above already use for the plan-phase path).
+# =====================================================================
+for v in research probe revise divide implement; do
+  assert_exit "next-revise-accept-$v" 0 "{
+    \"status\": \"planned\",
+    \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+    \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"reviser-agent\", \"delegation_depth\": 2, \"delegation_path\": [\"orchestrator\", \"revise\", \"reviser-agent\"]},
+    \"next\": {\"verdict\": \"$v\", \"rationale\": \"fixture rationale\", \"evidence\": []}
+  }"
+done
+
+assert_exit "next-revise-accept-hold_until" 0 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"reviser-agent\", \"delegation_depth\": 2, \"delegation_path\": [\"orchestrator\", \"revise\", \"reviser-agent\"]},
+  \"next\": {\"verdict\": \"hold_until\", \"rationale\": \"fixture rationale\", \"evidence\": [], \"condition\": {\"kind\": \"path_exists\", \"path\": \"specs/state.json\"}}
+}"
+
+# Case 41g: a research-set value (light_plan) is still REJECTED under the revise path, proving
+# the phase normalization did not disable the wrong-set rule.
+assert_exit "next-revise-wrongset-light_plan" 1 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"reviser-agent\", \"delegation_depth\": 2, \"delegation_path\": [\"orchestrator\", \"revise\", \"reviser-agent\"]},
+  \"next\": {\"verdict\": \"light_plan\", \"rationale\": \"fixture rationale\", \"evidence\": []}
+}"
+assert_output_contains "next-revise-wrongset-light_plan" "is not a member of the plan-round verdict set"
+
+# =====================================================================
 # Case 42: an unknown verdict value is rejected
 # =====================================================================
 assert_exit "next-unknown-value-rejected" 1 "{

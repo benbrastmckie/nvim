@@ -398,6 +398,15 @@ fi
 # `evidence` is an array, and which carries a well-formed `condition` when and only when
 # `verdict` is `hold_until`. Every membership test below sources route-verdict-vocabulary.sh;
 # neither set is hardcoded here.
+#
+# Phase-normalization note: a raw delegation_path[1] of "revise" (reviser-agent's documented
+# value) is normalized to the plan-round phase "plan" before the wrong-set test below, rather
+# than being treated as its own phase or rejected outright. This aligns Check 7 with two
+# existing consumers that already treat a revise round as a plan round:
+# `update-task-status.sh`'s `ROUTE_VERDICT_PHASE` derivation, and `command-gate-out.sh`'s own
+# `revise -> plan` target_status mapping. The raw literal "revise" itself is never changed here
+# or anywhere else -- it is independently load-bearing in `command-gate-in.sh`,
+# `command-gate-out.sh`, `skill-base.sh`, and `skills/skill-reviser/SKILL.md`.
 next_present=$(jq -r 'has("next") and (.next != null)' "$META_FILE")
 if [[ "$next_present" == "true" ]]; then
   next_type=$(jq -r '.next | type' "$META_FILE")
@@ -409,13 +418,18 @@ if [[ "$next_present" == "true" ]]; then
     next_verdict=$(jq -r '.next.verdict // ""' "$META_FILE")
     next_rationale=$(jq -r '.next.rationale // ""' "$META_FILE")
     next_evidence_type=$(jq -r '(.next.evidence // null) | type' "$META_FILE")
-    dispatch_phase=$(jq -r '.metadata.delegation_path[1] // ""' "$META_FILE")
+    dispatch_phase_raw=$(jq -r '.metadata.delegation_path[1] // ""' "$META_FILE")
+    if [[ "$dispatch_phase_raw" == "revise" ]]; then
+      dispatch_phase="plan"
+    else
+      dispatch_phase="$dispatch_phase_raw"
+    fi
 
     if [[ -z "$next_verdict" ]]; then
       log_fail "next.verdict is missing or empty"
       next_ok=false
     elif [[ "$dispatch_phase" != "research" ]] && [[ "$dispatch_phase" != "plan" ]]; then
-      log_fail "next is present but metadata.delegation_path[1] ('$dispatch_phase') is neither 'research' nor 'plan' -- next may only be carried by a research-round or plan-round return"
+      log_fail "next is present but metadata.delegation_path[1] ('$dispatch_phase_raw') is none of 'research', 'plan', or 'revise' -- next may only be carried by a research-round or plan-round (including a revise round) return"
       next_ok=false
     elif ! is_route_verdict_value_for_phase "$dispatch_phase" "$next_verdict"; then
       log_fail "next.verdict '$next_verdict' is not a member of the $dispatch_phase-round verdict set (wrong-set rule; see context/contracts/route-verdict.md)"
