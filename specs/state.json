@@ -10149,37 +10149,22 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796530985_5c3d63",
-    "recorded_at": "2026-12-06T07:17:22Z",
+    "session_id": "sess_1796545510_ae3f40",
+    "recorded_at": "2026-12-06T15:02:22Z",
     "tasks": [
       {
-        "number": 679,
-        "title": "sapience_collaborator_setup_for_plain_claude_code",
-        "outcome": "researched"
-      },
-      {
-        "number": 770,
-        "title": "Rule on suite-selection library anchoring so byte-identical copies agree",
+        "number": 523,
+        "title": "Make Gate 27 MISSING_DECLARATION count call sites, not whole-file substring mentions",
         "outcome": "completed"
       },
       {
-        "number": 771,
-        "title": "Rule on code-reviewer-agent's tool contract, prose versus frontmatter",
+        "number": 753,
+        "title": "Make every batch-presenting surface agree with live admission, so a presented /orchestrate command is never refused wholesale",
         "outcome": "completed"
       },
       {
-        "number": 772,
-        "title": "Fix test-lint-agent-contracts.sh failing under parallel execution only",
-        "outcome": "completed"
-      },
-      {
-        "number": 773,
-        "title": "Port .opencode/plugins/wezterm-hooks.js to the OpenCode v2 plugin format so sf1-dev stops reporting a failed plugin.",
-        "outcome": "completed"
-      },
-      {
-        "number": 774,
-        "title": "Distill the orchestration recap to accomplished, why, and next under a checked word bound",
+        "number": 776,
+        "title": "battery_invocation_cost_profile_and_fix",
         "outcome": "completed"
       }
     ]
