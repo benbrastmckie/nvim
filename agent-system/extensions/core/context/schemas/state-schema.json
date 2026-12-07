@@ -496,6 +496,34 @@
             "condition": {
               "type": "object",
               "description": "Required when and only when verdict is hold_until; one of the five closed condition kinds in context/contracts/route-verdict.md."
+            },
+            "question": {
+              "type": "string",
+              "description": "Documented-optional. Permitted only when verdict is probe; the single bounded question the probe answers, with a .question // .rationale consumer fallback. See context/contracts/route-verdict.md's 'The probe question field' subsection."
+            },
+            "children": {
+              "type": "array",
+              "description": "Documented-optional. Permitted only when verdict is divide; each entry names a child task to create. See context/contracts/route-verdict.md's 'The divide children field' subsection.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "task_type": {
+                    "type": "string"
+                  },
+                  "effort": {
+                    "type": "string"
+                  }
+                },
+                "required": ["title", "description"]
+              }
             }
           },
           "required": ["verdict", "rationale", "evidence"]
@@ -552,6 +580,28 @@
               "description": "The dispatch_seq of the last route_verdict_history entry already acted on (accepted or refused), so the policy never re-proposes the same verdict twice."
             }
           }
+        },
+        "split_depth": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Documented-optional. Divide-lineage depth: parent.split_depth + 1 on each child a divide verdict creates. Absence means 0. A top-level field, not nested under route_verdict_usage -- it measures divide-lineage depth, not route-verdict budget consumption; depth_budget/route_verdict_usage.overrides count accepted overrides for one task and cannot stand in for this field. See context/contracts/route-verdict.md's 'Divide lineage depth' subsection."
+        },
+        "hold_until_condition": {
+          "type": "object",
+          "description": "Documented-optional. Present only while status is hold and the hold was set by an accepted hold_until verdict (never on a bare operator hold). One of the five closed condition kinds in context/contracts/route-verdict.md's hold_until Condition Vocabulary, plus provenance. See context/reference/state-management-schema.md's Hold Fields section for the full field description.",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["task_status_is", "path_exists", "command_exits_zero", "date_after", "human_only"]
+            },
+            "proposed_at": {
+              "type": "string"
+            },
+            "dispatch_seq": {
+              "type": "integer"
+            }
+          },
+          "required": ["kind"]
         },
         "artifacts": {
           "type": "array",

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #781
 
 - **Task**: 781 - Divide, probe and hold-until moves wired end to end
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 10 hours
 - **Dependencies**: 780 (landed)
 - **Research Inputs**: specs/781_divide_probe_hold_moves/reports/01_divide-probe-hold-moves.md
@@ -263,36 +263,36 @@ it reads and rewrites only the **source** `index-entries.json`, so it needs a pr
 
 ---
 
-### Phase 1: Contract and schema surfaces for the three moves [NOT STARTED]
+### Phase 1: Contract and schema surfaces for the three moves [COMPLETED]
 
 **Goal**: Land every new storage surface and its documentation, so phases 2-5 have fields to write
 and a contract to point at.
 
 **Tasks**:
-- [ ] `route-verdict.md`: add a `### The probe question field` subsection documenting `question` as
+- [x] `route-verdict.md`: add a `### The probe question field` subsection documenting `question` as
       documented-optional, permitted only on a `probe` verdict, with the `question // rationale`
-      consumer fallback stated explicitly (Decision 1).
-- [ ] `route-verdict.md`: add a `### The divide children field` subsection documenting `children`
+      consumer fallback stated explicitly (Decision 1). *(completed)*
+- [x] `route-verdict.md`: add a `### The divide children field` subsection documenting `children`
       as documented-optional, permitted only on a `divide` verdict, entry shape `{title,
-      description, task_type?, effort?}`, and the `divide_without_children` refusal (Decision 5).
-- [ ] `route-verdict.md`: add a `### Divide lineage depth` subsection naming `split_depth`, its
-      inheritance rule, `MAX_SPLIT_DEPTH`, and why `depth_budget` is not it (Decision 2).
-- [ ] `route-verdict.md`: replace the "Nothing in this task builds the evaluator … shape validation
+      description, task_type?, effort?}`, and the `divide_without_children` refusal (Decision 5). *(completed)*
+- [x] `route-verdict.md`: add a `### Divide lineage depth` subsection naming `split_depth`, its
+      inheritance rule, `MAX_SPLIT_DEPTH`, and why `depth_budget` is not it (Decision 2). *(completed)*
+- [x] `route-verdict.md`: replace the "Nothing in this task builds the evaluator … shape validation
       only" sentence in `## The hold_until Condition Vocabulary` with a pointer to the evaluator
-      and to Decision 3's allowlist bound, keeping the `clears_when` non-unification ruling intact.
-- [ ] `state-schema.json`: add `route_verdict.properties.question` (string) and
-      `route_verdict.properties.children` (array of objects), leaving `required` unchanged.
-- [ ] `state-schema.json`: add `projectEntry.properties.split_depth` (integer, documented-optional,
+      and to Decision 3's allowlist bound, keeping the `clears_when` non-unification ruling intact. *(completed)*
+- [x] `state-schema.json`: add `route_verdict.properties.question` (string) and
+      `route_verdict.properties.children` (array of objects), leaving `required` unchanged. *(completed)*
+- [x] `state-schema.json`: add `projectEntry.properties.split_depth` (integer, documented-optional,
       absence means 0) and `projectEntry.properties.hold_until_condition` (object, documented-
       optional, carrying the condition plus provenance). `projectEntry` has
-      `additionalProperties: false`, so both are required additions, not documentation.
-- [ ] `state-management-schema.md`: field documentation for `split_depth` and
-      `hold_until_condition`, each cross-referencing `route-verdict.md`.
-- [ ] `status-markers.md`: amend the `[HOLD]` resting-state paragraph with Decision 4's narrow
-      machine-liftable carve-out.
-- [ ] `merge-sources/claudemd.md`: make the matching amendment to the Status Markers `[HOLD]` line.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write --only` over the five
-      edited doc paths, then confirm `validate-context-index.sh` reports 0 errors.
+      `additionalProperties: false`, so both are required additions, not documentation. *(completed)*
+- [x] `state-management-schema.md`: field documentation for `split_depth` and
+      `hold_until_condition`, each cross-referencing `route-verdict.md`. *(completed)*
+- [x] `status-markers.md`: amend the `[HOLD]` resting-state paragraph with Decision 4's narrow
+      machine-liftable carve-out. *(completed)*
+- [x] `merge-sources/claudemd.md`: make the matching amendment to the Status Markers `[HOLD]` line. *(completed)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write --only` over the five
+      edited doc paths, then confirm `validate-context-index.sh` reports 0 errors. *(completed: 4 of the 5 doc paths carry a line_count entry in index-entries.json -- claudemd.md is a merge-source, not an index-entries.json-tracked context doc, so it is not an --only target)*
 
 **Timing**: 1.5 hours
 

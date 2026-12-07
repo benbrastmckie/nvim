@@ -67,7 +67,7 @@ next_project_number: 787
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-781 [PLANNED] — Divide, probe and hold-until moves wired end to end
+781 [IMPLEMENTING] — Divide, probe and hold-until moves wired end to end
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
 782 [NOT STARTED] — Task creation records an entry route estimate
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
@@ -218,7 +218,7 @@ DONE WHEN: each creation path (commands/task.md, context/workflows/meta-intervie
 ---
 
 ### 781. Divide, probe and hold-until moves wired end to end
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 780

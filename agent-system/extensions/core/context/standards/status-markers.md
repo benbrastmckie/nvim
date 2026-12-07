@@ -208,7 +208,16 @@ its exemption from the terminal-status guard above.
 already-held task is supported — it updates `hold_reason` in place without disturbing the
 recorded `prior_status`). Lifted via `preflight:unhold`, which restores the EXACT `prior_status`
 recorded at hold time. No other command may move a task off `[HOLD]` — see "Forcing-Flag
-Override" below for the one deliberate exception.
+Override" below for the one deliberate exception, and "Machine-Liftable Carve-Out" immediately
+below for the one other exception, narrowly scoped to a `hold_until_condition`-bearing hold.
+
+**Machine-Liftable Carve-Out (narrow, additive)**: a hold carrying `hold_until_condition` (set
+by an accepted `hold_until` route verdict — see `context/contracts/route-verdict.md`) is lifted
+automatically by `scripts/orchestrate-cycle-plan.sh`'s `evaluate_hold_until_conditions()` once
+its condition is met, with no human action. This is the one case in which `[HOLD]` is
+machine-liftable. A bare operator hold — `preflight:hold` with no `hold_until_condition` — is
+untouched by that evaluator and stays human-lift-only exactly as described above; the carve-out
+never widens to a hold that carries no such condition.
 
 **Required Information** — unlike `[BLOCKED]`'s "Blocking Reason" above, which is TODO.md prose
 only (no corresponding state.json field exists anywhere in this codebase), all three of these are

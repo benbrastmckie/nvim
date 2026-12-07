@@ -40,7 +40,8 @@ Task management and agent orchestration for project development. For comprehensi
 - `[HOLD]` - Paused state (non-terminal, but NOT resumable by any ordinary command; only an
   explicit `/orchestrate --research|--plan|--implement` override, which admits the task for one
   dispatch and preserves the hold afterward, or an operator-run lift via
-  `update-task-status.sh preflight ... unhold`)
+  `update-task-status.sh preflight ... unhold`; a hold carrying `hold_until_condition` is the one
+  exception — it is also lifted automatically once its condition is met, with no human action)
 
 These are *resting* states. A status value passed to `update-task-status.sh` as a target argument
 is not always the value that persists — see `.claude/context/standards/status-markers.md`'s

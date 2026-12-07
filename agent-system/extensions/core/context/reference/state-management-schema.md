@@ -162,9 +162,11 @@ real defect, caught by the schema-to-validator drift test in
 | `effort_budget` | integer | No | Documented-optional; absence means the default, 3. See [Route Verdict Budget Fields](#route-verdict-budget-fields) |
 | `depth_budget` | integer | No | Documented-optional; absence means the default, 6. See [Route Verdict Budget Fields](#route-verdict-budget-fields) |
 | `route_verdict_usage` | object | No | Documented-optional; absence means all counters zero/unset. See [Route Verdict Budget Fields](#route-verdict-budget-fields) |
+| `split_depth` | integer | No | Documented-optional; absence means `0`. Divide-lineage depth, inherited as `parent.split_depth + 1` on each child a `divide` verdict creates. See [Divide Lineage Field](#divide-lineage-field) |
 | `hold_reason` | string | No | Documented-optional; present only while status is `hold`. Why the task is paused. See [Hold Fields](#hold-fields) |
 | `held_at` | string | No | Documented-optional; present only while status is `hold`. YYYY-MM-DD date the hold was set -- the state.json twin of TODO.md's `- **Held**: YYYY-MM-DD` line. See [Hold Fields](#hold-fields) |
 | `prior_status` | string | No | Documented-optional; present only while status is `hold`. The status the task returns to when the hold lifts -- the field that makes a hold reversible. See [Hold Fields](#hold-fields) |
+| `hold_until_condition` | object | No | Documented-optional; present only while status is `hold` and the hold was set by an accepted `hold_until` verdict (never on a bare operator hold). See [Hold Fields](#hold-fields) |
 | `artifacts` | array | No | Array of artifact objects |
 | `next_artifact_number` | number | No | Next artifact sequence number (default: 1). Zero occurrences in the current active snapshot -- same lifecycle-timing sparsity as `effort`, 308 occurrences in `specs/archive/state.json` |
 | `blockers` | array of strings | No | Documented-optional. Free-text, human/session-authored annotation naming what is blocking the task. No canonical script writer -- composed ad hoc by whoever marks the task `blocked`/`partial` -- but read by `scripts/orchestrate-cycle-postflight.sh`'s blocked-verdict branch to surface the blocker-research aux signal. Canonical shape is array of strings; a legacy scalar-string value is tolerated by that reader through the migration window (`scripts/migrate-state-legacy-fields.sh` normalizes it) |
@@ -639,6 +641,30 @@ entry already acted on (accepted or refused), so a verdict is never re-proposed 
 
 **state.json-only**: no TODO.md rendering, matching `route_verdict`'s own convention.
 
+### Divide Lineage Field
+
+| Field | Type | Required | Default | Description |
+|-------|------|----------|---------|--------------|
+| `split_depth` | integer | No | `0` | Divide-lineage depth: `parent.split_depth + 1` on each child a `divide` verdict creates |
+
+**Not `depth_budget`/`route_verdict_usage.overrides`.** Those budget fields count accepted
+route-verdict overrides for one task, incremented per-task; a task with zero overrides of its
+own can still be an arbitrarily deep grandchild of grandchildren, so neither counts divide
+lineage. `split_depth` is its own top-level field rather than a member of `route_verdict_usage`,
+because it measures a lineage property, not budget consumption -- see
+`context/contracts/route-verdict.md`'s "Divide lineage depth" subsection.
+
+**Not derived by walking `parent_task`.** `parent_task` is also written by `/spawn` and
+`/task --expand` for non-divide lineages, so a walk of that chain would over-count; an archived
+parent also leaves `active_projects` entirely, breaking the walk. `split_depth` is written
+directly at divide-creation time instead.
+
+**Producer / consumer**: written by `scripts/orchestrate-cycle-plan.sh`'s `divide` route-verdict
+policy arm on each child it creates; read by the same arm to refuse a `divide` verdict against a
+parent already at `MAX_SPLIT_DEPTH` (named refusal `route_verdict_policy:split_depth_exhausted`).
+
+**state.json-only**: no TODO.md rendering, matching `route_verdict`'s own convention.
+
 ### Hold Fields
 
 | Field | Type | Required | Default | Description |
@@ -646,6 +672,7 @@ entry already acted on (accepted or refused), so a verdict is never re-proposed 
 | `hold_reason` | string | No | absent | Why the task is paused. Required (non-empty) whenever `status == "hold"` -- `scripts/update-task-status.sh`'s `--hold-reason=<string>` flag hard-fails rather than setting a hold with no recorded reason |
 | `held_at` | string | No | absent | YYYY-MM-DD date the hold was set -- the state.json twin of TODO.md's `- **Held**: YYYY-MM-DD` line (rendered by `scripts/generate-todo.sh`) |
 | `prior_status` | string | No | absent | The status the task returns to when the hold lifts |
+| `hold_until_condition` | object | No | absent | Present only when the hold was set by an accepted `hold_until` verdict (never on a bare operator hold). One of the five closed condition kinds in `context/contracts/route-verdict.md`'s hold_until Condition Vocabulary, plus `{proposed_at, dispatch_seq}` provenance |
 
 **Producer**: `scripts/update-task-status.sh`'s `preflight:hold` arm, invoked via
 `update-task-status.sh preflight <N> hold <session_id> --hold-reason=<string>`. All three fields
@@ -678,6 +705,22 @@ rank-based `monotonic-max` clamp, which does not protect an unranked status) tha
 explicit `/orchestrate --research|--plan|--implement` forcing-flag override admit a held task for
 one dispatch while `status` stays `"hold"` afterward. See
 `context/standards/status-markers.md`'s `[HOLD]` section for the full decision record.
+
+**`hold_until_condition` is a narrow, additive carve-out on top of the bare-hold mechanism
+above, never a replacement for it.** A bare operator hold (`preflight:hold` with no
+`hold_until_condition`) is lifted only by a human, exactly as described above. A `hold_until`
+route verdict is accepted onto the SAME `status: "hold"` / `prior_status` mechanism, but also
+writes `hold_until_condition` (the condition object from
+`context/contracts/route-verdict.md`'s hold_until Condition Vocabulary, plus `{proposed_at,
+dispatch_seq}` provenance) in the same write. `scripts/orchestrate-cycle-plan.sh`'s
+`evaluate_hold_until_conditions()`, called once per cycle, is the only writer that ever lifts a
+hold without a human acting -- and it does so ONLY for a task carrying `hold_until_condition`. A
+task evaluates `task_status_is`, `path_exists`, and `date_after` read-only; `command_exits_zero`
+executes a fixed allowlisted script (never an arbitrary string); `human_only` is never
+auto-cleared and instead surfaces in Needs Attention. On a pass, the evaluator clears
+`hold_until_condition` and `hold_reason` and restores `status` from `prior_status`, the identical
+restore `preflight:unhold` performs. A hold carrying no `hold_until_condition` is never touched
+by this evaluator and remains human-lift-only.
 
 ### Repository Health Fields
 

@@ -3,9 +3,10 @@
 Defines the route-verdict vocabulary every research round and every plan round ends in: two
 closed sets, the payload shape each verdict carries, the `hold_until` condition vocabulary, the
 mapping onto both SF-1 move vocabularies, and the verdict-history bound. Plan-round emission is
-wired (`planner-agent`, `reviser-agent`); no orchestrator script acts on a landed verdict yet —
-this contract defines the surface; a later task in the orchestration route-policy series wires
-the action side.
+wired (`planner-agent`, `reviser-agent`), and `scripts/orchestrate-cycle-plan.sh`'s
+`apply_route_verdict_policy()` acts on every landed verdict: `implement`, `revise`, `research`,
+`probe`, `divide`, and `hold_until` each have a named accept-or-refuse arm, budget-gated by
+`effort_budget`/`depth_budget`.
 
 ## Four Senses of "Verdict"
 
@@ -87,10 +88,43 @@ Every route verdict is carried as an object with this shape:
 executable anchor for both sets and the wrong-set predicate; no validator or consumer holds a
 private copy.
 
+### The probe question field
+
+`question` (string) is a documented-optional key on the verdict payload, permitted only when
+`verdict` is `probe`. It carries the single bounded question a `probe` verdict asks; the aux
+dispatch that answers it reads `.question // .rationale`, so a payload carrying only `rationale`
+still produces a usable question. `question` is never required: a `probe` verdict accepted
+without it degrades to the `rationale` fallback rather than failing validation. `route_verdict`
+carries no `additionalProperties` constraint, so this key is already tolerated by every existing
+consumer; this subsection documents the key rather than changing what the schema accepts.
+
+### The divide children field
+
+`children` (array of objects) is a documented-optional key on the verdict payload, permitted only
+when `verdict` is `divide`. Each entry has the shape `{title, description, task_type?, effort?}`
+— the minimum a child task needs at creation time, mirroring `/spawn`'s own proposal shape
+without reusing its interactive review stage. A `divide` verdict whose `children` is absent or
+empty is refused by name as `route_verdict_policy:divide_without_children`, the same advisory
+refusal shape `revise_without_plan` and `implement_direct_no_report` already use. The proposing
+agent names every child it wants created; the policy that acts on the verdict is purely
+mechanical and proposes no children of its own.
+
+### Divide lineage depth
+
+`split_depth` (integer) is a documented-optional field on `projectEntry`, distinct from
+`depth_budget`/`route_verdict_usage.overrides`. Those budget fields count accepted route-verdict
+overrides for one task; `split_depth` counts divide-lineage depth instead, inherited as
+`parent.split_depth + 1` on each child a `divide` verdict creates, with absence meaning `0`. A
+task's own override count says nothing about how many divide generations produced it, so the
+budget fields cannot stand in for this field. `MAX_SPLIT_DEPTH` bounds the lineage; a `divide`
+verdict accepted against a parent already at the bound is refused by name as
+`route_verdict_policy:split_depth_exhausted`.
+
 ## The hold_until Condition Vocabulary
 
-`hold_until`'s `condition` field is a closed five-kind set, shape-validated only — nothing in
-this task evaluates any kind. The vocabulary is modelled on
+`hold_until`'s `condition` field is a closed five-kind set, shape-validated against the table
+below and evaluated by `evaluate_hold_until_conditions()` (see the executability paragraph
+further down this section). The vocabulary is modelled on
 `docs/architecture/handoff-schema.md`'s `blockers[].clears_when` field
 (`scripts/lib/transient-blocker-lib.sh`), which already defines exactly the same kind of object
 (a bounded, enumerated, read-only predicate stating when a condition is satisfied), but it is a
@@ -113,9 +147,15 @@ own closed kind set instead of widening `clears_when`:
 (`task_status_is`, `path_absent`) are both read-only and are re-evaluated every cycle by
 `orchestrate-triage-classify.sh` with no execution risk. `hold_until`'s `command_exits_zero` kind
 is the one member of either vocabulary that executes something, which is exactly why it lives in
-its own schema rather than inside `clears_when`. Nothing in this task builds the evaluator for
-either vocabulary's command-executing or non-executing kinds against a `hold_until` condition —
-shape validation only.
+its own schema rather than inside `clears_when`. The evaluator for this vocabulary is
+`evaluate_hold_until_conditions()` in `scripts/orchestrate-cycle-plan.sh`, called once per cycle,
+outside the route-verdict policy function, for every task carrying a pending
+`hold_until_condition`. `task_status_is`, `path_exists`, and `date_after` are read-only checks
+against state, the filesystem, and the clock. `command_exits_zero` is the one command-executing
+kind: the evaluator resolves `command` against a fixed allowlist root and invokes the
+canonicalized result with no shell interpolation and a bounded timeout — see
+`context/patterns/hold-until-evaluation.md` for the full allowlist contract. `human_only` is
+never evaluated; it surfaces in Needs Attention instead.
 
 `human_only` is declared as the deliberately non-machine-checkable member: a `hold_until`
 verdict carrying a `human_only` condition can never be auto-cleared by any evaluator this or a

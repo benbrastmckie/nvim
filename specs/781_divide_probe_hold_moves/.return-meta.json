@@ -1,40 +1,16 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/781_divide_probe_hold_moves/plans/01_divide-probe-hold-moves.md",
-      "summary": "Six-phase sequential plan filling the probe/divide/hold_until route-verdict slots: schema and contract surfaces, validator shape checks, then one phase per move, then redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against re-verified research with every open design question ruled in six explicit Decisions; no further research, revision, or division needed.",
-    "evidence": [
-      "all four load-bearing research findings re-confirmed at starting commit b35b05372 after siblings 777/778/779/780/784 landed",
-      "every plan-time baseline measured green (verify-deploy gates 1-4 PASS 12/0, six touched core suites 6 passed 0 failed in source-store mode, validate-context-index 322 entries 0 errors, check-extension-docs all PASS), so every phase criterion is phrased absolutely",
-      "suite selector run once per phase over its whole declared Files to modify set; validate-artifact.sh reports 0 warnings",
-      "scope excludes skill-spawn/SKILL.md and the batch-admit defer loop, keeping siblings 782 and 783 unblocked"
+  "status": "in_progress",
+  "metadata": {
+    "session_id": "sess_1796575885_7ed420",
+    "agent_type": "general-implementation-agent",
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
     ]
   },
-  "next_steps": "Run /orchestrate 781 to execute the plan",
-  "phase_count": 6,
-  "estimated_hours": 10,
-  "dependency_waves": 6,
-  "memory_candidates": [
-    {
-      "content": "orchestrate-cycle-plan.sh's aux-emission loop (~line 1490) runs BEFORE apply_route_verdict_policy (~line 2150). Any route-verdict arm that wants to drive an aux dispatch therefore writes aux_pending[t] and the dispatch fires on the NEXT cycle, not the current one -- the same confirm-then-clear latency blocker-research already carries. Relatedly, compute_dependency_verdict classifies a live non-terminal predecessor by BATCH MEMBERSHIP: in-batch means silent wait, out-of-batch with no in-batch predecessor appends an out_blocked_rows entry. So 'a dependent of a blocked parent waits silently' holds only when that parent is in the invocation's own CLI-fixed task_args, which newly created child tasks never are.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/781_divide_probe_hold_moves/plans/01_divide-probe-hold-moves.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["orchestrate-cycle-plan", "aux-dispatch", "route-verdict", "dependency-verdict", "batch-membership", "task_args"]
-    }
-  ],
-  "metadata": {
-    "session_id": "sess_1796575885_7ed420_781",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 19
+  "dispatch_seq": 20,
+  "proposed_file_scope": [
+    "agent-system/extensions/core/scripts/validate-state.sh"
+  ]
 }

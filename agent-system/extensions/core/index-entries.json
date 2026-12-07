@@ -1472,7 +1472,7 @@
       "domain": "core",
       "subdomain": "reference",
       "summary": "Schema for state.json and TODO.md",
-      "line_count": 922,
+      "line_count": 965,
       "keywords": [
         "reference",
         "state",
@@ -1603,7 +1603,7 @@
       "domain": "core",
       "subdomain": "schemas",
       "summary": "Draft-07 JSON Schema for specs/state.json, and the single machine-readable anchor for the closed 13-value task-status enum",
-      "line_count": 971,
+      "line_count": 1021,
       "keywords": [
         "state",
         "schema",
@@ -1999,7 +1999,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Task status marker conventions",
-      "line_count": 601,
+      "line_count": 610,
       "keywords": [
         "standards",
         "status",
@@ -3705,7 +3705,7 @@
       "domain": "core",
       "subdomain": "contracts",
       "summary": "Route-verdict vocabulary: two closed sets (research-round, plan-round) ending a research or plan round, the hold_until condition vocabulary, the dual mapping onto the ruled SF-1 move union and the live kernel GROUPS vocabulary, and the verdict-history bound",
-      "line_count": 291,
+      "line_count": 331,
       "keywords": [
         "route-verdict",
         "hold_until",
