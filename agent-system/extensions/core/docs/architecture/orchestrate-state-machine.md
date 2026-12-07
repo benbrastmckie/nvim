@@ -1769,6 +1769,106 @@ Distinguished by Trigger" section for that distinction.
 
 ---
 
+## Rolling Dispatch in Move 2/3
+
+Goal (a) of the rolling-dispatch-and-shared-record-scope decision: a returning dispatch's
+postflight runs, and newly eligible work is re-admitted and dispatched, without waiting on every
+sibling Agent call from the SAME cycle to return first. This section carries the full mechanics
+`skills/skill-orchestrate/SKILL.md` only points at, per that file's own pointer-dense convention
+under its per-file eager-load ceiling.
+
+**What the cycle barrier was.** Before this mechanism, Move 2 issued every `dispatch[]` row's
+Agent call in one message, and Move 3's per-row postflight loop ran only "after ALL Agent calls
+from Move 2 complete" -- a hard barrier. A cycle's own wall-clock cost was therefore bounded below
+by its SLOWEST dispatch, not its fastest: a task that returned in two minutes still waited behind
+a sibling still running twenty minutes later before its own postflight -- and, more importantly,
+before any task NEWLY ELIGIBLE because that fast task completed could be admitted and dispatched
+at all. The cycle budget (`MAX_CYCLES_MT`, incremented once per wave regardless of outcome) is
+spent on *waves*, not wall-clock time, but a wave that waits out its slowest member before
+starting the next one still wastes the real time a rolling model would have used productively.
+
+**The drain-loop model.** Move 2 issues every `dispatch[]` row's Agent call as before, in one
+message, but now additionally passes `run_in_background: true` and a deterministic `name`
+(`t{task}_ds{dispatch_seq}`, derived from the task number and the `dispatch_seq` this cycle
+minted for it -- both already known at Move 2 time) to each call, and records the returned
+name/id into `mt_state_file`'s new `dispatch_agent_names` field (see "Loop-Owned Runtime State"
+below for its full shape). Move 3's entry condition changes from "after ALL Agent calls from
+Move 2 complete" to a DRAIN LOOP: on each completion notification (whichever dispatch finishes
+first), run that ONE row's postflight -- the existing per-row body is unchanged; only when it
+runs moves, not what it does -- then re-derive eligibility over the remaining task set and
+dispatch any newly-eligible task via a SECOND, narrower `orchestrate-cycle-plan.sh` call before
+returning to wait for the next completion. This repeats until every `dispatch[]` row from this
+cycle (both the original wave and any mid-cycle re-admissions) has had its postflight run.
+
+**The re-admit step.** The second `orchestrate-cycle-plan.sh` call is scoped to the REMAINING
+eligible set only -- the tasks not already dispatched this cycle and not yet terminal -- and
+carries `--in-flight-tasks <csv>` naming every task number still awaiting its own Move 3
+postflight (the original wave's members that have not yet completed, OR an earlier mid-cycle
+re-admission that is itself still in flight). This flag has exactly one effect: it is unioned
+into that call's own `build_contended_manifest` invocation (see
+`scripts/lib/territory-contention-lib.sh`'s own header comment on that function for the full
+caller contract), so the V5 contention manifest this narrower call writes still protects every
+still-in-flight sibling's declared `file_scope`, not only the newly re-admitted subset this call
+itself processes. It does NOT add those task numbers to this call's own eligibility, admission,
+or dispatch consideration -- they are not re-evaluated, re-admitted, or re-dispatched by this
+call at all; they are already dispatched, from an earlier call this same cycle, and are tracked
+here solely so their OWN already-established contention is not silently dropped.
+
+**Why the union, not the newly-admitted subset alone.** `build_contended_manifest` OVERWRITES
+(or, when passed fewer than two task numbers, REMOVES) the per-session manifest on every call --
+it is not a merge across calls. A mid-cycle re-admit call whose own newly-admitted subset happens
+to be a single task would, absent the union, call `build_contended_manifest` with just that one
+task number; the function's own `< 2` branch would then remove the manifest outright, even if
+two or more ORIGINAL-wave siblings are still genuinely in flight and sharing a contended path --
+silently stripping `git-commit-scoped.sh`'s V5 first-claim lease protection from an uncommitted
+in-flight sibling mid-commit. The union prevents this: as long as the TRUE in-flight count (old
+plus new) is two or more, the manifest is rebuilt correctly over all of them, regardless of how
+narrow any one re-admit call's own newly-admitted subset is. See
+`scripts/tests/test-orchestrate-cycle-plan.sh`'s Group 49 for the fixture pair that demonstrates
+both the fix (manifest survives with `--in-flight-tasks` supplied) and the hazard it closes
+(manifest is wrongly stripped without it).
+
+**Interaction with the dispatch watchdog and `dispatch_seq` identity.** The dispatch watchdog
+(`orchestrate-dispatch-watchdog.sh`, launched once per cycle in Move 2, never awaited) is keyed
+on `task:dispatch_seq` pairs exactly as before; a mid-cycle re-admission mints its OWN new
+`dispatch_seq` for the task it dispatches (via the second `orchestrate-cycle-plan.sh` call's
+ordinary dispatch-seq-minting path), so a newly-admitted task's watchdog alert rows are
+distinguished from the original wave's by that fresh `dispatch_seq`, exactly as two tasks within
+one ordinary (non-rolling) cycle already are. The watchdog itself needs no change: it already
+reads whichever `task:dispatch_seq` pairs it was launched with, and a mid-cycle re-admission's own
+newly-dispatched row is a new pair like any other -- it is simply added to the SAME watchdog
+invocation's alert file the original wave's pairs already write to, not a second watchdog
+process. `dispatch_agent_names` (Move 2's new per-task recording, named above) is a SEPARATE
+identity axis from `dispatch_seq`: the former addresses a specific Agent-tool call for the drain
+loop's own completion-matching purpose, the latter is the engine's pre-existing per-dispatch
+identity used everywhere else (postflight, the watchdog, `defer_ledger`, the contention
+manifest). Neither substitutes for the other.
+
+**The degrade rule, stated explicitly.** If the harness rejects or silently drops
+`run_in_background`/`name` on the Agent tool call (see `context/patterns/background-agent-
+dispatch.md` for the directly-observed finding that a DISPATCHED SUBAGENT's own Agent tool has
+no `run_in_background` parameter in its schema at all, and states outright that `name` is
+"not available in this context" -- evidence consistent with, though not dispositive of, the same
+restriction applying to the top-level session), every Agent call from Move 2 resolves
+synchronously exactly as it always has, and the drain loop reduces to today's barrier with NO
+further action required: there is no completion notification to drain, because every call has
+already returned by the time Move 2's own message completes. This is not a separate code path to
+maintain -- it is the natural consequence of the drain loop's own entry condition ("on each
+completion notification") never firing more than once, synchronously, for the whole batch. A
+degrade is therefore silent and safe by construction, never a broken or half-finished state.
+
+**What is, and is not, confirmed.** The shell-observable half of this mechanism -- the drain
+loop's re-admit step composing a correct narrower `orchestrate-cycle-plan.sh` call, and the
+contention-manifest union surviving a mid-cycle rebuild -- has its own fixture coverage (Group 49
+above). The harness-capability half -- whether a real top-level `/orchestrate` session's Agent
+tool actually honors `run_in_background`/`name` so one task's postflight genuinely starts its
+dependent before every sibling returns -- is NOT confirmed by any shell fixture, and cannot be:
+no suite can exercise the harness's own Agent tool. `context/patterns/background-agent-
+dispatch.md` records the evidence available and what would actually confirm the remaining half.
+Report this mechanism as delivered-but-not-end-to-end-confirmed, never as confirmed capability.
+
+---
+
 ## Move 1's `orchestrate-cycle-plan.sh` Call: Why It Is Sub-Case 3b, Not 3a
 
 `skill-orchestrate/SKILL.md`'s Move 1 invocation block documents this call's full rationale only
@@ -1845,6 +1945,16 @@ decide whether to append `idle_notice` to that row's `extra_signals`. Distinct f
 relay fields above — the sentence introducing them names exactly three on purpose, and this
 field is not a fourth member of that count; it is the observation log the idle-notice rule
 itself owns, upstream of the relay those three fields back.
+
+`dispatch_agent_names: {}` — map task_num (string) -> the deterministic `name`
+(`t{task}_ds{dispatch_seq}`) Move 2 passed to that task's own Agent-tool call under rolling
+dispatch (see "Rolling Dispatch in Move 2/3" above for the full mechanism), written at dispatch
+time and read by the drain loop to correlate an arriving completion notification back to its own
+`dispatch[]` row. A SEPARATE identity axis from `dispatch_seq` -- addressing one specific
+Agent-tool call for the drain loop's own completion-matching purpose, not the engine's
+pre-existing per-dispatch identity used everywhere else. Empty (or absent per-task) under the
+degrade path, where no completion-matching is ever needed because every call already resolved
+synchronously before Move 2's own message completed.
 
 **Not to be conflated with IDENTICAL DISPATCH HALT**: `orchestrate-cycle-plan.sh`'s
 `identical_dispatch_streak`/`identical_dispatch_halted` mechanism is a near-synonymous but

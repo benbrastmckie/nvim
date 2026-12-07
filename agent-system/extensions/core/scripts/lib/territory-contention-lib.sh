@@ -233,6 +233,26 @@ build_contended_manifest() {
   # (probed_dispatch_post_h1). Writes (or removes) $CONTENDED_MANIFEST_DIR/${session_id}.json --
   # one file per session, OVERWRITTEN every cycle (never merged across cycles), matching the
   # existing `specs/.commit-lock/`/`specs/.scope-lock/` ephemeral-runtime-path convention.
+  #
+  # CALLER CONTRACT under rolling dispatch (goal (a) of the rolling-dispatch-and-shared-record-
+  # scope decision; see docs/architecture/orchestrate-state-machine.md's "Rolling Dispatch in
+  # Move 2/3" section for the full mechanism): a MID-CYCLE re-admit call -- a second
+  # orchestrate-cycle-plan.sh invocation issued while one or more siblings dispatched by an
+  # EARLIER call this SAME cycle have not yet returned -- MUST pass the UNION of (a) its own
+  # newly re-admitted task numbers and (b) every still-in-flight sibling's task number, NEVER
+  # (a) alone. The caller achieves this via orchestrate-cycle-plan.sh's own `--in-flight-tasks`
+  # flag, which unions that CSV into the argument list this function receives BEFORE this
+  # function is ever reached -- no entry point or parameter here changes; the union is entirely
+  # the caller's own responsibility. WHY this matters: this function's own `< 2` branch below
+  # treats the argument list as "everything genuinely dispatched this cycle" and REMOVES the
+  # manifest outright when that count drops under 2 -- correct for a single ordinary cycle, but
+  # WRONG for a narrower re-admit call whose own newly-admitted subset might be just one task
+  # even though two or more tasks are genuinely concurrently in flight. Passing only the
+  # newly-admitted subset would silently strip git-commit-scoped.sh's V5 first-claim lease
+  # protection from an uncommitted in-flight sibling mid-commit. This function's own logic is
+  # otherwise UNCHANGED and needs no edit: it already computes everything fresh from whatever
+  # task-number list it is given, so correctness here is entirely a property of what the caller
+  # passes in, not of this function's own body.
   local -a tasks=("$@")
   # shellcheck disable=SC2154 # session_id is a top-level global the caller assigns from
   # --session flag parsing before sourcing this library.

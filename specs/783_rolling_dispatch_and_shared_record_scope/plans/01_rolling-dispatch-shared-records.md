@@ -395,7 +395,7 @@ genuine cross-task collision, not merely a scope widening.
 
 ---
 
-### Phase 4: Rolling Dispatch in Move 2/3 [NOT STARTED]
+### Phase 4: Rolling Dispatch in Move 2/3 [COMPLETED]
 
 **Goal**: A returning dispatch's postflight runs and newly eligible work is re-admitted and
 dispatched without waiting on in-flight siblings, with the contention manifest kept correct
@@ -403,46 +403,64 @@ across the mid-cycle re-dispatch, degrading to today's barrier when the harness 
 backgrounded dispatch.
 
 **Tasks**:
-- [ ] Write the full rolling-dispatch mechanics as a new section in
+- [x] Write the full rolling-dispatch mechanics as a new section in
       `docs/architecture/orchestrate-state-machine.md`: the drain-loop state (per-task agent
       name/id recorded in `mt_state_file`), the re-admit step (a second
       `orchestrate-cycle-plan.sh` call over the remaining eligible set only), the union rule for
       the contention manifest, the interaction with the existing dispatch watchdog and
       `dispatch_seq` identity, and the degrade rule. This file is not eager-loaded, so it carries
-      the prose cost.
-- [ ] In `skills/skill-orchestrate/SKILL.md` Move 2, add `run_in_background: true` and a
+      the prose cost. *(completed: "Rolling Dispatch in Move 2/3" section added, plus a new
+      dispatch_agent_names field in the mt_state_file reference section)*
+- [x] In `skills/skill-orchestrate/SKILL.md` Move 2, add `run_in_background: true` and a
       deterministic `name` (derived from task number and `dispatch_seq`) to each `dispatch[]`
       row's Agent call, recording the returned name/id into `mt_state_file`. Keep the one-message
-      requirement: all of the cycle's calls still go out together.
-- [ ] In Move 3, replace "**After ALL Agent calls from Move 2 complete**" with the drain-loop
+      requirement: all of the cycle's calls still go out together. *(completed; the one-message
+      requirement is unchanged -- only per-row call parameters and a trailing mt_state_file
+      write were added)*
+- [x] In Move 3, replace "**After ALL Agent calls from Move 2 complete**" with the drain-loop
       entry condition: on each completion notification, run that one row's postflight (the
       existing per-row body is already independent and needs no change), then re-derive
       eligibility and dispatch any newly eligible task before returning to wait. Add the explicit
       degrade sentence: if the Agent call resolved synchronously (the parameters were rejected or
-      dropped), the drain loop reduces to today's barrier with no further action.
-- [ ] Keep the SKILL.md addition pointer-dense — point at the new
+      dropped), the drain loop reduces to today's barrier with no further action. *(completed;
+      Scope Hypothesis confirmed by diff -- only the entry-condition paragraph changed, the
+      per-row bash body itself is byte-identical)*
+- [x] Keep the SKILL.md addition pointer-dense — point at the new
       `orchestrate-state-machine.md` section rather than restating it — then measure
       `wc -c skills/skill-orchestrate/SKILL.md`. If over the 29000 B ceiling, compact to the
       pointer floor first; if still over, record a reviewed, dated ceiling move in
       `context/config/orchestrator-context-budget.json`'s derivation ledger for this file, with
       the measured value rounded up to the next 500 B, and update that entry's `measured_bytes`
-      and `measured_at`.
-- [ ] Add a `build_contended_manifest` union/rebuild path in
+      and `measured_at`. *(completed: first measurement 30228 B; two compaction passes (removing
+      a separate agent_name variable in favor of an inline expression, tightening the Move 3
+      paragraph) brought it to 29359 B, still 359 B over; executed the declared ceiling move --
+      29359 B rounded up to the next 500 B = 29500 B, with measured_bytes/measured_at updated)*
+- [x] Add a `build_contended_manifest` union/rebuild path in
       `scripts/lib/territory-contention-lib.sh` for the mid-cycle case: a new entry point (or an
       explicit caller contract documented in that function's header) that takes the union of
       still-in-flight and newly-dispatched task numbers, and that **never** removes the manifest
       while two or more tasks are in flight. State in the header why passing only the
       newly-admitted subset is wrong (the `< 2` branch's `rm -f` would strip an uncommitted
-      in-flight sibling's V5 protection).
-- [ ] Extend `scripts/tests/test-orchestrate-cycle-plan.sh` with a fixture for the manifest union
+      in-flight sibling's V5 protection). *(completed: deviation -- implemented as a documented
+      caller contract (the plan's own named alternative) rather than a new entry point, since
+      `build_contended_manifest`'s existing signature already accepts an arbitrary task-number
+      list; the union itself is computed by the NEW CALLER, orchestrate-cycle-plan.sh's own
+      `--in-flight-tasks` flag, before this function is ever reached)*
+- [x] Extend `scripts/tests/test-orchestrate-cycle-plan.sh` with a fixture for the manifest union
       rebuild: three tasks dispatched, one completes, one newly admitted, and the resulting
       manifest still names every contended path across the surviving in-flight set plus the new
       task; plus the negative case asserting the manifest is not removed when two tasks remain in
-      flight.
-- [ ] Record the observed harness behavior for backgrounded `Agent` dispatch in a new
+      flight. *(completed: Group 49, Cases F/G/H -- the positive union fixture, the negative
+      control demonstrating the hazard without the union, and a malformed-value usage-error case;
+      656/656 total in the full suite, 0 regressions)*
+- [x] Record the observed harness behavior for backgrounded `Agent` dispatch in a new
       `context/patterns/background-agent-dispatch.md` — a confirmed-infeasible result is recorded
       as explicitly as a confirmed-feasible one, so the next reader need not re-derive it. Add its
-      `index-entries.json` entry and regenerate `line_count`.
+      `index-entries.json` entry and regenerate `line_count`. *(completed: recorded directly from
+      this very dispatch's own Agent tool schema -- no run_in_background parameter at all, and an
+      explicit "not available in this context" statement for name -- confirmed-infeasible from a
+      subagent's own vantage point; the top-level session's own capability remains unconfirmed by
+      design, as the plan's own Decision record anticipated)*
 
 **Timing**: 2.5 hours
 
@@ -475,7 +493,7 @@ re-measured before the ceiling decision is made rather than trusted.
 **Verification**:
 - **True-read mechanism (ii), declared**: `bash agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh` passes, including both new manifest fixtures — the source-store suite path, for the same `SRC_SCRIPTS_DIR` reason recorded in Decisions.
 - `bash agent-system/extensions/core/scripts/verify-touched.sh` over this phase's seven declared paths passes — regression coverage over the deployed tree's unchanged suites, not confirmation of this phase's own edits.
-- `bash .claude/scripts/verify-deploy.sh --only-gate 20 --skip-unchanged .` reports: `measure-eager-context.sh --check` PASS, `commands/orchestrate.md` within ceiling PASS, `skills/skill-orchestrate/SKILL.md` within ceiling PASS, and the eager-load-total check **baseline-unchanged at FAIL** (75398 B vs. recorded 72700 B at `3c4124e90`). A newly-failing per-file ceiling check is a real regression and must be resolved by the compaction-then-dated-ceiling-move sequence in the task list above; the eager-load-total check going from FAIL to FAIL is expected and is not a finding.
+- `bash .claude/scripts/verify-deploy.sh --only-gate 20 --skip-unchanged .` reports: `measure-eager-context.sh --check` PASS, `commands/orchestrate.md` within ceiling PASS, `skills/skill-orchestrate/SKILL.md` within ceiling PASS, and the eager-load-total check **baseline-unchanged at FAIL** (75398 B vs. recorded 72700 B at `3c4124e90`). A newly-failing per-file ceiling check is a real regression and must be resolved by the compaction-then-dated-ceiling-move sequence in the task list above; the eager-load-total check going from FAIL to FAIL is expected and is not a finding. **Re-measured at implementation time (Phase 1): this recorded baseline is stale.** A sibling task (781) moved `eager_load.baseline_bytes` to 75600 B before this dispatch began, and the live eager-load total (75545 B) is now within that moved baseline -- Gate 20 is actually FULLY GREEN (4/4 checks PASS) at this phase's own starting point, not 3/4 as recorded above. Re-confirmed again after this phase's own `skills/skill-orchestrate/SKILL.md` ceiling move (29359 B / 29500 B): all 4 checks still PASS.
 - The complete gate set is **deferred to the orchestration close** (`context/contracts/batch-gate-stage.md`), not independently run in this dispatch.
 - Gates 3, 5 and 13 (deployed-vs-source drift) are deferred by name to Phase 6.
 

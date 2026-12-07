@@ -9397,6 +9397,94 @@ cp "$CORE_DIR/orchestrate-batch-admit.sh" "$WORKDIR/.claude/scripts/orchestrate-
 chmod +x "$WORKDIR/.claude/scripts/update-task-status.sh" "$WORKDIR/.claude/scripts/orchestrate-batch-admit.sh"
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 49: --in-flight-tasks unions into build_contended_manifest -- goal (a)'s mid-cycle
+# rolling-dispatch re-admit call must rebuild the V5 contention manifest over the union of
+# still-in-flight and newly-admitted candidate numbers, never the newly-admitted subset alone
+# (the mitigation this plan's own Risks table names for the manifest-shrink hazard). Reuses
+# Group 31's own MANIFEST_DIR and real (unstubbed) orchestrate-batch-admit.sh/update-task-status.sh
+# -- both are already real at this point in the file (Group 48's teardown just above restored
+# them).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 49: --in-flight-tasks unions into build_contended_manifest (rolling-dispatch mid-cycle rebuild)"
+
+# ── Case F (the fix, positive): candidates #4820/#4821 are a STILL-IN-FLIGHT pair from an
+# earlier call this same cycle (declared in state.json but deliberately NOT among this call's
+# own positional arguments -- neither is being re-evaluated or re-admitted by this call at all),
+# sharing a contended path with EACH OTHER. Candidate #4822 is the newly-admitted one this
+# narrower re-admit call actually processes, with a DISJOINT path (so admission's own cross-batch
+# collision check never gates it on #4820/#4821 at all -- it admits cleanly either way; this
+# fixture is purely about whether the manifest still protects the #4820/#4821 pair, not about
+# #4822's own admission). Passing "4820,4821" via --in-flight-tasks must union them into the
+# manifest even though NEITHER is a candidate of this call. ──────────────────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4820, "project_name": "g49_inflight_a", "task_type": "general", "status": "implementing", "description": "Group 49 Case F: one half of a still-in-flight pair from an earlier call this same cycle", "dependencies": [], "file_scope": ["scope/g49ab"]},
+    {"project_number": 4821, "project_name": "g49_inflight_b", "task_type": "general", "status": "implementing", "description": "Group 49 Case F: the other half of the still-in-flight pair, sharing #4820's path", "dependencies": [], "file_scope": ["scope/g49ab"]},
+    {"project_number": 4822, "project_name": "g49f_new_admit", "task_type": "general", "status": "not_started", "description": "Group 49 Case F: the newly-admitted candidate this narrower call processes, on a disjoint path", "dependencies": [], "file_scope": ["scope/g49new"]}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g49f.json"
+rm -f "$MANIFEST_DIR/g49f.json"
+run_sut --session g49f --in-flight-tasks "4820,4821" -- 4822  # task-ref-ok: command-usage example, category 3 (flag takes a number)
+
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Case F: the LIVE cycle with --in-flight-tasks exits 0"
+else
+  common_test_fail "Case F: SUT exited $LAST_EXIT ($LAST_STDERR)"
+fi
+if [ "$(jqf '.dispatch | map(select(.task == 4822)) | length')" = "1" ]; then
+  common_test_pass "Case F: the newly-admitted candidate #4822 dispatches cleanly (disjoint path, no admission-layer collision)"
+else
+  common_test_fail "Case F: #4822 did not dispatch (stdout: $LAST_STDOUT stderr: $LAST_STDERR)"
+fi
+g49f_manifest="$MANIFEST_DIR/g49f.json"
+if [ -f "$g49f_manifest" ]; then
+  common_test_pass "Case F: the manifest is NOT removed -- the still-in-flight #4820/#4821 pair's contention survives this narrower call"
+else
+  common_test_fail "Case F: expected a manifest at $g49f_manifest (stdout: $LAST_STDOUT stderr: $LAST_STDERR)"
+fi
+g49f_row=$(jq -c '.contended[] | select(.path == "scope/g49ab")' "$g49f_manifest" 2>/dev/null)
+if [ "$g49f_row" = '{"path":"scope/g49ab","tasks":[4820,4821],"granularity":"file"}' ]; then
+  common_test_pass "Case F: the contended row still names BOTH still-in-flight siblings (#4820, #4821), neither of which was a candidate of this call"
+else
+  common_test_fail "Case F: unexpected contended row (expected tasks [4820,4821]): $g49f_row"
+fi
+
+# ── Case G (the hazard, demonstrated): the IDENTICAL fixture, but --in-flight-tasks OMITTED --
+# this call never learns that #4820/#4821 are still in flight, so build_contended_manifest's own
+# `< 2` branch strips the manifest entirely (this call's own probed_dispatch_post_h1 is just
+# [#4822] alone) even though the #4820/#4821 pair is genuinely contending. This is the exact
+# failure mode the union fix exists to prevent; demonstrating it confirms the fix is load-bearing,
+# not merely additive. ─────────────────────────────────────────────────────────────────────────────
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g49g.json"
+rm -f "$MANIFEST_DIR/g49g.json"
+run_sut --session g49g -- 4822
+
+g49g_manifest="$MANIFEST_DIR/g49g.json"
+if [ ! -f "$g49g_manifest" ]; then
+  common_test_pass "Case G: WITHOUT --in-flight-tasks, the manifest is removed/absent -- the #4820/#4821 pair's still-in-flight contention is invisible to this call (the hazard the fix closes)"
+else
+  common_test_fail "Case G: expected no manifest at $g49g_manifest without --in-flight-tasks, but one exists: $(cat "$g49g_manifest" 2>/dev/null)"
+fi
+
+# ── Case H: a malformed --in-flight-tasks value is a usage error (exit 2), same shape as the
+# --failed-tasks sibling on orchestrate-batch-admit.sh. ─────────────────────────────────────────
+run_sut --session g49h --in-flight-tasks "4820,not-a-number" -- 4822  # task-ref-ok: command-usage example, category 3 (flag takes a number)
+if [ "$LAST_EXIT" -eq 2 ]; then
+  common_test_pass "Case H: a malformed --in-flight-tasks value exits 2"
+else
+  common_test_fail "Case H: expected exit 2 for a malformed --in-flight-tasks value, got $LAST_EXIT ($LAST_STDERR)"
+fi
+
+jq --argjson a 4820 --argjson b 4821 --argjson c 4822 \
+  '.active_projects |= map(select(.project_number != $a and .project_number != $b and .project_number != $c))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -eq 0 ]; then

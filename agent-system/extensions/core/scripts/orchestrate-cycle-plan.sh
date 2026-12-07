@@ -394,7 +394,7 @@ usage() {
 Usage: orchestrate-cycle-plan.sh --session SID --state-file F [--invocation-count N]
          [--force-phases "research,plan,implement"] [--focus "<text>"] [--clean] [--lit]
          [--compare] [--gate] [--hard] [--fast] [--model M] [--allow-self-modifying]
-         [--allow-scope-collision] [--dry-run] [--no-plan-cache]
+         [--allow-scope-collision] [--dry-run] [--no-plan-cache] [--in-flight-tasks CSV]
          <task_number> [<task_number> ...]
 
 --state-file is always required. --session is required EXCEPT under --dry-run, where an
@@ -407,6 +407,11 @@ command line (see commands/orchestrate.md). It is composed with any task-level
 research_questions (neither silently replaces the other) and threaded into every dispatched
 phase's dispatch file as a labelled "User focus:" block; a --dry-run report also surfaces it per
 row so it can be checked before a live run.
+--in-flight-tasks is a comma-separated list of task numbers dispatched by an EARLIER call THIS
+SAME cycle (the rolling-dispatch mid-cycle re-admit call) that have not yet returned. Never
+added to this call's own eligibility/admission/dispatch; its only effect is unioning those
+numbers into this call's build_contended_manifest invocation so the V5 contention manifest still
+names every still-in-flight sibling, not only this narrower call's own newly-admitted subset.
 USAGE
 }
 
@@ -427,6 +432,7 @@ allow_self_modifying="false"
 allow_scope_collision="false"
 dry_run="false"
 no_plan_cache="false"
+in_flight_tasks_arg=""
 task_args=()
 
 while [ "$#" -gt 0 ]; do
@@ -447,6 +453,20 @@ while [ "$#" -gt 0 ]; do
     --allow-scope-collision) allow_scope_collision="true"; shift ;;
     --dry-run) dry_run="true"; shift ;;
     --no-plan-cache) no_plan_cache="true"; shift ;;
+    # --in-flight-tasks <csv> (NEW, rolling-dispatch mid-cycle re-admit call): OPTIONAL,
+    # comma-separated non-negative integers naming task numbers dispatched by an EARLIER
+    # orchestrate-cycle-plan.sh call THIS SAME cycle that have not yet returned. Absent ->
+    # today's behavior exactly (no union). These task numbers are NEVER added to this call's own
+    # eligibility/admission/dispatch consideration -- they are not re-evaluated, re-admitted, or
+    # re-dispatched by this call at all. Their ONLY effect is at the build_contended_manifest call
+    # site further below: they are UNIONED into that call's own task-number argument list, so the
+    # V5 contention manifest this cycle writes still names every still-in-flight sibling's
+    # declared file_scope, not only the newly-admitted subset this narrower re-admit call itself
+    # processes. See build_contended_manifest's own header comment in
+    # scripts/lib/territory-contention-lib.sh for why passing only the newly-admitted subset here
+    # would silently strip V5 protection from an uncommitted in-flight sibling.
+    --in-flight-tasks) in_flight_tasks_arg="${2:-}"; shift 2 ;;
+    --in-flight-tasks=*) in_flight_tasks_arg="${1#--in-flight-tasks=}"; shift ;;
     --team|--team-size|--team=*|--team-size=*)
       echo "ERROR: orchestrate-cycle-plan.sh: --team/--team-size are withdrawn — team mode is deleted." >&2
       exit 2
@@ -507,6 +527,20 @@ if [ -n "$invocation_count_override" ]; then
       exit 2
       ;;
   esac
+fi
+
+# --in-flight-tasks validation: same malformed-value-is-a-hard-error shape as the comma-separated
+# siblings elsewhere in this engine (--failed-tasks on orchestrate-batch-admit.sh) -- a value that
+# does not match a comma-separated non-negative-integer list is a usage error, not a best-effort
+# partial parse. Converted to a bash array below, after this check, for the union at the
+# build_contended_manifest call site.
+declare -a in_flight_tasks_arr=()
+if [ -n "$in_flight_tasks_arg" ]; then
+  if ! [[ "$in_flight_tasks_arg" =~ ^[0-9]+(,[0-9]+)*$ ]]; then
+    echo "ERROR: orchestrate-cycle-plan.sh: '--in-flight-tasks $in_flight_tasks_arg' is not a valid comma-separated list of non-negative integers." >&2
+    exit 2
+  fi
+  IFS=',' read -ra in_flight_tasks_arr <<< "$in_flight_tasks_arg"
 fi
 
 if ! command -v jq >/dev/null 2>&1; then
@@ -3703,8 +3737,19 @@ cd "$SKILL_REPO_ROOT"
 new_cycle_count=$(( cycle_count + 1 ))
 
 # Contended-path manifest (Phase 8): computed ONCE per cycle, over the full dispatched-task set,
-# before any per-task work below.
-build_contended_manifest "${probed_dispatch_post_h1[@]}"
+# before any per-task work below. UNIONED with --in-flight-tasks (rolling-dispatch mid-cycle
+# re-admit call, goal (a) of the rolling-dispatch-and-shared-record-scope decision): this call's
+# own probed_dispatch_post_h1 names only the newly-admitted subset this narrower re-admit call
+# itself processes, never the still-in-flight siblings an EARLIER call this same cycle already
+# dispatched -- passing only the newly-admitted subset to build_contended_manifest would let its
+# own `< 2` branch strip the manifest (and the V5 protection it backs) out from under an
+# uncommitted in-flight sibling. Deduped via `sort -nu`: a task number present in both sets
+# (should not happen under correct caller usage, but cheap to guard) must not be double-counted.
+manifest_tasks_json=$(printf '%s\n' "${probed_dispatch_post_h1[@]}" "${in_flight_tasks_arr[@]}" | \
+  jq -R 'select(length > 0)' | jq -s 'map(tonumber) | sort | unique')
+declare -a manifest_tasks_arr=()
+while IFS= read -r _mt; do [ -n "$_mt" ] && manifest_tasks_arr+=("$_mt"); done < <(echo "$manifest_tasks_json" | jq -r '.[]')
+build_contended_manifest "${manifest_tasks_arr[@]}"
 
 for t in "${probed_dispatch_post_h1[@]}"; do
   g="${effective_group[$t]}"

@@ -855,6 +855,31 @@
       }
     },
     {
+      "path": "patterns/background-agent-dispatch.md",
+      "domain": "core",
+      "subdomain": "patterns",
+      "summary": "Recorded harness-capability finding: a dispatched subagent's own Agent tool has no run_in_background parameter and states name is unavailable, confirming the rolling-dispatch design's runtime self-probe (never a pre-committed verdict) is necessary",
+      "line_count": 66,
+      "keywords": [
+        "patterns",
+        "rolling-dispatch",
+        "background-agent",
+        "run_in_background",
+        "orchestrate"
+      ],
+      "topics": [
+        "orchestration"
+      ],
+      "load_when": {
+        "agents": [],
+        "task_types": [],
+        "commands": [
+          "/orchestrate"
+        ]
+      },
+      "on_demand": true
+    },
+    {
       "path": "patterns/checkpoint-execution.md",
       "domain": "core",
       "subdomain": "patterns",
@@ -3009,7 +3034,7 @@
       "domain": "core",
       "subdomain": "reference",
       "summary": "Declared, hand-maintained list of append-only shared-record paths whose in_batch file_scope overlap is admitted with a loud advisory instead of deferred",
-      "line_count": 23,
+      "line_count": 21,
       "keywords": [
         "reference",
         "orchestrate",

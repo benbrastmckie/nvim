@@ -167,11 +167,13 @@ echo "$plan_json" | jq -c '.dispatch[]' | while IFS= read -r row; do
   task_dir_abs="${SKILL_REPO_ROOT:-$(pwd)}/$(jq -r --arg t "$t" '.task_dirs[$t]' "$mt_state_file")"
   dispatch_seq=$(jq -r --arg t "$t" '.dispatch_seq[$t]' "$mt_state_file")
   ctx_sid="$session_id"; [ "$phase" != "implement" ] && ctx_sid="${session_id}_${t}"
-  # Agent tool: subagent_type: agent (model param if non-empty). Prompt: "You are dispatched by
-  # /orchestrate for task $t, phase $phase. Read $dispatch_file first and execute it exactly; it
-  # names every input, output path and contract." Context: { task_number: t,
+  # Agent tool: subagent_type: agent (model param if non-empty), run_in_background: true,
+  # name: "t${t}_ds${dispatch_seq}" (rolling dispatch: state-machine.md). Prompt: "You are
+  # dispatched by /orchestrate for task $t, phase $phase. Read $dispatch_file first and execute
+  # it exactly; it names every input, output path and contract." Context: { task_number: t,
   # orchestrator_mode: true, session_id: ctx_sid, task_dir: task_dir_abs,
   # handoff_path: "${task_dir_abs}/.orchestrator-handoff.json", dispatch_seq }
+  jq --arg t "$t" --arg n "t${t}_ds${dispatch_seq}" '.dispatch_agent_names[$t]=$n' "$mt_state_file" > "${mt_state_file}.tmp" && mv "${mt_state_file}.tmp" "$mt_state_file"
 done
 echo "$plan_json" | jq -c '.aux_dispatch[]' | while IFS= read -r row; do
   t=$(jq -r .task <<<"$row"); kind=$(jq -r .kind <<<"$row"); agent=$(jq -r .agent <<<"$row")
@@ -226,8 +228,11 @@ call, no awaiting). Full rule: `orchestrate-state-machine.md`'s Idle-Notice Vari
 `stranded` sets `stranded_suspected=true`, `outer_bound_reached` feeds `extra_signals` (same
 `stall_reprompted[]` key).
 
-**After ALL Agent calls from Move 2 complete** (never interleaved with dispatch), run this once
-per `dispatch[]` row — the one shared implementation for every task/phase/effort mode:
+**Drain-loop entry condition** (rolling dispatch; mechanism + degrade rule:
+orchestrate-state-machine.md's "Rolling Dispatch in Move 2/3"): on EACH completion, not after all
+of them, run the body below for that row, re-derive eligibility, then dispatch any newly-eligible
+task via `orchestrate-cycle-plan.sh --in-flight-tasks <csv>` before waiting again. Degrades to
+today's barrier if `run_in_background`/`name` are rejected/dropped. Run the body once per row:
 
 A lead-stopped hang routes through `stranded_suspected`, never `failed_tasks` directly; keep
 `task_transport_error=false` (never `--transport-error true`; see
