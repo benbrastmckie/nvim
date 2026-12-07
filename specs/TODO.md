@@ -67,7 +67,7 @@ next_project_number: 787
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-786 [PLANNED] — Simplify the orchestration layer after the route policy lands
+786 [IMPLEMENTING] — Simplify the orchestration layer after the route policy lands
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
   └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
@@ -113,7 +113,7 @@ next_project_number: 787
 ## Tasks
 
 ### 786. Simplify the orchestration layer after the route policy lands
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 778, Task 779, Task 780, Task 781, Task 782, Task 783, Task 784, Task 785

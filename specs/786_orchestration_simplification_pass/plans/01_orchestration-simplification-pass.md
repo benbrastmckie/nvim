@@ -1,7 +1,7 @@
 # Implementation Plan: Orchestration Simplification Pass
 
 - **Task**: 786 - Simplify the orchestration layer after the route policy lands
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6 hours
 - **Dependencies**: 778, 779, 780, 781, 782, 783, 784, 785 (all completed)
 - **Research Inputs**: specs/786_orchestration_simplification_pass/reports/01_orchestration-simplification-audit.md
@@ -161,28 +161,28 @@ Phase 5 records the measurement's deferral rather than comparing against them.
 Phases within the same wave can execute in parallel. Phase 5 depends on Phase 3 transitively
 through Phase 4.
 
-### Phase 1: Record the premise correction and the measured script audit [NOT STARTED]
+### Phase 1: Record the premise correction and the measured script audit [COMPLETED]
 
 **Goal**: Replace the task's four-item supersession premise with a durable, evidenced correction
 record, and state the narrowed DONE WHEN this plan actually executes against.
 
 **Tasks**:
-- [ ] Create `specs/786_orchestration_simplification_pass/records/` if it does not exist.
-- [ ] Write `records/premise-correction.md` with four sections: (a) each of the four supersession
+- [x] Create `specs/786_orchestration_simplification_pass/records/` if it does not exist. *(completed)*
+- [x] Write `records/premise-correction.md` with four sections: (a) each of the four supersession
       claims and why it is false or not actionable, citing the authoritative source by durable
       anchor (a filename plus section heading, never a bare record number); (b) the re-derived
       figures, as a table, measured at HEAD; (c) the narrowed DONE WHEN, naming what this plan's
       phases actually deliver; (d) the retired line-count criterion with the function-reference
-      measurement that retires it.
-- [ ] Include, in section (a), the correction of the research report's own finding #6: the
+      measurement that retires it. *(completed)*
+- [x] Include, in section (a), the correction of the research report's own finding #6: the
       `conclusion-stage.md` Step 7-before-Step-6 ordering is deliberate per that section's own
       parenthetical, and roughly ten cross-file sites cite the step numbers as stable identities,
-      so the named "cosmetic renumber" is a non-defect.
-- [ ] Re-run the two enumerations before writing section (b): `wc -l` on both target scripts, and
+      so the named "cosmetic renumber" is a non-defect. *(completed: 8 live sites counted at HEAD, consistent in order of magnitude with "roughly ten")*
+- [x] Re-run the two enumerations before writing section (b): `wc -l` on both target scripts, and
       the per-script unreferenced-function sweep over the source store. Record what they return at
-      HEAD, not this plan's figures.
-- [ ] Use no task-number references and no record-versioning language in the record's own prose
-      beyond what `specs/**` exempts.
+      HEAD, not this plan's figures. *(completed: 4438/3178 lines unchanged, 22/4 functions all referenced, unchanged)*
+- [x] Use no task-number references and no record-versioning language in the record's own prose
+      beyond what `specs/**` exempts. *(completed)*
 
 **Timing**: 1 hour
 

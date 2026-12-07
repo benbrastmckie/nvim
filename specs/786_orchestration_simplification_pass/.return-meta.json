@@ -1,40 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/786_orchestration_simplification_pass/plans/01_orchestration-simplification-pass.md",
-      "summary": "Five-phase plan that corrects the task's stale supersession premise on durable record, clears the four record-versioning findings the three target docs actually carry, adds tested removal-condition census instrumentation, points the state-machine doc at that check site, and closes with a clean redeploy plus the recorded verdict-accuracy figures."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research, with the report's one incorrect finding corrected in-plan from live measurement; no further research, revision, or division is needed.",
-    "evidence": [
-      "validate-artifact.sh PASSes the plan with 0 warnings",
-      "Every gate the plan cites was measured at starting commit d06527365 and recorded in the plan: gates 3, 4 and 20 green; check-record-versioning.sh per-file 0/3, 0/1, 0/0 and repo-wide 3 BLOCKING / 963 ADVISORY",
-      "Zero unreferenced functions in orchestrate-cycle-plan.sh (22) and orchestrate-cycle-postflight.sh (4), confirming no dead-code reduction is available and retiring the line-count DONE WHEN criterion with evidence",
-      "route_verdict_history holds 5 tasks with 0 implement_direct emissions, so the --fast row's removal condition remains unmet"
-    ]
-  },
-  "next_steps": "Run /orchestrate 786 to execute the plan",
-  "phase_count": 5,
-  "estimated_hours": 6,
-  "dependency_waves": [[1, 2, 3], [4], [5]],
-  "memory_candidates": [
-    {
-      "content": "validate-artifact.sh's per-phase Tier Justification extractor captures from the field line until the first BLANK line. plan-format.md separately sanctions a compact list-item rendering for per-phase fields (`- **Tier Justification:** ...`), which uses no blank lines between fields -- so under that rendering the extractor swallows the entire phase body, including the Verification bullets. Any suite basename or the __FULL_SWEEP__ token appearing anywhere later in the phase is then read as part of the justification's measurement claim, producing false 'unmeasured sentinel claim', 'under-verifies', and 'fabricates coverage' warnings on a correctly-authored plan. Authoring fix: render per-phase fields in the blank-line-separated bold-field form (`**Tier Justification**: ...` followed by a blank line), and never write the literal __FULL_SWEEP__ token inside a justification that is not making a sentinel-only claim -- name the condition in prose instead.",
-      "category": "PATTERN",
-      "source_artifact": "specs/786_orchestration_simplification_pass/plans/01_orchestration-simplification-pass.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["plan-authoring", "validate-artifact", "tier-justification", "suite-selection", "field-extraction", "plan-format"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 6,
   "metadata": {
-    "session_id": "sess_1796659038_efef5f_786",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 5
+    "session_id": "sess_1796659038_efef5f",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
