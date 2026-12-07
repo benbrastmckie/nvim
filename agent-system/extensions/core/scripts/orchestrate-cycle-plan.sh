@@ -66,10 +66,16 @@
 #   "never forced this run" from "forced this run, queue since popped to []": see section (f)'s
 #   three-way branch, the "stop after the last forced phase" fix).
 # PLUS THREE MORE new fields (Phase 5's Decision 2 aux_dispatch[] emission): aux_pending (map
-#   task_number(string) -> {kind, ...} | absent — written by orchestrate-cycle-postflight.sh,
-#   read and cleared here), blocker_escalation_count and drift_inspection_count (maps
-#   task_number(string) -> int, the per-task per-invocation caps MAX_BLOCKER_ESCALATIONS/
-#   MAX_DRIFT_INSPECTIONS below).
+#   task_number(string) -> {kind, ...} | absent — written by orchestrate-cycle-postflight.sh for
+#   the blocker-research/drift-inspection kinds, and by this script's own
+#   apply_route_verdict_policy() for the probe kind, read and cleared here), blocker_escalation_count
+#   and drift_inspection_count (maps task_number(string) -> int, the per-task per-invocation caps
+#   MAX_BLOCKER_ESCALATIONS/MAX_DRIFT_INSPECTIONS below).
+# PLUS ONE MORE new field (the probe route-verdict move): probe_count (map task_number(string) ->
+#   int, the per-task per-invocation cap MAX_PROBES below) — same shape and reset-per-invocation
+#   semantics as blocker_escalation_count/drift_inspection_count, kept as its own field rather than
+#   folded into either because it counts a structurally different move (a route-verdict-accepted
+#   aux question, not a postflight-triggered escalation).
 # PLUS ONE MORE new field (the in-session plan cache — "do not charge for a read"): plan_cache,
 #   shaped `{dispatch_seq_counter: int, force_phases: array, plan: <plan object>}` or `null`.
 #   WRITE/CLEAR PAIRING INVARIANT (stated here so a future reader can check it without
@@ -372,6 +378,10 @@ MAX_INFRA_FAILURES=3
 # invocation — matching single-task's own "reset each invocation" semantics).
 MAX_BLOCKER_ESCALATIONS=2
 MAX_DRIFT_INSPECTIONS=1
+# Route-verdict `probe` move's own per-task per-invocation cap, same per-mt_state_file semantics
+# as the two caps above -- see context/contracts/route-verdict.md's "Divide lineage depth"
+# sibling note and the probe policy arm below.
+MAX_PROBES=1
 
 usage() {
   cat <<'USAGE'
@@ -639,6 +649,7 @@ mt_json=$(jq -c \
   | .aux_pending //= {}
   | .blocker_escalation_count //= {}
   | .drift_inspection_count //= {}
+  | .probe_count //= {}
   | .plan_cache //= null
   | .last_dispatch_hash //= {}
   | .last_dispatch_phase //= {}
@@ -1486,12 +1497,33 @@ declare -A aux_emit_plan_path=()
 declare -A aux_clear_pending=()         # t -> true: clear aux_pending[t] in the live-only half
 declare -A aux_consume_blocker_file=()  # t -> true: rm .blocker-research.json in the live-only half
 declare -A aux_consume_drift_file=()    # t -> true: rm .drift-inspection.json in the live-only half
+declare -A aux_consume_probe_file=()    # t -> true: rm .probe-result.json in the live-only half
+declare -A aux_emit_question=()         # probe only
+# route_probe_answer is read by the build_args block forwarding --probe-answer to
+# orchestrate-build-dispatch.sh for a plan-phase dispatch, same consumption shape as
+# route_spec_from_report/route_plan_tier declared near apply_route_verdict_policy below.
+declare -A route_probe_answer=()
 
 for t in "${task_args[@]}"; do
   [ -z "${project_names[$t]:-}" ] && continue
   aux_task_dir_abs="${PROJECT_ROOT}/$(task_lookup_dir "$t" "${project_names[$t]}" "$PROJECT_ROOT")"
   aux_blocker_file="${aux_task_dir_abs}/.blocker-research.json"
   aux_drift_file="${aux_task_dir_abs}/.drift-inspection.json"
+  aux_probe_file="${aux_task_dir_abs}/.probe-result.json"
+
+  # Probe carrier (confirm-then-clear success half): unlike blocker-research/drift-inspection,
+  # a confirmed probe carrier does NOT chain into a further aux_dispatch[] row -- it just
+  # threads its answer into whichever ordinary plan dispatch this task gets this cycle (the
+  # build_args block below forwards it as --probe-answer). Priority over a fresh aux_pending[t]
+  # entry for the same reason the blocker/drift carriers take priority above: a PRIOR cycle's
+  # aux dispatch already ran and wrote this file, so it is consumed before any new pending entry
+  # for the same task is even considered.
+  if [ -f "$aux_probe_file" ] && jq empty "$aux_probe_file" 2>/dev/null; then
+    route_probe_answer[$t]=$(jq -r '.answer // ""' "$aux_probe_file" 2>/dev/null) || route_probe_answer[$t]=""
+    aux_consume_probe_file[$t]="true"
+    aux_clear_pending[$t]="true"
+    continue
+  fi
 
   if [ -f "$aux_blocker_file" ] && jq empty "$aux_blocker_file" 2>/dev/null; then
     aux_emit_kind[$t]="plan-revision"
@@ -1610,6 +1642,21 @@ for t in "${task_args[@]}"; do
       aux_emit_verbatim_goal[$t]=$(echo "$aux_pending_json" | jq -r '.verbatim_goal // ""')
       aux_clear_pending[$t]="true"
       ;;
+    probe)
+      # No cap check here, unlike drift-inspection/blocker-research above: MAX_PROBES is already
+      # enforced once, at write time, by apply_route_verdict_policy's own probe-count admission
+      # gate -- aux_pending[t].kind=="probe" is only ever written there after that gate passes,
+      # and that same write is what bumps probe_count[$t]. Re-checking (or re-bumping) the same
+      # counter here would double-gate against a single accepted probe and could make it never
+      # actually dispatch (confirmed during implementation: a second check at >= MAX_PROBES=1
+      # would immediately cancel the one probe the policy arm just admitted).
+      #
+      # Confirm-then-clear, exactly as blocker-research above: aux_pending[t] is deliberately
+      # left set at emission (no aux_clear_pending[$t]="true" here). It clears only when a later
+      # cycle confirms a parseable .probe-result.json carrier (the carrier branch above).
+      aux_emit_kind[$t]="probe"
+      aux_emit_question[$t]=$(echo "$aux_pending_json" | jq -r '.question // "Unspecified question"')
+      ;;
     *)
       aux_clear_pending[$t]="true"
       continue
@@ -1632,7 +1679,7 @@ done
 aux_fixed_agent() {
   local kind="$1" t="$2"
   case "$kind" in
-    drift-inspection|blocker-research) echo "fork" ;;
+    drift-inspection|blocker-research|probe) echo "fork" ;;
     plan-revision) echo "reviser-agent" ;;
     divergence-audit) mt_get --arg t "$t" '.research_agents[$t] // "general-research-agent"' ;;
     *) echo "" ;;
@@ -1682,6 +1729,9 @@ else
       divergence-audit)
         aux_research_agent=$(mt_get --arg t "$t" '.research_agents[$t] // "general-research-agent"')
         build_aux_args+=(--target "${aux_emit_target[$t]:-unknown}" --verbatim-goal "${aux_emit_verbatim_goal[$t]:-}" --research-agent "$aux_research_agent")
+        ;;
+      probe)
+        build_aux_args+=(--probe-question "${aux_emit_question[$t]:-Unspecified question}")
         ;;
     esac
 
@@ -1733,6 +1783,10 @@ else
     if [ "${aux_consume_drift_file[$t]:-}" = "true" ]; then
       aux_task_dir_abs2="${PROJECT_ROOT}/$(task_lookup_dir "$t" "${project_names[$t]}" "$PROJECT_ROOT")"
       rm -f "${aux_task_dir_abs2}/.drift-inspection.json"
+    fi
+    if [ "${aux_consume_probe_file[$t]:-}" = "true" ]; then
+      aux_task_dir_abs2="${PROJECT_ROOT}/$(task_lookup_dir "$t" "${project_names[$t]}" "$PROJECT_ROOT")"
+      rm -f "${aux_task_dir_abs2}/.probe-result.json"
     fi
   done
   mt_save
@@ -2187,7 +2241,7 @@ apply_route_verdict_policy() {
     return 0
   fi
 
-  local to_group="" spec_from_report="false" plan_tier=""
+  local to_group="" spec_from_report="false" plan_tier="" is_probe="false" probe_question=""
   case "$verdict" in
     needs_more_research|research) to_group="research" ;;
     implement_direct) to_group="implement"; spec_from_report="true" ;;
@@ -2196,11 +2250,15 @@ apply_route_verdict_policy() {
     revise) to_group="plan" ;;
     implement) to_group="implement" ;;
     probe)
-      # Unsupported move: named refusal, no override. The default linear move (triage_group
-      # left exactly as the classifier set it) is taken by route_verdict_policy_refuse's own
-      # construction -- it never touches triage_group[$t].
-      route_verdict_policy_refuse "$t" "route_verdict_policy:probe_unsupported" "$verdict" "$rphase"
-      return 0
+      # Supported move: to_group is "skip" (no phase applies this cycle; the aux dispatch this
+      # verdict schedules is what actually runs, one cycle later -- see this function's own
+      # one-cycle-latency note and the Risks & Mitigations table in this series' own plan). The
+      # probe-count admission gate sits further down, alongside implement_direct/revise's own
+      # verdict-specific checks, so it runs AFTER the generic effort/depth budget gates exactly
+      # like those two.
+      to_group="skip"
+      is_probe="true"
+      probe_question=$(echo "$rv" | jq -r '.question // .rationale // ""')
       ;;
     divide)
       route_verdict_policy_refuse "$t" "route_verdict_policy:divide_unsupported" "$verdict" "$rphase"
@@ -2279,14 +2337,43 @@ apply_route_verdict_policy() {
     fi
   fi
 
+  # Probe-count admission gate: its own named cap (MAX_PROBES), independent of effort_budget/
+  # depth_budget -- a probe is still charged against depth_budget below (every accepted override
+  # is), but a task can be well within depth_budget and still be refused here once it has used
+  # its one probe for this invocation.
+  if [ "$is_probe" = "true" ]; then
+    local _rvp_probe_cnt
+    _rvp_probe_cnt=$(mt_get --arg t "$t" '.probe_count[$t] // 0')
+    if [ "$_rvp_probe_cnt" -ge "$MAX_PROBES" ] 2>/dev/null; then
+      route_verdict_policy_refuse "$t" "route_verdict_policy:probe_budget_exhausted" "$verdict" "$rphase"
+      return 0
+    fi
+  fi
+
   local from_group="${triage_group[$t]:-}"
   triage_group[$t]="$to_group"
-  triage_reason[$t]="route-verdict policy: accepted verdict '$verdict' (round: ${rphase:-unknown}) overrides group '$from_group' -> '$to_group'"
+  if [ "$is_probe" = "true" ]; then
+    triage_reason[$t]="route-verdict policy: accepted verdict 'probe' (round: ${rphase:-unknown}) -- one bounded aux question pending ('${probe_question}'); task skipped this cycle, dispatches as an aux probe next cycle"
+  else
+    triage_reason[$t]="route-verdict policy: accepted verdict '$verdict' (round: ${rphase:-unknown}) overrides group '$from_group' -> '$to_group'"
+  fi
   [ "$spec_from_report" = "true" ] && route_spec_from_report[$t]="true"
   [ -n "$plan_tier" ] && route_plan_tier[$t]="$plan_tier"
 
   mt_set --argjson t "$t" --arg v "$verdict" --arg ph "${rphase:-}" --arg fg "$from_group" --arg tg "$to_group" \
     '.route_verdicts += [{task: $t, verdict: $v, phase: $ph, from_group: $fg, to_group: $tg, disposition: "accepted"}]'
+
+  # Write the pending probe obligation and bump its own counter, mirroring the shape
+  # blocker-research/drift-inspection's aux_pending entries already carry. This is the ONLY
+  # place that writes aux_pending[t].kind=="probe" -- the aux-decision loop further up this
+  # script (which runs BEFORE this function, earlier in the SAME cycle) picks it up starting
+  # next cycle; see this function's own one-cycle-latency note on the probe case arm above.
+  if [ "$is_probe" = "true" ]; then
+    mt_set --arg t "$t" --arg q "$probe_question" '.aux_pending[$t] = {kind: "probe", question: $q}'
+    local _rvp_probe_new_cnt
+    _rvp_probe_new_cnt=$(mt_get --arg t "$t" '((.probe_count[$t] // 0) + 1)')
+    mt_set --arg t "$t" --argjson v "$_rvp_probe_new_cnt" '.probe_count[$t] = $v'
+  fi
 
   local is_research_bump="false"
   [ "$to_group" = "research" ] && is_research_bump="true"
@@ -3437,6 +3524,11 @@ for t in "${probed_dispatch_post_h1[@]}"; do
   # build before this feature existed in the common case.
   [ "${route_spec_from_report[$t]:-false}" = "true" ] && [ "$g" = "implement" ] && build_args+=(--spec-from-report)
   [ -n "${route_plan_tier[$t]:-}" ] && [ "$g" = "plan" ] && build_args+=(--plan-tier "${route_plan_tier[$t]}")
+  # --probe-answer (Phase 3, the probe move): route_probe_answer[$t] is set by the aux-decision
+  # loop's .probe-result.json carrier branch, far above this point in the cycle -- a confirmed
+  # probe answer threaded into whichever plan dispatch this task gets THIS cycle. Same
+  # empty-value-skips-flag convention as every other flag in this block.
+  [ -n "${route_probe_answer[$t]:-}" ] && [ "$g" = "plan" ] && build_args+=(--probe-answer "${route_probe_answer[$t]}")
   # Phase 3 (Defect 3): a forced dispatch against an already-terminal task must survive
   # skill_validate_input's terminal-state gate inside orchestrate-build-dispatch.sh. Empty-value-
   # skips-flag, same convention as every other flag above: an ordinary (unforced) dispatch never

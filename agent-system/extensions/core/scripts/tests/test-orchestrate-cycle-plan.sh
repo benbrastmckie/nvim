@@ -1425,6 +1425,66 @@ else
   common_test_fail "aux: REGRESSION -- aux row was suppressed by the all-terminal short-circuit (stdout: $LAST_STDOUT)"
 fi
 
+# ── Case J: probe kind -- aux_pending=probe produces one row (agent=fork), confirm-then-clear,
+# the composed dispatch file carries the question text. Re-seeds candidate #1001 into
+# STATE_FILE first: Case I's own write_state above replaced the whole active_projects array with
+# ONLY candidate #1002, so #1001 no longer exists in state.json by this point ──────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 1001, "project_name": "g10_aux", "task_type": "general", "status": "implementing", "description": "aux dispatch candidate", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g10_k.json"
+jq -n --arg t "1001" '{aux_pending: {($t): {kind: "probe", question: "Does the vendor API support streaming?"}}}' \
+  > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g10_k.json"
+run_sut --session g10_k -- 1001
+if [ "$(jqf '.aux_dispatch | map(select(.task == 1001 and .kind == "probe")) | length')" = "1" ] && \
+   [ "$(jqf '.aux_dispatch[0].agent')" = "fork" ]; then
+  common_test_pass "aux: probe aux_pending produces one row, agent=fork"
+else
+  common_test_fail "aux: probe row missing or malformed (stdout: $LAST_STDOUT)"
+fi
+if [ "$(jq -r --arg t "1001" '.aux_pending[$t].kind // "CLEARED"' "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g10_k.json")" = "probe" ]; then
+  common_test_pass "aux: probe emission leaves aux_pending present (confirm-then-clear, same as blocker-research)"
+else
+  common_test_fail "aux: probe emission unexpectedly cleared aux_pending[t]"
+fi
+aux_probe_dispatch_file=$(jqf '.aux_dispatch[0].dispatch_file')
+if [ -n "$aux_probe_dispatch_file" ] && grep -q "Does the vendor API support streaming?" "$aux_probe_dispatch_file"; then
+  common_test_pass "aux: probe dispatch file carries the probe question text"
+else
+  common_test_fail "aux: probe dispatch file missing or does not carry the question (file: $aux_probe_dispatch_file)"
+fi
+
+# ── Case K: probe carrier -- a confirmed .probe-result.json clears aux_pending[t] and produces
+# NO new aux_dispatch[] row (unlike blocker-research's chain into plan-revision -- a probe answer
+# threads into the ordinary plan dispatch instead, exercised separately in Group 47) ─────────────
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g10_l.json"
+jq -n --arg t "1001" '{aux_pending: {($t): {kind: "probe", question: "Does the vendor API support streaming?"}}}' \
+  > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g10_l.json"
+jq -n '{verdict: "answered", answer: "Yes, via a long-lived SSE connection.", evidence: ["API docs section 4.2"]}' \
+  > "$WORKDIR/specs/1001_g10_aux/.probe-result.json"
+run_sut --session g10_l -- 1001
+if [ "$(jqf '.aux_dispatch | map(select(.task == 1001)) | length')" = "0" ]; then
+  common_test_pass "aux: a confirmed probe carrier produces NO new aux_dispatch[] row (not a chain, unlike blocker-research)"
+else
+  common_test_fail "aux: confirmed probe carrier unexpectedly emitted an aux_dispatch row (stdout: $LAST_STDOUT)"
+fi
+if [ "$(jq -r --arg t "1001" '.aux_pending[$t] // "CLEARED"' "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g10_l.json")" = "CLEARED" ]; then
+  common_test_pass "aux: a confirmed probe carrier clears aux_pending[t]"
+else
+  common_test_fail "aux: confirmed probe carrier did not clear aux_pending[t]"
+fi
+if [ ! -f "$WORKDIR/specs/1001_g10_aux/.probe-result.json" ]; then
+  common_test_pass "aux: .probe-result.json is consumed (removed) once its answer is captured"
+else
+  common_test_fail "aux: .probe-result.json was not removed after consumption"
+fi
+rm -f "$WORKDIR/specs/1001_g10_aux/.probe-result.json"
+
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Group 11: Inter-cycle redeploy checkpoint -- the three-branch (a)/(b)/(c) contract, driven with
 # a stubbed deploy-headless.sh and a call-counting stubbed verify-deploy.sh (first invocation is
@@ -8532,13 +8592,15 @@ for g47c_case in light:4704:g47c_light phased:4705:g47c_phased; do
   fi
 done
 
-# ─── Fixture (d): a refused probe proposal falls back to the linear move, refusal recorded ─────
+# ─── Fixture (d): an accepted probe proposal writes aux_pending, skips this cycle, and records
+# an accepted disposition (probe is a plan-round-only verdict, so its history entry's `phase` is
+# "plan", not "research") ────────────────────────────────────────────────────────────────────────
 write_state <<'EOF'
 {
   "active_projects": [
-    {"project_number": 4706, "project_name": "g47d_probe", "task_type": "general", "status": "researched", "description": "Group 47 fixture (d): a probe verdict is refused by name", "dependencies": [], "file_scope": [],
-     "route_verdict": {"verdict": "probe", "rationale": "r", "evidence": ["e"]},
-     "route_verdict_history": [{"verdict": "probe", "phase": "research", "dispatch_seq": 1, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
+    {"project_number": 4706, "project_name": "g47d_probe", "task_type": "general", "status": "researched", "description": "Group 47 fixture (d): an accepted probe verdict writes aux_pending and skips this cycle", "dependencies": [], "file_scope": [],
+     "route_verdict": {"verdict": "probe", "rationale": "r", "evidence": ["e"], "question": "Does the vendor API support streaming?"},
+     "route_verdict_history": [{"verdict": "probe", "phase": "plan", "dispatch_seq": 1, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
     }
   ]
 }
@@ -8549,33 +8611,135 @@ mkdir -p "$WORKDIR/specs/4706_g47d_probe"
 rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47d.json"
 
 run_sut --session g47d --no-plan-cache -- 4706
-if [ "$(jqf '.dispatch | map(select(.task == 4706 and .phase == "plan")) | length')" = "1" ]; then
-  common_test_pass "Group 47 Fixture (d): triage_group left exactly as the classifier set it (plan), the refused probe never overrides it"
+if [ "$(jqf '.dispatch | map(select(.task == 4706)) | length')" = "0" ]; then
+  common_test_pass "Group 47 Fixture (d): an accepted probe verdict produces NO plan/research/implement dispatch for candidate #4706 this cycle (to_group=skip)"
 else
-  common_test_fail "Group 47 Fixture (d): expected the unchanged linear plan dispatch, got: $LAST_STDOUT"
+  common_test_fail "Group 47 Fixture (d): expected no dispatch row for candidate #4706 this cycle, got: $LAST_STDOUT"
+fi
+g47d_mt="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47d.json"
+if [ "$(jq -r --arg t "4706" '.aux_pending[$t].kind // "ABSENT"' "$g47d_mt")" = "probe" ] && \
+   [ "$(jq -r --arg t "4706" '.aux_pending[$t].question // ""' "$g47d_mt")" = "Does the vendor API support streaming?" ]; then
+  common_test_pass "Group 47 Fixture (d): aux_pending for candidate #4706 is written with kind=probe and the verdict's own question"
+else
+  common_test_fail "Group 47 Fixture (d): aux_pending for candidate #4706 missing or malformed (mt state: $(cat "$g47d_mt"))"
+fi
+if [ "$(jq -r --arg t "4706" '.probe_count[$t] // 0' "$g47d_mt")" = "1" ]; then
+  common_test_pass "Group 47 Fixture (d): probe_count for candidate #4706 is bumped to 1 at acceptance time"
+else
+  common_test_fail "Group 47 Fixture (d): expected probe_count=1 for candidate #4706, got: $(cat "$g47d_mt")"
 fi
 g47d_entry=$(jq -c '.active_projects[] | select(.project_number==4706)' "$STATE_FILE")
 g47d_disp=$(echo "$g47d_entry" | jq -r '.route_verdict_history[-1].disposition')
 g47d_seq=$(echo "$g47d_entry" | jq -r '.route_verdict_usage.consumed_seq // "null"')
-if [ "$g47d_disp" = "refused:route_verdict_policy:probe_unsupported" ]; then
-  common_test_pass "Group 47 Fixture (d): route_verdict_history appends the refusal with every required key present"
+if [ "$g47d_disp" = "accepted" ]; then
+  common_test_pass "Group 47 Fixture (d): route_verdict_history records the probe verdict as accepted, not refused"
 else
-  common_test_fail "Group 47 Fixture (d): expected refused:route_verdict_policy:probe_unsupported, got '$g47d_disp'"
+  common_test_fail "Group 47 Fixture (d): expected disposition 'accepted', got '$g47d_disp'"
 fi
 if [ "$g47d_seq" != "null" ]; then
-  common_test_pass "Group 47 Fixture (d): consumed_seq is set so a second cycle does not re-propose the refused verdict"
+  common_test_pass "Group 47 Fixture (d): consumed_seq is set so a second cycle does not re-propose the same verdict"
 else
   common_test_fail "Group 47 Fixture (d): expected consumed_seq to be set, got 'null'"
 fi
 
-# Second cycle against the SAME, now-consumed verdict: no re-proposal (no second REFUSED line).
+# ─── Fixture (d2): one-cycle emission latency -- aux_pending for candidate #4706, written by
+# Fixture (d)'s first cycle, is NOT visible to that SAME cycle's own aux-decision loop (which
+# runs earlier in the script than apply_route_verdict_policy), but IS visible to the NEXT cycle,
+# which actually emits the probe's aux_dispatch[] row (confirm-then-clear: aux_pending stays
+# set) ───────────────────────────────────────────────────────────────────────────────────────────
 reset_lock_dirs
 run_sut --session g47d --no-plan-cache -- 4706
+if [ "$(jqf '.aux_dispatch | map(select(.task == 4706 and .kind == "probe")) | length')" = "1" ] && \
+   [ "$(jqf '.aux_dispatch | map(select(.task == 4706)) | .[0].agent')" = "fork" ]; then
+  common_test_pass "Group 47 Fixture (d2): the NEXT cycle emits the probe aux_dispatch[] row (one-cycle latency), agent=fork"
+else
+  common_test_fail "Group 47 Fixture (d2): expected a probe aux_dispatch row on the second cycle, got: $LAST_STDOUT"
+fi
+if [ "$(jq -r --arg t "4706" '.aux_pending[$t].kind // "ABSENT"' "$g47d_mt")" = "probe" ]; then
+  common_test_pass "Group 47 Fixture (d2): aux_pending for candidate #4706 stays set after emission (confirm-then-clear, no carrier yet)"
+else
+  common_test_fail "Group 47 Fixture (d2): aux_pending for candidate #4706 was unexpectedly cleared with no confirming carrier"
+fi
+# No re-proposal of the already-consumed route verdict itself (distinct from the aux emission
+# above, which is driven by aux_pending, not by route_verdict_history re-evaluation).
 g47d_refused_count=$(grep -c "ROUTE-VERDICT REFUSED: task #4706" <<< "$LAST_STDERR" || true)  # task-ref-ok test fixture asserting exact literal orchestrator stderr wording
 if [ "${g47d_refused_count:-0}" = "0" ]; then
-  common_test_pass "Group 47 Fixture (d): a second cycle does not re-propose the already-consumed probe verdict"
+  common_test_pass "Group 47 Fixture (d2): the already-consumed probe verdict is not re-proposed or re-refused"
 else
-  common_test_fail "Group 47 Fixture (d): expected no re-proposal on a second cycle, got $g47d_refused_count ROUTE-VERDICT REFUSED line(s)"
+  common_test_fail "Group 47 Fixture (d2): expected no re-proposal, got $g47d_refused_count ROUTE-VERDICT REFUSED line(s)"
+fi
+
+# ─── Fixture (d3): carrier consumption -- a confirmed .probe-result.json clears aux_pending,
+# produces NO new aux_dispatch[] row, and its answer threads into the ordinary plan dispatch
+# candidate #4706 now gets (route_verdict_history is fully consumed, so the linear classifier's
+# own "researched" -> "plan" group applies unmodified) ─────────────────────────────────────────
+jq -n '{verdict: "answered", answer: "Yes, via a long-lived SSE connection (see API docs section 4.2).", evidence: ["API docs section 4.2"]}' \
+  > "$WORKDIR/specs/4706_g47d_probe/.probe-result.json"
+reset_lock_dirs
+run_sut --session g47d --no-plan-cache -- 4706
+if [ "$(jqf '.aux_dispatch | map(select(.task == 4706)) | length')" = "0" ]; then
+  common_test_pass "Group 47 Fixture (d3): a confirmed probe carrier produces no new aux_dispatch[] row"
+else
+  common_test_fail "Group 47 Fixture (d3): expected no aux_dispatch row once the carrier is confirmed, got: $LAST_STDOUT"
+fi
+if [ "$(jq -r --arg t "4706" '.aux_pending[$t] // "CLEARED"' "$g47d_mt")" = "CLEARED" ]; then
+  common_test_pass "Group 47 Fixture (d3): aux_pending for candidate #4706 is cleared once the carrier is confirmed"
+else
+  common_test_fail "Group 47 Fixture (d3): aux_pending for candidate #4706 was not cleared: $(cat "$g47d_mt")"
+fi
+if [ ! -f "$WORKDIR/specs/4706_g47d_probe/.probe-result.json" ]; then
+  common_test_pass "Group 47 Fixture (d3): .probe-result.json is consumed (removed)"
+else
+  common_test_fail "Group 47 Fixture (d3): .probe-result.json was not removed after consumption"
+fi
+g47d3_dispatch_file=$(jqf '.dispatch | map(select(.task == 4706 and .phase == "plan")) | .[0].dispatch_file // ""')
+if [ -n "$g47d3_dispatch_file" ] && [ -f "$g47d3_dispatch_file" ]; then
+  common_test_pass "Group 47 Fixture (d3): candidate #4706 now gets its ordinary plan dispatch (route_verdict fully consumed)"
+else
+  common_test_fail "Group 47 Fixture (d3): expected a plan dispatch for candidate #4706, got: $LAST_STDOUT"
+fi
+if grep -q "## Probe Answer" "$g47d3_dispatch_file" 2>/dev/null && \
+   grep -qF "Yes, via a long-lived SSE connection" "$g47d3_dispatch_file" 2>/dev/null; then
+  common_test_pass "Group 47 Fixture (d3): the composed plan dispatch carries '## Probe Answer' with the carrier's answer text"
+else
+  common_test_fail "Group 47 Fixture (d3): composed plan dispatch is missing the Probe Answer section or its text (file: $g47d3_dispatch_file)"
+fi
+
+# ─── Fixture (d4): MAX_PROBES=1 cap -- a SECOND probe proposal for a candidate already at the
+# cap is refused by name, no aux_pending written ────────────────────────────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4707, "project_name": "g47d4_probe_cap", "task_type": "general", "status": "researched", "description": "Group 47 fixture (d4): MAX_PROBES cap refusal", "dependencies": [], "file_scope": [],
+     "route_verdict": {"verdict": "probe", "rationale": "r", "evidence": ["e"], "question": "A second question"},
+     "route_verdict_history": [{"verdict": "probe", "phase": "plan", "dispatch_seq": 1, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
+    }
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4707_g47d4_probe_cap"
+mkdir -p "$WORKDIR/specs/4707_g47d4_probe_cap"
+g47d4_mt="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47d4.json"
+jq -n --arg t "4707" '{probe_count: {($t): 1}}' > "$g47d4_mt"
+
+run_sut --session g47d4 --no-plan-cache -- 4707
+g47d4_entry=$(jq -c '.active_projects[] | select(.project_number==4707)' "$STATE_FILE")
+g47d4_disp=$(echo "$g47d4_entry" | jq -r '.route_verdict_history[-1].disposition')
+if [ "$g47d4_disp" = "refused:route_verdict_policy:probe_budget_exhausted" ]; then
+  common_test_pass "Group 47 Fixture (d4): MAX_PROBES cap refuses a second probe verdict by name"
+else
+  common_test_fail "Group 47 Fixture (d4): expected refused:route_verdict_policy:probe_budget_exhausted, got '$g47d4_disp'"
+fi
+if [ "$(jq -r --arg t "4707" '.aux_pending[$t] // "ABSENT"' "$g47d4_mt")" = "ABSENT" ]; then
+  common_test_pass "Group 47 Fixture (d4): no aux_pending entry is written for the capped-out proposal"
+else
+  common_test_fail "Group 47 Fixture (d4): aux_pending unexpectedly written for the capped-out proposal: $(cat "$g47d4_mt")"
+fi
+if [ "$(jqf '.dispatch | map(select(.task == 4707 and .phase == "plan")) | length')" = "1" ]; then
+  common_test_pass "Group 47 Fixture (d4): candidate #4707 still takes its default linear plan dispatch despite the refusal"
+else
+  common_test_fail "Group 47 Fixture (d4): expected the unchanged linear plan dispatch, got: $LAST_STDOUT"
 fi
 
 # ─── No-verdict invariance: a candidate entry carrying none of the five route-verdict fields

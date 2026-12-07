@@ -26,6 +26,8 @@
 #   divergence-audit  -> the task's OWN research agent, passed in verbatim via --research-agent
 #                        (the caller's own already-resolved mt_json.research_agents[t], or its
 #                        "general-research-agent" default — never re-resolved here)
+#   probe             -> fork (same single-question, carrier-file shape as drift-inspection and
+#                        blocker-research)
 #
 # Usage:
 #   orchestrate-build-aux-dispatch.sh <task_number> <kind> --session SID --seq N
@@ -39,6 +41,8 @@
 #     --revision-reason drift --drift-pct N --drift-summary "..." --plan-path PATH
 #     # divergence-audit:
 #     --target "..." --verbatim-goal "..." --research-agent NAME
+#     # probe (required):
+#     --probe-question "..."
 #
 # Output: a single line of compact JSON on stdout:
 #   {"dispatch_file": "<absolute path>", "agent": "<fixed agent name>", "model": "<model|>"}
@@ -63,9 +67,9 @@ Usage: orchestrate-build-aux-dispatch.sh <task_number> <kind> --session SID --se
          [--dispatch-start-ts TS] [--plan-path PATH] [--blocker-desc "..."]
          [--revision-reason blocker|drift] [--findings-summary "..."]
          [--drift-pct N] [--drift-summary "..."] [--target "..."] [--verbatim-goal "..."]
-         [--research-agent NAME]
+         [--research-agent NAME] [--probe-question "..."]
 
-<kind> is one of: drift-inspection | blocker-research | plan-revision | divergence-audit
+<kind> is one of: drift-inspection | blocker-research | plan-revision | divergence-audit | probe
 USAGE
 }
 
@@ -78,9 +82,9 @@ task_number="$1"; shift
 kind="$1"; shift
 
 case "$kind" in
-  drift-inspection|blocker-research|plan-revision|divergence-audit) ;;
+  drift-inspection|blocker-research|plan-revision|divergence-audit|probe) ;;
   *)
-    echo "ERROR: orchestrate-build-aux-dispatch.sh: kind must be drift-inspection|blocker-research|plan-revision|divergence-audit, got '$kind'" >&2
+    echo "ERROR: orchestrate-build-aux-dispatch.sh: kind must be drift-inspection|blocker-research|plan-revision|divergence-audit|probe, got '$kind'" >&2
     usage >&2
     exit 2
     ;;
@@ -98,6 +102,7 @@ drift_summary=""
 target=""
 verbatim_goal=""
 research_agent=""
+probe_question=""
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -113,6 +118,7 @@ while [ "$#" -gt 0 ]; do
     --target) target="${2:-}"; shift 2 ;;
     --verbatim-goal) verbatim_goal="${2:-}"; shift 2 ;;
     --research-agent) research_agent="${2:-}"; shift 2 ;;
+    --probe-question) probe_question="${2:-}"; shift 2 ;;
     --help|-h) usage; exit 0 ;;
     *)
       echo "ERROR: orchestrate-build-aux-dispatch.sh: unrecognized argument: $1" >&2
@@ -121,6 +127,12 @@ while [ "$#" -gt 0 ]; do
       ;;
   esac
 done
+
+if [ "$kind" = "probe" ] && [ -z "$probe_question" ]; then
+  echo "ERROR: orchestrate-build-aux-dispatch.sh: kind=probe requires --probe-question" >&2
+  usage >&2
+  exit 2
+fi
 
 if [ -z "$session_id" ] || [ -z "$dispatch_seq" ]; then
   echo "ERROR: orchestrate-build-aux-dispatch.sh: --session and --seq are required" >&2
@@ -156,7 +168,7 @@ description="$DESCRIPTION"
 
 # ─── Fixed agent per kind (never task-type-routed — Decision 2's own MUST NOT) ──────────────────
 case "$kind" in
-  drift-inspection|blocker-research) agent="fork" ;;
+  drift-inspection|blocker-research|probe) agent="fork" ;;
   plan-revision) agent="reviser-agent" ;;
   divergence-audit) agent="${research_agent:-general-research-agent}" ;;
 esac
@@ -238,6 +250,11 @@ case "$kind" in
     ;;
   divergence-audit)
     prompt="DIVERGENCE AUDIT for task ${task_number}. Target: '${target}'. Verbatim goal: '${verbatim_goal}'. This target has failed 3 times. Identify root cause of repeated failure. Write a divergence table, postmortem, and corrected target definition."
+    ;;
+  probe)
+    # Same unconditional-write insistence clause blocker-research uses above: the following
+    # plan dispatch reads only this carrier file, never this fork's own returned text.
+    prompt="Answer this single bounded question for task ${task_number}: ${probe_question}. Research only as much as needed to answer it directly -- this is a cheap, bounded probe, not an open-ended research round, and it produces no plan artifact. Write compact JSON to '${TASK_DIR_ABS}/.probe-result.json' with fields: verdict (string, one of 'answered' or 'inconclusive'), answer (string, the direct answer), evidence (array of strings, the signals that produced the answer). Write this file every time, unconditionally, regardless of what you also report in your own returned text — it is the ONLY carrier the next cycle's plan dispatch reads, and a response that describes findings without writing it leaves nothing for that dispatch to act on. The file is read ONCE, by the next cycle's orchestrate-cycle-plan.sh, which inlines the answer into that plan dispatch's own prompt and then DELETES it."
     ;;
 esac
 

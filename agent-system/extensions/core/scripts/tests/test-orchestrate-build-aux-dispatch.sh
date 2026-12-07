@@ -102,6 +102,13 @@ else
   common_test_fail "plan-revision without --revision-reason did not fail as expected (exit=$LAST_EXIT stderr=$LAST_STDERR)"
 fi
 
+run_sut "$TASK_NUM" "probe"
+if [ "$LAST_EXIT" -eq 2 ] && [[ "$LAST_STDERR" == *"probe-question"* ]]; then
+  common_test_pass "probe without --probe-question exits 2 naming the missing flag"
+else
+  common_test_fail "probe without --probe-question did not fail as expected (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Fixed agent per kind -- never task-type-routed
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -153,6 +160,18 @@ if [ "$(jqf '.agent')" = "general-research-agent" ]; then
   common_test_pass "divergence-audit defaults to general-research-agent when --research-agent is omitted"
 else
   common_test_fail "divergence-audit default agent incorrect (got: $(jqf '.agent'))"
+fi
+
+run_sut "$TASK_NUM" "probe" --probe-question "Does the vendor API support streaming?"
+if [ "$LAST_EXIT" -eq 0 ] && [ "$(jqf '.agent')" = "fork" ]; then
+  common_test_pass "probe resolves agent=fork"
+else
+  common_test_fail "probe did not resolve agent=fork (exit=$LAST_EXIT stdout=$LAST_STDOUT stderr=$LAST_STDERR)"
+fi
+if [ "$(jqf '.model')" = "" ]; then
+  common_test_pass "probe's fixed agent (fork) has no agent-frontmatter file -- model resolves to empty, never the string null"
+else
+  common_test_fail "probe's model did not resolve to empty (got: $(jqf '.model'))"
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
@@ -241,6 +260,24 @@ if grep -q "DIVERGENCE AUDIT" "$DF4" 2>/dev/null && grep -q "the flaky step" "$D
   common_test_pass "divergence-audit prompt names DIVERGENCE AUDIT and the target verbatim"
 else
   common_test_fail "divergence-audit prompt missing expected content"
+fi
+
+run_sut "$TASK_NUM" "probe" --probe-question "Does the vendor API support streaming?"
+DF6=$(jqf '.dispatch_file')
+if grep -q "Does the vendor API support streaming?" "$DF6" 2>/dev/null; then
+  common_test_pass "probe prompt names the question verbatim"
+else
+  common_test_fail "probe prompt missing the question text"
+fi
+if grep -qF "${FIXTURE}/${TASK_DIR_REL}/.probe-result.json" "$DF6" 2>/dev/null; then
+  common_test_pass "probe prompt names the absolute .probe-result.json carrier path"
+else
+  common_test_fail "probe prompt does not name the absolute carrier path"
+fi
+if grep -qi "produces no plan artifact" "$DF6" 2>/dev/null; then
+  common_test_pass "probe prompt states it produces no plan artifact"
+else
+  common_test_fail "probe prompt does not state the no-plan-artifact contract"
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════

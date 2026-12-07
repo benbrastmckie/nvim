@@ -22,7 +22,7 @@
 #   orchestrate-build-dispatch.sh <task_number> <phase> --session SID --seq N
 #     [--clean] [--lit] [--compare] [--gate] [--hard] [--fast] [--model M] [--focus "..."]
 #     [--territory "..."] [--phase-number N] [--dispatch-start-ts TS] [--allow-terminal]
-#     [--spec-from-report] [--plan-tier light|phased]
+#     [--spec-from-report] [--plan-tier light|phased] [--probe-answer "..."]
 #
 # --allow-terminal: forwarded verbatim as skill_validate_input's 2nd positional argument, so a
 # forced /orchestrate dispatch (--research/--plan/--implement on an already-terminal task) can
@@ -152,6 +152,14 @@
 # BYTE-IDENTICAL-WHEN-ABSENT: no line is emitted when the flag is absent. An unrecognised value
 # (anything other than `light` or `phased`) is a usage error (exit 2), never silently ignored.
 #
+# --probe-answer "..." (plan phase only -- a route-verdict policy accepted a `probe` verdict and
+# its aux dispatch's carrier answer has since been threaded back in by
+# orchestrate-cycle-plan.sh's build_args block): when present AND phase is `plan`, emits a
+# "## Probe Answer" section (not merely an Identity line, unlike --plan-tier -- the answer text
+# itself needs room a single Identity line cannot give it), placed beside "## Research Artifact"
+# /"## Prior Plan" above. BYTE-IDENTICAL-WHEN-ABSENT: no section is emitted when the flag is
+# absent or empty.
+#
 # --territory "<json>" (the task that carries concurrent-sibling territory into base-mode
 # dispatch briefs): NO LONGER hard-mode-only. `orchestrate-cycle-plan.sh`'s per-cycle planner now
 # populates this flag for EVERY dispatch a multi-task cycle builds, in EVERY mode, whenever the
@@ -247,6 +255,7 @@ pending_gate_finding=""
 dirty_warning=""
 spec_from_report_flag="false"
 plan_tier_flag=""
+probe_answer_flag=""
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -280,6 +289,7 @@ while [ "$#" -gt 0 ]; do
       esac
       shift 2
       ;;
+    --probe-answer) probe_answer_flag="${2:-}"; shift 2 ;;
     --help|-h) usage; exit 0 ;;
     *)
       echo "ERROR: orchestrate-build-dispatch.sh: unrecognized argument: $1" >&2
@@ -1114,6 +1124,16 @@ dispatch_file="${dispatch_dir}/${dispatch_seq}.md"
       echo ""
       echo "- existing_plan_path: ${existing_plan_path}"
       echo "- revision_reason: forced --plan round"
+      echo ""
+    fi
+    if [ -n "$probe_answer_flag" ]; then
+      echo "## Probe Answer"
+      echo ""
+      echo "A previously accepted \`probe\` route verdict asked a single bounded question before"
+      echo "this plan round could proceed. The answer below came back from that aux dispatch;"
+      echo "treat it as settled input to this plan, not as something to re-research from scratch."
+      echo ""
+      echo "${probe_answer_flag}"
       echo ""
     fi
   fi

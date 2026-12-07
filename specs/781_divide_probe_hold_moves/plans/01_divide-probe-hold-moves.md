@@ -374,48 +374,53 @@ proof, or elaboration surface a cheaper tier would miss and none a `full` run wo
 
 ---
 
-### Phase 3: The probe move [NOT STARTED]
+### Phase 3: The probe move [COMPLETED]
 
 **Goal**: A `probe` verdict dispatches one bounded aux question, produces no plan artifact, and its
 answer reaches the following plan dispatch.
 
 **Tasks**:
-- [ ] `orchestrate-build-aux-dispatch.sh`: add `probe` as a fifth kind — update the header's kind
+- [x] `orchestrate-build-aux-dispatch.sh`: add `probe` as a fifth kind — update the header's kind
       list, the `usage()` text, the kind validation `case`, and the fixed-agent `case` (`probe ->
       fork`, matching the other two single-question kinds). Add a `--probe-question` flag, required
-      for `kind=probe`, rejected with exit 2 when absent.
-- [ ] `orchestrate-build-aux-dispatch.sh`: add the `probe` prompt, instructing the fork to answer
+      for `kind=probe`, rejected with exit 2 when absent. *(completed)*
+- [x] `orchestrate-build-aux-dispatch.sh`: add the `probe` prompt, instructing the fork to answer
       the one named question and write compact JSON to `${TASK_DIR_ABS}/.probe-result.json` with
       `{verdict, answer, evidence}`, carrying the same unconditional-write insistence clause
-      `blocker-research` already uses (the carrier is the only channel a later cycle reads).
-- [ ] `orchestrate-cycle-plan.sh`: add `MAX_PROBES=1` beside `MAX_BLOCKER_ESCALATIONS` /
-      `MAX_DRIFT_INSPECTIONS`.
-- [ ] `orchestrate-cycle-plan.sh`: replace the `probe)` refusal arm — read the question as
+      `blocker-research` already uses (the carrier is the only channel a later cycle reads). *(completed)*
+- [x] `orchestrate-cycle-plan.sh`: add `MAX_PROBES=1` beside `MAX_BLOCKER_ESCALATIONS` /
+      `MAX_DRIFT_INSPECTIONS`. *(completed)*
+- [x] `orchestrate-cycle-plan.sh`: replace the `probe)` refusal arm — read the question as
       `.question // .rationale` (Decision 1), refuse by name as
       `route_verdict_policy:probe_budget_exhausted` once `probe_count[$t]` reaches `MAX_PROBES`,
       otherwise write `aux_pending[$t] = {kind: "probe", question: ...}`, bump `probe_count[$t]`,
       set `triage_group[$t]="skip"` with a reason naming the question, and record the accepted
-      disposition through the existing accept path.
-- [ ] `orchestrate-cycle-plan.sh`: in the aux-emission loop's carrier-priority block (alongside the
+      disposition through the existing accept path. *(completed: the probe-count cap is checked and
+      bumped once, inside this policy arm only -- NOT re-checked in the aux-emission loop, since a
+      second check there against the same already-bumped counter would immediately cancel the one
+      probe just admitted; caught and fixed during implementation)*
+- [x] `orchestrate-cycle-plan.sh`: in the aux-emission loop's carrier-priority block (alongside the
       `.blocker-research.json` and `.drift-inspection.json` branches), add a `.probe-result.json`
       branch that reads `{verdict, answer}`, sets `route_probe_answer[$t]`, marks the file for
-      deletion in the live-only half, and clears `aux_pending[$t]`.
-- [ ] `orchestrate-cycle-plan.sh`: add a `probe)` arm to the `case "$aux_kind"` block emitting the
+      deletion in the live-only half, and clears `aux_pending[$t]`. *(completed)*
+- [x] `orchestrate-cycle-plan.sh`: add a `probe)` arm to the `case "$aux_kind"` block emitting the
       aux row with `--probe-question`, using confirm-then-clear (leave `aux_pending` set at
-      emission, exactly as `blocker-research` does).
-- [ ] `orchestrate-build-dispatch.sh`: add `--probe-answer "..."` which, when present and
+      emission, exactly as `blocker-research` does). *(completed)*
+- [x] `orchestrate-build-dispatch.sh`: add `--probe-answer "..."` which, when present and
       `phase == plan`, emits a `## Probe Answer` section into the dispatch file — modelled
-      line-for-line on the existing `--plan-tier` handling.
-- [ ] `orchestrate-cycle-plan.sh`: forward `--probe-answer` in the `build_args` block beside the
-      existing `--spec-from-report` / `--plan-tier` forwarding.
-- [ ] `test-orchestrate-build-aux-dispatch.sh`: fixtures for the `probe` kind — agent resolves to
+      line-for-line on the existing `--plan-tier` handling. *(completed)*
+- [x] `orchestrate-cycle-plan.sh`: forward `--probe-answer` in the `build_args` block beside the
+      existing `--spec-from-report` / `--plan-tier` forwarding. *(completed)*
+- [x] `test-orchestrate-build-aux-dispatch.sh`: fixtures for the `probe` kind — agent resolves to
       `fork`, the prompt names the question and the carrier path, a missing `--probe-question` exits
-      2.
-- [ ] `test-orchestrate-cycle-plan.sh`: rewrite Group 47 Fixture (d), which currently asserts the
+      2. *(completed)*
+- [x] `test-orchestrate-cycle-plan.sh`: rewrite Group 47 Fixture (d), which currently asserts the
       `probe_unsupported` refusal and carries `"phase": "research"` on a plan-round-only verdict —
       correct the phase to `plan` and assert acceptance, the `aux_pending` write, and the `skip`
       group. Add fixtures for the one-cycle emission latency, carrier consumption threading the
-      answer into the composed plan dispatch, and the `MAX_PROBES` cap refusal.
+      answer into the composed plan dispatch, and the `MAX_PROBES` cap refusal. *(completed: also
+      added Group 10 Case J/K covering the aux-emission mechanics directly; fixed a test-ordering
+      hazard where an earlier case's write_state had dropped the fixture candidate from state.json)*
 
 **Timing**: 2 hours
 
