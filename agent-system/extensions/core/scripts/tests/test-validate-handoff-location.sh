@@ -43,7 +43,8 @@ HOOK_SRC="$SCRIPT_DIR/../../hooks/validate-handoff-location.sh"
 # copied validator's existing REPO_ROOT env-override resolves to the real, already-present lib
 # instead of failing with an unrelated environment error -- exported so it is inherited by the
 # hook subprocess below and, transitively, by the validator subprocess the hook itself spawns.
-export REPO_ROOT="$(common_test_repo_root "$SCRIPT_DIR")"
+REPO_ROOT="$(common_test_repo_root "$SCRIPT_DIR")"
+export REPO_ROOT
 
 PASSED=0
 FAILED=0
