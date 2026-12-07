@@ -2693,6 +2693,62 @@ fi
 build_fixture
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 30: --spec-from-description ('## Spec (No Plan — Description)', description resolution, byte-identity when absent, mutual exclusion with --spec-from-report)"
+
+run_sut implement --clean --seq 30
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_g30_noflag="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content_g30_noflag" "## Plan" "implement (no --spec-from-description): '## Plan' section present"
+  assert_not_contains "$content_g30_noflag" "## Spec (No Plan — Description)" "implement (no --spec-from-description): '## Spec (No Plan — Description)' absent"
+  assert_not_contains "$content_g30_noflag" "## Spec (No Plan)" "implement (no --spec-from-description): '## Spec (No Plan)' absent"
+else
+  common_test_fail "implement (no --spec-from-description): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+run_sut implement --clean --seq 30 --spec-from-description
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_g30_spec="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content_g30_spec" "## Spec (No Plan — Description)" "implement (--spec-from-description): '## Spec (No Plan — Description)' section present"
+  assert_not_contains "$content_g30_spec" "## Plan" "implement (--spec-from-description): '## Plan' section absent"
+  assert_not_contains "$content_g30_spec" "## Spec (No Plan)" "implement (--spec-from-description): the report-backed section name is absent (distinct section)"
+  assert_contains "$content_g30_spec" "Fixture task description for orchestrate-build-dispatch.sh test suite" "implement (--spec-from-description): renders the resolved task description verbatim"
+  assert_not_contains "$content_g30_spec" "- plan_path:" "implement (--spec-from-description): no plan_path line"
+  assert_not_contains "$content_g30_spec" "spec_report_path:" "implement (--spec-from-description): no spec_report_path line"
+  assert_contains "$content_g30_spec" "NO RESEARCH ROUND" "implement (--spec-from-description): carries the unvalidated-premise sentence"
+  assert_contains "$content_g30_spec" "premise re-validation" "implement (--spec-from-description): carries the premise-re-validation obligation"
+  assert_contains "$content_g30_spec" '```json' "implement (--spec-from-description): Continuation json body still present (shared, not plan-specific)"
+else
+  common_test_fail "implement (--spec-from-description): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# Byte-identity when absent: a build at the SAME seq with neither spec flag is unaffected by
+# --spec-from-description's mere existence -- re-run the no-flag case and diff against the first
+# no-flag capture above.
+run_sut implement --clean --seq 30
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_g30_noflag2="$(cat "$LAST_DISPATCH_FILE")"
+  if [ "$content_g30_noflag2" = "$content_g30_noflag" ]; then
+    common_test_pass "implement (no --spec-from-description, repeated): byte-identical to the first no-flag build"
+  else
+    common_test_fail "implement (no --spec-from-description, repeated): diverged from the first no-flag build"
+  fi
+else
+  common_test_fail "implement (no --spec-from-description, repeated): SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# Mutual exclusion: both spec flags together exit non-zero, never silently picking one.
+both_spec_out="$(SKILL_REPO_ROOT="$FIXTURE" bash "$SUT" "$TASK_NUM" implement --session sess_test_fixture --seq 30 --spec-from-report --spec-from-description 2>&1)"
+both_spec_rc=$?
+if [ "$both_spec_rc" -ne 0 ] && echo "$both_spec_out" | grep -q "mutually exclusive"; then
+  common_test_pass "implement (--spec-from-report + --spec-from-description together): rejected loudly (non-zero exit) naming mutual exclusion"
+else
+  common_test_fail "implement (--spec-from-report + --spec-from-description together): expected a non-zero exit naming mutual exclusion, got exit=$both_spec_rc output=$both_spec_out"
+fi
+
+# Restore fixture state.
+build_fixture
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Summary
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""

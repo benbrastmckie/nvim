@@ -2484,6 +2484,19 @@ apply_route_verdict_policy() {
     # refusal, using pd_prior_dsc[$t] (the only dispatch_seq this function has in hand here) for
     # the written entry's own seq -- see route_verdict_policy_refuse's header for why that is
     # always the right source, not just for this one case.
+    #
+    # NOTE: dispatch_seq: 0 is the deliberate creation-time sentinel, NOT an unresolvable value --
+    # it never reaches this branch. jq's `//` substitutes only on `null`/`false` (Premise
+    # Re-Validation: `echo '[{"dispatch_seq":0}]' | jq -r '(.[-1].dispatch_seq // "null")'` prints
+    # `0`), so the `verdict_seq=$(... // "null" ...)` read above resolves `0` to the literal
+    # string `"0"`, which fails both `[ "$verdict_seq" = "null" ]` and `[ -z "$verdict_seq" ]` and
+    # falls through to the once-only-consumption check below exactly like any real dispatch_seq
+    # would. See context/contracts/route-verdict.md's creation-time narrowing subsection for the
+    # full sentinel contract and why `0` can never collide with a real round's dispatch_seq
+    # (every real one is minted starting from 1). A future refactor that rewrites this `//
+    # "null"` idiom as a `.dispatch_seq > 0` test, or that normalizes dispatch_seq to a positive
+    # integer, would silently re-route every creation-time verdict into THIS refusal branch with
+    # no test failing unless the regression case below is kept.
     route_verdict_policy_refuse "$t" "route_verdict_policy:unresolvable_verdict_seq" "$verdict" "$rphase"
     return 0
   fi
@@ -2504,7 +2517,15 @@ apply_route_verdict_policy() {
   local is_hold_until="false" hold_until_condition_json=""
   case "$verdict" in
     needs_more_research|research) to_group="research" ;;
-    implement_direct) to_group="implement"; spec_from_report="true" ;;
+    implement_direct)
+      to_group="implement"
+      # Decision 6: the two spec-source flags are mutually exclusive per dispatch. A
+      # creation-time implement_direct (rphase == "creation") spec-sources from the task's own
+      # description, never the report -- spec_from_report stays "false" here so the admission
+      # gate below (and the forwarding at the build_args block) never sets BOTH
+      # route_spec_from_report[$t] and route_spec_from_description[$t] for the same task.
+      [ "${rphase:-}" != "creation" ] && spec_from_report="true"
+      ;;
     light_plan) to_group="plan"; plan_tier="light" ;;
     phased_plan) to_group="plan"; plan_tier="phased" ;;
     revise) to_group="plan" ;;
@@ -2578,7 +2599,31 @@ apply_route_verdict_policy() {
   # as its spec cannot be built without one. This is the concrete form of "a plan OR an accepted
   # implement_direct verdict" -- the existing forced-implement no-plan gate elsewhere in this
   # script is NOT edited.
-  if [ "$verdict" = "implement_direct" ]; then
+  #
+  # Decision 6: the creation-time case branches BEFORE the report-count check, never falls
+  # through into it. A creation-time implement_direct (rphase == "creation") has no report to
+  # consult at all -- the task's own `.description` is the admissible spec source instead, and
+  # the report count is not read for this branch. Both halves of this coupled fix (the gate
+  # relaxation here, and the --spec-from-description forwarding below) land in this same phase;
+  # landing only one half would leave either a relaxation with nothing to forward, or a forward
+  # flag nothing ever sets -- see this plan's Rollback/Contingency section.
+  _RVP_CREATION_SPEC_MIN_LEN=80
+  if [ "$verdict" = "implement_direct" ] && [ "${rphase:-}" = "creation" ]; then
+    local _rvp_creation_desc _rvp_creation_desc_len
+    _rvp_creation_desc=$(lookup_project "$t" | jq -r '.description // ""')
+    _rvp_creation_desc_len=${#_rvp_creation_desc}
+    if [ "$_rvp_creation_desc_len" -lt "$_RVP_CREATION_SPEC_MIN_LEN" ]; then
+      # NEW, distinct gate name -- never implement_direct_no_report, which stays scoped to the
+      # non-creation (report-backed) path below and keeps its own byte-identical behaviour. The
+      # two refusals have different remedies (write a substantive description vs. produce a
+      # research report) and must stay distinguishable in route_verdict_history's disposition
+      # string and in this cycle's stderr line -- route_verdict_policy_refuse already names the
+      # gate in both places, so no further plumbing is needed here.
+      route_verdict_policy_refuse "$t" "route_verdict_policy:implement_direct_no_spec_source" "$verdict" "$rphase"
+      return 0
+    fi
+    route_spec_from_description[$t]="true"
+  elif [ "$verdict" = "implement_direct" ]; then
     local _rvp_task_dir_abs _rvp_report_count
     _rvp_task_dir_abs="${PROJECT_ROOT}/$(task_lookup_dir "$t" "${project_names[$t]:-}" "$PROJECT_ROOT")"
     # `|| _rvp_report_count=0`: under `set -e -o pipefail`, `find` on a NOT-YET-EXISTING
@@ -2794,8 +2839,13 @@ apply_route_verdict_policy() {
 }
 
 # route_spec_from_report/route_plan_tier are read by the build_args block forwarding
-# --spec-from-report / --plan-tier to orchestrate-build-dispatch.sh.
+# --spec-from-report / --plan-tier to orchestrate-build-dispatch.sh. route_spec_from_description
+# is its Decision 6 sibling: forwarded as --spec-from-description instead, for a creation-time
+# implement_direct whose spec source is the task's own description rather than a report. The two
+# are mutually exclusive per dispatch (apply_route_verdict_policy's implement_direct case arm
+# above never sets both for the same task).
 declare -A route_spec_from_report=()
+declare -A route_spec_from_description=()
 declare -A route_plan_tier=()
 for t in "${eligible_tasks[@]}"; do
   apply_route_verdict_policy "$t"
@@ -3946,6 +3996,13 @@ for t in "${probed_dispatch_post_h1[@]}"; do
   # every task today, since no agent emits a route_verdict yet), so this is byte-identical to a
   # build before this feature existed in the common case.
   [ "${route_spec_from_report[$t]:-false}" = "true" ] && [ "$g" = "implement" ] && build_args+=(--spec-from-report)
+  # Decision 6's sibling forward: route_spec_from_description[$t] is set only for an accepted
+  # CREATION-TIME implement_direct verdict whose description cleared the admission gate's
+  # minimum-substantive-length check above. Mutually exclusive with --spec-from-report per
+  # dispatch by construction (apply_route_verdict_policy's implement_direct case arm never sets
+  # both route_spec_from_report[$t] and route_spec_from_description[$t] for the same task), so no
+  # further assertion is needed here beyond the two flags never being forwarded together.
+  [ "${route_spec_from_description[$t]:-false}" = "true" ] && [ "$g" = "implement" ] && build_args+=(--spec-from-description)
   [ -n "${route_plan_tier[$t]:-}" ] && [ "$g" = "plan" ] && build_args+=(--plan-tier "${route_plan_tier[$t]}")
   # --probe-answer (Phase 3, the probe move): route_probe_answer[$t] is set by the aux-decision
   # loop's .probe-result.json carrier branch, far above this point in the cycle -- a confirmed

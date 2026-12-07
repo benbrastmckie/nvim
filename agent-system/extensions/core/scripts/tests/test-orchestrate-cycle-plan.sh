@@ -9192,6 +9192,131 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 51: creation-time implement_direct reachability (task_creation_entry_estimate) --
+# (a) the dispatch_seq: 0 sentinel regression case (a creation-phase history entry is NOT
+#     refused as unresolvable), (b) a creation-phase implement_direct with a substantive
+#     description accepted with route_spec_from_description set, (c) the same with an absent/
+#     trivial description refused under the NEW gate name
+#     route_verdict_policy:implement_direct_no_spec_source, with that name appearing in the
+#     written disposition string. Fixture (b) of Group 47 above (and its no-report companion)
+#     already proves the NON-creation implement_direct path (phase "research",
+#     implement_direct_no_report) stays byte-identical -- not duplicated here.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 51: creation-time implement_direct reachability"
+
+# ─── Fixture (a): dispatch_seq: 0 is the creation sentinel, NOT an unresolvable verdict_seq ────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 5101, "project_name": "g51a_dsc_zero", "task_type": "general", "status": "not_started", "description": "Group 51 fixture (a): dispatch_seq 0 creation sentinel is not refused as unresolvable", "dependencies": [], "file_scope": [],
+     "route_verdict": {"verdict": "light_plan", "rationale": "self-contained, two edit sites named", "evidence": ["e"]},
+     "route_verdict_history": [{"verdict": "light_plan", "phase": "creation", "dispatch_seq": 0, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
+    }
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/5101_g51a_dsc_zero"
+mkdir -p "$WORKDIR/specs/5101_g51a_dsc_zero/reports"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g51a.json"
+
+run_sut --session g51a --no-plan-cache -- 5101
+if [[ "$LAST_STDERR" != *"route_verdict_policy:unresolvable_verdict_seq"* ]]; then
+  common_test_pass "Group 51 Fixture (a): a creation-phase dispatch_seq:0 history entry is NOT refused as unresolvable"
+else
+  common_test_fail "Group 51 Fixture (a): dispatch_seq:0 was wrongly treated as unresolvable, got: $LAST_STDERR"
+fi
+if [ "$(jqf '.dispatch | map(select(.task == 5101 and .phase == "plan")) | length')" = "1" ]; then
+  common_test_pass "Group 51 Fixture (a): light_plan overrides a 'not_started' candidate #5101 to a plan dispatch"
+else
+  common_test_fail "Group 51 Fixture (a): expected a plan dispatch for candidate #5101, got: $LAST_STDOUT"
+fi
+g51a_disp=$(jq -r '.active_projects[] | select(.project_number==5101) | .route_verdict_history[-1].disposition' "$STATE_FILE")
+if [ "$g51a_disp" = "accepted" ]; then
+  common_test_pass "Group 51 Fixture (a): the creation-phase verdict is recorded as accepted (not refused)"
+else
+  common_test_fail "Group 51 Fixture (a): expected disposition 'accepted', got '$g51a_disp'"
+fi
+
+# ─── Fixture (b): creation-phase implement_direct with a substantive description -- accepted,
+# route_spec_from_description set, composed dispatch carries "## Spec (No Plan — Description)"
+# naming the description and the unvalidated-premise sentences, with no plan_path/spec_report_path
+# line ────────────────────────────────────────────────────────────────────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 5102, "project_name": "g51b_spec_from_desc", "task_type": "general", "status": "not_started", "description": "Group 51 fixture (b): this is a self-contained, substantive description naming exactly what to do -- add a new constant and one new case to an existing dispatcher function, following the pattern three sibling cases already use, with no claims about current code left to verify.", "dependencies": [], "file_scope": [],
+     "route_verdict": {"verdict": "implement_direct", "rationale": "self-contained, small, single-area", "evidence": ["e"]},
+     "route_verdict_history": [{"verdict": "implement_direct", "phase": "creation", "dispatch_seq": 0, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
+    }
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/5102_g51b_spec_from_desc"
+mkdir -p "$WORKDIR/specs/5102_g51b_spec_from_desc"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g51b.json"
+
+run_sut --session g51b --no-plan-cache -- 5102
+if [ "$(jqf '.dispatch | map(select(.task == 5102 and .phase == "implement")) | length')" = "1" ]; then
+  common_test_pass "Group 51 Fixture (b): creation-phase implement_direct with a substantive description dispatches to implement"
+else
+  common_test_fail "Group 51 Fixture (b): expected an implement dispatch for candidate #5102, got: $LAST_STDOUT"
+fi
+g51b_dispatch_file="$(jqf '.dispatch | map(select(.task == 5102)) | .[0].dispatch_file // empty')"
+if [ -f "$g51b_dispatch_file" ] && grep -q "## Spec (No Plan — Description)" "$g51b_dispatch_file" \
+   && grep -q "self-contained, substantive description" "$g51b_dispatch_file" \
+   && grep -qi "NO RESEARCH ROUND" "$g51b_dispatch_file" \
+   && ! grep -q "^- plan_path:" "$g51b_dispatch_file" \
+   && ! grep -q "^- spec_report_path:" "$g51b_dispatch_file"; then
+  common_test_pass "Group 51 Fixture (b): the composed dispatch carries '## Spec (No Plan — Description)' with the description and the unvalidated-premise sentence, no plan_path/spec_report_path line"
+else
+  common_test_fail "Group 51 Fixture (b): expected the description-spec section in $g51b_dispatch_file"
+fi
+
+# ─── Fixture (c): the SAME creation-phase implement_direct verdict, but the candidate's own
+# description is absent/trivial -- refused under the NEW gate name
+# route_verdict_policy:implement_direct_no_spec_source, distinct from implement_direct_no_report,
+# with that name appearing in the written disposition string ───────────────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 5103, "project_name": "g51c_no_spec_source", "task_type": "general", "status": "not_started", "description": "too short", "dependencies": [], "file_scope": [],
+     "route_verdict": {"verdict": "implement_direct", "rationale": "self-contained, small, single-area", "evidence": ["e"]},
+     "route_verdict_history": [{"verdict": "implement_direct", "phase": "creation", "dispatch_seq": 0, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
+    }
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/5103_g51c_no_spec_source"
+mkdir -p "$WORKDIR/specs/5103_g51c_no_spec_source"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g51c.json"
+
+run_sut --session g51c --no-plan-cache -- 5103
+if [[ "$LAST_STDERR" == *"route_verdict_policy:implement_direct_no_spec_source"* ]]; then
+  common_test_pass "Group 51 Fixture (c): refused by the NEW name (route_verdict_policy:implement_direct_no_spec_source) with a trivial description"
+else
+  common_test_fail "Group 51 Fixture (c): expected the named no-spec-source refusal on stderr, got: $LAST_STDERR"
+fi
+if [[ "$LAST_STDERR" != *"implement_direct_no_report"* ]]; then
+  common_test_pass "Group 51 Fixture (c): the creation-phase refusal never falls through to implement_direct_no_report"
+else
+  common_test_fail "Group 51 Fixture (c): unexpectedly also mentioned implement_direct_no_report: $LAST_STDERR"
+fi
+if [ "$(jqf '.dispatch | map(select(.task == 5103 and .phase == "implement")) | length')" = "0" ]; then
+  common_test_pass "Group 51 Fixture (c): no implement dispatch is composed for the refused candidate"
+else
+  common_test_fail "Group 51 Fixture (c): unexpectedly composed an implement dispatch, got: $LAST_STDOUT"
+fi
+g51c_disp=$(jq -r '.active_projects[] | select(.project_number==5103) | .route_verdict_history[-1].disposition' "$STATE_FILE")
+if [ "$g51c_disp" = "refused:route_verdict_policy:implement_direct_no_spec_source" ]; then
+  common_test_pass "Group 51 Fixture (c): the written disposition string names the new refusing gate"
+else
+  common_test_fail "Group 51 Fixture (c): expected refused:route_verdict_policy:implement_direct_no_spec_source, got '$g51c_disp'"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Group 48: auto_serialization_edge -- goal (c) of the rolling-dispatch-and-shared-record-scope
 # decision. An UNORDERED in_batch file_scope_collision defer now backfills a durable
 # dependencies[] edge (the deferred candidate depends on the peer that stayed admitted) with

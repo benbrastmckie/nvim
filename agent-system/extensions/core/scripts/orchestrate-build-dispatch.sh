@@ -22,7 +22,7 @@
 #   orchestrate-build-dispatch.sh <task_number> <phase> --session SID --seq N
 #     [--clean] [--lit] [--compare] [--gate] [--hard] [--fast] [--model M] [--focus "..."]
 #     [--territory "..."] [--phase-number N] [--dispatch-start-ts TS] [--allow-terminal]
-#     [--spec-from-report] [--plan-tier light|phased] [--probe-answer "..."]
+#     [--spec-from-report] [--spec-from-description] [--plan-tier light|phased] [--probe-answer "..."]
 #
 # --allow-terminal: forwarded verbatim as skill_validate_input's 2nd positional argument, so a
 # forced /orchestrate dispatch (--research/--plan/--implement on an already-terminal task) can
@@ -146,6 +146,22 @@
 # unchanged by its existence. Never edits agents/general-implementation-agent.md -- the no-plan
 # implement directive is carried entirely by this composed section.
 #
+# --spec-from-description (implement phase only -- a route-verdict policy accepted a
+# CREATION-TIME `implement_direct` verdict, whose spec source is the task's own `.description`
+# in `specs/state.json` rather than any research report, because no research round ever ran):
+# when present AND phase is `implement`, skips the `plan_path` resolution entirely, resolves the
+# task description directly from `specs/state.json` for this task number, and emits a
+# "## Spec (No Plan — Description)" section in place of "## Plan". BYTE-IDENTICAL-WHEN-ABSENT,
+# exactly like `--spec-from-report` above: a dispatch built without this flag is unchanged by its
+# existence. A SIBLING flag, never a silent fallback inside `--spec-from-report` -- the two are
+# mutually exclusive per dispatch (refused loudly, exit 2, if both are given), because
+# `--spec-from-report`'s own prose above says in as many words "the research report named above
+# is the work list", which would be false for a dispatch with no report at all. The composed
+# section's own prose states that NO research round validated any claim this description makes
+# about current code, and that the implementer owes premise re-validation against live state
+# before acting on any such claim (Decision 6's counterweight to a wrong creation-time estimate
+# skipping research on something that needed it).
+#
 # --plan-tier light|phased (plan phase only -- a route-verdict policy accepted a `light_plan` or
 # `phased_plan` verdict): when present AND phase is `plan`, emits a single `- plan_tier: <value>`
 # line in the "## Identity" section, exactly as compare_flag/gate_flag do above.
@@ -254,6 +270,7 @@ allow_terminal="false"
 pending_gate_finding=""
 dirty_warning=""
 spec_from_report_flag="false"
+spec_from_description_flag="false"
 plan_tier_flag=""
 probe_answer_flag=""
 
@@ -277,6 +294,7 @@ while [ "$#" -gt 0 ]; do
     --pending-gate-finding) pending_gate_finding="${2:-}"; shift 2 ;;
     --dirty-warning) dirty_warning="${2:-}"; shift 2 ;;
     --spec-from-report) spec_from_report_flag="true"; shift ;;
+    --spec-from-description) spec_from_description_flag="true"; shift ;;
     --plan-tier)
       plan_tier_flag="${2:-}"
       case "$plan_tier_flag" in
@@ -301,6 +319,12 @@ done
 
 if [ -z "$session_id" ] || [ -z "$dispatch_seq" ]; then
   echo "ERROR: orchestrate-build-dispatch.sh: --session and --seq are required" >&2
+  usage >&2
+  exit 2
+fi
+
+if [ "$spec_from_report_flag" = "true" ] && [ "$spec_from_description_flag" = "true" ]; then
+  echo "ERROR: orchestrate-build-dispatch.sh: --spec-from-report and --spec-from-description are mutually exclusive per dispatch" >&2
   usage >&2
   exit 2
 fi
@@ -367,6 +391,7 @@ research_artifact=""
 existing_plan_path=""
 plan_path=""
 spec_report_path=""
+spec_description=""
 continuation="null"
 
 if [ "$phase" = "plan" ]; then
@@ -393,6 +418,13 @@ if [ "$phase" = "implement" ]; then
     if [ -z "$spec_report_path" ]; then
       spec_report_path=$(ls -1 "${TASK_DIR}/reports/"*.md 2>/dev/null | sort -V | tail -1) || spec_report_path=""
     fi
+  elif [ "$spec_from_description_flag" = "true" ]; then
+    # --spec-from-description: an accepted CREATION-TIME implement_direct route verdict. Skip
+    # plan_path resolution entirely -- this dispatch carries no plan artifact and no report --
+    # and resolve the task's own description directly from specs/state.json.
+    spec_description=$(jq -r --argjson num "$task_number" \
+      '.active_projects[] | select(.project_number == $num) | .description // ""' \
+      specs/state.json)
   else
     plan_path=$(ls -1 "${TASK_DIR}/plans/"*.md 2>/dev/null | sort -V | tail -1) || plan_path=""
   fi
@@ -1152,6 +1184,33 @@ dispatch_file="${dispatch_dir}/${dispatch_seq}.md"
     echo "summary artifact at close. The \`full\` verification obligation this task owes is"
     echo "deferred to the orchestration close under /orchestrate, exactly as a plan-driven"
     echo "implement dispatch's own final phase would defer it."
+    echo ""
+    if [ -n "$deploy_ordering_instruction" ]; then
+      echo "$deploy_ordering_instruction"
+      echo ""
+    fi
+  elif [ "$phase" = "implement" ] && [ "$spec_from_description_flag" = "true" ]; then
+    # "## Spec (No Plan — Description)" in place of "## Plan" -- an accepted CREATION-TIME
+    # implement_direct route verdict. STATIC PROSE interpolating only the resolved description
+    # text, never a per-cycle-varying value (no extension to cycle_plan_dispatch_hash()'s strip
+    # pattern is needed for this section), mirroring the "## Spec (No Plan)" block above.
+    echo "## Spec (No Plan — Description)"
+    echo ""
+    echo "${spec_description}"
+    echo ""
+    echo "This dispatch carries NO plan artifact and NO research report -- a route verdict"
+    echo "accepted a CREATION-TIME \`implement_direct\` verdict for this task, before any research"
+    echo "round ever ran. The task description above is the work list. NO RESEARCH ROUND"
+    echo "VALIDATED ANY CLAIM THIS DESCRIPTION MAKES ABOUT CURRENT CODE -- the implementer owes"
+    echo "premise re-validation against live state before acting on any such claim, per the"
+    echo "Carried-Figure Discipline machinery that already exists for exactly this (see"
+    echo "\`context/formats/report-format.md\`'s \"## Carried-Figure Discipline\" section). This is"
+    echo "Decision 6's counterweight to a wrong creation-time estimate skipping research on"
+    echo "something that needed it -- it is not optional framing. The ordinary"
+    echo "commit-per-green-sub-step mandate still applies exactly as it would under a plan. The"
+    echo "implementer still owes a summary artifact at close. The \`full\` verification obligation"
+    echo "this task owes is deferred to the orchestration close under /orchestrate, exactly as a"
+    echo "plan-driven implement dispatch's own final phase would defer it."
     echo ""
     if [ -n "$deploy_ordering_instruction" ]; then
       echo "$deploy_ordering_instruction"

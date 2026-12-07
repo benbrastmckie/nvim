@@ -604,7 +604,7 @@ task becomes a refactor the phase must either absorb or report.
 
 ---
 
-### Phase 4: Reachable creation-time implement_direct, and the sentinel made explicit [NOT STARTED]
+### Phase 4: Reachable creation-time implement_direct, and the sentinel made explicit [COMPLETED]
 
 **Goal**: Close the one place the landed mechanism actively refuses a creation-time verdict, with
 both halves of the coupled fix in this single phase, and pin the `dispatch_seq: 0` tolerance so a
@@ -612,12 +612,12 @@ future refactor cannot silently remove it.
 
 **Tasks**:
 
-- [ ] In `scripts/orchestrate-cycle-plan.sh`, at the unresolvable-`verdict_seq` guard
+- [x] In `scripts/orchestrate-cycle-plan.sh`, at the unresolvable-`verdict_seq` guard
       (currently ~line 2484), add a comment naming `dispatch_seq: 0` as the creation sentinel this
       guard deliberately admits, stating that jq's `//` substitutes only on `null`/`false` so `0`
       survives as the literal `"0"`, and pointing at `context/contracts/route-verdict.md`'s
       creation-narrowing subsection. Change no logic here — the guard is already correct.
-- [ ] In the same file's `implement_direct` admission gate (currently ~lines 2580-2595), branch on
+- [x] In the same file's `implement_direct` admission gate (currently ~lines 2580-2595), branch on
       `rphase == "creation"`: in that branch the report count is not consulted at all; instead the
       task's own `.description` from `specs/state.json` must be present and above a minimum
       substantive length. Refuse under the NEW gate name
@@ -625,16 +625,16 @@ future refactor cannot silently remove it.
       non-creation path's `implement_direct_no_report` behaviour byte-identical. Preserve the
       existing `|| _rvp_report_count=0` `set -e`/`pipefail` guard idiom on whichever `find` call
       survives.
-- [ ] Declare `route_spec_from_description` alongside the existing `route_spec_from_report`
+- [x] Declare `route_spec_from_description` alongside the existing `route_spec_from_report`
       associative array, set it on the accepted creation-time `implement_direct` path, and
       forward `--spec-from-description` from the `build_args` block (alongside the existing
       `--spec-from-report` line, ~line 3948) when the group is `implement`. The two flags are
       mutually exclusive per dispatch; assert that rather than letting both be forwarded.
-- [ ] In `scripts/orchestrate-build-dispatch.sh`, add a `--spec-from-description` flag: parse it,
+- [x] In `scripts/orchestrate-build-dispatch.sh`, add a `--spec-from-description` flag: parse it,
       document it in the header block beside `--spec-from-report`'s own paragraph including the
       same BYTE-IDENTICAL-WHEN-ABSENT statement, resolve the task description from
       `specs/state.json` for this task number, and refuse loudly if both spec flags are given.
-- [ ] Emit a `## Spec (No Plan — Description)` section in place of `## Plan` when that flag is
+- [x] Emit a `## Spec (No Plan — Description)` section in place of `## Plan` when that flag is
       active, following the existing `## Spec (No Plan)` block's structure (static prose
       interpolating only resolved values, so `cycle_plan_dispatch_hash()`'s strip pattern needs no
       extension). The prose MUST state that no research round validated any claim this
@@ -642,14 +642,14 @@ future refactor cannot silently remove it.
       against live state before acting on any such claim — this is Decision 6's counterweight, not
       optional framing. Carry forward the existing block's commit-per-green-sub-step mandate,
       summary obligation, and `full`-deferral sentences.
-- [ ] Add cases to `scripts/tests/test-orchestrate-cycle-plan.sh`: the `dispatch_seq: 0`
+- [x] Add cases to `scripts/tests/test-orchestrate-cycle-plan.sh`: the `dispatch_seq: 0`
       regression case (a creation-phase history entry is NOT refused as unresolvable); a
       creation-phase `implement_direct` with a substantive description accepted and
       `route_spec_from_description` set; the same with an absent or trivial description refused
       under the new gate name, with that name appearing in the written `disposition` string; a
       NON-creation `implement_direct` with no report still refused under the original
       `implement_direct_no_report` name (the byte-identical assertion).
-- [ ] Add cases to `scripts/tests/test-orchestrate-build-dispatch.sh`: `--spec-from-description`
+- [x] Add cases to `scripts/tests/test-orchestrate-build-dispatch.sh`: `--spec-from-description`
       renders the new section with a non-empty description and the unvalidated-premise sentences;
       absent, the composed file is byte-identical to a pre-flag build; both flags together exit
       non-zero.
