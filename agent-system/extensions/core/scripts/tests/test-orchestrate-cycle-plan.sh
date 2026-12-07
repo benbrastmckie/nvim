@@ -8775,6 +8775,174 @@ else
   common_test_fail "Group 47 no-verdict invariance: a route-verdict field was unexpectedly introduced: $g47e_entry_after"
 fi
 
+# ─── Fixture (e): an accepted divide verdict creates children with the right parent_task/
+# split_depth, writes the parent LIVE at status "blocked" (never "expanded") with
+# previous_status preserved and kind:semantic child dependency edges, and produces no dispatch
+# row for the parent this cycle ─────────────────────────────────────────────────────────────────
+write_state <<'EOF'
+{
+  "next_project_number": 4800,
+  "active_projects": [
+    {"project_number": 4710, "project_name": "g47f_divide", "task_type": "general", "status": "researched", "topic": "orchestration", "description": "Group 47 fixture (e): an accepted divide verdict creates children", "dependencies": [], "file_scope": [],
+     "route_verdict": {"verdict": "divide", "rationale": "r", "evidence": ["e"], "children": [{"title": "Split off the parser", "description": "Extract the parser into its own module"}, {"title": "Second child", "description": "Another independent part"}]},
+     "route_verdict_history": [{"verdict": "divide", "phase": "plan", "dispatch_seq": 1, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
+    }
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4710_g47f_divide" "$WORKDIR/specs/4711_split_off_the_parser" "$WORKDIR/specs/4712_second_child"
+mkdir -p "$WORKDIR/specs/4710_g47f_divide"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47f.json"
+
+run_sut --session g47f --no-plan-cache -- 4710
+if [ "$(jqf '.dispatch | map(select(.task == 4710)) | length')" = "0" ]; then
+  common_test_pass "Group 47 Fixture (e): an accepted divide verdict produces no dispatch row for the parent this cycle (to_group=skip)"
+else
+  common_test_fail "Group 47 Fixture (e): expected no dispatch row for candidate #4710 this cycle, got: $LAST_STDOUT"
+fi
+g47f_parent=$(jq -c '.active_projects[] | select(.project_number==4710)' "$STATE_FILE")
+if [ "$(echo "$g47f_parent" | jq -r '.status')" = "blocked" ] && \
+   [ "$(echo "$g47f_parent" | jq -r '.previous_status')" = "researched" ]; then
+  common_test_pass "Group 47 Fixture (e): the parent is written LIVE at status 'blocked' with previous_status preserved"
+else
+  common_test_fail "Group 47 Fixture (e): parent status/previous_status malformed: $g47f_parent"
+fi
+g47f_deps=$(echo "$g47f_parent" | jq -c '.dependencies | sort')
+if [ "$g47f_deps" = "[4711,4712]" ]; then
+  common_test_pass "Group 47 Fixture (e): the parent's dependencies[] names both children"
+else
+  common_test_fail "Group 47 Fixture (e): expected dependencies [4711,4712], got: $g47f_deps"
+fi
+if [ "$(echo "$g47f_parent" | jq -r '.dependency_rationale."4711".kind')" = "semantic" ] && \
+   [ "$(echo "$g47f_parent" | jq -r '.dependency_rationale."4712".kind')" = "semantic" ]; then
+  common_test_pass "Group 47 Fixture (e): both child dependency edges carry kind:semantic rationale"
+else
+  common_test_fail "Group 47 Fixture (e): dependency_rationale malformed: $(echo "$g47f_parent" | jq -c '.dependency_rationale')"
+fi
+g47f_child1=$(jq -c '.active_projects[] | select(.project_number==4711)' "$STATE_FILE")
+g47f_child2=$(jq -c '.active_projects[] | select(.project_number==4712)' "$STATE_FILE")
+if [ "$(echo "$g47f_child1" | jq -r '.parent_task')" = "4710" ] && [ "$(echo "$g47f_child1" | jq -r '.split_depth')" = "1" ] && \
+   [ "$(echo "$g47f_child1" | jq -r '.status')" = "not_started" ] && [ "$(echo "$g47f_child1" | jq -r '.topic')" = "orchestration" ] && \
+   [ "$(echo "$g47f_child2" | jq -r '.parent_task')" = "4710" ] && [ "$(echo "$g47f_child2" | jq -r '.split_depth')" = "1" ]; then
+  common_test_pass "Group 47 Fixture (e): both children carry parent_task=4710, split_depth=1, status=not_started, inherited topic"
+else
+  common_test_fail "Group 47 Fixture (e): child shape malformed (child1: $g47f_child1, child2: $g47f_child2)"
+fi
+if [ "$(jq -r '[.active_projects[].status] | map(select(. == "expanded")) | length' "$STATE_FILE")" = "0" ]; then
+  common_test_pass "Group 47 Fixture (e): 'expanded' is written nowhere"
+else
+  common_test_fail "Group 47 Fixture (e): an 'expanded' status appeared unexpectedly"
+fi
+if [ -d "$WORKDIR/specs/4711_split_off_the_parser" ] && [ -d "$WORKDIR/specs/4712_second_child" ]; then
+  common_test_pass "Group 47 Fixture (e): both child task directories were created"
+else
+  common_test_fail "Group 47 Fixture (e): one or both child task directories are missing"
+fi
+
+# ─── Fixture (e2): dependent-waits bar -- an IN-BATCH candidate depending on the now-blocked
+# split parent waits silently (no needs_human group, no blocked[] row) ──────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4710, "project_name": "g47f_divide", "task_type": "general", "status": "blocked", "previous_status": "researched", "description": "parent", "dependencies": [4711, 4712], "dependency_rationale": {"4711": {"kind": "semantic"}, "4712": {"kind": "semantic"}}, "file_scope": []},
+    {"project_number": 4711, "project_name": "split_off_the_parser", "task_type": "general", "status": "not_started", "description": "child 1", "dependencies": [], "parent_task": 4710, "split_depth": 1, "file_scope": []},
+    {"project_number": 4712, "project_name": "second_child", "task_type": "general", "status": "not_started", "description": "child 2", "dependencies": [], "parent_task": 4710, "split_depth": 1, "file_scope": []},
+    {"project_number": 4713, "project_name": "g47f_dependent", "task_type": "general", "status": "not_started", "description": "a third-party candidate depending on the live split parent", "dependencies": [4710], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4713_g47f_dependent"
+mkdir -p "$WORKDIR/specs/4713_g47f_dependent"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47f2.json"
+
+run_sut --session g47f2 --no-plan-cache -- 4710 4713
+if [ "$(jqf '.blocked | map(select(.task == 4713)) | length')" = "0" ]; then
+  common_test_pass "Group 47 Fixture (e2): an in-batch dependent of the live split parent gets no blocked[] row"
+else
+  common_test_fail "Group 47 Fixture (e2): unexpected blocked[] row for the dependent, got: $LAST_STDOUT"
+fi
+if [ "$(jqf '.dispatch | map(select(.task == 4713)) | length')" = "0" ]; then
+  common_test_pass "Group 47 Fixture (e2): the in-batch dependent is NOT dispatched this cycle (silently waiting, not handed to a person)"
+else
+  common_test_fail "Group 47 Fixture (e2): the dependent was unexpectedly dispatched despite its live, unresolved predecessor"
+fi
+
+# ─── Fixture (e3): the divide parent's own out-of-batch surfacing (Decision 6) -- on a LATER
+# cycle where only the parent is in the invocation (its children, never appended to task_args,
+# are not), the parent itself emits an out-of-batch blocked row naming the children ─────────────
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47f3.json"
+run_sut --session g47f3 --no-plan-cache -- 4710
+g47f3_reason=$(jqf '.blocked | map(select(.task == 4710)) | .[0].reason // ""')
+if [[ "$g47f3_reason" == *"4711"* ]] && [[ "$g47f3_reason" == *"4712"* ]] && [[ "$g47f3_reason" == *"add them to the invocation"* ]]; then
+  common_test_pass "Group 47 Fixture (e3): the parent's own out-of-batch blocked[] row names both children and the operator remedy (Decision 6)"
+else
+  common_test_fail "Group 47 Fixture (e3): expected the parent's blocked[] row to name both children, got: '$g47f3_reason'"
+fi
+
+# ─── Fixture (e4): divide_without_children -- an empty/absent children array is refused by
+# name, parent's default linear move taken ────────────────────────────────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4714, "project_name": "g47f4_divide_no_children", "task_type": "general", "status": "researched", "description": "Group 47 fixture (e4): divide with no children", "dependencies": [], "file_scope": [],
+     "route_verdict": {"verdict": "divide", "rationale": "r", "evidence": ["e"], "children": []},
+     "route_verdict_history": [{"verdict": "divide", "phase": "plan", "dispatch_seq": 1, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
+    }
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4714_g47f4_divide_no_children"
+mkdir -p "$WORKDIR/specs/4714_g47f4_divide_no_children"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47f4.json"
+
+run_sut --session g47f4 --no-plan-cache -- 4714
+g47f4_disp=$(jq -r '.active_projects[] | select(.project_number==4714) | .route_verdict_history[-1].disposition' "$STATE_FILE")
+if [ "$g47f4_disp" = "refused:route_verdict_policy:divide_without_children" ]; then
+  common_test_pass "Group 47 Fixture (e4): an empty children array is refused by name"
+else
+  common_test_fail "Group 47 Fixture (e4): expected refused:route_verdict_policy:divide_without_children, got '$g47f4_disp'"
+fi
+if [ "$(jqf '.dispatch | map(select(.task == 4714 and .phase == "plan")) | length')" = "1" ]; then
+  common_test_pass "Group 47 Fixture (e4): candidate #4714 still takes its default linear plan dispatch despite the refusal"
+else
+  common_test_fail "Group 47 Fixture (e4): expected the unchanged linear plan dispatch, got: $LAST_STDOUT"
+fi
+
+# ─── Fixture (e5): split_depth_exhausted -- a parent already at MAX_SPLIT_DEPTH=3 is refused
+# by name, no children created ─────────────────────────────────────────────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4715, "project_name": "g47f5_divide_depth", "task_type": "general", "status": "researched", "split_depth": 3, "description": "Group 47 fixture (e5): split_depth_exhausted", "dependencies": [], "file_scope": [],
+     "route_verdict": {"verdict": "divide", "rationale": "r", "evidence": ["e"], "children": [{"title": "Should not be created", "description": "x"}]},
+     "route_verdict_history": [{"verdict": "divide", "phase": "plan", "dispatch_seq": 1, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
+    }
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4715_g47f5_divide_depth"
+mkdir -p "$WORKDIR/specs/4715_g47f5_divide_depth"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47f5.json"
+
+run_sut --session g47f5 --no-plan-cache -- 4715
+g47f5_disp=$(jq -r '.active_projects[] | select(.project_number==4715) | .route_verdict_history[-1].disposition' "$STATE_FILE")
+if [ "$g47f5_disp" = "refused:route_verdict_policy:split_depth_exhausted" ]; then
+  common_test_pass "Group 47 Fixture (e5): a parent already at MAX_SPLIT_DEPTH is refused by name"
+else
+  common_test_fail "Group 47 Fixture (e5): expected refused:route_verdict_policy:split_depth_exhausted, got '$g47f5_disp'"
+fi
+g47f5_count=$(jq '[.active_projects[] | select(.parent_task == 4715)] | length' "$STATE_FILE")
+if [ "$g47f5_count" = "0" ]; then
+  common_test_pass "Group 47 Fixture (e5): no child was created for the depth-exhausted candidate"
+else
+  common_test_fail "Group 47 Fixture (e5): expected 0 children created, got $g47f5_count"
+fi
+
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"

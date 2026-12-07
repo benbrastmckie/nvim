@@ -382,6 +382,11 @@ MAX_DRIFT_INSPECTIONS=1
 # as the two caps above -- see context/contracts/route-verdict.md's "Divide lineage depth"
 # sibling note and the probe policy arm below.
 MAX_PROBES=1
+# divide route-verdict move's own lineage-depth bound -- NOT per-invocation like the three caps
+# above (split_depth is a durable specs/state.json field, not an mt_state_file counter), since
+# divide lineage spans arbitrarily many /orchestrate invocations. See
+# context/contracts/route-verdict.md's "Divide lineage depth" subsection.
+MAX_SPLIT_DEPTH=3
 
 usage() {
   cat <<'USAGE'
@@ -1370,6 +1375,12 @@ declare -A route_verdict_histories=()
 declare -A effort_budgets=()
 declare -A depth_budgets=()
 declare -A route_verdict_usages=()
+# split_depths[$t]: divide-lineage depth read off the task's own entry, consumed by the divide
+# route-verdict policy arm's split_depth_exhausted admission gate (never depth_budget/
+# route_verdict_usage.overrides -- those count accepted overrides for one task, not divide
+# lineage; see context/contracts/route-verdict.md's "Divide lineage depth" subsection). Absence
+# means 0, matching split_depth's own documented-optional default.
+declare -A split_depths=()
 for t in "${task_args[@]}"; do
   entry=$(lookup_project "$t") || entry=""
   if [ -z "$entry" ] || [ "$entry" = "null" ]; then
@@ -1384,6 +1395,7 @@ for t in "${task_args[@]}"; do
     effort_budgets[$t]=""
     depth_budgets[$t]=""
     route_verdict_usages[$t]="{}"
+    split_depths[$t]=""
     continue
   fi
   current_statuses[$t]=$(echo "$entry" | jq -r '.status // ""')
@@ -1400,6 +1412,7 @@ for t in "${task_args[@]}"; do
   effort_budgets[$t]=$(echo "$entry" | jq -r '.effort_budget // ""')
   depth_budgets[$t]=$(echo "$entry" | jq -r '.depth_budget // ""')
   route_verdict_usages[$t]=$(echo "$entry" | jq -c '.route_verdict_usage // {}')
+  split_depths[$t]=$(echo "$entry" | jq -r '.split_depth // ""')
   mt_set --arg t "$t" --arg s "${current_statuses[$t]}" '.current_statuses[$t] = $s'
 done
 mt_save
@@ -2242,6 +2255,7 @@ apply_route_verdict_policy() {
   fi
 
   local to_group="" spec_from_report="false" plan_tier="" is_probe="false" probe_question=""
+  local is_divide="false" divide_children_json=""
   case "$verdict" in
     needs_more_research|research) to_group="research" ;;
     implement_direct) to_group="implement"; spec_from_report="true" ;;
@@ -2261,8 +2275,14 @@ apply_route_verdict_policy() {
       probe_question=$(echo "$rv" | jq -r '.question // .rationale // ""')
       ;;
     divide)
-      route_verdict_policy_refuse "$t" "route_verdict_policy:divide_unsupported" "$verdict" "$rphase"
-      return 0
+      # Supported move: to_group is "skip", same rationale as probe above -- the task's own
+      # dispatch is withheld this cycle because its "work" this cycle is handing off to the
+      # children this arm creates, not any of research/plan/implement. The divide-specific
+      # admission gates (divide_without_children, split_depth_exhausted) sit further down,
+      # alongside implement_direct/revise/probe's own verdict-specific checks.
+      to_group="skip"
+      is_divide="true"
+      divide_children_json=$(echo "$rv" | jq -c '.children // []')
       ;;
     hold_until)
       route_verdict_policy_refuse "$t" "route_verdict_policy:hold_until_unsupported" "$verdict" "$rphase"
@@ -2350,10 +2370,33 @@ apply_route_verdict_policy() {
     fi
   fi
 
+  # Divide admission gates (Decision 5 / Decision 2): divide_without_children first (a verdict
+  # naming no children would otherwise silently do nothing), then split_depth_exhausted (the
+  # lineage bound). Both refuse before any child is created or the parent is touched.
+  if [ "$is_divide" = "true" ]; then
+    local _rvp_children_count
+    _rvp_children_count=$(jq -r 'length' <<< "$divide_children_json" 2>/dev/null) || _rvp_children_count=0
+    if [ -z "$_rvp_children_count" ] || [ "$_rvp_children_count" -eq 0 ] 2>/dev/null; then
+      route_verdict_policy_refuse "$t" "route_verdict_policy:divide_without_children" "$verdict" "$rphase"
+      return 0
+    fi
+    local _rvp_split_depth
+    _rvp_split_depth="${split_depths[$t]:-}"
+    [ -z "$_rvp_split_depth" ] && _rvp_split_depth=0
+    if [ "$_rvp_split_depth" -ge "$MAX_SPLIT_DEPTH" ] 2>/dev/null; then
+      route_verdict_policy_refuse "$t" "route_verdict_policy:split_depth_exhausted" "$verdict" "$rphase"
+      return 0
+    fi
+  fi
+
   local from_group="${triage_group[$t]:-}"
   triage_group[$t]="$to_group"
   if [ "$is_probe" = "true" ]; then
     triage_reason[$t]="route-verdict policy: accepted verdict 'probe' (round: ${rphase:-unknown}) -- one bounded aux question pending ('${probe_question}'); task skipped this cycle, dispatches as an aux probe next cycle"
+  elif [ "$is_divide" = "true" ]; then
+    local _rvp_divide_titles
+    _rvp_divide_titles=$(jq -r '[.[].title] | join(", ")' <<< "$divide_children_json" 2>/dev/null) || _rvp_divide_titles=""
+    triage_reason[$t]="route-verdict policy: accepted verdict 'divide' (round: ${rphase:-unknown}) -- creating children (${_rvp_divide_titles}); parent stays live at status 'blocked', task skipped this cycle"
   else
     triage_reason[$t]="route-verdict policy: accepted verdict '$verdict' (round: ${rphase:-unknown}) overrides group '$from_group' -> '$to_group'"
   fi
@@ -2373,6 +2416,81 @@ apply_route_verdict_policy() {
     local _rvp_probe_new_cnt
     _rvp_probe_new_cnt=$(mt_get --arg t "$t" '((.probe_count[$t] // 0) + 1)')
     mt_set --arg t "$t" --argjson v "$_rvp_probe_new_cnt" '.probe_count[$t] = $v'
+  fi
+
+  # Divide: create every named child, then write the parent LIVE at status "blocked" with
+  # dependency edges onto every child -- NEVER "expanded" (expanded is terminal in 19+ call
+  # sites across this codebase; writing it here is exactly what would hand a dependent task to
+  # a person instead of letting it wait on a live parent). Durable writes only; guarded by
+  # dry_run like every other real state.json mutation in this function.
+  if [ "$is_divide" = "true" ] && [ "$dry_run" != "true" ]; then
+    local _rvp_parent_entry _rvp_parent_topic _rvp_parent_task_type _rvp_parent_split_depth
+    _rvp_parent_entry=$(lookup_project "$t") || _rvp_parent_entry="{}"
+    _rvp_parent_topic=$(echo "$_rvp_parent_entry" | jq -r '.topic // ""')
+    _rvp_parent_task_type=$(echo "$_rvp_parent_entry" | jq -r '.task_type // "general"')
+    _rvp_parent_split_depth="${split_depths[$t]:-}"
+    [ -z "$_rvp_parent_split_depth" ] && _rvp_parent_split_depth=0
+    local _rvp_child_split_depth=$((_rvp_parent_split_depth + 1))
+
+    local _rvp_child_nums_json="[]" _rvp_child_rationale_json="{}"
+    local _rvp_child_count
+    _rvp_child_count=$(jq -r 'length' <<< "$divide_children_json")
+    local _rvp_ci=0
+    while [ "$_rvp_ci" -lt "$_rvp_child_count" ]; do
+      local _rvp_child_json _rvp_child_title _rvp_child_desc _rvp_child_task_type _rvp_child_effort _rvp_child_slug
+      _rvp_child_json=$(jq -c --argjson i "$_rvp_ci" '.[$i]' <<< "$divide_children_json")
+      _rvp_child_title=$(echo "$_rvp_child_json" | jq -r '.title')
+      _rvp_child_desc=$(echo "$_rvp_child_json" | jq -r '.description')
+      _rvp_child_task_type=$(echo "$_rvp_child_json" | jq -r --arg d "$_rvp_parent_task_type" '.task_type // $d')
+      _rvp_child_effort=$(echo "$_rvp_child_json" | jq -r '.effort // ""')
+      _rvp_child_slug=$(echo "$_rvp_child_title" | tr '[:upper:]' '[:lower:]' | tr ' ' '_' | sed 's/[^a-z0-9_]//g')
+
+      local _rvp_new_num
+      bash "$SCRIPT_DIR/state-write.sh" \
+        '.active_projects += [{
+           project_number: $new_num, project_name: $ARGS.named.slug, status: "not_started",
+           task_type: $ARGS.named.task_type, description: $ARGS.named.desc,
+           parent_task: $ARGS.named.parent, split_depth: $ARGS.named.split_depth,
+           dependencies: [], created: $ARGS.named.ts, last_updated: $ARGS.named.ts
+         } + (if ($ARGS.named.title != "") then {title: $ARGS.named.title} else {} end)
+           + (if ($ARGS.named.effort != "") then {effort: $ARGS.named.effort} else {} end)
+           + (if ($ARGS.named.topic != "") then {topic: $ARGS.named.topic} else {} end)]' \
+        --allocate-into new_num \
+        --arg slug "$_rvp_child_slug" --arg task_type "$_rvp_child_task_type" --arg desc "$_rvp_child_desc" \
+        --arg title "$_rvp_child_title" --arg effort "$_rvp_child_effort" --arg topic "$_rvp_parent_topic" \
+        --argjson parent "$t" --argjson split_depth "$_rvp_child_split_depth" \
+        --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+        --audit-override "route_verdict_policy:divide -- the proposing plan-round agent is responsible for naming and duplicate-checking every child it requests; this policy arm is purely mechanical and performs no backlog audit of its own" \
+        --session-id "$session_id" \
+        || echo "[orchestrate] WARNING: route-verdict policy could not create divide child '$_rvp_child_title' for task #$t (non-fatal; remaining children and the parent write still proceed)." >&2
+
+      _rvp_new_num=$(jq -r --arg slug "$_rvp_child_slug" \
+        '.active_projects[] | select(.project_name == $slug) | .project_number' "$STATE_FILE" | tail -1)
+      if [[ "$_rvp_new_num" =~ ^[0-9]+$ ]]; then
+        mkdir -p "${PROJECT_ROOT}/specs/$(printf '%03d' "$_rvp_new_num")_${_rvp_child_slug}"
+        _rvp_child_nums_json=$(jq --argjson n "$_rvp_new_num" '. + [$n]' <<< "$_rvp_child_nums_json")
+        _rvp_child_rationale_json=$(jq --arg k "$_rvp_new_num" \
+          '. + {($k): {"kind": "semantic", "consumes": "resolution of the child task this divide verdict created"}}' \
+          <<< "$_rvp_child_rationale_json")
+      fi
+      _rvp_ci=$((_rvp_ci + 1))
+    done
+
+    bash "$SCRIPT_DIR/state-write.sh" \
+      '(.active_projects[] | select(.project_number == $num)) |= (
+         .previous_status = .status
+         | .status = "blocked"
+         | .dependencies = ((.dependencies // []) + $new_deps)
+         | .dependency_rationale = ((.dependency_rationale // {}) + $new_rationale)
+       )' \
+      --session-id "$session_id" \
+      --argjson num "$t" --argjson new_deps "$_rvp_child_nums_json" --argjson new_rationale "$_rvp_child_rationale_json" \
+      || echo "[orchestrate] WARNING: route-verdict policy could not write the live-blocked parent state for task #$t (non-fatal; children were still created)." >&2
+
+    # TODO.md regeneration, non-blocking (Decision 5's own task item): the new children and the
+    # parent's new blocked status should be visible without waiting for a separate /todo pass.
+    bash "$SCRIPT_DIR/generate-todo.sh" --state "$STATE_FILE" --todo "$(dirname "$STATE_FILE")/TODO.md" \
+      >/dev/null 2>&1 || echo "[orchestrate] WARNING: generate-todo.sh failed after a divide verdict for task #$t (non-fatal)." >&2
   fi
 
   local is_research_bump="false"

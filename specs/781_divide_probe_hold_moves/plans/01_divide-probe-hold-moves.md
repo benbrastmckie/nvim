@@ -452,36 +452,43 @@ cross-cutting surface sits outside `interface`'s one-hop set.
 
 ---
 
-### Phase 4: The divide move [NOT STARTED]
+### Phase 4: The divide move [COMPLETED]
 
 **Goal**: A `divide` verdict creates child tasks with dependency edges from a parent that stays
 LIVE, bounded by `split_depth`.
 
 **Tasks**:
-- [ ] `orchestrate-cycle-plan.sh`: add `MAX_SPLIT_DEPTH=3` beside the other caps.
-- [ ] `orchestrate-cycle-plan.sh`: replace the `divide)` refusal arm. Refuse by name as
+- [x] `orchestrate-cycle-plan.sh`: add `MAX_SPLIT_DEPTH=3` beside the other caps. *(completed)*
+- [x] `orchestrate-cycle-plan.sh`: replace the `divide)` refusal arm. Refuse by name as
       `route_verdict_policy:divide_without_children` when the payload's `children` is absent or
       empty (Decision 5), and as `route_verdict_policy:split_depth_exhausted` when the parent's
-      `split_depth` already reaches `MAX_SPLIT_DEPTH` (Decision 2).
-- [ ] `orchestrate-cycle-plan.sh`: on acceptance, allocate child numbers from
+      `split_depth` already reaches `MAX_SPLIT_DEPTH` (Decision 2). *(completed)*
+- [x] `orchestrate-cycle-plan.sh`: on acceptance, allocate child numbers from
       `next_project_number`, create each child's task directory, and write each child entry via
       `state-write.sh` with `status: "not_started"`, `parent_task` = the parent, `split_depth` =
-      parent's + 1, inherited `topic` and `task_type`, and `dependencies: []`.
-- [ ] `orchestrate-cycle-plan.sh`: write the parent in the same accepted path — `status: "blocked"`,
+      parent's + 1, inherited `topic` and `task_type`, and `dependencies: []`. *(completed: used
+      state-write.sh's --allocate-into primitive, mirroring meta-builder-agent.md's own precedent,
+      rather than reading next_project_number directly, so allocation stays mutex-safe; each
+      child creation uses --audit-override naming the proposing agent's own duplicate-check
+      responsibility per Decision 5, since no backlog-reconciliation audit call is in scope here)*
+- [x] `orchestrate-cycle-plan.sh`: write the parent in the same accepted path — `status: "blocked"`,
       `previous_status` preserved from its current status, `dependencies[] += children`, and a
       `dependency_rationale` entry per child with `kind: "semantic"` — reproducing `/spawn`'s
       Stage 2 + Stage 13 shape without editing `skill-spawn/SKILL.md` (sibling 782's region).
       **Never** write `expanded`: `expanded` is terminal in 19+ call sites and writing it is what
-      would hand a dependent task to a person.
-- [ ] `orchestrate-cycle-plan.sh`: set `triage_group[parent]="skip"` with a reason naming the
+      would hand a dependent task to a person. *(completed)*
+- [x] `orchestrate-cycle-plan.sh`: set `triage_group[parent]="skip"` with a reason naming the
       created children, and bump `next_project_number`. Regenerate `TODO.md` via
-      `generate-todo.sh` in the live-only half, non-blocking.
-- [ ] `test-orchestrate-cycle-plan.sh`: fixtures for the accepted divide (children created with the
+      `generate-todo.sh` in the live-only half, non-blocking. *(completed: next_project_number is
+      bumped automatically by state-write.sh's --allocate-into primitive, never hand-incremented)*
+- [x] `test-orchestrate-cycle-plan.sh`: fixtures for the accepted divide (children created with the
       right `parent_task`/`split_depth`, parent `blocked` with `previous_status` preserved and the
       child edges plus `kind: semantic` rationale present, `expanded` written nowhere), the
       dependent-waits bar (an in-batch task depending on the `blocked` split parent gets no
       `needs_human` and no `blocked[]` row), the parent's own out-of-batch row naming the children
       on a later cycle (Decision 6), `divide_without_children`, and `split_depth_exhausted`.
+      *(completed: Group 47 Fixtures (e)-(e5); caught and fixed an own-fixture-setup bug where
+      Fixture (e2)'s write_state omitted the second child the later Fixture (e3) depended on)*
 
 **Timing**: 2 hours
 
