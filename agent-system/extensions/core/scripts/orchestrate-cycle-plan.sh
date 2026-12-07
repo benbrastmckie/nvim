@@ -93,6 +93,12 @@
 #   `--force-phases` value to match the cached entry (a human-issued `--force-phases` override
 #   must be able to break a replay -- see the replay-check and write-site comments below for the
 #   full mechanics).
+# PLUS ONE MORE new field (the quota-exhausted whole-run stop): quota_halt, shaped
+#   `{reset_hint, model, alternatives}` | absent/null -- written by
+#   orchestrate-cycle-postflight.sh's QUOTA_EXHAUSTED classification arm, read-only here by
+#   `cycle_plan_admission`'s own quota check (never cleared by this script: mt_state_file is
+#   minted fresh per `/orchestrate` invocation, exactly the right lifetime for a whole-run halt
+#   marker, so a fresh invocation never inherits a stale one).
 # Stage MT-5 (multi-task postflight/report, untouched by this task) still reads every one of the
 # pre-existing fields above; this script never renames or drops one.
 #
@@ -1034,6 +1040,43 @@ cycle_plan_admission() {
   return 0
 }
 cycle_plan_admission
+
+# ─── Quota-exhausted whole-run stop ─────────────────────────────────────────────────────────────
+# Consumed from mt_state_file's `quota_halt` marker (written by orchestrate-cycle-postflight.sh's
+# QUOTA_EXHAUSTED classification arm) at the earliest point a cycle can halt -- immediately after
+# cycle_plan_admission and its plan-cache replay above, strictly BEFORE
+# orchestrate_cycle_plan_main (the inter-cycle redeploy checkpoint, lock acquisition, and dispatch
+# composition all live inside that function). A usage limit binds account-wide for the rest of
+# the session regardless of which task hits it next, so this halts the WHOLE run immediately
+# rather than consuming the per-occurrence MAX_INFRA_FAILURES budget (see this task's own
+# Decisions record). Builds no dispatch row, so emit_and_exit's plan-cache write guard
+# (`"${#out_dispatch_rows[@]}" -gt 0`) stays false here -- a re-invocation always re-evaluates
+# from fresh state rather than replaying the stop.
+quota_halt_marker="$(mt_get_json '.quota_halt // null')"
+if [ "$quota_halt_marker" != "null" ] && [ -n "$quota_halt_marker" ]; then
+  quota_reset_hint="$(echo "$quota_halt_marker" | jq -r '.reset_hint // ""' 2>/dev/null)" || quota_reset_hint=""
+  quota_model="$(echo "$quota_halt_marker" | jq -r '.model // ""' 2>/dev/null)" || quota_model=""
+  quota_alternatives="$(echo "$quota_halt_marker" | jq -r '.alternatives // ""' 2>/dev/null)" || quota_alternatives=""
+  # Resume-line composition: degrades gracefully to a marker-less-field wording for any absent
+  # sub-field rather than printing an empty hint -- the marker's own fields are a best-effort
+  # narrated capture (same judgment class as --transport-error), not guaranteed populated.
+  quota_resume_line="Usage-limit/quota wall reached"
+  if [ -n "$quota_model" ]; then
+    quota_resume_line="${quota_resume_line} on model '${quota_model}'"
+  fi
+  quota_resume_line="${quota_resume_line}."
+  if [ -n "$quota_reset_hint" ]; then
+    quota_resume_line="${quota_resume_line} Resets: ${quota_reset_hint}."
+  fi
+  if [ -n "$quota_alternatives" ]; then
+    quota_resume_line="${quota_resume_line} Model alternatives: ${quota_alternatives}."
+  fi
+  quota_resume_line="${quota_resume_line} Resume with /orchestrate once the limit resets, or retry now with --haiku/--sonnet/--opus/--fable (or --fast) to pick a different model."
+  echo "[orchestrate] QUOTA EXHAUSTED: ${quota_resume_line}" >&2
+  stop_reason="quota_exhausted"
+  stop_message="$quota_resume_line"
+  emit_and_exit "$cycle_count"
+fi
 
 # SELF-OVERWRITE HAZARD wrap starts here (see the file header's own "SELF-OVERWRITE HAZARD"
 # paragraph): everything from this point through true EOF is inside orchestrate_cycle_plan_main,

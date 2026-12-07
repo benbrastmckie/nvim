@@ -404,7 +404,7 @@ test-stall-reprompt-wiring.sh.
 
 ---
 
-### Phase 3: Whole-Run `quota_exhausted` Stop in the Cycle Planner [NOT STARTED]
+### Phase 3: Whole-Run `quota_exhausted` Stop in the Cycle Planner [COMPLETED]
 
 **Goal**: `orchestrate-cycle-plan.sh` consumes the `quota_halt` marker at the earliest point a
 cycle can halt and emits `stop={reason: "quota_exhausted", message: <resume line>}` before any
@@ -412,21 +412,21 @@ redeploy checkpoint, lock acquisition, or dispatch composition.
 
 **Tasks**:
 
-- [ ] Add a `quota_halt` check inside (or immediately beside) `cycle_plan_admission`, after the
+- [x] Add a `quota_halt` check inside (or immediately beside) `cycle_plan_admission`, after the
       plan-cache replay and before `orchestrate_cycle_plan_main`. On a present marker, set
       `stop_reason="quota_exhausted"`, compose `stop_message` as the resume line, and call
-      `emit_and_exit "$cycle_count"` — the same shape the existing admission refusal uses.
-- [ ] Compose the resume line from the marker's fields: the reset time/hint, the model that hit
+      `emit_and_exit "$cycle_count"` — the same shape the existing admission refusal uses. *(completed)*
+- [x] Compose the resume line from the marker's fields: the reset time/hint, the model that hit
       the limit, and the model alternatives, citing the documented flag set
       (`--haiku`/`--sonnet`/`--opus`/`--fable`) plus `--fast`. Degrade gracefully to a
-      marker-less-field wording rather than printing an empty hint.
-- [ ] Add `quota_halt` to the script's own documented `mt_state_file` field list (read side).
-- [ ] Confirm by reading that this site builds no dispatch row, so `emit_and_exit` writes no
-      `plan_cache` — a re-invocation must re-evaluate from fresh state rather than replay the stop.
-- [ ] Add fixtures to `scripts/tests/test-orchestrate-cycle-plan.sh`: a `quota_halt`-bearing
+      marker-less-field wording rather than printing an empty hint. *(completed)*
+- [x] Add `quota_halt` to the script's own documented `mt_state_file` field list (read side). *(completed)*
+- [x] Confirm by reading that this site builds no dispatch row, so `emit_and_exit` writes no
+      `plan_cache` — a re-invocation must re-evaluate from fresh state rather than replay the stop. *(completed)*
+- [x] Add fixtures to `scripts/tests/test-orchestrate-cycle-plan.sh`: a `quota_halt`-bearing
       `mt_state_file` yields `stop.reason == "quota_exhausted"` with a non-empty `message`, zero
       `dispatch[]` rows, and no `plan_cache` written; and a marker-absent run is byte-unchanged in
-      its stop behaviour.
+      its stop behaviour. *(completed)*
 
 **Timing**: 1.5 hours
 
@@ -440,7 +440,10 @@ redeploy checkpoint, lock acquisition, or dispatch composition.
 the earliest stop-emitting site (currently the only `stop_reason` assignment ahead of
 `orchestrate_cycle_plan_main`). The implementer re-greps the `stop_reason=` assignment sites at
 HEAD — five at `347ca5c91` — and confirms the ordering claim before siting the new check; if an
-earlier site now exists, the siting is re-derived.
+earlier site now exists, the siting is re-derived. Confirmed: still five `stop_reason=` sites at
+HEAD, `cycle_plan_admission` still the earliest. 2 files touched, as asserted. *(deviation:
+altered -- the new fixtures were initially authored as "Group 51" in the 9800+-line test file,
+colliding with an unrelated pre-existing Group 51; renamed to Group 53 before landing)*
 
 **Tier Justification**: `bash agent-system/extensions/core/scripts/verify-touched.sh
 agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh

@@ -9823,6 +9823,77 @@ EOF
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 53: quota_exhausted whole-run stop -- a quota_halt-bearing mt_state_file halts the
+# WHOLE run at cycle_plan_admission, before any dispatch composition; a marker-absent run is
+# byte-unchanged in its ordinary stop behaviour.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 53: quota_exhausted whole-run stop (quota_halt marker consumption)"
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 9601, "project_name": "g53_quota", "task_type": "general", "status": "implementing", "description": "quota_halt-marked candidate", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g53_sess.json"
+jq -n '{quota_halt: {reset_hint: "2026-12-08T00:00:00Z", model: "opus", alternatives: "sonnet,haiku"}}' \
+  > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g53_sess.json"
+
+run_sut --session g53_sess -- 9601
+if [ "$(jqf '.stop.reason')" = "quota_exhausted" ]; then
+  common_test_pass "Group 53 (a): a quota_halt-bearing mt_state_file yields stop.reason=quota_exhausted"
+else
+  common_test_fail "Group 53 (a): expected stop.reason=quota_exhausted, got: $LAST_STDOUT ($LAST_STDERR)"
+fi
+if [ -n "$(jqf '.stop.message')" ]; then
+  common_test_pass "Group 53 (a): stop.message is non-empty"
+else
+  common_test_fail "Group 53 (a): expected a non-empty stop.message, got: $LAST_STDOUT"
+fi
+g53_msg="$(jqf '.stop.message')"
+if [[ "$g53_msg" == *"opus"* ]] && [[ "$g53_msg" == *"2026-12-08T00:00:00Z"* ]] && [[ "$g53_msg" == *"sonnet,haiku"* ]]; then
+  common_test_pass "Group 53 (a): stop.message carries the marker's model/reset-hint/alternatives fields"
+else
+  common_test_fail "Group 53 (a): stop.message does not carry the marker's fields, got: $g53_msg"
+fi
+if [[ "$g53_msg" == *"--haiku"* ]] || [[ "$g53_msg" == *"--sonnet"* ]] || [[ "$g53_msg" == *"--opus"* ]] || [[ "$g53_msg" == *"--fable"* ]]; then
+  common_test_pass "Group 53 (a): stop.message cites the documented model-flag vocabulary"
+else
+  common_test_fail "Group 53 (a): stop.message does not cite any of --haiku/--sonnet/--opus/--fable, got: $g53_msg"
+fi
+if [ "$(jqf '.dispatch | length')" = "0" ]; then
+  common_test_pass "Group 53 (a): zero dispatch rows"
+else
+  common_test_fail "Group 53 (a): expected zero dispatch rows, got: $LAST_STDOUT"
+fi
+g53_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g53_sess.json"
+if [ "$(jq -r '.plan_cache // "absent"' "$g53_mt_state" 2>/dev/null)" = "absent" ] || [ "$(jq -r '.plan_cache // "absent"' "$g53_mt_state" 2>/dev/null)" = "null" ]; then
+  common_test_pass "Group 53 (a): no plan_cache written (builds no dispatch row, so the write guard stays false)"
+else
+  common_test_fail "Group 53 (a): expected no plan_cache, got: $(jq -c '.plan_cache' "$g53_mt_state")"
+fi
+
+# (b) Marker-absent regression pin: byte-identical setup, no quota_halt key at all -- ordinary
+# dispatch proceeds exactly as it would without this phase's change.
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 9602, "project_name": "g53_no_quota", "task_type": "general", "status": "implementing", "description": "no quota_halt marker", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g53_sess_b.json"
+
+run_sut --session g53_sess_b -- 9602
+if [ "$(jqf '.stop')" = "null" ] && [ "$(jqf '.dispatch | map(select(.task == 9602)) | length')" = "1" ]; then
+  common_test_pass "Group 53 (b): marker-absent run dispatches normally with stop=null (byte-unchanged behaviour)"
+else
+  common_test_fail "Group 53 (b): expected stop=null and a normal dispatch, got: $LAST_STDOUT ($LAST_STDERR)"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -eq 0 ]; then
