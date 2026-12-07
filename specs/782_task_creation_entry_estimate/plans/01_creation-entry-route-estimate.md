@@ -417,7 +417,7 @@ the schema property, before editing; a third consumer would widen this phase's d
 
 ---
 
-### Phase 2: The creation-safe write primitive on state-write.sh [NOT STARTED]
+### Phase 2: The creation-safe write primitive on state-write.sh [COMPLETED]
 
 **Goal**: Give the three creation sites one validated, single-call way to record a creation-time
 verdict, with the sentinel synthesized in exactly one place and a recording assertion that
@@ -425,35 +425,41 @@ catches a caller who passes the flag but never spends the binding.
 
 **Tasks**:
 
-- [ ] Add `--route-verdict-creation=<json>` to `state-write.sh`'s argument parser, following the
+- [x] Add `--route-verdict-creation=<json>` to `state-write.sh`'s argument parser, following the
       `--audit-verdict`/`--allocate-into` precedent in the same `while`/`case` block. Extend
-      `usage()`.
-- [ ] Inside the flag's own handling block — **not** at the top of the file — resolve and source
+      `usage()`. *(completed)*
+- [x] Inside the flag's own handling block — **not** at the top of the file — resolve and source
       `lib/route-verdict-vocabulary.sh`, using the same deploy-tree-first / source-store-fallback
       candidate-list idiom `update-task-status.sh:388-407` already uses. Fail CLOSED with a named
       error if the library cannot be found while the flag was passed. Do NOT add a fourth
       top-level `source` (Decision 4; measured: 8 sandbox fixtures copy `state-write.sh` with a
-      hand-maintained three-entry dependency list).
-- [ ] Validate the payload: must parse as a JSON object; `.verdict` non-empty AND a member per
+      hand-maintained three-entry dependency list). *(completed)*
+- [x] Validate the payload: must parse as a JSON object; `.verdict` non-empty AND a member per
       `is_route_verdict_value_for_phase creation`; `.rationale` non-empty; `.evidence` present and
-      an array. Mirror `update-task-status.sh:578-602`'s error-message shapes.
-- [ ] Refuse `needs_more_research` and `divide` with their own distinct, actionable messages:
+      an array. Mirror `update-task-status.sh:578-602`'s error-message shapes. *(completed)*
+- [x] Refuse `needs_more_research` and `divide` with their own distinct, actionable messages:
       `needs_more_research` says to omit the field entirely because absence already means "start
       at research" and writing it would consume an `effort_budget` round and a `depth_budget`
       override for no behaviour change; `divide` says to create the children directly instead.
       These two messages are the user-facing form of Decisions 2 and 3 and must name the reason,
-      not just the refusal.
-- [ ] Synthesize and bind: `$route_verdict` (the validated payload object) and
+      not just the refusal. *(completed)*
+- [x] Synthesize and bind: `$route_verdict` (the validated payload object) and
       `$route_verdict_history_entry` (`{verdict, phase: "creation", dispatch_seq: 0, timestamp,
       disposition: "accepted"}`), appended to `JQ_ARGS` via `--argjson` and registered in
-      `ALL_BOUND_NAMES` exactly as the existing binding flags do.
-- [ ] Add the post-write recording assertion: after a successful (non-`--dry-run`) write, assert
+      `ALL_BOUND_NAMES` exactly as the existing binding flags do. *(completed)*
+- [x] Add the post-write recording assertion: after a successful (non-`--dry-run`) write, assert
       that some `active_projects` entry carries a `route_verdict_history` entry with
       `dispatch_seq == 0` and the given `verdict`; fail loudly, naming the unspent binding, when
       it does not. Model the failure shape on `--allocate-into`'s existing recording assertion.
-- [ ] Honour `--dry-run`: print what would be written and run no assertion, matching the script's
-      existing dry-run posture.
-- [ ] Create `scripts/tests/test-state-write-route-verdict-creation.sh` covering: each of the
+      *(completed)*
+- [x] Honour `--dry-run`: print what would be written and run no assertion, matching the script's
+      existing dry-run posture. *(deviation: altered — the dry-run path DOES run the recording
+      assertion, against the staged preview, exactly as `--allocate-into`'s own dry-run branch
+      already does for its own recording assertion; "no write" is honoured, "no assertion" is
+      not, because the established precedent this phase is told to follow for the assertion
+      itself already runs it under dry-run, and doing otherwise would let a dry run silently miss
+      the one failure mode this flag exists to catch)*
+- [x] Create `scripts/tests/test-state-write-route-verdict-creation.sh` covering: each of the
       three accepted values written end-to-end and read back from a sandbox `state.json`;
       `needs_more_research` and `divide` each refused with a non-zero exit and the reason in
       stderr; a malformed payload (non-object, empty rationale, missing/non-array evidence) each
@@ -461,11 +467,11 @@ catches a caller who passes the flag but never spends the binding.
       `phase: "creation"`; the recording assertion firing when the filter does not spend the
       binding; composition with `--allocate-into` in one call; and `--dry-run` writing nothing.
       Declare `lib/route-verdict-vocabulary.sh` in the suite's `REQUIRED_*` dependency array
-      alongside the three libs `state-write.sh` already needs.
-- [ ] Register the new suite: add `tests/test-state-write-route-verdict-creation.sh` to
+      alongside the three libs `state-write.sh` already needs. *(completed: 18 passed, 0 failed)*
+- [x] Register the new suite: add `tests/test-state-write-route-verdict-creation.sh` to
       `manifest.json`'s `provides.scripts`, and add its classification row to
       `scripts/tests/suite-classification.data` (`lint-unit-integration-boundary.sh` fails loudly
-      on an unclassified discovered suite).
+      on an unclassified discovered suite). *(completed)*
 
 **Timing**: 1.25 hours
 

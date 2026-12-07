@@ -24,6 +24,7 @@
 #   state-write.sh <jq-filter> --session-id SID [--state-file PATH] [--init]
 #                  [--arg NAME VALUE]... [--argjson NAME VALUE]... [--allocate-into NAME]
 #                  [--audit-verdict FILE] [--audit-override REASON]
+#                  [--route-verdict-creation=<json>]
 #                  [--regen-todo] [--dry-run]
 #
 # Arguments:
@@ -118,17 +119,49 @@
 #                   permanently visible on the entry itself. `--audit-verdict` and
 #                   `--audit-override` may both be given; override wins for any entry the verdict
 #                   file does not cover, verdict wins (and is recorded) for any entry it does.
+#   --route-verdict-creation=<json>  Optional. The ONE creation-safe, validated, BINDING way for
+#                   a task-creation site (`/task`, `/meta`, `/spawn`) to record a creation-time
+#                   route_verdict in the SAME `state-write.sh` call that creates the task entry --
+#                   see `context/contracts/route-verdict.md`'s creation-time narrowing subsection
+#                   for the three-member vocabulary this validates against. <json> must be an
+#                   object: `{verdict, rationale, evidence[]}`. `.verdict` must be a member of the
+#                   creation set (`implement_direct`, `light_plan`, `phased_plan`); the two
+#                   excluded research-round values (`needs_more_research`, `divide`) are refused
+#                   BY NAME with a reason, not merely rejected as unrecognized. This flag BINDS,
+#                   it does not TARGET: it validates the payload and synthesizes two jq bindings --
+#                   `$route_verdict` (the validated payload object) and
+#                   `$route_verdict_history_entry` (`{verdict, phase: "creation", dispatch_seq: 0,
+#                   timestamp, disposition: "accepted"}`) -- exactly as `--allocate-into` binds
+#                   `$new_num` rather than mutating an entry itself; the caller's own `<jq-filter>`
+#                   is responsible for SPENDING both bindings (e.g.
+#                   `.active_projects[-1].route_verdict = $route_verdict | .active_projects[-1].route_verdict_history = [$route_verdict_history_entry]`).
+#                   A post-write recording assertion (the same technique `--allocate-into`'s own
+#                   recording assertion uses) refuses the write if no `active_projects` entry in
+#                   the staged result carries a `route_verdict_history` entry with
+#                   `dispatch_seq == 0` and the given verdict -- a caller that passes this flag but
+#                   never spends the binding fails loudly rather than silently losing the verdict.
+#                   The vocabulary library `lib/route-verdict-vocabulary.sh` is sourced LAZILY,
+#                   inside this flag's own handling block, never as a fourth top-level `source` --
+#                   29 suites reference this script and 8 copy it into a sandbox with a
+#                   hand-maintained three-entry dependency list; an eager fourth `source` would
+#                   break every one of them at run time. `dispatch_seq: 0` can never collide with a
+#                   real round's history entry: every real `dispatch_seq` is minted starting from
+#                   1.
 #
 # Exit codes:
 #   0 - success (write applied, or --dry-run preview)
-#   1 - usage error (missing filter, missing --session-id, malformed --arg/--argjson, or one of
-#       the two `--state-file`/`--init` usage refusals below). The target state file is untouched.
+#   1 - usage error (missing filter, missing --session-id, malformed --arg/--argjson, one of the
+#       two `--state-file`/`--init` usage refusals below, a malformed `--route-verdict-creation`
+#       payload, or a `--route-verdict-creation` verdict that is not a creation-set member --
+#       including the two named refusals for `needs_more_research`/`divide`). The target state
+#       file is untouched.
 #   2 - mutex acquire failed: FAIL CLOSED. An ABORT-prefixed message on stderr names the current
 #       holder. The target state file is untouched.
 #   3 - jq transform failed, OR (with --allocate-into) the existing counter refused as itself
 #       absent/non-numeric/in-use, OR (with --allocate-into) the staged result failed the
-#       recording assertion, OR (with --allocate-into) cache regeneration itself failed. The
-#       target state file is left untouched in every case.
+#       recording assertion, OR (with --allocate-into) cache regeneration itself failed, OR (with
+#       --route-verdict-creation) the staged result failed ITS recording assertion. The target
+#       state file is left untouched in every case.
 #   4 - jq empty validation failed on the transformed output (invalid JSON). The target state file
 #       is left untouched.
 #   5 - AUDIT-EVIDENCE GATE refusal: this write introduces one or more new `active_projects`
@@ -261,6 +294,15 @@ AUDIT_OVERRIDE_REASON=""
 # identical `--slurpfile verdicts ... | $verdicts[0]` binding unconditionally -- no separate
 # small-payload code path.
 
+# --route-verdict-creation=<json> (the creation-safe BINDING write primitive -- see the usage
+# header above and the dedicated validation section below, placed right after the --allocate-into
+# and --audit-verdict validation sections, for the full contract). ROUTE_VERDICT_CREATION_VERDICT
+# is populated by that validation section and consumed only by the post-write recording
+# assertion.
+ROUTE_VERDICT_CREATION_JSON=""
+ROUTE_VERDICT_CREATION_SET=false
+ROUTE_VERDICT_CREATION_VERDICT=""
+
 # --- Oversized --argjson transparent spill (D1/D2: report Shape 2, threshold below MAX_ARG_STRLEN) ---
 # Any --argjson value at or under SPILL_THRESHOLD bytes is forwarded to jq exactly as before, byte
 # for byte. A value over the threshold is written to a private mktemp file and bound via
@@ -308,7 +350,7 @@ check_spill_name_unique() {
 }
 
 usage() {
-  echo "Usage: $0 <jq-filter> --session-id SID [--state-file PATH] [--init] [--arg NAME VALUE]... [--argjson NAME VALUE]... [--argjson-file NAME PATH]... [--allocate-into NAME] [--audit-verdict FILE] [--audit-override REASON] [--regen-todo] [--dry-run]" >&2
+  echo "Usage: $0 <jq-filter> --session-id SID [--state-file PATH] [--init] [--arg NAME VALUE]... [--argjson NAME VALUE]... [--argjson-file NAME PATH]... [--allocate-into NAME] [--audit-verdict FILE] [--audit-override REASON] [--route-verdict-creation=<json>] [--regen-todo] [--dry-run]" >&2
 }
 
 while [ "$#" -gt 0 ]; do
@@ -426,6 +468,16 @@ while [ "$#" -gt 0 ]; do
       fi
       AUDIT_OVERRIDE_REASON="$2"
       shift 2
+      ;;
+    --route-verdict-creation=*)
+      ROUTE_VERDICT_CREATION_JSON="${1#--route-verdict-creation=}"
+      ROUTE_VERDICT_CREATION_SET=true
+      # Registered in ALL_BOUND_NAMES immediately, regardless of parse order, so a caller that
+      # also binds either fixed NAME via --arg/--argjson/--argjson-file is caught by the
+      # collision check in this flag's own validation section below (and by --allocate-into's own
+      # collision check, if --allocate-into happens to use either name).
+      ALL_BOUND_NAMES+=("route_verdict" "route_verdict_history_entry")
+      shift
       ;;
     -*)
       echo "Error: unknown flag '$1'" >&2
@@ -545,6 +597,127 @@ if [ -n "$AUDIT_VERDICT_FILE" ]; then
 else
   printf '[]' > "$AUDIT_VERDICT_NORMALIZED_FILE"
 fi
+
+# --- --route-verdict-creation=<json>: usage validation (eager, before the mutex, exactly like
+# --audit-verdict above) ---
+# This is the flag's OWN handling block: the vocabulary library is sourced LAZILY, here, and
+# NOWHERE else -- never as a fourth top-level `source` alongside common.sh/project-number-inuse.sh/
+# deploy-root-guard.sh (Decision 4; measured: 29 suites reference this script, 8 of which copy it
+# into a sandbox with a hand-maintained three-entry REQUIRED_* dependency list that
+# lint-fixture-dependency-declaration.sh checks -- an eager fourth source would break every one of
+# them at run time with a bare "No such file or directory"). A caller that never passes this flag
+# never pays for it: the library is not even looked up.
+if [ "$ROUTE_VERDICT_CREATION_SET" = true ]; then
+  # Collision check: the two fixed binding names this flag synthesizes must not ALSO have been
+  # bound by a plain --arg/--argjson/--argjson-file (or claimed by --allocate-into's own NAME).
+  # ALL_BOUND_NAMES already carries two entries for "route_verdict"/"route_verdict_history_entry"
+  # from this flag's own case arm above; a THIRD occurrence of either means some other flag
+  # collided with one of this flag's reserved names.
+  for _rvc_reserved in route_verdict route_verdict_history_entry; do
+    _rvc_reserved_count=0
+    for _rvc_bn in "${ALL_BOUND_NAMES[@]}"; do
+      [ "$_rvc_bn" = "$_rvc_reserved" ] && _rvc_reserved_count=$((_rvc_reserved_count + 1))
+    done
+    if [ "$_rvc_reserved_count" -gt 1 ]; then
+      echo "Error: --route-verdict-creation reserves the binding name '$_rvc_reserved' for its own synthesized value; it cannot also be bound via --arg/--argjson/--argjson-file or claimed by --allocate-into." >&2
+      usage
+      exit 1
+    fi
+  done
+
+  # Deploy-tree-first / source-store-fallback resolution -- same candidate-list idiom
+  # update-task-status.sh's own --route-verdict handling already uses for this identical library,
+  # so both scripts can never resolve it from two different trees at once.
+  ROUTE_VERDICT_LIB_CANDIDATES=(
+    "$PROJECT_ROOT/.claude/scripts/lib/route-verdict-vocabulary.sh"
+    "$PROJECT_ROOT/agent-system/extensions/core/scripts/lib/route-verdict-vocabulary.sh"
+  )
+  ROUTE_VERDICT_LIB=""
+  for _rvc_candidate in "${ROUTE_VERDICT_LIB_CANDIDATES[@]}"; do
+    if [ -f "$_rvc_candidate" ]; then
+      ROUTE_VERDICT_LIB="$_rvc_candidate"
+      break
+    fi
+  done
+  if [ -z "$ROUTE_VERDICT_LIB" ]; then
+    echo "Error: --route-verdict-creation: shared library route-verdict-vocabulary.sh not found at any of:" >&2
+    for _rvc_candidate in "${ROUTE_VERDICT_LIB_CANDIDATES[@]}"; do
+      echo "  $_rvc_candidate" >&2
+    done
+    exit 1
+  fi
+  # shellcheck disable=SC1090
+  . "$ROUTE_VERDICT_LIB"
+
+  if ! jq -e 'type == "object"' >/dev/null 2>&1 <<< "$ROUTE_VERDICT_CREATION_JSON"; then
+    echo "Error: --route-verdict-creation value must be a JSON object, got: $ROUTE_VERDICT_CREATION_JSON" >&2
+    usage
+    exit 1
+  fi
+
+  _rvc_verdict="$(jq -r '.verdict // ""' <<< "$ROUTE_VERDICT_CREATION_JSON")"
+  _rvc_rationale="$(jq -r '.rationale // ""' <<< "$ROUTE_VERDICT_CREATION_JSON")"
+  _rvc_evidence_type="$(jq -r '(.evidence // null) | type' <<< "$ROUTE_VERDICT_CREATION_JSON")"
+
+  if [ -z "$_rvc_verdict" ]; then
+    echo "Error: --route-verdict-creation.verdict is missing or empty." >&2
+    exit 1
+  fi
+
+  # The two Decision 2/3 exclusions: refused BY NAME with their own reason, distinct from the
+  # generic wrong-set message below -- these are legal research-round values, not unrecognized
+  # strings, so the author gets told WHY, not just that the value was rejected.
+  case "$_rvc_verdict" in
+    needs_more_research)
+      echo "Error: --route-verdict-creation.verdict 'needs_more_research' is refused at creation time: absence of route_verdict on a created task already means \"start at research\" -- omit this field entirely instead. Writing it would consume one effort_budget research round and one depth_budget override for exactly the group the task already starts in." >&2
+      exit 1
+      ;;
+    divide)
+      echo "Error: --route-verdict-creation.verdict 'divide' is refused at creation time: the three creation sites are already creating tasks, so \"divide this task\" is expressible by creating the children directly instead." >&2
+      exit 1
+      ;;
+  esac
+
+  if ! is_route_verdict_value_for_phase "creation" "$_rvc_verdict"; then
+    echo "Error: --route-verdict-creation.verdict '$_rvc_verdict' is not a member of the creation-time verdict set (implement_direct, light_plan, phased_plan); see context/contracts/route-verdict.md's creation-time narrowing subsection." >&2
+    exit 1
+  fi
+
+  if [ -z "$_rvc_rationale" ]; then
+    echo "Error: --route-verdict-creation.rationale is missing or empty." >&2
+    exit 1
+  fi
+
+  if [ "$_rvc_evidence_type" != "array" ]; then
+    echo "Error: --route-verdict-creation.evidence must be a JSON array (present, may be empty), got: $_rvc_evidence_type" >&2
+    exit 1
+  fi
+
+  ROUTE_VERDICT_CREATION_VERDICT="$_rvc_verdict"
+  _rvc_timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  _rvc_hist_entry="$(jq -n --arg verdict "$_rvc_verdict" --arg ts "$_rvc_timestamp" \
+    '{verdict: $verdict, phase: "creation", dispatch_seq: 0, timestamp: $ts, disposition: "accepted"}')"
+
+  # BINDS, does not TARGET: these two --argjson bindings are appended to the SAME JQ_ARGS array
+  # every --arg/--argjson flag feeds, so the caller's own <jq-filter> resolves $route_verdict /
+  # $route_verdict_history_entry exactly as any other bound NAME -- no EFFECTIVE_FILTER change
+  # needed, since JQ_ARGS entries are plain jq CLI flags, independent of the filter text.
+  JQ_ARGS+=(--argjson route_verdict "$ROUTE_VERDICT_CREATION_JSON")
+  JQ_ARGS+=(--argjson route_verdict_history_entry "$_rvc_hist_entry")
+fi
+
+# route_verdict_creation_is_recorded FILE -- true iff FILE's active_projects contains an entry
+# whose route_verdict_history carries an entry with dispatch_seq == 0 and verdict ==
+# $ROUTE_VERDICT_CREATION_VERDICT. Same technique as --allocate-into's own alloc_is_recorded
+# above: diff-free, a direct membership check against the staged/preview result. Defined
+# unconditionally (cheap, a few lines) so both the dry-run preview path and the main write path
+# below can call it without re-declaring it in two places.
+route_verdict_creation_is_recorded() {
+  local file="$1"
+  jq -e --arg v "$ROUTE_VERDICT_CREATION_VERDICT" \
+    '[.active_projects[]? | (.route_verdict_history // []) | .[] | select(.dispatch_seq == 0 and .verdict == $v)] | length > 0' \
+    "$file" >/dev/null 2>&1
+}
 
 # --- EFFECTIVE_FILTER: prefix the caller's filter with an `as` binding for every spilled
 # --argjson/--argjson-file, so the caller's own $NAME reference resolves exactly as a plain
@@ -744,17 +917,17 @@ if [ "$DRY_RUN" = true ]; then
   # Wrapping the assignment itself in the `if` test is `-e`-exempt and preserves both the
   # captured non-zero status and this script's documented exit-code contract.
   dryrun_status=0
-  # DRYRUN_NEEDS_OUTPUT: either assertion below (--allocate-into's recording assertion, or the
-  # audit-evidence gate) needs to inspect the STAGED result, not just a syntax/apply check -- so
-  # whenever either could apply, capture to a private temp file instead of /dev/null. Registered
-  # in SPILL_FILES so the existing cleanup() trap removes it on every exit path, including a
-  # refusal exit below. No cache regeneration and no audit-evidence recording here -- dry-run has
-  # no atomic replace to apply either against.
+  # DRYRUN_NEEDS_OUTPUT: any assertion below (--allocate-into's recording assertion, the
+  # audit-evidence gate, or --route-verdict-creation's own recording assertion) needs to inspect
+  # the STAGED result, not just a syntax/apply check -- so whenever any could apply, capture to a
+  # private temp file instead of /dev/null. Registered in SPILL_FILES so the existing cleanup()
+  # trap removes it on every exit path, including a refusal exit below. No cache regeneration and
+  # no audit-evidence recording here -- dry-run has no atomic replace to apply either against.
   DRYRUN_AUDIT_APPLIES=false
   if [ "$IS_DEFAULT_TARGET" = true ] && [ "$INIT_MODE" = false ]; then
     DRYRUN_AUDIT_APPLIES=true
   fi
-  if [ "$ALLOCATE_INTO_SET" = true ] || [ "$DRYRUN_AUDIT_APPLIES" = true ]; then
+  if [ "$ALLOCATE_INTO_SET" = true ] || [ "$DRYRUN_AUDIT_APPLIES" = true ] || [ "$ROUTE_VERDICT_CREATION_SET" = true ]; then
     # alloc_issued_number's own jq call references the --allocate-into-only JQ_ARGS bindings
     # (__alloc_archive_raw et al, added only when ALLOCATE_INTO_SET=true above) -- call it ONLY
     # in that case. The audit-evidence gate below needs no allocated-number preview at all; it
@@ -778,6 +951,14 @@ if [ "$DRY_RUN" = true ]; then
       # dry-run preview path too, so a dry run reports the same refusal a real write would.
       if ! [[ "$ALLOC_ISSUED_NUMBER" =~ ^[0-9]+$ ]] || ! alloc_is_recorded "$DRYRUN_OUT" "$ALLOC_ISSUED_NUMBER"; then
         echo "Error: [dry-run] --allocate-into: the filter consumed \$$ALLOCATE_INTO_NAME ($ALLOC_ISSUED_NUMBER) without recording it anywhere the in-use set can see; $STATE_FILE was NOT modified." >&2
+        exit 3
+      fi
+    fi
+    if [ "$dryrun_status" -eq 0 ] && [ "$ROUTE_VERDICT_CREATION_SET" = true ]; then
+      # Same recording-assertion technique, applied to the --route-verdict-creation binding, on
+      # the dry-run preview path too -- a dry run reports the same refusal a real write would.
+      if ! route_verdict_creation_is_recorded "$DRYRUN_OUT"; then
+        echo "Error: [dry-run] --route-verdict-creation: the filter did not record a route_verdict_history entry with dispatch_seq 0 and verdict '$ROUTE_VERDICT_CREATION_VERDICT' anywhere the staged result shows; $STATE_FILE was NOT modified." >&2
         exit 3
       fi
     fi
@@ -903,6 +1084,17 @@ if [ "$ALLOCATE_INTO_SET" = true ]; then
   fi
   if ! alloc_regenerate_cache "$STAGE_FILE"; then
     echo "Error: --allocate-into: failed to regenerate next_project_number in the staged result; $STATE_FILE was NOT modified." >&2
+    exit 3
+  fi
+fi
+
+# --- --route-verdict-creation: recording assertion (still inside the mutex, still before the
+# atomic replace, so a refusal here leaves $STATE_FILE completely untouched) -- the same
+# technique as --allocate-into's own recording assertion immediately above, applied to the
+# synthesized $route_verdict_history_entry binding instead of an allocated number. ---
+if [ "$ROUTE_VERDICT_CREATION_SET" = true ]; then
+  if ! route_verdict_creation_is_recorded "$STAGE_FILE"; then
+    echo "Error: --route-verdict-creation: the filter did not record a route_verdict_history entry with dispatch_seq 0 and verdict '$ROUTE_VERDICT_CREATION_VERDICT' anywhere the staged result shows; $STATE_FILE was NOT modified." >&2
     exit 3
   fi
 fi
