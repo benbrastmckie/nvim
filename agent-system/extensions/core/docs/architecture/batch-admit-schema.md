@@ -891,3 +891,29 @@ gains a `dirty_scope_ledger` (additive, self-initializing, mirroring `absent_sco
 `cross_session_hazard_ledger`); `orchestrate-predispatch-review.sh` gains a new Class (Class J)
 re-presenting the field, unconditionally available like Classes C and D (it consumes no
 session-registry input, unlike Class I's `cross_session_hazard` re-presentation).
+
+**Additive, no-bump sibling change (the shared-record territory class; NOT itself a version
+bump)**: a `shared_record_admission_advisory` field (`shared_paths`, `colliding_task_number`,
+`collision_scope`, `reason`) is added to any verdict (admit or defer alike) for a candidate whose
+`file_scope` overlap with the comparison-set peer the collision scan would otherwise report
+includes at least one path declared in the new `context/reference/shared-record-paths.json` data
+file (same `scope_roots` + entries shape as `orchestrator-critical-paths.json`, loaded beside it,
+with the identical loud-degradation-on-absence/unparseable posture). The collision scan's own
+`scopes_overlap_first_preferring_concrete` call is now evaluated against BOTH scopes with every
+declared shared-record entry filtered out FIRST (never the reserved `whole_tree_claim_sentinel`,
+which `shared_record_filter` explicitly never touches) — filtering happens before the comparison,
+not branched on after a hit — so an `in_batch` overlap confined entirely to a declared
+shared-record path now ADMITS instead of deferring: the already-live commit-time V5 first-claim
+lease in `git-commit-scoped.sh` serializes the actual append, so the dispatch-time defer this
+candidate would otherwise have taken is pure unneeded serialization. A pair that ALSO shares a
+real (non-shared-record) path still defers on that real path exactly as before — the filter never
+masks a genuine collision, only removes a path that was never a genuine collision risk in the
+first place. This never widens any EXISTING defer into an admit for a real-path collision and
+introduces no new verdict shape a consumer has not seen the general pattern of before
+(`idle_overlap_advisory`, `absent_scope_advisory`, `cross_session_hazard`, `whole_tree_claim`, and
+`dirty_scope_advisory` are all the same "additional-advisory-object-on-an-existing-shape"
+pattern) — so, per this document's own established non-bump criterion, it does NOT bump
+`$schema`. Every in-repo consumer's status: unaffected by this field alone (no consumer branches
+on its presence to remain correct; a consumer with a closed `case` on `defer_reason` sees no new
+value here at all, since the admitted case produces no `defer_reason` and the still-deferring
+real-path case keeps its pre-existing `"file_scope_collision"` value unchanged).

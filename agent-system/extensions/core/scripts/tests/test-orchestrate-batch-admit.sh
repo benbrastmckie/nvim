@@ -69,6 +69,9 @@ chmod +x "$TMPROOT/.claude/scripts/orchestrate-batch-admit.sh" "$TMPROOT/.claude
 if [ -f "$SRC_SCRIPTS_DIR/../context/reference/orchestrator-critical-paths.json" ]; then
   cp "$SRC_SCRIPTS_DIR/../context/reference/orchestrator-critical-paths.json" "$TMPROOT/.claude/context/reference/orchestrator-critical-paths.json"
 fi
+if [ -f "$SRC_SCRIPTS_DIR/../context/reference/shared-record-paths.json" ]; then
+  cp "$SRC_SCRIPTS_DIR/../context/reference/shared-record-paths.json" "$TMPROOT/.claude/context/reference/shared-record-paths.json"
+fi
 
 BA="$TMPROOT/.claude/scripts/orchestrate-batch-admit.sh"
 STATE_FILE="$TMPROOT/specs/state.json"
@@ -1197,6 +1200,181 @@ fi
 
 jq --argjson a "$NUM_TT_A" --argjson mid "$NUM_TT_MID" --argjson c "$NUM_TT_C" \
   '.active_projects |= map(select(.project_number != $a and .project_number != $mid and .project_number != $c))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# =============================================================================
+# SHARED-RECORD-ONLY: two in_batch candidates whose ONLY overlap is a declared shared-record
+# path (specs/events.jsonl) must both ADMIT, with the later-folded one (B, per the existing
+# asymmetric deferral-direction convention every other advisory here already follows) carrying
+# shared_record_admission_advisory naming the shared path and the peer.
+# =============================================================================
+NUM_SR1_A=901
+NUM_SR1_B=902
+
+sr1_json=$(jq --argjson a "$NUM_SR1_A" --argjson b "$NUM_SR1_B" \
+  '.active_projects += [
+    {"project_number": $a, "project_name": "sr1_shared_only_a", "status": "not_started", "task_type": "general", "file_scope": ["specs/events.jsonl"], "dependencies": []},
+    {"project_number": $b, "project_name": "sr1_shared_only_b", "status": "not_started", "task_type": "general", "file_scope": ["specs/events.jsonl"], "dependencies": []}
+  ]' "$STATE_FILE")
+echo "$sr1_json" > "$STATE_FILE"
+
+out_sr1=$("$BA" --invocation-count 2 "$NUM_SR1_A" "$NUM_SR1_B" 2>/dev/null)
+v_sr1_a=$(echo "$out_sr1" | jq -c "select(.task_number == $NUM_SR1_A)")
+v_sr1_b=$(echo "$out_sr1" | jq -c "select(.task_number == $NUM_SR1_B)")
+
+sr1_ok=true
+[ "$(echo "$v_sr1_a" | jq -r '.decision')" = "admit" ] || { sr1_ok=false; common_test_info "SHARED-RECORD-ONLY: A did not admit: $v_sr1_a"; }
+[ "$(echo "$v_sr1_b" | jq -r '.decision')" = "admit" ] || { sr1_ok=false; common_test_info "SHARED-RECORD-ONLY: B did not admit despite its only overlap being a declared shared-record path: $v_sr1_b"; }
+[ "$(echo "$v_sr1_b" | jq -r '.shared_record_admission_advisory.colliding_task_number // empty')" = "$NUM_SR1_A" ] || { sr1_ok=false; common_test_info "SHARED-RECORD-ONLY: B's shared_record_admission_advisory.colliding_task_number was not A: $v_sr1_b"; }
+[ "$(echo "$v_sr1_b" | jq -r '.shared_record_admission_advisory.shared_paths[0].path // empty')" = "specs/events.jsonl" ] || { sr1_ok=false; common_test_info "SHARED-RECORD-ONLY: B's shared_record_admission_advisory.shared_paths did not name specs/events.jsonl: $v_sr1_b"; }
+[ "$(echo "$v_sr1_b" | jq -r 'has("defer_reason")')" = "false" ] || { sr1_ok=false; common_test_info "SHARED-RECORD-ONLY: B unexpectedly carries a defer_reason despite admitting: $v_sr1_b"; }
+if [ "$sr1_ok" = true ]; then
+  common_test_pass "SHARED-RECORD-ONLY: an in_batch overlap confined to a declared shared-record path admits both candidates, with the advisory naming the path and the peer"
+else
+  common_test_fail "SHARED-RECORD-ONLY: shared-record-only-overlap case failed (see INFO lines above)"
+fi
+
+jq --argjson a "$NUM_SR1_A" --argjson b "$NUM_SR1_B" \
+  '.active_projects |= map(select(.project_number != $a and .project_number != $b))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# =============================================================================
+# SHARED-RECORD-PLUS-REAL-PATH: a pair sharing BOTH a declared shared-record path AND an
+# ordinary real path must still DEFER on the real path -- filtering happens before the
+# comparison, so the real-path collision is never masked by the shared-record filter, matching
+# this phase's own filter-before-compare decision record exactly.
+# =============================================================================
+NUM_SR2_A=903
+NUM_SR2_B=904
+
+sr2_json=$(jq --argjson a "$NUM_SR2_A" --argjson b "$NUM_SR2_B" \
+  '.active_projects += [
+    {"project_number": $a, "project_name": "sr2_shared_plus_real_a", "status": "not_started", "task_type": "general", "file_scope": ["specs/events.jsonl", "scope/sr2real"], "dependencies": []},
+    {"project_number": $b, "project_name": "sr2_shared_plus_real_b", "status": "not_started", "task_type": "general", "file_scope": ["specs/events.jsonl", "scope/sr2real"], "dependencies": []}
+  ]' "$STATE_FILE")
+echo "$sr2_json" > "$STATE_FILE"
+
+out_sr2=$("$BA" --invocation-count 2 "$NUM_SR2_A" "$NUM_SR2_B" 2>/dev/null)
+v_sr2_b=$(echo "$out_sr2" | jq -c "select(.task_number == $NUM_SR2_B)")
+
+sr2_ok=true
+[ "$(echo "$v_sr2_b" | jq -r '.decision')" = "defer" ] || { sr2_ok=false; common_test_info "SHARED-RECORD-PLUS-REAL-PATH: B did not defer: $v_sr2_b"; }
+[ "$(echo "$v_sr2_b" | jq -r '.defer_reason // empty')" = "file_scope_collision" ] || { sr2_ok=false; common_test_info "SHARED-RECORD-PLUS-REAL-PATH: B's defer_reason was not file_scope_collision: $v_sr2_b"; }
+[ "$(echo "$v_sr2_b" | jq -r '.overlapping_path // empty')" = "scope/sr2real" ] || { sr2_ok=false; common_test_info "SHARED-RECORD-PLUS-REAL-PATH: B's overlapping_path did not name the real path: $v_sr2_b"; }
+[ "$(echo "$v_sr2_b" | jq -r '.shared_record_admission_advisory.shared_paths[0].path // empty')" = "specs/events.jsonl" ] || { sr2_ok=false; common_test_info "SHARED-RECORD-PLUS-REAL-PATH: B's shared_record_admission_advisory did not also name the shared path: $v_sr2_b"; }
+if [ "$sr2_ok" = true ]; then
+  common_test_pass "SHARED-RECORD-PLUS-REAL-PATH: a pair sharing both a declared shared-record path and a real path still defers on the real path"
+else
+  common_test_fail "SHARED-RECORD-PLUS-REAL-PATH: shared-record-plus-real-path case failed (see INFO lines above)"
+fi
+
+jq --argjson a "$NUM_SR2_A" --argjson b "$NUM_SR2_B" \
+  '.active_projects |= map(select(.project_number != $a and .project_number != $b))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# =============================================================================
+# SHARED-RECORD-ABSENT / SHARED-RECORD-UNPARSEABLE: with the shared-record data file missing or
+# unparseable, the loader degrades to an empty list with a named WARNING, and admission falls
+# through to UNCHANGED pre-existing behavior -- the same pair from SHARED-RECORD-ONLY above now
+# defers as an ordinary file_scope_collision (no filtering applied at all), with no
+# shared_record_admission_advisory field anywhere on the verdict.
+# =============================================================================
+NUM_SR3_A=905
+NUM_SR3_B=906
+
+sr3_json=$(jq --argjson a "$NUM_SR3_A" --argjson b "$NUM_SR3_B" \
+  '.active_projects += [
+    {"project_number": $a, "project_name": "sr3_absent_data_file_a", "status": "not_started", "task_type": "general", "file_scope": ["specs/events.jsonl"], "dependencies": []},
+    {"project_number": $b, "project_name": "sr3_absent_data_file_b", "status": "not_started", "task_type": "general", "file_scope": ["specs/events.jsonl"], "dependencies": []}
+  ]' "$STATE_FILE")
+echo "$sr3_json" > "$STATE_FILE"
+
+SHARED_RECORD_BACKUP="$TMPROOT/shared-record-paths.json.bak"
+sr_data_present=false
+if [ -f "$TMPROOT/.claude/context/reference/shared-record-paths.json" ]; then
+  sr_data_present=true
+  mv "$TMPROOT/.claude/context/reference/shared-record-paths.json" "$SHARED_RECORD_BACKUP"
+fi
+
+sr3_stderr=$("$BA" --invocation-count 2 "$NUM_SR3_A" "$NUM_SR3_B" 2>&1 1>/dev/null)
+out_sr3=$("$BA" --invocation-count 2 "$NUM_SR3_A" "$NUM_SR3_B" 2>/dev/null)
+v_sr3_b=$(echo "$out_sr3" | jq -c "select(.task_number == $NUM_SR3_B)")
+
+sr3_ok=true
+[[ "$sr3_stderr" == *"WARNING"*"shared-record data file not found"* ]] || { sr3_ok=false; common_test_info "SHARED-RECORD-ABSENT: no named WARNING on stderr: $sr3_stderr"; }
+[ "$(echo "$v_sr3_b" | jq -r '.decision')" = "defer" ] || { sr3_ok=false; common_test_info "SHARED-RECORD-ABSENT: B did not defer (unchanged pre-existing behavior expected): $v_sr3_b"; }
+[ "$(echo "$v_sr3_b" | jq -r '.defer_reason // empty')" = "file_scope_collision" ] || { sr3_ok=false; common_test_info "SHARED-RECORD-ABSENT: B's defer_reason was not file_scope_collision: $v_sr3_b"; }
+[ "$(echo "$v_sr3_b" | jq -r '.overlapping_path // empty')" = "specs/events.jsonl" ] || { sr3_ok=false; common_test_info "SHARED-RECORD-ABSENT: B's overlapping_path was not specs/events.jsonl: $v_sr3_b"; }
+[ "$(echo "$v_sr3_b" | jq -r 'has("shared_record_admission_advisory")')" = "false" ] || { sr3_ok=false; common_test_info "SHARED-RECORD-ABSENT: B unexpectedly carries shared_record_admission_advisory with the data file absent: $v_sr3_b"; }
+if [ "$sr3_ok" = true ]; then
+  common_test_pass "SHARED-RECORD-ABSENT: an absent shared-record data file degrades to a named WARNING and unchanged (ordinary file_scope_collision) behavior"
+else
+  common_test_fail "SHARED-RECORD-ABSENT: absent-data-file case failed (see INFO lines above)"
+fi
+
+# SHARED-RECORD-UNPARSEABLE: same fixture, same assertions, but with a syntactically-broken data
+# file in place rather than a missing one -- exercises the OTHER degrade branch (unparseable,
+# not not-found).
+echo '{ this is not valid json' > "$TMPROOT/.claude/context/reference/shared-record-paths.json"
+
+sr4_stderr=$("$BA" --invocation-count 2 "$NUM_SR3_A" "$NUM_SR3_B" 2>&1 1>/dev/null)
+out_sr4=$("$BA" --invocation-count 2 "$NUM_SR3_A" "$NUM_SR3_B" 2>/dev/null)
+v_sr4_b=$(echo "$out_sr4" | jq -c "select(.task_number == $NUM_SR3_B)")
+
+sr4_ok=true
+[[ "$sr4_stderr" == *"WARNING"*"is unparseable"* ]] || { sr4_ok=false; common_test_info "SHARED-RECORD-UNPARSEABLE: no named WARNING on stderr: $sr4_stderr"; }
+[ "$(echo "$v_sr4_b" | jq -r '.decision')" = "defer" ] || { sr4_ok=false; common_test_info "SHARED-RECORD-UNPARSEABLE: B did not defer (unchanged pre-existing behavior expected): $v_sr4_b"; }
+[ "$(echo "$v_sr4_b" | jq -r '.defer_reason // empty')" = "file_scope_collision" ] || { sr4_ok=false; common_test_info "SHARED-RECORD-UNPARSEABLE: B's defer_reason was not file_scope_collision: $v_sr4_b"; }
+[ "$(echo "$v_sr4_b" | jq -r 'has("shared_record_admission_advisory")')" = "false" ] || { sr4_ok=false; common_test_info "SHARED-RECORD-UNPARSEABLE: B unexpectedly carries shared_record_admission_advisory with an unparseable data file: $v_sr4_b"; }
+if [ "$sr4_ok" = true ]; then
+  common_test_pass "SHARED-RECORD-UNPARSEABLE: an unparseable shared-record data file degrades to a named WARNING and unchanged (ordinary file_scope_collision) behavior"
+else
+  common_test_fail "SHARED-RECORD-UNPARSEABLE: unparseable-data-file case failed (see INFO lines above)"
+fi
+
+rm -f "$TMPROOT/.claude/context/reference/shared-record-paths.json"
+if [ "$sr_data_present" = true ]; then
+  mv "$SHARED_RECORD_BACKUP" "$TMPROOT/.claude/context/reference/shared-record-paths.json"
+fi
+
+jq --argjson a "$NUM_SR3_A" --argjson b "$NUM_SR3_B" \
+  '.active_projects |= map(select(.project_number != $a and .project_number != $b))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# =============================================================================
+# SHARED-RECORD-WHOLE-TREE-UNAFFECTED: a pair that ALSO co-declares the reserved
+# __WHOLE_TREE__ sentinel, alongside a declared shared-record path, must still take the
+# whole_tree_claim branch exactly as it would with no shared-record path present at all --
+# shared_record_filter's own contract (never touching the sentinel) must not change which
+# branch fires, even though the shared-record path itself is correctly filtered out of the
+# concrete comparison beforehand.
+# =============================================================================
+NUM_SR5_A=907
+NUM_SR5_B=908
+
+sr5_json=$(jq --argjson a "$NUM_SR5_A" --argjson b "$NUM_SR5_B" \
+  '.active_projects += [
+    {"project_number": $a, "project_name": "sr5_wt_unaffected_a", "status": "not_started", "task_type": "meta", "file_scope": ["__WHOLE_TREE__", "specs/events.jsonl"], "dependencies": []},
+    {"project_number": $b, "project_name": "sr5_wt_unaffected_b", "status": "not_started", "task_type": "meta", "file_scope": ["__WHOLE_TREE__", "specs/events.jsonl"], "dependencies": []}
+  ]' "$STATE_FILE")
+echo "$sr5_json" > "$STATE_FILE"
+
+out_sr5=$("$BA" --invocation-count 2 "$NUM_SR5_A" "$NUM_SR5_B" 2>/dev/null)
+v_sr5_b=$(echo "$out_sr5" | jq -c "select(.task_number == $NUM_SR5_B)")
+
+sr5_ok=true
+[ "$(echo "$v_sr5_b" | jq -r '.decision')" = "defer" ] || { sr5_ok=false; common_test_info "SHARED-RECORD-WHOLE-TREE-UNAFFECTED: B did not defer: $v_sr5_b"; }
+[ "$(echo "$v_sr5_b" | jq -r '.defer_reason // empty')" = "whole_tree_claim" ] || { sr5_ok=false; common_test_info "SHARED-RECORD-WHOLE-TREE-UNAFFECTED: B's defer_reason was not whole_tree_claim despite the sentinel being co-declared: $v_sr5_b"; }
+[ "$(echo "$v_sr5_b" | jq -r '.claim_sentinel // empty')" = "__WHOLE_TREE__" ] || { sr5_ok=false; common_test_info "SHARED-RECORD-WHOLE-TREE-UNAFFECTED: claim_sentinel was not __WHOLE_TREE__: $v_sr5_b"; }
+[ "$(echo "$v_sr5_b" | jq -r '.shared_record_admission_advisory.shared_paths[0].path // empty')" = "specs/events.jsonl" ] || { sr5_ok=false; common_test_info "SHARED-RECORD-WHOLE-TREE-UNAFFECTED: the shared-record advisory did not also fire alongside the whole_tree_claim defer: $v_sr5_b"; }
+if [ "$sr5_ok" = true ]; then
+  common_test_pass "SHARED-RECORD-WHOLE-TREE-UNAFFECTED: a co-declared __WHOLE_TREE__ sentinel is unaffected by shared_record_filter -- the whole_tree_claim branch still fires"
+else
+  common_test_fail "SHARED-RECORD-WHOLE-TREE-UNAFFECTED: whole-tree-unaffected case failed (see INFO lines above)"
+fi
+
+jq --argjson a "$NUM_SR5_A" --argjson b "$NUM_SR5_B" \
+  '.active_projects |= map(select(.project_number != $a and .project_number != $b))' \
   "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
 
 # =============================================================================

@@ -781,6 +781,41 @@ else
   fi
 fi
 
+# --- load and expand the shared-record data file (NEW, goal (b) of the rolling-dispatch-and-
+# shared-record-scope decision): same scope_roots × entries expansion and the same loud-
+# degradation-on-absence/unparseable posture as the critical-path loader immediately above --
+# an absent or broken file degrades to an empty list with a named WARNING, never a silent empty.
+# Unlike the critical-path loader, a degraded shared-record list has NO effect on
+# `self_modifying` or on overall admission correctness: it only means a pair whose in_batch
+# overlap would have been recognized as confined to a declared shared-record path instead falls
+# through to the ordinary file_scope_collision defer -- today's pre-existing, safe behavior.
+SHARED_RECORD_PATHS_FILE="$SCRIPT_DIR/../context/reference/shared-record-paths.json"
+shared_record_expanded_json='[]'
+if [ ! -f "$SHARED_RECORD_PATHS_FILE" ]; then
+  echo "WARNING: orchestrate-batch-admit.sh: shared-record data file not found at $SHARED_RECORD_PATHS_FILE; shared-record admission advisory DEGRADED (no shared_record_admission_advisory will ever appear; an in_batch overlap confined to what would have been a declared shared-record path still defers as an ordinary file_scope_collision)." >&2
+else
+  shared_record_raw_json=$(jq -c '.' "$SHARED_RECORD_PATHS_FILE" 2>/dev/null) || true
+  if [ -z "$shared_record_raw_json" ] || [ "$shared_record_raw_json" = "null" ]; then
+    echo "WARNING: orchestrate-batch-admit.sh: shared-record data file at $SHARED_RECORD_PATHS_FILE is unparseable; shared-record admission advisory DEGRADED (same fallback as the not-found case above)." >&2
+  else
+    shared_record_expanded_json=$(jq -c '
+      (.scope_roots // []) as $roots |
+      (.shared_record_paths // []) as $paths |
+      # An empty-string root is a no-op prefix (the bare path, unlike the critical-path loader
+      # above, which always prepends $r + "/" because every one of its roots is a real
+      # deploy-mirror directory). Shared-record paths are repo-root-relative singletons with no
+      # mirror duplication, so "" is the correct (and expected) root value here -- see this data
+      # file header comment for the full rationale.
+      [ $roots[] as $r | $paths[] as $p |
+        {path: (if $r == "" then $p.path else ($r + "/" + $p.path) end), label: $p.label} ]
+    ' <<<"$shared_record_raw_json" 2>/dev/null) || true
+    if [ -z "$shared_record_expanded_json" ]; then
+      echo "WARNING: orchestrate-batch-admit.sh: shared-record data file at $SHARED_RECORD_PATHS_FILE failed to expand (unexpected shape); shared-record admission advisory DEGRADED (same fallback as the not-found case above)." >&2
+      shared_record_expanded_json='[]'
+    fi
+  fi
+fi
+
 # --- resolve the session-registry input (D6: --session-id is required for it; omitting it
 # degrades visibly, never silently) ---
 sessions_json='[]'
@@ -820,6 +855,7 @@ if verdicts=$(jq -n -c \
   --argjson candidates "$candidates_json" \
   --slurpfile state_arr "$STATE_FILE" \
   --argjson critical_expanded "$critical_expanded_json" \
+  --argjson shared_expanded "$shared_record_expanded_json" \
   --argjson degraded "$degraded" \
   --argjson invocation_count "$invocation_count_arg" \
   --arg own_session_id "$session_id_arg" \
@@ -865,6 +901,7 @@ if verdicts=$(jq -n -c \
   ($state_arr[0].active_projects // []) as $all |
   $candidates as $cands |
   $critical_expanded as $crit |
+  $shared_expanded as $shared |
   $degraded as $is_degraded |
   $invocation_count as $inv_count |
   $own_session_id as $own_sid |
@@ -1150,19 +1187,87 @@ if verdicts=$(jq -n -c \
             # unchanged): a duplicate folded twice looks itself up and finds its own
             # first-occurrence verdict.
             select($scope_kind == "cross_batch" or ((($fold_order | index($other_num)) < ($fold_order | index($c))) and ((($acc.results[($other_num|tostring)].decision) // "admit") == "admit"))) |
-            scopes_overlap_first_preferring_concrete($c_scope; ($other.file_scope // [])) as $ov_path |
-            select($ov_path != null and $ov_path != "") |
+            # shared-record filter-before-compare (NEW, goal (b)): both scopes are passed through
+            # shared_record_filter BEFORE the overlap predicate runs -- filtering happens before
+            # the comparison, never branched on after the hit -- so a pair whose ONLY overlap is
+            # a declared shared-record path produces no $ov_path at all (admits), while a pair
+            # ALSO sharing a real path still produces one (defers), because the real path
+            # survives the filter on both sides.
+            # whole_tree_claim_sentinel is NEVER filtered (a fixed contract of shared_record_filter
+            # itself), so the whole-tree-claim admission dimension below is completely untouched.
+            (shared_record_filter($c_scope; $shared)) as $c_scope_filtered |
+            (shared_record_filter(($other.file_scope // []); $shared)) as $other_scope_filtered |
+            # [...] | first (NOT a bare `as` binding): scopes_overlap_first_preferring_concrete
+            # follows the same empty-on-no-hit convention as scopes_overlap_first above (see that
+            # def header), so binding it directly via `as $ov_path` would short-circuit this
+            # entire per-other-candidate branch to zero outputs on the no-real-collision case --
+            # exactly the pitfall the self_mod_match header warns about, but reached here from the
+            # OPPOSITE direction: this call site needs to keep going even on a no-hit, so the
+            # hit is converted to `null` first via the same `[...] | first` idiom
+            # scopes_overlap_first_preferring_concrete uses internally for its own $concrete_hit.
+            (([scopes_overlap_first_preferring_concrete($c_scope_filtered; $other_scope_filtered)] | first)) as $ov_path |
+            # shared_record_hits over EACH side separately, then INTERSECTED by path (NEW, goal
+            # (b)): computed regardless of whether $ov_path above found a (real-path) hit, so the
+            # advisory can still name which declared shared-record path(s) this pair shares even
+            # in the admit case, where the filtered comparison just above found nothing.
+            # Deliberately NOT shared_record_hits over the UNION of both scopes -- a union would
+            # report a hit whenever EITHER side alone declares a shared-record path, even when
+            # the other side does not touch it at all (a false advisory with no actual overlap
+            # behind it); the intersection-by-path below requires BOTH sides to independently
+            # match the same declared entry -- the same AND-shaped semantics the overlap
+            # predicate itself uses (a real collision also requires both sides to touch the
+            # same path).
+            (shared_record_hits($c_scope; $shared)) as $shared_hits_own |
+            (shared_record_hits(($other.file_scope // []); $shared)) as $shared_hits_other |
+            ([$shared_hits_own[] | select(.path as $p | ($shared_hits_other | map(.path) | index($p)) != null)]) as $shared_hits_pair |
+            select(($ov_path != null and $ov_path != "") or (($shared_hits_pair | length) > 0)) |
             {
               other_num: $other_num,
               other_status: ($other.status // ""),
               ov_path: $ov_path,
               scope_kind: $scope_kind,
-              in_flight: (($other.status // "") | is_in_flight)
+              in_flight: (($other.status // "") | is_in_flight),
+              shared_hits: $shared_hits_pair
             }
           ]
         ) as $overlaps |
-        ($overlaps | map(select(.scope_kind == "in_batch" or .in_flight)) | first) as $hit |
-        ($overlaps | map(select(.scope_kind == "cross_batch" and (.in_flight | not))) | first) as $idle_overlap |
+        ($overlaps | map(select(.ov_path != null and .ov_path != ""))) as $real_overlaps |
+        ($real_overlaps | map(select(.scope_kind == "in_batch" or .in_flight)) | first) as $hit |
+        ($real_overlaps | map(select(.scope_kind == "cross_batch" and (.in_flight | not))) | first) as $idle_overlap |
+        # shared_record_admission_advisory (NEW, additive, no-bump sibling to idle_overlap_advisory
+        # above): fires whenever the pair the $hit/$idle_overlap selection above would have reached
+        # (or, in the admit case, ANY comparison-set peer) shares at least one declared
+        # shared-record path -- named loudly on every verdict it applies to, admit or defer alike,
+        # the same never-silent convention dirty_scope_advisory and idle_overlap_advisory already
+        # use. First match wins (same single-hit convention as $hit/$idle_overlap above), over
+        # $overlaps (NOT $real_overlaps) so an admit-case shared-record-only pair (filtered out of
+        # $real_overlaps entirely) is still visible here.
+        ($overlaps | map(select((.shared_hits // []) | length > 0)) | first) as $shared_hit_entry |
+        (
+          if $shared_hit_entry == null then {} else
+            {
+              shared_record_admission_advisory: {
+                shared_paths: $shared_hit_entry.shared_hits,
+                colliding_task_number: $shared_hit_entry.other_num,
+                collision_scope: $shared_hit_entry.scope_kind,
+                reason: (
+                  if ($shared_hit_entry.ov_path != null and $shared_hit_entry.ov_path != "") then
+                    ("file_scope overlap with task #" + ($shared_hit_entry.other_num | tostring) +
+                     " includes declared shared-record path(s) (" +
+                     (($shared_hit_entry.shared_hits | map(.path)) | join(", ")) +
+                     "), but a real path also overlaps -- the collision still defers on the real path")
+                  else
+                    ("file_scope overlap with task #" + ($shared_hit_entry.other_num | tostring) +
+                     " is confined to declared shared-record path(s) (" +
+                     (($shared_hit_entry.shared_hits | map(.path)) | join(", ")) +
+                     "); admitted because the already-live commit-time first-claim lease in " +
+                     "git-commit-scoped.sh serializes the actual write")
+                  end
+                )
+              }
+            }
+          end
+        ) as $shared_record_advisory_frag |
         (
           if $idle_overlap == null then {} else
             {
@@ -1184,7 +1289,7 @@ if verdicts=$(jq -n -c \
           # this addition; this new flavor fires strictly where the predicate used to admit.
           session_contention($c_scope; $c; $own_sid; $all; $sess_list) as $sess_hit |
           if $sess_hit == null then
-            {"$schema": "orchestrate-batch-admit-v7", task_number: $c, decision: "admit", self_modifying: $sm_flag} + $idle_advisory_frag + $whole_tree_claim_frag + $dirty_scope_frag
+            {"$schema": "orchestrate-batch-admit-v7", task_number: $c, decision: "admit", self_modifying: $sm_flag} + $idle_advisory_frag + $whole_tree_claim_frag + $dirty_scope_frag + $shared_record_advisory_frag
           else
             {
               "$schema": "orchestrate-batch-admit-v7",
@@ -1199,7 +1304,7 @@ if verdicts=$(jq -n -c \
               reason: ("session " + $sess_hit.session_id + " (liveness: " + $sess_hit.liveness_reason +
                        ") covers non-terminal task #" + ($sess_hit.covered_task_number | tostring) +
                        " whose registered file_scope overlaps this candidate at " + $sess_hit.overlapping_path)
-            } + $idle_advisory_frag + $whole_tree_claim_frag + $dirty_scope_frag
+            } + $idle_advisory_frag + $whole_tree_claim_frag + $dirty_scope_frag + $shared_record_advisory_frag
           end
         elif ($hit.ov_path == whole_tree_claim_sentinel) then
           # Whole-tree-claim collision (Part A, NEW, v7): the deferral-direction selection logic
@@ -1220,7 +1325,7 @@ if verdicts=$(jq -n -c \
           # is already present via $whole_tree_claim_frag below (this hit is reachable only when
           # $c itself carries the sentinel, by the exact-match definition of scopes_overlap_first).
           if ($phase_group == "research" or $phase_group == "plan") then
-            {"$schema": "orchestrate-batch-admit-v7", task_number: $c, decision: "admit", self_modifying: $sm_flag} + $idle_advisory_frag + $whole_tree_claim_frag + $dirty_scope_frag
+            {"$schema": "orchestrate-batch-admit-v7", task_number: $c, decision: "admit", self_modifying: $sm_flag} + $idle_advisory_frag + $whole_tree_claim_frag + $dirty_scope_frag + $shared_record_advisory_frag
           else
             {
               "$schema": "orchestrate-batch-admit-v7",
@@ -1235,7 +1340,7 @@ if verdicts=$(jq -n -c \
               reason: ("candidate #" + ($c|tostring) + " and " + (if $hit.scope_kind == "in_batch" then "in-batch" else "cross-batch" end) +
                        " non-terminal task #" + ($hit.other_num | tostring) +
                        " each declare a whole-tree regeneration phase (the reserved " + $hit.ov_path + " sentinel in their own file_scope); deferred this wave/cycle -- this is an ORDERING CONSTRAINT, not an exclusion: candidate #" + ($c|tostring) + " resolves in a later cycle, in sequence, once #" + ($hit.other_num|tostring) + " clears")
-            } + $idle_advisory_frag + $whole_tree_claim_frag + $dirty_scope_frag
+            } + $idle_advisory_frag + $whole_tree_claim_frag + $dirty_scope_frag + $shared_record_advisory_frag
           end
         else
           # corroborated_by (D2/v4): always names the state.json signal that produced this verdict;
@@ -1266,7 +1371,7 @@ if verdicts=$(jq -n -c \
             reason: ("file_scope overlap with non-terminal task #" + ($hit.other_num | tostring) +
                      " (" + (if $hit.scope_kind == "in_batch" then "in this batch" else "not in this batch" end) +
                      ") at " + $hit.ov_path + "; no dependencies[] edge between them")
-          } + $idle_advisory_frag + $whole_tree_claim_frag + $dirty_scope_frag
+          } + $idle_advisory_frag + $whole_tree_claim_frag + $dirty_scope_frag + $shared_record_advisory_frag
         end
       end
     end

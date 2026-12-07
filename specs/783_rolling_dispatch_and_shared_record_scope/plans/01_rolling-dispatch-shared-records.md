@@ -251,38 +251,48 @@ paths out of a scope comparison, with no admission behavior change yet.
 
 ---
 
-### Phase 2: Admission-Layer Wiring for the Shared-Record Class [NOT STARTED]
+### Phase 2: Admission-Layer Wiring for the Shared-Record Class [COMPLETED]
 
 **Goal**: An `in_batch` `file_scope` overlap whose only overlapping path is a declared
 shared-record path is admitted with a loud advisory instead of deferred, while a pair that also
 overlaps on a real path still defers exactly as today.
 
 **Tasks**:
-- [ ] Load `context/reference/shared-record-paths.json` in `orchestrate-batch-admit.sh` beside
+- [x] Load `context/reference/shared-record-paths.json` in `orchestrate-batch-admit.sh` beside
       `CRITICAL_PATHS_FILE`, expanding it through the identical `scope_roots` × entries `jq` pass
       and the identical loud-degradation-on-absence/unparseable posture (an absent or broken file
-      degrades to an empty list with a named WARNING, never a silent empty).
-- [ ] In the collision scan, apply `shared_record_filter` to **both** `$c_scope` and
+      degrades to an empty list with a named WARNING, never a silent empty). *(completed:
+      deviation -- scope_roots value is `[""]`, not the 3-entry deploy-mirror list, because
+      these paths are repo-root-relative singletons with no mirror duplication; the expansion
+      formula treats an empty-string root as a no-op prefix rather than inserting a stray slash
+      -- see this data file own header comment)*
+- [x] In the collision scan, apply `shared_record_filter` to **both** `$c_scope` and
       `$other.file_scope` before `scopes_overlap_first_preferring_concrete`, and separately bind
       `shared_record_hits` over the pair so the advisory can name the shared path(s) even when no
-      collision remains.
-- [ ] Add a `shared_record_admission_advisory` fragment (`{shared_paths, colliding_task_number,
+      collision remains. *(completed: `shared_record_hits` is called on EACH side separately and
+      intersected by path, not on the union of both scopes -- a union falsely reports a hit
+      whenever either side alone touches a shared-record path, even with no actual overlap;
+      also required wrapping `scopes_overlap_first_preferring_concrete`'s call in `[...] | first`
+      since it follows the library empty-on-no-hit convention, which would otherwise short-circuit
+      the whole per-peer branch to zero outputs before `shared_hits_pair` could even be computed)*
+- [x] Add a `shared_record_admission_advisory` fragment (`{shared_paths, colliding_task_number,
       collision_scope, reason}`) merged into every verdict the branch returns — admit or defer
       alike — following `dirty_scope_advisory`/`whole_tree_claim`'s additive, never-silent
-      convention.
-- [ ] Decide and record whether this is a schema version bump or an additive no-bump sibling. The
+      convention. *(completed)*
+- [x] Decide and record whether this is a schema version bump or an additive no-bump sibling. The
       added field is purely additive and changes no existing field's meaning, so the
       `dirty_scope_advisory` precedent (additive, no bump) applies; keep `$schema:
       "orchestrate-batch-admit-v7"` and record the addition as a no-bump sibling in the Version
-      History.
-- [ ] Add a Version History entry to `docs/architecture/batch-admit-schema.md` documenting the
+      History. *(completed: no-bump sibling, as planned)*
+- [x] Add a Version History entry to `docs/architecture/batch-admit-schema.md` documenting the
       new advisory field, the filter-before-compare semantics, and the explicit statement that a
       pair overlapping on both a shared-record and a real path still defers.
-- [ ] Extend `scripts/tests/test-orchestrate-batch-admit.sh` with cases for: shared-record-only
+- [x] Extend `scripts/tests/test-orchestrate-batch-admit.sh` with cases for: shared-record-only
       `in_batch` overlap → `admit` carrying the advisory; shared-record **plus** real-path overlap
       → `defer` with `defer_reason: "file_scope_collision"` naming the real path; absent data
       file → named WARNING plus unchanged pre-existing behavior; unparseable data file → same;
-      `__WHOLE_TREE__` unaffected by the filter.
+      `__WHOLE_TREE__` unaffected by the filter. *(completed: all five cases pass, plus the full
+      pre-existing 30 cases unaffected -- 35/35 total)*
 
 **Timing**: 2 hours
 
