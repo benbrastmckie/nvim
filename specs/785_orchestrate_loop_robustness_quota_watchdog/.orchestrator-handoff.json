@@ -1,0 +1,28 @@
+{
+  "task": 785,
+  "phase": "plan",
+  "status": "planned",
+  "dispatch_seq": 2,
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Authored a five-phase plan for the two loop-robustness defects. Wave 1 runs the watchdog process-group launch/reap-before-launch fix and the postflight quota classification arm (with pre-dispatch status restore from the pending_dispatch triple) in parallel; Phase 3 adds the whole-run quota_exhausted stop in the cycle planner; Phase 4 wires the prose and documents the quota class; Phase 5 redeploys and defers the complete gate set to the orchestration close. Both research-flagged risks were re-verified against live code: max_infra_failures is confirmed NOT a live stop_reason (a real pre-existing doc inaccuracy, folded into Phase 4), and setsid portability is sidestepped by planning both the setsid and recorded-inner-pid mechanisms. Gate baselines measured at starting commit 347ca5c91 (gates 3 and 5 FAIL with the same 2 drift findings, 4 and 13 PASS) and recorded in the plan; the suite baseline is green, with one batched failure confirmed a flake by a standalone 24/24 re-run.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/785_orchestrate_loop_robustness_quota_watchdog/plans/01_quota-failure-watchdog-reaping.md",
+      "summary": "Five-phase implementation plan with recorded plan-time gate and suite baselines, per-phase measured Tier Justification suite sets, and a __WHOLE_TREE__ redeploy phase."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; both research-flagged risks were re-verified at plan time and resolved into concrete design decisions, so no further research, revision, or division is needed.",
+    "evidence": [
+      "Research risk 'stop_json construction read only partially' re-verified: five live stop_reason assignment sites confirmed, max_infra_failures confirmed NOT among them, and the vocabulary confirmed prose-only with no enum validation",
+      "Research risk 'setsid portability unverified' resolved by planning both mechanisms (setsid plus recorded inner pid) rather than depending on either",
+      "Gate baselines measured at 347ca5c91: gates 3 and 5 FAIL with 2 identical deployed-vs-source drift findings, gates 4 and 13 PASS; pre-redeploy phases phrase those two as deferred by name to Phase 5",
+      "Suite baseline measured green: one batched FAIL in test-stall-reprompt-wiring.sh re-confirmed 24/24 standalone, i.e. a concurrency flake rather than a pre-existing red",
+      "validate-artifact.sh: PASS with 0 warnings after the Tier Justification suite sets were corrected to the selector's exact output"
+    ]
+  }
+}
