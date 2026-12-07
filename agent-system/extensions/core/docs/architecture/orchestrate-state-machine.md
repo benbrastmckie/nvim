@@ -1650,6 +1650,22 @@ dispatch_seq}` idempotency key. No existing field's trigger expression is widene
 `extra_signals` is an additive OR term in the relay predicate, never folded into
 `stall_suspected` or `stranded_suspected` themselves.
 
+**The Quota Branch: a pre-trigger discrimination, not a fourth relay input.** A usage-limit
+failure legitimately produces the identical idle-notification shape the three-term trigger
+above exists to classify — but it is NEVER routed into that trigger, because its own
+`failureReason` already names the cause, closing exactly the ambiguity the three-term
+conjunction exists to resolve for a *spurious* notice. When `failureReason` names a usage/rate/
+quota limit, the lead does NOT write `idle_notice_observed`, does NOT reach
+`pending_stall_reprompt[]`, and does NOT wait for `dispatch-strand-probe.sh` confirmation — it
+sets `task_quota_exhausted=true` (plus the narrated `task_quota_reset_hint`/`task_quota_model`/
+`task_quota_alternatives`, independently optional) and proceeds straight to Move 3, which passes
+these through to `orchestrate-cycle-postflight.sh`'s `--quota-exhausted` flag. This is a
+DIFFERENT consequence class from every signal above: no stall re-prompt is ever owed (a usage
+limit binds account-wide, so re-prompting would hit the identical wall), the task's
+pre-dispatch status is restored rather than left in-flight, and the whole run halts immediately
+via `quota_exhausted` rather than accumulating toward a per-occurrence cap. Full classification
+contract: `context/patterns/infra-failure-discrimination.md`'s quota-class section.
+
 ---
 
 ## Prior Decisions vs. Current Description: Precedence
@@ -1980,6 +1996,13 @@ relay fields above — the sentence introducing them names exactly three on purp
 field is not a fourth member of that count; it is the observation log the idle-notice rule
 itself owns, upstream of the relay those three fields back.
 
+`quota_halt: null` — `{reset_hint, model, alternatives}` | `null`, written by
+`orchestrate-cycle-postflight.sh`'s QUOTA_EXHAUSTED classification arm (never by SKILL.md
+itself) and read-only here, consumed once by `orchestrate-cycle-plan.sh`'s `cycle_plan_admission`
+to emit the whole-run `quota_exhausted` stop (see the Idle-Notice Variant's Quota Branch above).
+Never cleared: `mt_state_file` is minted fresh per `/orchestrate` invocation, exactly the right
+lifetime for a whole-run halt marker, so a later invocation never inherits a stale one.
+
 `dispatch_agent_names: {}` — map task_num (string) -> the deterministic `name`
 (`t{task}_ds{dispatch_seq}`) Move 2 passed to that task's own Agent-tool call under rolling
 dispatch (see "Rolling Dispatch in Move 2/3" above for the full mechanism), written at dispatch
@@ -2083,8 +2106,9 @@ immediately alongside the Batch Gate Stage above — the mechanical executor of
 `context/contracts/conclusion-stage.md`'s Step 5 (roadmap update). It differs from the Batch
 Gate Stage on exactly one axis: the Batch Gate Stage is trigger-gated on `.implement_agents`
 being non-empty, while this script is UNCONDITIONAL, firing on every exit status and every
-invocation shape (`all_terminal`, `no_eligible_stuck`, `max_cycles`, every `partial`, single-task
-and batch alike) — a research-only or plan-only dispatch still moves a task's status, which
+invocation shape (`all_terminal`, `no_eligible_stuck`, `max_cycles`, `convergence_guard`,
+`quota_exhausted`, every `partial`, single-task and batch alike) — a research-only or plan-only
+dispatch still moves a task's status, which
 changes what `--regenerate` would render, so gating this step the same way the batch gate is
 gated would reintroduce the lead-discretion-dependent skip this design exists to close.
 Foreground, not backgrounded (a classify plus an idempotent regenerate is a sub-second

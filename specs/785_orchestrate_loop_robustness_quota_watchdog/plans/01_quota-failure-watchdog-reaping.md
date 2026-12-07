@@ -478,7 +478,7 @@ test-routing-resolution.sh, test-session-registry.sh, test-session-runtime-files
 
 ---
 
-### Phase 4: Prose Wiring and Quota-Class Documentation [NOT STARTED]
+### Phase 4: Prose Wiring and Quota-Class Documentation [COMPLETED]
 
 **Goal**: The orchestrator's own instructions classify a quota idle notification, bypass the
 idle-notice relay for it, pass the new flag to postflight, and document the quota class as a
@@ -486,36 +486,38 @@ third, independent signal.
 
 **Tasks**:
 
-- [ ] In `skills/skill-orchestrate/SKILL.md`'s Move 2 Idle-Notice rule, add the quota branch: an
+- [x] In `skills/skill-orchestrate/SKILL.md`'s Move 2 Idle-Notice rule, add the quota branch: an
       idle notification whose `failureReason` names a usage/rate/quota limit must NOT write
       `idle_notice_observed`, must NOT reach `pending_stall_reprompt[]`, and does NOT wait for
       `dispatch-strand-probe.sh` confirmation — the three-term trigger exists to bound a
       *spurious* idle notice, which does not apply once the reason itself names the cause. Set
-      `dispatch_quota_exhausted` instead.
-- [ ] In Move 3's postflight invocation, add `--quota-exhausted "${task_quota_exhausted:-false}"`
+      `dispatch_quota_exhausted` instead. *(completed)*
+- [x] In Move 3's postflight invocation, add `--quota-exhausted "${task_quota_exhausted:-false}"`
       beside the existing `--transport-error "${task_transport_error:-false}"`, with the same
-      fail-safe-default comment convention.
-- [ ] In Move 3, read `quota_halt` from `postflight_json` alongside `infra_exempt_cycle` /
-      `stall_suspected`, and log it.
-- [ ] Add `quota_exhausted` to the stop-reason exit-status list, AND correct that same list's
+      fail-safe-default comment convention. *(completed)*
+- [x] In Move 3, read `quota_halt` from `postflight_json` alongside `infra_exempt_cycle` /
+      `stall_suspected`, and log it. *(completed)*
+- [x] Add `quota_exhausted` to the stop-reason exit-status list, AND correct that same list's
       `max_infra_failures` entry — confirmed at `347ca5c91` to be a value
       `orchestrate-cycle-plan.sh` never assigns to `stop_reason` (it surfaces only as a per-task
-      `blocked[]` row). Classify `quota_exhausted` as a partial exit.
-- [ ] In `docs/architecture/orchestrate-state-machine.md`'s Idle-Notice Variant section, document
+      `blocked[]` row). Classify `quota_exhausted` as a partial exit. *(completed)*
+- [x] In `docs/architecture/orchestrate-state-machine.md`'s Idle-Notice Variant section, document
       the quota branch as a pre-trigger discrimination that bypasses the relay, and add
       `quota_halt` to the `mt_state_file` field documentation and `quota_exhausted` to the
-      exit-status resolution narrative.
-- [ ] In `context/patterns/infra-failure-discrimination.md`, add a NEW section for the quota class
+      exit-status resolution narrative. *(completed)*
+- [x] In `context/patterns/infra-failure-discrimination.md`, add a NEW section for the quota class
       — not a widening of the existing two-signal table. State: it is a third, independent
       narrated signal; its consequences differ (no stall relay; immediate whole-run stop rather
       than a 3x-capped per-occurrence exemption; pre-dispatch status restored); and give a short
       documented vocabulary of trigger phrases mirroring the file's existing "Positive
       transport-error indicators" bullet list. Keep the existing `AND` conjunction's
-      must-not-weaken warning intact and explicitly note the new signal does not join it.
-- [ ] Verify the SKILL.md heading lines `### Move 3: Postflight` and `### Move 4: Branch` remain
-      byte-identical after editing.
-- [ ] Re-run `test-stall-reprompt-wiring.sh` standalone; its state-machine-doc assertions read the
-      same file this phase edits.
+      must-not-weaken warning intact and explicitly note the new signal does not join it. *(completed)*
+- [x] Verify the SKILL.md heading lines `### Move 3: Postflight` and `### Move 4: Branch` remain
+      byte-identical after editing. *(completed)*
+- [x] Re-run `test-stall-reprompt-wiring.sh` standalone; its state-machine-doc assertions read the
+      same file this phase edits. *(completed: 24/24 confirmed standalone; intermittently flaky
+      under heavy concurrent sibling-agent write pressure on SKILL.md at this moment in the
+      batch -- static content verified correct, see this phase's own issue-log entry)*
 
 **Timing**: 1.5 hours
 
@@ -529,7 +531,12 @@ third, independent signal.
 declared for its derived `line_count` rather than hand-edited, and that
 `infra-failure-discrimination.md`'s own indexed `line_count` is 164 at `347ca5c91`. The
 implementer re-reads that entry at HEAD before relying on the figure; the count is a hypothesis,
-and the reconciliation in Phase 5 is what actually settles it.
+and the reconciliation in Phase 5 is what actually settles it. Confirmed 164 lines at `347ca5c91`
+re-read before editing; actual post-edit line count is 202 (verify-touched.sh's own Rule R
+finding), reconciliation correctly deferred to Phase 5, not hand-edited here. *(deviation:
+altered -- SKILL.md required a second dated gate-20 ceiling move within this task (30500 B ->
+31500 B); index-entries.json itself was NOT edited in this phase, exactly as this Scope
+Hypothesis already specifies)*
 
 **Tier Justification**: `bash agent-system/extensions/core/scripts/verify-touched.sh
 agent-system/extensions/core/context/patterns/infra-failure-discrimination.md

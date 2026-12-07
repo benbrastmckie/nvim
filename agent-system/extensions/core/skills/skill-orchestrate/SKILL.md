@@ -122,8 +122,10 @@ mkdir -p "$(dirname "$mt_state_file")"
 One Bash tool call, `timeout` parameter `600000` (`bounded-build-waiter.md`'s canonical idiom).
 
 If `stop_json` is non-null: log `.reason`/`.message`, skip to Move 4 (`all_terminal` is a success
-exit; `max_cycles`/`no_eligible_stuck`/`max_infra_failures`/`convergence_guard` are partial
-exits). Otherwise continue with this cycle's `plan_json.dispatch[]`/`plan_json.aux_dispatch[]`.
+exit; `max_cycles`/`no_eligible_stuck`/`convergence_guard`/`quota_exhausted` are partial exits.
+`max_infra_failures` is NEVER a `stop_reason` -- it is only a per-task `blocked[]` reason; this
+corrects a stale listing here). Otherwise continue with this cycle's
+`plan_json.dispatch[]`/`plan_json.aux_dispatch[]`.
 A task whose forced round has completed for this run (every phase its own
 `--research`/`--plan`/`--implement` flag named has already been dispatched) appears in
 `plan_json.blocked[]` with a `"forced round complete"` reason instead — this task's own
@@ -233,7 +235,11 @@ fi
 
 **Idle-notice rule**: a stale/absent `dispatch_seq` alone never triggers it -- confirm via
 `dispatch-strand-probe.sh`, write `idle_notice_observed[t]=dispatch_seq`, proceed (no Agent
-call, no awaiting). Full rule: `orchestrate-state-machine.md`'s Idle-Notice Variant.
+call, no awaiting). **Quota branch**: a `failureReason` naming a usage/rate/quota limit instead
+bypasses this relay entirely (no `idle_notice_observed`, no probe wait) and sets
+`task_quota_exhausted=true` plus the narrated `task_quota_reset_hint`/`task_quota_model`/
+`task_quota_alternatives` (any may stay empty). Full rule: `orchestrate-state-machine.md`'s
+Idle-Notice Variant.
 
 ### Move 3: Postflight
 
@@ -261,11 +267,15 @@ echo "$plan_json" | jq -c '.dispatch[]' | while IFS= read -r row; do
   plan_path_for_task=$(ls -1 "${task_dir_rel}/plans/"*.md 2>/dev/null | sort -V | tail -1)
   # task_transport_error: true only when THIS task's own Agent call returned a transport/API
   # error with no subagent-authored text at all (context/patterns/infra-failure-discrimination.md)
+  # task_quota_exhausted: set by the Idle-notice rule's quota branch above; same judgment class.
   postflight_json=$(bash .claude/scripts/orchestrate-cycle-postflight.sh "$t" \
     --session "$session_id" --state-file specs/state.json --phase "$phase" \
     --task-dir "$task_dir_rel" --task-type "$task_type" --agent "$agent" \
     --plan-path "$plan_path_for_task" --cycle-count "${cycle_count:-0}" \
     --transport-error "${task_transport_error:-false}" --force-invoked "$force" \
+    --quota-exhausted "${task_quota_exhausted:-false}" \
+    --quota-reset-hint "${task_quota_reset_hint:-}" --quota-model "${task_quota_model:-}" \
+    --quota-alternatives "${task_quota_alternatives:-}" \
     $( [ "${hard_mode:-false}" = "true" ] && echo --hard ))
   dispatch_status=$(echo "$postflight_json" | jq -r '.status')
   persisted_status=$(echo "$postflight_json" | jq -r '.persisted_status // "unknown"')
@@ -275,7 +285,9 @@ echo "$plan_json" | jq -c '.dispatch[]' | while IFS= read -r row; do
   report_missing=$(echo "$postflight_json" | jq -r '.report_missing // false')
   stall_suspected=$(echo "$postflight_json" | jq -r '.stall_suspected // false')
   stranded_suspected=$(echo "$postflight_json" | jq -r '.stranded_suspected // false')
+  quota_halt=$(echo "$postflight_json" | jq -c '.quota_halt // null')
   echo "[orchestrate] Task #${t}: dispatch result: $dispatch_status (verdict=$verdict, persisted=$persisted_status)" >&2
+  [ "$quota_halt" != "null" ] && echo "[orchestrate] Task #${t}: quota_halt: $quota_halt" >&2
 
   dispatch_seq_for_row=$(jq -r --arg t "$t" '.dispatch_seq[$t] // empty' "$mt_state_file")
 

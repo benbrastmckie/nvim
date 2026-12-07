@@ -152,7 +152,45 @@ site falls back to **charging**:
   "charge".
 
 **The implementer must not weaken the `AND` into an `OR` or a fallthrough.** Either signal alone
-must default to charging a genuine work cycle.
+must default to charging a genuine work cycle. The quota class below does **not** join this
+conjunction — it is a third, independent signal, never a disjunct folded into it.
+
+## The Quota Class: A Third, Independent Signal
+
+A model usage-limit/quota failure is a THIRD, structurally distinct signal from the two-signal
+`dispatch_was_transport_error AND meta_touched` conjunction above — never a widening of it, never
+folded into `MAX_INFRA_FAILURES`'s per-occurrence cap. It legitimately has subagent-authored
+evidence (the Stage-0 `.return-meta.json` write almost always lands before the limit is hit), so
+`dispatch_was_transport_error = false` is CORRECT for it — which is exactly why nothing in the
+two-signal classification above ever catches it on its own.
+
+**Signal**: `dispatch_quota_exhausted`, narrated LLM judgment, same kind as
+`dispatch_was_transport_error` — set when an idle notification's `failureReason` itself names a
+usage/rate/quota limit, never parsed by a bash regex (see this signal's own Non-Goals).
+
+**Positive quota indicators** (set `true`): `failureReason` naming a usage limit, a rate limit,
+a quota exhaustion, or text to that effect (e.g. "usage limit reached", "rate limit exceeded",
+"quota exhausted") for the model or account the dispatch ran under.
+
+**Negative indicator** (set `false`): any `failureReason` that does not itself name a usage/
+rate/quota cause — including a stale/absent `dispatch_seq` alone, which routes through the
+ordinary Idle-Notice three-term trigger instead (`orchestrate-state-machine.md`'s Idle-Notice
+Variant), and a lead-initiated stop, which routes through `stranded_suspected` instead.
+
+**Differing consequences, not merely a differing trigger**: no stall re-prompt is ever owed (a
+usage limit binds account-wide for the rest of the session, so re-prompting would hit the
+identical wall); the task's pre-dispatch status is restored from the loop guard's own
+`pending_dispatch` pre-image rather than left in-flight; and the whole `/orchestrate` invocation
+halts immediately via a new `stop.reason: "quota_exhausted"`, rather than accumulating toward
+`MAX_INFRA_FAILURES`'s 3x per-occurrence cap — a usage limit does not clear itself within the
+same run the way a transient transport error might, so spending further cycles rediscovering it
+would contradict the clean-stop goal this class exists to meet. `infra_failures` is still
+incremented for auditability, but the stop does not wait for that cap.
+
+**MUST NOT** (mirrors `META_SUPERSEDED_NOOP`'s own shape): no `system-defect-record.sh` call, no
+`skill_orchestrate_append_detected_defect` call, no `issue-record.sh` orchestration-defect call,
+no artifact-round advancement, and no read or write of any `rd_*` stall/strand corroboration
+variable. A quota death is infrastructure, not a defect to attribute to anyone.
 
 ## Related Documentation
 
