@@ -7324,6 +7324,7 @@
       "dependencies": [],
       "file_scope": [
         "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
         "agent-system/extensions/core/context/patterns/infra-failure-discrimination.md",
         "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
         "agent-system/extensions/core/index-entries.json",

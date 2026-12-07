@@ -197,13 +197,19 @@
 #   orchestrate-cycle-postflight.sh <task_number> --session SID --state-file F --phase P \
 #     --task-dir DIR --task-type TYPE --agent NAME \
 #     [--plan-path PATH] [--cycle-count N] [--transport-error true|false] \
+#     [--quota-exhausted true|false] [--quota-reset-hint TEXT] [--quota-model TEXT] \
+#     [--quota-alternatives TEXT] \
 #     [--force-invoked true|false] [--loop-guard-file PATH] [--dispatch-seq N] \
 #     [--dispatch-start-ts N] [--command-suffix SUFFIX] [--handoff-expected true|false] \
 #     [--hard] [--dry-run]
 #
 # Output: one compact JSON line on stdout:
 #   {task, phase, status, persisted_status, phases_completed, phases_total, verdict,
-#    user_decision?, halt, infra_exempt_cycle, aux_signal, report_missing, note}
+#    user_decision?, halt, infra_exempt_cycle, aux_signal, report_missing, note, quota_halt}
+#   quota_halt: null, or {reset_hint, model, alternatives} when --quota-exhausted true fired the
+#     quota classification arm this cycle (also written to mt_state_file under the same key, so
+#     a multi-task caller can read it either way). See that arm's own comment for the full
+#     infra-exempt, no-RECOVERY_DECLINED, pre-dispatch-status-restore contract.
 #   `status` = the dispatch's own self-reported outcome, verbatim from the handoff or a recovered
 #     .return-meta.json. Diagnostic and user_decision-relay use only — NEVER proof that a status
 #     transition actually occurred, and may legitimately differ from `persisted_status` by design
@@ -351,6 +357,8 @@ usage() {
 Usage: orchestrate-cycle-postflight.sh <task_number> --session SID --state-file F --phase P \
          --task-dir DIR --task-type TYPE --agent NAME \
          [--plan-path PATH] [--cycle-count N] [--transport-error true|false] \
+         [--quota-exhausted true|false] [--quota-reset-hint TEXT] [--quota-model TEXT] \
+         [--quota-alternatives TEXT] \
          [--force-invoked true|false] [--loop-guard-file PATH] [--dispatch-seq N] \
          [--dispatch-start-ts N] [--command-suffix SUFFIX] [--handoff-expected true|false] \
          [--hard] [--dry-run]
@@ -368,6 +376,10 @@ task_type=""
 agent_name=""
 cycle_count="0"
 transport_error="false"
+quota_exhausted="false"
+quota_reset_hint=""
+quota_model=""
+quota_alternatives=""
 force_invoked="false"
 loop_guard_file=""
 dispatch_seq_flag=""
@@ -388,6 +400,10 @@ while [ "$#" -gt 0 ]; do
     --agent) agent_name="${2:-}"; shift 2 ;;
     --cycle-count) cycle_count="${2:-0}"; shift 2 ;;
     --transport-error) transport_error="${2:-false}"; shift 2 ;;
+    --quota-exhausted) quota_exhausted="${2:-false}"; shift 2 ;;
+    --quota-reset-hint) quota_reset_hint="${2:-}"; shift 2 ;;
+    --quota-model) quota_model="${2:-}"; shift 2 ;;
+    --quota-alternatives) quota_alternatives="${2:-}"; shift 2 ;;
     --force-invoked) force_invoked="${2:-false}"; shift 2 ;;
     --loop-guard-file) loop_guard_file="${2:-}"; shift 2 ;;
     --dispatch-seq) dispatch_seq_flag="${2:-}"; shift 2 ;;
@@ -608,6 +624,27 @@ if [ -f "$rm_meta_file" ]; then
   fi
 fi
 
+# Quota status-restore pre-image: read BEFORE the unconditional pending_dispatch clear below,
+# because --clear-pending's own output only ever returns the CLEARED value, never the prior one.
+# Read-only; never mutates .orchestrator-loop-guard. Engine-agnostic by the same reasoning as the
+# clear itself (targets the durable per-task file, not mt_state_file). Empty when absent (no
+# dispatch was ever recorded pending) — the quota arm below (ahead of the decline_reason switch)
+# treats an empty pending_prior_status as "no pre-image available" and leaves status untouched.
+pending_loop_guard_file="${TASK_DIR}/.orchestrator-loop-guard"
+pending_prior_status=""
+pending_prior_last_updated=""
+pending_prior_session_id=""
+pending_dispatch_present="false"
+if [ -f "$pending_loop_guard_file" ]; then
+  _pending_dispatch_json=$(jq -c '.pending_dispatch // null' "$pending_loop_guard_file" 2>/dev/null) || _pending_dispatch_json="null"
+  if [ "$_pending_dispatch_json" != "null" ] && [ -n "$_pending_dispatch_json" ]; then
+    pending_dispatch_present="true"
+    pending_prior_status=$(echo "$_pending_dispatch_json" | jq -r '.prior_status // ""' 2>/dev/null) || pending_prior_status=""
+    pending_prior_last_updated=$(echo "$_pending_dispatch_json" | jq -r '.prior_last_updated // ""' 2>/dev/null) || pending_prior_last_updated=""
+    pending_prior_session_id=$(echo "$_pending_dispatch_json" | jq -r '.prior_session_id // ""' 2>/dev/null) || pending_prior_session_id=""
+  fi
+fi
+
 # Item (b), durable cross-invocation ledger: clear pending_dispatch unconditionally, on ANY
 # postflight outcome (success, failure, defer, off-schema — all count), for BOTH engines
 # uniformly (only orchestrate-cycle-plan.sh's multi-task path writes it today, via
@@ -764,6 +801,7 @@ artifact_path=""
 artifact_type=""
 artifact_summary=""
 infra_exempt_cycle=false
+quota_halt_json="null"
 
 if [ -f "$handoff_file" ] && [ "$handoff_stale" != "true" ]; then
   # ─── Handoff-present path ─────────────────────────────────────────────────────────────────────
@@ -1080,7 +1118,74 @@ else
     fi
 
     if [ ! -f "$handoff_file" ]; then
-      if [ "$handoff_expected" = "true" ]; then
+      if [ "$handoff_expected" = "true" ] && [ "$quota_exhausted" = "true" ]; then
+        # ─── QUOTA_EXHAUSTED: a SEPARATE case arm from the `case "$decline_reason"` switch below
+        # -- modeled on META_SUPERSEDED_NOOP's shape, reached structurally AHEAD of (and instead
+        # of) that switch, never folded into RECOVERY_DECLINED. A quota death legitimately has
+        # subagent-authored evidence (the Stage-0 .return-meta.json), so transport_error=false is
+        # correct here and every transport-gated exemption below is deliberately skipped — this
+        # is an orthogonal, independent narrated signal (see this task's own Decisions record).
+        #
+        # MUST NOT in this arm: no system-defect-record.sh call, no
+        # skill_orchestrate_append_detected_defect call, no issue-record.sh "orchestration
+        # defect" call, no artifact-round advancement, and no read/write of any rd_* stall/strand
+        # corroboration variable. This is a pure, loud, benign notice plus a status restore and
+        # an infra-exempt accounting entry -- never a defect record.
+        echo "${notice_prefix} NOTE: dispatch ${expected_dispatch_seq:-<unknown>} (phase=${phase}) hit a model usage-limit/quota wall -- classified INFRASTRUCTURE, not a stranded or failed dispatch. No RECOVERY_DECLINED defect, no stall re-prompt." >&2
+        if [ "$pending_dispatch_present" = "true" ] && [ -n "$pending_prior_status" ]; then
+          _qh_restore_filter='(.active_projects[] | select(.project_number == $num)) |= (
+            .status = $status
+            | (if $lu == "" then del(.last_updated) else .last_updated = $lu end)
+            | (if $sid == "" then del(.session_id) else .session_id = $sid end)
+          )'
+          if is_live; then
+            bash "${SCRIPT_DIR}/state-write.sh" "$_qh_restore_filter" \
+              --session-id "$session_id" \
+              --argjson num "$task_number" \
+              --arg status "$pending_prior_status" \
+              --arg lu "$pending_prior_last_updated" \
+              --arg sid "$pending_prior_session_id" \
+              --regen-todo || echo "WARN: orchestrate-cycle-postflight.sh: quota arm could not restore task #${task_number}'s pre-dispatch status (non-fatal; infra-exempt classification still applies)." >&2
+          else
+            echo "${notice_prefix} [dry-run] would restore task #${task_number}'s pre-dispatch status to '${pending_prior_status}' — no write performed." >&2
+          fi
+        else
+          echo "${notice_prefix} NOTE: quota_exhausted=true but no pending_dispatch pre-image was found at ${pending_loop_guard_file} -- leaving status untouched rather than guessing a prior value." >&2
+        fi
+        # infra_failures increment: a standalone copy of the two-shape write the transport_error
+        # exemption below uses (single-task loop_guard_file scalar vs. multi-task per-task map),
+        # orthogonal to and never folded into that condition.
+        if is_live; then
+          if [ -n "$loop_guard_file" ]; then
+            infra_failures=$(jq -r '.infra_failures // 0' "$defect_store" 2>/dev/null) || infra_failures=0
+            infra_failures=$((infra_failures + 1))
+            jq --argjson infra "$infra_failures" --arg updated "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+              '.infra_failures = $infra | .last_updated = $updated' \
+              "$defect_store" > "${defect_store}.tmp" && mv "${defect_store}.tmp" "$defect_store"
+          else
+            infra_failures=$(jq -r --arg t "$task_number" '.infra_failures[$t] // 0' "$defect_store" 2>/dev/null) || infra_failures=0
+            infra_failures=$((infra_failures + 1))
+            jq --arg t "$task_number" --argjson infra "$infra_failures" \
+              '.infra_failures[$t] = $infra' \
+              "$defect_store" > "${defect_store}.tmp" && mv "${defect_store}.tmp" "$defect_store"
+          fi
+        else
+          infra_failures="<dry-run, not incremented>"
+        fi
+        infra_exempt_cycle=true
+        echo "${notice_prefix} INFRA FAILURE ${infra_failures} — model usage-limit/quota wall; classified INFRASTRUCTURE. Not charged against the cycle budget; this run stops cleanly (see quota_halt)." >&2
+        # quota_halt: {reset_hint, model, alternatives} -- the orchestrator's own narrated
+        # reading of the idle notification (same judgment class as --transport-error, never a
+        # bash-regex parse of failureReason); empty fields degrade gracefully downstream
+        # (orchestrate-cycle-plan.sh's resume-line composition) rather than printing blanks.
+        # Written to mt_state_file (multi-task engine only) AND to this script's own JSON emit
+        # below, so Move 3 can read it either way.
+        quota_halt_json=$(jq -n -c --arg rh "$quota_reset_hint" --arg m "$quota_model" --arg alt "$quota_alternatives" \
+          '{reset_hint: $rh, model: $m, alternatives: $alt}')
+        if is_live && [ -z "$loop_guard_file" ] && [ -f "$mt_state_file" ]; then
+          jq --argjson qh "$quota_halt_json" '.quota_halt = $qh' "$mt_state_file" > "${mt_state_file}.tmp" && mv "${mt_state_file}.tmp" "$mt_state_file"
+        fi
+      elif [ "$handoff_expected" = "true" ]; then
         case "$decline_reason" in
           META_SUPERSEDED_NOOP)
             # ─── META_SUPERSEDED_NOOP: a SEPARATE case arm from STATUS_IN_PROGRESS|
@@ -1286,6 +1391,11 @@ else
     # own trigger expression (`stall_suspected`, `stranded_suspected`) is widened by this block —
     # it only adds a reader of the already-computed `rd_stall_corroborated`/`rd_strand_corroborated`
     # snapshot, mirroring that snapshot's own DELIBERATE NON-WIDENING comment above.
+    # Skipped entirely when the QUOTA_EXHAUSTED arm above already ran (its own infra_failures
+    # increment and infra_exempt_cycle=true are independent and already applied) -- otherwise
+    # this block's else-branch would print a contradictory "charged as a genuine work cycle"
+    # notice over a cycle the quota arm already exempted.
+    if [ "$quota_exhausted" != "true" ]; then
     if [ "${transport_error:-false}" = "true" ] \
        && { [ "$meta_touched" = "false" ] || [ "$rd_transport_recoverable" = "true" ]; }; then
       if is_live; then
@@ -1313,6 +1423,7 @@ else
       infra_exempt_cycle=true
     else
       echo "${notice_prefix} Missing handoff charged as a genuine work cycle (transport_error=${transport_error:-false}, meta_touched=${meta_touched}, rd_transport_recoverable=${rd_transport_recoverable})." >&2
+    fi
     fi
 
     # ── Phase-marker recovery grep (sanctioned narrow exception, diagnostic only) ─────────────────
@@ -3030,12 +3141,13 @@ if [ "$user_decision_json" != "null" ]; then
     --arg note "$commit_attribution_note" \
     --argjson derived_staleness "$derived_staleness_refusal" \
     --argjson landing "$landing_refusal" \
+    --argjson quota_halt "$quota_halt_json" \
     '{task: $task, phase: $phase, status: $status, persisted_status: $persisted_status,
       phases_completed: $phases_completed, phases_total: $phases_total, verdict: $verdict,
       user_decision: $user_decision, halt: $halt, infra_exempt_cycle: $infra_exempt_cycle,
       aux_signal: $aux_signal, report_missing: $report_missing,
       stall_suspected: $stall_suspected, stranded_suspected: $stranded_suspected, note: $note,
-      derived_staleness: $derived_staleness, landing: $landing}' >&3
+      derived_staleness: $derived_staleness, landing: $landing, quota_halt: $quota_halt}' >&3
 else
   jq -n -c \
     --argjson task "$task_number" \
@@ -3054,12 +3166,13 @@ else
     --arg note "$commit_attribution_note" \
     --argjson derived_staleness "$derived_staleness_refusal" \
     --argjson landing "$landing_refusal" \
+    --argjson quota_halt "$quota_halt_json" \
     '{task: $task, phase: $phase, status: $status, persisted_status: $persisted_status,
       phases_completed: $phases_completed, phases_total: $phases_total, verdict: $verdict,
       halt: $halt, infra_exempt_cycle: $infra_exempt_cycle, aux_signal: $aux_signal,
       report_missing: $report_missing, stall_suspected: $stall_suspected,
       stranded_suspected: $stranded_suspected, note: $note,
-      derived_staleness: $derived_staleness, landing: $landing}' >&3
+      derived_staleness: $derived_staleness, landing: $landing, quota_halt: $quota_halt}' >&3
 fi
 
 exit 0

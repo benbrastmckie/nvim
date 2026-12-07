@@ -314,7 +314,7 @@ test-stall-reprompt-wiring.sh, test-verify-deploy-context-budget.sh.
 
 ---
 
-### Phase 2: Postflight Quota Classification Arm and Status Restore [NOT STARTED]
+### Phase 2: Postflight Quota Classification Arm and Status Restore [COMPLETED]
 
 **Goal**: `orchestrate-cycle-postflight.sh` accepts a quota signal, classifies it as
 infrastructure without recording a `RECOVERY_DECLINED` defect, restores the task's pre-dispatch
@@ -322,38 +322,38 @@ status, and surfaces a `quota_halt` object to both its JSON output and `mt_state
 
 **Tasks**:
 
-- [ ] Add `--quota-exhausted true|false` to the flag block (alongside `--transport-error`), with
+- [x] Add `--quota-exhausted true|false` to the flag block (alongside `--transport-error`), with
       `quota_exhausted="false"` in the defaults list. Use the fail-safe default convention:
-      unset means "not a quota failure", i.e. today's behaviour.
-- [ ] Add a new classification arm gated on `quota_exhausted=true`, sited structurally AHEAD of
+      unset means "not a quota failure", i.e. today's behaviour. *(completed)*
+- [x] Add a new classification arm gated on `quota_exhausted=true`, sited structurally AHEAD of
       the `case "$decline_reason" in ... esac` switch so it is reached before any
       `RECOVERY_DECLINED` arm. Model it on `META_SUPERSEDED_NOOP`'s shape, including an explicit
       MUST-NOT comment: no `system-defect-record.sh`, no
       `skill_orchestrate_append_detected_defect`, no `issue-record.sh` orchestration-defect call,
       no artifact-round advancement, and no read or write of any `rd_*` stall/strand
-      corroboration variable.
-- [ ] In that arm, restore the task's pre-dispatch status: read
+      corroboration variable. *(completed)*
+- [x] In that arm, restore the task's pre-dispatch status: read
       `pending_dispatch.prior_status`/`prior_last_updated`/`prior_session_id` from the task's own
       `.orchestrator-loop-guard`, then apply the `IDENTICAL DISPATCH HALT` restore filter shape
       through `state-write.sh` with `--regen-todo`, scoped to `.status`/`.last_updated`/
-      `.session_id` only. Never touch `dispatch_seq_counter`, the task lock, or the dispatch file.
-- [ ] Guard the restore on `pending_dispatch` being present; when absent, emit a loud notice and
-      leave the status untouched rather than guessing a prior value.
-- [ ] Increment the existing `infra_failures` counter on this path (both the per-task and
+      `.session_id` only. Never touch `dispatch_seq_counter`, the task lock, or the dispatch file. *(completed)*
+- [x] Guard the restore on `pending_dispatch` being present; when absent, emit a loud notice and
+      leave the status untouched rather than guessing a prior value. *(completed)*
+- [x] Increment the existing `infra_failures` counter on this path (both the per-task and
       single-task store shapes already present around the existing exemption) for auditability,
-      and set `infra_exempt_cycle` so the cycle is not charged.
-- [ ] Write a `quota_halt` object to `mt_state_file` — `{reset_hint, model, alternatives}`, using
+      and set `infra_exempt_cycle` so the cycle is not charged. *(completed)*
+- [x] Write a `quota_halt` object to `mt_state_file` — `{reset_hint, model, alternatives}`, using
       the established `jq ... > tmp && mv` idiom — and add the field to the script's own
-      documented `mt_state_file` field list.
-- [ ] Add `quota_halt` to BOTH branches of the final JSON emit (the `user_decision_json !=
+      documented `mt_state_file` field list. *(completed)*
+- [x] Add `quota_halt` to BOTH branches of the final JSON emit (the `user_decision_json !=
       "null"` branch and the plain branch, which are byte-for-byte parallel except for that one
-      key), so Move 3 can read it either way.
-- [ ] Respect `--dry-run` on every new write exactly as the neighbouring arms do.
-- [ ] Add fixtures to `scripts/tests/test-orchestrate-cycle-postflight.sh`: a quota-flagged
+      key), so Move 3 can read it either way. *(completed)*
+- [x] Respect `--dry-run` on every new write exactly as the neighbouring arms do. *(completed)*
+- [x] Add fixtures to `scripts/tests/test-orchestrate-cycle-postflight.sh`: a quota-flagged
       invocation asserting (i) no `RECOVERY_DECLINED` record is written, (ii) `persisted_status`
       equals the pre-dispatch status fixture value, (iii) `quota_halt` is present in the emitted
       JSON and on `mt_state_file`, (iv) `infra_exempt_cycle` is true; plus a default-false
-      invocation asserting today's `RECOVERY_DECLINED` behaviour is unchanged.
+      invocation asserting today's `RECOVERY_DECLINED` behaviour is unchanged. *(completed)*
 
 **Timing**: 2 hours
 
@@ -367,6 +367,11 @@ status, and surfaces a `quota_halt` object to both its JSON output and `mt_state
 added at exactly 2 emit sites (the two parallel `jq -n -c` branches). The implementer confirms
 both branch sites still exist and are still parallel at HEAD before editing; if a third emit
 branch has appeared, the "2 sites" figure is a failed hypothesis and all branches get the key.
+Both halves held: 2 files changed, 2 emit sites. *(deviation: altered -- the plan named no
+mechanism for the caller to supply quota_halt's reset_hint/model/alternatives values; added
+`--quota-reset-hint`/`--quota-model`/`--quota-alternatives` optional flags to
+orchestrate-cycle-postflight.sh, the same file already in scope, so the 2-file count is
+unaffected)*
 
 **Tier Justification**: `bash agent-system/extensions/core/scripts/verify-touched.sh
 agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh

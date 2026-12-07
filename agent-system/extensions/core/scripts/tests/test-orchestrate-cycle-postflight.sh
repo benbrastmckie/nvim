@@ -6298,6 +6298,121 @@ else
   common_test_pass "fixture (META_SUPERSEDED): stderr carries no mismatch/agent-fault attribution"
 fi
 
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Fixture (QUOTA_EXHAUSTED), candidate #1100: --quota-exhausted true -- no RECOVERY_DECLINED
+# defect, pre-dispatch status restored from pending_dispatch's prior_status, quota_halt present
+# in both the emitted JSON and mt_state_file-equivalent loop-guard-free path, infra_exempt_cycle
+# true. No handoff, a present in-window .return-meta.json (status=in_progress) mirrors the
+# research report's observed scenario (Stage-0 early metadata landed before the quota wall hit).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Fixture (QUOTA_EXHAUSTED): quota-flagged dispatch -- infra-exempt, status restored, no defect"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1100_candidate"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 1100, "project_name": "candidate", "task_type": "meta", "status": "planning", "description": "candidate #1100 -- quota-exhausted dispatch", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+# pending_dispatch's prior_status ("researched") is DIFFERENT from the current state.json status
+# ("planning", the in-flight marker skill_preflight_update already wrote before this dispatch),
+# so a passing restore assertion proves an actual write occurred, not a coincidental match.
+cat > "$WORKDIR/specs/1100_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0,
+ "pending_dispatch": {"seq": 1, "phase": "plan", "forced": false, "prior_status": "researched",
+                       "prior_last_updated": "2026-12-01T00:00:00Z", "prior_session_id": "sess_prior"}}
+EOF
+window_start=$(now_ts)
+cat > "$WORKDIR/specs/1100_candidate/.return-meta.json" <<EOF
+{"status": "in_progress", "dispatch_seq": 1}
+EOF
+run_sut specs/1100_candidate --session sess_1100 --phase plan --task-type meta \
+  --agent planner-agent --loop-guard-file specs/1100_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 1 --dispatch-start-ts "$window_start" --quota-exhausted true \
+  --quota-reset-hint "2026-12-08T00:00:00Z" --quota-model "opus" --quota-alternatives "sonnet,haiku" 1100
+
+if [ "$(jqf '.persisted_status')" = "researched" ]; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED): pre-dispatch status (researched) restored"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED): expected persisted_status=researched, got: $LAST_STDOUT ($LAST_STDERR)"
+fi
+state_status_1100=$(jq -r --argjson n 1100 '.active_projects[] | select(.project_number == $n) | .status' "$WORKDIR/specs/state.json")
+if [ "$state_status_1100" = "researched" ]; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED): state.json's own status field actually shows the restored value"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED): expected state.json status=researched, got: $state_status_1100"
+fi
+if [ "$(jqf '.infra_exempt_cycle')" = "true" ]; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED): infra_exempt_cycle=true"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED): expected infra_exempt_cycle=true, got: $LAST_STDOUT"
+fi
+if jq -e '.quota_halt != null and .quota_halt.model == "opus" and .quota_halt.reset_hint == "2026-12-08T00:00:00Z"' <<<"$LAST_STDOUT" >/dev/null 2>&1; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED): quota_halt present in emitted JSON with the given fields"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED): expected a populated quota_halt object, got: $LAST_STDOUT"
+fi
+qe_defect_count=$(jq '.detected_defects | length' "$WORKDIR/specs/1100_candidate/.orchestrator-loop-guard" 2>/dev/null)
+if [ "$qe_defect_count" = "0" ]; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED): zero detected_defects rows recorded (no RECOVERY_DECLINED)"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED): expected 0 detected_defects, got $qe_defect_count: $(jq -c '.detected_defects' "$WORKDIR/specs/1100_candidate/.orchestrator-loop-guard")"
+fi
+qe_infra_failures=$(jq -r '.infra_failures // 0' "$WORKDIR/specs/1100_candidate/.orchestrator-loop-guard" 2>/dev/null)
+if [ "$qe_infra_failures" = "1" ]; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED): infra_failures incremented for auditability"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED): expected infra_failures=1, got $qe_infra_failures"
+fi
+if echo "$LAST_STDERR" | grep -q "usage-limit/quota wall"; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED): stderr carries the quota classification notice"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED): expected a usage-limit/quota wall notice on stderr, got: $LAST_STDERR"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Fixture (QUOTA_EXHAUSTED default-false), candidate #1101: byte-identical setup to #1100 except
+# --quota-exhausted is OMITTED (defaults false) -- today's RECOVERY_DECLINED behaviour must stay
+# unchanged: the new arm is additive, never a widened trigger on the existing STATUS_IN_PROGRESS
+# decline path.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Fixture (QUOTA_EXHAUSTED default-false): omitting --quota-exhausted leaves RECOVERY_DECLINED behaviour unchanged"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1101_candidate"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 1101, "project_name": "candidate", "task_type": "meta", "status": "planning", "description": "candidate #1101 -- default-false regression pin", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/1101_candidate/.orchestrator-loop-guard" <<'EOF'
+{"dispatch_seq_counter": 1, "detected_defects": [], "infra_failures": 0,
+ "pending_dispatch": {"seq": 1, "phase": "plan", "forced": false, "prior_status": "researched",
+                       "prior_last_updated": "2026-12-01T00:00:00Z", "prior_session_id": "sess_prior"}}
+EOF
+window_start=$(now_ts)
+cat > "$WORKDIR/specs/1101_candidate/.return-meta.json" <<EOF
+{"status": "in_progress", "dispatch_seq": 1}
+EOF
+run_sut specs/1101_candidate --session sess_1101 --phase plan --task-type meta \
+  --agent planner-agent --loop-guard-file specs/1101_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 1 --dispatch-start-ts "$window_start" 1101
+
+if [ "$(jqf '.persisted_status')" = "planning" ]; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED default-false): status NOT restored (stays at planning, uncharged by the quota arm)"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED default-false): expected persisted_status=planning (unchanged), got: $LAST_STDOUT ($LAST_STDERR)"
+fi
+if jq -e '.quota_halt == null' <<<"$LAST_STDOUT" >/dev/null 2>&1; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED default-false): quota_halt stays null"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED default-false): expected quota_halt=null, got: $LAST_STDOUT"
+fi
+drf_defect_count=$(jq -r '.detected_defects | map(select(.defect_class == "RECOVERY_DECLINED")) | length' "$WORKDIR/specs/1101_candidate/.orchestrator-loop-guard" 2>/dev/null)
+if [ "$drf_defect_count" = "1" ]; then
+  common_test_pass "fixture (QUOTA_EXHAUSTED default-false): unchanged RECOVERY_DECLINED behaviour -- exactly one row recorded"
+else
+  common_test_fail "fixture (QUOTA_EXHAUSTED default-false): expected exactly one RECOVERY_DECLINED row, got $drf_defect_count"
+fi
+
 # ─── Source-store invariants: unconditional, never skipped -- the whole point of each check is
 # that it must run every time, so a check that could silently no-op would provide no guarantee.
 # ────────────────────────────────────────────────────────────────────────────────────────────────
