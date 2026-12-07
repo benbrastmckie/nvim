@@ -12,7 +12,7 @@
 # invocation site: it polls the existing probe, per task, on its own clock, independent of
 # whether any dispatch has returned yet.
 #
-# THE ORCHESTRATOR NEVER AWAITS THIS SCRIPT. It is launched backgrounded (nohup ... &, pid
+# THE ORCHESTRATOR NEVER AWAITS THIS SCRIPT. It is launched backgrounded (nohup setsid ... &, pid
 # captured by the launcher only for a later, non-blocking `kill -0` reap -- never a wait) in the
 # SAME Move 2 message as that cycle's Agent calls. Move 3's first act is to read this script's
 # durable alert file -- never to wait on this process's own exit. Awaiting a background
@@ -20,6 +20,17 @@
 # bounded-build-waiter.md's Canonical Agent-Contract Bullet forbids (lint-agent-contracts.sh
 # Check K); this script introduces no such shape because nothing downstream ever blocks on ITS
 # exit, only reads the file it may have written.
+#
+# PROCESS-GROUP / INNER-PID GUARANTEE (reap mechanism): the launcher's `setsid` makes the
+# launched pid also a process-group id, so the launcher's reap can group-signal it
+# (`kill -- "-$pid"`) to reach this script's own `timeout`-wrapped re-exec child too, rather than
+# orphaning it. BECAUSE `setsid` behavior is not guaranteed uniformly across environments (some
+# implementations decline to re-parent when the caller is already a process-group leader), this
+# script independently records that re-exec child's own pid to a sibling file beside the
+# launcher's pidfile (`<alert-file's sibling>.watchdog-inner-pid-${SESSION_ID}` under
+# `specs/.orchestration/`, derived from `--session`) before waiting on it, so a plain `kill` on
+# that recorded inner pid reaps the `timeout` child even where the process-group signal does not.
+# Both mechanisms are maintained; neither depends on the other succeeding.
 #
 # OBSERVED GUARANTEE (Decision 5): the plan's own open question -- whether a background
 # process's exit notification reaches the orchestrator during its blocked turn or only at turn
@@ -306,10 +317,21 @@ if [ "${_WATCHDOG_INTERNAL_SWEEP_LOOP:-0}" = "1" ]; then
 fi
 
 export _WATCHDOG_INTERNAL_SWEEP_LOOP=1
+# Inner-pid recording (setsid-independent fallback -- see header's "PROCESS-GROUP / INNER-PID
+# GUARANTEE" paragraph): backgrounded rather than foreground-`timeout`'d so `$!` captures this
+# re-exec's own pid, recorded to a sibling file next to the caller's pidfile convention before
+# `wait`ing on it. A caller killing this recorded pid reaps the `timeout` child directly, with
+# no dependency on `setsid` having re-parented correctly.
+INNER_PID_FILE="$PROJECT_ROOT/specs/.orchestration/.watchdog-inner-pid-${SESSION_ID}"
+mkdir -p "$(dirname "$INNER_PID_FILE")" 2>/dev/null || true
 timeout "$OUTER_BOUND" bash "${BASH_SOURCE[0]}" --session "$SESSION_ID" --alert-file "$ALERT_FILE" \
   --poll-interval "$POLL_INTERVAL" --outer-bound "$OUTER_BOUND" --repo-root "$PROJECT_ROOT" \
-  "${TASK_PAIRS[@]}"
+  "${TASK_PAIRS[@]}" &
+inner_pid=$!
+echo "$inner_pid" > "$INNER_PID_FILE"
+wait "$inner_pid"
 rc=$?
+rm -f "$INNER_PID_FILE"
 
 if [ "$rc" -eq 124 ]; then
   wrote_any=0

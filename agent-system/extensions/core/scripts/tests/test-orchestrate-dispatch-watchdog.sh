@@ -21,7 +21,12 @@
 # bounded wall-clock (measured, not merely asserted exit code); a {task, dispatch_seq} pair
 # already alerted is never re-alerted (idempotency), including via the new outer-bound path; an
 # `outer_bound_reached` row's `.verdict` is never `stranded` (Phase 2's discrimination anchor);
-# and the real script source contains neither `ps | grep` nor `pgrep -f` in executable code.
+# the real script source contains neither `ps | grep` nor `pgrep -f` in executable code; a real
+# launch under the fixed SKILL.md launch snippet (`nohup setsid ...`) reaped via the fixed
+# group-signal-plus-recorded-inner-pid shape leaves both recorded pids dead (single-launch
+# reap); and two consecutive launches sharing one pidfile path leave the first launch's recorded
+# pid and inner pid both dead once the second launch's reap-before-launch logic runs
+# (reap-before-launch).
 #
 # Exit codes: 0 -- all cases PASS; 1 -- at least one case FAILED; 2 -- environment error.
 
@@ -230,6 +235,110 @@ else
   rc=$?
   [ "$rc" -eq 2 ] && common_test_pass "usage: malformed TASK:DISPATCH_SEQ exits 2" || common_test_fail "usage: malformed pair exited $rc, expected 2"
 fi
+
+# --- Case 8: single-launch reap -- the fixed SKILL.md launch snippet (nohup setsid ...),
+# reaped via the fixed group-signal-plus-recorded-inner-pid shape, leaves nothing in the chain
+# alive (asserted via kill -0 on both RECORDED pids only -- never ps/pgrep -f) ---------------
+rm -f "$ALERT_FILE"
+PIDFILE="$TMPROOT/specs/.orchestration/.watchdog-pid-fixturesess"
+INNERPIDFILE="$TMPROOT/specs/.orchestration/.watchdog-inner-pid-fixturesess"
+rm -f "$PIDFILE" "$INNERPIDFILE"
+STUB_VERDICT=live nohup setsid bash "$WATCHDOG" --session fixturesess --alert-file "$ALERT_FILE" \
+  --poll-interval 2 --outer-bound 300 --repo-root "$TMPROOT" 606:1 \
+  >"$TMPROOT/watchdog-case8.log" 2>&1 &
+launch_pid=$!
+echo "$launch_pid" > "$PIDFILE"
+inner_pid=""
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  if [ -f "$INNERPIDFILE" ]; then
+    inner_pid="$(cat "$INNERPIDFILE" 2>/dev/null)"
+    [ -n "$inner_pid" ] && break
+  fi
+  sleep 1
+done
+if [ -z "$inner_pid" ]; then
+  common_test_fail "single-launch reap: inner pid file never appeared" "$(cat "$TMPROOT/watchdog-case8.log" 2>/dev/null)"
+else
+  # The fixed reap (SKILL.md Move 4 shape): group-signal the recorded launch pid (setsid makes
+  # it also the process group id) and, independently, signal the recorded inner pid.
+  kill -- "-$launch_pid" 2>/dev/null
+  kill "$inner_pid" 2>/dev/null
+  sleep 1
+  if kill -0 "$launch_pid" 2>/dev/null; then
+    common_test_fail "single-launch reap: recorded launch pid $launch_pid still alive after reap"
+  else
+    common_test_pass "single-launch reap: recorded launch pid is dead after reap"
+  fi
+  if kill -0 "$inner_pid" 2>/dev/null; then
+    common_test_fail "single-launch reap: recorded inner pid $inner_pid still alive after reap"
+  else
+    common_test_pass "single-launch reap: recorded inner pid is dead after reap"
+  fi
+fi
+rm -f "$PIDFILE" "$INNERPIDFILE"
+
+# --- Case 9: two-cycle reap-before-launch -- the first launch's recorded pid and inner pid are
+# both dead once the second launch's reap-before-launch logic (SKILL.md Move 2 shape) runs,
+# BEFORE that second launch overwrites the shared pidfile -------------------------------------
+rm -f "$ALERT_FILE"
+PIDFILE2="$TMPROOT/specs/.orchestration/.watchdog-pid-fixturesess2"
+INNERPIDFILE2="$TMPROOT/specs/.orchestration/.watchdog-inner-pid-fixturesess2"
+rm -f "$PIDFILE2" "$INNERPIDFILE2"
+
+STUB_VERDICT=live nohup setsid bash "$WATCHDOG" --session fixturesess2 --alert-file "$ALERT_FILE" \
+  --poll-interval 2 --outer-bound 300 --repo-root "$TMPROOT" 607:1 \
+  >"$TMPROOT/watchdog-case9-first.log" 2>&1 &
+first_launch_pid=$!
+echo "$first_launch_pid" > "$PIDFILE2"
+first_inner_pid=""
+for _ in 1 2 3 4 5 6 7 8 9 10; do
+  if [ -f "$INNERPIDFILE2" ]; then
+    first_inner_pid="$(cat "$INNERPIDFILE2" 2>/dev/null)"
+    [ -n "$first_inner_pid" ] && break
+  fi
+  sleep 1
+done
+if [ -z "$first_inner_pid" ]; then
+  common_test_fail "two-cycle reap-before-launch: first launch's inner pid file never appeared" "$(cat "$TMPROOT/watchdog-case9-first.log" 2>/dev/null)"
+else
+  # Second cycle's reap-before-launch (same shape as SKILL.md Move 2): reap the prior cycle's
+  # watchdog BEFORE this cycle's launch overwrites the shared pidfile path.
+  if [ -f "$PIDFILE2" ]; then
+    old_pid="$(cat "$PIDFILE2" 2>/dev/null)"
+    if [ -n "$old_pid" ] && kill -0 "$old_pid" 2>/dev/null; then
+      kill -- "-$old_pid" 2>/dev/null || true
+    fi
+    rm -f "$PIDFILE2"
+  fi
+  if [ -f "$INNERPIDFILE2" ]; then
+    old_inner_pid="$(cat "$INNERPIDFILE2" 2>/dev/null)"
+    [ -n "$old_inner_pid" ] && kill "$old_inner_pid" 2>/dev/null
+    rm -f "$INNERPIDFILE2"
+  fi
+  # Second cycle's launch, overwriting the same pidfile path.
+  STUB_VERDICT=live nohup setsid bash "$WATCHDOG" --session fixturesess2 --alert-file "$ALERT_FILE" \
+    --poll-interval 2 --outer-bound 300 --repo-root "$TMPROOT" 607:2 \
+    >"$TMPROOT/watchdog-case9-second.log" 2>&1 &
+  second_launch_pid=$!
+  echo "$second_launch_pid" > "$PIDFILE2"
+  sleep 1
+  if kill -0 "$first_launch_pid" 2>/dev/null; then
+    common_test_fail "two-cycle reap-before-launch: first launch's recorded pid $first_launch_pid still alive after second launch's reap"
+  else
+    common_test_pass "two-cycle reap-before-launch: first launch's recorded pid is dead"
+  fi
+  if kill -0 "$first_inner_pid" 2>/dev/null; then
+    common_test_fail "two-cycle reap-before-launch: first launch's recorded inner pid $first_inner_pid still alive after second launch's reap"
+  else
+    common_test_pass "two-cycle reap-before-launch: first launch's recorded inner pid is dead"
+  fi
+  # Hygiene only (not part of the assertion): reap the second cycle's own chain too.
+  if [ -f "$PIDFILE2" ]; then
+    kill -- "-$(cat "$PIDFILE2" 2>/dev/null)" 2>/dev/null
+  fi
+  [ -f "$INNERPIDFILE2" ] && kill "$(cat "$INNERPIDFILE2" 2>/dev/null)" 2>/dev/null
+fi
+rm -f "$PIDFILE2" "$INNERPIDFILE2"
 
 echo ""
 echo "$PASSED passed, $FAILED failed"

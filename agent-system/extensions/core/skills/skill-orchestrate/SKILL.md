@@ -208,11 +208,24 @@ if [ "$(echo "$plan_json" | jq '.dispatch | length')" -gt 0 ]; then
   pairs=$(echo "$plan_json" | jq -r --slurpfile mt "$mt_state_file" \
     '[.dispatch[] | "\(.task):\($mt[0].dispatch_seq[.task|tostring])"] | join(" ")')
   alert_file="specs/.orchestration/dispatch-watchdog-alerts-${session_id}.jsonl"
-  nohup bash .claude/scripts/orchestrate-dispatch-watchdog.sh --session "$session_id" \
+  watchdog_pidfile="specs/.orchestration/.watchdog-pid-${session_id}"
+  watchdog_innerpidfile="specs/.orchestration/.watchdog-inner-pid-${session_id}"
+  # Reap-before-launch: reap the prior cycle's watchdog/inner pid before this launch overwrites
+  # the shared pidfile, or it orphans rather than merely goes unawaited.
+  if [ -f "$watchdog_pidfile" ]; then
+    old_pid=$(cat "$watchdog_pidfile" 2>/dev/null)
+    [ -n "$old_pid" ] && kill -0 "$old_pid" 2>/dev/null && kill -- "-$old_pid" 2>/dev/null
+    rm -f "$watchdog_pidfile"
+  fi
+  if [ -f "$watchdog_innerpidfile" ]; then
+    kill "$(cat "$watchdog_innerpidfile" 2>/dev/null)" 2>/dev/null
+    rm -f "$watchdog_innerpidfile"
+  fi
+  nohup setsid bash .claude/scripts/orchestrate-dispatch-watchdog.sh --session "$session_id" \
     --alert-file "$alert_file" $pairs \
     >"specs/.orchestration/.watchdog-${session_id}.log" 2>&1 &
   watchdog_pid=$!
-  echo "$watchdog_pid" > "specs/.orchestration/.watchdog-pid-${session_id}"
+  echo "$watchdog_pid" > "$watchdog_pidfile"
 fi
 ```
 
@@ -406,8 +419,10 @@ Writes `specs/ROADMAP.md`'s scoped commit (or the loud degrade) and the marker M
 deletes.
 
 **Dispatch watchdog reap** (non-blocking): if the pidfile at
-`specs/.orchestration/.watchdog-pid-${session_id}` names a still-live pid, `kill` it and remove
-the pidfile — one liveness check, never a wait.
+`specs/.orchestration/.watchdog-pid-${session_id}` names a still-live pid, group-signal it
+(`kill -- "-$pid"`, reaching the `timeout` child too via the launch site's `setsid`) and signal
+the recorded inner pid at `specs/.orchestration/.watchdog-inner-pid-${session_id}` if present,
+then remove both files — one liveness check, never a wait.
 
 Then: render the consolidated output (read
 `context/patterns/orchestrate-batch-results-template.md` and render exactly, including this

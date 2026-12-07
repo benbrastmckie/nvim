@@ -7316,7 +7316,7 @@
     {
       "project_number": 785,
       "project_name": "orchestrate_loop_robustness_quota_watchdog",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Loop robustness: quota failures and watchdog reaping",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL:\n(a) A dispatch that ends with a model usage-limit / quota failure (e.g. an idle notification whose failureReason names a usage limit) is classified as INFRASTRUCTURE: no stall re-prompt (it would hit the same limit), no RECOVERY_DECLINED system defect, the task keeps its pre-dispatch status rather than being left at an in-progress status, and the run stops cleanly with a resume line naming the reset time and the model alternatives. Observed: a usage-limit failure was classified as stranded / RECOVERY_DECLINED.\n(b) The dispatch watchdog (orchestrate-dispatch-watchdog.sh) re-execs under `timeout`, so killing its pidfile pid leaves the child alive. Run it in its own process group (or record the inner pid) so the reap kills the `timeout` child too; also reap prior-cycle watchdogs at each new launch.\n\nDONE WHEN: fixtures for a quota failure (status preserved, infra classification, clean stop with resume line) and for watchdog reaping (no surviving child after reap; prior-cycle watchdogs reaped at launch) pass; context/patterns/infra-failure-discrimination.md documents the quota class; existing suites pass; redeploy clean.",
@@ -7348,7 +7348,7 @@
         }
       ],
       "created": "2026-12-06T08:46:36Z",
-      "last_updated": "2026-12-07T17:02:50Z",
+      "last_updated": "2026-12-07T17:03:15Z",
       "session_id": "sess_1796659038_efef5f",
       "audit_verdict": {
         "proposal": {
@@ -7397,8 +7397,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 1
+        "overrides": 2,
+        "consumed_seq": 2
       }
     },
     {

@@ -1,42 +1,17 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/785_orchestrate_loop_robustness_quota_watchdog/plans/01_quota-failure-watchdog-reaping.md",
-      "summary": "Five-phase plan: watchdog process-group launch/reap-before-launch fix, postflight quota classification arm with pre-dispatch status restore, whole-run quota_exhausted stop in the cycle planner, prose/doc wiring plus the quota-class pattern section, and redeploy with plan-time gate baselines recorded against starting commit 347ca5c91."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; both research-flagged risks were re-verified at plan time and resolved into concrete design decisions, so no further research, revision, or division is needed.",
-    "evidence": [
-      "Research risk 'stop_json construction read only partially' re-verified: five live stop_reason assignment sites confirmed, max_infra_failures confirmed NOT among them, and the vocabulary confirmed prose-only with no enum validation",
-      "Research risk 'setsid portability unverified' resolved by planning both mechanisms (setsid plus recorded inner pid) rather than depending on either",
-      "Gate baselines measured at 347ca5c91: gates 3 and 5 FAIL with 2 identical deployed-vs-source drift findings, gates 4 and 13 PASS; pre-redeploy phases phrase those two as deferred by name to Phase 5",
-      "Suite baseline measured green: one batched FAIL in test-stall-reprompt-wiring.sh re-confirmed 24/24 standalone, i.e. a concurrency flake rather than a pre-existing red",
-      "validate-artifact.sh: PASS with 0 warnings after the Tier Justification suite sets were corrected to the selector's exact output"
+  "status": "in_progress",
+  "dispatch_seq": 3,
+  "metadata": {
+    "session_id": "sess_1796659038_efef5f",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
     ]
   },
-  "research_questions": [],
-  "memory_candidates": [
-    {
-      "content": "validate-artifact.sh's Tier Justification check is EXHAUSTIVE, not representative: it re-runs suite_selection_select over the phase's declared Files to modify set and warns on BOTH directions of mismatch -- 'under-verifies' for any returned suite the justification omits, and 'fabricates coverage' for any suite named that the selector does not return. A plan-authoring habit of naming two or three illustrative suites ('including X and Y, the ones that actually cover this edit') therefore warns on every phase, even though it reads as the more informative claim. The justification must enumerate the selector's full output verbatim, minus the __FULL_SWEEP__ sentinel on a mixed output. Practical consequence: run the selector per phase BEFORE writing the line and paste its output, and never carry a suite name over from a hand-assembled baseline list -- a suite genuinely covering the edited script may still not be returned for that path (measured: test-lint-postflight-boundary.sh is not returned for orchestrate-cycle-postflight.sh).",
-      "category": "PATTERN",
-      "source_artifact": "specs/785_orchestrate_loop_robustness_quota_watchdog/plans/01_quota-failure-watchdog-reaping.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["tier-justification", "validate-artifact", "suite-selection", "plan-authoring", "verify-touched"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 785 to execute the plan",
-  "metadata": {
-    "session_id": "sess_1796659038_efef5f_785",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 8,
-    "dependency_waves": [[1, 2], [3], [4], [5]]
-  },
-  "dispatch_seq": 2
+  "proposed_file_scope": [
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+  ]
 }
