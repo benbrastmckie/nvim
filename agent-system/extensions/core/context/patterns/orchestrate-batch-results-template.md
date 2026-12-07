@@ -89,7 +89,8 @@ Re-run sequence (dependency order; printed, not executed):
 (Rendered only when at least one bullet class below has content; omitted entirely otherwise —
 this is R1's `(ii)` half. Order: failed tasks, skipped tasks, still-deferred self-modifying
 tasks, redeploy-checkpoint deferrals, pre-existing deploy-verify failures, System Defects
-Detected, the roadmap degrade arm, then the two D6 channel-failure carve-outs. A terminal-status
+Detected, Held on a Condition, the roadmap degrade arm, then the two D6 channel-failure
+carve-outs. A terminal-status
 `self_modifying` deferral — one that was deferred at least one cycle but WENT ON TO COMPLETE
 before loop exit — and every `file_scope_collision` deferral, whether an admitted idle-overlap
 advisory or an "other admission exclusion", are deliberately ABSENT from this section: neither
@@ -142,6 +143,20 @@ a slip.)
   `agent-system/extensions/**`; the durable record of each firing is already in
   `specs/events.jsonl`. **No task was excluded and no task status was mutated because of these
   rows** — unlike a Deferred bullet above, this one costs the batch nothing.
+- **Held on a condition** (rendered only when `held_on_condition_notices` is non-empty): one
+  bullet per entry — `#{task} — paused on a '{kind}' hold_until condition: {note}`. Every entry
+  in this array is, by construction, a condition `evaluate_hold_until_conditions()`
+  (`scripts/orchestrate-cycle-plan.sh`) could not auto-clear this cycle: either the condition
+  kind is `human_only` (`note` carries the condition's own prose), or a `command_exits_zero`
+  value failed allowlist validation (`note` names the rejected value and why). This bullet class
+  is never populated for a machine-checkable condition that simply has not yet been met
+  (`task_status_is`, `path_exists`, `date_after`, or a validated `command_exits_zero` still
+  exiting non-zero) — those stay silently held, re-evaluated automatically every cycle, with no
+  operator action implied. Operator remedy for a `human_only` entry: make the named decision,
+  then lift the hold via `update-task-status.sh preflight <N> unhold <session_id>`. Operator
+  remedy for an allowlist-rejected `command_exits_zero` entry: either correct the condition's
+  `command` value to a real, allowlisted script name, or lift the hold manually the same way.
+  See `context/patterns/hold-until-evaluation.md` for the full evaluator contract.
 - **Roadmap update degraded** (rendered only when Step 5's roadmap classification verdict is
   `absent`/`classic`/`stage`/`unknown`; never when it is `generated`, which is the ordinary,
   silent case): `{roadmap_verdict}` — `specs/ROADMAP.md` (or the resolved

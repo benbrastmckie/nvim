@@ -519,22 +519,27 @@ enumerable one-hop dependents rather than a global runtime surface.
 
 ---
 
-### Phase 5: hold_until storage, the bounded evaluator, and Needs Attention [NOT STARTED]
+### Phase 5: hold_until storage, the bounded evaluator, and Needs Attention [COMPLETED]
 
 **Goal**: A `hold_until` verdict stores its condition, the cycle plan re-admits the task
 automatically when a machine-checkable condition is met, and a `human_only` condition surfaces in
 Needs Attention instead.
 
 **Tasks**:
-- [ ] Create the allowlist root `agent-system/extensions/core/scripts/hold-conditions/` with a
+- [x] Create the allowlist root `agent-system/extensions/core/scripts/hold-conditions/` with a
       `README.md` stating Decision 3's contract: an operator-authored, no-argument script exiting 0
       when its condition is met; nothing outside this directory is reachable from a
-      `command_exits_zero` condition.
-- [ ] `orchestrate-cycle-plan.sh`: replace the `hold_until)` refusal arm — on acceptance write
+      `command_exits_zero` condition. *(completed)*
+- [x] `orchestrate-cycle-plan.sh`: replace the `hold_until)` refusal arm — on acceptance write
       `hold_until_condition` (the condition object plus `{proposed_at, dispatch_seq}` provenance),
       `status: "hold"`, `previous_status` preserved, and `hold_reason` naming the condition kind,
-      then set `triage_group[$t]="skip"` for this cycle.
-- [ ] `orchestrate-cycle-plan.sh`: add `evaluate_hold_until_conditions()`, called once per cycle
+      then set `triage_group[$t]="skip"` for this cycle. *(completed: used `prior_status`, not
+      `previous_status` -- this task bullet's own wording slip; `previous_status` is the different
+      field divide/`/spawn`'s `blocked` status uses, while `prior_status` is what
+      `update-task-status.sh`'s `preflight:hold`/`unhold` and this task's own Phase 1 schema/doc
+      additions already use for `hold`; Decision 4's own prose already says `prior_status`
+      correctly)*
+- [x] `orchestrate-cycle-plan.sh`: add `evaluate_hold_until_conditions()`, called once per cycle
       **before** the eligibility loop (so a cleared task is eligible in the same cycle) and
       **outside** `apply_route_verdict_policy` (so it fires on cycles with no new verdict). For each
       task carrying `hold_until_condition`: evaluate `task_status_is` and `date_after` from state
@@ -542,26 +547,35 @@ Needs Attention instead.
       Decision 3's five constraints. On a pass, clear `hold_until_condition` and `hold_reason` and
       restore `status` from `previous_status` — the same dynamic-resting-state restore
       `update-task-status.sh preflight unhold` implements. Never evaluate under `--dry-run`.
-- [ ] `orchestrate-cycle-plan.sh`: `human_only` never auto-clears; emit a row that renders as the
+      *(completed: restores from `prior_status`, matching the correction above; confirmed via a
+      standalone two-cycle reproduction that a lifted hold's candidate is also dispatched in the
+      SAME cycle, exactly as intended)*
+- [x] `orchestrate-cycle-plan.sh`: `human_only` never auto-clears; emit a row that renders as the
       new Needs Attention bullet class, carrying the condition's `note`. A `command_exits_zero`
       value failing allowlist validation takes the same path, with the rejected value named.
-- [ ] `orchestrate-cycle-plan.sh`: leave a hold carrying **no** `hold_until_condition` entirely
-      untouched by the evaluator (Decision 4's narrow carve-out).
-- [ ] `orchestrate-batch-results-template.md`: add the **Held on a condition** bullet class and add
+      *(completed: appends to the new mt_state field `held_on_condition_notices`, the same
+      durable-notices pattern `redeploy_skip_notices`/`verify_deploy_baseline_notices`/
+      `detected_defects` already use)*
+- [x] `orchestrate-cycle-plan.sh`: leave a hold carrying **no** `hold_until_condition` entirely
+      untouched by the evaluator (Decision 4's narrow carve-out). *(completed: confirmed via a
+      byte-for-byte equality fixture)*
+- [x] `orchestrate-batch-results-template.md`: add the **Held on a condition** bullet class and add
       it to the ordered list in the section's own gating parenthetical, which is part of the
-      contract rather than commentary.
-- [ ] Create `context/patterns/hold-until-evaluation.md`: the storage/evaluation split, the
+      contract rather than commentary. *(completed)*
+- [x] Create `context/patterns/hold-until-evaluation.md`: the storage/evaluation split, the
       evaluation-pass placement and why it sits outside `apply_route_verdict_policy`, Decision 3's
       allowlist contract, and the `human_only` surfacing path — the pattern doc the research's
-      Context Extension Recommendation asked for.
-- [ ] `index-entries.json`: add the new pattern doc's entry and regenerate `line_count` values for
-      it and for the edited template.
-- [ ] `test-orchestrate-cycle-plan.sh`: fixtures for the accepted `hold_until` write; one
+      Context Extension Recommendation asked for. *(completed)*
+- [x] `index-entries.json`: add the new pattern doc's entry and regenerate `line_count` values for
+      it and for the edited template. *(completed)*
+- [x] `test-orchestrate-cycle-plan.sh`: fixtures for the accepted `hold_until` write; one
       re-admission fixture per machine-checkable kind (`task_status_is`, `path_exists`,
       `date_after`, `command_exits_zero` against an allowlisted fixture script); a `human_only`
       fixture asserting it never clears and does surface; an allowlist-refusal fixture asserting a
       traversal or absolute-path `command` value neither executes nor clears; and a bare-hold
-      fixture asserting an operator hold with no condition is untouched.
+      fixture asserting an operator hold with no condition is untouched. *(completed: Group 47
+      Fixtures (f)-(f7); each re-admission fixture also confirms the lifted candidate is dispatched
+      in the SAME cycle once the earlier "planned" expectation was corrected to "!= hold")*
 
 **Timing**: 2 hours
 

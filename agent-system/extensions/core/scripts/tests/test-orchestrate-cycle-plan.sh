@@ -8943,6 +8943,245 @@ else
   common_test_fail "Group 47 Fixture (e5): expected 0 children created, got $g47f5_count"
 fi
 
+# ─── Fixtures (f)-(f7): hold_until acceptance, the bounded evaluator's five condition kinds,
+# the allowlist refusal, and the bare-hold carve-out. A real hold-conditions/ allowlist root is
+# created under the fixture's own deployed-shaped tree, matching
+# HOLD_CONDITIONS_ALLOWLIST_ROOT="$SCRIPT_DIR/hold-conditions" in the SUT itself (SCRIPT_DIR
+# resolves to $WORKDIR/.claude/scripts here) ──────────────────────────────────────────────────────
+mkdir -p "$WORKDIR/.claude/scripts/hold-conditions"
+printf 'exit 0\n' > "$WORKDIR/.claude/scripts/hold-conditions/g47g-always-true.sh"
+printf 'exit 1\n' > "$WORKDIR/.claude/scripts/hold-conditions/g47g-always-false.sh"
+chmod +x "$WORKDIR/.claude/scripts/hold-conditions/"*.sh
+
+# Fixture (f): task_status_is -- the named task has not yet reached the named status (holds),
+# then does (lifts, restoring prior_status, clearing all three hold fields plus the condition).
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4716, "project_name": "g47g_tsi_dep", "task_type": "general", "status": "not_started", "description": "the dependency hold_until watches", "dependencies": [], "file_scope": []},
+    {"project_number": 4717, "project_name": "g47g_tsi_hold", "task_type": "general", "status": "planned", "description": "Group 47 fixture (f): task_status_is", "dependencies": [], "file_scope": [],
+     "route_verdict": {"verdict": "hold_until", "rationale": "r", "evidence": ["e"], "condition": {"kind": "task_status_is", "task": 4716, "status": "completed"}},
+     "route_verdict_history": [{"verdict": "hold_until", "phase": "plan", "dispatch_seq": 1, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
+    }
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4717_g47g_tsi_hold"
+mkdir -p "$WORKDIR/specs/4717_g47g_tsi_hold"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47g_f.json"
+
+run_sut --session g47g_f --no-plan-cache -- 4717
+g47g_f_entry=$(jq -c '.active_projects[] | select(.project_number==4717)' "$STATE_FILE")
+if [ "$(echo "$g47g_f_entry" | jq -r '.status')" = "hold" ] && \
+   [ "$(echo "$g47g_f_entry" | jq -r '.prior_status')" = "planned" ] && \
+   [ "$(echo "$g47g_f_entry" | jq -r '.hold_until_condition.kind')" = "task_status_is" ]; then
+  common_test_pass "Group 47 Fixture (f): an accepted hold_until verdict writes status=hold, prior_status preserved, and hold_until_condition"
+else
+  common_test_fail "Group 47 Fixture (f): hold write malformed: $g47g_f_entry"
+fi
+
+# Dependency not yet at the named status -- stays held across a second cycle.
+reset_lock_dirs
+run_sut --session g47g_f --no-plan-cache -- 4717
+if [ "$(jq -r '.active_projects[] | select(.project_number==4717) | .status' "$STATE_FILE")" = "hold" ]; then
+  common_test_pass "Group 47 Fixture (f): task_status_is -- stays held while the named task has not reached the named status"
+else
+  common_test_fail "Group 47 Fixture (f): unexpectedly lifted before the dependency reached the named status"
+fi
+
+# Dependency reaches the named status -- the NEXT cycle lifts the hold.
+jq '(.active_projects[] | select(.project_number==4716) | .status) = "completed"' "$STATE_FILE" > "$STATE_FILE.tmp" && mv "$STATE_FILE.tmp" "$STATE_FILE"
+reset_lock_dirs
+run_sut --session g47g_f --no-plan-cache -- 4717
+g47g_f_lifted=$(jq -c '.active_projects[] | select(.project_number==4717)' "$STATE_FILE")
+if [ "$(echo "$g47g_f_lifted" | jq -r '.status')" != "hold" ] && \
+   [ "$(echo "$g47g_f_lifted" | jq -r '.hold_until_condition // "CLEARED"')" = "CLEARED" ] && \
+   [ "$(echo "$g47g_f_lifted" | jq -r '.hold_reason // "CLEARED"')" = "CLEARED" ] && \
+   [ "$(echo "$g47g_f_lifted" | jq -r '.prior_status // "CLEARED"')" = "CLEARED" ]; then
+  common_test_pass "Group 47 Fixture (f): task_status_is -- once the named task reaches the named status, the NEXT cycle lifts the hold, restores prior_status, and clears all hold fields"
+else
+  common_test_fail "Group 47 Fixture (f): expected a clean lift once the dependency completed, got: $g47g_f_lifted"
+fi
+if [ "$(jqf '.dispatch | map(select(.task == 4717)) | length')" = "1" ]; then
+  common_test_pass "Group 47 Fixture (f): the newly-lifted candidate is also eligible and dispatched in this SAME cycle (evaluator runs before the eligibility loop)"
+else
+  common_test_fail "Group 47 Fixture (f): expected the lifted candidate to be dispatched this same cycle, got: $LAST_STDOUT"
+fi
+
+# Fixture (f2): path_exists.
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4718, "project_name": "g47g_path_hold", "task_type": "general", "status": "planned", "description": "Group 47 fixture (f2): path_exists", "dependencies": [], "file_scope": [],
+     "route_verdict": {"verdict": "hold_until", "rationale": "r", "evidence": ["e"], "condition": {"kind": "path_exists", "path": "specs/4718_g47g_path_hold/.unblocked.marker"}},
+     "route_verdict_history": [{"verdict": "hold_until", "phase": "plan", "dispatch_seq": 1, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
+    }
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4718_g47g_path_hold"
+mkdir -p "$WORKDIR/specs/4718_g47g_path_hold"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47g_f2.json"
+
+run_sut --session g47g_f2 --no-plan-cache -- 4718
+if [ "$(jq -r '.active_projects[] | select(.project_number==4718) | .status' "$STATE_FILE")" = "hold" ]; then
+  common_test_pass "Group 47 Fixture (f2): path_exists -- holds while the named path is absent"
+else
+  common_test_fail "Group 47 Fixture (f2): expected the task to be held before the marker path exists"
+fi
+touch "$WORKDIR/specs/4718_g47g_path_hold/.unblocked.marker"
+reset_lock_dirs
+run_sut --session g47g_f2 --no-plan-cache -- 4718
+if [ "$(jq -r '.active_projects[] | select(.project_number==4718) | .status' "$STATE_FILE")" != "hold" ]; then
+  common_test_pass "Group 47 Fixture (f2): path_exists -- lifts once the named path exists"
+else
+  common_test_fail "Group 47 Fixture (f2): expected the hold to lift once the marker path exists"
+fi
+
+# Fixture (f3): date_after.
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4719, "project_name": "g47g_date_hold", "task_type": "general", "status": "planned", "description": "Group 47 fixture (f3): date_after", "dependencies": [], "file_scope": [],
+     "route_verdict": {"verdict": "hold_until", "rationale": "r", "evidence": ["e"], "condition": {"kind": "date_after", "date": "2099-12-31"}},
+     "route_verdict_history": [{"verdict": "hold_until", "phase": "plan", "dispatch_seq": 1, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
+    }
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4719_g47g_date_hold"
+mkdir -p "$WORKDIR/specs/4719_g47g_date_hold"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47g_f3.json"
+run_sut --session g47g_f3 --no-plan-cache -- 4719
+if [ "$(jq -r '.active_projects[] | select(.project_number==4719) | .status' "$STATE_FILE")" = "hold" ]; then
+  common_test_pass "Group 47 Fixture (f3): date_after -- holds while the named (far-future) date has not passed"
+else
+  common_test_fail "Group 47 Fixture (f3): expected the task to be held before the named date"
+fi
+jq '(.active_projects[] | select(.project_number==4719) | .hold_until_condition.date) = "2000-01-01"' "$STATE_FILE" > "$STATE_FILE.tmp" && mv "$STATE_FILE.tmp" "$STATE_FILE"
+reset_lock_dirs
+run_sut --session g47g_f3 --no-plan-cache -- 4719
+if [ "$(jq -r '.active_projects[] | select(.project_number==4719) | .status' "$STATE_FILE")" != "hold" ]; then
+  common_test_pass "Group 47 Fixture (f3): date_after -- lifts once the named date has passed"
+else
+  common_test_fail "Group 47 Fixture (f3): expected the hold to lift once the named date was in the past"
+fi
+
+# Fixture (f4): command_exits_zero against a real allowlisted fixture script.
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4723, "project_name": "g47g_cmd_hold", "task_type": "general", "status": "planned", "description": "Group 47 fixture (f4): command_exits_zero", "dependencies": [], "file_scope": [],
+     "route_verdict": {"verdict": "hold_until", "rationale": "r", "evidence": ["e"], "condition": {"kind": "command_exits_zero", "command": "g47g-always-false.sh"}},
+     "route_verdict_history": [{"verdict": "hold_until", "phase": "plan", "dispatch_seq": 1, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
+    }
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4723_g47g_cmd_hold"
+mkdir -p "$WORKDIR/specs/4723_g47g_cmd_hold"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47g_f4.json"
+run_sut --session g47g_f4 --no-plan-cache -- 4723
+if [ "$(jq -r '.active_projects[] | select(.project_number==4723) | .status' "$STATE_FILE")" = "hold" ]; then
+  common_test_pass "Group 47 Fixture (f4): command_exits_zero -- holds while the allowlisted script exits non-zero"
+else
+  common_test_fail "Group 47 Fixture (f4): expected the task to be held while the script exits non-zero"
+fi
+jq '(.active_projects[] | select(.project_number==4723) | .hold_until_condition.command) = "g47g-always-true.sh"' "$STATE_FILE" > "$STATE_FILE.tmp" && mv "$STATE_FILE.tmp" "$STATE_FILE"
+reset_lock_dirs
+run_sut --session g47g_f4 --no-plan-cache -- 4723
+if [ "$(jq -r '.active_projects[] | select(.project_number==4723) | .status' "$STATE_FILE")" != "hold" ]; then
+  common_test_pass "Group 47 Fixture (f4): command_exits_zero -- lifts once the allowlisted script exits 0"
+else
+  common_test_fail "Group 47 Fixture (f4): expected the hold to lift once the script exits 0"
+fi
+
+# Fixture (f5): human_only never auto-clears and surfaces in held_on_condition_notices.
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4724, "project_name": "g47g_human_hold", "task_type": "general", "status": "planned", "description": "Group 47 fixture (f5): human_only", "dependencies": [], "file_scope": [],
+     "route_verdict": {"verdict": "hold_until", "rationale": "r", "evidence": ["e"], "condition": {"kind": "human_only", "note": "needs a scope call"}},
+     "route_verdict_history": [{"verdict": "hold_until", "phase": "plan", "dispatch_seq": 1, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
+    }
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4724_g47g_human_hold"
+mkdir -p "$WORKDIR/specs/4724_g47g_human_hold"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47g_f5.json"
+run_sut --session g47g_f5 --no-plan-cache -- 4724
+reset_lock_dirs
+run_sut --session g47g_f5 --no-plan-cache -- 4724
+if [ "$(jq -r '.active_projects[] | select(.project_number==4724) | .status' "$STATE_FILE")" = "hold" ]; then
+  common_test_pass "Group 47 Fixture (f5): human_only -- never auto-clears across repeated cycles"
+else
+  common_test_fail "Group 47 Fixture (f5): human_only hold was unexpectedly lifted"
+fi
+g47g_f5_notice=$(jq -c '.held_on_condition_notices // [] | map(select(.task == 4724)) | .[0] // {}' "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47g_f5.json")
+if [ "$(echo "$g47g_f5_notice" | jq -r '.kind // ""')" = "human_only" ] && [ "$(echo "$g47g_f5_notice" | jq -r '.note // ""')" = "needs a scope call" ]; then
+  common_test_pass "Group 47 Fixture (f5): human_only surfaces a held_on_condition_notices entry naming the condition's note"
+else
+  common_test_fail "Group 47 Fixture (f5): expected a held_on_condition_notices entry, got: $g47g_f5_notice"
+fi
+
+# Fixture (f6): allowlist refusal -- a traversal or absolute-path command value neither executes
+# nor clears the hold, and the rejected value is named in the resulting stderr.
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4725, "project_name": "g47g_traversal_hold", "task_type": "general", "status": "planned", "description": "Group 47 fixture (f6): allowlist refusal", "dependencies": [], "file_scope": [],
+     "route_verdict": {"verdict": "hold_until", "rationale": "r", "evidence": ["e"], "condition": {"kind": "command_exits_zero", "command": "../../etc/passwd"}},
+     "route_verdict_history": [{"verdict": "hold_until", "phase": "plan", "dispatch_seq": 1, "timestamp": "2026-01-01T00:00:00Z", "disposition": "accepted"}]
+    }
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4725_g47g_traversal_hold"
+mkdir -p "$WORKDIR/specs/4725_g47g_traversal_hold"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47g_f6.json"
+run_sut --session g47g_f6 --no-plan-cache -- 4725
+reset_lock_dirs
+run_sut --session g47g_f6 --no-plan-cache -- 4725
+if [ "$(jq -r '.active_projects[] | select(.project_number==4725) | .status' "$STATE_FILE")" = "hold" ] && \
+   [ "$(jq -r '.active_projects[] | select(.project_number==4725) | .hold_until_condition // "CLEARED"' "$STATE_FILE")" != "CLEARED" ]; then
+  common_test_pass "Group 47 Fixture (f6): a traversal command value neither executes nor clears the hold"
+else
+  common_test_fail "Group 47 Fixture (f6): expected the hold to survive an allowlist-rejected command value"
+fi
+if [[ "$LAST_STDERR" == *"../../etc/passwd"* ]] && [[ "$LAST_STDERR" == *"human_only"* ]]; then
+  common_test_pass "Group 47 Fixture (f6): the rejected command value is named on stderr, degrading to human_only"
+else
+  common_test_fail "Group 47 Fixture (f6): stderr does not name the rejected value / human_only degradation, got: $LAST_STDERR"
+fi
+
+# Fixture (f7): a BARE operator hold (no hold_until_condition at all) is completely untouched by
+# the evaluator -- Decision 4's narrow carve-out.
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4726, "project_name": "g47g_bare_hold", "task_type": "general", "status": "hold", "prior_status": "planned", "hold_reason": "operator paused", "held_at": "2026-01-01", "description": "Group 47 fixture (f7): bare operator hold", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/4726_g47g_bare_hold"
+mkdir -p "$WORKDIR/specs/4726_g47g_bare_hold"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g47g_f7.json"
+run_sut --session g47g_f7 --no-plan-cache -- 4726
+g47g_f7_entry=$(jq -c '.active_projects[] | select(.project_number==4726)' "$STATE_FILE")
+if [ "$g47g_f7_entry" = '{"project_number":4726,"project_name":"g47g_bare_hold","task_type":"general","status":"hold","prior_status":"planned","hold_reason":"operator paused","held_at":"2026-01-01","description":"Group 47 fixture (f7): bare operator hold","dependencies":[],"file_scope":[]}' ]; then
+  common_test_pass "Group 47 Fixture (f7): a bare operator hold (no hold_until_condition) is byte-for-byte untouched by the evaluator"
+else
+  common_test_fail "Group 47 Fixture (f7): a bare operator hold was unexpectedly modified: $g47g_f7_entry"
+fi
+
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"

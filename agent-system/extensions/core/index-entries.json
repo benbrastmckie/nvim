@@ -3602,7 +3602,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Consolidated-output template for /orchestrate batch (multi-task) results, with per-section rendering gates",
-      "line_count": 402,
+      "line_count": 417,
       "keywords": [
         "patterns",
         "orchestrate",
@@ -3716,6 +3716,31 @@
       ],
       "topics": [
         "contracts",
+        "orchestration",
+        "route-policy"
+      ],
+      "load_when": {
+        "agents": [],
+        "commands": [],
+        "task_types": []
+      },
+      "on_demand": true
+    },
+    {
+      "path": "patterns/hold-until-evaluation.md",
+      "domain": "core",
+      "subdomain": "patterns",
+      "summary": "How a hold_until route verdict's condition is stored, evaluated once per cycle outside apply_route_verdict_policy, and either auto-cleared or surfaced to a human: the storage/evaluation split, the command_exits_zero allowlist contract, the bare-hold carve-out, and the human_only/allowlist-failure surfacing path",
+      "line_count": 110,
+      "keywords": [
+        "hold_until",
+        "evaluate_hold_until_conditions",
+        "command_exits_zero",
+        "allowlist",
+        "hold-conditions"
+      ],
+      "topics": [
+        "patterns",
         "orchestration",
         "route-policy"
       ],

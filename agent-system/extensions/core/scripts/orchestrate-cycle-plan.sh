@@ -49,7 +49,8 @@
 #   current_statuses, task_dirs, research_agents, implement_agents, descriptions, infra_failures,
 #   dispatch_start_ts, dispatch_seq_counter, dispatch_seq, deferred_self_modifying,
 #   deferred_deploy_checkpoint, deployed_critical_paths, consecutive_no_dispatch_cycles,
-#   verify_deploy_baseline_notices, defer_ledger, detected_defects, forward_progress_violated,
+#   verify_deploy_baseline_notices, defer_ledger, detected_defects, held_on_condition_notices,
+#   forward_progress_violated,
 #   idle_overlap_ledger, absent_scope_ledger, cross_session_hazard_ledger,
 #   unrecognized_defer_reason_ledger (three additive ledger fields mirroring idle_overlap_ledger's
 #   own shape, added alongside the absent_file_scope defer_reason and the cross_session_hazard/
@@ -641,6 +642,7 @@ mt_json=$(jq -c \
   | .post_deploy_reconcile_notices //= []
   | .defer_ledger //= []
   | .detected_defects //= []
+  | .held_on_condition_notices //= []
   | .forward_progress_violated //= false
   | .idle_overlap_ledger //= []
   | .absent_scope_ledger //= []
@@ -1357,6 +1359,126 @@ fi
 # checkpoint region -- the deploy-headless.sh call above stays inline, deliberately, for
 # test-lint-deploy-caller-wrap.sh's two-genuine-caller invariant.
 run_post_deploy_reconcile_pass
+
+# ── Hold-until condition evaluation (Phase 5 of the probe/divide/hold_until series): runs ONCE
+# per cycle, BEFORE the eligibility loop below (so a task whose condition is met this cycle is
+# eligible in the SAME cycle, not only starting next cycle) and OUTSIDE
+# apply_route_verdict_policy (defined much further down this script) -- it must fire on every
+# cycle, including one where no route verdict was freshly accepted, since a task can sit held
+# across arbitrarily many cycles before its condition is met. Never runs under --dry-run: this
+# function performs real specs/state.json writes (lifting a hold) and, for `command_exits_zero`,
+# executes a script -- neither belongs in a read-only preview. See
+# context/patterns/hold-until-evaluation.md for the full contract this implements and
+# context/contracts/route-verdict.md's hold_until Condition Vocabulary for the five closed kinds.
+#
+# A task carrying `hold_until_condition` is, by construction (Decision 4's narrow carve-out), the
+# ONLY kind of `status: "hold"` entry this function ever touches. A bare operator hold (no
+# `hold_until_condition` field at all) is invisible to the `select()` below and is therefore
+# never evaluated, never auto-cleared, and stays human-lift-only exactly as before this
+# evaluator existed.
+HOLD_CONDITIONS_ALLOWLIST_ROOT="$SCRIPT_DIR/hold-conditions"
+evaluate_hold_until_conditions() {
+  [ "$dry_run" = "true" ] && return 0
+  local hc_held_nums
+  hc_held_nums=$(jq -r '[.active_projects[] | select(.status == "hold" and (.hold_until_condition != null)) | .project_number] | .[]' "$STATE_FILE" 2>/dev/null) || return 0
+  [ -z "$hc_held_nums" ] && return 0
+
+  local hc_t
+  while IFS= read -r hc_t; do
+    [ -z "$hc_t" ] && continue
+    local hc_entry hc_condition hc_kind hc_met hc_human_only hc_note
+    hc_met="false"; hc_human_only="false"; hc_note=""
+    hc_entry=$(lookup_project "$hc_t") || continue
+    hc_condition=$(echo "$hc_entry" | jq -c '.hold_until_condition // null')
+    [ "$hc_condition" = "null" ] && continue
+    hc_kind=$(echo "$hc_condition" | jq -r '.kind // ""')
+
+    case "$hc_kind" in
+      task_status_is)
+        local hc_other_task hc_other_want hc_other_entry hc_other_status
+        hc_other_task=$(echo "$hc_condition" | jq -r '.task // ""')
+        hc_other_want=$(echo "$hc_condition" | jq -r '.status // ""')
+        if [ -n "$hc_other_task" ] && [ -n "$hc_other_want" ]; then
+          hc_other_entry=$(lookup_project "$hc_other_task") || hc_other_entry=""
+          hc_other_status=$(echo "$hc_other_entry" | jq -r '.status // ""' 2>/dev/null) || hc_other_status=""
+          [ "$hc_other_status" = "$hc_other_want" ] && hc_met="true"
+        fi
+        ;;
+      path_exists)
+        local hc_path
+        hc_path=$(echo "$hc_condition" | jq -r '.path // ""')
+        if [ -n "$hc_path" ] && [ -e "${PROJECT_ROOT}/${hc_path}" ]; then
+          hc_met="true"
+        fi
+        ;;
+      date_after)
+        local hc_date hc_today
+        hc_date=$(echo "$hc_condition" | jq -r '.date // ""')
+        hc_today=$(date -u +%Y-%m-%d)
+        if [ -n "$hc_date" ] && [[ "$hc_today" > "$hc_date" ]]; then
+          hc_met="true"
+        fi
+        ;;
+      command_exits_zero)
+        # Decision 3's allowlist, applied strictly, in order: (1) bare-basename pattern, no
+        # slashes, so no traversal is expressible at all; (2) realpath-canonicalize and require a
+        # regular, readable file whose PARENT is exactly the allowlist root (never a symlink
+        # pointing outside it); (3) only then `timeout 10 bash "$resolved"` -- one argv entry, no
+        # arguments, no shell interpolation of the agent-supplied value anywhere on this path. A
+        # value failing (1) or (2) never executes and degrades to human_only, named and loud.
+        local hc_command hc_resolved hc_allowlist_root_resolved
+        hc_command=$(echo "$hc_condition" | jq -r '.command // ""')
+        hc_allowlist_root_resolved=$(realpath -m "$HOLD_CONDITIONS_ALLOWLIST_ROOT" 2>/dev/null) || hc_allowlist_root_resolved=""
+        if [[ "$hc_command" =~ ^[A-Za-z0-9_.-]+$ ]]; then
+          hc_resolved=$(realpath -m "${HOLD_CONDITIONS_ALLOWLIST_ROOT}/${hc_command}" 2>/dev/null) || hc_resolved=""
+          if [ -n "$hc_resolved" ] && [ -f "$hc_resolved" ] && [ -r "$hc_resolved" ] && \
+             [ -n "$hc_allowlist_root_resolved" ] && [ "$(dirname "$hc_resolved")" = "$hc_allowlist_root_resolved" ]; then
+            if timeout 10 bash "$hc_resolved" >/dev/null 2>&1; then
+              hc_met="true"
+            fi
+          else
+            hc_human_only="true"
+            hc_note="command_exits_zero value '${hc_command}' failed allowlist validation (resolved outside ${HOLD_CONDITIONS_ALLOWLIST_ROOT}, or not a readable regular file)"
+            echo "[orchestrate] HOLD CONDITION: task #$hc_t's $hc_note -- degrading to human_only; the hold stays in place." >&2
+          fi
+        else
+          hc_human_only="true"
+          hc_note="command_exits_zero value '${hc_command}' failed the bare-basename allowlist pattern"
+          echo "[orchestrate] HOLD CONDITION: task #$hc_t's $hc_note -- degrading to human_only; the hold stays in place." >&2
+        fi
+        ;;
+      human_only)
+        hc_human_only="true"
+        hc_note=$(echo "$hc_condition" | jq -r '.note // ""')
+        ;;
+      *)
+        # Unknown/malformed kind: never auto-clear, never execute. Should not happen given
+        # write-time shape validation (validate-return-meta.sh/validate-handoff.sh Check 7/3c),
+        # but an evaluator must degrade safely rather than crash or silently clear on a
+        # defensively-unexpected value.
+        hc_human_only="true"
+        hc_note="unrecognized hold_until_condition kind '${hc_kind}'"
+        ;;
+    esac
+
+    if [ "$hc_met" = "true" ]; then
+      bash "$SCRIPT_DIR/state-write.sh" \
+        '(.active_projects[] | select(.project_number == $num)) |= (
+           .status = .prior_status
+           | del(.hold_reason, .held_at, .prior_status, .hold_until_condition)
+         )' \
+        --session-id "$session_id" --argjson num "$hc_t" \
+        || echo "[orchestrate] WARNING: could not lift the hold_until condition for task #$hc_t after it was met (non-fatal; will retry next cycle)." >&2
+      echo "[orchestrate] HOLD CONDITION MET: task #$hc_t's '$hc_kind' condition is satisfied -- hold lifted, restored to its prior status." >&2
+    elif [ "$hc_human_only" = "true" ]; then
+      mt_set --argjson entry "$(jq -n -c --argjson t "$hc_t" --arg k "$hc_kind" --arg note "$hc_note" --argjson c "${cycle_count:-0}" \
+        '{cycle: $c, task: $t, kind: $k, note: $note}')" \
+        '.held_on_condition_notices += [$entry]'
+    fi
+  done <<< "$hc_held_nums"
+}
+evaluate_hold_until_conditions
+mt_save
 
 # ── (a) Status refresh + session heartbeat ───────────────────────────────────────────────────────
 declare -A current_statuses=()
@@ -2256,6 +2378,7 @@ apply_route_verdict_policy() {
 
   local to_group="" spec_from_report="false" plan_tier="" is_probe="false" probe_question=""
   local is_divide="false" divide_children_json=""
+  local is_hold_until="false" hold_until_condition_json=""
   case "$verdict" in
     needs_more_research|research) to_group="research" ;;
     implement_direct) to_group="implement"; spec_from_report="true" ;;
@@ -2285,8 +2408,13 @@ apply_route_verdict_policy() {
       divide_children_json=$(echo "$rv" | jq -c '.children // []')
       ;;
     hold_until)
-      route_verdict_policy_refuse "$t" "route_verdict_policy:hold_until_unsupported" "$verdict" "$rphase"
-      return 0
+      # Supported move: to_group is "skip" for the same reason probe/divide above use it -- the
+      # task's own research/plan/implement dispatch is withheld this cycle because it is pausing,
+      # not progressing. No divide/probe-style named admission gate exists for hold_until beyond
+      # the generic effort/depth budget gates every verdict already passes through below.
+      to_group="skip"
+      is_hold_until="true"
+      hold_until_condition_json=$(echo "$rv" | jq -c '.condition // null')
       ;;
     *)
       # Off-vocabulary verdict value: never act on it. Not a named refusal gate (no valid gate
@@ -2397,6 +2525,10 @@ apply_route_verdict_policy() {
     local _rvp_divide_titles
     _rvp_divide_titles=$(jq -r '[.[].title] | join(", ")' <<< "$divide_children_json" 2>/dev/null) || _rvp_divide_titles=""
     triage_reason[$t]="route-verdict policy: accepted verdict 'divide' (round: ${rphase:-unknown}) -- creating children (${_rvp_divide_titles}); parent stays live at status 'blocked', task skipped this cycle"
+  elif [ "$is_hold_until" = "true" ]; then
+    local _rvp_hold_kind
+    _rvp_hold_kind=$(jq -r '.kind // "unknown"' <<< "$hold_until_condition_json" 2>/dev/null) || _rvp_hold_kind="unknown"
+    triage_reason[$t]="route-verdict policy: accepted verdict 'hold_until' (round: ${rphase:-unknown}) -- paused pending a '${_rvp_hold_kind}' condition; status set to 'hold', task skipped this cycle"
   else
     triage_reason[$t]="route-verdict policy: accepted verdict '$verdict' (round: ${rphase:-unknown}) overrides group '$from_group' -> '$to_group'"
   fi
@@ -2491,6 +2623,32 @@ apply_route_verdict_policy() {
     # parent's new blocked status should be visible without waiting for a separate /todo pass.
     bash "$SCRIPT_DIR/generate-todo.sh" --state "$STATE_FILE" --todo "$(dirname "$STATE_FILE")/TODO.md" \
       >/dev/null 2>&1 || echo "[orchestrate] WARNING: generate-todo.sh failed after a divide verdict for task #$t (non-fatal)." >&2
+  fi
+
+  # hold_until: write hold_reason/held_at/prior_status/hold_until_condition in the SAME
+  # state-write.sh call as the status flip to "hold" -- never a second write -- mirroring
+  # update-task-status.sh's own preflight:hold shape exactly (Decision 4). `prior_status` (never
+  # `previous_status`, which is the DIFFERENT field divide/`/spawn`'s `blocked` status uses) is
+  # what `evaluate_hold_until_conditions()` above, and `preflight:unhold`, both restore from.
+  if [ "$is_hold_until" = "true" ] && [ "$dry_run" != "true" ]; then
+    local _rvp_hold_kind_name
+    _rvp_hold_kind_name=$(jq -r '.kind // "unknown"' <<< "$hold_until_condition_json" 2>/dev/null) || _rvp_hold_kind_name="unknown"
+    bash "$SCRIPT_DIR/state-write.sh" \
+      '(.active_projects[] | select(.project_number == $num)) |= (
+         .prior_status = .status
+         | .status = "hold"
+         | .hold_reason = $reason
+         | .held_at = $date
+         | .hold_until_condition = ($condition + {proposed_at: $ts, dispatch_seq: $seq})
+       )' \
+      --session-id "$session_id" \
+      --argjson num "$t" \
+      --arg reason "hold_until route verdict: paused pending a '${_rvp_hold_kind_name}' condition" \
+      --arg date "$(date -u +%Y-%m-%d)" \
+      --argjson condition "$hold_until_condition_json" \
+      --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+      --argjson seq "$verdict_seq" \
+      || echo "[orchestrate] WARNING: route-verdict policy could not write the hold_until state for task #$t (non-fatal)." >&2
   fi
 
   local is_research_bump="false"
