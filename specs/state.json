@@ -8218,54 +8218,18 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796575885_7ed420",
-    "recorded_at": "2026-12-07T12:09:17Z",
+    "session_id": "sess_1796659038_efef5f",
+    "recorded_at": "2026-12-07T20:26:18Z",
     "tasks": [
       {
-        "number": 777,
-        "title": "Route-verdict vocabulary, storage and validation contract",
+        "number": 785,
+        "title": "Loop robustness: quota failures and watchdog reaping",
         "outcome": "completed",
         "milestone": null
       },
       {
-        "number": 778,
-        "title": "Every research round ends with a calibrated route verdict",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 779,
-        "title": "Tiered plans sized to the research verdict, ending in a plan verdict",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 780,
-        "title": "Orchestrator next-move policy consumes stored route verdicts",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 781,
-        "title": "Divide, probe and hold-until moves wired end to end",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 782,
-        "title": "Task creation records an entry route estimate",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 783,
-        "title": "Faster sequencing: rolling dispatch and shared-record territory",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 784,
-        "title": "Roadmap tracks what changed and names the next natural milestone",
+        "number": 786,
+        "title": "Simplify the orchestration layer after the route policy lands",
         "outcome": "completed",
         "milestone": null
       }
@@ -8273,7 +8237,7 @@
     "milestones": [],
     "route_verdicts": [
       {
-        "task": 781,
+        "task": 785,
         "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
@@ -8281,7 +8245,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 781,
+        "task": 785,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -8289,7 +8253,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 782,
+        "task": 786,
         "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
@@ -8297,7 +8261,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 782,
+        "task": 786,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
