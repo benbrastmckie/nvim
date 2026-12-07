@@ -400,30 +400,31 @@ new section.
 
 ---
 
-### Phase 5: Redeploy, close the gates, and record the figures [NOT STARTED]
+### Phase 5: Redeploy, close the gates, and record the figures [COMPLETED]
 
 **Goal**: Regenerate the deployed tree from the source store, discharge the deployed-vs-source
 drift gate that Phases 2-4 deferred, and record the figures DONE WHEN asks for.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
-- [ ] Run the census from the now-current deployed tree
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree. *(completed:
+      RESULT=landed_verify_clean, 42 checks, 0 failures)*
+- [x] Run the census from the now-current deployed tree
       (`bash .claude/scripts/orchestrate-route-verdict-census.sh`) and record its full output in
       the implementation summary: the verdict tally, the MET/NOT MET verdict, and the observed
       counts of `implement_direct` emissions and of `light_plan` rounds that later needed
       revision. These are DONE WHEN's verdict-accuracy figures, recorded as the census reports
-      them rather than asserted.
-- [ ] Re-measure both target scripts' line counts at HEAD and record them in the summary against
+      them rather than asserted. *(completed: 0/0 on both populations)*
+- [x] Re-measure both target scripts' line counts at HEAD and record them in the summary against
       this plan's recorded baselines (4438 and 3178), stating explicitly that the
       line-count-reduction criterion was retired with evidence in Phase 1's record rather than
-      met, and why.
-- [ ] Record in the summary that the wall-clock-share and plan-size measurement is deferred,
+      met, and why. *(completed: both unchanged at HEAD)*
+- [x] Record in the summary that the wall-clock-share and plan-size measurement is deferred,
       naming the condition under which it becomes takeable (a non-degenerate population of
       non-route-policy-series tasks, read via the census) and the carried-unverified status of the
-      150-task baseline figures.
-- [ ] Record in the summary that the four removals the task description named were not performed,
-      each with its one-line reason, pointing at Phase 1's record for the evidence.
-- [ ] Write the implementation summary to the path below.
+      150-task baseline figures. *(completed)*
+- [x] Record in the summary that the four removals the task description named were not performed,
+      each with its one-line reason, pointing at Phase 1's record for the evidence. *(completed)*
+- [x] Write the implementation summary to the path below. *(completed)*
 
 **Timing**: 1 hour
 
