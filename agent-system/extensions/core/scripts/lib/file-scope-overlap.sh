@@ -124,6 +124,56 @@ def self_mod_match($cscope; $crit):
   # verdict from stdout. Returning `null` on no-match instead lets `$sm_hit != null` downstream
   # evaluate to `false` exactly once, as intended.
 
+# --- shared_record_filter / shared_record_hits: the declared shared-record path class (goal (b)
+# of the rolling-dispatch-and-shared-record-scope decision). A further application of the SAME
+# overlap predicate above -- a candidate's own file_scope entries compared against a static
+# declared list (context/reference/shared-record-paths.json, loaded by
+# orchestrate-batch-admit.sh), rather than against another task's file_scope or the
+# orchestrator-critical-paths.json list self_mod_match above reads. Not a new matching rule; only
+# what the entries are compared against, and what is done with a hit, differ from self_mod_match.
+# $shared is the loaded shared_record_paths array ({path, label} entries).
+#
+# shared_record_filter returns $scope with every entry that matches a declared shared-record
+# path REMOVED, so a caller can run the ordinary overlap comparison (scopes_overlap_first /
+# scopes_overlap_first_preferring_concrete) over the filtered scope and have a shared-record-only
+# overlap simply not appear as a hit. The reserved whole_tree_claim_sentinel is NEVER filtered --
+# it is not a shared record, and its own admission dimension stays untouched (per this task's own
+# Decisions record). Return convention: always a (possibly empty) JSON array, never `null` or
+# `empty` -- this is a scope-shaped value consumed as `(... // [])` by its own callers and by the
+# overlap predicates above, matching those predicates' own `own_scope // []` / `other_scope // []`
+# defensive-null handling, not the single-match `null`-vs-`empty` convention self_mod_match and
+# session_contention document for THEIR OWN return value above.
+def shared_record_filter(scope; $shared):
+  (scope // []) as $s |
+  ($shared // []) as $sh |
+  [ $s[] | . as $p |
+    select(
+      $p == whole_tree_claim_sentinel
+      or
+      ([ $sh[] | . as $se | ($p|norm) as $np | ($se.path|norm) as $nse |
+         select($np == $nse or ($np | startswith($nse + "/")) or ($nse | startswith($np + "/")))
+       ] | length) == 0
+    )
+  ];
+
+# --- shared_record_hits: the matched entries shared_record_filter above removes, for the
+# advisory payload (`shared_record_admission_advisory.shared_paths`) that names which declared
+# shared-record path(s) a pair's otherwise-blocking overlap actually landed on. Returns a
+# (possibly empty) JSON array of the declared {path, label} entries that matched at least one
+# scope entry -- same empty-array-not-null/empty convention as shared_record_filter above, for
+# the identical reason (it is spliced into an array-building `+=`/`map` context downstream, never
+# bound via a bare `as` outside a comprehension the way self_mod_match's single-hit result is).
+def shared_record_hits(scope; $shared):
+  (scope // []) as $s |
+  ($shared // []) as $sh |
+  [ $sh[] | . as $se | ($se.path|norm) as $nse |
+    select(
+      [ $s[] | . as $p | ($p|norm) as $np |
+        select($np == $nse or ($np | startswith($nse + "/")) or ($nse | startswith($np + "/")))
+      ] | length > 0
+    ) | $se
+  ];
+
 # --- Session-registry contention (D4) -- input 2 of the three bounded contention inputs. This
 # is the ONLY input carrying its own precomputed, unioned file_scope, independent of any single
 # task's state.json entry: held locks (input 1) carry no file_scope of their own (holder.json has

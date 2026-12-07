@@ -1,0 +1,23 @@
+{
+  "$schema": "shared-record-paths-v1",
+  "_comment": "Declared, hand-maintained list of append-only shared-record paths: a file every task appends to rather than replaces (a diagnostics result.json, a history.jsonl-shaped append-only record). An in_batch file_scope overlap confined to one of these paths is safe to co-dispatch, because the existing commit-time V5 first-claim lease in git-commit-scoped.sh already serializes the actual write. This list is NEVER auto-inferred -- entries are added only by deliberate, reviewed edit, exactly like orchestrator-critical-paths.json's own posture. Loud degradation on absence or unparseability: the loader emits a named WARNING and degrades to an empty list, never a silent empty.",
+  "scope_roots": [
+    "agent-system/extensions/core",
+    ".claude",
+    ".opencode"
+  ],
+  "shared_record_paths": [
+    {
+      "path": "specs/central-errors.jsonl",
+      "label": "append-only cross-task error log; every task appends its own rows"
+    },
+    {
+      "path": "specs/events.jsonl",
+      "label": "append-only cross-task event log; every task appends its own rows"
+    },
+    {
+      "path": "specs/metrics.jsonl",
+      "label": "append-only cross-task metrics log; every task appends its own rows"
+    }
+  ]
+}

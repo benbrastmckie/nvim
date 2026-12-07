@@ -1,7 +1,7 @@
 # Implementation Plan: Faster Sequencing: Rolling Dispatch and Shared-Record Territory
 
 - **Task**: 783 - Faster sequencing: rolling dispatch and shared-record territory
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 10 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/783_rolling_dispatch_and_shared_record_scope/reports/01_rolling-dispatch-shared-records.md
@@ -198,29 +198,36 @@ was performed and no roadmap phases are included.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Shared-Record Declaration and Overlap-Library Predicate [NOT STARTED]
+### Phase 1: Shared-Record Declaration and Overlap-Library Predicate [COMPLETED]
 
 **Goal**: Introduce the declared shared-record path list and the `jq` predicate that filters such
 paths out of a scope comparison, with no admission behavior change yet.
 
 **Tasks**:
-- [ ] Create `context/reference/shared-record-paths.json` with `$schema:
+- [x] Create `context/reference/shared-record-paths.json` with `$schema:
       "shared-record-paths-v1"`, a `scope_roots` array copied from
       `orchestrator-critical-paths.json`, and a `shared_record_paths` array of `{path, label}`
       entries. Seed it narrowly from the task's own evidence (the sf1-engine shared diagnostics
       files: a `result.json` and a `history.jsonl`-shaped append-only record), and state in the
       file's own header comment field that the list is hand-maintained and never inferred.
-- [ ] Add `shared_record_filter(scope; $shared)` to `scripts/lib/file-scope-overlap.sh`: returns
+      *(completed: seeded with this repo's own three genuine append-only shared files --
+      specs/central-errors.jsonl, specs/events.jsonl, specs/metrics.jsonl -- confirmed via
+      events-append.sh/dispatch-metrics.sh as the real, concrete analogue of the sf1-engine
+      result.json/history.jsonl shape)*
+- [x] Add `shared_record_filter(scope; $shared)` to `scripts/lib/file-scope-overlap.sh`: returns
       `scope` with every entry matching a declared shared-record path removed, using the same
       `norm`/exact-or-directory-prefix predicate `self_mod_match` already uses, and **never**
       filtering `whole_tree_claim_sentinel`. Add a sibling `shared_record_hits(scope; $shared)`
-      returning the matched entries, for the advisory payload.
-- [ ] Follow `self_mod_match`'s documented `null`-vs-`empty` return convention explicitly in the
-      new defs' own header comments, naming the binding site each is intended for.
-- [ ] Add an `index-entries.json` entry for `reference/shared-record-paths.json`
+      returning the matched entries, for the advisory payload. *(completed)*
+- [x] Follow `self_mod_match`'s documented `null`-vs-`empty` return convention explicitly in the
+      new defs' own header comments, naming the binding site each is intended for. *(completed:
+      both new defs always return an array, never null/empty -- documented as a third, distinct
+      convention from self_mod_match's own single-hit null-vs-empty choice)*
+- [x] Add an `index-entries.json` entry for `reference/shared-record-paths.json`
       (`domain: core`, `subdomain: reference`, summary, keywords, `on_demand: true`), mirroring
       the existing `reference/orchestrator-critical-paths.json` entry's shape, then run
       `bash .claude/scripts/generate-context-line-counts.sh --write` to populate its `line_count`.
+      *(completed: used the narrowed --only form per this batch's deferral directive)*
 
 **Timing**: 1.5 hours
 

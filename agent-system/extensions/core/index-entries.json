@@ -3005,6 +3005,31 @@
       }
     },
     {
+      "path": "reference/shared-record-paths.json",
+      "domain": "core",
+      "subdomain": "reference",
+      "summary": "Declared, hand-maintained list of append-only shared-record paths whose in_batch file_scope overlap is admitted with a loud advisory instead of deferred",
+      "line_count": 23,
+      "keywords": [
+        "reference",
+        "orchestrate",
+        "shared-record",
+        "append-only",
+        "admission"
+      ],
+      "topics": [
+        "orchestration"
+      ],
+      "load_when": {
+        "agents": [],
+        "task_types": [],
+        "commands": [
+          "/orchestrate"
+        ]
+      },
+      "on_demand": true
+    },
+    {
       "path": "guides/hard-mode-routing.md",
       "domain": "core",
       "subdomain": "guides",
