@@ -53,6 +53,11 @@ require_file "$CORE_DIR/lib/project-number-inuse.sh"
 # lib/phase-heading-patterns.sh: NEW as of Class K -- the SUT now sources this library
 # unconditionally, so the sandbox must carry a real copy, not a stub.
 require_file "$CORE_DIR/lib/phase-heading-patterns.sh"
+# lib/route-verdict-vocabulary.sh: state-write.sh's --route-verdict-creation flag now sources
+# this library lazily, inside its own handling block -- not reached by any scenario in this
+# suite (none passes that flag), but the fixture dependency lint classifies the resolution loop
+# as mandatory-if-reached regardless of runtime gating, so the sandbox carries a real copy.
+require_file "$CORE_DIR/lib/route-verdict-vocabulary.sh"
 # Drift guard for the five require_file lines above: this hand-maintained list has gone stale
 # twice before (archived records fix_test_fixtures_missing_task_lookup_lib, then
 # repair_stale_fixture_lib_dependency_lists). scripts/lint/lint-fixture-dependency-declaration.sh
@@ -81,6 +86,7 @@ setup_sandbox() {
   cp "$CORE_DIR/lib/project-number-inuse.sh" "$WORKDIR/.claude/scripts/lib/project-number-inuse.sh"
   cp "$CORE_DIR/lib/phase-heading-patterns.sh" "$WORKDIR/.claude/scripts/lib/phase-heading-patterns.sh"
   cp "$CORE_DIR/lib/batch-admission-lib.sh" "$WORKDIR/.claude/scripts/lib/batch-admission-lib.sh"
+  cp "$CORE_DIR/lib/route-verdict-vocabulary.sh" "$WORKDIR/.claude/scripts/lib/route-verdict-vocabulary.sh"
   chmod +x "$WORKDIR"/.claude/scripts/*.sh
 }
 
