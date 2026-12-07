@@ -1,7 +1,7 @@
 # Implementation Plan: Task #785
 
 - **Task**: 785 - Loop robustness: quota failures and watchdog reaping
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 8 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/785_orchestrate_loop_robustness_quota_watchdog/reports/01_quota-failure-watchdog-reaping.md

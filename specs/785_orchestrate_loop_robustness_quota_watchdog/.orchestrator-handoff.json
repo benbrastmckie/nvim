@@ -1,0 +1,15 @@
+{
+  "dispatch_seq": 3,
+  "status": "implemented",
+  "summary": "Implemented quota-exhausted dispatch classification (infra-exempt, no RECOVERY_DECLINED defect, pre-dispatch status restored, whole-run stop_reason=quota_exhausted with a resume line) and watchdog process-group reap fixes (setsid launch, recorded inner pid, reap-before-launch) across 5 phases: orchestrate-cycle-postflight.sh, orchestrate-cycle-plan.sh, orchestrate-dispatch-watchdog.sh, SKILL.md, orchestrate-state-machine.md, infra-failure-discrimination.md. Redeployed with RESULT=landed_verify_clean (42/42 checks); gates 3 and 5 both re-measured PASS against the recorded 2-finding baseline. One pre-existing, unrelated SC2155 shellcheck finding (test-validate-handoff-location.sh, predating this task) was also fixed to reach a clean deploy.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/785_orchestrate_loop_robustness_quota_watchdog/summaries/01_quota-failure-watchdog-reaping-summary.md",
+      "summary": "Full implementation summary across all 5 phases."
+    }
+  ],
+  "phases_completed": 5,
+  "phases_total": 5
+}

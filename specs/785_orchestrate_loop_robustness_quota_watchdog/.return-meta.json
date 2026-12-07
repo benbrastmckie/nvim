@@ -1,6 +1,113 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/785_orchestrate_loop_robustness_quota_watchdog/summaries/01_quota-failure-watchdog-reaping-summary.md",
+      "summary": "Quota-exhausted dispatch classification (infra, status restore, whole-run stop) and watchdog process-group reap fix, across SKILL.md, orchestrate-cycle-postflight.sh, orchestrate-cycle-plan.sh, orchestrate-dispatch-watchdog.sh, and documentation; redeployed clean."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented quota-failure classification (infra-exempt, pre-dispatch status restored, whole-run stop with resume line) and watchdog process-group reap fixes across 5 phases; redeployed with RESULT=landed_verify_clean and gates 3/5 both cleared against the recorded baseline."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/context/patterns/infra-failure-discrimination.md",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/orchestrate-dispatch-watchdog.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-dispatch-watchdog.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-handoff-location.sh",
+    "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "SKILL.md's gate-20 budget ceiling (context/config/orchestrator-context-budget.json) has a well-established house convention: trim via compaction passes first (pointer-dense prose, collapsing comments), and only if genuinely new mechanism remains over-ceiling, append a dated 'Reviewed, dated ceiling move' entry naming the triggering decision and rounding up to the next 500 B. A single task can require this twice if it lands content across multiple phases.",
+      "category": "PATTERN",
+      "source_artifact": "specs/785_orchestrate_loop_robustness_quota_watchdog/summaries/01_quota-failure-watchdog-reaping-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "gate-20",
+        "budget-ceiling",
+        "SKILL.md",
+        "orchestrator-context-budget",
+        "dated-ceiling-move"
+      ]
+    },
+    {
+      "content": "git-commit-phase.sh's Containment Self-Check silently drops a files_touched path outside the task's declared file_scope and deposits it into .return-meta.json's proposed_file_scope array. The remedy is two steps, in order: (1) bash update-task-status.sh preflight <N> implement <session_id> --file-scope-add='[\"<path>\"]' to widen file_scope without a status transition, then (2) a scoped follow-up commit of that one path via git-commit-scoped.sh directly -- a bare follow-up commit without step 1 is vetoed by git-commit-scoped.sh's own V10 containment guard against the still-unwidened file_scope.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/785_orchestrate_loop_robustness_quota_watchdog/summaries/01_quota-failure-watchdog-reaping-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "git-commit-phase",
+        "proposed_file_scope",
+        "file-scope-add",
+        "containment-self-check",
+        "scoped-follow-up-commit"
+      ]
+    },
+    {
+      "content": "test-stall-reprompt-wiring.sh is reliably flaky (different assertion fails each run) when several sibling /orchestrate implement dispatches are concurrently editing the same shared source-store file (skills/skill-orchestrate/SKILL.md) at once. Before treating a batched or even a repeated standalone failure as a real regression, verify the file's actual on-disk content directly via grep/awk (bypassing the test's own timing) -- a static read confirms correctness when the test's own repeated runs do not stabilize quickly.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/785_orchestrate_loop_robustness_quota_watchdog/summaries/01_quota-failure-watchdog-reaping-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "concurrency-flake",
+        "test-stall-reprompt-wiring",
+        "SKILL.md",
+        "static-verification",
+        "shared-file-contention"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-cycle-postflight.sh's mt_get vs mt_get_json",
+      "predicate": "finding is",
+      "value": "mt_get (jq -r) must never be used to read an object-shaped mt_state_file field such as quota_halt -- it can print a multi-line pretty-printed object or, worse, corrupt comparisons expecting a single-line string. Use mt_get_json (jq -c) for any object/array field, matching the codebase's own existing aux_pending_json convention.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "orchestrate-cycle-plan.sh --dry-run and mt_state_file",
+      "predicate": "finding is",
+      "value": "--dry-run unconditionally sets mt_json=\"{}\" and never reads the on-disk mt_state_file at all, regardless of what is pre-seeded there. Any fixture or feature that depends on reading a pre-existing mt_state_file field (e.g. a quota_halt marker) must be tested via a LIVE (non-dry-run) invocation; --dry-run structurally cannot exercise that code path.",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "orchestrate-cycle-postflight.sh pending_dispatch pre-image timing",
+      "predicate": "finding is",
+      "value": "pending_dispatch (prior_status/prior_last_updated/prior_session_id) must be read from ${TASK_DIR}/.orchestrator-loop-guard BEFORE orchestrate-loop-guard-init.sh --clear-pending runs, because --clear-pending's own output only ever returns the post-clear (null) value, never the pre-clear content. Any new feature needing this pre-image must capture it at its own early site, not rely on the unconditional clear's own return value.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+    },
+    {
+      "subject": "verify-touched.sh on an unmapped doc path",
+      "predicate": "finding is",
+      "value": "Passing a doc path with no suite mapping (e.g. a context/patterns/*.md or docs/architecture/*.md file) to verify-touched.sh triggers its OWED fallback: a full free-cost-class sweep (observed: 102 suites) run against the DEPLOYED tree, not the source. This can surface deploy-staleness-caused failures (a deployed script missing a fix present in source) that are invisible to the SELECT-mapped sweep. Always diff deployed vs source directly before attributing an OWED-sweep failure to your own task's edits.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "deploy-headless.sh RESULT vocabulary",
+      "predicate": "finding is",
+      "value": "deploy-headless.sh distinguishes landed_verify_red (files were copied to .claude/, but subsequent verify-deploy.sh found a failure) from landed_verify_clean (both landed and verified). A landed_verify_red outcome does NOT mean the deploy failed to copy files -- it means the copy succeeded but a gate (which can be entirely unrelated to the task's own edits, e.g. a pre-existing shellcheck finding in an untouched file) is still red. Always inspect which specific gate failed before assuming the task's own work caused it.",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-headless.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796659038_efef5f",
     "agent_type": "general-implementation-agent",
@@ -9,7 +116,9 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 5,
+    "phases_total": 5
   },
   "proposed_file_scope": [
     "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
