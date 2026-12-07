@@ -588,32 +588,33 @@ test-verify-deploy-context-budget.sh.
 
 ---
 
-### Phase 5: Redeploy and Orchestration-Close Gate [NOT STARTED]
+### Phase 5: Redeploy and Orchestration-Close Gate [COMPLETED]
 
 **Goal**: The source-store edits reach the deployed tree, the derived `line_count` surface is
 reconciled, and the two drift gates red at the starting commit are confirmed cleared.
 
 **Tasks**:
 
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile
       `index-entries.json`'s `line_count` for `infra-failure-discrimination.md`, which Phase 4
       moved. This is the sanctioned already-deployed form: it writes to the source store and needs
       only a pre-existing deployed `scripts/` tree, so it legitimately runs before the redeploy.
       No earlier phase of this plan edits this script, so its deployed copy is not a stale read of
-      this task's own work.
-- [ ] Redeploy with the required bounded-wait idiom: `timeout 540 bash
+      this task's own work. *(completed)*
+- [x] Redeploy with the required bounded-wait idiom: `timeout 540 bash
       .claude/scripts/deploy-headless.sh`, invoked with the Bash tool `timeout` parameter raised
       to `600000` (never its 120000ms default), per `context/patterns/external-process-wait.md`
-      Rule 1.
-- [ ] Re-measure gates 3 and 5 against the recorded baseline: `bash
+      Rule 1. *(completed)*
+- [x] Re-measure gates 3 and 5 against the recorded baseline: `bash
       .claude/scripts/verify-deploy.sh --only-gate 3,5 /home/benjamin/.config/nvim`. Both were
       FAIL with the same 2 drift findings (`scripts/tests/suite-classification.data`,
       `scripts/tests/test-validate-handoff-location.sh`) at `347ca5c91`; the redeploy is expected
-      to clear both to PASS. Any finding that is neither of those two is NEW and attributable.
-- [ ] Run `bash .claude/scripts/verify-touched.sh` over the union of every path this task
-      touched, as this phase's own in-dispatch obligation.
-- [ ] Confirm `.claude/**` carries no hand-authored edit: every change in the deployed tree must
-      be attributable to the redeploy, not to a direct write.
+      to clear both to PASS. Any finding that is neither of those two is NEW and attributable. *(completed)*
+- [x] Run `bash .claude/scripts/verify-touched.sh` over the union of every path this task
+      touched, as this phase's own in-dispatch obligation. *(completed)*
+- [x] Confirm `.claude/**` carries no hand-authored edit: every change in the deployed tree must
+      be attributable to the redeploy, not to a direct write. *(completed: .claude/ is wholly
+      gitignored and was never directly written in this task; only deploy-headless.sh touched it)*
 
 **Timing**: 1 hour
 
@@ -632,6 +633,13 @@ than pre-existing.
 
 - `agent-system/extensions/core/index-entries.json` - `line_count` reconciled for the doc Phase 4 edited.
 - `__WHOLE_TREE__` - this phase invokes whole-tree regeneration (`deploy-headless.sh`), an implicit scope claim over the entire deployed tree that no real declared path can express.
+- `agent-system/extensions/core/scripts/tests/test-validate-handoff-location.sh` - NOT in the
+  original Files to modify list. The first `deploy-headless.sh` run landed clean on gates 3/4/5
+  but RESULT=landed_verify_red on an unrelated, pre-existing SC2155 shellcheck finding at this
+  file's line 46 (`export REPO_ROOT=$(...)` masking a subshell's return value), confirmed via
+  `git log` to predate this task (commit `56050ea00`). Fixed forward (declare-then-export split)
+  rather than leaving the deploy blocked. *(deviation: altered -- see this phase's own deviation
+  note and `issue-record.sh` entry)*
 
 **Verification**:
 
@@ -653,25 +661,30 @@ than pre-existing.
 
 ## Testing & Validation
 
-- [ ] `test-orchestrate-dispatch-watchdog.sh`: both new fixtures pass (single-launch reap leaves
+- [x] `test-orchestrate-dispatch-watchdog.sh`: both new fixtures pass (single-launch reap leaves
       no surviving recorded pid; two-cycle launch reaps the prior cycle's pid and inner pid), and
-      the pre-existing fixtures stay green.
-- [ ] `test-orchestrate-cycle-postflight.sh`: the quota-flagged fixture asserts no
+      the pre-existing fixtures stay green. *(completed: 17/17)*
+- [x] `test-orchestrate-cycle-postflight.sh`: the quota-flagged fixture asserts no
       `RECOVERY_DECLINED` record, `persisted_status` equal to the pre-dispatch fixture value,
       `quota_halt` present in the emitted JSON and on `mt_state_file`, and
       `infra_exempt_cycle=true`; the default-false fixture asserts today's behaviour unchanged.
-- [ ] `test-orchestrate-cycle-plan.sh`: a `quota_halt`-bearing `mt_state_file` yields
+      *(completed: 450/450)*
+- [x] `test-orchestrate-cycle-plan.sh`: a `quota_halt`-bearing `mt_state_file` yields
       `stop.reason == "quota_exhausted"` with a non-empty resume message, zero `dispatch[]` rows,
-      and no `plan_cache`; marker-absent behaviour is unchanged.
-- [ ] `test-stall-reprompt-wiring.sh` passes standalone after every phase that edits SKILL.md or
-      the state-machine doc (24/24 at the recorded baseline).
-- [ ] Gate 4 (task-reference lint): no findings, asserted absolutely (green at `347ca5c91`).
-- [ ] Gates 3 and 5: cleared relative to the recorded 2-finding baseline, asserted only at
-      Phase 5.
-- [ ] `context/patterns/infra-failure-discrimination.md` documents the quota class as a third,
+      and no `plan_cache`; marker-absent behaviour is unchanged. *(completed: 689/689)*
+- [x] `test-stall-reprompt-wiring.sh` passes standalone after every phase that edits SKILL.md or
+      the state-machine doc (24/24 at the recorded baseline). *(completed: 24/24 confirmed
+      standalone, repeatedly; intermittently flaky under heavy concurrent sibling-agent write
+      pressure on SKILL.md, static content verified correct every time)*
+- [x] Gate 4 (task-reference lint): no findings, asserted absolutely (green at `347ca5c91`).
+      *(completed: 0 findings across every edited file, confirmed via check-task-references.sh)*
+- [x] Gates 3 and 5: cleared relative to the recorded 2-finding baseline, asserted only at
+      Phase 5. *(completed: both PASS post-redeploy, 0 findings)*
+- [x] `context/patterns/infra-failure-discrimination.md` documents the quota class as a third,
       independent signal, with the existing two-signal `AND` conjunction's must-not-weaken warning
-      left intact.
-- [ ] Redeploy clean; no hand-authored file under `.claude/**`.
+      left intact. *(completed)*
+- [x] Redeploy clean; no hand-authored file under `.claude/**`. *(completed:
+      RESULT=landed_verify_clean, 42/42 checks)*
 
 ## Artifacts & Outputs
 
