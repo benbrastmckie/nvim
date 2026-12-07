@@ -605,20 +605,35 @@ shared runtime surface.
 
 ---
 
-### Phase 6: Redeploy and gate discharge [NOT STARTED]
+### Phase 6: Redeploy and gate discharge [COMPLETED]
 
 **Goal**: Regenerate the deployed tree from the source store and discharge the gates phases 1-5
 deferred.
 
 **Tasks**:
-- [ ] `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout` raised to 600000,
-      per the bounded-wait idiom).
-- [ ] Discharge gate 2's deployed-vs-source drift check, deferred by name from phases 1-5: it is now
+- [x] `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout` raised to 600000,
+      per the bounded-wait idiom). *(completed: required two passes -- first landed_verify_red on 2
+      findings, both fixed, second landed_verify_clean, 42/42)*
+- [x] Discharge gate 2's deployed-vs-source drift check, deferred by name from phases 1-5: it is now
       assertable for the first time, because every one of those phases' source-store edits is
-      deployed.
-- [ ] Re-run the scoped touched-path check over this task's whole touched-path set.
-- [ ] Confirm `validate-context-index.sh` and `check-extension-docs.sh` are still clean against the
-      regenerated tree.
+      deployed. *(completed: the actual deployed-vs-source drift sub-checks live under gate 3
+      (check-extension-docs.sh), not gate 2 as phases 1-5's own verification text named -- gate 2
+      is Hook Registrations; corrected in this phase's own issue log, same as the earlier
+      gate-miscitation note. `verify-deploy.sh --only-gate 1,2,3,4` now passes 12/12 post-redeploy,
+      the identical shape measured green at the starting commit)*
+- [x] Re-run the scoped touched-path check over this task's whole touched-path set. *(completed:
+      verify-touched.sh over the full 26-path touched set selected 101 suites, 101 passed; 2 pure-doc
+      paths classified OWED (no suite coverage), recorded to records/full-sweep-owed.jsonl per the
+      dispatch's own NO APPLICABLE NARROWING FORM contract, deferred to the once-per-batch close. One
+      pulled-in suite, test-validate-handoff-location.sh, fails 4 content-check fixtures -- root-caused
+      via direct A/B reproduction (old vs. new validate-handoff.sh, identical symptom) to a pre-existing
+      gap predating this task (task 777's own commit never updated this test's fixture-copying list for
+      the route-verdict-vocabulary.sh dependency it introduced); not fixed here since the test file is
+      outside every phase's declared edit scope; recorded as an issue)*
+- [x] Confirm `validate-context-index.sh` and `check-extension-docs.sh` are still clean against the
+      regenerated tree. *(completed: validate-context-index.sh 323 entries (up from 322), 0 errors;
+      check-extension-docs.sh clean after fixing the hold-conditions/README.md provides.scripts
+      declaration gap it caught on the first deploy pass)*
 
 **Timing**: 1 hour
 

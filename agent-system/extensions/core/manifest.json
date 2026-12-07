@@ -574,7 +574,8 @@
       "validate-state.sh",
       "validate-wiring.sh",
       "verify-deploy.sh",
-      "verify-touched.sh"
+      "verify-touched.sh",
+      "hold-conditions/README.md"
     ],
     "hooks": [
       "claude-stop-notify.sh",
