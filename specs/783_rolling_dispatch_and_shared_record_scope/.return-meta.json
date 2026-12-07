@@ -1,10 +1,112 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 22,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/783_rolling_dispatch_and_shared_record_scope/summaries/01_rolling-dispatch-shared-records-summary.md",
+      "summary": "Implemented all three mechanisms: shared-record admission advisory, automatic serialization edge, and a rolling-dispatch drain loop with degrade-to-barrier fallback. Six phases complete, deployed tree matches source store."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented the shared-record admission advisory (goal b), the automatic in_batch serialization edge (goal c), and the rolling-dispatch drain loop for Move 2/3 with a runtime degrade-to-barrier fallback (goal a). All six plan phases completed; 35 new test-orchestrate-batch-admit.sh cases and 13 new test-orchestrate-cycle-plan.sh cases pass (663/663 total); deploy-headless.sh reports landed_verify_clean (42/42) after fixing one genuine lint finding. The harness-capability half of goal (a)'s own DONE WHEN criterion is delivered but not end-to-end confirmed, as no shell fixture can exercise the harness's own Agent tool -- recorded explicitly in context/patterns/background-agent-dispatch.md."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/context/patterns/background-agent-dispatch.md",
+    "agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md",
+    "agent-system/extensions/core/context/reference/shared-record-paths.json",
+    "agent-system/extensions/core/docs/architecture/batch-admit-schema.md",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/lib/file-scope-overlap.sh",
+    "agent-system/extensions/core/scripts/lib/territory-contention-lib.sh",
+    "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-batch-admit.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "lint-task-lookup-adoption.sh (a line-oriented regex content lint) flags a hand-rolled full-record '.active_projects[] | select(.project_number == ...)' jq shape anywhere it appears -- including inside an explanatory bash COMMENT describing the shape you avoided, not only in live code. Fix the actual pattern by routing through the canonical lookup_project()/task_lookup_entry() bash wrapper (two bash-level lookups plus a small jq step over their JSON, never a jq-internal re-scan of the whole array), then also reword any nearby comment that quotes the literal trigger substring.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/783_rolling_dispatch_and_shared_record_scope/summaries/01_rolling-dispatch-shared-records-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["lint-task-lookup-adoption", "jq", "full-record-lookup", "lookup_project", "false-positive-on-comment"]
+    },
+    {
+      "content": "A jq def following the 'empty-on-no-hit' return convention (documented explicitly in file-scope-overlap.sh's own header for scopes_overlap_first/self_mod_match) breaks silently when bound via a bare 'as $var |' inside a pipeline that must keep running on the no-hit case: the empty generator short-circuits the ENTIRE downstream pipe to zero outputs before any later binding in that pipeline can even execute. Fix: wrap the call in '[...] | first' to convert empty to null before binding, exactly as the library's own internals already do for $concrete_hit. This bit twice while composing a new admission-advisory field in orchestrate-batch-admit.sh that needed to survive the no-match case.",
+      "category": "PATTERN",
+      "source_artifact": "specs/783_rolling_dispatch_and_shared_record_scope/summaries/01_rolling-dispatch-shared-records-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["jq", "empty-vs-null", "scopes_overlap_first", "binding-short-circuit", "orchestrate-batch-admit"]
+    },
+    {
+      "content": "When a new declared-path data file (modeled on an existing one like orchestrator-critical-paths.json) names repo-root-relative SINGLETON files rather than files physically triplicated across deploy-mirror roots, copying the existing file's scope_roots value verbatim is wrong even though copying its SHAPE (schema/scope_roots/entries fields) is right. Use scope_roots: [\"\"] and special-case an empty-string root as a no-op prefix in the expansion formula, rather than the deploy-mirror 3-root list.",
+      "category": "PATTERN",
+      "source_artifact": "specs/783_rolling_dispatch_and_shared_record_scope/summaries/01_rolling-dispatch-shared-records-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["scope_roots", "deploy-mirror", "repo-root-relative", "shared-record-paths", "expansion-formula"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrator-context-budget.json eager_load.baseline_bytes",
+      "value": "This baseline is moved frequently (by whichever task happens to push the eager-loaded total over it) and a plan's recorded starting-commit figure goes stale within days. Always re-measure directly (bash .claude/scripts/measure-eager-context.sh --check via Gate 20) before trusting a plan-recorded baseline figure, rather than acting on the plan's own citation.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    },
+    {
+      "subject": "build_contended_manifest in territory-contention-lib.sh",
+      "value": "Is called over probed_dispatch_post_h1 (tasks actually dispatched this cycle) only, never the full candidate set. A deferred-but-undispatched task contributes nothing to the commit-time contention manifest, because it has no commit to protect this cycle -- its protection is a durable dependencies[] edge for a later cycle, not the manifest. Confirmed directly: a real-path collision between an admitted task and a deferred one produces no contended-path row at all.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/territory-contention-lib.sh"
+    },
+    {
+      "subject": "a dispatched subagent's own Agent tool schema (Claude Code harness)",
+      "value": "Has no run_in_background parameter in its JSON schema at all, and its own Usage notes state outright that run_in_background and name are not available in this context, only synchronous subagents are supported. This is confirmed directly from the tool definition visible to a dispatched implement-phase agent, not inferred from a failed call. It does not determine whether the TOP-LEVEL session running /orchestrate (not itself a dispatched subagent) has these parameters available on its own Agent tool -- only a real top-level run can confirm that.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/context/patterns/background-agent-dispatch.md"
+    },
+    {
+      "subject": "jq programs spliced into a larger bash script via a single-quoted heredoc-style string literal",
+      "value": "Any stray apostrophe in an added comment inside that spliced jq text (a contraction like it's, or a possessive like script's) terminates the enclosing bash single-quoted string early and produces a bash syntax error at a seemingly unrelated later line, not a jq error. This is a bash-level quoting hazard, not a jq-level one, and is easy to miss because the error message points at code far from the actual stray apostrophe. Grep the diff for a bare apostrophe before running anything, whenever editing a jq program embedded this way.",
+      "predicate": "finding is",
+      "ko_type": "constraint",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh"
+    },
+    {
+      "subject": "lint-task-lookup-adoption.sh (a repo content lint)",
+      "value": "Is a literal-text regex scanner with no comment/code distinction: it flags its own trigger substring even inside an explanatory bash comment describing a pattern that was deliberately avoided in the actual code. A clean run after a genuine code fix can still fail again if the fix's own explanatory comment happens to quote the forbidden shape verbatim.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-task-lookup-adoption.sh"
+    },
+    {
+      "subject": "a mid-cycle rolling-dispatch re-admit call's own build_contended_manifest invocation",
+      "value": "Must receive the UNION of still-in-flight task numbers (from an earlier call this same cycle) and the newly re-admitted subset, never the newly re-admitted subset alone -- build_contended_manifest removes its own manifest file outright whenever fewer than two task numbers are passed, which would silently strip git-commit-scoped.sh's V5 first-claim lease protection from an uncommitted in-flight sibling whenever a narrower re-admit call's own subset happens to be just one task.",
+      "predicate": "finding is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796575885_7ed420",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 6,
+    "phases_total": 6
   }
 }

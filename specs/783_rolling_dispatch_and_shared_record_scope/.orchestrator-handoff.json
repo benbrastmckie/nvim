@@ -1,15 +1,16 @@
 {
-  "status": "planned",
-  "phases_completed": 0,
-  "phases_total": 6,
-  "summary": "Authored a six-phase plan (five waves, 10 hours) for the three mechanisms: a declared shared-record territory class admitted at the batch-admit collision scan, an automatic serialization dependency edge at the existing file_scope_collision defer branch, and a rolling drain loop in skill-orchestrate Move 2/3. Re-derived every load-bearing research claim against live code: git-commit-scoped.sh needs no edit (the V5 first-claim lease is already wired end-to-end), the auto-edge hook site already binds both task numbers, and task 753's recorded overlap is resolved (753 is archived). Measured two baselines at starting commit 3c4124e90: gate 20 is RED (eager-load total 75398 B vs 72700 B) so its criteria are phrased per-check and baseline-relative, and SKILL.md has only 188 B of ceiling headroom so a dated ceiling move is the declared contingency rather than an asserted conformance.",
-  "blockers": [],
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 22,
+  "summary": "Implemented all three mechanisms from the plan: a shared-record admission advisory (goal b), an automatic in_batch serialization edge (goal c), and a rolling-dispatch drain loop for Move 2/3 with a runtime degrade-to-barrier fallback (goal a). All six plan phases completed; 35 new test-orchestrate-batch-admit.sh cases and 13 new test-orchestrate-cycle-plan.sh cases pass (663/663 total); deploy-headless.sh reports landed_verify_clean (42/42) after fixing one genuine task-lookup-adoption lint finding. Goal (a)'s own harness-capability DONE WHEN half is not end-to-end confirmed -- no shell fixture can exercise the harness's Agent tool -- and is recorded honestly as mechanism-delivered-but-not-confirmed in context/patterns/background-agent-dispatch.md.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/783_rolling_dispatch_and_shared_record_scope/plans/01_rolling-dispatch-shared-records.md",
-      "summary": "Six-phase implementation plan covering rolling dispatch, shared-record territory, and auto-serialization edges."
+      "type": "summary",
+      "path": "specs/783_rolling_dispatch_and_shared_record_scope/summaries/01_rolling-dispatch-shared-records-summary.md",
+      "summary": "Full implementation summary covering all six phases, decisions, deviations, and verification evidence."
     }
   ],
-  "dispatch_seq": 5
+  "phases_completed": 6,
+  "phases_total": 6,
+  "blockers": []
 }
