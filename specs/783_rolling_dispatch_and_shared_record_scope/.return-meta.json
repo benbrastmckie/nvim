@@ -34,21 +34,39 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/783_rolling_dispatch_and_shared_record_scope/summaries/01_rolling-dispatch-shared-records-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["lint-task-lookup-adoption", "jq", "full-record-lookup", "lookup_project", "false-positive-on-comment"]
+      "suggested_keywords": [
+        "lint-task-lookup-adoption",
+        "jq",
+        "full-record-lookup",
+        "lookup_project",
+        "false-positive-on-comment"
+      ]
     },
     {
       "content": "A jq def following the 'empty-on-no-hit' return convention (documented explicitly in file-scope-overlap.sh's own header for scopes_overlap_first/self_mod_match) breaks silently when bound via a bare 'as $var |' inside a pipeline that must keep running on the no-hit case: the empty generator short-circuits the ENTIRE downstream pipe to zero outputs before any later binding in that pipeline can even execute. Fix: wrap the call in '[...] | first' to convert empty to null before binding, exactly as the library's own internals already do for $concrete_hit. This bit twice while composing a new admission-advisory field in orchestrate-batch-admit.sh that needed to survive the no-match case.",
       "category": "PATTERN",
       "source_artifact": "specs/783_rolling_dispatch_and_shared_record_scope/summaries/01_rolling-dispatch-shared-records-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["jq", "empty-vs-null", "scopes_overlap_first", "binding-short-circuit", "orchestrate-batch-admit"]
+      "suggested_keywords": [
+        "jq",
+        "empty-vs-null",
+        "scopes_overlap_first",
+        "binding-short-circuit",
+        "orchestrate-batch-admit"
+      ]
     },
     {
       "content": "When a new declared-path data file (modeled on an existing one like orchestrator-critical-paths.json) names repo-root-relative SINGLETON files rather than files physically triplicated across deploy-mirror roots, copying the existing file's scope_roots value verbatim is wrong even though copying its SHAPE (schema/scope_roots/entries fields) is right. Use scope_roots: [\"\"] and special-case an empty-string root as a no-op prefix in the expansion formula, rather than the deploy-mirror 3-root list.",
       "category": "PATTERN",
       "source_artifact": "specs/783_rolling_dispatch_and_shared_record_scope/summaries/01_rolling-dispatch-shared-records-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["scope_roots", "deploy-mirror", "repo-root-relative", "shared-record-paths", "expansion-formula"]
+      "suggested_keywords": [
+        "scope_roots",
+        "deploy-mirror",
+        "repo-root-relative",
+        "shared-record-paths",
+        "expansion-formula"
+      ]
     }
   ],
   "sapience_notes": [
@@ -105,7 +123,11 @@
     "session_id": "sess_1796575885_7ed420",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   }

@@ -1,7 +1,7 @@
 # Implementation Plan: Faster Sequencing: Rolling Dispatch and Shared-Record Territory
 
 - **Task**: 783 - Faster sequencing: rolling dispatch and shared-record territory
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 10 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/783_rolling_dispatch_and_shared_record_scope/reports/01_rolling-dispatch-shared-records.md
