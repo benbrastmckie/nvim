@@ -250,8 +250,12 @@ Idle-Notice Variant.
 **Drain-loop entry condition** (rolling dispatch; mechanism + degrade rule:
 orchestrate-state-machine.md's "Rolling Dispatch in Move 2/3"): on EACH completion, not after all
 of them, run the body below for that row, re-derive eligibility, then dispatch any newly-eligible
-task via `orchestrate-cycle-plan.sh --in-flight-tasks <csv>` before waiting again. Degrades to
-today's barrier if `run_in_background`/`name` are rejected/dropped. Run the body once per row:
+task via `orchestrate-cycle-plan.sh --in-flight-tasks <csv> <new N...>` before waiting again. Pass
+ONLY the newly-eligible task(s) positionally and every still-in-flight sibling in the csv: the
+flag only feeds the V5 contention manifest and never gates eligibility, so a positional in-flight
+sibling is re-admitted and its `dispatch_seq` re-minted, invalidating the `.return-meta.json`
+echo it is about to write. Degrades to today's barrier if `run_in_background`/`name` are
+rejected/dropped. Run the body once per row:
 
 A lead-stopped hang routes through `stranded_suspected`, never `failed_tasks` directly; keep
 `task_transport_error=false` (never `--transport-error true`; see
