@@ -280,30 +280,32 @@ particular are expected to have drifted.
 
 ---
 
-### Phase 3: Add the removal-condition census instrumentation [NOT STARTED]
+### Phase 3: Add the removal-condition census instrumentation [COMPLETED]
 
 **Goal**: Make the retained mechanisms' removal condition mechanically checkable, so a future
 task reads it from a command rather than re-deriving it by hand from state.
 
 **Tasks**:
-- [ ] Create `scripts/orchestrate-route-verdict-census.sh`: read `specs/state.json` and, when
+- [x] Create `scripts/orchestrate-route-verdict-census.sh`: read `specs/state.json` and, when
       present, `specs/archive/state.json`; tally every `route_verdict_history[].verdict` by value
       and by round (research-round versus plan-round); print the tally plus one explicit verdict
       line stating whether the removal condition — at least one research-round `implement_direct`
       emission — is MET or NOT MET, with the observed count. Exit 0 on a successful census
       whichever way the condition resolves; exit 2 on an environment error (a missing `jq`, an
       unreadable or malformed state file). Source `scripts/lib/route-verdict-vocabulary.sh` for
-      the closed verdict sets rather than hardcoding them.
-- [ ] Create the companion suite at
+      the closed verdict sets rather than hardcoding them. *(completed; also guards against
+      "implement_direct" drifting out of the research-round set)*
+- [x] Create the companion suite at
       `scripts/tests/test-orchestrate-route-verdict-census.sh` with fixtures covering: a state
       file with zero history entries; a history containing only `phased_plan`; a history
       containing one research-round `implement_direct` (condition MET); an absent or malformed
-      state file (exit 2); and the active-plus-archive union.
-- [ ] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` to declare the new script in
+      state file (exit 2); and the active-plus-archive union. *(completed: 14 assertions, all PASS)*
+- [x] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` to declare the new script in
       `manifest.json`'s `provides.scripts`. An undeclared script is refused by
-      `check-extension-docs.sh`'s Rule Q, which gate 3 runs.
-- [ ] State the script's own output contract in its header, so Phase 4's doc pointer does not
-      need to restate it.
+      `check-extension-docs.sh`'s Rule Q, which gate 3 runs. *(completed: both new files declared,
+      --check clean)*
+- [x] State the script's own output contract in its header, so Phase 4's doc pointer does not
+      need to restate it. *(completed)*
 
 **Timing**: 2 hours
 
