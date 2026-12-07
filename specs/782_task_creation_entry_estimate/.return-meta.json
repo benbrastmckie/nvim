@@ -1,46 +1,41 @@
 {
-  "status": "researched",
-  "dispatch_seq": 21,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/782_task_creation_entry_estimate/reports/01_entry-route-estimate.md",
-      "summary": "Confirms apply_route_verdict_policy already consumes a creation-time route_verdict with dispatch_seq:0 for light_plan/phased_plan unmodified; identifies the implement_direct_no_report admission gate as the one place the mechanism actively blocks the creation-time case; recommends a new state-write.sh creation-safe write primitive and a description-as-spec fallback for implement_direct."
+      "type": "plan",
+      "path": "specs/782_task_creation_entry_estimate/plans/01_creation-entry-route-estimate.md",
+      "summary": "Six-phase plan adding a creation-time route estimate at /task, /meta and /spawn: a three-member creation verdict narrowing, one validated state-write.sh write primitive, the coupled implement_direct gate relaxation plus --spec-from-description, two DONE WHEN fixtures, and a redeploy."
     }
   ],
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "Multi-file change with a real dependency order (vocabulary/write-primitive extension must land before the three creation-site writers, which must land before the apply_route_verdict_policy/implement_direct gate fix and build-dispatch spec fallback, which must land before docs/tests and redeploy), plus a confirmed territory overlap with concurrently-dispatched sibling 783 on orchestrate-cycle-plan.sh and skill-orchestrate/SKILL.md.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research with every named baseline re-measured green at the starting commit; the four open questions the dispatch raised are ruled on explicitly and no further research, revision, or division is needed.",
     "evidence": [
-      "three independent creation write sites (commands/task.md, agents/meta-builder-agent.md, skills/skill-spawn/SKILL.md) plus a new/extended write primitive in state-write.sh",
-      "a genuine mechanism gap found: implement_direct_no_report admission gate in orchestrate-cycle-plan.sh always refuses a creation-time implement_direct verdict (reports/ dir never exists pre-research)",
-      "a coupled fix spanning orchestrate-cycle-plan.sh (gate relaxation) and orchestrate-build-dispatch.sh (--spec-from-report fallback to description) that must land together",
-      "vocabulary/contract docs (route-verdict.md, state-management-schema.md) need a second producer section",
-      "territory overlap with concurrently-dispatched sibling task 783 on orchestrate-cycle-plan.sh and skill-orchestrate/SKILL.md",
-      "DONE WHEN criterion requires fixture-level verification (self-contained-spec fixture to plan/implement, code-claim fixture to research) plus redeploy, both naturally late phases"
+      "all four dispatch-raised questions ruled on in the plan's Decisions section (dispatch_seq 0 sentinel, implement_direct enablement, state-write.sh centralizing flag, is_route_verdict_value_for_phase third phase)",
+      "baselines re-measured at starting commit 40e26e4cf after sibling 783 landed: cycle-plan 663/0, build-dispatch 313/0, route-verdict-vocabulary 79/0, triage-classify 92/0, Gate 20 4/4 PASS",
+      "territory overlap with 783 resolved: 783 complete, and skill-orchestrate/SKILL.md ruled out of scope entirely since the four-site co-change constraint governs the triage status-to-group table this plan does not change",
+      "validate-artifact.sh PASS with 0 warnings in both default and --strict mode; plan-file-scope-harvest.sh yields 21 clean source-store paths plus the __WHOLE_TREE__ sentinel with no refusals",
+      "two research-report claims corrected at plan time (creation-time needs_more_research is not budget-free; an eager library source in state-write.sh would break 8 sandbox fixtures), both folded into named plan decisions"
     ]
   },
-  "next_steps": "Run /orchestrate 782 to create implementation plan",
-  "memory_candidates": [
-    {
-      "content": "In this codebase's route-verdict pipeline (orchestrate-cycle-plan.sh's apply_route_verdict_policy), a route_verdict_history entry's dispatch_seq field of JSON number 0 is NOT treated as unresolvable by the consuming guard, because jq's `//` operator only substitutes on null/false, never on 0. This means a dispatch_seq:0 sentinel safely flows through the existing 'unresolvable verdict_seq' refusal check with zero code changes, and can never collide with a real dispatch_seq (which is minted starting at 1). Useful whenever a non-dispatch-driven producer (e.g. a creation-time write) needs to feed an existing dispatch-sequence-gated consumer.",
-      "category": "PATTERN",
-      "source_artifact": "specs/782_task_creation_entry_estimate/reports/01_entry-route-estimate.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["route_verdict", "dispatch_seq", "jq-coalesce", "orchestrate-cycle-plan", "sentinel-value"]
-    },
-    {
-      "content": "orchestrate-cycle-plan.sh's implement_direct route-verdict admission gate (route_verdict_policy:implement_direct_no_report) refuses the verdict whenever zero .md files exist under the task's reports/ directory. This is correct for a post-research round but silently defeats any future non-research producer of an implement_direct verdict (e.g. a creation-time estimate), since a task's reports/ directory never exists before its first research round. Any future 'skip research' proposal depending on implement_direct must account for this gate explicitly.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/782_task_creation_entry_estimate/reports/01_entry-route-estimate.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["implement_direct", "route_verdict_policy", "admission-gate", "spec-from-report", "orchestrate-cycle-plan"]
-    }
-  ],
+  "next_steps": "Run /orchestrate 782 to execute the plan",
   "metadata": {
     "session_id": "sess_1796575885_7ed420_782",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  }
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 7.25,
+    "dependency_waves": 5
+  },
+  "memory_candidates": [
+    {
+      "content": "A new optional flag on a universally-consumed script must source its supporting library LAZILY, inside the flag's own handling block, not eagerly at file top. Measured instance: state-write.sh is referenced by 29 test suites and copied into a sandbox by 8, each with a hand-maintained REQUIRED_* dependency list that lint-fixture-dependency-declaration.sh checks; an eager fourth source would break every one of them at run time with a bare 'No such file or directory' whose cause is invisible from the failure text. A lazy source leaves every existing fixture byte-for-byte unaffected because none passes the new flag, while still failing closed when the library is genuinely needed and absent. The general pattern: the blast radius of adding a dependency to a hub script is the set of sandboxes that copy it, not the set of callers that invoke it.",
+      "category": "PATTERN",
+      "source_artifact": "specs/782_task_creation_entry_estimate/plans/01_creation-entry-route-estimate.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["lazy-source", "hub-script", "sandbox-fixture", "dependency-declaration", "blast-radius", "state-write"]
+    }
+  ],
+  "dispatch_seq": 23
 }

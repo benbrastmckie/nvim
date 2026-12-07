@@ -7051,7 +7051,7 @@
     {
       "project_number": 782,
       "project_name": "task_creation_entry_estimate",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "title": "Task creation records an entry route estimate",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: /task, /meta and /spawn record an initial route estimate on each created task using the cheap signals of research_agents_emit_route_verdict's rubric (context/contracts/research-route-rubric.md): a description that asserts facts about current code starts at research; a self-contained spec may start at light_plan or implement_direct. Stored in the route_verdict_contract shape (phase = creation). The orchestrator's route policy honors it as the first move, still validated by the policy (budget/admission) like any other proposal.\n\nEvidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.\n\nDONE WHEN: each creation path (commands/task.md, context/workflows/meta-interview.md + agents/meta-builder-agent.md, skills/skill-spawn/SKILL.md) writes the estimate; the policy dispatches a self-contained-spec fixture straight to plan or implement and a code-claim fixture to research; existing suites pass; redeploy clean.",
@@ -7060,9 +7060,26 @@
         780
       ],
       "file_scope": [
-        "agent-system/extensions/core/commands/task.md",
-        "agent-system/extensions/core/context/workflows/meta-interview.md",
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/agents/meta-builder-agent.md",
+        "agent-system/extensions/core/commands/task.md",
+        "agent-system/extensions/core/context/contracts/research-route-rubric.md",
+        "agent-system/extensions/core/context/contracts/route-verdict.md",
+        "agent-system/extensions/core/context/reference/state-management-schema.md",
+        "agent-system/extensions/core/context/schemas/state-schema.json",
+        "agent-system/extensions/core/context/workflows/meta-interview.md",
+        "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/scripts/lib/route-verdict-vocabulary.sh",
+        "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/state-write.sh",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/tests/test-route-verdict-vocabulary.sh",
+        "agent-system/extensions/core/scripts/tests/test-state-write-route-verdict-creation.sh",
         "agent-system/extensions/core/skills/skill-spawn/SKILL.md"
       ],
       "artifacts": [
@@ -7070,10 +7087,15 @@
           "path": "specs/782_task_creation_entry_estimate/reports/01_entry-route-estimate.md",
           "type": "report",
           "summary": "Confirms apply_route_verdict_policy already consumes a creation-time route_verdict with dispatch_seq:0 for light_plan/phased_plan unmodified; identifies the implement_direct_no_report admission gate as the one place the mechanism actively blocks the creation-time case; recommends a new state-write.sh creation-safe write primitive and a description-as-spec fallback for implement_direct."
+        },
+        {
+          "path": "specs/782_task_creation_entry_estimate/plans/01_creation-entry-route-estimate.md",
+          "type": "plan",
+          "summary": "Six-phase plan: creation verdict narrowing, state-write.sh write primitive, three creation-site writes, coupled implement_direct fix, DONE WHEN fixtures, redeploy."
         }
       ],
       "created": "2026-12-06T08:46:36Z",
-      "last_updated": "2026-12-07T07:26:28Z",
+      "last_updated": "2026-12-07T07:49:35Z",
       "session_id": "sess_1796575885_7ed420",
       "dependency_rationale": {
         "780": {
@@ -7099,15 +7121,14 @@
         "degradations_count": 45
       },
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "Multi-file change with a real dependency order (vocabulary/write-primitive extension must land before the three creation-site writers, which must land before the apply_route_verdict_policy/implement_direct gate fix and build-dispatch spec fallback, which must land before docs/tests and redeploy), plus a confirmed territory overlap with concurrently-dispatched sibling 783 on orchestrate-cycle-plan.sh and skill-orchestrate/SKILL.md.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research with every named baseline re-measured green at the starting commit; the four open questions the dispatch raised are ruled on explicitly and no further research, revision, or division is needed.",
         "evidence": [
-          "three independent creation write sites (commands/task.md, agents/meta-builder-agent.md, skills/skill-spawn/SKILL.md) plus a new/extended write primitive in state-write.sh",
-          "a genuine mechanism gap found: implement_direct_no_report admission gate in orchestrate-cycle-plan.sh always refuses a creation-time implement_direct verdict (reports/ dir never exists pre-research)",
-          "a coupled fix spanning orchestrate-cycle-plan.sh (gate relaxation) and orchestrate-build-dispatch.sh (--spec-from-report fallback to description) that must land together",
-          "vocabulary/contract docs (route-verdict.md, state-management-schema.md) need a second producer section",
-          "territory overlap with concurrently-dispatched sibling task 783 on orchestrate-cycle-plan.sh and skill-orchestrate/SKILL.md",
-          "DONE WHEN criterion requires fixture-level verification (self-contained-spec fixture to plan/implement, code-claim fixture to research) plus redeploy, both naturally late phases"
+          "all four dispatch-raised questions ruled on in the plan's Decisions section (dispatch_seq 0 sentinel, implement_direct enablement, state-write.sh centralizing flag, is_route_verdict_value_for_phase third phase)",
+          "baselines re-measured at starting commit 40e26e4cf after sibling 783 landed: cycle-plan 663/0, build-dispatch 313/0, route-verdict-vocabulary 79/0, triage-classify 92/0, Gate 20 4/4 PASS",
+          "territory overlap with 783 resolved: 783 complete, and skill-orchestrate/SKILL.md ruled out of scope entirely since the four-site co-change constraint governs the triage status-to-group table this plan does not change",
+          "validate-artifact.sh PASS with 0 warnings in both default and --strict mode; plan-file-scope-harvest.sh yields 21 clean source-store paths plus the __WHOLE_TREE__ sentinel with no refusals",
+          "two research-report claims corrected at plan time (creation-time needs_more_research is not budget-free; an eager library source in state-write.sh would break 8 sandbox fixtures), both folded into named plan decisions"
         ]
       },
       "route_verdict_history": [
@@ -7117,9 +7138,21 @@
           "dispatch_seq": 21,
           "timestamp": "2026-12-07T07:26:28Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 23,
+          "timestamp": "2026-12-07T07:49:35Z",
+          "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 21
+      }
     },
     {
       "project_number": 783,
