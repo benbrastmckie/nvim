@@ -321,26 +321,31 @@ schema-field addition read by several already-enumerable validators, which is pr
 
 ---
 
-### Phase 2: Validator shape checks and agent emission contracts [NOT STARTED]
+### Phase 2: Validator shape checks and agent emission contracts [COMPLETED]
 
 **Goal**: Make the two new payload keys shape-checked where they are already shape-checked for
 `condition`, and tell the two plan-round agents to emit them.
 
 **Tasks**:
-- [ ] `route-verdict-vocabulary.sh`: add `route_verdict_children_shape_ok`, modelled on the
+- [x] `route-verdict-vocabulary.sh`: add `route_verdict_children_shape_ok`, modelled on the
       existing `route_verdict_hold_condition_shape_ok` (non-empty array; every entry an object with
-      non-empty string `title` and `description`).
-- [ ] `validate-return-meta.sh` Check 7: add the permitted-only-on half for both keys — `question`
+      non-empty string `title` and `description`). *(completed)*
+- [x] `validate-return-meta.sh` Check 7: add the permitted-only-on half for both keys — `question`
       permitted only when `verdict == "probe"`, `children` permitted only when `verdict ==
       "divide"`, each a `log_fail` otherwise, mirroring the existing `condition`-on-wrong-verdict
-      line. Neither key becomes required (Decision 1).
-- [ ] `validate-handoff.sh` Check 3c: the same two additions, so the handoff and return-meta checks
-      stay mirrored.
-- [ ] `return-metadata-file.md`: document both keys in the `### next (optional)` section.
-- [ ] `planner-agent.md` Stage 6b: instruct emission of `question` on a `probe` verdict and
-      `children` on a `divide` verdict, with the entry shape.
-- [ ] `reviser-agent.md`: the matching emission instruction.
-- [ ] Regenerate `index-entries.json` `line_count` values for the three edited docs.
+      line. Neither key becomes required (Decision 1). *(completed: also fixed a dormant bug in the
+      existing `condition`-permitted-only-on jq filter, found while copying its pattern -- it piped
+      an already-.next-scoped value back through a redundant `.next.` prefix and always evaluated
+      false, so that rejection path was never reachable; a regression fixture now covers it)*
+- [x] `validate-handoff.sh` Check 3c: the same two additions, so the handoff and return-meta checks
+      stay mirrored. *(completed)*
+- [x] `return-metadata-file.md`: document both keys in the `### next (optional)` section. *(completed)*
+- [x] `planner-agent.md` Stage 6b: instruct emission of `question` on a `probe` verdict and
+      `children` on a `divide` verdict, with the entry shape. *(completed)*
+- [x] `reviser-agent.md`: the matching emission instruction. *(completed)*
+- [x] Regenerate `index-entries.json` `line_count` values for the three edited docs. *(completed:
+      only return-metadata-file.md carries an index-entries.json entry -- planner-agent.md and
+      reviser-agent.md live under agents/, which index-entries.json does not track)*
 
 **Timing**: 1.5 hours
 

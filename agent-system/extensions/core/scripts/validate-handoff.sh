@@ -344,6 +344,29 @@ if [[ "$next_present" == "true" ]]; then
         next_ok=false
       fi
     fi
+
+    # question / children: the same permitted-only-on checks as validate-return-meta.sh's
+    # mirrored Check 7 -- see context/contracts/route-verdict.md's "The probe question field"
+    # and "The divide children field" subsections.
+    next_question_present=$(jq -r '(.next.question // null) != null' "$HANDOFF_FILE" 2>/dev/null || echo "false")
+    if [[ "$next_question_present" == "true" ]] && [[ "$next_verdict" != "probe" ]]; then
+      log_fail "next.question is present but next.verdict is '$next_verdict', not 'probe' -- question is only permitted on a probe verdict"
+      next_ok=false
+    fi
+
+    next_children_present=$(jq -r '(.next.children // null) != null' "$HANDOFF_FILE" 2>/dev/null || echo "false")
+    if [[ "$next_children_present" == "true" ]]; then
+      if [[ "$next_verdict" != "divide" ]]; then
+        log_fail "next.children is present but next.verdict is '$next_verdict', not 'divide' -- children is only permitted on a divide verdict"
+        next_ok=false
+      else
+        next_children_json=$(jq -c '.next.children' "$HANDOFF_FILE")
+        if ! route_verdict_children_shape_ok "$next_children_json"; then
+          log_fail "next.children is malformed for a divide verdict: $next_children_json"
+          next_ok=false
+        fi
+      fi
+    fi
   fi
 
   if [[ "$next_ok" == "true" ]]; then

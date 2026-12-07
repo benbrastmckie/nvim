@@ -578,11 +578,25 @@ Write to `specs/{NNN}_{SLUG}/.return-meta.json` with status `planned`. Include `
 
 **`next` (route verdict) is REQUIRED on every plan-round return** — this is this task's own DONE
 WHEN bar, not an optional enrichment. `next` is a top-level object, sibling of `artifacts` and
-`dispatch_seq`: `{verdict, rationale, evidence[], condition?}`. `verdict` MUST be a member of the
-plan-round set (see `context/contracts/route-verdict.md` for the six-member set — never copy the
-enum into this prompt, read it from there). `rationale` is one non-empty line stating why this
-verdict. `evidence` MUST be present as an array and may be empty. `condition` is present WHEN
-AND ONLY WHEN `verdict` is `hold_until` (see route-verdict.md for the five condition kinds).
+`dispatch_seq`: `{verdict, rationale, evidence[], condition?, question?, children?}`. `verdict`
+MUST be a member of the plan-round set (see `context/contracts/route-verdict.md` for the
+six-member set — never copy the enum into this prompt, read it from there). `rationale` is one
+non-empty line stating why this verdict. `evidence` MUST be present as an array and may be
+empty. `condition` is present WHEN AND ONLY WHEN `verdict` is `hold_until` (see route-verdict.md
+for the five condition kinds).
+
+**Emit `question` on a `probe` verdict**: when `verdict` is `probe`, include `question` (a
+single non-empty string naming the one bounded question that needs answering before planning
+can proceed). `question` is documented-optional — a `probe` verdict without it still validates,
+falling back to `rationale` as the question text downstream — but prefer naming it explicitly
+whenever the question differs from the one-line rationale sentence. Never emit `question` on
+any other verdict value.
+
+**Emit `children` on a `divide` verdict**: when `verdict` is `divide`, include `children` (a
+non-empty array of `{title, description, task_type?, effort?}` objects, one entry per child task
+to create). Every entry's `title` and `description` must be non-empty — a `divide` verdict with
+`children` absent or empty is refused by name (`route_verdict_policy:divide_without_children`)
+rather than silently doing nothing. Never emit `children` on any other verdict value.
 
 **`artifacts` shape (required)**: `artifacts` is a **required array of objects** (`type`, `path`,
 `summary` keys each) — **never an array of bare path strings**, per

@@ -11,6 +11,9 @@
   },
   "dispatch_seq": 20,
   "proposed_file_scope": [
-    "agent-system/extensions/core/scripts/validate-state.sh"
+    "agent-system/extensions/core/scripts/validate-state.sh",
+    "agent-system/extensions/core/scripts/tests/test-route-verdict-vocabulary.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-handoff.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-return-meta.sh"
   ]
 }

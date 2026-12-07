@@ -37,6 +37,10 @@
 #     nothing, matching scripts/lib/transient-blocker-lib.sh's own non-executing posture for its
 #     sibling clears_when vocabulary. Requires `jq` on PATH; fails closed (returns 1) if `jq` is
 #     unavailable or <json> does not parse.
+#   - Call `route_verdict_children_shape_ok <json>` to shape-validate a `divide` verdict's
+#     `children` array: non-empty, every entry an object with non-empty string `title` and
+#     `description`. Requires `jq` on PATH; fails closed (returns 1) if `jq` is unavailable or
+#     <json> does not parse.
 #
 # Exit codes: this file is sourced, never executed; sourcing it always succeeds (exit 0) because
 # it only defines arrays and functions.
@@ -164,6 +168,31 @@ route_verdict_hold_condition_shape_ok() {
       return 1
       ;;
   esac
+
+  return 0
+}
+
+# ─── route_verdict_children_shape_ok <json> ────────────────────────────────────────────────────
+# Shape-validates a `divide` verdict's `children` array. Returns 0 (true) iff <json>:
+#   - parses as a JSON array (via jq; fails closed if jq is unavailable or parse fails), AND
+#   - is non-empty, AND
+#   - every entry is an object carrying non-empty string `title` and `description` (`task_type`
+#     and `effort` are optional and unchecked here).
+# Returns 1 (false) on any malformed JSON, an empty array, or an entry missing/empty `title` or
+# `description`.
+route_verdict_children_shape_ok() {
+  local json="$1"
+  command -v jq >/dev/null 2>&1 || return 1
+  [[ -n "$json" ]] || return 1
+
+  jq -e 'type == "array"' >/dev/null 2>&1 <<< "$json" || return 1
+  jq -e 'length > 0' >/dev/null 2>&1 <<< "$json" || return 1
+
+  jq -e 'all(.[];
+    (type == "object") and
+    ((.title | type) == "string") and ((.title | length) > 0) and
+    ((.description | type) == "string") and ((.description | length) > 0)
+  )' >/dev/null 2>&1 <<< "$json" || return 1
 
   return 0
 }

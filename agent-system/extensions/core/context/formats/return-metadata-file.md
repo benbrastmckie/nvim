@@ -787,18 +787,22 @@ Check 7's normalization of `delegation_path[1] == "revise"` to the plan-round ph
 means no verdict was proposed — every existing consumer behaves exactly as it does today when
 this key is missing.
 
-**Shape**: `{verdict, rationale, evidence[], condition?}` — see
+**Shape**: `{verdict, rationale, evidence[], condition?, question?, children?}` — see
 `context/contracts/route-verdict.md` for the full per-field definition, the two closed verdict
 sets (five research-round values, six plan-round values), and the `hold_until` condition
-vocabulary. `condition` is required when and only when `verdict` is `hold_until`.
-`scripts/lib/route-verdict-vocabulary.sh` is the sole executable anchor for both sets and the
-wrong-set predicate; no consumer holds a private copy.
+vocabulary. `condition` is required when and only when `verdict` is `hold_until`. `question`
+(string) is documented-optional, permitted only when `verdict` is `probe` — see "The probe
+question field" subsection. `children` (array of `{title, description, task_type?, effort?}`
+objects) is documented-optional, permitted only when `verdict` is `divide` — see "The divide
+children field" subsection. `scripts/lib/route-verdict-vocabulary.sh` is the sole executable
+anchor for both sets, the wrong-set predicate, and both shape checks
+(`route_verdict_hold_condition_shape_ok`, `route_verdict_children_shape_ok`); no consumer holds
+a private copy.
 
 **Producer**: any research or plan agent (`general-research-agent`, `planner-agent`,
 `reviser-agent`, and, in principle, an extension-specific research or plan agent) that has
 evaluated its own round and reached a verdict. Plan-round emission is wired (`planner-agent`,
-`reviser-agent`); no orchestrator script acts on the landed value yet — the action side is a
-later series task's scope.
+`reviser-agent`).
 
 **Consumer chain**, modeled step for step on `research_questions`' own producer/consumer chain
 above: `agent-system/extensions/core/scripts/skill-base.sh`'s `skill_postflight_update()` reads
@@ -807,8 +811,9 @@ above: `agent-system/extensions/core/scripts/skill-base.sh`'s `skill_postflight_
 restricted to `operation==postflight`, which validates it against the Phase 2 vocabulary library
 and persists it to the task's own `route_verdict` (overwritten) and `route_verdict_history`
 (appended, trimmed to the last 10 entries) fields in `specs/state.json` — see
-`context/reference/state-management-schema.md`'s Route Verdict Field section. No orchestrator
-script acts on the landed value yet; that wiring is a later series task's scope.
+`context/reference/state-management-schema.md`'s Route Verdict Field section.
+`scripts/orchestrate-cycle-plan.sh`'s `apply_route_verdict_policy()` then acts on the landed
+value: every verdict in both sets has a named accept-or-refuse arm.
 
 ### landing_target (optional)
 

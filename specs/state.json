@@ -6950,6 +6950,7 @@
         "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
         "agent-system/extensions/core/scripts/validate-handoff.sh",
         "agent-system/extensions/core/scripts/validate-return-meta.sh",
+        "agent-system/extensions/core/scripts/validate-state.sh",
         "agent-system/extensions/core/skills/skill-spawn/SKILL.md"
       ],
       "artifacts": [

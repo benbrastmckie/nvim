@@ -456,10 +456,40 @@ if [[ "$next_present" == "true" ]]; then
         next_ok=false
       fi
     else
-      next_condition_present=$(jq -r 'has("condition") and (.next.condition != null)' <<< "$(jq -c '.next' "$META_FILE")" 2>/dev/null || echo "false")
+      next_condition_present=$(jq -r '(.next.condition // null) != null' "$META_FILE" 2>/dev/null || echo "false")
       if [[ "$next_condition_present" == "true" ]]; then
         log_fail "next.condition is present but next.verdict is '$next_verdict', not 'hold_until' -- condition is only permitted on a hold_until verdict"
         next_ok=false
+      fi
+    fi
+
+    # question: permitted only when verdict is probe (documented-optional, never required --
+    # see context/contracts/route-verdict.md's "The probe question field" subsection). Mirrors
+    # condition's permitted-only-on check above; question's own absence is never a failure.
+    # (Reads $META_FILE directly, not a piped .next sub-extraction: a double-jq pipe here would
+    # redundantly re-apply the .next prefix to already-.next-scoped JSON and always evaluate
+    # false -- the bug this fix corrects alongside the equivalent pre-existing `condition` line
+    # above.)
+    next_question_present=$(jq -r '(.next.question // null) != null' "$META_FILE" 2>/dev/null || echo "false")
+    if [[ "$next_question_present" == "true" ]] && [[ "$next_verdict" != "probe" ]]; then
+      log_fail "next.question is present but next.verdict is '$next_verdict', not 'probe' -- question is only permitted on a probe verdict"
+      next_ok=false
+    fi
+
+    # children: permitted only when verdict is divide (documented-optional -- see
+    # context/contracts/route-verdict.md's "The divide children field" subsection). When
+    # present on a divide verdict, shape-validated via route_verdict_children_shape_ok.
+    next_children_present=$(jq -r '(.next.children // null) != null' "$META_FILE" 2>/dev/null || echo "false")
+    if [[ "$next_children_present" == "true" ]]; then
+      if [[ "$next_verdict" != "divide" ]]; then
+        log_fail "next.children is present but next.verdict is '$next_verdict', not 'divide' -- children is only permitted on a divide verdict"
+        next_ok=false
+      else
+        next_children_json=$(jq -c '.next.children' "$META_FILE")
+        if ! route_verdict_children_shape_ok "$next_children_json"; then
+          log_fail "next.children is malformed for a divide verdict: $next_children_json"
+          next_ok=false
+        fi
       fi
     fi
   fi

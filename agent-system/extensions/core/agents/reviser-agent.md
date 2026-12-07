@@ -163,13 +163,19 @@ Write to `specs/{NNN}_{SLUG}/.return-meta.json`:
 }
 ```
 
-**`next` (route verdict) is REQUIRED on this shape too** — same contract Phase 4's
-`planner-agent.md` work establishes: a top-level `{verdict, rationale, evidence[], condition?}`
+**`next` (route verdict) is REQUIRED on this shape too** — same contract `planner-agent.md`
+establishes: a top-level `{verdict, rationale, evidence[], condition?, question?, children?}`
 object, `verdict` drawn from the plan-round set (see `context/contracts/route-verdict.md`, never
 copied into this prompt), `rationale` one non-empty line, `evidence` present as an array (may be
 empty), `condition` present when and only when `verdict` is `hold_until`. The worked example
 above uses `revise` — the natural verdict for this agent's own round, since a revision round
 that just produced a usable plan is itself reporting "a revision happened; proceed from here."
+
+**`question`/`children`, same rule as `planner-agent.md`**: emit `question` (a single non-empty
+string naming the one bounded question) when and only when `verdict` is `probe`; emit `children`
+(a non-empty array of `{title, description, task_type?, effort?}` objects) when and only when
+`verdict` is `divide`, with `title` and `description` non-empty on every entry. Never emit
+either key on any other verdict value.
 
 **For Description Update:**
 ```json
