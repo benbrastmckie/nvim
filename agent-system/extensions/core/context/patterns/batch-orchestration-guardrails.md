@@ -101,6 +101,14 @@ Three criteria inform which open tasks belong in one batch, and they do not alwa
    with no existing ordering is to add a serializing `dependencies[]` edge
    (`update-task-status.sh --depends-on-add`; see that flag's own direction rule) and run them as
    a sequence in the same invocation — never to leave the overlap as an unresolved exclusion.
+   **For the `in_batch` case, this move is now MECHANIZED at admission**, not merely a
+   prescription for a human or roadmap author to carry out by hand: an unordered `in_batch`
+   `file_scope_collision` auto-edges this exact `dependencies[]` entry at the defer loop in
+   `orchestrate-cycle-plan.sh` (see "Shared-Record Territory Class" below for the sibling
+   mechanism covering a declared append-only path, and the mechanism's own documentation
+   alongside it for the auto-edge itself). What remains manual: the `cross_batch` case (never
+   auto-edged, since the two tasks may not even be scheduled in the same batch-authoring pass),
+   and any ordering an author wants for reasons other than file overlap.
 2. **Topic cohesion beats width when filling remaining slots.** Once every territory-mandatory
    member is included, fill any open slots (subject to the batch-size cap below) with
    dispatch-safe same-topic candidates BEFORE adding any off-topic candidate. "Dispatch-safe"
@@ -230,6 +238,14 @@ belong to the roadmap-generation and batch-proposal-lint topics, not to this doc
 section states the posture those surfaces render, and does not define the grammar or the lint
 itself.
 
+**This rendering prescription is now half-mechanized for the `in_batch` case.** A roadmap or
+batch author still picks the order and renders it for a `cross_batch` overlap, or for any
+ordering wanted for reasons other than file overlap — but for an unordered `in_batch`
+`file_scope_collision`, the edge this section tells an author to pick and record by hand is
+auto-added at admission instead (see "Shared-Record Territory Class" below), leaving no
+rendering obligation for that specific case: the sequence already exists in `dependencies[]` by
+the time any batch plan would otherwise need to express it.
+
 ## The Three Existing Admission Layers
 
 Batch admission control in this system is not a single check but three layers, each with a
@@ -332,6 +348,7 @@ never demotes a check to advisory.
 | Dirty-worktree intersection (candidate's own `file_scope` intersects the currently dirty working tree, `dirty_scope_advisory`, additive no-bump sibling to v7) | ADVISORY | Fails condition 2: the harm of proceeding is a foreign hunk swept into this task's own commit — recoverable after the fact (the foreign hunk can still be identified and committed separately post hoc) and requiring an operator's judgment about what to commit separately, not a silent concurrent-write corruption with no later recovery path. Surfaced loudly via `dirty_scope_advisory` on every verdict it applies to (admit or defer alike) rather than blocked, so it is never silent even though it does not block — the same "loud but non-blocking" posture the idle cross-batch row above already uses |
 | Plan-size vs. remaining-cycle-budget (an implement-phase candidate's own plan-derived remaining phase count exceeds a mode-aware multiple of the shared pool's remaining cycles, `cycle_budget_advisory`) | ADVISORY | Fails condition 1 in spirit even though it is computed from on-disk state: the comparison is a measured heuristic estimate of likely non-completion within one invocation, not a hard structural fact — the same heuristic-drift-percentage failure mode the drift-percentage row above records. It also fails condition 2: the harm of a false "likely won't finish" is fully recoverable by the operator simply re-invoking `/orchestrate`, unlike the silent concurrent-write corruption the BLOCKING rows above guard against. Surfaced loudly via `cycle_budget_advisory` on the dispatch row plus a paired stderr line whenever it fires, so it is never silent even though it never blocks, defers, fails, or downgrades anything — see `docs/architecture/orchestrate-state-machine.md`'s MAX_CYCLES Enforcement section for the full threshold, its measured justification, and the two sanctioned remedies |
 | Oversized plan phase-count advisory (a candidate's own newest plan artifact carries more conforming phase headings than a declared threshold, Class K in `orchestrate-predispatch-review.sh`) | ADVISORY | Fails condition 1 in spirit for the same reason the row above does: a measured heuristic estimate of likely non-completion within one dispatch, not a hard structural fact — raw phase count is a weak predictor of dispatch count, never a proof of impossibility. Fails condition 2: the harm of a false "too large" signal is fully recoverable — the operator either splits the record with `/task --expand` or simply proceeds, with no concurrent-write corruption risked either way. Surfaced loudly in the pre-dispatch review report (and on stderr when it fires) and never blocks, defers, fails, or alters a status. Computed from the candidate's own plan file alone — no subprocess call, no state.json write on any path |
+| Shared-record path overlap, `in_batch` (candidate's own `file_scope` overlap with an admitted peer is confined to a path declared in `context/reference/shared-record-paths.json`, `shared_record_admission_advisory`, additive no-bump sibling to v7) | ADVISORY | Fails condition 2: the overlap is on a path declared append-only-safe — a file every task appends to rather than replaces — so the harm of proceeding is addressed at COMMIT time by the already-live `git-commit-scoped.sh` V5 first-claim lease, not skipped. The lease already serializes the actual write for any positive pathspec two or more co-dispatched tasks declare; this guardrail only stops an admission-time defer that was never protecting anything the commit-time mechanism does not already protect. A pair overlapping on BOTH a shared-record path and a real path still defers on the real path (filter-before-compare; see the dedicated subsection below) — this row covers only the shared-record-confined case. Surfaced loudly via `shared_record_admission_advisory` on every verdict it applies to (admit or defer alike) rather than silently admitted, the same "loud but non-blocking" posture the idle cross-batch and dirty-worktree rows above already use |
 
 **Cross-reference — the two phase-count-derived advisories**: both the `cycle_budget_advisory`
 row above and this Class K row derive a signal from the same raw ingredient (a plan's conforming
@@ -1791,6 +1808,106 @@ the other against it — the reverse of the plain-ascending direction this secti
 "two co-dispatched tasks" incident narrative describes, which applies only when neither (or
 both) candidate is in flight. `scripts/tests/test-orchestrate-batch-admit.sh`'s
 `PROGRESS-AWARE-f` case pins this exact direction.
+
+## Shared-Record Territory Class
+
+Goal (b) of the rolling-dispatch-and-shared-record-scope decision: a declared, hand-maintained
+list of append-only shared-record paths — files every task appends to rather than replaces, such
+as a diagnostics result file or a `history.jsonl`-shaped record — whose `in_batch` `file_scope`
+overlap is admitted with a loud advisory instead of deferred.
+
+**What qualifies a path.** A path belongs on this list only if writes to it are genuinely
+append-only and safe under concurrent writers — the commit-time V5 first-claim lease in
+`git-commit-scoped.sh` already serializes the actual append for any positive pathspec two or more
+co-dispatched tasks declare, so an admission-time defer on such a path was never protecting
+anything the commit-time mechanism does not already protect. A path that is NOT genuinely
+append-only-safe (one task's write can clobber another's) must never be added: the admission-time
+defer this class removes is the only protection such a path would otherwise have.
+
+**Hand-maintained, never inferred.** `context/reference/shared-record-paths.json` adopts
+`orchestrator-critical-paths.json`'s own `$schema`/`scope_roots`/entries shape and its
+loud-degradation-on-absence-or-unparseability posture (an absent or broken file degrades to an
+empty list with a named `WARNING`, never a silent empty) — but its `scope_roots` value correctly
+differs: every entry is a repo-root-relative singleton with exactly one physical copy, never
+triplicated across the three deploy-mirror roots the critical-paths list exists to express, so
+`scope_roots` is `[""]` (a no-op prefix) rather than the three-root list. The list stays short and
+reviewed by deliberate edit only, exactly like its critical-paths sibling — never auto-populated
+or inferred from observed file-write patterns.
+
+**Filter-before-compare, not branch-after-the-hit.** `scripts/lib/file-scope-overlap.sh`'s
+`shared_record_filter(scope; $shared)` removes every declared shared-record path from a scope
+BEFORE `scopes_overlap_first_preferring_concrete` ever runs, in `orchestrate-batch-admit.sh`'s
+collision scan — never branched on after a hit is found. This makes "a shared-record path does
+not count as a collision" exactly true, while a real-path collision in the SAME pair is still
+fully detectable: a pair overlapping on BOTH a declared shared-record path AND a real path still
+defers on the real path, because the real path survives the filter on both sides. The reserved
+`__WHOLE_TREE__` sentinel is NEVER filtered — it is not a shared record, and its own admission
+dimension (see "Whole-Tree Regeneration Hazard" above) stays completely untouched by this filter.
+
+**The advisory.** `shared_record_admission_advisory` (`{shared_paths, colliding_task_number,
+collision_scope, reason}`) is merged into every verdict the branch returns — admit or defer
+alike — following `dirty_scope_advisory`/`idle_overlap_advisory`'s own additive, never-silent
+convention: a shared-record-confined overlap is never silently admitted, and a real-path
+collision that also happens to touch a shared-record path still names the shared path(s) in its
+`reason` even though it defers for the real-path reason instead. This is an ADDITIVE, no-bump
+sibling to the `orchestrate-batch-admit-v7` schema — see `docs/architecture/batch-admit-schema.md`'s
+Version History for the full field contract and consumer-impact statement.
+
+**Interaction with the "Default move on an unordered overlap" and the unordered-overlap
+rendering guidance below: half of each is now mechanized.** Both of those sections (see
+"Default move on an unordered overlap" above and "Rendering an unordered territory overlap in a
+batch plan" above) prescribe what a human or roadmap author should do by hand when two tasks'
+`file_scope` entries overlap with no ordering between them. For the `in_batch` case specifically,
+that prescription is now partly mechanized by two admission-time behaviors: a
+shared-record-confined overlap is handled by THIS class (admitted, advisory only, no manual
+action needed at all), and an unordered REAL-path `in_batch` collision now auto-edges a durable
+`dependencies[]` entry at the `file_scope_collision)` case arm in `orchestrate-cycle-plan.sh`'s
+defer loop (goal (c) of the same decision; see the auto-serialization-edge mechanism documented
+alongside it) rather than requiring a hand-added edge. What remains manual: the `cross_batch`
+case (an overlap against a task outside this invocation's own candidate set is never auto-edged,
+since the two tasks may not even be scheduled in the same batch-authoring pass), and any ordering
+an author wants for reasons OTHER than file overlap (a genuine sequencing preference the
+mechanized checks have no way to infer).
+
+## Rolling Dispatch (Move 2/3)
+
+Goal (a) of the rolling-dispatch-and-shared-record-scope decision: a returning dispatch's
+postflight runs, and newly eligible work is re-admitted and dispatched, without waiting on every
+sibling Agent call from the same cycle to return first. Full mechanics:
+`docs/architecture/orchestrate-state-machine.md`'s "Rolling Dispatch in Move 2/3" section — this
+is a pointer, not a second copy, matching this document's own practice of not restating mechanics
+`orchestrate-state-machine.md` already owns.
+
+**What the cycle barrier was.** Before this mechanism, every dispatch in a cycle waited behind
+the SLOWEST sibling before any postflight ran at all, and — more consequentially — before any
+task newly eligible because a FAST sibling already finished could be admitted and dispatched.
+The per-run cycle budget (`MAX_CYCLES_MT`) is spent on waves, not wall-clock time, but a wave that
+waits out its slowest member before starting the next one still wastes real time a rolling model
+would have used productively.
+
+**What the drain loop changes.** Move 2 now passes `run_in_background: true` and a deterministic
+`name` to each dispatch's Agent call; Move 3's entry condition changes from "after ALL Agent
+calls complete" to "on EACH completion, not after all of them" — running that one row's
+postflight, re-deriving eligibility, and dispatching any newly-eligible task via a second,
+narrower `orchestrate-cycle-plan.sh` call before returning to wait for the next completion.
+
+**The contention-manifest union rule.** The narrower re-admit call carries a new
+`--in-flight-tasks <csv>` flag naming every still-in-flight sibling from the ORIGINAL wave; this
+is unioned into that call's own `build_contended_manifest` invocation so the V5 contention
+manifest still protects every still-in-flight sibling's declared path, not only the narrower
+call's own newly re-admitted subset — `build_contended_manifest`'s own `< 2` branch would
+otherwise strip the manifest (and the V5 lease protection it backs) the moment any one re-admit
+call's own newly-admitted subset drops below two tasks, even while two or more ORIGINAL-wave
+siblings remain genuinely in flight.
+
+**The degrade-to-barrier behavior.** If the harness rejects or drops `run_in_background`/`name`,
+every Agent call from Move 2 already resolved synchronously by the time Move 2's own message
+completed, so the drain loop's own entry condition never fires more than once — it reduces to
+today's barrier with no further action, silently and safely by construction. See
+`context/patterns/background-agent-dispatch.md` for the directly-observed finding motivating
+this runtime self-probe design (a dispatched subagent's own Agent tool schema has no
+`run_in_background` parameter and states `name` is unavailable in that context) and for what
+would actually confirm the top-level session's own capability.
 
 ## Admission-Time vs. Mid-Flight: A Knowability Test
 

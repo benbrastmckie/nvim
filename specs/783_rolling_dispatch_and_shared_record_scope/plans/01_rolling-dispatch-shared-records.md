@@ -499,32 +499,36 @@ re-measured before the ceiling decision is made rather than trusted.
 
 ---
 
-### Phase 5: Document All Three Mechanisms [NOT STARTED]
+### Phase 5: Document All Three Mechanisms [COMPLETED]
 
 **Goal**: `context/patterns/batch-orchestration-guardrails.md` documents the shared-record class,
 the auto-serialization edge, and rolling dispatch, each in the section its own kind of change
 belongs to.
 
 **Tasks**:
-- [ ] Add a Classification Table row for the shared-record class: ADVISORY, with the "Why" column
+- [x] Add a Classification Table row for the shared-record class: ADVISORY, with the "Why" column
       stating that the overlap is on a path declared append-only-safe, that the harm of
       proceeding is addressed at commit time by the already-live V5 first-claim lease rather than
       skipped, and that the advisory renders loudly on every verdict — the same loud-but-never-blocking
-      posture the `idle_overlap_advisory` and `dirty_scope_advisory` rows already carry.
-- [ ] Add a dedicated subsection for the shared-record class: what qualifies a path, why the list
+      posture the `idle_overlap_advisory` and `dirty_scope_advisory` rows already carry. *(completed)*
+- [x] Add a dedicated subsection for the shared-record class: what qualifies a path, why the list
       is hand-maintained and never inferred, the filter-before-compare rule and why a pair
       overlapping on both a shared-record and a real path still defers, and the loud-degradation
-      posture on an absent or unparseable data file.
-- [ ] Update the existing "Default move on an unordered overlap" and "Rendering an unordered
+      posture on an absent or unparseable data file. *(completed: "Shared-Record Territory Class"
+      section, plus a sibling "Rolling Dispatch (Move 2/3)" prose summary pointing at
+      orchestrate-state-machine.md)*
+- [x] Update the existing "Default move on an unordered overlap" and "Rendering an unordered
       territory overlap in a batch plan" guidance: the move those sections tell a human or roadmap
       author to make by hand is now mechanized at admission for the `in_batch` case. Say which
       half remains manual (`cross_batch`, and any ordering an author wants for reasons other than
-      file overlap) rather than implying the whole prescription is retired.
-- [ ] Add a rolling-dispatch subsection: what the cycle barrier was, what the drain loop changes,
+      file overlap) rather than implying the whole prescription is retired. *(completed)*
+- [x] Add a rolling-dispatch subsection: what the cycle barrier was, what the drain loop changes,
       the contention-manifest union rule, and the degrade-to-barrier behavior. Point at
       `orchestrate-state-machine.md`'s new section for the mechanics rather than restating them.
-- [ ] Regenerate `index-entries.json` `line_count` for the edited file via
-      `bash .claude/scripts/generate-context-line-counts.sh --write`.
+      *(completed)*
+- [x] Regenerate `index-entries.json` `line_count` for the edited file via
+      `bash .claude/scripts/generate-context-line-counts.sh --write`. *(completed: used the
+      narrowed --only form per this batch's deferral directive; 0 mismatch confirmed globally)*
 
 **Timing**: 1.5 hours
 
