@@ -9237,6 +9237,34 @@ if [ "$g51a_disp" = "accepted" ]; then
 else
   common_test_fail "Group 51 Fixture (a): expected disposition 'accepted', got '$g51a_disp'"
 fi
+g51a_consumed_seq=$(jq -r '.active_projects[] | select(.project_number==5101) | .route_verdict_usage.consumed_seq // "null"' "$STATE_FILE")
+if [ "$g51a_consumed_seq" = "0" ]; then
+  common_test_pass "Group 51 Fixture (a): route_verdict_usage.consumed_seq is written as 0 (the creation sentinel), not left null"
+else
+  common_test_fail "Group 51 Fixture (a): expected consumed_seq 0, got '$g51a_consumed_seq'"
+fi
+# Once-only consumption: a second apply_route_verdict_policy pass over the SAME task (same
+# state, same session, no new dispatch_seq) is a no-op -- no new route_verdict_history entry, no
+# re-emitted ROUTE-VERDICT line, same cycle result.
+g51a_hist_len_before=$(jq -r '.active_projects[] | select(.project_number==5101) | .route_verdict_history | length' "$STATE_FILE")
+reset_lock_dirs
+run_sut --session g51a --no-plan-cache -- 5101
+g51a_hist_len_after=$(jq -r '.active_projects[] | select(.project_number==5101) | .route_verdict_history | length' "$STATE_FILE")
+if [ "$g51a_hist_len_after" = "$g51a_hist_len_before" ]; then
+  common_test_pass "Group 51 Fixture (a): a second cycle over the same already-consumed verdict appends no new route_verdict_history entry"
+else
+  common_test_fail "Group 51 Fixture (a): route_verdict_history grew on a second cycle ($g51a_hist_len_before -> $g51a_hist_len_after)"
+fi
+if [[ "$LAST_STDERR" != *"ROUTE-VERDICT"* ]]; then
+  common_test_pass "Group 51 Fixture (a): a second cycle emits no ROUTE-VERDICT line at all (the once-only short-circuit, not even a refusal)"
+else
+  common_test_fail "Group 51 Fixture (a): a second cycle unexpectedly emitted a ROUTE-VERDICT line: $LAST_STDERR"
+fi
+if [ "$(jqf '.dispatch | map(select(.task == 5101 and .phase == "plan")) | length')" = "1" ]; then
+  common_test_pass "Group 51 Fixture (a): the second cycle still dispatches to plan via the ordinary linear move (triage alone, verdict already consumed)"
+else
+  common_test_fail "Group 51 Fixture (a): expected the second cycle to still dispatch to plan, got: $LAST_STDOUT"
+fi
 
 # ─── Fixture (b): creation-phase implement_direct with a substantive description -- accepted,
 # route_spec_from_description set, composed dispatch carries "## Spec (No Plan — Description)"
@@ -9272,6 +9300,27 @@ if [ -f "$g51b_dispatch_file" ] && grep -q "## Spec (No Plan — Description)" "
   common_test_pass "Group 51 Fixture (b): the composed dispatch carries '## Spec (No Plan — Description)' with the description and the unvalidated-premise sentence, no plan_path/spec_report_path line"
 else
   common_test_fail "Group 51 Fixture (b): expected the description-spec section in $g51b_dispatch_file"
+fi
+g51b_consumed_seq=$(jq -r '.active_projects[] | select(.project_number==5102) | .route_verdict_usage.consumed_seq // "null"' "$STATE_FILE")
+if [ "$g51b_consumed_seq" = "0" ]; then
+  common_test_pass "Group 51 Fixture (b): route_verdict_usage.consumed_seq is written as 0 (the creation sentinel), not left null"
+else
+  common_test_fail "Group 51 Fixture (b): expected consumed_seq 0, got '$g51b_consumed_seq'"
+fi
+# Once-only consumption, same technique as Fixture (a) above.
+g51b_hist_len_before=$(jq -r '.active_projects[] | select(.project_number==5102) | .route_verdict_history | length' "$STATE_FILE")
+reset_lock_dirs
+run_sut --session g51b --no-plan-cache -- 5102
+g51b_hist_len_after=$(jq -r '.active_projects[] | select(.project_number==5102) | .route_verdict_history | length' "$STATE_FILE")
+if [ "$g51b_hist_len_after" = "$g51b_hist_len_before" ]; then
+  common_test_pass "Group 51 Fixture (b): a second cycle over the same already-consumed verdict appends no new route_verdict_history entry"
+else
+  common_test_fail "Group 51 Fixture (b): route_verdict_history grew on a second cycle ($g51b_hist_len_before -> $g51b_hist_len_after)"
+fi
+if [[ "$LAST_STDERR" != *"ROUTE-VERDICT"* ]]; then
+  common_test_pass "Group 51 Fixture (b): a second cycle emits no ROUTE-VERDICT line at all (the once-only short-circuit, not even a refusal)"
+else
+  common_test_fail "Group 51 Fixture (b): a second cycle unexpectedly emitted a ROUTE-VERDICT line: $LAST_STDERR"
 fi
 
 # ─── Fixture (c): the SAME creation-phase implement_direct verdict, but the candidate's own
@@ -9315,6 +9364,51 @@ if [ "$g51c_disp" = "refused:route_verdict_policy:implement_direct_no_spec_sourc
 else
   common_test_fail "Group 51 Fixture (c): expected refused:route_verdict_policy:implement_direct_no_spec_source, got '$g51c_disp'"
 fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 52: the DONE WHEN "code-claim fixture" -- a 'not_started' task with NO route_verdict
+# field at all stays at the 'research' group with triage_group/triage_reason UNTOUCHED by
+# apply_route_verdict_policy (the no-verdict short-circuit), asserting Decision 2's "absence
+# means research" contract end-to-end rather than only in prose. Group 47's own no-verdict
+# invariance fixture (status "researched") already proves the general invariant; this fixture
+# is the CREATION-TIME framing specifically: a freshly created, never-researched task.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 52: the DONE WHEN code-claim fixture -- no route_verdict means research, untouched"
+
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 5201, "project_name": "g52_code_claim", "task_type": "general", "status": "not_started", "description": "Group 52: a description asserting a checkable fact about current code -- no creation-time route_verdict was written for this task, so it must stay at the research group untouched.", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -rf "$WORKDIR/specs/5201_g52_code_claim"
+mkdir -p "$WORKDIR/specs/5201_g52_code_claim"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g52.json"
+
+run_sut --session g52 --no-plan-cache -- 5201
+if [ "$(jqf '.dispatch | map(select(.task == 5201 and .phase == "research")) | length')" = "1" ]; then
+  common_test_pass "Group 52: a 'not_started' candidate with no route_verdict dispatches to research (the undecorated default)"
+else
+  common_test_fail "Group 52: expected a research dispatch for candidate #5201, got: $LAST_STDOUT"
+fi
+if [[ "$LAST_STDERR" != *"ROUTE-VERDICT"* ]]; then
+  common_test_pass "Group 52: no ROUTE-VERDICT line of any kind is emitted (the policy never even considers this task)"
+else
+  common_test_fail "Group 52: unexpectedly emitted a ROUTE-VERDICT line: $LAST_STDERR"
+fi
+g52_entry_after=$(jq -c '.active_projects[] | select(.project_number==5201) | {route_verdict, route_verdict_history, route_verdict_usage}' "$STATE_FILE")
+if [ "$g52_entry_after" = '{"route_verdict":null,"route_verdict_history":null,"route_verdict_usage":null}' ]; then
+  common_test_pass "Group 52: no route-verdict field of any kind is introduced by this cycle"
+else
+  common_test_fail "Group 52: a route-verdict field was unexpectedly introduced: $g52_entry_after"
+fi
+# triage_reason[$t] is internal bookkeeping with no direct JSON surface to inspect, but the
+# no-ROUTE-VERDICT-line assertion above is itself the proof that route_verdict_policy_refuse (the
+# ONLY function that ever writes triage_reason) was never called for this task -- the no-verdict
+# short-circuit at apply_route_verdict_policy's own top returns before touching
+# triage_group[$t]/triage_reason[$t] at all, so "untouched by the policy" is already established.
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Group 48: auto_serialization_edge -- goal (c) of the rolling-dispatch-and-shared-record-scope

@@ -692,7 +692,7 @@ editing rather than trusting the numbers.
 
 ---
 
-### Phase 5: DONE WHEN fixtures and the state-machine narrative [NOT STARTED]
+### Phase 5: DONE WHEN fixtures and the state-machine narrative [COMPLETED]
 
 **Goal**: Prove the end-to-end claim the task's DONE WHEN makes — a self-contained-spec fixture
 routes straight to plan or implement, a code-claim fixture routes to research — and record the
@@ -700,20 +700,20 @@ creation-time producer in the architecture narrative that today names only the p
 
 **Tasks**:
 
-- [ ] Add the self-contained-spec fixture to `scripts/tests/test-orchestrate-cycle-plan.sh`: a
+- [x] Add the self-contained-spec fixture to `scripts/tests/test-orchestrate-cycle-plan.sh`: a
       `not_started` task created with a creation-time `light_plan` verdict (history entry
       `phase: "creation"`, `dispatch_seq: 0`) is classified by triage to `research` and then
       overridden by `apply_route_verdict_policy` to `plan` with `route_plan_tier` set to `light`;
       and the `implement_direct` variant with a substantive description is overridden to
       `implement` with `route_spec_from_description` set.
-- [ ] Add the code-claim fixture: a `not_started` task with NO `route_verdict` field stays at the
+- [x] Add the code-claim fixture: a `not_started` task with NO `route_verdict` field stays at the
       `research` group with `triage_group`/`triage_reason` untouched by the policy (the
       no-verdict short-circuit), asserting Decision 2's "absence means research" contract
       end-to-end rather than only in prose.
-- [ ] Assert in both fixtures that `route_verdict_usage.consumed_seq` is written so the verdict is
+- [x] Assert in both fixtures that `route_verdict_usage.consumed_seq` is written so the verdict is
       not re-proposed on a second cycle, and that a second `apply_route_verdict_policy` pass over
       the same task is a no-op.
-- [ ] In `docs/architecture/orchestrate-state-machine.md`, extend the route-verdict section
+- [x] In `docs/architecture/orchestrate-state-machine.md`, extend the route-verdict section
       (currently ~lines 130-160, which names `update-task-status.sh --route-verdict` as the sole
       writer) to name the creation-time producer, the `phase: "creation"` / `dispatch_seq: 0`
       sentinel, the three-member creation set, and the two creation-specific admission outcomes

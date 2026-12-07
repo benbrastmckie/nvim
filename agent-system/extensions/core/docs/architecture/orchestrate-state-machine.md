@@ -131,7 +131,24 @@ A task's already-persisted `route_verdict` (`specs/state.json`, written by a res
 round's `.return-meta.json` `next` key through `update-task-status.sh`'s `--route-verdict=`
 flag — see `context/contracts/route-verdict.md` for the two closed verdict sets) is consumed by
 one named function, `apply_route_verdict_policy`, inside `orchestrate-cycle-plan.sh`'s decision
-pass. The function lives in the POST-TRIAGE seam, placed strictly AFTER the existing
+pass.
+
+**A second producer: creation-time writes.** Task creation (`/task`, `/meta`, `/spawn`) may
+write a `route_verdict` before any research or plan round has run, through
+`state-write.sh --route-verdict-creation=<json>` — the creation-safe, validated, BINDING write
+primitive described in `context/contracts/route-verdict.md`'s creation-time narrowing
+subsection. This write synthesizes a fixed, deliberate sentinel pair rather than a real dispatch
+sequence number: `phase: "creation"` and `dispatch_seq: 0`. `apply_route_verdict_policy` consumes
+a creation-time verdict with **no phase gate of its own** — the `verdict_seq` resolution below
+already admits `dispatch_seq: 0` as a real (if sentinel) sequence value, because jq's `//`
+substitutes only on `null`/`false`, so `0` survives and is never mistaken for an unresolvable
+seq. Only three research-round values are legal at creation time (`implement_direct`,
+`light_plan`, `phased_plan` — a narrowing of the research-round set; `needs_more_research` and
+`divide` are refused at the write layer itself, before this function ever sees them), and the
+`implement_direct` admission gate below branches on `rphase == "creation"` to use the task's own
+description as its spec source instead of a research report.
+
+The function lives in the POST-TRIAGE seam, placed strictly AFTER the existing
 blocker-research override (the one that withholds implement readmission while a
 blocker-research obligation is outstanding) and strictly BEFORE the per-task `force_phases`
 consumption step, so an explicit `/orchestrate --research|--plan|--implement` forcing flag
@@ -168,6 +185,7 @@ under `route_verdict_policy:unresolvable_verdict_seq` rather than retried foreve
 | `needs_more_research` | research | `research` | — |
 | `research` | plan | `research` | — |
 | `implement_direct` | research | `implement` | `route_spec_from_report[$t]=true` |
+| `implement_direct` | creation | `implement` | `route_spec_from_description[$t]=true` (spec-sources the task's own description, never a report; mutually exclusive with the research-round row above by construction) |
 | `light_plan` | research | `plan` | `route_plan_tier[$t]=light` |
 | `phased_plan` | research | `plan` | `route_plan_tier[$t]=phased` |
 | `revise` | plan | `plan` | (unchanged group; `resolve_agent`'s plan arm already selects `reviser-agent` when a plan artifact exists) |
@@ -176,10 +194,14 @@ under `route_verdict_policy:unresolvable_verdict_seq` rather than retried foreve
 | `divide` | either | refused by name (`:divide_unsupported`) | no override |
 | `hold_until` | plan | refused by name (`:hold_until_unsupported`) | no override |
 
-`implement_direct`'s `route_spec_from_report[$t]` and `light_plan`/`phased_plan`'s
-`route_plan_tier[$t]` are forwarded, empty-value-skips-flag, into
-`orchestrate-build-dispatch.sh`'s `--spec-from-report` / `--plan-tier light|phased` flags from
-`orchestrate-cycle-plan.sh`'s own `build_args` block.
+`implement_direct`'s `route_spec_from_report[$t]` (research-round) / `route_spec_from_description[$t]`
+(creation-round) and `light_plan`/`phased_plan`'s `route_plan_tier[$t]` are forwarded,
+empty-value-skips-flag, into `orchestrate-build-dispatch.sh`'s `--spec-from-report` /
+`--spec-from-description` / `--plan-tier light|phased` flags from `orchestrate-cycle-plan.sh`'s
+own `build_args` block. `--spec-from-report` and `--spec-from-description` are mutually
+exclusive per dispatch: `orchestrate-build-dispatch.sh` refuses loudly (exit 2) if both are ever
+given together, which cannot happen in practice since the case arm above never sets both
+`route_spec_from_report[$t]` and `route_spec_from_description[$t]` for the same task.
 
 **Budget fields: documented-optional, absence-means-default, never zero.** `effort_budget`
 (default `3`) bounds accepted back-to-research overrides (`needs_more_research`, or the
@@ -195,11 +217,23 @@ full field definitions.
    override once `route_verdict_usage.research_rounds` already meets or exceeds `effort_budget`.
 2. Depth-budget gate (`route_verdict_policy:depth_budget_exhausted`) — refuses ANY override once
    `route_verdict_usage.overrides` already meets or exceeds `depth_budget`.
-3. `implement_direct` admission (`route_verdict_policy:implement_direct_no_report`) — refuses when
-   the task directory holds no `reports/*.md`: an implement dispatch composed with the research
-   report as its spec cannot be built without one. The pre-existing forced-implement no-plan gate
-   elsewhere in this script is NOT edited; this is the concrete form of "a plan OR an accepted
-   `implement_direct` verdict."
+3. `implement_direct` admission — two distinct outcomes depending on which round produced the
+   verdict, never conflated:
+   - Research-round (`route_verdict_policy:implement_direct_no_report`) — refuses when the task
+     directory holds no `reports/*.md`: an implement dispatch composed with the research report
+     as its spec cannot be built without one. The pre-existing forced-implement no-plan gate
+     elsewhere in this script is NOT edited; this is the concrete form of "a plan OR an accepted
+     `implement_direct` verdict."
+   - Creation-round (`route_verdict_policy:implement_direct_no_spec_source`) — the report count
+     is not consulted at all for this branch; instead the task's own `.description` must be
+     present and above a minimum substantive length, or the verdict is refused under this
+     distinct gate name. The two refusals have different remedies (produce a research report vs.
+     write a substantive description) and stay distinguishable in `route_verdict_history`'s
+     `disposition` string and in the cycle's stderr line. This is Decision 6's counterweight to
+     a wrong creation-time estimate skipping research on something that needed it: the composed
+     dispatch's "## Spec (No Plan — Description)" section states that no research round validated
+     any claim the description makes about current code, and that the implementer owes premise
+     re-validation against live state before acting on any such claim.
 4. `revise` advisory (`route_verdict_policy:revise_without_plan`) — the resulting group is `plan`
    either way, so the refusal is recorded for audit and the default move is taken; the group is
    never changed by this one.
