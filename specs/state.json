@@ -6919,7 +6919,7 @@
     {
       "project_number": 781,
       "project_name": "divide_probe_hold_moves",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "title": "Divide, probe and hold-until moves wired end to end",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: Fill the refused-by-name slots orchestrator_route_policy leaves for three moves:\n- divide: spawn child tasks with dependency edges from the parent onto them, keeping the parent LIVE (no `expanded` write); the parent delivers after its children complete; a split depth bound is respected. Align split semantics with the SF-1 record's live-parent rulings (sf1-engine vision/design/adaptive-tasks.md).\n- probe: one cheap, bounded dispatch (via orchestrate-build-aux-dispatch.sh) that answers a single named question and returns a verdict; produces no plan.\n- hold_until: records a machine-checkable condition (a task completes, a file exists, a command exits 0, a date) and the cycle plan re-admits the task automatically when the condition is met; a human-only condition surfaces in Needs Attention instead.\n\nSF-1 COMPATIBILITY (binding): this series supersedes adaptive_task_orchestration_for_comparison and keeps cross-harness compatibility with sf1-engine's vision/design/adaptive-tasks.md (/home/benjamin/Projects/Sapience/sf1-engine). The verdict travels as the optional `next` proposal key on .return-meta.json; the verdict vocabulary is a SUPERSET of that record's closed move union (research | plan | implement | pr | deliver | ask | split) -- every verdict maps onto exactly one of those moves plus a tier/qualifier field; status values, state fields and task-directory formats stay readable and rewritable by the SF-1 kernel with no field lost; every proposal is validated against depth budget, effort budget and admission before being acted on, with refusals recorded and the default move taken (that record's rulings AT1-AT3, AT10).\n\nDONE WHEN: end-to-end fixtures pass for each move (divide with live parent and child edges, probe returning a verdict with no plan artifact, hold_until re-admission for each condition kind, human-only hold surfacing in Needs Attention); a task depending on a split parent waits instead of being handed to a person; existing suites pass; redeploy clean.",
@@ -6933,10 +6933,16 @@
         "agent-system/extensions/core/scripts/orchestrate-build-aux-dispatch.sh",
         "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/781_divide_probe_hold_moves/reports/01_divide-probe-hold-moves.md",
+          "type": "report",
+          "summary": "Locates the three refused-by-name route-verdict slots (probe/divide/hold_until) in orchestrate-cycle-plan.sh, confirms divide's live-parent/waiting-dependent semantics and probe's aux-dispatch pattern already exist and are extensible, identifies genuine gaps (no question field for probe, no storage/evaluator for hold_until, wrong depth counter for divide's split bound), and flags file-territory risk against siblings 779/782/783."
+        }
+      ],
       "created": "2026-12-06T08:46:36Z",
-      "last_updated": "2026-12-06T22:52:00Z",
-      "session_id": "sess_1796575885_7ed420_781",
+      "last_updated": "2026-12-07T00:05:10Z",
+      "session_id": "sess_1796575885_7ed420",
       "dependency_rationale": {
         "780": {
           "kind": "semantic",
@@ -6972,7 +6978,27 @@
           "semantic": true
         },
         "degradations_count": 45
-      }
+      },
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "The task spans three largely independent moves across at least five files (aux-dispatch kind, cycle-plan policy wiring, new schema fields, a new per-cycle evaluator, and a new Needs Attention bullet class), with a clear dependency order (schema fields before the evaluator that reads them; the aux-dispatch kind before cycle-plan wiring that calls it) and a shared redeploy step that must land last.",
+        "evidence": [
+          "three distinct moves each touching different file sets (probe: aux-dispatch + cycle-plan; divide: new split-depth field + child-creation composition + cycle-plan; hold_until: new storage + new evaluator + results-template bullet class)",
+          "hold_until has zero existing storage/evaluator and needs new state-schema.json fields before any evaluation logic can be written against them",
+          "two genuine open design questions surfaced (probe's question-text field, hold_until's command_exits_zero execution safety) that the plan phase must resolve before implementation phases can be sized",
+          "file-territory overlap with concurrent sibling 779 (route-verdict.md) and already-planned sibling 783 (orchestrate-cycle-plan.sh, test-orchestrate-cycle-plan.sh) that the plan should sequence around"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 18,
+          "timestamp": "2026-12-07T00:05:10Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 782,

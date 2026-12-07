@@ -1,0 +1,52 @@
+{
+  "status": "researched",
+  "dispatch_seq": 18,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/781_divide_probe_hold_moves/reports/01_divide-probe-hold-moves.md",
+      "summary": "Locates the three refused-by-name route-verdict slots (probe/divide/hold_until) in orchestrate-cycle-plan.sh, confirms divide's live-parent/waiting-dependent semantics and probe's aux-dispatch pattern already exist and are extensible, identifies genuine gaps (no question field for probe, no storage/evaluator for hold_until, wrong depth counter for divide's split bound), and flags file-territory risk against siblings 779/782/783."
+    }
+  ],
+  "next_steps": "Run /orchestrate 781 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1796575885_7ed420_781",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 8
+  },
+  "memory_candidates": [
+    {
+      "content": "This codebase's existing /spawn mechanism (skill-spawn/SKILL.md Stage 2 + Stage 13: parent status set to 'blocked' not 'expanded', previous_status preserved, dependency edges onto children) combined with orchestrate-triage-classify.sh's blocked-status discharge arm and orchestrate-cycle-plan.sh's compute_dependency_verdict (a non-terminal predecessor makes a dependent task silently 'continue' rather than routing to needs_human) already implements sf1-engine's AT8/AT9 live-parent split semantics end to end, for free, as long as the status written is 'blocked' and never 'expanded'. Any future 'divide'/'split' feature should reuse this discharge path rather than building a new one.",
+      "category": "PATTERN",
+      "source_artifact": "specs/781_divide_probe_hold_moves/reports/01_divide-probe-hold-moves.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["divide", "split", "live-parent", "blocked-status", "spawn", "dependency-discharge"]
+    },
+    {
+      "content": "orchestrate-build-aux-dispatch.sh is a closed-kind (currently four: drift-inspection, blocker-research, plan-revision, divergence-audit), fixed-agent, carrier-JSON-file dispatch builder for cheap bounded single-question dispatches that never reach the research/plan pipeline (aux dispatches are never postflighted, write no .orchestrator-handoff.json). Any future 'answer one question, no plan artifact' move should be added as a fifth kind here rather than as a new mechanism.",
+      "category": "PATTERN",
+      "source_artifact": "specs/781_divide_probe_hold_moves/reports/01_divide-probe-hold-moves.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["aux-dispatch", "probe", "fixed-agent", "carrier-json", "orchestrate-build-aux-dispatch"]
+    },
+    {
+      "content": "state-schema.json's depth_budget/route_verdict_usage.overrides (landed by a prior task) count any accepted route-verdict override for one task, per-task, not a split-lineage recursion depth inherited across parent/child/grandchild. Do not reuse this field to bound split-of-split recursion depth (SF-1 ruling AT10) -- it measures a different quantity. A genuinely new inherited counter (child.split_depth = parent.split_depth + 1) is needed for that purpose.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/781_divide_probe_hold_moves/reports/01_divide-probe-hold-moves.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["depth_budget", "split_depth", "route_verdict_usage", "recursion-depth", "divide"]
+    }
+  ],
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "The task spans three largely independent moves across at least five files (aux-dispatch kind, cycle-plan policy wiring, new schema fields, a new per-cycle evaluator, and a new Needs Attention bullet class), with a clear dependency order (schema fields before the evaluator that reads them; the aux-dispatch kind before cycle-plan wiring that calls it) and a shared redeploy step that must land last.",
+    "evidence": [
+      "three distinct moves each touching different file sets (probe: aux-dispatch + cycle-plan; divide: new split-depth field + child-creation composition + cycle-plan; hold_until: new storage + new evaluator + results-template bullet class)",
+      "hold_until has zero existing storage/evaluator and needs new state-schema.json fields before any evaluation logic can be written against them",
+      "two genuine open design questions surfaced (probe's question-text field, hold_until's command_exits_zero execution safety) that the plan phase must resolve before implementation phases can be sized",
+      "file-territory overlap with concurrent sibling 779 (route-verdict.md) and already-planned sibling 783 (orchestrate-cycle-plan.sh, test-orchestrate-cycle-plan.sh) that the plan should sequence around"
+    ]
+  }
+}
