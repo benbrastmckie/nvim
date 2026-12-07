@@ -85,6 +85,15 @@ for f in common.sh file-scope-overlap.sh continuation-pointer-lib.sh manifest-ro
 done
 cp "$CORE_DIR/../context/reference/orchestrator-critical-paths.json" \
    "$WORKDIR/.claude/context/reference/orchestrator-critical-paths.json"
+# shared-record-paths.json (goal (b)): copied here, once, for the integrated three-mechanism
+# fixture (Group 50) -- the REAL orchestrate-batch-admit.sh copied into this sandbox resolves it
+# relative to ITS OWN SCRIPT_DIR, exactly like orchestrator-critical-paths.json above; absent
+# from the sandbox, it degrades to an empty list and a shared-record-only overlap would show as
+# an ordinary real-path collision instead.
+if [ -f "$CORE_DIR/../context/reference/shared-record-paths.json" ]; then
+  cp "$CORE_DIR/../context/reference/shared-record-paths.json" \
+     "$WORKDIR/.claude/context/reference/shared-record-paths.json"
+fi
 chmod +x "$WORKDIR"/.claude/scripts/*.sh
 
 SUT="$WORKDIR/.claude/scripts/orchestrate-cycle-plan.sh"
@@ -9483,6 +9492,116 @@ fi
 jq --argjson a 4820 --argjson b 4821 --argjson c 4822 \
   '.active_projects |= map(select(.project_number != $a and .project_number != $b and .project_number != $c))' \
   "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 50: Integrated three-mechanism fixture -- the three rolling-dispatch-and-shared-record-
+# scope mechanisms working together on one scenario: (i) candidates #4901/#4902 share ONLY a
+# declared shared-record path and are BOTH admitted in the same cycle; (ii) candidate #4903 has
+# an unordered REAL-path overlap with #4902 and is auto-edged (dependency_rationale kind
+# serialization) rather than deferred-and-forgotten; (iii) a second, narrower call -- the
+# shell-observable proxy for the rolling-dispatch drain loop's mid-cycle re-admit, since no shell
+# fixture can exercise the harness's own Agent tool -- still protects #4901/#4902's own
+# shared-record contention in the contention manifest via --in-flight-tasks, even though that
+# narrower call's own newly-admitted subset (#4904 alone) would otherwise trip the manifest's
+# own `< 2` removal branch.
+#
+# Explicitly recorded here, not merely in the completion notes: this fixture covers the
+# shell-observable half of DONE WHEN criterion 1 (the drain loop's re-admit step and the
+# manifest union surviving it) ONLY. It does NOT and CANNOT cover the harness-capability half
+# ("one finishes early starts its dependent before the others return") -- that requires a real
+# top-level `/orchestrate` run with genuinely backgrounded Agent calls, which no shell suite can
+# simulate. See `context/patterns/background-agent-dispatch.md` for the full account of what is,
+# and is not, confirmed.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 50: integrated three-mechanism fixture (shared-record admission, auto-serialization edge, contention-manifest union)"
+
+sr_fixture_present=false
+[ -f "$WORKDIR/.claude/context/reference/shared-record-paths.json" ] && sr_fixture_present=true
+if [ "$sr_fixture_present" = "false" ]; then
+  common_test_info "Group 50: SKIPPED entirely -- shared-record-paths.json not present in the source store (degrade-safe; this suite copies it only when it exists)"
+else
+  write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4901, "project_name": "g50_shared_a", "task_type": "general", "status": "not_started", "description": "Group 50 (i): shares only a declared shared-record path with #4902", "dependencies": [], "file_scope": ["specs/events.jsonl"]},
+    {"project_number": 4902, "project_name": "g50_shared_b", "task_type": "general", "status": "not_started", "description": "Group 50 (i)+(ii): shares the shared-record path with #4901 AND a real path with #4903", "dependencies": [], "file_scope": ["specs/events.jsonl", "scope/g50real"]},
+    {"project_number": 4903, "project_name": "g50_auto_edge_dependent", "task_type": "general", "status": "not_started", "description": "Group 50 (ii): unordered real-path overlap with #4902, no existing dependencies[] edge", "dependencies": [], "file_scope": ["scope/g50real"]}
+  ]
+}
+EOF
+  reset_lock_dirs
+  rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g50.json"
+  rm -f "$MANIFEST_DIR/g50.json"
+  run_sut --session g50 --no-plan-cache -- 4901 4902 4903
+
+  g50_ok=true
+  [ "$(jqf '.dispatch | map(select(.task == 4901)) | length')" = "1" ] || { g50_ok=false; common_test_info "Group 50 (i): #4901 did not dispatch: $LAST_STDOUT"; }
+  [ "$(jqf '.dispatch | map(select(.task == 4902)) | length')" = "1" ] || { g50_ok=false; common_test_info "Group 50 (i): #4902 did not dispatch: $LAST_STDOUT"; }
+  [ "$(jqf '.dispatch | map(select(.task == 4903)) | length')" = "0" ] || { g50_ok=false; common_test_info "Group 50 (ii): #4903 unexpectedly dispatched (expected a defer): $LAST_STDOUT"; }
+  if [ "$g50_ok" = true ]; then
+    common_test_pass "Group 50 (i)+(ii): #4901 and #4902 both admit (shared-record-confined overlap), #4903 defers (real-path collision with #4902)"
+  else
+    common_test_fail "Group 50 (i)+(ii): dispatch-set assertion failed (see INFO lines above)"
+  fi
+
+  g50_c_deps=$(jq -c '.active_projects[] | select(.project_number == 4903) | .dependencies // []' "$STATE_FILE")
+  if [ "$g50_c_deps" = "[4902]" ]; then
+    common_test_pass "Group 50 (ii): #4903 was auto-edged to depend on #4902 (the real-path collision peer)"
+  else
+    common_test_fail "Group 50 (ii): expected #4903 dependencies [4902], got $g50_c_deps"
+  fi
+  g50_c_rationale=$(jq -r '.active_projects[] | select(.project_number == 4903) | .dependency_rationale["4902"].kind // "MISSING"' "$STATE_FILE")
+  if [ "$g50_c_rationale" = "serialization" ]; then
+    common_test_pass "Group 50 (ii): the auto-added edge carries dependency_rationale kind serialization"
+  else
+    common_test_fail "Group 50 (ii): expected dependency_rationale[4902].kind serialization, got $g50_c_rationale"
+  fi
+
+  g50_manifest="$MANIFEST_DIR/g50.json"
+  g50_sr_row=$(jq -c '.contended[] | select(.path == "specs/events.jsonl")' "$g50_manifest" 2>/dev/null)
+  if [ "$g50_sr_row" = '{"path":"specs/events.jsonl","tasks":[4901,4902],"granularity":"file"}' ]; then
+    common_test_pass "Group 50 (i): the shared-record path still appears in the commit-time contention manifest (admission's advisory never substitutes for the V5 lease)"
+  else
+    common_test_fail "Group 50 (i): expected a contended row for specs/events.jsonl naming [4901,4902], got: $g50_sr_row"
+  fi
+  # scope/g50real deliberately does NOT appear in the manifest: build_contended_manifest is
+  # called over probed_dispatch_post_h1 -- the set of tasks ACTUALLY DISPATCHED this cycle -- and
+  # #4903 deferred (never dispatched), so it poses no commit-time concurrency risk this cycle at
+  # all; its protection is the auto-added dependencies[] edge asserted above, for a LATER cycle,
+  # not the contention manifest.
+  g50_real_row=$(jq -c '.contended[] | select(.path == "scope/g50real")' "$g50_manifest" 2>/dev/null)
+  if [ -z "$g50_real_row" ]; then
+    common_test_pass "Group 50 (ii): scope/g50real correctly absent from the manifest -- #4903 deferred, never dispatched, so it needs no commit-time protection this cycle (the auto-edge is its protection, for a later cycle)"
+  else
+    common_test_fail "Group 50 (ii): expected NO contended row for scope/g50real (deferred #4903 never dispatches), got: $g50_real_row"
+  fi
+
+  # (iii) rolling-dispatch drain-loop proxy: a second, narrower call for a brand-new candidate
+  # #4904 (disjoint path), with --in-flight-tasks naming #4901/#4902 as still in flight from the
+  # call just above. The manifest must still protect their shared-record contention.
+  g50_json=$(jq --argjson d 4904 \
+    '.active_projects += [
+      {"project_number": $d, "project_name": "g50_rolling_new_admit", "task_type": "general", "status": "not_started", "description": "Group 50 (iii): the newly-eligible candidate a mid-cycle re-admit call processes", "dependencies": [], "file_scope": ["scope/g50new"]}
+    ]' "$STATE_FILE")
+  echo "$g50_json" > "$STATE_FILE"
+  run_sut --session g50 --no-plan-cache --in-flight-tasks "4901,4902" -- 4904  # task-ref-ok: command-usage example, category 3 (flag takes a number)
+
+  if [ "$(jqf '.dispatch | map(select(.task == 4904)) | length')" = "1" ]; then
+    common_test_pass "Group 50 (iii): the newly-eligible candidate #4904 dispatches cleanly"
+  else
+    common_test_fail "Group 50 (iii): #4904 did not dispatch: $LAST_STDOUT"
+  fi
+  g50_sr_row2=$(jq -c '.contended[] | select(.path == "specs/events.jsonl")' "$g50_manifest" 2>/dev/null)
+  if [ "$g50_sr_row2" = '{"path":"specs/events.jsonl","tasks":[4901,4902],"granularity":"file"}' ]; then
+    common_test_pass "Group 50 (iii): the narrower re-admit call's own manifest STILL protects #4901/#4902's shared-record contention via --in-flight-tasks"
+  else
+    common_test_fail "Group 50 (iii): expected the shared-record contended row to survive the narrower re-admit call, got: $g50_sr_row2"
+  fi
+
+  jq --argjson a 4901 --argjson b 4902 --argjson c 4903 --argjson d 4904 \
+    '.active_projects |= map(select(.project_number != $a and .project_number != $b and .project_number != $c and .project_number != $d))' \
+    "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""

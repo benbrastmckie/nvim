@@ -551,23 +551,29 @@ belongs to.
 
 ---
 
-### Phase 6: Integrated Fixture Batch and Redeploy [NOT STARTED]
+### Phase 6: Integrated Fixture Batch and Redeploy [IN PROGRESS]
 
 **Goal**: The three mechanisms work together on one fixture batch, the deployed tree matches the
 source store, and the drift gates deferred by every earlier phase are discharged.
 
 **Tasks**:
-- [ ] Build the integrated fixture: three tasks in one batch where (i) two share only a declared
+- [x] Build the integrated fixture: three tasks in one batch where (i) two share only a declared
       shared-record path and both are admitted in the same cycle, (ii) a third has an unordered
       real-path overlap with one of them and is auto-edged, and (iii) completion order is
       simulated so the drain loop's re-admit runs before all dispatches have returned. Assert the
       resulting `defer_ledger`, `dependency_rationale`, and contention-manifest contents.
-- [ ] Record explicitly, in the fixture's own comments and in this phase's completion notes, which
+      *(completed: Group 50, 6 assertions; surfaced and corrected a one-line test
+      misassumption -- a deferred, undispatched task contributes no row to the contention
+      manifest at all, since build_contended_manifest only ever sees probed_dispatch_post_h1;
+      its protection is the auto-added dependencies[] edge, not the manifest)*
+- [x] Record explicitly, in the fixture's own comments and in this phase's completion notes, which
       half of DONE WHEN criterion 1 the fixture covers and which it cannot: a shell suite cannot
       exercise the harness's Agent tool, so the fixture covers the drain loop's shell-observable
       re-admit and manifest behavior, while "one finishes early starts its dependent before the
       others return" in the real harness requires one top-level `/orchestrate` run. Do not assert
-      the uncovered half as verified.
+      the uncovered half as verified. *(completed: recorded inline in Group 50's own header
+      comment and restated here -- the harness-capability half is NOT confirmed by this or any
+      shell fixture; see context/patterns/background-agent-dispatch.md for the full account)*
 - [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
       source store, then re-run the three drift gates every earlier phase deferred.
 - [ ] Reconcile any remaining `index-entries.json` `line_count` drift the deploy surfaces.
