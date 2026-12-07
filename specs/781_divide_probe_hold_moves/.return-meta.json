@@ -51,21 +51,38 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/781_divide_probe_hold_moves/summaries/01_divide-probe-hold-moves-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["jq", "argjson", "arg", "object-key", "orchestrate-cycle-plan"]
+      "suggested_keywords": [
+        "jq",
+        "argjson",
+        "arg",
+        "object-key",
+        "orchestrate-cycle-plan"
+      ]
     },
     {
       "content": "state-write.sh's --allocate-into NAME primitive allocates a task/project number atomically inside the write's own mutex, deriving it from the membership-based in-use set (never a hand-read next_project_number) and rewriting the cache afterward. For code outside /spawn/skill-base.sh that needs to create a new task entry (e.g. a route-verdict policy arm creating divide children), this is the correct mutex-safe primitive -- one call per new entry, each atomic and sequential -- paired with --audit-override when no backlog-reconciliation audit applies to that call site.",
       "category": "PATTERN",
       "source_artifact": "specs/781_divide_probe_hold_moves/summaries/01_divide-probe-hold-moves-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["state-write.sh", "allocate-into", "audit-override", "task-creation", "mutex"]
+      "suggested_keywords": [
+        "state-write.sh",
+        "allocate-into",
+        "audit-override",
+        "task-creation",
+        "mutex"
+      ]
     },
     {
       "content": "orchestrate-cycle-plan.sh's apply_route_verdict_policy() runs AFTER the aux-decision loop in the same cycle (the aux loop reads mt_state's aux_pending written by a PRIOR cycle's policy acceptance). Any new route-verdict arm that writes aux_pending[$t] therefore has a deliberate, by-design one-cycle emission latency -- the same latency blocker-research's own confirm-then-clear pattern already carries. A fixture or implementation that expects same-cycle emission for a freshly-accepted verdict will be wrong; two cycles are needed: one to accept+write aux_pending, a second to actually build the aux dispatch.",
       "category": "INSIGHT",
       "source_artifact": "specs/781_divide_probe_hold_moves/summaries/01_divide-probe-hold-moves-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["orchestrate-cycle-plan", "aux_pending", "one-cycle-latency", "route-verdict-policy"]
+      "suggested_keywords": [
+        "orchestrate-cycle-plan",
+        "aux_pending",
+        "one-cycle-latency",
+        "route-verdict-policy"
+      ]
     }
   ],
   "sapience_notes": [
@@ -120,7 +137,11 @@
     "session_id": "sess_1796575885_7ed420",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   }

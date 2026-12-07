@@ -1,7 +1,7 @@
 # Implementation Plan: Task #781
 
 - **Task**: 781 - Divide, probe and hold-until moves wired end to end
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 10 hours
 - **Dependencies**: 780 (landed)
 - **Research Inputs**: specs/781_divide_probe_hold_moves/reports/01_divide-probe-hold-moves.md
