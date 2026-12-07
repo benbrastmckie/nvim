@@ -255,6 +255,40 @@ else
 fi
 
 # =====================================================================
+# (g) divide children shape: well-formed accepted, malformed rejected.
+# =====================================================================
+CHILDREN_WELL_FORMED=(
+  '[{"title":"Split off the parser","description":"Extract the parser into its own module"}]'
+  '[{"title":"A","description":"B"},{"title":"C","description":"D","task_type":"meta","effort":"2h"}]'
+)
+for f in "${CHILDREN_WELL_FORMED[@]}"; do
+  if route_verdict_children_shape_ok "$f"; then
+    common_test_pass "route_verdict_children_shape_ok accepts well-formed children: $f"
+  else
+    common_test_fail "route_verdict_children_shape_ok REJECTED well-formed children: $f"
+  fi
+done
+
+CHILDREN_MALFORMED=(
+  '[]'
+  '[{"title":"A"}]'
+  '[{"description":"B"}]'
+  '[{"title":"","description":"B"}]'
+  '[{"title":"A","description":""}]'
+  '{"title":"A","description":"B"}'
+  '"a string"'
+  'not even json'
+  ''
+)
+for f in "${CHILDREN_MALFORMED[@]}"; do
+  if route_verdict_children_shape_ok "$f"; then
+    common_test_fail "route_verdict_children_shape_ok ACCEPTED malformed children: $f"
+  else
+    common_test_pass "route_verdict_children_shape_ok correctly rejects malformed children: ${f:-<empty>}"
+  fi
+done
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

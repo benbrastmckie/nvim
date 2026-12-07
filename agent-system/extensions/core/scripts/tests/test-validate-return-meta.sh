@@ -558,6 +558,78 @@ assert_exit "next-hold-until-malformed-condition" 1 "{
 assert_output_contains "next-hold-until-malformed-condition" "next.condition is malformed"
 
 # =====================================================================
+# Case 49-regression: condition present on a non-hold_until verdict is rejected. Regression
+# fixture for a dormant bug in the permitted-only-on jq filter (fixed alongside the
+# question/children checks below, which were copied from the same pattern): the filter piped an
+# already-.next-scoped JSON value back through a `.next.` prefix, so it always evaluated false
+# and this rejection path was never actually reachable until the fix.
+# =====================================================================
+assert_exit "next-condition-on-non-hold_until-rejected" 1 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]},
+  \"next\": {\"verdict\": \"implement\", \"rationale\": \"x\", \"evidence\": [], \"condition\": {\"kind\": \"path_exists\", \"path\": \"specs/state.json\"}}
+}"
+assert_output_contains "next-condition-on-non-hold_until-rejected" "condition is only permitted on a hold_until verdict"
+
+# =====================================================================
+# Cases 49a-49f: question (permitted only on probe) and children (permitted only on divide).
+# =====================================================================
+
+# 49a: question on a probe verdict -- accepted.
+assert_exit "next-probe-with-question" 0 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]},
+  \"next\": {\"verdict\": \"probe\", \"rationale\": \"x\", \"evidence\": [], \"question\": \"Does the vendor API support streaming?\"}
+}"
+
+# 49b: question on a non-probe verdict -- rejected by name.
+assert_exit "next-question-on-non-probe-rejected" 1 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]},
+  \"next\": {\"verdict\": \"implement\", \"rationale\": \"x\", \"evidence\": [], \"question\": \"Does the vendor API support streaming?\"}
+}"
+assert_output_contains "next-question-on-non-probe-rejected" "question is only permitted on a probe verdict"
+
+# 49c: children on a divide verdict -- accepted.
+assert_exit "next-divide-with-children" 0 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]},
+  \"next\": {\"verdict\": \"divide\", \"rationale\": \"x\", \"evidence\": [], \"children\": [{\"title\": \"Split off the parser\", \"description\": \"Extract the parser into its own module\"}]}
+}"
+
+# 49d: children on a non-divide verdict -- rejected by name.
+assert_exit "next-children-on-non-divide-rejected" 1 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]},
+  \"next\": {\"verdict\": \"implement\", \"rationale\": \"x\", \"evidence\": [], \"children\": [{\"title\": \"A\", \"description\": \"B\"}]}
+}"
+assert_output_contains "next-children-on-non-divide-rejected" "children is only permitted on a divide verdict"
+
+# 49e: divide verdict with an empty children array -- rejected as malformed (shape check, not
+# the orchestrator-side divide_without_children policy refusal, which is a separate layer).
+assert_exit "next-divide-empty-children-rejected" 1 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]},
+  \"next\": {\"verdict\": \"divide\", \"rationale\": \"x\", \"evidence\": [], \"children\": []}
+}"
+assert_output_contains "next-divide-empty-children-rejected" "next.children is malformed"
+
+# 49f: divide verdict with a children entry missing description -- rejected as malformed.
+assert_exit "next-divide-malformed-children-entry-rejected" 1 "{
+  \"status\": \"planned\",
+  \"artifacts\": [{\"type\": \"plan\", \"path\": \"${EXISTING_PATH}\", \"summary\": \"x\"}],
+  \"metadata\": {\"session_id\": \"sess_1\", \"agent_type\": \"test-agent\", \"delegation_depth\": 1, \"delegation_path\": [\"orchestrator\", \"plan\"]},
+  \"next\": {\"verdict\": \"divide\", \"rationale\": \"x\", \"evidence\": [], \"children\": [{\"title\": \"A\"}]}
+}"
+assert_output_contains "next-divide-malformed-children-entry-rejected" "next.children is malformed"
+
+# =====================================================================
 # Case 50: an absent `next` key leaves the existing exit code unchanged (still exit 0 for an
 # otherwise well-formed implemented return).
 # =====================================================================

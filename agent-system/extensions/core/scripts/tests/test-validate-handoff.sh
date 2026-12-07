@@ -621,6 +621,66 @@ assert_reject_with_pattern "next-hold-until-malformed-condition" "next.condition
   "next": {"verdict": "hold_until", "rationale": "x", "evidence": [], "condition": {"kind": "path_exists"}}
 }'
 
+# Accept: question on a probe verdict.
+assert_accept "next-probe-with-question" '{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "fixture",
+  "artifacts": [{"type": "plan", "path": "specs/000_x/plans/01_x.md"}],
+  "phases_completed": 1,
+  "phases_total": 1,
+  "blockers": [],
+  "next": {"verdict": "probe", "rationale": "x", "evidence": [], "question": "Does the vendor API support streaming?"}
+}'
+
+# Reject: question on a non-probe verdict.
+assert_reject_with_pattern "next-question-on-non-probe-rejected" "question is only permitted on a probe verdict" '{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "fixture",
+  "artifacts": [{"type": "plan", "path": "specs/000_x/plans/01_x.md"}],
+  "phases_completed": 1,
+  "phases_total": 1,
+  "blockers": [],
+  "next": {"verdict": "implement", "rationale": "x", "evidence": [], "question": "Does the vendor API support streaming?"}
+}'
+
+# Accept: children on a divide verdict.
+assert_accept "next-divide-with-children" '{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "fixture",
+  "artifacts": [{"type": "plan", "path": "specs/000_x/plans/01_x.md"}],
+  "phases_completed": 1,
+  "phases_total": 1,
+  "blockers": [],
+  "next": {"verdict": "divide", "rationale": "x", "evidence": [], "children": [{"title": "Split off the parser", "description": "Extract the parser into its own module"}]}
+}'
+
+# Reject: children on a non-divide verdict.
+assert_reject_with_pattern "next-children-on-non-divide-rejected" "children is only permitted on a divide verdict" '{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "fixture",
+  "artifacts": [{"type": "plan", "path": "specs/000_x/plans/01_x.md"}],
+  "phases_completed": 1,
+  "phases_total": 1,
+  "blockers": [],
+  "next": {"verdict": "implement", "rationale": "x", "evidence": [], "children": [{"title": "A", "description": "B"}]}
+}'
+
+# Reject: divide verdict with a malformed children entry.
+assert_reject_with_pattern "next-divide-malformed-children-rejected" "next.children is malformed" '{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "fixture",
+  "artifacts": [{"type": "plan", "path": "specs/000_x/plans/01_x.md"}],
+  "phases_completed": 1,
+  "phases_total": 1,
+  "blockers": [],
+  "next": {"verdict": "divide", "rationale": "x", "evidence": [], "children": []}
+}'
+
 # Accept: next entirely absent stays green (no verdict proposed).
 assert_accept "next-absent" '{
   "status": "implemented",
