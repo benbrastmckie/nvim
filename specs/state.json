@@ -7316,7 +7316,7 @@
     {
       "project_number": 785,
       "project_name": "orchestrate_loop_robustness_quota_watchdog",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "title": "Loop robustness: quota failures and watchdog reaping",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL:\n(a) A dispatch that ends with a model usage-limit / quota failure (e.g. an idle notification whose failureReason names a usage limit) is classified as INFRASTRUCTURE: no stall re-prompt (it would hit the same limit), no RECOVERY_DECLINED system defect, the task keeps its pre-dispatch status rather than being left at an in-progress status, and the run stops cleanly with a resume line naming the reset time and the model alternatives. Observed: a usage-limit failure was classified as stranded / RECOVERY_DECLINED.\n(b) The dispatch watchdog (orchestrate-dispatch-watchdog.sh) re-execs under `timeout`, so killing its pidfile pid leaves the child alive. Run it in its own process group (or record the inner pid) so the reap kills the `timeout` child too; also reap prior-cycle watchdogs at each new launch.\n\nDONE WHEN: fixtures for a quota failure (status preserved, infra classification, clean stop with resume line) and for watchdog reaping (no surviving child after reap; prior-cycle watchdogs reaped at launch) pass; context/patterns/infra-failure-discrimination.md documents the quota class; existing suites pass; redeploy clean.",
@@ -7327,10 +7327,16 @@
         "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
         "agent-system/extensions/core/context/patterns/infra-failure-discrimination.md"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/785_orchestrate_loop_robustness_quota_watchdog/reports/01_quota-failure-watchdog-reaping.md",
+          "type": "report",
+          "summary": "Traces the exact code paths behind both bugs: a quota-killed dispatch has subagent-authored evidence so the existing transport-error signal never fires, routing it into RECOVERY_DECLINED; and the watchdog reap kills only the outer bash process, leaving its `timeout` child (and prior-cycle watchdogs) running. Recommends a new narrated quota signal bypassing the idle-notice/stall relay, reuse of the existing pending_dispatch.prior_status restore data (not orchestrate-unwind-dispatch.sh, which structurally refuses once an agent has started), a new whole-run stop.reason, and a setsid + process-group reap fix with precedent in lake-build-guard.sh."
+        }
+      ],
       "created": "2026-12-06T08:46:36Z",
-      "last_updated": "2026-12-06T08:46:36Z",
-      "session_id": "sess_1796548200_m3ta01",
+      "last_updated": "2026-12-07T16:45:54Z",
+      "session_id": "sess_1796659038_efef5f",
       "audit_verdict": {
         "proposal": {
           "id": "orchestrate_loop_robustness_quota_watchdog",
@@ -7347,7 +7353,27 @@
           "semantic": true
         },
         "degradations_count": 45
-      }
+      },
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "Touches five-plus files with a clear dependency order (watchdog launch/reap fix is independent; the new quota signal must thread through postflight before the new stop.reason can be wired in orchestrate-cycle-plan.sh; docs and fixtures follow; redeploy last) and the edit surface is the core orchestration loop itself, warranting explicit phased verification rather than a light plan.",
+        "evidence": [
+          "distinct file set: orchestrate-dispatch-watchdog.sh launch/reap prose in SKILL.md, orchestrate-cycle-postflight.sh new case arm + flag, orchestrate-cycle-plan.sh stop_json wiring, infra-failure-discrimination.md doc update, new test fixtures",
+          "ordering constraint: quota signal must exist in postflight's output schema before orchestrate-cycle-plan.sh can consume a quota_halt marker for stop_json",
+          "GOAL (b)'s two sub-bugs (group-kill, prior-cycle reap) are independent of GOAL (a)'s discrimination work and could proceed in a separate phase/wave",
+          "high-risk edit surface: core orchestrator loop files shared by every /orchestrate invocation"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-07T16:45:54Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 786,

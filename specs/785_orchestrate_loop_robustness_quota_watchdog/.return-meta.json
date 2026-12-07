@@ -1,0 +1,52 @@
+{
+  "status": "researched",
+  "dispatch_seq": 1,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/785_orchestrate_loop_robustness_quota_watchdog/reports/01_quota-failure-watchdog-reaping.md",
+      "summary": "Traces the exact code paths behind both bugs: a quota-killed dispatch has subagent-authored evidence so the existing transport-error signal never fires, routing it into RECOVERY_DECLINED; and the watchdog reap kills only the outer bash process, leaving its `timeout` child (and prior-cycle watchdogs) running. Recommends a new narrated quota signal bypassing the idle-notice/stall relay, reuse of the existing pending_dispatch.prior_status restore data (not orchestrate-unwind-dispatch.sh, which structurally refuses once an agent has started), a new whole-run stop.reason, and a setsid + process-group reap fix with precedent in lake-build-guard.sh."
+    }
+  ],
+  "findings_count": 7,
+  "next_steps": "Run /orchestrate 785 to create implementation plan",
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Touches five-plus files with a clear dependency order (watchdog launch/reap fix is independent; the new quota signal must thread through postflight before the new stop.reason can be wired in orchestrate-cycle-plan.sh; docs and fixtures follow; redeploy last) and the edit surface is the core orchestration loop itself, warranting explicit phased verification rather than a light plan.",
+    "evidence": [
+      "distinct file set: orchestrate-dispatch-watchdog.sh launch/reap prose in SKILL.md, orchestrate-cycle-postflight.sh new case arm + flag, orchestrate-cycle-plan.sh stop_json wiring, infra-failure-discrimination.md doc update, new test fixtures",
+      "ordering constraint: quota signal must exist in postflight's output schema before orchestrate-cycle-plan.sh can consume a quota_halt marker for stop_json",
+      "GOAL (b)'s two sub-bugs (group-kill, prior-cycle reap) are independent of GOAL (a)'s discrimination work and could proceed in a separate phase/wave",
+      "high-risk edit surface: core orchestrator loop files shared by every /orchestrate invocation"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "In this codebase's orchestrator, a dispatch that dies to a usage-limit/quota wall after Stage-0 early-metadata write correctly sets dispatch_was_transport_error=false (subagent-authored text exists), so it falls through infra-failure-discrimination.md's two-signal exemption entirely and lands in orchestrate-cycle-postflight.sh's RECOVERY_DECLINED arm. A quota classification needs an orthogonal narrated signal, checked before that case arm (model it on the existing META_SUPERSEDED_NOOP carve-out at orchestrate-cycle-postflight.sh:1084-1104, which is already structured as a separate arm that must not fold into RECOVERY_DECLINED).",
+      "category": "PATTERN",
+      "source_artifact": "specs/785_orchestrate_loop_robustness_quota_watchdog/reports/01_quota-failure-watchdog-reaping.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["infra-failure-discrimination", "RECOVERY_DECLINED", "quota", "usage-limit", "transport-error"]
+    },
+    {
+      "content": "orchestrate-cycle-plan.sh already captures a pending_dispatch record (prior_status/prior_last_updated/prior_session_id/prior_dispatch_seq_counter) for every dispatch, intended for orchestrate-unwind-dispatch.sh's by-hand recovery. But that script's refusal gate #4 unconditionally refuses once .return-meta.json is newer than the dispatch file -- i.e. the moment an agent has actually started. Any automated mid-run status-restore need (not just a never-issued-dispatch unwind) must read pending_dispatch.prior_status directly and apply its own narrow state-write.sh filter (model: the IDENTICAL DISPATCH HALT restore at orchestrate-cycle-plan.sh:4252-4262), never invoke or relax orchestrate-unwind-dispatch.sh's gates.",
+      "category": "PATTERN",
+      "source_artifact": "specs/785_orchestrate_loop_robustness_quota_watchdog/reports/01_quota-failure-watchdog-reaping.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["pending_dispatch", "prior_status", "orchestrate-unwind-dispatch", "state-write.sh", "restore"]
+    },
+    {
+      "content": "orchestrate-dispatch-watchdog.sh re-execs itself under `timeout $OUTER_BOUND bash $0 ...` as a foreground (non-exec'd) child call. A caller that backgrounds the whole script and captures only `$!` gets the outermost bash's pid; killing that pid alone leaves the `timeout` process (and its own child, the internal sweep loop) orphaned and running until --outer-bound elapses, because a plain `kill` on a shell blocked in wait() does not forward to that child's process group. lake-build-guard.sh documents the identical failure shape and its accepted remedy (launch under setsid so the pid is also the pgid, then signal the group via `kill -- -$pid`) for an analogous lake-build-blocking scenario -- the same fix generalizes to any backgrounded bash wrapper that itself blocks on a foreground child.",
+      "category": "PATTERN",
+      "source_artifact": "specs/785_orchestrate_loop_robustness_quota_watchdog/reports/01_quota-failure-watchdog-reaping.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["setsid", "process group", "watchdog", "timeout", "reap", "orchestrate-dispatch-watchdog"]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1796659038_efef5f_785",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  }
+}
