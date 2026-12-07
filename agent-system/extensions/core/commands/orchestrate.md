@@ -38,7 +38,7 @@ Implements fire-and-forget state machine: research -> plan -> implement -> compl
   transport/API failures — distinct from work-budget exhaustion), or an unrecoverable blocker.
 - A failed task never blocks siblings in its own wave, but DOES block dependents in later waves —
   because admission releases a `failed_tasks` member's `file_scope` claim for the rest of the
-  invocation (threaded in as `--failed-tasks`) the moment it can no longer run, while a
+  invocation (threaded in as `--failed-tasks`) once it stops being able to run, while a
   `dependencies[]` edge to it still gates eligibility for anything downstream.
 
 ## Options
@@ -153,9 +153,9 @@ block below, MUST NOT invoke the Skill or Agent tools, MUST NOT acquire a task l
 commit anything — mirroring the Anti-Bypass Constraint above, the STOP HERE is absolute, not
 advisory.
 
-**Dispatch** (every invocation, whether `TASK_NUMBERS` names one task or many — there is no
-`len(TASK_NUMBERS)` branch here any more; the single-task engine that this command used to fall
-through to for a solo task number is deleted, and the block below is the only dispatch path):
+**Dispatch** (every invocation, whether `TASK_NUMBERS` names one task or many, uses the same
+single dispatch path below — there is no separate `len(TASK_NUMBERS)` branch or single-task
+engine):
 
 ```bash
 validated_tasks=(); skipped_tasks=()
@@ -221,10 +221,10 @@ fi
 # early-refusal-block-end (test extraction anchor)
 ```
 
-**Session mint (moved earlier):** `batch_session_id` is minted HERE, before Pre-Dispatch
-Review, so `--session-id` reaches it (waking the previously-dead Class E check; no change
-needed to `orchestrate-predispatch-review.sh` itself). See `context/patterns/task-lock.md`'s
-"Heartbeat Coverage Is Per-Caller, Not Repo-Wide" section for rationale.
+**Session mint:** `batch_session_id` is minted HERE, before Pre-Dispatch Review, so
+`--session-id` reaches it and activates Class E's check (no change needed to
+`orchestrate-predispatch-review.sh` itself). See `context/patterns/task-lock.md`'s "Heartbeat
+Coverage Is Per-Caller, Not Repo-Wide" section for rationale.
 
 ```bash
 source .claude/scripts/lib/common.sh

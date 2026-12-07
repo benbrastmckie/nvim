@@ -475,9 +475,10 @@ mechanism as a channel, under its own `edges` key — so no channel's approval e
 `edges`, and an `edges` approval never satisfies any channel's gate.
 
 **The authored-roadmap-batch short-circuit is CONDITIONAL on the width floor** (authored-batch
-width work, Decision 1): the suggester's Mode A still walks the authored `roadmap_milestones[].
-batches[]` before trying the mechanical selection-doctrine criteria, but it no longer renders
-exactly the authored batch and stops unconditionally on any success. A rendered authored batch
+width work, Decision 1): the suggester's Mode A walks the authored `roadmap_milestones[].
+batches[]` before trying the mechanical selection-doctrine criteria, and stops on that batch
+alone only when the width-floor check below is satisfied — not on any success alone. A rendered
+authored batch
 that reaches its own size-adjusted target width (or whose admissible pool was itself smaller
 than the target floor — a justified narrow render) still exits with only that batch shown. A
 rendered authored batch narrower than its own target, with a ready pool that is NOT itself that

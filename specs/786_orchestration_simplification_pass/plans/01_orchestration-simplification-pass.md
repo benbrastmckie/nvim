@@ -212,29 +212,29 @@ whatever they actually return; a figure that moved is corrected in the record, n
 
 ---
 
-### Phase 2: Clear the four advisory record-versioning findings [NOT STARTED]
+### Phase 2: Clear the four advisory record-versioning findings [COMPLETED]
 
 **Goal**: Bring `commands/orchestrate.md` and `context/contracts/conclusion-stage.md` to zero
 record-versioning findings, each stating the current design only, without growing
 `commands/orchestrate.md` past its gate-20 ceiling.
 
 **Tasks**:
-- [ ] Re-run the two per-file scans at HEAD to confirm the finding set before editing:
+- [x] Re-run the two per-file scans at HEAD to confirm the finding set before editing:
       `bash .claude/scripts/check-record-versioning.sh agent-system/extensions/core/commands/orchestrate.md`
       and the same command against
-      `agent-system/extensions/core/context/contracts/conclusion-stage.md`.
-- [ ] Rewrite `commands/orchestrate.md`'s three findings to state the current design directly,
+      `agent-system/extensions/core/context/contracts/conclusion-stage.md`. *(completed: confirmed 0/3 and 0/1, matching baseline)*
+- [x] Rewrite `commands/orchestrate.md`'s three findings to state the current design directly,
       with no phrasing relative to an unstated past: the `--failed-tasks` threading clause, the
-      dispatch block's single-engine statement, and the session-mint relocation note.
-- [ ] Rewrite `context/contracts/conclusion-stage.md`'s one finding (the authored-batch
-      short-circuit clause) to state the current conditional behavior directly.
-- [ ] Measure `commands/orchestrate.md`'s byte size with `stat -c %s` after the rewrite and
+      dispatch block's single-engine statement, and the session-mint relocation note. *(completed)*
+- [x] Rewrite `context/contracts/conclusion-stage.md`'s one finding (the authored-batch
+      short-circuit clause) to state the current conditional behavior directly. *(completed)*
+- [x] Measure `commands/orchestrate.md`'s byte size with `stat -c %s` after the rewrite and
       confirm it is at or below its 23500 B ceiling before committing; shorten further if it is
-      not.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile
+      not. *(completed: 22904 B, under 23500 B ceiling)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile
       `index-entries.json`'s `contracts/conclusion-stage.md` line count with the edited file. That
       script writes to the source store and needs only the pre-existing deployed `scripts/` tree,
-      so it is correctly run here rather than deferred to the redeploy phase.
+      so it is correctly run here rather than deferred to the redeploy phase. *(completed: line_count 678 -> 679)*
 
 **Timing**: 1 hour
 
