@@ -54,6 +54,7 @@ test-backfill-file-scope.sh	integration	invokes:deploy-headless.sh
 test-backlog-prompt-filter.sh	unit	-
 test-batch-admission-lib.sh	unit	-
 test-batch-gate-pending-marker.sh	integration	invokes:verify-deploy.sh,run-all.sh
+test-battery-census.sh	unit	-
 test-census-count.sh	unit	-
 test-central-log-lib.sh	unit	-
 test-check-gate-evidence.sh	unit	-
@@ -84,6 +85,7 @@ test-dispatch-strand-probe.sh	unit	-
 test-double-loading-check.sh	integration	invokes:deploy-headless.sh,run-all.sh
 test-engine-written-state-paths-lib.sh	unit	-
 test-force-phases.sh	unit	-
+test-full-sweep-cadence.sh	unit	-
 test-gate3-parallel-equivalence.sh	integration	invokes:run-all.sh
 test-gate3-strict-equivalence.sh	integration	invokes:verify-deploy.sh
 test-gate-cache-equivalence.sh	integration	invokes:deploy-headless.sh,verify-deploy.sh,run-all.sh
@@ -241,6 +243,7 @@ test-status-vocabulary.sh	unit	-
 test-subagent-postflight-marker.sh	unit	-
 test-suite-resolver-lib.sh	unit	-
 test-suite-selection-data-shape.sh	unit	-
+test-suite-selection-dual-copy.sh	unit	-
 test-sweep-invalidated-claims.sh	unit	-
 test-system-defect-record-signal-b.sh	unit	-
 test-task-landing-verify.sh	unit	-

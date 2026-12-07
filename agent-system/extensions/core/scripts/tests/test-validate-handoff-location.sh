@@ -33,6 +33,18 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../lib/common.sh"
 HOOK_SRC="$SCRIPT_DIR/../../hooks/validate-handoff-location.sh"
 
+# The copied validate-handoff.sh (invoked by the hook as a subprocess, below) sources a shared
+# library (route-verdict-vocabulary.sh) via its own REPO_ROOT-relative candidate search
+# (REPO_ROOT/agent-system/extensions/core/scripts/lib/route-verdict-vocabulary.sh). Its default
+# resolution (`git -C "$SCRIPT_DIR" rev-parse --show-toplevel`, falling back to a fixed-depth
+# walk from its OWN copied location) finds neither: $WORKDIR is a bare mktemp -d, not a git work
+# tree, and the fixed-depth fallback lands outside any real checkout. Export the REAL repo root
+# (this test file's own, since it is not copied and stays inside the actual checkout) so the
+# copied validator's existing REPO_ROOT env-override resolves to the real, already-present lib
+# instead of failing with an unrelated environment error -- exported so it is inherited by the
+# hook subprocess below and, transitively, by the validator subprocess the hook itself spawns.
+export REPO_ROOT="$(common_test_repo_root "$SCRIPT_DIR")"
+
 PASSED=0
 FAILED=0
 
