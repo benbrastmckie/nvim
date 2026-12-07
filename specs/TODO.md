@@ -67,7 +67,7 @@ next_project_number: 787
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-781 [RESEARCHED] — Divide, probe and hold-until moves wired end to end
+781 [PLANNED] — Divide, probe and hold-until moves wired end to end
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
 782 [NOT STARTED] — Task creation records an entry route estimate
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
@@ -218,11 +218,12 @@ DONE WHEN: each creation path (commands/task.md, context/workflows/meta-intervie
 ---
 
 ### 781. Divide, probe and hold-until moves wired end to end
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 780
 - **Research**: [781_divide_probe_hold_moves/reports/01_divide-probe-hold-moves.md]
+- **Plan**: [781_divide_probe_hold_moves/plans/01_divide-probe-hold-moves.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
 
