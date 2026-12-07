@@ -652,7 +652,7 @@ MUST NOT, and one Stage 5a instruction on a 287-line file.
 
 ---
 
-### Phase 6: Reconcile the Falsified Claims, Redeploy, and Discharge the Gate Set [NOT STARTED]
+### Phase 6: Reconcile the Falsified Claims, Redeploy, and Discharge the Gate Set [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: the two out-of-scope documents that assert no agent emits a route verdict are
 corrected behind a sanctioned `file_scope` widening; the source store is published to the
@@ -660,41 +660,61 @@ deployed tree; and the complete gate set is discharged.
 
 **Tasks**:
 
-- [ ] Widen this task's declared `file_scope` through the sanctioned mid-dispatch path, so the
+- [x] Widen this task's declared `file_scope` through the sanctioned mid-dispatch path, so the
       two corrections can be committed at all (`git-commit-scoped.sh`'s containment guard reads
       the currently-declared scope and would otherwise veto them):
       `bash .claude/scripts/update-task-status.sh preflight 779 implement "$session_id" --file-scope-add='["agent-system/extensions/core/context/contracts/route-verdict.md","agent-system/extensions/core/context/formats/return-metadata-file.md"]'`.
       On an already-`implementing` task this resolves to the status-no-op branch and performs
-      only the union-merge — no status, `last_updated`, plan-file, or gate side effects.
-- [ ] Re-read both files immediately before editing.
-- [ ] Correct `context/contracts/route-verdict.md`'s opening paragraph: replace the "No agent
+      only the union-merge — no status, `last_updated`, plan-file, or gate side effects. *(deviation: this task's own premise was stale by the time it reached implementation —
+      re-checking `specs/state.json` showed `file_scope` already carries BOTH files, added by
+      `plan-file-scope-harvest.sh` at this plan's own creation-time postflight (commit
+      `508c6459a`, which harvested every phase's declared `Files to modify` block across the
+      whole plan, Phase 6 included, not only the 7 files the plan's own D2 prose believed were
+      scoped). The mid-dispatch widening call is therefore a no-op here and was skipped as
+      unnecessary rather than run for ceremony; verified via
+      `jq '.active_projects[]|select(.project_number==779)|.file_scope'` before editing.)*
+- [x] Re-read both files immediately before editing. *(completed; also re-ran the Scope
+      Hypothesis's own grep — still exactly 2 hits in 2 files, unchanged from the plan's
+      recorded count)*
+- [x] Correct `context/contracts/route-verdict.md`'s opening paragraph: replace the "No agent
       emits a route verdict yet and no orchestrator script acts on one" clause with a statement
       that plan-round emission is wired (`planner-agent`, `reviser-agent`) and that no
       orchestrator script acts on a landed verdict yet. Phrase it to assert nothing about the
-      research side, so it stays accurate whichever of 778/779 lands first (D2).
-- [ ] Correct `context/formats/return-metadata-file.md`'s `### next (optional)` **Producer**
+      research side, so it stays accurate whichever of 778/779 lands first (D2). *(completed)*
+- [x] Correct `context/formats/return-metadata-file.md`'s `### next (optional)` **Producer**
       paragraph the same way: name `planner-agent` and `reviser-agent` as live producers, and
       keep the "no orchestrator script acts on the landed value yet" statement, which remains
       true. Also widen the **Include if** clause to cover a revise round, matching Phase 2's
-      normalization.
-- [ ] Leave `context/reference/state-management-schema.md:609` alone and record why in the
+      normalization. *(completed)*
+- [x] Leave `context/reference/state-management-schema.md:609` alone and record why in the
       commit message: its claim is about the *consumer* side and stays true after this task.
-      It is deliberately not a third correction site.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to repair
+      It is deliberately not a third correction site. *(completed: confirmed unchanged, left
+      alone)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to repair
       `index-entries.json`'s `line_count` for `contracts/route-verdict.md` and
-      `formats/return-metadata-file.md`.
-- [ ] Redeploy the source store: `bash .claude/scripts/deploy-headless.sh`. This is the phase's
+      `formats/return-metadata-file.md`. *(completed, narrowed via --only per dispatch
+      directive 4)*
+- [x] Redeploy the source store: `bash .claude/scripts/deploy-headless.sh`. This is the phase's
       whole-tree-regeneration step and the reason this phase declares `` `__WHOLE_TREE__` ``.
       It is also the discharge point for every pre-redeploy step in Phases 1-5 that read its own
       edits through `CORE_TEST_SUBJECT_MODE=source-store`: from here on, the deployed tree and
       the source store agree, and the ordinary `deploy-tree-first` resolution is a true read
-      again.
-- [ ] Confirm the deployed tree actually carries the changes: `grep` for `**Plan Tier**` in
+      again. *(completed: first attempt caught a self-caused doc-lint FAIL from the
+      "migration_marker.sql" worked-example path tripping check-extension-docs.sh's .sh/.sql
+      script-reference scan; fixed in planner-agent.md and re-deployed clean on that front — see
+      Reasoned Exclusions below for the one remaining, pre-existing finding)*
+- [x] Confirm the deployed tree actually carries the changes: `grep` for `**Plan Tier**` in
       `.claude/context/formats/plan-format.md` and for `next` in
       `.claude/agents/planner-agent.md`, and confirm the deploy's own line_count auto-repair
       line reports `0 entry/entries corrected` (it should, because the previous task already
-      repaired them).
-- [ ] Commit this phase's files by explicit file list.
+      repaired them). *(completed: 5 Plan Tier matches, 16 next matches, 0 entries corrected)*
+- [x] Commit this phase's files by explicit file list. *(completed)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| Phase 6's "`deploy-headless.sh` exits 0" verification sub-criterion | `deploy-headless.sh`'s embedded `verify-deploy.sh` fast-gate step (Gate 20, "orchestrator context budget lock" / `measure-eager-context.sh`) reports an eager-load-total overage (75398 B vs. a 72700 B baseline) that is pre-existing, dated before this task's own starting commit, and touches none of this task's `file_scope` files -- not introduced by this phase. The deploy itself still landed (`RESULT=landed_verify_red`; files on disk match the source store; `line_count auto-repair: 0 entry/entries corrected`). | `grep -n "\[FAIL\]"` on the second (post-fix) `deploy-headless.sh` run shows exactly one remaining failure: `eager-load total (75398 B) exceeds recorded baseline (72700 B)`. Task 780's own summary (`specs/780_orchestrator_route_policy/summaries/01_orchestrator-route-policy-summary.md`, Follow-ups) already documents this identical overage as pre-existing and "tracked separately... neither is this task's own scope," dated before this task's dispatch began. `git log --oneline -3` on each of the 9 files `measure-eager-context.sh` counts as eager (the `rules/*.md` set) plus `CLAUDE.md`, `commands/orchestrate.md`, and `skills/skill-orchestrate/SKILL.md` shows no commit from this task or either immediately-prior sibling (778, 780) touching any of them -- confirming this task's own edits contribute nothing to the overage. Recorded non-fatally via `issue-record.sh` (class "gate collision") in this task's own `issues.jsonl`. |
 
 **Timing**: 1.5 hours
 

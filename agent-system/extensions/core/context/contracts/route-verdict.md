@@ -2,9 +2,10 @@
 
 Defines the route-verdict vocabulary every research round and every plan round ends in: two
 closed sets, the payload shape each verdict carries, the `hold_until` condition vocabulary, the
-mapping onto both SF-1 move vocabularies, and the verdict-history bound. No agent emits a route
-verdict yet and no orchestrator script acts on one — this contract defines the surface; later
-tasks in the orchestration route-policy series wire emission and action.
+mapping onto both SF-1 move vocabularies, and the verdict-history bound. Plan-round emission is
+wired (`planner-agent`, `reviser-agent`); no orchestrator script acts on a landed verdict yet —
+this contract defines the surface; a later task in the orchestration route-policy series wires
+the action side.
 
 ## Four Senses of "Verdict"
 

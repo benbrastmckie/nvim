@@ -627,7 +627,7 @@ near-duplicate blocks for every verdict value; see route-verdict.md for the rest
   "verdict": "hold_until",
   "rationale": "Plan is ready but depends on an upstream dependency task's schema migration landing first.",
   "evidence": ["Phase 2 reads a column the dependency introduces"],
-  "condition": {"kind": "path_exists", "path": "lib/schema/migration_marker.sql"}
+  "condition": {"kind": "path_exists", "path": "lib/schema/migration-complete.marker"}
 }
 ```
 

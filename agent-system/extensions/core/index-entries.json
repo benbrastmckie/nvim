@@ -351,7 +351,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Metadata file schema for subagent returns",
-      "line_count": 1157,
+      "line_count": 1161,
       "keywords": [
         "format",
         "metadata",
@@ -3705,7 +3705,7 @@
       "domain": "core",
       "subdomain": "contracts",
       "summary": "Route-verdict vocabulary: two closed sets (research-round, plan-round) ending a research or plan round, the hold_until condition vocabulary, the dual mapping onto the ruled SF-1 move union and the live kernel GROUPS vocabulary, and the verdict-history bound",
-      "line_count": 290,
+      "line_count": 291,
       "keywords": [
         "route-verdict",
         "hold_until",

@@ -780,9 +780,12 @@ build time and joined into a single string passed as `--focus` to
 **Type**: optional object at the **top level** of `.return-meta.json` — a sibling of
 `proposed_file_scope`, `research_questions`, and `modified_files`.
 
-**Include if**: the dispatch's own `phase` is `research` or `plan` (conditioned on phase, never
-on `status`) and the agent has a genuine route verdict to propose. Absent means no verdict was
-proposed — every existing consumer behaves exactly as it does today when this key is missing.
+**Include if**: the dispatch's own `phase` is `research`, `plan`, or `revise` (conditioned on
+phase, never on `status`) and the agent has a genuine route verdict to propose. A `revise`-phase
+dispatch (`reviser-agent`) carries a plan-round verdict, matching `validate-return-meta.sh`
+Check 7's normalization of `delegation_path[1] == "revise"` to the plan-round phase. Absent
+means no verdict was proposed — every existing consumer behaves exactly as it does today when
+this key is missing.
 
 **Shape**: `{verdict, rationale, evidence[], condition?}` — see
 `context/contracts/route-verdict.md` for the full per-field definition, the two closed verdict
@@ -791,10 +794,11 @@ vocabulary. `condition` is required when and only when `verdict` is `hold_until`
 `scripts/lib/route-verdict-vocabulary.sh` is the sole executable anchor for both sets and the
 wrong-set predicate; no consumer holds a private copy.
 
-**Producer**: any research or plan agent (`general-research-agent`, `planner-agent`, and, in
-principle, an extension-specific research or plan agent) that has evaluated its own round and
-reached a verdict. No agent is wired to emit this key yet — this section documents the surface a
-later series task wires emission against.
+**Producer**: any research or plan agent (`general-research-agent`, `planner-agent`,
+`reviser-agent`, and, in principle, an extension-specific research or plan agent) that has
+evaluated its own round and reached a verdict. Plan-round emission is wired (`planner-agent`,
+`reviser-agent`); no orchestrator script acts on the landed value yet — the action side is a
+later series task's scope.
 
 **Consumer chain**, modeled step for step on `research_questions`' own producer/consumer chain
 above: `agent-system/extensions/core/scripts/skill-base.sh`'s `skill_postflight_update()` reads
