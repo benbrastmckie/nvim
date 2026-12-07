@@ -1497,7 +1497,7 @@
       "domain": "core",
       "subdomain": "reference",
       "summary": "Schema for state.json and TODO.md",
-      "line_count": 965,
+      "line_count": 975,
       "keywords": [
         "reference",
         "state",
@@ -2391,7 +2391,7 @@
       "domain": "core",
       "subdomain": "workflows",
       "summary": "The /meta interactive-interview and prompt-mode clarification/confirmation workflow, relocated verbatim from meta-builder-agent.md so it runs in skill-meta's own execution, where AskUserQuestion actually works",
-      "line_count": 772,
+      "line_count": 838,
       "keywords": [
         "workflows",
         "meta",
@@ -3755,7 +3755,7 @@
       "domain": "core",
       "subdomain": "contracts",
       "summary": "Route-verdict vocabulary: two closed sets (research-round, plan-round) ending a research or plan round, the hold_until condition vocabulary, the dual mapping onto the ruled SF-1 move union and the live kernel GROUPS vocabulary, and the verdict-history bound",
-      "line_count": 331,
+      "line_count": 367,
       "keywords": [
         "route-verdict",
         "hold_until",
@@ -3806,7 +3806,7 @@
       "domain": "core",
       "subdomain": "contracts",
       "summary": "Shared calibration rubric every research agent uses to choose its research-round route verdict: five signals, worked examples per verdict value, the two recorded population exclusions, and the canonical agent-facing paragraph the fan-out and lint both read",
-      "line_count": 116,
+      "line_count": 175,
       "keywords": [
         "research-route-rubric",
         "route-verdict",

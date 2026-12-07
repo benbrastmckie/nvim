@@ -751,7 +751,7 @@ should report that rather than hand-rolling a parallel harness.
 
 ---
 
-### Phase 6: Redeploy and close [NOT STARTED]
+### Phase 6: Redeploy and close [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: Regenerate the deployed tree from the source store so every edit above is live, let the
 deploy repair the coupled `index-entries.json` line counts, and confirm the deployed-vs-source
@@ -759,22 +759,26 @@ drift gates and Gate 20 are clean against the recorded baselines.
 
 **Tasks**:
 
-- [ ] Run `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout` raised to
+- [x] Run `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout` raised to
       600000 ms, foreground, per `context/patterns/external-process-wait.md` Rule 1). This is the
       step that regenerates the deployed `.claude/**` tree and invokes
       `generate-context-line-counts.sh` (`deploy-headless.sh:353`), repairing every
       `index-entries.json` `line_count` the earlier phases' `context/**` edits moved.
-- [ ] Run `bash .claude/scripts/verify-deploy.sh /home/benjamin/.config/nvim` — the full gate set,
+      *(completed: exit 0, RESULT=landed_verify_clean)*
+- [x] Run `bash .claude/scripts/verify-deploy.sh /home/benjamin/.config/nvim` — the full gate set,
       now against a freshly deployed tree, so every deployed-vs-source drift gate deferred by name
       from Phases 1-5 is discharged here for the first time.
-- [ ] Compare Gate 20's live figures against the recorded baselines (eager-load total 75545 B /
+      *(completed with 2 pre-existing exclusions — see Reasoned Exclusions below)*
+- [x] Compare Gate 20's live figures against the recorded baselines (eager-load total 75545 B /
       75600 B; `commands/orchestrate.md` 23020 B; `skills/skill-orchestrate/SKILL.md` 29359 B /
       29500 B). The eager total and the `skill-orchestrate/SKILL.md` figure MUST be unchanged — no
       phase above edits the eager set or that file. A change in either means a phase edited
       something this plan ruled out of scope (Decision 7); investigate rather than re-baseline.
-- [ ] Run `bash .claude/scripts/verify-touched.sh` over the task's touched-path set. From this
+      *(completed: exact match -- 75545/75600 B, 23020 B, 29359/29500 B, all unchanged)*
+- [x] Run `bash .claude/scripts/verify-touched.sh` over the task's touched-path set. From this
       phase onward `verify-touched.sh` resolves a FRESH deployed SUT, so the source-store-mode
       substitution the earlier phases required no longer applies.
+      *(completed: 108 passed, 2 failed -- the SAME 2 pre-existing exclusions, confirmed unrelated to this task's own touched paths)*
 
 **Timing**: 0.5 hours
 
@@ -797,6 +801,21 @@ drift gates and Gate 20 are clean against the recorded baselines.
   plus an explicit deferral of the complete gate battery to the orchestration close. A standalone,
   non-orchestrated run instead discharges the complete set directly via the `verify-deploy.sh`
   invocation above.
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| `test-lint-unit-integration-boundary.sh` (gate 8) | 3 suites (`test-battery-census.sh`, `test-full-sweep-cadence.sh`, `test-suite-selection-dual-copy.sh`) have no row in `suite-classification.data`. This gap pre-dates this task and belongs to unrelated prior tasks. | `suite-classification.data` at the plan's own starting commit `40e26e4cf` already lacks all three rows (`git show 40e26e4cf:...suite-classification.data \| grep -E '...'` returns nothing); `git log -1` on each of the 3 named suite files attributes them to tasks 770/776, not this one. This task's own Phase 2 addition (`test-state-write-route-verdict-creation.sh`) IS correctly classified and is never among the reported violations. |
+| `test-validate-handoff-location.sh` (gate 8) | 4 of 14 cases fail (content-check accept/reject all return exit=1 with empty stderr). Confirmed unrelated: neither the suite nor its subject script is touched by this task. | `diff <(git show 40e26e4cf:agent-system/extensions/core/scripts/tests/test-validate-handoff-location.sh) agent-system/extensions/core/scripts/tests/test-validate-handoff-location.sh` and the same diff against `agent-system/extensions/core/hooks/validate-handoff-location.sh` both exit 0 (byte-identical to the plan's starting commit); this task's own `file_scope` names neither file. |
+| `test-gate-cache-equivalence.sh` (gate 31, slow bucket) | Not a true gate failure: `run-all.sh --fail-on-new` certifies it as a DECLARED-EXPECTED failure (`1 expected, 0 NEW`), surfaced as a non-blocking `[WARN]`, never counted toward gate 31's own pass/fail tally. | `verify-deploy.sh`'s gate 31 output: `[WARN] run-all.sh: all failing slow-bucket suites are declared-expected (no NEW failure)`. |
+
+Both gate-8 exclusions were newly SURFACED by this phase (deploy-headless.sh's own internal
+verify call runs with `--skip-slow`, which skips gate 8 entirely — only this phase's explicit
+direct `verify-deploy.sh` invocation, with no such flag, actually exercises it), but neither was
+INTRODUCED by this task: both are confirmed, by direct byte-identical diff against the plan's own
+starting commit, to predate every phase of this plan. Recorded via `issue-record.sh` (class
+"pre-existing baseline defect") rather than fixed here — fixing either is a separate task's scope.
 
 ---
 
