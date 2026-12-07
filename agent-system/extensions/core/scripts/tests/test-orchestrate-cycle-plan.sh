@@ -9183,6 +9183,220 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 48: auto_serialization_edge -- goal (c) of the rolling-dispatch-and-shared-record-scope
+# decision. An UNORDERED in_batch file_scope_collision defer now backfills a durable
+# dependencies[] edge (the deferred candidate depends on the peer that stayed admitted) with
+# dependency_rationale kind "serialization", so the pair sequences through the ordinary
+# dependency gate on a later cycle instead of re-colliding every cycle. Follows Group 34b's own
+# technique exactly: stub orchestrate-batch-admit.sh to return a fixed, hand-controlled verdict
+# for the one candidate under test, so this group exercises the CONSUMING side (orchestrate-
+# cycle-plan.sh's new case-arm wiring) without depending on a real co-dispatched peer actually
+# producing that verdict. The colliding peer still needs a REAL state.json entry (not necessarily
+# in this cycle's own task-number arguments, mirroring Group 45's technique) because
+# update-task-status.sh's --depends-on-add refuses a predecessor absent from active_projects.
+#
+# validate-state.sh (+ its own degrade-safe-optional lib/redeploy-remedy-lib.sh) is copied here
+# for the FIRST time in this suite: --depends-on-add's mandatory write-time cycle check requires
+# it, and no earlier group's REAL update-task-status.sh copy ever exercised that flag.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 48: auto_serialization_edge on an unordered in_batch file_scope_collision defer"
+
+cp "$CORE_DIR/validate-state.sh" "$WORKDIR/.claude/scripts/validate-state.sh"
+[ -f "$CORE_DIR/lib/redeploy-remedy-lib.sh" ] && cp "$CORE_DIR/lib/redeploy-remedy-lib.sh" "$WORKDIR/.claude/scripts/lib/redeploy-remedy-lib.sh"
+chmod +x "$WORKDIR/.claude/scripts/validate-state.sh"
+
+# stub_batch_admit_defer <defer_reason> <collision_scope> <colliding_task_number_or_null>
+# <overlapping_path>: writes a fresh orchestrate-batch-admit.sh stub (Group 34b's own technique)
+# that emits the SAME hand-controlled defer verdict for every task_number it is invoked with,
+# substituting that caller's own argument as $t -- this suite's existing convention for a
+# single-candidate cycle where only one task_number is ever actually passed to the SUT.
+stub_batch_admit_defer() {
+  local dr="$1" cs="$2" ctn="$3" ov="$4"
+  cat > "$WORKDIR/.claude/scripts/orchestrate-batch-admit.sh" <<EOF
+#!/usr/bin/env bash
+for a in "\$@"; do
+  case "\$a" in
+    --*) prev="\$a"; continue ;;
+    *) if [ "\${prev:-}" = "--invocation-count" ] || [ "\${prev:-}" = "--session-id" ] || [ "\${prev:-}" = "--phase-map" ]; then prev=""; continue; fi
+       jq -n -c --argjson t "\$a" '{task_number: \$t, decision: "defer", self_modifying: false, defer_reason: "$dr", colliding_task_number: $ctn, colliding_task_status: "not_started", collision_scope: "$cs", overlapping_path: "$ov", reason: "fixture: $dr defer"}' ;;
+  esac
+done
+EOF
+  chmod +x "$WORKDIR/.claude/scripts/orchestrate-batch-admit.sh"
+}
+
+# ── Case A (the Acceptance case): an in_batch collision adds the edge, with dependency_rationale
+# kind "serialization", and the defer_ledger entry stays present alongside it. ───────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4810, "project_name": "g48_peer_a", "task_type": "general", "status": "implementing", "description": "Group 48 Case A: the peer that stays admitted (never itself this cycle's own candidate)", "dependencies": [], "file_scope": []},
+    {"project_number": 4811, "project_name": "g48a_dependent", "task_type": "general", "status": "not_started", "description": "Group 48 Case A: the deferred candidate", "dependencies": [], "file_scope": ["scope/g48real"]}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g48a.json"
+stub_batch_admit_defer "file_scope_collision" "in_batch" "4810" "scope/g48real"
+run_sut --session g48a --no-plan-cache -- 4811
+
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Case A: the LIVE cycle exits 0"
+else
+  common_test_fail "Case A: SUT exited $LAST_EXIT ($LAST_STDERR)"
+fi
+g48a_deps=$(jq -c '.active_projects[] | select(.project_number == 4811) | .dependencies // []' "$STATE_FILE")
+if [ "$g48a_deps" = "[4810]" ]; then
+  common_test_pass "Case A: candidate #4811 now depends on peer #4810"
+else
+  common_test_fail "Case A: expected dependencies [4810], got $g48a_deps"
+fi
+g48a_rationale_kind=$(jq -r '.active_projects[] | select(.project_number == 4811) | .dependency_rationale["4810"].kind // "MISSING"' "$STATE_FILE")
+if [ "$g48a_rationale_kind" = "serialization" ]; then
+  common_test_pass "Case A: dependency_rationale[4810].kind is \"serialization\""
+else
+  common_test_fail "Case A: expected dependency_rationale[4810].kind serialization, got $g48a_rationale_kind"
+fi
+mt_g48a="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g48a.json"
+g48a_ledger_count=$(jq '[.defer_ledger[]? | select(.task == 4811 and .defer_reason == "file_scope_collision")] | length' "$mt_g48a" 2>/dev/null)
+if [ "$g48a_ledger_count" = "1" ]; then
+  common_test_pass "Case A: the defer_ledger entry for #4811 is still present (additive, not replaced)"
+else
+  common_test_fail "Case A: expected exactly one defer_ledger entry for #4811, got $g48a_ledger_count (mt_state: $(cat "$mt_g48a" 2>/dev/null))"
+fi
+if [[ "$LAST_STDERR" == *"AUTO-EDGE"* && "$LAST_STDERR" == *"#4811"* && "$LAST_STDERR" == *"#4810"* ]]; then
+  common_test_pass "Case A: stderr names the auto-added edge and both task numbers"
+else
+  common_test_fail "Case A: stderr does not name the auto-added edge: $LAST_STDERR"
+fi
+
+# ── Case B (repeat cycle): a second identical cycle over the now-edged state must NOT call
+# update-task-status.sh again (the pre-check short-circuits) -- asserted by the AUTO-EDGE stderr
+# line's ABSENCE (it only ever fires after a successful add) and by a byte-identical state.json.
+state_before_b="$(cat "$STATE_FILE")"
+run_sut --session g48a2 --no-plan-cache -- 4811
+state_after_b="$(cat "$STATE_FILE")"
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Case B: the repeat LIVE cycle exits 0"
+else
+  common_test_fail "Case B: SUT exited $LAST_EXIT ($LAST_STDERR)"
+fi
+if [[ "$LAST_STDERR" != *"AUTO-EDGE"* ]]; then
+  common_test_pass "Case B: the repeat cycle's pre-check short-circuits -- no second AUTO-EDGE line"
+else
+  common_test_fail "Case B: the pre-check did not short-circuit; a second AUTO-EDGE line appeared: $LAST_STDERR"
+fi
+if [ "$state_before_b" = "$state_after_b" ]; then
+  common_test_pass "Case B: state.json is byte-identical across the repeat cycle"
+else
+  common_test_fail "Case B: state.json changed across the repeat cycle (expected byte-identical)"
+fi
+
+# ── Case C: a cross_batch collision must NOT add an edge at all (the auto-edge is in_batch-only,
+# matching this phase's own guard). ───────────────────────────────────────────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4813, "project_name": "g48c_peer", "task_type": "general", "status": "planned", "description": "Group 48 Case C: a cross_batch peer, not in this cycle's own candidates", "dependencies": [], "file_scope": []},
+    {"project_number": 4812, "project_name": "g48c_dependent", "task_type": "general", "status": "not_started", "description": "Group 48 Case C: the deferred candidate (cross_batch)", "dependencies": [], "file_scope": ["scope/g48real3"]}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g48c.json"
+stub_batch_admit_defer "file_scope_collision" "cross_batch" "4813" "scope/g48real3"
+run_sut --session g48c --no-plan-cache -- 4812
+
+g48c_deps=$(jq -c '.active_projects[] | select(.project_number == 4812) | .dependencies // []' "$STATE_FILE")
+if [ "$g48c_deps" = "[]" ]; then
+  common_test_pass "Case C: a cross_batch collision adds NO edge"
+else
+  common_test_fail "Case C: expected no dependencies added for a cross_batch collision, got $g48c_deps"
+fi
+if [[ "$LAST_STDERR" != *"AUTO-EDGE"* ]]; then
+  common_test_pass "Case C: no AUTO-EDGE line for a cross_batch collision"
+else
+  common_test_fail "Case C: unexpected AUTO-EDGE line for a cross_batch collision: $LAST_STDERR"
+fi
+
+# ── Case D: colliding_task_number null -- no edge, no crash. ───────────────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4814, "project_name": "g48d_dependent", "task_type": "general", "status": "not_started", "description": "Group 48 Case D: colliding_task_number is null", "dependencies": [], "file_scope": ["scope/g48real4"]}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g48d.json"
+stub_batch_admit_defer "file_scope_collision" "in_batch" "null" "scope/g48real4"
+run_sut --session g48d --no-plan-cache -- 4814
+
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Case D: a null colliding_task_number does not crash the cycle"
+else
+  common_test_fail "Case D: SUT exited $LAST_EXIT with a null colliding_task_number ($LAST_STDERR)"
+fi
+g48d_deps=$(jq -c '.active_projects[] | select(.project_number == 4814) | .dependencies // []' "$STATE_FILE")
+if [ "$g48d_deps" = "[]" ]; then
+  common_test_pass "Case D: no edge is added when colliding_task_number is null"
+else
+  common_test_fail "Case D: expected no dependencies added, got $g48d_deps"
+fi
+if [[ "$LAST_STDERR" != *"AUTO-EDGE"* ]]; then
+  common_test_pass "Case D: no AUTO-EDGE line when colliding_task_number is null"
+else
+  common_test_fail "Case D: unexpected AUTO-EDGE line with a null colliding_task_number: $LAST_STDERR"
+fi
+
+# ── Case E: update-task-status.sh itself fails -- a named WARNING fires and the defer_ledger
+# entry (written unconditionally, before this call) is unaffected. ────────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4816, "project_name": "g48e_peer", "task_type": "general", "status": "planned", "description": "Group 48 Case E: the peer that stays admitted", "dependencies": [], "file_scope": []},
+    {"project_number": 4815, "project_name": "g48e_dependent", "task_type": "general", "status": "not_started", "description": "Group 48 Case E: the deferred candidate, update-task-status.sh forced to fail", "dependencies": [], "file_scope": ["scope/g48real5"]}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g48e.json"
+stub_batch_admit_defer "file_scope_collision" "in_batch" "4816" "scope/g48real5"
+cat > "$WORKDIR/.claude/scripts/update-task-status.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "fixture: forced update-task-status.sh failure" >&2
+exit 1
+EOF
+chmod +x "$WORKDIR/.claude/scripts/update-task-status.sh"
+run_sut --session g48e --no-plan-cache -- 4815
+
+if [[ "$LAST_STDERR" == *"WARNING"* && "$LAST_STDERR" == *"auto-serialization-edge FAILED"* && "$LAST_STDERR" == *"#4815"* ]]; then
+  common_test_pass "Case E: a named WARNING fires when update-task-status.sh itself fails"
+else
+  common_test_fail "Case E: expected a named auto-serialization-edge FAILED WARNING, got: $LAST_STDERR"
+fi
+g48e_deps=$(jq -c '.active_projects[] | select(.project_number == 4815) | .dependencies // []' "$STATE_FILE")
+if [ "$g48e_deps" = "[]" ]; then
+  common_test_pass "Case E: no edge is added when update-task-status.sh fails"
+else
+  common_test_fail "Case E: expected no dependencies added on a failing call, got $g48e_deps"
+fi
+mt_g48e="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g48e.json"
+g48e_ledger_count=$(jq '[.defer_ledger[]? | select(.task == 4815 and .defer_reason == "file_scope_collision")] | length' "$mt_g48e" 2>/dev/null)
+if [ "$g48e_ledger_count" = "1" ]; then
+  common_test_pass "Case E: the defer_ledger entry for #4815 is unaffected by the failing auto-edge call"
+else
+  common_test_fail "Case E: expected exactly one defer_ledger entry for #4815, got $g48e_ledger_count (mt_state: $(cat "$mt_g48e" 2>/dev/null))"
+fi
+
+# Group-scoped teardown: restore the REAL update-task-status.sh and orchestrate-batch-admit.sh --
+# matching every earlier group's own restore-after-stub convention, even though this is the last
+# group in this suite.
+cp "$CORE_DIR/update-task-status.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
+cp "$CORE_DIR/orchestrate-batch-admit.sh" "$WORKDIR/.claude/scripts/orchestrate-batch-admit.sh"
+chmod +x "$WORKDIR/.claude/scripts/update-task-status.sh" "$WORKDIR/.claude/scripts/orchestrate-batch-admit.sh"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -eq 0 ]; then

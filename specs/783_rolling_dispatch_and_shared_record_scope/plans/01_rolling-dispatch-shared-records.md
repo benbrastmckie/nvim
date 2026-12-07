@@ -324,39 +324,44 @@ with the reason recorded.
 
 ---
 
-### Phase 3: Automatic Serialization Edge on an Unordered In-Batch Overlap [NOT STARTED]
+### Phase 3: Automatic Serialization Edge on an Unordered In-Batch Overlap [COMPLETED]
 
 **Goal**: An `in_batch` `file_scope_collision` defer adds a durable `dependencies[]` edge with
 `dependency_rationale` kind `serialization`, so the pair sequences through the ordinary
 dependency gate on later cycles instead of re-colliding every cycle.
 
 **Tasks**:
-- [ ] At the `file_scope_collision)` case arm in `orchestrate-cycle-plan.sh`'s defer loop, guard
+- [x] At the `file_scope_collision)` case arm in `orchestrate-cycle-plan.sh`'s defer loop, guard
       on `cscope == "in_batch"` and `$ctn != null`, then pre-check `specs/state.json` for an
       existing `dependencies[]` edge between `$rt` and `$ctn` in either direction and for an
       existing `dependency_rationale[$ctn]` entry on `$rt`. Skip the call entirely when the edge
       is already present — `--depends-on-add` runs a mandatory `validate-state.sh --deep` on every
       invocation, so a redundant call is a real per-cycle cost even though the write itself is a
-      no-op.
-- [ ] Build the `operation:target_status` pair from `$rt`'s **current** status, honoring
+      no-op. *(completed)*
+- [x] Build the `operation:target_status` pair from `$rt`'s **current** status, honoring
       `--depends-on-add`'s status-no-op restriction: `preflight <rt> edge_only <sid>
       --depends-on-add=[<ctn>]` when `$rt` is `not_started`, otherwise the
       operation/target_status pair that resolves to `$rt`'s own current status. Keep the mapping
       in one small helper rather than inlining it at the call site, and read
       `update-task-status.sh`'s own `--depends-on-add` header contract immediately before writing
-      it (concurrent sibling 777 edits that script).
-- [ ] Record the edge direction explicitly: the **deferred** task (`$rt`) depends on the peer
-      that stayed admitted (`$ctn`), matching the existing deferral-direction convention.
-- [ ] Make the call non-fatal and loud: a failure logs a named WARNING and still writes the
+      it (concurrent sibling 777 edits that script). *(completed: `serialization_edge_auto_status_pair()`
+      helper added; re-read the current header contract before writing the call, confirmed
+      `dependency_rationale[pred] = {"kind": "serialization"}` is already set automatically by
+      `--depends-on-add` itself -- no edit needed to `update-task-status.sh`)*
+- [x] Record the edge direction explicitly: the **deferred** task (`$rt`) depends on the peer
+      that stayed admitted (`$ctn`), matching the existing deferral-direction convention. *(completed)*
+- [x] Make the call non-fatal and loud: a failure logs a named WARNING and still writes the
       existing `defer_ledger` entry, never aborting the cycle. The `defer_ledger` entry is written
-      unconditionally, exactly as today — the edge add is additive to it, not a replacement.
-- [ ] Emit one stderr line per added edge naming both tasks, the overlapping path, and that the
-      edge is a serialization edge an operator may remove.
-- [ ] Extend `scripts/tests/test-orchestrate-cycle-plan.sh` with cases for: `in_batch` collision →
+      unconditionally, exactly as today — the edge add is additive to it, not a replacement. *(completed)*
+- [x] Emit one stderr line per added edge naming both tasks, the overlapping path, and that the
+      edge is a serialization edge an operator may remove. *(completed)*
+- [x] Extend `scripts/tests/test-orchestrate-cycle-plan.sh` with cases for: `in_batch` collision →
       edge added with `dependency_rationale` kind `serialization` plus the `defer_ledger` entry
       still present; repeat cycle → no second call (pre-check short-circuits) and byte-identical
       state; `cross_batch` collision → **no** edge added; `$ctn` null → no edge, no crash; a
-      failing `update-task-status.sh` → WARNING plus unchanged `defer_ledger` behavior.
+      failing `update-task-status.sh` → WARNING plus unchanged `defer_ledger` behavior. *(completed:
+      Group 48, all 15 assertions across 5 cases pass; 650/650 total in the full suite, 0
+      regressions)*
 
 **Timing**: 2 hours
 

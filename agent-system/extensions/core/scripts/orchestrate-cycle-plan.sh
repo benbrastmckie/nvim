@@ -561,6 +561,87 @@ lookup_project() {
   task_lookup_entry "$1" "$STATE_FILE"
 }
 
+# serialization_edge_auto_status_pair($status): maps a task's CURRENT state.json status to the
+# "<operation> <target_status>" pair update-task-status.sh's --depends-on-add status-no-op
+# restriction requires (the call must resolve to the task's own CURRENT status -- see that
+# flag's own header-comment section in update-task-status.sh). This is map_status()'s case
+# statement read in the OPPOSITE direction (status -> pair, rather than pair -> status), kept as
+# its own small helper per this phase's own task list rather than inlined at the call site below.
+# Echoes nothing (empty string) on an unrecognized or terminal-adjacent status the caller has no
+# safe no-op vehicle for -- the caller treats an empty result as "skip the auto-edge add, do not
+# crash the cycle over it", never a hard error.
+serialization_edge_auto_status_pair() {
+  local status="$1"
+  case "$status" in
+    not_started)  echo "preflight edge_only" ;;
+    researching)  echo "preflight research" ;;
+    researched)   echo "postflight research" ;;
+    planning)     echo "preflight plan" ;;
+    planned)      echo "postflight plan" ;;
+    implementing) echo "preflight implement" ;;
+    pr_ready)     echo "preflight pr_ready" ;;
+    hold)         echo "preflight hold" ;;
+    partial)      echo "postflight partial" ;;
+    blocked)      echo "postflight blocked" ;;
+    *) echo "" ;;
+  esac
+}
+
+# auto_serialization_edge($rt; $ctn; $ov_path): goal (c) of the rolling-dispatch-and-shared-
+# record-scope decision -- an UNORDERED in_batch file_scope_collision defer backfills a durable
+# dependencies[] edge (the DEFERRED task $rt depends on the peer $ctn that stayed admitted,
+# matching the existing deferral-direction convention) carrying dependency_rationale kind
+# "serialization", so the pair sequences through the ordinary dependency gate on a later cycle
+# instead of re-colliding every cycle. Callers guard cscope == "in_batch" and $ctn != null
+# THEMSELVES before calling (this function assumes both already hold); kept as a guard at the
+# call site per this phase's own task list, not duplicated here.
+#
+# Pre-checks specs/state.json directly (no subprocess) for an existing dependencies[] edge
+# between $rt and $ctn in EITHER direction, or an existing dependency_rationale entry for $ctn on
+# $rt, and SKIPS the --depends-on-add call entirely on a hit: that flag runs a mandatory
+# write-time validate-state.sh --deep cycle check on every invocation, a real per-cycle cost even
+# when the write itself would be a no-op (--depends-on-add's own union-merge is already
+# idempotent, but the subprocess and its cycle check are not free).
+#
+# Non-fatal and loud: an unrecognized current status, or update-task-status.sh itself failing,
+# logs a named WARNING on stderr and returns 0 without aborting the cycle -- the caller's
+# defer_ledger write is unconditional and happens exactly as today regardless of this function's
+# outcome; the edge add is additive to it, never a replacement.
+auto_serialization_edge() {
+  local rt="$1" ctn="$2" ov_path="$3"
+
+  local already_edged
+  already_edged=$(jq -r --argjson rt "$rt" --argjson ctn "$ctn" '
+    (([.active_projects[] | select(.project_number == $rt)] | first) // {}) as $r |
+    (([.active_projects[] | select(.project_number == $ctn)] | first) // {}) as $c |
+    (($r.dependencies // []) | index($ctn)) != null or
+    (($c.dependencies // []) | index($rt)) != null or
+    (($r.dependency_rationale // {}) | has(($ctn | tostring)))
+  ' "$STATE_FILE" 2>/dev/null) || already_edged="false"
+  if [ "$already_edged" = "true" ]; then
+    return 0
+  fi
+
+  local rt_status="${current_statuses[$rt]:-}"
+  local pair
+  pair=$(serialization_edge_auto_status_pair "$rt_status")
+  if [ -z "$pair" ]; then
+    echo "[orchestrate] WARNING: auto-serialization-edge SKIPPED for task #$rt (would depend on #$ctn, overlap at $ov_path) -- unrecognized or unsupported current status '$rt_status' has no --depends-on-add status-no-op vehicle to ride." >&2
+    return 0
+  fi
+  local op="${pair% *}" target="${pair#* }"
+
+  local add_out add_rc=0
+  add_out=$(bash "$SCRIPT_DIR/update-task-status.sh" "$op" "$rt" "$target" "$session_id" --depends-on-add="[$ctn]" 2>&1) || add_rc=$?
+  if [ "$add_rc" -ne 0 ]; then
+    echo "[orchestrate] WARNING: auto-serialization-edge FAILED for task #$rt -> #$ctn (overlap at $ov_path, update-task-status.sh exit $add_rc): $add_out" >&2
+    return 0
+  fi
+
+  echo "[orchestrate] AUTO-EDGE: task #$rt now depends on #$ctn (dependency_rationale kind \"serialization\"; overlap at $ov_path). Added automatically because the two tasks share an unordered in_batch file_scope collision -- an operator may remove this edge with an ordinary state.json edit if the ordering is not actually required." >&2
+  return 0
+}
+
 # Force-phases: split + validate against the closed set, up front (a corrupted delegation
 # context, not a user typo — mirrors single-task Stage 2b's posture exactly).
 declare -a force_phases_list=()
@@ -2849,6 +2930,19 @@ else
             # parsing the `detail` string.
             ctn=$(echo "$row" | jq -c '.colliding_task_number // null')
             mt_set --argjson entry "$(jq -n -c --argjson t "$rt" --argjson c "$cycle_count" --arg s "$cscope" --argjson ctn "$ctn" --arg d "${admit_reason[$rt]}" '{task:$t, defer_reason:"file_scope_collision", collision_scope:$s, colliding_task_number:$ctn, cycle:$c, detail:$d}')" '.defer_ledger += [$entry]'
+            # auto_serialization_edge (NEW, goal (c) of the rolling-dispatch-and-shared-record-
+            # scope decision): an UNORDERED in_batch collision converts a recurring per-cycle
+            # defer into a one-time durable dependencies[] edge, instead of needing a hand-added
+            # one. Guarded here (cscope == "in_batch" and $ctn != null) exactly per this phase's
+            # own task list; the function itself assumes both already hold. The defer_ledger
+            # write immediately above is unconditional and already complete by the time this
+            # runs -- the edge add is purely additive to it, never a replacement, and a failure
+            # inside this call (logged as a WARNING by the function itself) never unwinds or
+            # skips that write.
+            if [ "$cscope" = "in_batch" ] && [ "$ctn" != "null" ] && [ -n "$ctn" ]; then
+              ov_path_for_edge=$(echo "$row" | jq -r '.overlapping_path // ""')
+              auto_serialization_edge "$rt" "$ctn" "$ov_path_for_edge"
+            fi
             ;;
           session_active)
             mt_set --argjson entry "$(jq -n -c --argjson t "$rt" --argjson c "$cycle_count" --arg d "${admit_reason[$rt]}" '{task:$t, defer_reason:"session_active", collision_scope:null, cycle:$c, detail:$d}')" '.defer_ledger += [$entry]'
