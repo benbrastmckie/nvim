@@ -1,28 +1,18 @@
 {
   "task_number": 781,
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "phases_completed": 6,
   "phases_total": 6,
-  "session_id": "sess_1796575885_7ed420_781",
-  "dispatch_seq": 19,
-  "summary": "Authored a six-phase sequential plan filling the probe/divide/hold_until route-verdict slots in apply_route_verdict_policy. Phase 1 lands the schema and contract surfaces (two documented-optional payload keys, an inherited split_depth, a pending hold_until_condition), Phase 2 the mirrored validator shape checks and agent emission contracts, Phases 3-5 one move each (serialized because all three edit orchestrate-cycle-plan.sh), Phase 6 the redeploy. Six explicit Decisions rule every open design question, including a bounded allowlist design that keeps command_exits_zero from becoming arbitrary command execution.",
+  "session_id": "sess_1796575885_7ed420",
+  "dispatch_seq": 20,
+  "summary": "Filled the three refused-by-name route-verdict slots in apply_route_verdict_policy() across six sequential phases: probe schedules one bounded aux question (one-cycle emission latency, answer threaded into the following plan dispatch); divide creates child tasks with a live blocked parent (never expanded) and semantic dependency edges; hold_until stores a pending condition that a new once-per-cycle evaluator checks against five closed condition kinds, auto-lifting on a pass or surfacing human_only/allowlist-rejected cases in a new Needs Attention bullet class. All baseline suites and gates 1-4 are green and the final redeploy is clean (landed_verify_clean, 42/42).",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/781_divide_probe_hold_moves/plans/01_divide-probe-hold-moves.md",
-      "summary": "Six-phase sequential plan for the divide, probe and hold_until route-verdict moves."
+      "type": "summary",
+      "path": "specs/781_divide_probe_hold_moves/summaries/01_divide-probe-hold-moves-summary.md",
+      "summary": "All three route-verdict moves (probe, divide, hold_until) wired end to end in orchestrate-cycle-plan.sh across six phases; clean final redeploy."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against re-verified research with every open design question ruled in six explicit Decisions; no further research, revision, or division needed.",
-    "evidence": [
-      "all four load-bearing research findings re-confirmed at starting commit b35b05372 after siblings 777/778/779/780/784 landed",
-      "every plan-time baseline measured green, so every phase criterion is phrased absolutely rather than baseline-relative",
-      "suite selector run once per phase over its whole declared Files to modify set; validate-artifact.sh reports 0 warnings",
-      "scope excludes skill-spawn/SKILL.md and the batch-admit defer loop, keeping siblings 782 and 783 unblocked"
-    ]
-  }
+  ]
 }
