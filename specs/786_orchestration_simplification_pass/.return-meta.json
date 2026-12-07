@@ -1,51 +1,40 @@
 {
-  "status": "researched",
-  "metadata": {
-    "session_id": "sess_1796659038_efef5f_786",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  },
-  "dispatch_seq": 4,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/786_orchestration_simplification_pass/reports/01_orchestration-simplification-audit.md",
-      "summary": "Audits task 786's premise that route-verdict policy supersedes the needs_research fork and --fast plan-first row; finds both are deliberately retained per task 780's own landed decision with a named, currently-unmet removal condition, finds the two target scripts grew rather than shrank during 778-785, finds no second redundant recovery path, and finds one real actionable defect (Move 5 conclusion-stage step numbering drift)."
+      "type": "plan",
+      "path": "specs/786_orchestration_simplification_pass/plans/01_orchestration-simplification-pass.md",
+      "summary": "Five-phase plan that corrects the task's stale supersession premise on durable record, clears the four record-versioning findings the three target docs actually carry, adds tested removal-condition census instrumentation, points the state-machine doc at that check site, and closes with a clean redeploy plus the recorded verdict-accuracy figures."
     }
   ],
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "Cross-cutting, sequenced work (premise correction + narrowed DONE WHEN, Move 5 numbering/gate-count decision, doc-rewrite verification, deferred-measurement documentation) that does not split cleanly into independent children and must not re-derive the stale premise this report corrects.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research, with the report's one incorrect finding corrected in-plan from live measurement; no further research, revision, or division is needed.",
     "evidence": [
-      "docs/architecture/orchestrate-state-machine.md explicitly documents needs_research/--fast as deliberately retained with a named removal condition, contradicting the task description's supersession premise",
-      "route_verdict_history in specs/state.json shows 4 tasks, all phased_plan on the research round, zero implement_direct emissions -- the removal condition is not met",
-      "orchestrate-cycle-plan.sh (4438 lines) and orchestrate-cycle-postflight.sh (3178 lines) grew, not shrank, during 778-785 per git log",
-      "conclusion-stage.md's Executable Stage Body sequences Step 7 before Step 6, a genuine numbering defect independent of the route-verdict question"
+      "validate-artifact.sh PASSes the plan with 0 warnings",
+      "Every gate the plan cites was measured at starting commit d06527365 and recorded in the plan: gates 3, 4 and 20 green; check-record-versioning.sh per-file 0/3, 0/1, 0/0 and repo-wide 3 BLOCKING / 963 ADVISORY",
+      "Zero unreferenced functions in orchestrate-cycle-plan.sh (22) and orchestrate-cycle-postflight.sh (4), confirming no dead-code reduction is available and retiring the line-count DONE WHEN criterion with evidence",
+      "route_verdict_history holds 5 tasks with 0 implement_direct emissions, so the --fast row's removal condition remains unmet"
     ]
   },
-  "claim_invalidations": [
-    {
-      "declaration_names": ["needs_research fork", "research-first default triage rows", "--fast plan-first row"],
-      "kind": "refutation",
-      "claim": "Route-verdict policy (task 780) supersedes the needs_research fork and the --fast plan-first triage default, making them removable now.",
-      "evidence_path": "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md"
-    }
-  ],
+  "next_steps": "Run /orchestrate 786 to execute the plan",
+  "phase_count": 5,
+  "estimated_hours": 6,
+  "dependency_waves": [[1, 2, 3], [4], [5]],
   "memory_candidates": [
     {
-      "content": "In this orchestration series, a dependency task's own landed implementation can decide a design question differently than an earlier-written downstream task's description assumed (task 780 was explicitly asked to 'decide and document whether --fast survives'; it decided yes, with a named future removal condition). A downstream task created on the same day, before the dependency ran, inherits the open QUESTION rather than the eventual ANSWER. Always re-read a direct dependency's own landed decision record (not just its completion_summary one-liner) before trusting a task description's framing of what that dependency did.",
+      "content": "validate-artifact.sh's per-phase Tier Justification extractor captures from the field line until the first BLANK line. plan-format.md separately sanctions a compact list-item rendering for per-phase fields (`- **Tier Justification:** ...`), which uses no blank lines between fields -- so under that rendering the extractor swallows the entire phase body, including the Verification bullets. Any suite basename or the __FULL_SWEEP__ token appearing anywhere later in the phase is then read as part of the justification's measurement claim, producing false 'unmeasured sentinel claim', 'under-verifies', and 'fabricates coverage' warnings on a correctly-authored plan. Authoring fix: render per-phase fields in the blank-line-separated bold-field form (`**Tier Justification**: ...` followed by a blank line), and never write the literal __FULL_SWEEP__ token inside a justification that is not making a sentinel-only claim -- name the condition in prose instead.",
       "category": "PATTERN",
-      "source_artifact": "specs/786_orchestration_simplification_pass/reports/01_orchestration-simplification-audit.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["route-verdict", "stale-premise", "dependency-decision", "orchestrate-state-machine", "needs_research"]
-    },
-    {
-      "content": "To check whether any task has ever had a research-round route verdict resolve to implement_direct in practice, query specs/state.json: jq -r '[.active_projects[], (.completed_projects[]? // empty)] | .[] | select(.route_verdict_history? != null) | {n: .project_number, hist: .route_verdict_history}'. As of 2026-12-07 this returns 4 tasks, all phased_plan on the research round -- a cheap, repeatable check for the removal-condition question named in orchestrate-state-machine.md's 'The --fast Decision' section.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/786_orchestration_simplification_pass/reports/01_orchestration-simplification-audit.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["route_verdict_history", "jq", "implement_direct", "state.json", "measurement"]
+      "source_artifact": "specs/786_orchestration_simplification_pass/plans/01_orchestration-simplification-pass.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["plan-authoring", "validate-artifact", "tier-justification", "suite-selection", "field-extraction", "plan-format"]
     }
-  ]
+  ],
+  "metadata": {
+    "session_id": "sess_1796659038_efef5f_786",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 5
 }

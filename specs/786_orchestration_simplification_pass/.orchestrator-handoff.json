@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Authored a five-phase plan after re-deriving every premise the task description asserts. The four supersession claims are false (needs_research and --fast's plan-first row are deliberately retained with an unmet removal condition; --force-phases is an unrelated user override; orchestrate-recover-outcome.sh is already consolidated), and both target scripts have zero unreferenced functions, so the line-count reduction is unachievable and is retired with evidence instead. The research report's own single named defect (a conclusion-stage.md Step 6/7 renumber) was also found incorrect: that ordering is deliberate per the section's own parenthetical and the numbers are cited as stable identities by roughly ten sites. What remains is genuinely actionable and measured: record the correction durably, clear four record-versioning findings, add tested removal-condition census instrumentation, point the owning doc at it, and close with a clean redeploy.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/786_orchestration_simplification_pass/plans/01_orchestration-simplification-pass.md",
+      "summary": "Five-phase plan: premise correction on durable record, record-versioning cleanup, census instrumentation, doc check-site pointer, redeploy and figure recording."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research, with the report's one incorrect finding corrected in-plan from live measurement; no further research, revision, or division is needed.",
+    "evidence": [
+      "validate-artifact.sh PASSes the plan with 0 warnings",
+      "Every gate the plan cites was measured at starting commit d06527365 and recorded in the plan: gates 3, 4 and 20 green; check-record-versioning.sh per-file 0/3, 0/1, 0/0 and repo-wide 3 BLOCKING / 963 ADVISORY",
+      "Zero unreferenced functions in orchestrate-cycle-plan.sh (22) and orchestrate-cycle-postflight.sh (4), retiring the line-count DONE WHEN criterion with evidence",
+      "route_verdict_history holds 5 tasks with 0 implement_direct emissions, so the --fast row's removal condition remains unmet"
+    ]
+  },
+  "dispatch_seq": 5
+}

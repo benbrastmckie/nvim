@@ -7412,7 +7412,7 @@
     {
       "project_number": 786,
       "project_name": "orchestration_simplification_pass",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "title": "Simplify the orchestration layer after the route policy lands",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: After the route policy, rolling dispatch and robustness work land, delete or merge mechanisms they supersede: the needs_research fork, research-first default triage rows, forced-phase special cases the policy now covers, redundant recovery paths. Slim the Move 4/5 conclusion stage (fewer steps, fewer approval gates, one compact report; context/contracts/conclusion-stage.md). Shrink orchestrate-cycle-plan.sh and orchestrate-cycle-postflight.sh (currently ~3.5k and ~3k lines). Rewrite docs/architecture/orchestrate-state-machine.md and the /orchestrate command doc (commands/orchestrate.md, skills/skill-orchestrate/SKILL.md) to state the new design only (no record-versioning language).\n\nMEASUREMENT: on the next real batch, measure pre-implementation share of wall-clock and plan size against the 150-task baseline (30% median research+plan share, 44KB median plan), and record route-verdict accuracy (implement_direct tasks that later needed a plan; light plans that needed revision).\n\nEvidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.\n\nDONE WHEN: removed paths have no remaining callers (grep-verified); every remaining suite passes; line counts of orchestrate-cycle-plan.sh and orchestrate-cycle-postflight.sh drop materially; the measurement and verdict-accuracy figures are recorded in the implementation summary; redeploy clean.",
@@ -7428,22 +7428,34 @@
         785
       ],
       "file_scope": [
-        "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/commands/orchestrate.md",
         "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+        "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/manifest.json",
         "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
         "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
-        "agent-system/extensions/core/commands/orchestrate.md",
-        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+        "agent-system/extensions/core/scripts/orchestrate-route-verdict-census.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-route-verdict-census.sh",
+        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+        "specs/786_orchestration_simplification_pass/records/premise-correction.md",
+        "specs/786_orchestration_simplification_pass/summaries/01_orchestration-simplification-pass-summary.md"
       ],
       "artifacts": [
         {
           "path": "specs/786_orchestration_simplification_pass/reports/01_orchestration-simplification-audit.md",
           "type": "report",
           "summary": "Audits task 786's premise that route-verdict policy supersedes the needs_research fork and --fast plan-first row; finds both are deliberately retained per task 780's own landed decision with a named, currently-unmet removal condition, finds the two target scripts grew rather than shrank during 778-785, finds no second redundant recovery path, and finds one real actionable defect (Move 5 conclusion-stage step numbering drift)."
+        },
+        {
+          "path": "specs/786_orchestration_simplification_pass/plans/01_orchestration-simplification-pass.md",
+          "type": "plan",
+          "summary": "Five-phase plan: premise correction on durable record, record-versioning cleanup, census instrumentation, doc check-site pointer, redeploy and figure recording."
         }
       ],
       "created": "2026-12-06T08:46:36Z",
-      "last_updated": "2026-12-07T19:05:52Z",
+      "last_updated": "2026-12-07T19:23:19Z",
       "session_id": "sess_1796659038_efef5f",
       "dependency_rationale": {
         "778": {
@@ -7543,13 +7555,13 @@
         "degradations_count": 45
       },
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "Cross-cutting, sequenced work (premise correction + narrowed DONE WHEN, Move 5 numbering/gate-count decision, doc-rewrite verification, deferred-measurement documentation) that does not split cleanly into independent children and must not re-derive the stale premise this report corrects.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research, with the report's one incorrect finding corrected in-plan from live measurement; no further research, revision, or division is needed.",
         "evidence": [
-          "docs/architecture/orchestrate-state-machine.md explicitly documents needs_research/--fast as deliberately retained with a named removal condition, contradicting the task description's supersession premise",
-          "route_verdict_history in specs/state.json shows 4 tasks, all phased_plan on the research round, zero implement_direct emissions -- the removal condition is not met",
-          "orchestrate-cycle-plan.sh (4438 lines) and orchestrate-cycle-postflight.sh (3178 lines) grew, not shrank, during 778-785 per git log",
-          "conclusion-stage.md's Executable Stage Body sequences Step 7 before Step 6, a genuine numbering defect independent of the route-verdict question"
+          "validate-artifact.sh PASSes the plan with 0 warnings",
+          "Every gate the plan cites was measured at starting commit d06527365 and recorded in the plan: gates 3, 4 and 20 green; check-record-versioning.sh per-file 0/3, 0/1, 0/0 and repo-wide 3 BLOCKING / 963 ADVISORY",
+          "Zero unreferenced functions in orchestrate-cycle-plan.sh (22) and orchestrate-cycle-postflight.sh (4), confirming no dead-code reduction is available and retiring the line-count DONE WHEN criterion with evidence",
+          "route_verdict_history holds 5 tasks with 0 implement_direct emissions, so the --fast row's removal condition remains unmet"
         ]
       },
       "route_verdict_history": [
@@ -7559,9 +7571,21 @@
           "dispatch_seq": 4,
           "timestamp": "2026-12-07T19:05:52Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 5,
+          "timestamp": "2026-12-07T19:23:19Z",
+          "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 4
+      }
     }
   ],
   "completed_projects": [],
