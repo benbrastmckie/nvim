@@ -644,14 +644,22 @@ serialization_edge_auto_status_pair() {
 auto_serialization_edge() {
   local rt="$1" ctn="$2" ov_path="$3"
 
-  local already_edged
-  already_edged=$(jq -r --argjson rt "$rt" --argjson ctn "$ctn" '
-    (([.active_projects[] | select(.project_number == $rt)] | first) // {}) as $r |
-    (([.active_projects[] | select(.project_number == $ctn)] | first) // {}) as $c |
+  # Record lookups go through the canonical lookup_project() wrapper (Layer 1 above) rather than
+  # a hand-rolled inline jq scan of the whole active_projects array -- see
+  # lint-task-lookup-adoption.sh's own header for the narrow full-record shape it exists to
+  # prevent from regrowing. Two bash-level lookups, one small jq step over their JSON output,
+  # never a second scan of the whole active_projects array.
+  local r_entry c_entry already_edged
+  r_entry=$(lookup_project "$rt") || r_entry=""
+  [ -z "$r_entry" ] && r_entry='{}'
+  c_entry=$(lookup_project "$ctn") || c_entry=""
+  [ -z "$c_entry" ] && c_entry='{}'
+  already_edged=$(jq -n -r --argjson rt "$rt" --argjson ctn "$ctn" \
+    --argjson r "$r_entry" --argjson c "$c_entry" '
     (($r.dependencies // []) | index($ctn)) != null or
     (($c.dependencies // []) | index($rt)) != null or
     (($r.dependency_rationale // {}) | has(($ctn | tostring)))
-  ' "$STATE_FILE" 2>/dev/null) || already_edged="false"
+  ' 2>/dev/null) || already_edged="false"
   if [ "$already_edged" = "true" ]; then
     return 0
   fi

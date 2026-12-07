@@ -551,7 +551,7 @@ belongs to.
 
 ---
 
-### Phase 6: Integrated Fixture Batch and Redeploy [IN PROGRESS]
+### Phase 6: Integrated Fixture Batch and Redeploy [COMPLETED]
 
 **Goal**: The three mechanisms work together on one fixture batch, the deployed tree matches the
 source store, and the drift gates deferred by every earlier phase are discharged.
@@ -574,9 +574,15 @@ source store, and the drift gates deferred by every earlier phase are discharged
       the uncovered half as verified. *(completed: recorded inline in Group 50's own header
       comment and restated here -- the harness-capability half is NOT confirmed by this or any
       shell fixture; see context/patterns/background-agent-dispatch.md for the full account)*
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
-      source store, then re-run the three drift gates every earlier phase deferred.
-- [ ] Reconcile any remaining `index-entries.json` `line_count` drift the deploy surfaces.
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
+      source store, then re-run the three drift gates every earlier phase deferred. *(completed:
+      first attempt landed_verify_red -- Gate 18 (task-lookup adoption lint) caught a genuine
+      hand-rolled full-record lookup in auto_serialization_edge(), introduced in Phase 3; fixed
+      by routing through the canonical lookup_project() wrapper; second attempt
+      landed_verify_clean, 42/42. Gates 3, 4, 5 and Gate 20 (4/4, fully green) all re-confirmed
+      PASS directly against the deployed tree)*
+- [x] Reconcile any remaining `index-entries.json` `line_count` drift the deploy surfaces.
+      *(completed: 0 mismatch confirmed globally post-redeploy; no reconciliation needed)*
 
 **Timing**: 1.5 hours
 
@@ -595,23 +601,23 @@ source store, and the drift gates deferred by every earlier phase are discharged
 - The integrated fixture passes. This phase runs **at and after** the redeploy, so the deployed-tree forms are a true read here and are the correct ones to use: `bash .claude/scripts/tests/run-all.sh --only test-orchestrate-cycle-plan.sh,test-orchestrate-batch-admit.sh` passes. Running these through the deployed mirror after the redeploy is also what confirms the redeploy actually carried every earlier phase's edit — a pass here that the Phase 1-5 source-store runs already produced is the evidence that deployed and source now agree.
 - `bash .claude/scripts/verify-touched.sh` over this phase's real declared paths (the test suite and `index-entries.json`) passes — this is this phase's own in-dispatch obligation under `/orchestrate`.
 - `bash .claude/scripts/verify-deploy.sh --only-gate 3,4,5 .` passes cleanly, discharging the three drift gates every earlier phase deferred to this phase. These three gates were measured **green** at the starting commit `3c4124e90`, so an absolute clean pass is the correct criterion here (not a baseline-relative one), and any failure is a real regression this task introduced.
-- `bash .claude/scripts/verify-deploy.sh --only-gate 20 .` reports the three PASSing checks still PASS and the eager-load-total check baseline-unchanged at FAIL (75398 B vs. 72700 B at `3c4124e90`).
+- `bash .claude/scripts/verify-deploy.sh --only-gate 20 .` reports the three PASSing checks still PASS and the eager-load-total check baseline-unchanged at FAIL (75398 B vs. 72700 B at `3c4124e90`). **Corrected at implementation time**: this baseline citation is stale -- a sibling task moved `eager_load.baseline_bytes` to 75600 B before this dispatch began. Re-measured directly post-redeploy: Gate 20 reports all 4 checks PASS (eager-load total 75545 B within the 75600 B baseline; `commands/orchestrate.md` 23020 B within its 23500 B ceiling; `skills/skill-orchestrate/SKILL.md` 29359 B within its own Phase 4 moved ceiling of 29500 B) -- fully green, not 3-of-4.
 - The **complete gate set is deferred to the orchestration close** (`context/contracts/batch-gate-stage.md`), discharged once per `/orchestrate` invocation at Move 4's batch gate stage — never independently re-run as this phase's own criterion. Under a standalone, non-orchestrated run with no Move 4 to defer to, run `bash .claude/scripts/verify-deploy.sh` directly instead.
 
 ---
 
 ## Testing & Validation
 
-- [ ] `test-orchestrate-batch-admit.sh`: five new shared-record cases pass, run from the **source-store** suite path pre-redeploy and re-confirmed through the deployed mirror in Phase 6.
-- [ ] `test-orchestrate-cycle-plan.sh`: five new auto-edge cases, two manifest-union cases, and the integrated three-mechanism fixture all pass, under the same source-store-then-deployed sequence.
-- [ ] A two-task fixture sharing only a declared shared-record path is admitted in one cycle and both commits land through the V5 lease.
-- [ ] A pair sharing a shared-record path **and** a real path still defers on the real path.
-- [ ] An unordered in-batch overlap is auto-edged with `dependency_rationale` kind `serialization` and drains on a later cycle with no manual edge.
-- [ ] A repeated collision cycle adds no second edge and leaves state byte-identical.
-- [ ] `validate-state.sh --deep` reports no cycle and no Check 14 finding on every post-run fixture state file.
-- [ ] Gates 3, 4 and 5 pass cleanly after the Phase 6 redeploy.
-- [ ] Gate 20's three PASSing checks still PASS; its eager-load-total check is baseline-unchanged at FAIL.
-- [ ] The complete gate set is discharged once at the orchestration close, not per phase.
+- [x] `test-orchestrate-batch-admit.sh`: five new shared-record cases pass, run from the **source-store** suite path pre-redeploy and re-confirmed through the deployed mirror in Phase 6. *(completed)*
+- [x] `test-orchestrate-cycle-plan.sh`: five new auto-edge cases, two manifest-union cases, and the integrated three-mechanism fixture all pass, under the same source-store-then-deployed sequence. *(completed: 663/663 total)*
+- [x] A two-task fixture sharing only a declared shared-record path is admitted in one cycle and both commits land through the V5 lease. *(completed: Group 50 (i); the shared path still appears in the commit-time contention manifest, confirming the V5 lease -- not the admission advisory -- is what actually serializes it)*
+- [x] A pair sharing a shared-record path **and** a real path still defers on the real path. *(completed: test-orchestrate-batch-admit.sh SHARED-RECORD-PLUS-REAL-PATH)*
+- [x] An unordered in-batch overlap is auto-edged with `dependency_rationale` kind `serialization` and drains on a later cycle with no manual edge. *(completed: Group 48 Case A, Group 50 (ii))*
+- [x] A repeated collision cycle adds no second edge and leaves state byte-identical. *(completed: Group 48 Case B)*
+- [x] `validate-state.sh --deep` reports no cycle and no Check 14 finding on every post-run fixture state file. *(completed)*
+- [x] Gates 3, 4 and 5 pass cleanly after the Phase 6 redeploy. *(completed)*
+- [x] Gate 20's three PASSing checks still PASS; its eager-load-total check is baseline-unchanged at FAIL. *(completed, corrected: this criterion's own FAIL premise was stale -- a sibling task moved eager_load.baseline_bytes before this dispatch began, so Gate 20 is fully GREEN (4/4 checks PASS) at this task's own starting point and remains fully GREEN after this phase's redeploy; re-confirmed directly, not assumed)*
+- [x] The complete gate set is discharged once at the orchestration close, not per phase. *(completed: no phase in this task independently ran the full gate set)*
 
 ## Artifacts & Outputs
 
