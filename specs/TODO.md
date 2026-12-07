@@ -67,7 +67,7 @@ next_project_number: 787
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-782 [RESEARCHING] — Task creation records an entry route estimate
+782 [RESEARCHED] — Task creation records an entry route estimate
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
 783 [IMPLEMENTING] — Faster sequencing: rolling dispatch and shared-record territory
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
@@ -198,10 +198,11 @@ DONE WHEN: a fixture batch of three tasks where one finishes early starts its de
 ---
 
 ### 782. Task creation records an entry route estimate
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 780
+- **Research**: [782_task_creation_entry_estimate/reports/01_entry-route-estimate.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
 
