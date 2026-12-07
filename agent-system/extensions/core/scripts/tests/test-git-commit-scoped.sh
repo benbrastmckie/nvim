@@ -2760,6 +2760,83 @@ else
 fi
 
 # =====================================================================
+# DD1 (Verified Finding V14 -- live-reproduced defect, entry iss_1796602389099_jorpIl): a
+# positive pathspec names a path that was tracked, then REMOVED by a commit that is already
+# part of HEAD's own history (not merely staged -- fully committed), alongside a surviving
+# sibling pathspec that carries no diff (already committed, the same shape T12's own survivor
+# uses). Before this finding, case 3's on-disk/tracked/HEAD-tip classification could not tell
+# "already landed" apart from "never existed" (T12's shape), so this hit V6's exit 4 exactly
+# like T12 -- refusing a benign "nothing to commit" even though nothing was actually wrong. V14
+# distinguishes the two via `git log -- <path>`: a path with ANY commit in this branch's own
+# history is an already-landed deletion, not a genuine drop, so it must fall through to the
+# ordinary benign "nothing to commit" (exit 1), never V6's exit 4.
+# =====================================================================
+
+repo_dd1="$(build_repo covered)"
+echo "doomed" > "$repo_dd1/specs/999_probe/doomed.txt"
+git -C "$repo_dd1" add -- specs/999_probe/doomed.txt
+git -C "$repo_dd1" commit -q -m "add doomed.txt"
+git -C "$repo_dd1" rm -q -- specs/999_probe/doomed.txt
+git -C "$repo_dd1" commit -q -m "remove doomed.txt (already landed before the probe commit)"
+
+before_dd1=$(git -C "$repo_dd1" rev-list --count HEAD)
+out_dd1="$(run_commit "$repo_dd1" --message "DD1 probe commit" --session "sess_dd1" -- "specs/999_probe/file.txt" "specs/999_probe/doomed.txt" 2>&1)"
+rc_dd1=$?
+after_dd1=$(git -C "$repo_dd1" rev-list --count HEAD 2>/dev/null || echo "$before_dd1")
+
+if [ "$rc_dd1" -eq 1 ] && [ "$after_dd1" -eq "$before_dd1" ] \
+  && ! echo "$out_dd1" | grep -q "Verified Finding V6" \
+  && ! echo "$out_dd1" | grep -qE "^ERROR:"; then
+  common_test_pass "DD1: V14 posture -- a path whose removal is already committed in this branch's own history, alongside a no-diff survivor, falls through to the ordinary benign exit 1 (nothing to commit), never V6's exit 4"
+else
+  common_test_fail "DD1: expected rc=1, no new commit, no V6/ERROR text; got rc=$rc_dd1 before=$before_dd1 after=$after_dd1 output=$out_dd1"
+fi
+
+# --- DD2 (negative control, regression guard for T12): a GENUINELY never-existed path (no git
+# history anywhere) alongside the same no-diff survivor must still hit V6's exit 4 unchanged --
+# this is T12's own shape, re-asserted here beside DD1 so a reader can see the two cases'
+# divergent outcomes side by side, and so a future change to the V14 predicate that accidentally
+# widens it to swallow genuine drops is caught here too, not only in T12. ---
+
+repo_dd2="$(build_repo covered)"
+before_dd2=$(git -C "$repo_dd2" rev-list --count HEAD)
+out_dd2="$(run_commit "$repo_dd2" --message "DD2 probe commit" --session "sess_dd2" -- "specs/999_probe/file.txt" "specs/999_probe/never_existed.txt" 2>&1)"
+rc_dd2=$?
+after_dd2=$(git -C "$repo_dd2" rev-list --count HEAD 2>/dev/null || echo "$before_dd2")
+
+if [ "$rc_dd2" -eq 4 ] && [ "$after_dd2" -eq "$before_dd2" ] \
+  && echo "$out_dd2" | grep -q "ERROR:.*never_existed\.txt"; then
+  common_test_pass "DD2 (negative control): a genuinely never-existed path (no git history) alongside a no-diff survivor still hits V6's exit 4 unchanged, confirming DD1's pass is not from an over-widened V14 predicate"
+else
+  common_test_fail "DD2: expected rc=4, no new commit, ERROR naming never_existed.txt; got rc=$rc_dd2 before=$before_dd2 after=$after_dd2 output=$out_dd2"
+fi
+
+# --- DD3 (V14 sole-pathspec shape): the ONLY positive pathspec given is an already-landed
+# deletion (no surviving sibling at all). Before the V3 pre-empt this finding adds, this fell
+# through to V3's exit 2 ("zero positive pathspec entries remain") -- also a wrong,
+# failure-flavoured outcome for a path whose removal is already fully reflected in HEAD. Mirrors
+# V13's own pre-V3 placement for the analogous all-ignored shape. ---
+
+repo_dd3="$(build_repo covered)"
+echo "doomed" > "$repo_dd3/specs/999_probe/doomed.txt"
+git -C "$repo_dd3" add -- specs/999_probe/doomed.txt
+git -C "$repo_dd3" commit -q -m "add doomed.txt"
+git -C "$repo_dd3" rm -q -- specs/999_probe/doomed.txt
+git -C "$repo_dd3" commit -q -m "remove doomed.txt (already landed before the probe commit)"
+
+before_dd3=$(git -C "$repo_dd3" rev-list --count HEAD)
+out_dd3="$(run_commit "$repo_dd3" --message "DD3 probe commit" --session "sess_dd3" -- "specs/999_probe/doomed.txt" 2>&1)"
+rc_dd3=$?
+after_dd3=$(git -C "$repo_dd3" rev-list --count HEAD 2>/dev/null || echo "$before_dd3")
+
+if [ "$rc_dd3" -eq 1 ] && [ "$after_dd3" -eq "$before_dd3" ] \
+  && ! echo "$out_dd3" | grep -qE "^ERROR:"; then
+  common_test_pass "DD3: V14 sole-pathspec shape -- the only positive pathspec given is an already-landed deletion, falls through to benign exit 1, never V3's exit 2"
+else
+  common_test_fail "DD3: expected rc=1, no new commit, no ERROR text; got rc=$rc_dd3 before=$before_dd3 after=$after_dd3 output=$out_dd3"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

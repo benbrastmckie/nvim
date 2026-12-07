@@ -54,7 +54,11 @@
 #   0 - commit created
 #   1 - "nothing to commit" (identical to a bare `git commit`'s own exit code — V4) or the git
 #       commit itself failed after the bounded index.lock retry; non-blocking, matches every call
-#       site's existing `|| echo "Note: Nothing to commit..."` fallback
+#       site's existing `|| echo "Note: Nothing to commit..."` fallback. Also emitted by the V14
+#       pre-V3 decision below (every surviving positive pathspec was an already-landed deletion,
+#       case 4) and reached via the ordinary post-commit path whenever an already-landed
+#       deletion coincides with a no-diff survivor — see V14 below for why this is the correct
+#       code rather than V6's 4.
 #   2 - usage error, the V3 degenerate-pathspec refusal (exclude-only list; refused before any
 #       git add/commit), or git add left one or more staged paths genuinely unstaged (verified
 #       against the index, not inferred from git add's exit code — see V7)
@@ -70,7 +74,9 @@
 #       can tell them apart when a commit DID succeed. Non-blocking under every current caller's
 #       `cmd || echo "WARN: ... (non-blocking)"` idiom (bash's `A || B` yields B's exit status
 #       regardless of A's own code), so this is observability, not an enforcement change — see V6
-#       below.
+#       below. An already-landed deletion (V2 case 4 / V14 below) is deliberately NEVER mirrored
+#       into `dropped_pathspecs`, so it can never, by itself or alongside a no-diff survivor,
+#       trigger this code — see V14 below for the incident this avoids.
 #   5 - the V8 refusal below (new in this change): a commit WAS created (commit_exit was 0) but
 #       one or more named positive pathspecs did not land in HEAD as intended. Dedicated and
 #       never folded into commit_exit, because the defining feature of this defect is that
@@ -110,18 +116,24 @@
 #
 # Safety gates (empirically discovered; see specs/908_.../reports/02_commit-site-inventory.md):
 #   V2 - an unmatched path in the commit pathspec aborts the WHOLE commit in bare git. This
-#        script instead classifies each positive pathspec into FOUR outcomes (a fourth, V9, was
-#        added after the original three below — see V9's own entry for why it must be evaluated
-#        BEFORE outcome (1)): (1) matched --
+#        script instead classifies each positive pathspec into FIVE outcomes (a fourth, V9, and
+#        a fifth, V14's case 4, were added after the original three below — see each entry's own
+#        note for why it must be evaluated BEFORE outcome (1), or in V14's case before (3)): (1)
+#        matched --
 #        present on disk or already tracked, added and committed as before; (2) an
 #        already-staged deletion -- absent from both the working tree and the index but present
 #        in HEAD (a `git rm`, or the delete half of a `git mv`), which is committed via
 #        `git commit --` but deliberately withheld from `git add` (a single all-or-nothing call
 #        that would otherwise exit 128 and abort staging for every other path in the same
-#        pathspec set); or (3) genuinely unmatched -- neither on disk, tracked, nor in HEAD --
-#        DROPPED with a loud warning exactly as before, never passed through to git add/git
-#        commit. A staged deletion whose path is NOT named in the caller's pathspec list at all
-#        (out-of-scope) is left out of the commit silently, uniformly with every other
+#        pathspec set); (3) genuinely unmatched -- neither on disk, tracked, nor in HEAD, and no
+#        commit anywhere in this branch's own history ever touched it either -- DROPPED with a
+#        loud warning exactly as before, never passed through to git add/git commit; or (4) an
+#        already-landed deletion (V14) -- also absent from disk, the index, and HEAD, but with
+#        at least one commit in this branch's own history that did touch it, meaning its removal
+#        is already fully committed rather than never having existed -- dropped with a quiet NOTE
+#        and excluded from both git add/git commit, same as (3), but never counted as an
+#        ambiguous drop by V6. A staged deletion whose path is NOT named in the caller's pathspec
+#        list at all (out-of-scope) is left out of the commit silently, uniformly with every other
 #        out-of-scope change type -- see context/standards/git-staging-scope.md's
 #        "under-stage, never over-stage" fail-safe direction; no refuse logic is added for this
 #        case.
@@ -340,6 +352,33 @@
 #        the predicate is unavailable (a failed `source` of the library), V13 is a no-op and every
 #        pathspec falls straight through to case 1 unchanged — today's behavior exactly. See exit
 #        codes 8 and 9 above for the resulting observable outcomes.
+#   V14 - a positive pathspec that is absent from disk, the index, AND the current HEAD tip (so
+#        case 1 and case 2 above both miss it) was, until this finding, classified only by case
+#        3's bare three-way test and dropped as "genuinely unmatched" — indistinguishable, by
+#        that test alone, from a typo or a path that never existed. But a path a prior phase
+#        removed, with that removal already fully committed into this branch's own history, has
+#        exactly the same disk/index/HEAD-tip signature: absent everywhere, yet not a mistake at
+#        all. Live-reproduced defect (entry iss_1796602389099_jorpIl): `modified_files` named
+#        such an already-removed-and-committed path alongside other paths that had also already
+#        landed with no further diff, so the per-cycle commit found nothing to stage; case 3's
+#        classification could not tell "already landed" apart from "never existed", dropped the
+#        path into `dropped_pathspecs`, and the pre-existing V6 gate then refused the resulting
+#        benign "nothing to commit" as exit 4's ambiguous-drop ERROR — a demotion with nothing
+#        actually wrong. This script now distinguishes the two with `git log -1 -- "$p"`: a path
+#        with at least one commit anywhere in this branch's own history is an already-landed
+#        deletion (case 4), never a genuine case-3 drop. Evaluated AFTER case 2 and BEFORE case
+#        3 (so a never-existed path, which has no history either, still falls through to case 3
+#        unchanged). A case-4 path is dropped with a `NOTE:` (never a `WARN:`/`ERROR:` — this is
+#        not a failure), added to NEITHER `add_pathspecs` NOR `filtered_pathspecs` (there is
+#        nothing anywhere left to add or commit for it), and recorded in a dedicated
+#        `already_landed_dropped` ledger that is deliberately NEVER mirrored into
+#        `dropped_pathspecs` — mirroring V13's own `ignored_dropped` placement and for the
+#        identical reason: this drop's cause is definitively known and definitively benign,
+#        unlike the ambiguous-cause shapes `dropped_pathspecs` exists to flag for V6's exit 4.
+#        The sole-pathspec analogue (every surviving positive pathspec is case 4, nothing else to
+#        commit at all) is caught by a dedicated pre-V3 exit-code decision, mirroring V13's own
+#        pre-V3 placement, and reports exit 1 rather than V3's exit 2 — see the exit-code table
+#        above.
 #
 # Git semantics discovered empirically while diagnosing V8 (undocumented elsewhere in this
 # script, and load-bearing for why V8 exists at all): `git commit -- <pathspec>` RE-READS the
@@ -876,6 +915,14 @@ cached_untracking_pathspecs=()
 # admitting it to that ledger would re-impose exactly the failure-flavoured framing V13 exists to
 # remove. See exit codes 8 and 9 above for the dedicated non-failure outcomes this ledger feeds.
 ignored_dropped=()
+# already_landed_dropped (V14): every pathspec dropped as an ALREADY-LANDED DELETION -- case 3's
+# on-disk/tracked/HEAD-tip test cannot distinguish "never existed" from "existed, was removed,
+# and that removal is already committed in HEAD's own history", so this ledger exists to tell
+# the two apart. Recorded in its OWN ledger ONLY -- deliberately NEVER mirrored into
+# dropped_pathspecs, the same placement V13's ignored_dropped above already uses and for the
+# same reason: V6's exit 4 exists for drops whose CAUSE is ambiguous, and an already-landed
+# deletion's cause is definitively known and definitively benign.
+already_landed_dropped=()
 # v13_record_skip_event: best-effort durable record of a V13 skip for a caller that supplies no
 # --task (contention_task_number empty) -- exactly the callers that have no task-local
 # issue-record.sh context (e.g. the roadmap-regeneration commit). A --task-bearing caller
@@ -1053,10 +1100,26 @@ for p in "${pathspecs[@]}"; do
         # aborted" bug for any mixed add+delete path set. Do NOT "fix" this by adding the path to
         # add_pathspecs; that reintroduces the exact failure this branch exists to avoid.
         filtered_pathspecs+=("$p")
+      elif [ -n "$(git log -1 --format=%H -- "$p" 2>/dev/null)" ]; then
+        # Case 4 — already-landed deletion (Verified Finding V14): absent from disk, the index,
+        # AND the current HEAD tip (so neither case 1 nor case 2 above matched), but `git log`
+        # over THIS branch's own history shows at least one commit that touched this path --
+        # meaning it was tracked at some ancestor of HEAD and its removal is already fully
+        # committed, not merely staged. This is the shape a prior phase's own file-removal
+        # commit leaves behind: structurally indistinguishable from "never existed" by the bare
+        # disk/index/HEAD-tip tests case 3 below relies on, but git's own history tells the two
+        # apart. Dropped with a NOTE, never a WARN/ERROR -- this is not a failure. Added to
+        # NEITHER add_pathspecs NOR filtered_pathspecs (there is nothing left anywhere to add or
+        # commit for it), and recorded ONLY in already_landed_dropped, never dropped_pathspecs --
+        # V6's exit 4 below must not see this as an ambiguous drop.
+        echo "NOTE: git-commit-scoped.sh dropping pathspec '${p}' (absent from disk, the index, and HEAD, but git log shows its removal is already committed in this branch's own history, Verified Finding V14); this path will NOT be part of the commit, and this is not a staging failure." >&2
+        already_landed_dropped+=("$p")
       else
-        # Case 3 — genuinely unmatched: neither on disk, nor tracked, nor in HEAD. Drop with the
-        # existing WARN message, unchanged behavior. Also recorded in dropped_pathspecs (V6) --
-        # this is the ONLY branch that appends to it; case 1 and case 2 above must never touch it.
+        # Case 3 — genuinely unmatched: neither on disk, nor tracked, nor in HEAD, AND no commit
+        # anywhere in this branch's history ever touched it either (ruled out by case 4 just
+        # above) -- a typo, or a path that never existed. Drop with the existing WARN message,
+        # unchanged behavior. Also recorded in dropped_pathspecs (V6) -- this is the ONLY branch
+        # that appends to it; case 1, case 2, and case 4 above must never touch it.
         echo "WARN: git-commit-scoped.sh dropping unmatched pathspec '${p}' (no such file/directory on disk and not tracked by git); this path will NOT be part of the commit." >&2
         dropped_pathspecs+=("$p")
       fi
@@ -1088,6 +1151,24 @@ if [ "${#ignored_dropped[@]}" -gt 0 ] && [ "${#dropped_pathspecs[@]}" -eq 0 ] \
   echo "NOTE: git-commit-scoped.sh is not committing -- every positive pathspec was gitignored (Verified Finding V13); this repository's own specs tree is wholly or partly gitignored, which is this repository's own configuration, not a staging failure. Path(s): ${ignored_dropped[*]}" >&2
   v13_record_skip_event 8
   exit 8
+fi
+
+# --- V14 exit-code decision (all-already-landed shape): every surviving positive pathspec was
+# dropped as an already-landed deletion (case 4 above), AND no OTHER drop reason contributed
+# (dropped_pathspecs and ignored_dropped both empty), AND filtered_pathspecs carries no positive
+# entry. Mirrors V13's own pre-V3 placement immediately above, for the identical reason:
+# filtered_pathspecs ends with zero positive entries exactly as a V3 refusal would see it, so
+# this must decide FIRST or the all-already-landed shape (the sole-pathspec analogue of the
+# incident finding V14 fixes, entry iss_1796602389099_jorpIl) would be misreported under V3's
+# own failure-flavoured wording before this check ever runs. No git add or git commit is
+# attempted. Exits 1, not a new dedicated code: semantically identical to "nothing to commit" --
+# there is nothing left anywhere to commit, and every existing caller already treats exit 1 as
+# benign and non-demoting (see context/standards/git-staging-scope.md's exit-code table). ---
+if [ "${#already_landed_dropped[@]}" -gt 0 ] && [ "${#dropped_pathspecs[@]}" -eq 0 ] \
+   && [ "${#ignored_dropped[@]}" -eq 0 ] \
+   && ! has_positive_pathspec "${filtered_pathspecs[@]}"; then
+  echo "NOTE: git-commit-scoped.sh is not committing -- every positive pathspec's removal is already committed in this branch's own history (Verified Finding V14); nothing remains to commit. Path(s): ${already_landed_dropped[*]}" >&2
+  exit 1
 fi
 
 # --- V3 safety gate (post-filter): filtering itself can produce a degenerate list ---

@@ -1047,10 +1047,10 @@ document is not left to open the script for it.
 | Exit code | Meaning |
 |-----------|---------|
 | `0` | Commit created. |
-| `1` | "Nothing to commit" (identical to a bare `git commit`'s own exit code), or the `git commit` itself failed after the bounded `index.lock` retry. Non-blocking — matches every call site's existing `|| echo "NOTE: Nothing to commit..."` fallback. |
+| `1` | "Nothing to commit" (identical to a bare `git commit`'s own exit code), or the `git commit` itself failed after the bounded `index.lock` retry. Non-blocking — matches every call site's existing `|| echo "NOTE: Nothing to commit..."` fallback. Also reached, via the ordinary post-commit path or a dedicated pre-`V3` decision, whenever every drop in play is a V14 already-landed-deletion. |
 | `2` | Usage error, or the V3 degenerate-pathspec refusal (an exclude-only list, or every positive pathspec dropped by V2/V9/V10 — refused before any `git add`/`git commit`), or `git add` itself failed for one or more staged paths. |
 | `3` | Contended-path refusal (V5, `--task` only): a positive pathspec entry is listed as contended in the cycle manifest AND currently claimed by ANOTHER live task. Refused before any `git add`; nothing staged. Never emitted when `--task` is omitted. |
-| `4` | The V6 refusal below: one or more positive pathspecs were dropped — as genuinely unmatched (V2), as out-of-repository (V9), or as outside the dispatching task's declared `file_scope` (V10) — AND the commit attempt produced no commit. `dropped_pathspecs` carries all three drop reasons undifferentiated for this gate's purposes. |
+| `4` | The V6 refusal below: one or more positive pathspecs were dropped — as genuinely unmatched (V2), as out-of-repository (V9), or as outside the dispatching task's declared `file_scope` (V10) — AND the commit attempt produced no commit. `dropped_pathspecs` carries all three drop reasons undifferentiated for this gate's purposes. A V14 already-landed-deletion drop is never mirrored into `dropped_pathspecs`, so it can never, alone or alongside a no-diff survivor, trigger this code. |
 | `5` | The V8 refusal below: a commit WAS created (`commit_exit` was `0`) but one or more named positive pathspecs did not land in `HEAD` as intended. Dedicated and never folded into `commit_exit`, since the defining feature of this defect is that `commit_exit` is already `0`. |
 | `6` | The V9 decision below: a commit WAS created (`commit_exit` was `0`) and one or more positive pathspecs were dropped as out-of-repository. Observability, not a refusal — the valid paths already committed successfully. |
 | `7` | The V10 decision below: a commit WAS created (`commit_exit` was `0`) and one or more positive pathspecs were dropped as outside the dispatching task's own declared `file_scope`. Observability, not a refusal — the valid paths already committed successfully. Never emitted when `--task` is omitted, nor when V9 also fired for the same invocation (V9's own exit `6` keeps precedence by placement). The all-dropped shape stays exit `2` (V3, above) and the survivors-but-no-commit shape stays exit `4` (V6, above) — reaching `7` requires `commit_exit` to already be `0`. |
@@ -1060,8 +1060,9 @@ document is not left to open the script for it.
 Gate labels, in the same voice as the script header:
 
 - **V2** — an unmatched path in the commit pathspec aborts the whole commit in bare git; this
-  script classifies each positive pathspec into matched / already-staged-deletion / genuinely
-  unmatched, dropping only the third case with a loud warning.
+  script classifies each positive pathspec into matched / already-staged-deletion / already-landed-
+  deletion (see V14 below) / genuinely unmatched, dropping the already-landed case with a quiet
+  `NOTE:` and the genuinely-unmatched case with a loud `WARN:`.
 - **V3** — an exclude-only pathspec list (or a positive list that fully degenerates to one after
   V2 filtering) commits WIDER than a bare commit, not narrower; refused outright before any
   `git add`/`git commit`.
@@ -1069,8 +1070,8 @@ Gate labels, in the same voice as the script header:
   `--task` opts a caller into a per-path first-claim lease against the cycle-scoped contention
   manifest.
 - **V6** — a PARTIAL pathspec drop (some, not all, positive entries hit V2's genuinely-unmatched
-  case) is indistinguishable from the ordinary, benign "nothing changed" no-op once the survivors
-  themselves carry no diff: both land on exit `1`, differing only in a stderr `WARN:` line that no
+  case; a V14 already-landed-deletion drop never counts here) is indistinguishable from the
+  ordinary, benign "nothing changed" no-op once the survivors themselves carry no diff: both land on exit `1`, differing only in a stderr `WARN:` line that no
   current caller inspects. (V3 above already refuses the OTHER half of this gap — every positive
   pathspec dropped; V6 covers what V3 does not.) When at least one pathspec was dropped AND the
   commit attempt produced no commit, this script now exits `4` with a loud `ERROR:` naming every
@@ -1177,6 +1178,30 @@ Gate labels, in the same voice as the script header:
   — one `specs_tree_is_gitignored`/`path_is_gitignored` pair, consulted by this one call site,
   rather than an inline `git check-ignore` reimplemented per caller — mirrors
   `lib/engine-written-state-paths-lib.sh`'s own already-established pattern for this script.
+- **V14** — a positive pathspec absent from disk, the index, AND the current `HEAD` tip (so
+  neither V2's matched case nor its already-staged-deletion case matches) was, until this gate,
+  classified only by V2's bare three-way test and dropped as "genuinely unmatched" —
+  indistinguishable, by that test alone, from a typo or a path that never existed. But a path a
+  prior phase removed, with that removal already fully committed into this branch's own history,
+  has exactly the same disk/index/`HEAD`-tip signature: absent everywhere, yet not a mistake at
+  all. Live-reproduced defect: `modified_files` named such an already-removed-and-committed path
+  alongside other paths that had also already landed with no further diff, so the per-cycle
+  commit found nothing to stage; V2's three-way test could not tell "already landed" apart from
+  "never existed", dropped the path into the shared drop ledger, and V6 then refused the
+  resulting benign "nothing to commit" as exit `4`'s ambiguous-drop `ERROR:` — a demotion with
+  nothing actually wrong. This gate now distinguishes the two with `git log -1 -- <path>`: a path
+  with at least one commit anywhere in this branch's own history is an already-landed deletion,
+  never a genuine V2 drop. Evaluated AFTER V2's already-staged-deletion case and BEFORE its
+  genuinely-unmatched case (so a never-existed path, which has no history either, still falls
+  through to the genuinely-unmatched case unchanged). A V14-classified path is dropped with a
+  `NOTE:` (never a `WARN:`/`ERROR:` — this is not a failure), added to neither the add set nor
+  the commit set, and recorded in a dedicated `already_landed_dropped` ledger that is
+  deliberately NEVER mirrored into the shared drop ledger V6 reads — mirroring V13's own
+  `ignored_dropped` placement and for the identical reason: this drop's cause is definitively
+  known and definitively benign, unlike the ambiguous-cause shapes that ledger exists to flag for
+  V6's exit `4`. The sole-pathspec analogue (every surviving positive pathspec is a V14 drop,
+  nothing else to commit at all) is caught by a dedicated pre-V3 exit-code decision, mirroring
+  V13's own pre-V3 placement, and reports exit `1` rather than V3's exit `2`.
 
 **Recorded caller-escalation residual**: every call site other than
 `orchestrate-cycle-postflight.sh` still wraps the invocation as `cmd || echo "WARN: ...
