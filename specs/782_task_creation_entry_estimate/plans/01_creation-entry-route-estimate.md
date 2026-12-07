@@ -1,7 +1,7 @@
 # Implementation Plan: Task #782
 
 - **Task**: 782 - Task creation entry route estimate
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7.25 hours
 - **Dependencies**: None live. Research flagged a territory overlap with sibling task 783 on
   `orchestrate-cycle-plan.sh` and `skills/skill-orchestrate/SKILL.md`; 783 has landed and

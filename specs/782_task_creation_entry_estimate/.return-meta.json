@@ -1,12 +1,138 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 24,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/782_task_creation_entry_estimate/summaries/01_creation-entry-route-estimate-summary.md",
+      "summary": "Task creation (/task, /meta, /spawn) now records a creation-time route estimate via state-write.sh --route-verdict-creation, with a reachable creation-time implement_direct and DONE WHEN fixtures proving the end-to-end routing; redeployed with Gate 20 unchanged."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented the creation-time route-verdict narrowing and its creation-safe state-write.sh write primitive, wired it into all three task-creation sites (/task, /meta, /spawn), closed the one admission-gate gap that blocked a creation-time implement_direct (a new --spec-from-description path with an explicit unvalidated-premise obligation), proved both DONE WHEN fixtures end-to-end, and redeployed clean (Gate 20 figures unchanged from the recorded baselines)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/agents/meta-builder-agent.md",
+    "agent-system/extensions/core/commands/task.md",
+    "agent-system/extensions/core/context/contracts/research-route-rubric.md",
+    "agent-system/extensions/core/context/contracts/route-verdict.md",
+    "agent-system/extensions/core/context/reference/state-management-schema.md",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/context/workflows/meta-interview.md",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/lib/route-verdict-vocabulary.sh",
+    "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/state-write.sh",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-predispatch-review.sh",
+    "agent-system/extensions/core/scripts/tests/test-route-verdict-vocabulary.sh",
+    "agent-system/extensions/core/scripts/tests/test-state-write-route-verdict-creation.sh",
+    "agent-system/extensions/core/skills/skill-spawn/SKILL.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "jq pattern: when a CLI flag conditionally binds a jq --argjson NAME, reference it in the consuming filter as $ARGS.named.NAME (never a bare $NAME) so the filter compiles and runs correctly whether or not the flag was actually passed on that invocation. A bare $NAME reference is a jq compile-time error when the binding is absent; $ARGS.named.NAME is a plain object-field access on a runtime value and safely returns null. Verified with: echo '{}' | jq -n '$ARGS.named.foo // \"ABSENT\"' (prints ABSENT with no binding) vs with --argjson foo '...' (returns the value).",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/782_task_creation_entry_estimate/summaries/01_creation-entry-route-estimate-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "jq",
+        "ARGS.named",
+        "conditional-binding",
+        "argjson",
+        "state-write.sh"
+      ]
+    },
+    {
+      "content": "Mutual-exclusion between two forwarded flags derived from the same case-statement branch is correctly guaranteed by conditioning the FIRST assignment (inside the case arm itself) on the discriminator, not by setting a value unconditionally and trying to unset/override it later at a second site. In orchestrate-cycle-plan.sh's apply_route_verdict_policy, the implement_direct case arm sets spec_from_report=\"true\" only when rphase != \"creation\", which is what actually prevents route_spec_from_report and route_spec_from_description from ever both being set for the same task -- a later admission-gate branch alone would not have been sufficient.",
+      "category": "PATTERN",
+      "source_artifact": "specs/782_task_creation_entry_estimate/summaries/01_creation-entry-route-estimate-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "mutual-exclusion",
+        "case-statement",
+        "orchestrate-cycle-plan.sh",
+        "route-verdict"
+      ]
+    },
+    {
+      "content": "verify-touched.sh's default (no explicit PATH arguments) derives its touched-path set from a diff against the repository's determined default branch, which includes EVERY commit the local branch is ahead of origin -- not just the current task's or dispatch's own commits. On a branch hundreds of commits ahead of origin, this resolves a much wider suite set than intended for a single task's scoped check. Pass explicit PATH arguments naming the task's own touched files instead when a narrow, fast, scoped check is wanted.",
+      "category": "CONFIG",
+      "source_artifact": "specs/782_task_creation_entry_estimate/summaries/01_creation-entry-route-estimate-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "touched-path-derivation",
+        "default-branch-diff",
+        "scoped-verification"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "jq's // operator and the dispatch_seq: 0 sentinel",
+      "value": "jq's // substitutes a replacement value only when the left-hand expression evaluates to null or false -- the literal number 0 is neither, so it survives `// \"null\"` style guards unchanged. This is what makes a deliberately-chosen dispatch_seq: 0 sentinel distinguishable from a genuinely-absent/unresolvable value in a guard written as `(.[-1].dispatch_seq // \"null\")` -- the guard reads \"0\" as a real, resolved value, never as the null-substitution branch. Measured directly: `echo '[{\"dispatch_seq\":0}]' | jq -r '(.[-1].dispatch_seq // \"null\")'` prints 0.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "deploy-headless.sh's internal verify call and gate 8",
+      "value": "deploy-headless.sh's own internal verify-deploy.sh invocation passes --skip-slow, which skips gate 8 (the shell test suite runner / tests/run-all.sh) entirely, not just gate 31 (the explicitly slow-bucket gate). A deploy reporting a clean PASS therefore says nothing about gate 8's own suite battery -- only an explicit, direct verify-deploy.sh invocation with no --skip-slow flag actually exercises gate 8.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": ".claude/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "a stale specs/.gate-lock after a harness-level timeout kill",
+      "value": "When a bash-tool-level timeout kills a foreground command wrapping a long verify-deploy.sh/run-all.sh invocation, the underlying child process holding specs/.gate-lock does not always die cleanly with it. A subsequent invocation then waits through gate-lock-host's full staleness-reclaim window before proceeding, and can itself appear to fail if the overall operation's own time budget is exceeded during that wait. Confirmed by checking `ps -p <held-pid>` after the fact and finding no such process -- the lock was already stale, not actively held by a live sibling.",
+      "predicate": "correction is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": ".claude/scripts/task-lock.sh"
+    },
+    {
+      "subject": "pre-existing gate-8 gap: suite-classification.data missing rows",
+      "value": "scripts/tests/suite-classification.data is missing rows for test-battery-census.sh, test-full-sweep-cadence.sh, and test-suite-selection-dual-copy.sh, causing lint-unit-integration-boundary.sh to fail against the live corpus. Confirmed pre-existing (absent from the file at commit 40e26e4cf already) and attributable to prior, unrelated tasks (770, 776) that landed those suite files without a matching classification row. Not yet fixed as of this finding.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/suite-classification.data"
+    },
+    {
+      "subject": "pre-existing gate-8 gap: test-validate-handoff-location.sh",
+      "value": "test-validate-handoff-location.sh fails 4 of its 14 cases (its content-check accept/reject cases each return exit=1 with empty stderr instead of the expected exit 0/2) in this environment. Confirmed pre-existing: both the suite and its subject (agent-system/extensions/core/hooks/validate-handoff-location.sh) are byte-identical to commit 40e26e4cf, and neither was touched by the task that discovered this. Root cause not yet investigated.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-validate-handoff-location.sh"
+    },
+    {
+      "subject": "state-write.sh's --route-verdict-creation design",
+      "value": "Decided to make the creation-safe route-verdict write primitive BIND two jq variables ($route_verdict, $route_verdict_history_entry) rather than TARGET a specific JSON path, mirroring --allocate-into's own binding (not targeting) design. This was necessary because the three creation call sites (/task, /meta, /spawn) build their new task entry in three structurally different shapes (literal-number prepend, --allocate-into append, --allocate-into append), so a path-targeting flag would need entry-identification logic that works across all three; a binding flag needs none, and each caller's own filter decides how to spend the binding.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/state-write.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796575885_7ed420",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "phases_completed": 0,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 6,
     "phases_total": 6
   }
 }

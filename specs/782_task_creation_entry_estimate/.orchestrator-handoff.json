@@ -1,28 +1,16 @@
 {
-  "task_number": 782,
-  "phase": "plan",
-  "status": "planned",
-  "dispatch_seq": 23,
-  "session_id": "sess_1796575885_7ed420_782",
-  "phases_completed": 0,
-  "phases_total": 6,
-  "summary": "Authored a six-phase phased-tier plan for the creation-time route estimate, ruling explicitly on all four questions the dispatch raised rather than adopting the research report's recommendations silently. Key rulings: the creation set is narrowed to three accelerating values (implement_direct, light_plan, phased_plan) because an accepted needs_more_research would consume an effort_budget round and a depth_budget override for zero behavioural gain, and divide is redundant at creation; the dispatch_seq 0 tolerance is pinned by comment plus regression test rather than relied on silently; the centralizing state-write.sh flag binds jq variables (with a recording assertion) rather than targeting an entry, and sources its library lazily to avoid breaking the 8 sandbox fixtures that copy state-write.sh; implement_direct is enabled at creation via a sentinel-keyed gate relaxation, a distinct implement_direct_no_spec_source refusal, and a separate --spec-from-description flag carrying an explicit unvalidated-premise obligation. Every baseline the plan's criteria name was re-measured green at starting commit 40e26e4cf after sibling 783 landed, and skill-orchestrate/SKILL.md was ruled out of scope, removing a measured 141-byte Gate 20 ceiling hazard.",
-  "blockers": [],
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 24,
+  "summary": "Task creation (/task, /meta, /spawn) now records a creation-time route-verdict estimate via state-write.sh --route-verdict-creation, with a reachable creation-time implement_direct (--spec-from-description, with an explicit unvalidated-premise obligation). Both DONE WHEN fixtures (self-contained-spec and code-claim) are proven end-to-end, and the deploy is clean with Gate 20 figures unchanged. Two pre-existing, confirmed-unrelated gate-8 suite failures remain, recorded as a Reasoned Exclusions table in Phase 6 of the plan.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/782_task_creation_entry_estimate/plans/01_creation-entry-route-estimate.md",
-      "summary": "Six-phase plan: creation verdict narrowing, state-write.sh write primitive, three creation-site writes, coupled implement_direct fix, DONE WHEN fixtures, redeploy."
+      "type": "summary",
+      "path": "specs/782_task_creation_entry_estimate/summaries/01_creation-entry-route-estimate-summary.md",
+      "summary": "Full implementation summary across all 6 phases."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research with every named baseline re-measured green at the starting commit; the four open questions the dispatch raised are ruled on explicitly and no further research, revision, or division is needed.",
-    "evidence": [
-      "all four dispatch-raised questions ruled on in the plan's Decisions section",
-      "baselines re-measured at starting commit 40e26e4cf: cycle-plan 663/0, build-dispatch 313/0, route-verdict-vocabulary 79/0, triage-classify 92/0, Gate 20 4/4 PASS",
-      "territory overlap with 783 resolved; skill-orchestrate/SKILL.md ruled out of scope",
-      "validate-artifact.sh PASS with 0 warnings in default and --strict mode; harvest yields 21 clean source-store paths plus the __WHOLE_TREE__ sentinel"
-    ]
-  }
+  "phases_completed": 6,
+  "phases_total": 6,
+  "blockers": []
 }

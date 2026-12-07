@@ -13,8 +13,8 @@ next_project_number: 787
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775,782,785 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 540,542,548,566,576,594,605,679,719,728,749,752,755,756,786 | 439,480,530,533,536,586,593,718,730,747,750,754,782,785 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,439,480,498,521,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775,785 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 540,542,548,566,576,594,605,679,719,728,749,752,755,756,786 | 439,480,530,533,536,586,593,718,730,747,750,754,785 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729,769 | 542,548,594,719,728,755 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
@@ -67,10 +67,8 @@ next_project_number: 787
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-782 [IMPLEMENTING] — Task creation records an entry route estimate
-  └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
 785 [NOT STARTED] — Loop robustness: quota failures and watchdog reaping
-  └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
+  └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
   └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
@@ -197,12 +195,13 @@ DONE WHEN: a fixture batch of three tasks where one finishes early starts its de
 ---
 
 ### 782. Task creation records an entry route estimate
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 780
 - **Research**: [782_task_creation_entry_estimate/reports/01_entry-route-estimate.md]
 - **Plan**: [782_task_creation_entry_estimate/plans/01_creation-entry-route-estimate.md]
+- **Summary**: [782_task_creation_entry_estimate/summaries/01_creation-entry-route-estimate-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
 
