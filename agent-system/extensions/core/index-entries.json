@@ -3365,7 +3365,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Path-scoped git commit staging contract for research/plan/implement operations",
-      "line_count": 1373,
+      "line_count": 1398,
       "keywords": [
         "git-staging",
         "commit-scope",
