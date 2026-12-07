@@ -30,8 +30,13 @@
 #   - Call `is_route_verdict_research_value <value>` / `is_route_verdict_plan_value <value>` for
 #     single-set membership tests.
 #   - Call `is_route_verdict_value_for_phase <phase> <value>` for the wrong-set check: <phase> is
-#     "research" or "plan"; true iff <value> is a member of that phase's own set. `divide` is
-#     accepted under both phases; every other value is accepted under exactly one.
+#     "research", "plan", or "creation"; true iff <value> is a member of that phase's own set.
+#     `divide` is accepted under both "research" and "plan"; every other value is accepted under
+#     exactly one of those two. "creation" routes to the narrower three-member creation set below
+#     (`is_route_verdict_creation_value`), not to the research set directly.
+#   - Use $ROUTE_VERDICT_CREATION_VALUES (bash array) for the three-member creation-time
+#     NARROWING of the research-round set (not a third independent set). Call
+#     `is_route_verdict_creation_value <value>` for membership.
 #   - Call `route_verdict_hold_condition_shape_ok <json>` to shape-validate a `condition` object
 #     against the five-kind vocabulary. SHAPE ONLY: this predicate evaluates nothing and executes
 #     nothing, matching scripts/lib/transient-blocker-lib.sh's own non-executing posture for its
@@ -67,6 +72,37 @@ ROUTE_VERDICT_PLAN_VALUES=(
   "hold_until"
   "implement"
 )
+
+# shellcheck disable=SC2034  # Exported public contract; read by every sourcing consumer.
+# This is a NARROWING of ROUTE_VERDICT_RESEARCH_VALUES above, not a third independent set: every
+# member here is also a research-round value, and the creation-time predicate below defers to
+# this narrower three-member array rather than to the full research set. Two of the five
+# research-round values are deliberately excluded:
+#   - needs_more_research: a creation-time proposal of this value is not a free no-op. Accepting
+#     it would bump route_verdict_usage.research_rounds and route_verdict_usage.overrides for
+#     exactly the group a created task already starts in ("start at research" is the undecorated
+#     default), consuming budget for zero behavioural change.
+#   - divide: at creation time the three creation sites are already creating tasks, so "divide
+#     this task" is expressible by creating the children directly. Permitting it here would let
+#     the policy set a just-created task to live-blocked with child dependencies for no gain over
+#     having created the children in the first place.
+# Absence of a creation-time route_verdict on a created task means "start at research" -- this is
+# the documented default, not an omission to fix.
+ROUTE_VERDICT_CREATION_VALUES=(
+  "implement_direct"
+  "light_plan"
+  "phased_plan"
+)
+
+# ─── is_route_verdict_creation_value <value> ───────────────────────────────────────────────────
+# Returns 0 (true) iff <value> is exactly one of the three creation-time verdict values.
+is_route_verdict_creation_value() {
+  local candidate="$1" v
+  for v in "${ROUTE_VERDICT_CREATION_VALUES[@]}"; do
+    [[ "$candidate" == "$v" ]] && return 0
+  done
+  return 1
+}
 
 # shellcheck disable=SC2034  # Exported public contract; read by every sourcing consumer.
 ROUTE_VERDICT_HOLD_CONDITION_KINDS=(
@@ -106,6 +142,7 @@ is_route_verdict_value_for_phase() {
   case "$phase" in
     research) is_route_verdict_research_value "$candidate" ;;
     plan) is_route_verdict_plan_value "$candidate" ;;
+    creation) is_route_verdict_creation_value "$candidate" ;;
     *) return 1 ;;
   esac
 }

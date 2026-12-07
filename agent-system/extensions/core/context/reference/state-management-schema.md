@@ -616,6 +616,16 @@ a later series task's scope (`context/contracts/route-verdict.md`'s Non-Goals). 
 scope ends at the field existing, being validated, and round-tripping through the SF-1 kernel's
 reader with no field lost.
 
+**A second producer: creation-time writes.** `scripts/state-write.sh`'s own
+`--route-verdict-creation=<json>` flag writes a `route_verdict_history` entry at task-creation
+time (`/task`, `/meta`, `/spawn`), before any research or plan round runs. It validates against
+the narrower three-member creation set (`is_route_verdict_value_for_phase creation <value>` in
+`scripts/lib/route-verdict-vocabulary.sh`) and synthesizes a fixed sentinel pair rather than a
+real dispatch sequence number: `phase: "creation"` and `dispatch_seq: 0`. The sentinel cannot
+collide with a real round's history entry because every real `dispatch_seq` is minted starting
+from 1, never 0. See `context/contracts/route-verdict.md`'s creation-time narrowing subsection
+for the full vocabulary and the two excluded values' reasons.
+
 **state.json-only**: no TODO.md rendering, matching `file_scope`'s own convention.
 
 ### Route Verdict Budget Fields

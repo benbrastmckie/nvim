@@ -67,7 +67,7 @@ next_project_number: 787
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-782 [PLANNED] — Task creation records an entry route estimate
+782 [IMPLEMENTING] — Task creation records an entry route estimate
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
 785 [NOT STARTED] — Loop robustness: quota failures and watchdog reaping
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
@@ -197,7 +197,7 @@ DONE WHEN: a fixture batch of three tasks where one finishes early starts its de
 ---
 
 ### 782. Task creation records an entry route estimate
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 780

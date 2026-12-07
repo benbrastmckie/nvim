@@ -539,7 +539,7 @@
               },
               "phase": {
                 "type": "string",
-                "description": "The round that produced this entry: research or plan."
+                "description": "The round that produced this entry: research, plan, or creation."
               },
               "dispatch_seq": {
                 "type": "integer"

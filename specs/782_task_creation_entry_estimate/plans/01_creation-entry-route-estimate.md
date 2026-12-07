@@ -1,7 +1,7 @@
 # Implementation Plan: Task #782
 
 - **Task**: 782 - Task creation entry route estimate
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7.25 hours
 - **Dependencies**: None live. Research flagged a territory overlap with sibling task 783 on
   `orchestrate-cycle-plan.sh` and `skills/skill-orchestrate/SKILL.md`; 783 has landed and
@@ -341,7 +341,7 @@ Phases within the same wave can execute in parallel. Phases 3 and 4 touch disjoi
 
 ---
 
-### Phase 1: Creation-time verdict vocabulary and contract documentation [NOT STARTED]
+### Phase 1: Creation-time verdict vocabulary and contract documentation [COMPLETED]
 
 **Goal**: Define the three-member creation-time narrowing of the research-round set once, in the
 sourced library every validator already consumes, and document it as a second producer in the
@@ -349,37 +349,37 @@ two contract files that today describe exactly one.
 
 **Tasks**:
 
-- [ ] In `scripts/lib/route-verdict-vocabulary.sh`, add `ROUTE_VERDICT_CREATION_VALUES=(implement_direct light_plan phased_plan)`
+- [x] In `scripts/lib/route-verdict-vocabulary.sh`, add `ROUTE_VERDICT_CREATION_VALUES=(implement_direct light_plan phased_plan)`
       with the same `# shellcheck disable=SC2034  # Exported public contract` annotation the two
       existing arrays carry, and a header comment stating that this is a NARROWING of the
       research set (not a third independent set) and naming Decision 2's and Decision 3's reasons
-      for the two exclusions.
-- [ ] Add `is_route_verdict_creation_value <value>`, in the same shape as the two existing
-      membership predicates.
-- [ ] Extend `is_route_verdict_value_for_phase`'s `case` with a `creation)` arm routing to
-      `is_route_verdict_creation_value`. Leave the `*) return 1` fail-closed default intact.
-- [ ] Extend the file's "Usage (after sourcing)" header block to document the new array, the new
-      predicate, and the third accepted `<phase>` value.
-- [ ] Add cases to `scripts/tests/test-route-verdict-vocabulary.sh`: each of the three values
+      for the two exclusions. *(completed)*
+- [x] Add `is_route_verdict_creation_value <value>`, in the same shape as the two existing
+      membership predicates. *(completed)*
+- [x] Extend `is_route_verdict_value_for_phase`'s `case` with a `creation)` arm routing to
+      `is_route_verdict_creation_value`. Leave the `*) return 1` fail-closed default intact. *(completed)*
+- [x] Extend the file's "Usage (after sourcing)" header block to document the new array, the new
+      predicate, and the third accepted `<phase>` value. *(completed)*
+- [x] Add cases to `scripts/tests/test-route-verdict-vocabulary.sh`: each of the three values
       accepted by `is_route_verdict_creation_value`; `needs_more_research` and `divide` REFUSED by
       it (the two Decision 2/3 exclusions, asserted explicitly so a future widening fails here);
       every plan-round-only value refused; `is_route_verdict_value_for_phase creation <v>` agreeing
       with the predicate for all eight research-plus-plan values; and an unknown phase string still
-      failing closed.
-- [ ] In `context/contracts/route-verdict.md`, add a `### The creation-time narrowing of the research set`
+      failing closed. *(completed: 104 passed, 0 failed, up from baseline 79)*
+- [x] In `context/contracts/route-verdict.md`, add a `### The creation-time narrowing of the research set`
       subsection under `## The Two Closed Sets`. Phrase it as a narrowing so the `## The Two
       Closed Sets` heading stays true — do NOT introduce a third set or retitle that heading.
       State the three members, the two exclusions with their reasons, and that absence of
-      `route_verdict` on a created task means "start at research".
-- [ ] In the same file, extend `## Verdict-History Bound` to name the creation-time producer
+      `route_verdict` on a created task means "start at research". *(completed)*
+- [x] In the same file, extend `## Verdict-History Bound` to name the creation-time producer
       alongside `update-task-status.sh --route-verdict`, documenting `phase: "creation"` and
       `dispatch_seq: 0` as a fixed, deliberate sentinel pair rather than a real dispatch seq, and
-      stating why `0` can never collide (every real `dispatch_seq` is minted from 1 upward).
-- [ ] In `context/reference/state-management-schema.md`'s `### Route Verdict Field` section, add
-      the second-producer paragraph with the same sentinel documentation.
-- [ ] In `context/schemas/state-schema.json`, widen the `route_verdict_history.items.properties.phase`
+      stating why `0` can never collide (every real `dispatch_seq` is minted from 1 upward). *(completed)*
+- [x] In `context/reference/state-management-schema.md`'s `### Route Verdict Field` section, add
+      the second-producer paragraph with the same sentinel documentation. *(completed)*
+- [x] In `context/schemas/state-schema.json`, widen the `route_verdict_history.items.properties.phase`
       **description** from "research or plan" to include `creation`. Do NOT add an `enum` — the
-      field has no enum today and adding one is a separate, wider decision.
+      field has no enum today and adding one is a separate, wider decision. *(completed)*
 
 **Timing**: 0.75 hours
 

@@ -63,6 +63,33 @@ with no wrong-set rejection case. Every other value belongs to exactly one set, 
 checking a return's verdict against its own round's set (never the other round's set) is
 checking the wrong-set rule.
 
+### The creation-time narrowing of the research set
+
+A third producer — task creation itself (`/task`, `/meta`, `/spawn`) — may record a route
+verdict before any research or plan round has run. This is not a third closed set: it is a
+three-member **narrowing** of the research-round set above, covering only its accelerating
+members.
+
+| Value | Meaning |
+|-------|---------|
+| `implement_direct` | The description is itself a complete, self-contained work list for a small, single-area change |
+| `light_plan` | The description is self-contained but needs edit sites named before implementation |
+| `phased_plan` | The description is self-contained and has a real dependency order across phases |
+
+Two research-round members are deliberately excluded from the creation-time set:
+
+- `needs_more_research` — a creation-time proposal of this value is not a free no-op. Accepting
+  it would consume one `effort_budget` research round and one `depth_budget` override to produce
+  exactly the group a created task already starts in. Absence of a creation-time `route_verdict`
+  on a created task already means "start at research" — this is the documented default, and
+  needs no field to express.
+- `divide` — at creation time the three creation sites are already creating tasks, so "divide
+  this task" is expressible by creating the children directly, with no benefit from a verdict
+  that reaches the same outcome a step later.
+
+Both exclusions are enforced at the write layer (the creation-safe write primitive on
+`state-write.sh`), not merely documented here.
+
 ## The Verdict Payload
 
 Every route verdict is carried as an object with this shape:
@@ -258,6 +285,15 @@ string, so `disposition`'s required-key membership in the set above is unchanged
 `context/reference/state-management-schema.md`'s Route Verdict Budget Fields subsection for the
 `effort_budget`/`depth_budget`/`route_verdict_usage` fields a refusal gate reads and writes
 alongside this disposition.
+
+**A second producer: creation-time writes.** `update-task-status.sh --route-verdict` is the
+postflight-only writer for a research- or plan-round verdict. Task creation (`/task`, `/meta`,
+`/spawn`) writes a second, narrower kind of history entry through its own creation-safe write
+primitive on `state-write.sh`, synthesizing a fixed, deliberate sentinel pair rather than a real
+dispatch sequence number: `phase: "creation"` and `dispatch_seq: 0`. This sentinel pair can never
+collide with a real round's history entry, because every real `dispatch_seq` is minted starting
+from 1 — `0` is not a value any dispatch ever receives, so it is reserved, by construction, for
+the creation-time producer alone.
 
 ## Cross-Harness Round-Trip Fixture
 

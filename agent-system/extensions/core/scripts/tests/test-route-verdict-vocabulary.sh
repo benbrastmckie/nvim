@@ -194,6 +194,81 @@ else
 fi
 
 # =====================================================================
+# (d2) The creation-time narrowing: exactly 3 values, each accepted by its own predicate;
+# needs_more_research and divide explicitly REFUSED (Decision 2/3 exclusions); every plan-only
+# value refused; is_route_verdict_value_for_phase "creation" agrees with the predicate for all
+# eight research-plus-plan values; an unknown phase still fails closed.
+# =====================================================================
+EXPECTED_CREATION=(implement_direct light_plan phased_plan)
+
+if [[ "${#ROUTE_VERDICT_CREATION_VALUES[@]}" -eq 3 ]]; then
+  common_test_pass "ROUTE_VERDICT_CREATION_VALUES has exactly 3 values"
+else
+  common_test_fail "expected exactly 3 creation-set values, got ${#ROUTE_VERDICT_CREATION_VALUES[@]}"
+fi
+
+creation_order_match=true
+for i in "${!EXPECTED_CREATION[@]}"; do
+  [[ "${ROUTE_VERDICT_CREATION_VALUES[$i]:-}" != "${EXPECTED_CREATION[$i]}" ]] && creation_order_match=false
+done
+if [[ "$creation_order_match" == "true" ]]; then
+  common_test_pass "ROUTE_VERDICT_CREATION_VALUES order matches route-verdict.md"
+else
+  common_test_fail "ROUTE_VERDICT_CREATION_VALUES order mismatch: ${ROUTE_VERDICT_CREATION_VALUES[*]}"
+fi
+
+for v in "${ROUTE_VERDICT_CREATION_VALUES[@]}"; do
+  if is_route_verdict_creation_value "$v"; then
+    common_test_pass "is_route_verdict_creation_value accepts '$v'"
+  else
+    common_test_fail "is_route_verdict_creation_value REJECTED '$v' (should accept)"
+  fi
+done
+
+# The two Decision 2/3 exclusions: explicitly refused by name, asserted so a future widening
+# of the creation set fails this test rather than passing silently.
+for v in needs_more_research divide; do
+  if is_route_verdict_creation_value "$v"; then
+    common_test_fail "is_route_verdict_creation_value ACCEPTED excluded value '$v' (Decision 2/3 violation)"
+  else
+    common_test_pass "is_route_verdict_creation_value correctly rejects excluded value '$v'"
+  fi
+done
+
+# Every plan-round-only value refused by the creation predicate.
+for v in "${ROUTE_VERDICT_PLAN_VALUES[@]}"; do
+  case "$v" in
+    implement_direct|light_plan|phased_plan) continue ;;
+  esac
+  if is_route_verdict_creation_value "$v"; then
+    common_test_fail "is_route_verdict_creation_value ACCEPTED plan-only value '$v' (wrong-set violation)"
+  else
+    common_test_pass "is_route_verdict_creation_value correctly rejects plan-only value '$v'"
+  fi
+done
+
+# is_route_verdict_value_for_phase "creation" agrees with the predicate for all eight
+# research-plus-plan values (the union of both closed sets).
+ALL_RESEARCH_PLUS_PLAN=("${ROUTE_VERDICT_RESEARCH_VALUES[@]}" "${ROUTE_VERDICT_PLAN_VALUES[@]}")
+for v in "${ALL_RESEARCH_PLUS_PLAN[@]}"; do
+  direct_result=1
+  is_route_verdict_creation_value "$v" && direct_result=0
+  phase_result=1
+  is_route_verdict_value_for_phase "creation" "$v" && phase_result=0
+  if [[ "$direct_result" -eq "$phase_result" ]]; then
+    common_test_pass "is_route_verdict_value_for_phase 'creation' agrees with is_route_verdict_creation_value for '$v'"
+  else
+    common_test_fail "is_route_verdict_value_for_phase 'creation' DISAGREES with is_route_verdict_creation_value for '$v'"
+  fi
+done
+
+if is_route_verdict_value_for_phase "bogus_phase" "implement_direct"; then
+  common_test_fail "is_route_verdict_value_for_phase ACCEPTED an unrecognized phase argument 'bogus_phase' with a creation-valid value (must fail closed)"
+else
+  common_test_pass "is_route_verdict_value_for_phase fails closed on an unrecognized phase argument even with a creation-valid value"
+fi
+
+# =====================================================================
 # (e) hold_until condition shape: every kind's well-formed fixture accepted, malformed rejected.
 # =====================================================================
 declare -A WELL_FORMED=(

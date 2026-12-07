@@ -1,41 +1,12 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/782_task_creation_entry_estimate/plans/01_creation-entry-route-estimate.md",
-      "summary": "Six-phase plan adding a creation-time route estimate at /task, /meta and /spawn: a three-member creation verdict narrowing, one validated state-write.sh write primitive, the coupled implement_direct gate relaxation plus --spec-from-description, two DONE WHEN fixtures, and a redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research with every named baseline re-measured green at the starting commit; the four open questions the dispatch raised are ruled on explicitly and no further research, revision, or division is needed.",
-    "evidence": [
-      "all four dispatch-raised questions ruled on in the plan's Decisions section (dispatch_seq 0 sentinel, implement_direct enablement, state-write.sh centralizing flag, is_route_verdict_value_for_phase third phase)",
-      "baselines re-measured at starting commit 40e26e4cf after sibling 783 landed: cycle-plan 663/0, build-dispatch 313/0, route-verdict-vocabulary 79/0, triage-classify 92/0, Gate 20 4/4 PASS",
-      "territory overlap with 783 resolved: 783 complete, and skill-orchestrate/SKILL.md ruled out of scope entirely since the four-site co-change constraint governs the triage status-to-group table this plan does not change",
-      "validate-artifact.sh PASS with 0 warnings in both default and --strict mode; plan-file-scope-harvest.sh yields 21 clean source-store paths plus the __WHOLE_TREE__ sentinel with no refusals",
-      "two research-report claims corrected at plan time (creation-time needs_more_research is not budget-free; an eager library source in state-write.sh would break 8 sandbox fixtures), both folded into named plan decisions"
-    ]
-  },
-  "next_steps": "Run /orchestrate 782 to execute the plan",
+  "status": "in_progress",
+  "dispatch_seq": 24,
   "metadata": {
-    "session_id": "sess_1796575885_7ed420_782",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 6,
-    "estimated_hours": 7.25,
-    "dependency_waves": 5
-  },
-  "memory_candidates": [
-    {
-      "content": "A new optional flag on a universally-consumed script must source its supporting library LAZILY, inside the flag's own handling block, not eagerly at file top. Measured instance: state-write.sh is referenced by 29 test suites and copied into a sandbox by 8, each with a hand-maintained REQUIRED_* dependency list that lint-fixture-dependency-declaration.sh checks; an eager fourth source would break every one of them at run time with a bare 'No such file or directory' whose cause is invisible from the failure text. A lazy source leaves every existing fixture byte-for-byte unaffected because none passes the new flag, while still failing closed when the library is genuinely needed and absent. The general pattern: the blast radius of adding a dependency to a hub script is the set of sandboxes that copy it, not the set of callers that invoke it.",
-      "category": "PATTERN",
-      "source_artifact": "specs/782_task_creation_entry_estimate/plans/01_creation-entry-route-estimate.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["lazy-source", "hub-script", "sandbox-fixture", "dependency-declaration", "blast-radius", "state-write"]
-    }
-  ],
-  "dispatch_seq": 23
+    "session_id": "sess_1796575885_7ed420",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 6
+  }
 }
