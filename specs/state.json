@@ -7078,6 +7078,7 @@
         "agent-system/extensions/core/scripts/tests/suite-classification.data",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-predispatch-review.sh",
         "agent-system/extensions/core/scripts/tests/test-route-verdict-vocabulary.sh",
         "agent-system/extensions/core/scripts/tests/test-state-write-route-verdict-creation.sh",
         "agent-system/extensions/core/skills/skill-spawn/SKILL.md"

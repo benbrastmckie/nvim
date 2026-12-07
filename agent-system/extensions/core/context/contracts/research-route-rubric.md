@@ -97,6 +97,65 @@ emitted would be rejected outright by `validate-return-meta.sh`'s existing wrong
 return's own `delegation_path[1]` does not match `research` or `plan`). Neither file carries the
 canonical paragraph below, and neither is edited to add one.
 
+## Creation-Time Estimate (Cheap Signals Only)
+
+Task creation (`/task`, `/meta`, `/spawn`) may record a route verdict before any research round
+has run — the `route_verdict_contract` series calls this phase `"creation"`. At that moment none
+of the five signals above is fully available; only cheap, syntactic reads of the task
+description itself are:
+
+- **Signal 1 (premise claims)** is available only as "does this description ASSERT facts about
+  current code?" — the assertion itself is visible in the text; its truth is NOT checkable here,
+  because no research round has read live state yet. A description that makes such an assertion
+  cannot be estimated past "start at research" — the cheap signal can see that a premise is being
+  made, never whether it holds.
+- **Signals 3 and 4 (file count/phase count, divisibility)** are available only as far as the
+  description ITSELF names files or independently-scoped pieces — a description that already
+  enumerates "edit file A, then file B" or "do X, separately do Y" carries that structure on its
+  face; a description that gives only an outcome with no named pieces does not.
+- **Signal 2 (unknowns remaining)** and **Signal 5 (risk)** are effectively NOT available at
+  creation time: nothing has been checked yet, so "what does a planner still not know" and
+  "what gates/territory does this risk" cannot be assessed from the description alone.
+
+**Decision rule**, applied in order:
+
+1. If the description ASSERTS one or more checkable facts about current code (Signal 1 fires):
+   record NO field. Absence of `route_verdict` on a created task already means "start at
+   research" — this is the documented default, not an omission to fill in later.
+2. Otherwise, the description is self-contained (no claims to verify against live code) — choose
+   among the three creation-time values by the same file-count/structure cues Signals 3-4 give:
+   - `implement_direct` — the description is itself a complete work list for a small,
+     single-area change; nothing further needs naming.
+   - `light_plan` — the description is self-contained but edit sites still need to be named
+     explicitly before implementation (more than one file, or one file with a few independent
+     sites).
+   - `phased_plan` — the description is self-contained and already names (or clearly implies) a
+     real dependency order across multiple pieces.
+
+**`needs_more_research` and `divide` are refused at the write layer** (Decision 2/Decision 3 of
+the `task_creation_entry_estimate` plan; enforced by `state-write.sh --route-verdict-creation`'s
+own named refusals, not merely documented here) — omission already expresses "start at research"
+with no field needed, and "divide this task" is expressible by creating the child tasks directly
+at the point of creation. Neither is a legal creation-time value.
+
+## Canonical Creation-Facing Paragraph
+
+The paragraph below is the exact, verbatim text each of the three task-creation sites
+(`commands/task.md`, `context/workflows/meta-interview.md` + `agents/meta-builder-agent.md`,
+`skills/skill-spawn/SKILL.md`) embeds at its own derivation step. Copy it character-for-character
+from this fenced block; never retype or paraphrase it.
+
+```
+Creation-Time Route Estimate: derive an entry-route estimate from the task description alone,
+per `context/contracts/research-route-rubric.md`'s Creation-Time Estimate section, choosing
+`verdict` from the three-member creation set (`implement_direct`, `light_plan`, `phased_plan`)
+in `context/contracts/route-verdict.md`'s creation-time narrowing — or omitting the field
+entirely when the description asserts a checkable fact about current code (the default: start
+at research). When a value is chosen, record it through `state-write.sh
+--route-verdict-creation=<json>` in the SAME call that creates the task entry; `needs_more_research`
+and `divide` are refused at that write layer and must never be proposed here.
+```
+
 ## Canonical Agent-Facing Paragraph
 
 The paragraph below is the exact, verbatim text every in-scope research agent's own file embeds

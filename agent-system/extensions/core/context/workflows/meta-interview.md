@@ -612,6 +612,42 @@ it, or marks the task for declared abandonment via "Revise" before any task is c
 
 ---
 
+### Interview Stage 4.8: CreationTimeRouteEstimate
+
+```
+Creation-Time Route Estimate: derive an entry-route estimate from the task description alone,
+per `context/contracts/research-route-rubric.md`'s Creation-Time Estimate section, choosing
+`verdict` from the three-member creation set (`implement_direct`, `light_plan`, `phased_plan`)
+in `context/contracts/route-verdict.md`'s creation-time narrowing — or omitting the field
+entirely when the description asserts a checkable fact about current code (the default: start
+at research). When a value is chosen, record it through `state-write.sh
+--route-verdict-creation=<json>` in the SAME call that creates the task entry; `needs_more_research`
+and `divide` are refused at that write layer and must never be proposed here.
+```
+
+For each task in `task_list[]` (now finalized by Stage 4.7), apply the decision rule above to its
+own description:
+
+- The description ASSERTS one or more checkable facts about current code: capture the cell as
+  `(start at research)` and omit the field in `entry_route_cells[]` for this task — the common
+  case, needing no further judgment.
+- The description is self-contained (no claims to verify): choose `implement_direct`,
+  `light_plan`, or `phased_plan` by the same file-count/structure cues Stage 3's own file-scope
+  capture already surfaces, and capture the cell as `{verdict}` plus the one-line rationale.
+
+**No new interactive question is asked here** — this is a derivation from already-finalized task
+text, not a prompt, exactly as Stage 4.6/4.7 run automatically with no gate of their own.
+`needs_more_research` and `divide` are never legal outputs here (refused at the write layer);
+never derive either.
+
+**Capture**: `entry_route_cells[]` (one entry per task — a verdict object
+`{"verdict":"...","rationale":"...","evidence":[...]}` or absent/empty for "start at research" —
+for Stage 5's table AND for Stage 6's write loop, which passes it straight through to
+`meta-builder-agent`'s per-task `state-write.sh --route-verdict-creation` call with no
+re-derivation).
+
+---
+
 ### Interview Stage 5: ReviewAndConfirm (CRITICAL)
 
 **MANDATORY**: User MUST confirm before any task creation.
@@ -626,10 +662,10 @@ it, or marks the task for declared abandonment via "Revise" before any task is c
 
 **Tasks to Create** ({N} total):
 
-| # | Title | Language | Topic | Effort | Dependencies | Backlog Check | Landing Target |
-|---|-------|----------|-------|--------|--------------|---------------|----------------|
-| {N} | {title} | {lang} | {topic} | {hrs} | None | genuinely-new | {kind}: {target} |
-| {N} | {title} | {lang} | {topic} | {hrs} | Task {M}, #{ext_task} | duplicate-of-open #{X} — fold into existing record | inferred: {candidate target} |
+| # | Title | Language | Topic | Effort | Dependencies | Backlog Check | Landing Target | Entry Route |
+|---|-------|----------|-------|--------|--------------|---------------|----------------|-------------|
+| {N} | {title} | {lang} | {topic} | {hrs} | None | genuinely-new | {kind}: {target} | (start at research) |
+| {N} | {title} | {lang} | {topic} | {hrs} | Task {M}, #{ext_task} | duplicate-of-open #{X} — fold into existing record | inferred: {candidate target} | light_plan |
 
 **Dependencies Legend**:
 - "Task {M}" = internal dependency on another new task in this batch
@@ -660,6 +696,14 @@ state; accept it as written, correct it, or mark the task for declared abandonme
 "Revise" before confirming. See
 `.claude/context/standards/task-creation-standard.md`'s Creation-Time Gate and Escape Hatch
 sections for the three admissible resolutions and the full definition.
+
+**Entry Route column** (Stage 4.8 `entry_route_cells[]`, one per task): `(start at research)`
+means the description asserts a checkable fact about current code and no field is written — the
+common case. `implement_direct` / `light_plan` / `phased_plan` means Stage 4.8 derived a
+creation-time route verdict from the description's own self-contained structure; the user
+objects via "Revise" before any task is created, exactly as for the other two derived columns.
+See `context/contracts/research-route-rubric.md`'s Creation-Time Estimate section for the full
+decision rule.
 
 **Total Estimated Effort**: {sum} hours
 ```
@@ -764,9 +808,31 @@ fast, early-shaping heuristic; this step is the full, non-silent mechanical-plus
 against the entire backlog corpus, filtered through the Corroboration Bar, and its result is
 what actually reaches the confirmation the user sees.
 
+### Step 4.6: CreationTimeRouteEstimate
+
+Mirrors Interview Stage 4.8 exactly, over the same now-settled task breakdown Step 4.5 just
+audited:
+
+```
+Creation-Time Route Estimate: derive an entry-route estimate from the task description alone,
+per `context/contracts/research-route-rubric.md`'s Creation-Time Estimate section, choosing
+`verdict` from the three-member creation set (`implement_direct`, `light_plan`, `phased_plan`)
+in `context/contracts/route-verdict.md`'s creation-time narrowing — or omitting the field
+entirely when the description asserts a checkable fact about current code (the default: start
+at research). When a value is chosen, record it through `state-write.sh
+--route-verdict-creation=<json>` in the SAME call that creates the task entry; `needs_more_research`
+and `divide` are refused at that write layer and must never be proposed here.
+```
+
+For each task, apply the decision rule to its finalized description and capture
+`entry_route_cells[]` exactly as Interview Stage 4.8 does — `(start at research)` (field omitted)
+for a description asserting a checkable fact about current code, or a chosen creation-set
+verdict object otherwise. This is a derivation, not a new interactive question.
+
 ### Step 5: Confirm
 
 Present summary and get confirmation (same as Interview Stage 5, using AskUserQuestion with
-`options`), including the Backlog Check column populated from Step 4.5. Task creation itself
+`options`), including the Backlog Check column populated from Step 4.5 and the Entry Route
+column populated from Step 4.6. Task creation itself
 ("same as Interview Stage 6") is the dispatched agent's work,
 carried out against this confirmed breakdown.

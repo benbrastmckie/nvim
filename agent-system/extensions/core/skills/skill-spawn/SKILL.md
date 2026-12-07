@@ -458,6 +458,44 @@ done
 
 ---
 
+### Stage 10.5: Creation-Time Route Estimate
+
+```
+Creation-Time Route Estimate: derive an entry-route estimate from the task description alone,
+per `context/contracts/research-route-rubric.md`'s Creation-Time Estimate section, choosing
+`verdict` from the three-member creation set (`implement_direct`, `light_plan`, `phased_plan`)
+in `context/contracts/route-verdict.md`'s creation-time narrowing — or omitting the field
+entirely when the description asserts a checkable fact about current code (the default: start
+at research). When a value is chosen, record it through `state-write.sh
+--route-verdict-creation=<json>` in the SAME call that creates the task entry; `needs_more_research`
+and `divide` are refused at that write layer and must never be proposed here.
+```
+
+A spawned child already starts at `status: "researched"` (Stage 11 writes it that way below) —
+this task's own report's Recommendation 5 established that a spawn child's first open question
+is never "can it skip research," because it already has. The estimate here asks only whether the
+child can skip straight to `implement_direct`, or to a specific plan tier (`light_plan` /
+`phased_plan`), from its own already-written description — never whether to start at research,
+which is not a live choice for a spawned child at all.
+
+For each new task (same `dependency_order` iteration Stage 11 uses), apply the rubric's decision
+rule to `task_desc` and capture the result into `entry_route_verdicts[$idx]` — a JSON object
+string, or empty/absent for "no creation-time estimate; the child proceeds from `researched` as
+usual":
+
+```bash
+declare -A entry_route_verdicts
+for idx in $(echo "$dependency_order" | jq -r '.[]'); do
+    task_desc=$(jq -r --argjson i "$idx" '.new_tasks[$i].description' "$spawn_file")
+    # Judge $task_desc per the rubric's decision rule. If it asserts a checkable fact about
+    # current code, leave entry_route_verdicts[$idx] unset. Otherwise, choose implement_direct /
+    # light_plan / phased_plan by its own file-count/structure cues and set:
+    # entry_route_verdicts[$idx]='{"verdict":"light_plan","rationale":"...","evidence":["..."]}'
+done
+```
+
+---
+
 ### Stage 11: Update state.json with New Tasks
 
 Insert new tasks in topological order (foundational first):
@@ -492,6 +530,13 @@ for idx in $(echo "$dependency_order" | jq -r '.[]'); do
     # Create task slug
     task_slug=$(echo "$task_title" | tr '[:upper:]' '[:lower:]' | tr ' ' '_' | sed 's/[^a-z0-9_]//g')
 
+    # Stage 10.5's per-task creation-time estimate, passed only when non-empty -- never a
+    # silent fallback, and never for needs_more_research/divide (refused at the write layer).
+    rvc_args=()
+    if [[ -n "${entry_route_verdicts[$idx]:-}" ]]; then
+        rvc_args=(--route-verdict-creation="${entry_route_verdicts[$idx]}")
+    fi
+
     # Add to state.json (inherit parent topic if available)
     bash .claude/scripts/state-write.sh \
       '.active_projects += [{
@@ -506,9 +551,13 @@ for idx in $(echo "$dependency_order" | jq -r '.[]'); do
         "dependencies": $deps,
         "created": $ts,
         "last_updated": $ts,
-        "artifacts": [{"type": "research", "path": $report, "summary": "Spawn analysis from parent task"}]
+        "artifacts": [{"type": "research", "path": $report, "summary": "Spawn analysis from parent task"}],
+        "route_verdict": ($ARGS.named.route_verdict // null),
+        "route_verdict_history": (if ($ARGS.named.route_verdict_history_entry // null) != null then [$ARGS.named.route_verdict_history_entry] else null end)
       } + (if ($rationale | length) > 0 then {"dependency_rationale": $rationale} else {} end)
-        | if .topic == null then del(.topic) else . end]' \
+        | if .topic == null then del(.topic) else . end
+        | if .route_verdict == null then del(.route_verdict) else . end
+        | if .route_verdict_history == null then del(.route_verdict_history) else . end]' \
       --session-id "$session_id" \
       --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
       --argjson num "$new_task_num" \
@@ -521,7 +570,8 @@ for idx in $(echo "$dependency_order" | jq -r '.[]'); do
       --argjson parent "$task_number" \
       --arg topic "$parent_topic" \
       --arg report "$report_path" \
-      --audit-verdict "$WORKDIR/backlog-audit-${session_id}.json"
+      --audit-verdict "$WORKDIR/backlog-audit-${session_id}.json" \
+      "${rvc_args[@]}"
 done
 
 # Update next_project_number

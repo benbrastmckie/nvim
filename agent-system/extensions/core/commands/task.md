@@ -294,6 +294,33 @@ When $ARGUMENTS contains a description (no flags).
    - **Mark for declared abandonment**: capture the stated reason into `$declared_abandon_reason`
      and set `declared_abandon="true"`; proceed to Step 6, which writes both escape-hatch fields.
 
+5.7. **Creation-Time Route Estimate**. Derive `$entry_route_verdict` from `$improved_desc` per
+   `context/contracts/research-route-rubric.md`'s Creation-Time Estimate section.
+
+   ```
+   Creation-Time Route Estimate: derive an entry-route estimate from the task description alone,
+   per `context/contracts/research-route-rubric.md`'s Creation-Time Estimate section, choosing
+   `verdict` from the three-member creation set (`implement_direct`, `light_plan`, `phased_plan`)
+   in `context/contracts/route-verdict.md`'s creation-time narrowing — or omitting the field
+   entirely when the description asserts a checkable fact about current code (the default: start
+   at research). When a value is chosen, record it through `state-write.sh
+   --route-verdict-creation=<json>` in the SAME call that creates the task entry; `needs_more_research`
+   and `divide` are refused at that write layer and must never be proposed here.
+   ```
+
+   ```bash
+   entry_route_verdict=""   # default: omit -- "start at research"
+   # Judge $improved_desc per the rubric's decision rule:
+   #   1. If it ASSERTS one or more checkable facts about current code (Signal 1) -> leave
+   #      entry_route_verdict empty. This is the common case and needs no further judgment.
+   #   2. Otherwise (a self-contained spec, no claims to verify against live code) -> choose one
+   #      of the three creation values by the description's own file-count/structure cues and
+   #      set, e.g.:
+   #      entry_route_verdict='{"verdict":"light_plan","rationale":"self-contained, two edit sites named","evidence":["names file A and file B"]}'
+   # needs_more_research and divide are never legal values here -- refused at the write layer
+   # (state-write.sh --route-verdict-creation's own named refusals).
+   ```
+
 6. **Update state.json** (via `state-write.sh`). Create Task mode has no `session_id` of its
    own (no `command-gate-in.sh` call — the task does not exist yet), so generate one once,
    following the same self-generating fallback used by Sync Mode
@@ -312,6 +339,14 @@ When $ARGUMENTS contains a description (no flags).
    # below re-asserts it and is the sole owner of active_topics. Keeping this clause means
    # state.json carries the correct topic value in the window between this write and the set
    # call below, rather than depending entirely on that one later call succeeding.
+   ```bash
+   # --route-verdict-creation is passed only when Step 5.7's derivation produced a value --
+   # state-write.sh's own flag handler refuses a malformed/empty value, so the flag is omitted
+   # entirely rather than passed empty.
+   rvc_args=()
+   if [[ -n "$entry_route_verdict" ]]; then
+     rvc_args=(--route-verdict-creation="$entry_route_verdict")
+   fi
    bash .claude/scripts/state-write.sh \
      '.next_project_number = {NEW_NUMBER} |
       .active_projects = [{
@@ -323,11 +358,15 @@ When $ARGUMENTS contains a description (no flags).
         "topic": (if ($topic == "" | not) then $topic else null end),
         "declared_abandon_on_completion": (if ($declared_abandon == "true") then true else null end),
         "declared_abandon_reason": (if ($declared_abandon == "true") then $abandon_reason else null end),
+        "route_verdict": ($ARGS.named.route_verdict // null),
+        "route_verdict_history": (if ($ARGS.named.route_verdict_history_entry // null) != null then [$ARGS.named.route_verdict_history_entry] else null end),
         "created": $ts,
         "last_updated": $ts
       } | if .topic == null then del(.topic) else . end
         | if .declared_abandon_on_completion == null then del(.declared_abandon_on_completion) else . end
-        | if .declared_abandon_reason == null then del(.declared_abandon_reason) else . end] + .active_projects' \
+        | if .declared_abandon_reason == null then del(.declared_abandon_reason) else . end
+        | if .route_verdict == null then del(.route_verdict) else . end
+        | if .route_verdict_history == null then del(.route_verdict_history) else . end] + .active_projects' \
      --session-id "$session_id" \
      --arg ts "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
      --arg topic "$topic" \
@@ -335,12 +374,17 @@ When $ARGUMENTS contains a description (no flags).
      --arg declared_abandon "${declared_abandon:-false}" \
      --arg abandon_reason "${declared_abandon_reason:-}" \
      --audit-verdict <(echo "$backlog_audit") \
+     "${rvc_args[@]}" \
      --regen-todo
     ```
     Step 5.6's escape hatch is the only path that sets `declared_abandon="true"`; a task that
     did not take it carries neither `declared_abandon_on_completion` nor
     `declared_abandon_reason`, following the same set-then-`del`-when-absent pattern `topic`
-    already establishes above.
+    already establishes above. `route_verdict`/`route_verdict_history` follow the identical
+    pattern, reading the two bindings safely via `$ARGS.named.*` (never a bare `$route_verdict`
+    reference, which would be a jq compile error when `--route-verdict-creation` was not passed
+    at all) so this ONE filter compiles and runs correctly whether or not Step 5.7 produced a
+    value.
 
    **Forward-looking note**: this write carries no `dependencies` field — single-task creation
    has no dependency-declaration step today, and this mode does not add one. If a future

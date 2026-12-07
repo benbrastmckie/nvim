@@ -517,7 +517,7 @@ and the manifest read. A higher copy count widens this phase's criteria but not 
 
 ---
 
-### Phase 3: Rubric guidance and the three creation-site writes [NOT STARTED]
+### Phase 3: Rubric guidance and the three creation-site writes [COMPLETED]
 
 **Goal**: Each of the three creation paths derives an entry-route estimate from the cheap signals
 available at creation — the description text alone — and records it through Phase 2's primitive in
@@ -525,7 +525,7 @@ the same single `state-write.sh` call that creates the task.
 
 **Tasks**:
 
-- [ ] In `context/contracts/research-route-rubric.md`, add a `## Creation-Time Estimate (Cheap
+- [x] In `context/contracts/research-route-rubric.md`, add a `## Creation-Time Estimate (Cheap
       Signals Only)` section. State which of the five existing signals are even partially
       available before any round has run: Signal 1 is available only as "does this description
       ASSERT facts about current code?" (the assertion is visible; its truth is not checkable
@@ -536,29 +536,29 @@ the same single `state-write.sh` call that creates the task.
       small single-area change, `light_plan` when it needs edit sites named, `phased_plan` when it
       has a real dependency order. State explicitly that omission is the default and the common
       case, and that `needs_more_research`/`divide` are refused at the write layer with reasons.
-- [ ] In the same file, add a `## Canonical Creation-Facing Paragraph` fenced block, in the same
+- [x] In the same file, add a `## Canonical Creation-Facing Paragraph` fenced block, in the same
       copy-character-for-character style the existing `## Canonical Agent-Facing Paragraph` uses,
       naming the three-member set, the omission default, and the `--route-verdict-creation` write
       path. Do not add a lint for it (recorded Non-Goal).
-- [ ] In `commands/task.md`, add a Step 5.7 (after 5.6's escape hatch, before Step 6) deriving
+- [x] In `commands/task.md`, add a Step 5.7 (after 5.6's escape hatch, before Step 6) deriving
       `$entry_route_verdict` from `$improved_desc` per the rubric section, embedding the canonical
       paragraph verbatim, and defaulting to empty (omit). Extend Step 6's single
       `state-write.sh` call with `--route-verdict-creation` passed only when the derivation
       produced a value, and add the two conditional `route_verdict` / `route_verdict_history`
       clauses to its jq filter following the established set-then-`del`-when-absent pattern
       `topic` and `declared_abandon_*` already use. Keep it ONE call.
-- [ ] In `context/workflows/meta-interview.md`, add an Interview Stage 4.8 (after 4.7
+- [x] In `context/workflows/meta-interview.md`, add an Interview Stage 4.8 (after 4.7
       LandingTargetDeclaration, before Stage 5) deriving a per-task estimate into
       `entry_route_cells[]`. **No AskUserQuestion** — this is a derivation, not a prompt. Add an
       `Entry Route` column to Stage 5's `Tasks to Create` table and a column-legend paragraph in
       the same style the `Backlog Check` and `Landing Target` column legends use, so the user can
       object via the existing "Revise" option before any task is created. Mirror the derivation
       into Prompt Mode (Step 4.5/Step 5) so both modes write the field.
-- [ ] In `agents/meta-builder-agent.md`, extend the per-task `state-write.sh --allocate-into`
+- [x] In `agents/meta-builder-agent.md`, extend the per-task `state-write.sh --allocate-into`
       loop with the conditional `--route-verdict-creation` argument and the matching filter
       clauses, and update the illustrative "state.json Entry shape" JSON block to show
       `route_verdict`/`route_verdict_history` as conditionally present. Keep it ONE call per task.
-- [ ] In `skills/skill-spawn/SKILL.md`, add a derivation step before Stage 11 and extend Stage
+- [x] In `skills/skill-spawn/SKILL.md`, add a derivation step before Stage 11 and extend Stage
       11's per-task `state-write.sh` call the same way. State in that step what Recommendation 5
       of the research report established: a spawned child already starts at
       `status: "researched"`, so its estimate is asking whether the child can skip straight to

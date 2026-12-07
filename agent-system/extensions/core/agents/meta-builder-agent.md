@@ -204,7 +204,11 @@ re-prompt).
 This agent receives the delegation context's `collected_answers` object already populated and
 already confirmed (`collected_answers.confirmed: true`) and proceeds directly to Interview Stage
 6 (`CreateTasks`) below, using `collected_answers.task_list`, `.dependency_map`,
-`.external_dependencies`, and `.file_scope_per_task` exactly as Interview Stage 6 expects them.
+`.external_dependencies`, `.file_scope_per_task`, and `.entry_route_cells` exactly as Interview
+Stage 6 expects them. `entry_route_cells` is index-keyed exactly like `dependency_map` (task_idx
+-> an entry-route verdict JSON object, or absent/empty for "start at research") and was derived
+once at Interview Stage 4.8 (or Prompt Mode's mirror), confirmed by the user in Stage 5's `Entry
+Route` column — this agent never re-derives it independently of what that table showed.
 If `collected_answers.confirmed` is not `true`, this agent MUST NOT create any tasks — return a
 `failed` status noting the missing confirmation instead.
 
@@ -333,6 +337,32 @@ for position, task_idx in enumerate(sorted_indices); do
   #    (or '{}' when there are none -- an empty object is what makes the write below omit the
   #    field entirely, per dependency_rationale's own omit-the-key-when-absent convention).
 
+  # 2.5. Creation-Time Route Estimate: read $entry_route_verdict for THIS task from
+  #    collected_answers.entry_route_cells[task_idx] -- already derived at Interview Stage 4.8
+  #    (or Prompt Mode's mirror) per
+  #    `context/contracts/research-route-rubric.md`'s Creation-Time Estimate section, and already
+  #    confirmed by the user in Stage 5's `Entry Route` column. This agent performs NO derivation
+  #    or judgment of its own here, exactly as it forwards $BACKLOG_AUDIT_VERDICT_FILE unchanged
+  #    above -- the decision already happened upstream.
+  #
+  #    Creation-Time Route Estimate: derive an entry-route estimate from the task description
+  #    alone, per `context/contracts/research-route-rubric.md`'s Creation-Time Estimate section,
+  #    choosing `verdict` from the three-member creation set (`implement_direct`, `light_plan`,
+  #    `phased_plan`) in `context/contracts/route-verdict.md`'s creation-time narrowing -- or
+  #    omitting the field entirely when the description asserts a checkable fact about current
+  #    code (the default: start at research). When a value is chosen, record it through
+  #    `state-write.sh --route-verdict-creation=<json>` in the SAME call that creates the task
+  #    entry; `needs_more_research` and `divide` are refused at that write layer and must never
+  #    be proposed here.
+  #
+  #    entry_route_verdict="" by default (omit) when entry_route_cells[task_idx] is absent/empty;
+  #    otherwise the JSON object string entry_route_cells[task_idx] itself.
+  entry_route_verdict="${entry_route_cells[task_idx]:-}"
+  rvc_args=()
+  if [[ -n "$entry_route_verdict" ]]; then
+    rvc_args=(--route-verdict-creation="$entry_route_verdict")
+  fi
+
   # 3. Allocate the number and write the entry in one call. $task_title/$task_description come
   #    from task_list[].title/.description populated during the interview (Stage 3A);
   #    $batch_topic is non-empty by construction (Mode A has no Skip option).
@@ -343,12 +373,17 @@ for position, task_idx in enumerate(sorted_indices); do
     '.active_projects += [{
        project_number: $new_num, project_name: $ARGS.named.slug, status: "not_started",
        task_type: "meta", title: $ARGS.named.title, description: $ARGS.named.desc,
-       topic: $ARGS.named.topic, dependencies: $deps, artifacts: []
-     } + (if ($rationale | length) > 0 then {dependency_rationale: $rationale} else {} end)]' \
+       topic: $ARGS.named.topic, dependencies: $deps, artifacts: [],
+       route_verdict: ($ARGS.named.route_verdict // null),
+       route_verdict_history: (if ($ARGS.named.route_verdict_history_entry // null) != null then [$ARGS.named.route_verdict_history_entry] else null end)
+     } + (if ($rationale | length) > 0 then {dependency_rationale: $rationale} else {} end)
+       | if .route_verdict == null then del(.route_verdict) else . end
+       | if .route_verdict_history == null then del(.route_verdict_history) else . end]' \
     --allocate-into new_num \
     --arg slug "$slug" --arg title "$task_title" --arg desc "$task_description" \
     --arg topic "$batch_topic" --argjson deps "$final_deps_json" --argjson rationale "$final_rationale_json" \
     --audit-verdict "$BACKLOG_AUDIT_VERDICT_FILE" \
+    "${rvc_args[@]}" \
     --session-id "$SESSION_ID"
 
   # 4. Read back the number this call actually allocated (never assumed), by the slug just
@@ -387,13 +422,17 @@ above, for reference only; it is not a second, separate write):
   "topic": "agent-system",
   "dependencies": [35, 34],
   "dependency_rationale": {"35": {"kind": "semantic", "consumes": "..."}, "34": {"kind": "serialization"}},
-  "artifacts": []
+  "artifacts": [],
+  "route_verdict": {"verdict": "light_plan", "rationale": "...", "evidence": ["..."]},
+  "route_verdict_history": [{"verdict": "light_plan", "phase": "creation", "dispatch_seq": 0, "timestamp": "...", "disposition": "accepted"}]
 }
 ```
 (`dependency_rationale` present only when `final_rationale` is non-empty for this task — omitted
 entirely otherwise, per the field's own omit-the-key convention. See
 `.claude/context/patterns/dependency-edge-rationale.md` for the full vocabulary, not restated
-here.)
+here. `route_verdict`/`route_verdict_history` are likewise present only when Stage 4.8's
+Creation-Time Route Estimate derived a value for this task — omitted entirely when the
+description asserts a checkable fact about current code, the common "start at research" case.)
 
 Note: The `"topic"` field is always populated (topic assignment is mandatory, no
 Skip option exists in Stage 4.5's Mode A picker).
