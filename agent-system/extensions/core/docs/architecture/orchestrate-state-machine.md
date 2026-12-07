@@ -273,6 +273,15 @@ direct conflict with the no-verdict invariance just described, and no research a
 `implement_direct` yet, so removing it would leave an un-researched task with no fast path at
 all. The row is removed only once a research agent actually emits `implement_direct` in
 practice — a condition on live agent behavior, not a point in this document's own history.
+`scripts/orchestrate-route-verdict-census.sh` is the check site for this condition: it tallies
+`route_verdict_history[].verdict` from `specs/state.json` and `specs/archive/state.json` and
+reports the condition MET or NOT MET with the observed count, so a future task reads the
+condition from that command rather than re-deriving it by hand.
+
+**MEASUREMENT deferral.** The pre-implementation wall-clock share, the plan-size comparison, and
+the route-verdict-accuracy figures are taken once a population of non-route-policy-series tasks
+has accumulated enough research/plan rounds to be non-degenerate — `orchestrate-route-verdict-census.sh`'s
+own tally is where that population's size is read.
 
 **The `needs_research` fork stays live and compatible.** A plan round's `research` verdict
 reaches the research group through this SAME policy function (see the mapping table above); the

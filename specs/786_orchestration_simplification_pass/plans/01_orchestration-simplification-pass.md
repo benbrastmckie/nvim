@@ -344,26 +344,27 @@ new script's own output must reproduce whatever they return then, never these fi
 
 ---
 
-### Phase 4: Name the check site and the deferred measurement in the state-machine doc [NOT STARTED]
+### Phase 4: Name the check site and the deferred measurement in the state-machine doc [COMPLETED]
 
 **Goal**: Make the removal condition and the deferred MEASUREMENT discoverable from the document
 that owns the retention decision, so neither is re-derived by hand again.
 
 **Tasks**:
-- [ ] In `docs/architecture/orchestrate-state-machine.md`'s "The `--fast` Decision" section, add a
+- [x] In `docs/architecture/orchestrate-state-machine.md`'s "The `--fast` Decision" section, add a
       pointer naming the new census script as the check site for the removal condition, stating
       that the plan-first row is removed only on a MET verdict. Keep it pointer-shaped; do not
-      restate the script's output contract.
-- [ ] In the same document, record the MEASUREMENT deferral: the pre-implementation wall-clock
+      restate the script's output contract. *(completed)*
+- [x] In the same document, record the MEASUREMENT deferral: the pre-implementation wall-clock
       share, the plan-size comparison, and the verdict-accuracy figures are taken once a
       population of non-route-policy-series tasks has accumulated enough rounds to be
-      non-degenerate, and the census script is where that population's size is read.
-- [ ] Smoke-read the census script by invoking its source-store copy explicitly
+      non-degenerate, and the census script is where that population's size is read. *(completed)*
+- [x] Smoke-read the census script by invoking its source-store copy explicitly
       (`bash agent-system/extensions/core/scripts/orchestrate-route-verdict-census.sh`) to confirm
       the name in the pointer resolves to a working command. Do NOT invoke the deployed copy:
       Phase 3's edit has not been deployed yet, so a deployed-tree read resolves to nothing. This
       explicit source-store invocation is the declared true-read mechanism for this step.
-- [ ] Use no record-versioning language in either addition.
+      *(completed: resolves and prints the tally correctly)*
+- [x] Use no record-versioning language in either addition. *(completed: check-record-versioning.sh reports 0/0)*
 
 **Timing**: 45 minutes
 
