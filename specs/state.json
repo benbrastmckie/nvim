@@ -8102,24 +8102,93 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796545510_ae3f40",
-    "recorded_at": "2026-12-06T15:02:22Z",
+    "session_id": "sess_1796575885_7ed420",
+    "recorded_at": "2026-12-07T12:09:17Z",
     "tasks": [
       {
-        "number": 523,
-        "title": "Make Gate 27 MISSING_DECLARATION count call sites, not whole-file substring mentions",
-        "outcome": "completed"
+        "number": 777,
+        "title": "Route-verdict vocabulary, storage and validation contract",
+        "outcome": "completed",
+        "milestone": null
       },
       {
-        "number": 753,
-        "title": "Make every batch-presenting surface agree with live admission, so a presented /orchestrate command is never refused wholesale",
-        "outcome": "completed"
+        "number": 778,
+        "title": "Every research round ends with a calibrated route verdict",
+        "outcome": "completed",
+        "milestone": null
       },
       {
-        "number": 776,
-        "title": "battery_invocation_cost_profile_and_fix",
-        "outcome": "completed"
+        "number": 779,
+        "title": "Tiered plans sized to the research verdict, ending in a plan verdict",
+        "outcome": "completed",
+        "milestone": null
+      },
+      {
+        "number": 780,
+        "title": "Orchestrator next-move policy consumes stored route verdicts",
+        "outcome": "completed",
+        "milestone": null
+      },
+      {
+        "number": 781,
+        "title": "Divide, probe and hold-until moves wired end to end",
+        "outcome": "completed",
+        "milestone": null
+      },
+      {
+        "number": 782,
+        "title": "Task creation records an entry route estimate",
+        "outcome": "completed",
+        "milestone": null
+      },
+      {
+        "number": 783,
+        "title": "Faster sequencing: rolling dispatch and shared-record territory",
+        "outcome": "completed",
+        "milestone": null
+      },
+      {
+        "number": 784,
+        "title": "Roadmap tracks what changed and names the next natural milestone",
+        "outcome": "completed",
+        "milestone": null
       }
-    ]
+    ],
+    "milestones": [],
+    "route_verdicts": [
+      {
+        "task": 781,
+        "verdict": "phased_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 781,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 782,
+        "verdict": "phased_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 782,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      }
+    ],
+    "spawned_tasks": []
   }
 }
