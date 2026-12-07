@@ -6,15 +6,15 @@ next_project_number: 787
 
 ## Task Order
 
-*Updated 2026-12-06. Generated from state.json dependency graph.*
+*Updated 2026-12-07. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775,779,781,782,783,785 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 540,542,548,566,576,594,605,679,719,728,749,752,755,756,786 | 439,480,530,533,536,586,593,718,730,747,750,754,779,781,782,783,785 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,439,480,498,521,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775,781,782,783,785 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 540,542,548,566,576,594,605,679,719,728,749,752,755,756,786 | 439,480,530,533,536,586,593,718,730,747,750,754,781,782,783,785 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729,769 | 542,548,594,719,728,755 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
@@ -67,10 +67,8 @@ next_project_number: 787
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-779 [IMPLEMENTING] — Tiered plans sized to the research verdict, ending in a plan...
-  └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
 781 [RESEARCHING] — Divide, probe and hold-until moves wired end to end
-  └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
+  └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands
 782 [NOT STARTED] — Task creation records an entry route estimate
   └─ 786 [NOT STARTED] — Simplify the orchestration layer after the route policy lands (see above)
 783 [PLANNED] — Faster sequencing: rolling dispatch and shared-record territory
@@ -271,12 +269,13 @@ DONE WHEN: with no verdict written, every orchestration suite passes unchanged; 
 ---
 
 ### 779. Tiered plans sized to the research verdict, ending in a plan verdict
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 777
 - **Research**: [779_planner_tiers_and_plan_verdict/reports/01_planner-tiers-plan-verdict.md]
 - **Plan**: [779_planner_tiers_and_plan_verdict/plans/01_planner-tiers-plan-verdict.md]
+- **Summary**: [779_planner_tiers_and_plan_verdict/summaries/01_planner-tiers-plan-verdict-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
 

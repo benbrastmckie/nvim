@@ -1,10 +1,116 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 17,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/779_planner_tiers_and_plan_verdict/summaries/01_planner-tiers-plan-verdict-summary.md",
+      "summary": "Six-phase implementation: Plan Tier field + light-tier size gate in validate-artifact.sh, planner-agent/reviser-agent route-verdict emission and tier selection, validate-return-meta.sh Check 7 revise-phase fix, two falsified-claim corrections, redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Wired the plan side of the orchestration route-verdict series: a Plan Tier field (light|phased) driving tier-keyed required sections and a light-tier size gate in validate-artifact.sh; planner-agent reads the stored research verdict and sizes the plan to it; reviser-agent preserves the tier on revision; both agents now emit a required next route verdict on every plan-round return; validate-return-meta.sh Check 7 now accepts a reviser-agent round. All 6 phases landed and the source store was redeployed, with one pre-existing, out-of-scope Gate 20 eager-load finding recorded as a Reasoned Exclusion."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/agents/planner-agent.md",
+    "agent-system/extensions/core/agents/reviser-agent.md",
+    "agent-system/extensions/core/context/contracts/route-verdict.md",
+    "agent-system/extensions/core/context/formats/plan-format.md",
+    "agent-system/extensions/core/context/formats/return-metadata-file.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/rules/plan-format-enforcement.md",
+    "agent-system/extensions/core/scripts/tests/test-validate-artifact.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-return-meta.sh",
+    "agent-system/extensions/core/scripts/validate-artifact.sh",
+    "agent-system/extensions/core/scripts/validate-return-meta.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "plan-file-scope-harvest.sh harvests a plan's declared file_scope from the Files-to-modify blocks of EVERY phase in the plan, all at once, at plan-creation postflight -- not incrementally as each phase is later executed. This means a later phase's own declared files are already union-merged into the task's file_scope before that phase ever runs, even if the plan's own prose (written earlier in the same authoring pass) asserts those files are 'not yet in scope' and need a mid-dispatch widening. Before running a planned mid-dispatch file_scope-widening step, re-check specs/state.json's live file_scope first -- it may already be a no-op.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/779_planner_tiers_and_plan_verdict/summaries/01_planner-tiers-plan-verdict-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "file_scope",
+        "plan-file-scope-harvest",
+        "mid-dispatch-widening",
+        "stale-premise",
+        "plan-postflight"
+      ]
+    },
+    {
+      "content": "check-extension-docs.sh's check_referenced_scripts_declared lint scans every commands/*.md, skills/*/SKILL.md, agents/*.md, README.md, and EXTENSION.md file for any bare token matching [A-Za-z0-9_-]+\\.(sh|sql)\\b (after stripping http(s) URLs) and fails the extension unless that exact name is declared in some extension's provides.scripts/provides.hooks or an external_scripts entry. A worked JSON example inside an agent prompt that illustratively names a file ending in .sh or .sql (e.g. a hold_until condition's path field) will trip this lint even though it is plainly just example text, not a real script reference. Use a non-script-looking illustrative extension (.marker, .json, .flag, no extension) in worked examples instead.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/779_planner_tiers_and_plan_verdict/summaries/01_planner-tiers-plan-verdict-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "check-extension-docs",
+        "doc-lint",
+        "script-reference",
+        "worked-example",
+        "deploy-headless"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "plan-file-scope-harvest.sh timing",
+      "predicate": "measured fact is",
+      "value": "In this repository, plan-file-scope-harvest.sh harvests file_scope from ALL phases' declared Files-to-modify blocks at plan-creation postflight, not incrementally per executed phase -- confirmed via git show on the plan-creation commit (508c6459a), which already added Phase 6's two correction-target files to file_scope before any implement-phase dispatch ran.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/plan-file-scope-harvest.sh"
+    },
+    {
+      "subject": "check-extension-docs.sh script-reference lint",
+      "predicate": "measured fact is",
+      "value": "check_referenced_scripts_declared matches the regex [A-Za-z0-9_-]+\\.(sh|sql)\\b against every commands/skills/agents/README/EXTENSION doc in an extension, and fails if the matched bare filename is not declared in some extension's provides.scripts/provides.hooks. It has no sense of 'this is just a prose example' -- a worked-example path ending in .sh or .sql in an agent prompt trips it.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/check-extension-docs.sh:1200-1301"
+    },
+    {
+      "subject": "two distinct, unrelated context-budget gates in this repository",
+      "predicate": "finding is",
+      "value": "validate-context-budgets.sh (per-agent load_when-context-total budget, e.g. planner-agent vs. a 15000-token cap) and deploy-headless.sh's embedded verify-deploy.sh Gate 20 'orchestrator context budget lock' (measure-eager-context.sh, measuring the orchestrator session's own eager CLAUDE.md-plus-always-loaded-rules total against a fixed byte baseline) are independent gates measuring different surfaces. A failure in one does not imply anything about the other, and growth in a shared eagerly-loaded file (e.g. plan-format.md, pulled by multiple agents' load_when) can move the first without touching the second at all.",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "validate-return-meta.sh Check 7 vs Check 8",
+      "predicate": "finding is",
+      "value": "Check 7 (next shape-and-wrong-set validation when next is present) and Check 8 (next PRESENCE REQUIRED on a completed research round) are deliberately separate, sequentially-appended checks in validate-return-meta.sh, not one check extended. A phase-derivation normalization fix to Check 7 (treating a raw delegation_path[1]=='revise' as the plan-round phase) has zero interaction with Check 8's own, independent research-round gate.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/validate-return-meta.sh:392-485"
+    },
+    {
+      "subject": "generate-context-line-counts.sh --only path argument form",
+      "predicate": "measured fact is",
+      "value": "The --only flag's path argument must be given relative to REPO_ROOT in the form agent-system/extensions/<ext>/context/<index-entry-path>, i.e. the extension's context/ directory prepended to the bare path value stored in that extension's index-entries.json entry (e.g. 'formats/plan-format.md' in the JSON becomes 'agent-system/extensions/core/context/formats/plan-format.md' as the --only argument). Passing the bare index-entries.json path value directly is rejected with 'does not resolve to any known index-entries.json entry'.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/generate-context-line-counts.sh:120-156"
+    },
+    {
+      "subject": "light-tier plan validation fail-safe direction",
+      "predicate": "decision is",
+      "value": "validate-artifact.sh's new Plan Tier detection treats any unrecognized **Plan Tier** value (not exactly 'light', 'phased', or absent) as a WARN plus fallback to the phased (stricter) required-sections set -- never a silent fallback to the relaxed light set. This mirrors the repo's existing convention for every other new advisory-first vocabulary addition: fail toward more enforcement, never less, on an unrecognized input.",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/validate-artifact.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796575885_7ed420",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 17
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
+  }
 }

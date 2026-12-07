@@ -6651,7 +6651,7 @@
     {
       "project_number": 779,
       "project_name": "planner_tiers_and_plan_verdict",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Tiered plans sized to the research verdict, ending in a plan verdict",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: planner-agent and reviser-agent read the task's stored research verdict and produce a plan at the matching tier:\n- light plan: phases, files, acceptance checks only; target <= ~10KB; NO baseline measurement and NO re-verification of research (the implementer measures at HEAD).\n- phased plan: multiple phases with explicit phase dependencies (waves) so the implementer can run independent phases in parallel.\nEvery plan round ends with a plan verdict (research | probe | revise | divide | hold_until <condition> | implement, per route_verdict_contract's context/contracts/route-verdict.md) plus a one-line rationale in `next`.\n\nFORMAT: context/formats/plan-format.md, rules/plan-format-enforcement.md and scripts/validate-artifact.sh updated so both tiers validate (light-tier plans are not failed for omitting sections only the phased tier requires).\n\nEvidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.\n\nDONE WHEN: both tiers validate under validate-artifact.sh; a light plan produced for a fixture small task is under the size target; planner and reviser return contracts require `next`; fixtures exist for each plan verdict value; existing suites pass; redeploy clean.",
@@ -6682,10 +6682,15 @@
           "path": "specs/779_planner_tiers_and_plan_verdict/plans/01_planner-tiers-plan-verdict.md",
           "type": "plan",
           "summary": "Six-phase, three-wave phased plan for Plan Tier validation plus plan-round next route-verdict emission."
+        },
+        {
+          "path": "specs/779_planner_tiers_and_plan_verdict/summaries/01_planner-tiers-plan-verdict-summary.md",
+          "type": "summary",
+          "summary": "Six-phase implementation: Plan Tier field + light-tier size gate in validate-artifact.sh, planner-agent/reviser-agent route-verdict emission and tier selection, validate-return-meta.sh Check 7 revise-phase fix, two falsified-claim corrections, redeploy."
         }
       ],
       "created": "2026-12-06T08:46:36Z",
-      "last_updated": "2026-12-06T22:51:53Z",
+      "last_updated": "2026-12-07T00:04:43Z",
       "session_id": "sess_1796575885_7ed420",
       "dependency_rationale": {
         "777": {
@@ -6775,7 +6780,8 @@
         },
         "degradations_count": 45
       },
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "completion_summary": "Wired the plan side of the orchestration route-verdict series: a Plan Tier field (light|phased) driving tier-keyed required sections and a light-tier size gate in validate-artifact.sh; planner-agent reads the stored research verdict and sizes the plan to it; reviser-agent preserves the tier on revision; both agents now emit a required next route verdict on every plan-round return; validate-return-meta.sh Check 7 now accepts a reviser-agent round. All 6 phases landed and the source store was redeployed, with one pre-existing, out-of-scope Gate 20 eager-load finding recorded as a Reasoned Exclusion."
     },
     {
       "project_number": 780,

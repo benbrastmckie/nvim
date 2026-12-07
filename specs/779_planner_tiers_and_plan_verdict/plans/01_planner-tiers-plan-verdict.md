@@ -1,7 +1,7 @@
 # Implementation Plan: Task #779
 
 - **Task**: 779 - Tiered plans sized to the research verdict, ending in a plan verdict
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7.5 hours
 - **Dependencies**: 777 (route-verdict contract; completed)
 - **Research Inputs**: specs/779_planner_tiers_and_plan_verdict/reports/01_planner-tiers-plan-verdict.md

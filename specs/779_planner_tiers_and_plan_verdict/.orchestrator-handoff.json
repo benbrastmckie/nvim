@@ -1,18 +1,18 @@
 {
   "task_number": 779,
-  "phase": "plan",
-  "status": "planned",
-  "dispatch_seq": 13,
-  "session_id": "sess_1796575885_7ed420_779",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "dispatch_seq": 17,
+  "session_id": "sess_1796575885_7ed420",
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Authored a six-phase, three-wave phased plan for the plan-side route-verdict wiring: a Plan Tier field (light|phased, default phased) in plan-format.md and the enforcement checklist, a tier-keyed PLAN_SECTIONS_LIGHT branch plus a WARN-level ~10KB size gate in validate-artifact.sh, planner-agent reading the stored route_verdict and sizing its plan to it, next emission in both planner and reviser return contracts, and the one-line validate-return-meta.sh Check 7 fix that normalizes delegation_path[1]=='revise' to the plan round. Re-measurement changed three things the research report had open: the flagged file_scope question is already resolved (research postflight merged the widening at commit bdb91caac, 5 entries to 7), validate-context-budgets.sh is measured red at 10 violations with planner-agent at 34344/15000 which inverted the inline-vs-new-standards-file decision, and two out-of-scope documents carry claims this task falsifies and are corrected in the final phase behind the sanctioned mid-dispatch --file-scope-add widening. All 28 suites the selector returns across the plan's phases, plus the line_count check, measured green at starting commit c01ccafac; validate-context-budgets.sh measured red at 10 violations, so the two criteria naming it are phrased baseline-relative.",
+  "summary": "Wired the plan side of the orchestration route-verdict series across all 6 phases: a Plan Tier field (light|phased) in plan-format.md driving a tier-keyed required-sections branch and a light-tier size gate in validate-artifact.sh; planner-agent reads the task's stored route_verdict and sizes the plan to it, and reviser-agent preserves the tier on revision; both agents now emit a required next route verdict on every plan-round return; validate-return-meta.sh Check 7 normalizes a reviser-agent round's delegation_path[1]=='revise' to the plan-round phase. Source store redeployed at phase close; the deployed tree confirmed to carry every change. One pre-existing, out-of-scope Gate 20 (measure-eager-context.sh) eager-load overage was found and recorded as a Reasoned Exclusion on Phase 6 rather than silently claimed as a clean deploy-headless.sh exit -- it predates this task (documented by task 780's own summary) and touches none of this task's file_scope.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/779_planner_tiers_and_plan_verdict/plans/01_planner-tiers-plan-verdict.md",
-      "summary": "Six-phase, three-wave phased plan for Plan Tier validation plus plan-round next route-verdict emission."
+      "type": "summary",
+      "path": "specs/779_planner_tiers_and_plan_verdict/summaries/01_planner-tiers-plan-verdict-summary.md",
+      "summary": "Six-phase implementation: Plan Tier field + light-tier size gate in validate-artifact.sh, planner-agent/reviser-agent route-verdict emission and tier selection, validate-return-meta.sh Check 7 revise-phase fix, two falsified-claim corrections, redeploy."
     }
   ]
 }
