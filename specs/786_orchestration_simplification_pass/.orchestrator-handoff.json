@@ -1,0 +1,20 @@
+{
+  "status": "implemented",
+  "dispatch_seq": 6,
+  "phases_completed": 5,
+  "phases_total": 5,
+  "summary": "Corrected the task's four-item supersession premise on durable record (none of the needs_research fork, --fast's plan-first row, --force-phases, or orchestrate-recover-outcome.sh is actually superseded), cleared commands/orchestrate.md and conclusion-stage.md to zero record-versioning findings, and built a tested census script (orchestrate-route-verdict-census.sh, 14/14 assertions PASS) that makes the retained mechanisms' removal condition mechanically checkable. Pointed docs/architecture/orchestrate-state-machine.md at that check site and the deferred MEASUREMENT condition, then closed with a clean redeploy (gates 3, 4, 20 all PASS) and every DONE WHEN figure recorded as measured in the implementation summary rather than asserted.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/786_orchestration_simplification_pass/summaries/01_orchestration-simplification-pass-summary.md",
+      "summary": "Full implementation summary with the census output, the re-measured line counts, the deferred wall-clock/plan-size measurement, and the four non-removal reasons."
+    },
+    {
+      "type": "other",
+      "path": "specs/786_orchestration_simplification_pass/records/premise-correction.md",
+      "summary": "Durable correction record replacing the task's four-item supersession premise, with re-derived figures and the retired line-count criterion's evidence."
+    }
+  ]
+}

@@ -7412,7 +7412,7 @@
     {
       "project_number": 786,
       "project_name": "orchestration_simplification_pass",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Simplify the orchestration layer after the route policy lands",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: After the route policy, rolling dispatch and robustness work land, delete or merge mechanisms they supersede: the needs_research fork, research-first default triage rows, forced-phase special cases the policy now covers, redundant recovery paths. Slim the Move 4/5 conclusion stage (fewer steps, fewer approval gates, one compact report; context/contracts/conclusion-stage.md). Shrink orchestrate-cycle-plan.sh and orchestrate-cycle-postflight.sh (currently ~3.5k and ~3k lines). Rewrite docs/architecture/orchestrate-state-machine.md and the /orchestrate command doc (commands/orchestrate.md, skills/skill-orchestrate/SKILL.md) to state the new design only (no record-versioning language).\n\nMEASUREMENT: on the next real batch, measure pre-implementation share of wall-clock and plan size against the 150-task baseline (30% median research+plan share, 44KB median plan), and record route-verdict accuracy (implement_direct tasks that later needed a plan; light plans that needed revision).\n\nEvidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.\n\nDONE WHEN: removed paths have no remaining callers (grep-verified); every remaining suite passes; line counts of orchestrate-cycle-plan.sh and orchestrate-cycle-postflight.sh drop materially; the measurement and verdict-accuracy figures are recorded in the implementation summary; redeploy clean.",
@@ -7452,10 +7452,15 @@
           "path": "specs/786_orchestration_simplification_pass/plans/01_orchestration-simplification-pass.md",
           "type": "plan",
           "summary": "Five-phase plan: premise correction on durable record, record-versioning cleanup, census instrumentation, doc check-site pointer, redeploy and figure recording."
+        },
+        {
+          "path": "specs/786_orchestration_simplification_pass/summaries/01_orchestration-simplification-pass-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary with the census output, the re-measured line counts, the deferred wall-clock/plan-size measurement, and the four non-removal reasons."
         }
       ],
       "created": "2026-12-06T08:46:36Z",
-      "last_updated": "2026-12-07T19:23:41Z",
+      "last_updated": "2026-12-07T20:23:11Z",
       "session_id": "sess_1796659038_efef5f",
       "dependency_rationale": {
         "778": {
@@ -7585,7 +7590,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 5
-      }
+      },
+      "completion_summary": "Corrected the task's four-item supersession premise on durable record (none of the four named mechanisms is actually superseded), cleared commands/orchestrate.md and context/contracts/conclusion-stage.md to zero record-versioning findings, built and declared orchestrate-route-verdict-census.sh with a 14-assertion test suite so the retained mechanisms' removal condition is mechanically checkable, pointed orchestrate-state-machine.md at that check site, and closed with a clean redeploy (gates 3/4/20 PASS) and every DONE WHEN figure recorded as measured rather than asserted."
     }
   ],
   "completed_projects": [],

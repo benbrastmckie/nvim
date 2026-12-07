@@ -1,7 +1,7 @@
 # Implementation Plan: Orchestration Simplification Pass
 
 - **Task**: 786 - Simplify the orchestration layer after the route policy lands
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6 hours
 - **Dependencies**: 778, 779, 780, 781, 782, 783, 784, 785 (all completed)
 - **Research Inputs**: specs/786_orchestration_simplification_pass/reports/01_orchestration-simplification-audit.md

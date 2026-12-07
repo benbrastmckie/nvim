@@ -1,10 +1,129 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/786_orchestration_simplification_pass/summaries/01_orchestration-simplification-pass-summary.md",
+      "summary": "All five phases completed: premise correction on durable record, four record-versioning findings cleared, the removal-condition census script and its test suite built and declared, the state-machine doc pointed at the check site, and a clean redeploy with every DONE WHEN figure recorded as measured."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Corrected the task's four-item supersession premise on durable record (none of the four named mechanisms is actually superseded), cleared commands/orchestrate.md and context/contracts/conclusion-stage.md to zero record-versioning findings, built and declared orchestrate-route-verdict-census.sh with a 14-assertion test suite so the retained mechanisms' removal condition is mechanically checkable, pointed orchestrate-state-machine.md at that check site, and closed with a clean redeploy (gates 3/4/20 PASS) and every DONE WHEN figure recorded as measured rather than asserted."
+  },
+  "modified_files": [
+    "specs/786_orchestration_simplification_pass/records/premise-correction.md",
+    "agent-system/extensions/core/commands/orchestrate.md",
+    "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/orchestrate-route-verdict-census.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-route-verdict-census.sh",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "specs/786_orchestration_simplification_pass/summaries/01_orchestration-simplification-pass-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "jq's --argjson (and any command-substitution-built shell argument carrying a whole JSON document) fails with 'Argument list too long' (exit 126) once the source JSON file is large (observed against a multi-hundred-KB specs/state.json). Fix: use `jq --slurpfile name <path>` instead, which reads the file directly with no argument-length limit, binding the result as a one-element array ($name[0] for the parsed document). Applies to any script in this codebase that builds a jq filter argument from a large state.json/archive/state.json read via command substitution.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/786_orchestration_simplification_pass/summaries/01_orchestration-simplification-pass-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "jq",
+        "slurpfile",
+        "argjson",
+        "argument-list-too-long",
+        "state.json"
+      ]
+    },
+    {
+      "content": "A new core script that must run correctly from BOTH the deployed tree (.claude/scripts/) and the agent-system source store (agent-system/extensions/core/scripts/), with no REPO_ROOT environment override required at either location, should set `DEPLOY_ROOT_GUARD_SELF_CORRECT=1` before sourcing `deploy-root-guard.sh` (same pattern as sync-manifest-scripts.sh / check-extension-docs.sh). This makes the guard try `git rev-parse --show-toplevel` and accept the result as REPO_ROOT when the candidate root holds agent-system/extensions directly or a .claude-extensions.json whose core.source_dir resolves -- without this opt-in, the guard hard-refuses (exit 1) when invoked from the source store, because its default REPO_ROOT derivation (SCRIPT_DIR/../..) is only correct two levels under a deploy-tree root.",
+      "category": "PATTERN",
+      "source_artifact": "specs/786_orchestration_simplification_pass/summaries/01_orchestration-simplification-pass-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "deploy-root-guard",
+        "self-correct",
+        "REPO_ROOT",
+        "source-store",
+        "deploy-tree"
+      ]
+    },
+    {
+      "content": "A Bash tool call that exceeds the harness's own ~120s default foreground timeout is auto-backgrounded, but the underlying process can be silently killed (observed: a verify-touched.sh run stopped mid-output with no RC= sentinel and no PASS/FAIL summary, and `ps -p <pid>` later found it gone) if later Bash tool calls in the same turn-sequence are issued as separate invocations rather than as a true detached background job. The reliable pattern for a long local verification/build run: start it explicitly backgrounded in ONE call via `nohup bash -c '... ; echo RC=$? >> logfile' >/dev/null 2>&1 & disown; echo pid=$!`, capturing the PID from that same call, then poll liveness with a `kill -0 \"$pid\"` loop (bounded, e.g. 580s per Bash-tool invocation) in subsequent calls until the sentinel RC= line appears in the log.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/786_orchestration_simplification_pass/summaries/01_orchestration-simplification-pass-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "nohup",
+        "disown",
+        "kill -0",
+        "bounded-wait",
+        "auto-background",
+        "verify-touched"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "verify-deploy.sh gate 20 per-file ceiling sub-check",
+      "predicate": "finding is",
+      "value": "The per-file byte-ceiling sub-check for commands/orchestrate.md and skills/skill-orchestrate/SKILL.md inside verify-deploy.sh's gate 20 (orchestrator context budget) reads bytes from the SOURCE STORE copy (agent-system/extensions/core/...), never the deployed .claude/ tree -- documented in the script as 'predict from source store, never read the deploy tree'. This means gate 20 can PASS on a source-store edit even while the deployed tree is still stale (pre-redeploy), unlike gate 3/gate 5 (deployed-vs-source content-hash equality), which correctly fail on that same staleness.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/verify-deploy.sh (Gate 20, measure-eager-context.sh integration)"
+    },
+    {
+      "subject": "deploy-root-guard.sh DEPLOY_ROOT_GUARD_SELF_CORRECT opt-in",
+      "predicate": "decision is",
+      "value": "A core script needing correct REPO_ROOT resolution from both .claude/scripts/ (deployed) and agent-system/extensions/core/scripts/ (source store), with no environment override required, opts into deploy-root-guard.sh's self-correcting path via `DEPLOY_ROOT_GUARD_SELF_CORRECT=1` set immediately before sourcing the guard. Without that opt-in the guard hard-refuses (exit 1) on source-store invocation, because the un-opted default REPO_ROOT derivation (SCRIPT_DIR/../..) is correct only two levels under a deploy-tree root.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/deploy-root-guard.sh"
+    },
+    {
+      "subject": "jq --argjson with a large state.json",
+      "predicate": "finding is",
+      "value": "jq --argjson (or any command-substitution-built shell argument carrying a whole large JSON document, e.g. the repository's specs/state.json) fails with 'Argument list too long', exit 126. The fix is `jq --slurpfile name <path>`, which reads the file directly from disk with no shell argument-length limit, binding the parsed document as $name[0].",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-route-verdict-census.sh"
+    },
+    {
+      "subject": "Bash tool auto-backgrounding across separate tool-call invocations",
+      "predicate": "finding is",
+      "value": "A Bash tool call that exceeds the harness's ~120s default foreground timeout is auto-backgrounded by the harness, but the underlying process was observed to be silently killed when subsequent Bash tool calls (each a fresh shell invocation) were issued afterward rather than the caller explicitly detaching it (nohup + disown + captured PID) within one call. Reliable long-running-local-verification pattern: start it explicitly backgrounded in ONE call (nohup bash -c '...; echo RC=$? >> log' & disown; echo pid=$!), then poll kill -0 \"$pid\" in a bounded loop across subsequent calls until the log's RC= sentinel appears.",
+      "ko_type": "constraint",
+      "confidence": 0.8,
+      "source_loc": "specs/786_orchestration_simplification_pass/handoffs/phase-3-handoff-20261207T211000Z.md"
+    },
+    {
+      "subject": "test-gate-cache-equivalence.sh under concurrent host load",
+      "predicate": "finding is",
+      "value": "test-gate-cache-equivalence.sh can time out at its own 600s per-suite bound when several sibling /orchestrate dispatches run test batteries concurrently on the same host; run-all.sh already lists this suite as EXPECTED (not NEW) when it fails this way, so a verify-touched.sh run reporting exit 1 solely from this suite under concurrent load is an environmental flake, not a regression.",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": ".claude/scripts/tests/test-gate-cache-equivalence.sh"
+    },
+    {
+      "subject": "route_verdict_history entry schema",
+      "predicate": "finding is",
+      "value": "Each specs/state.json route_verdict_history[] entry carries an explicit 'phase' field ('research' or 'plan') distinguishing which round emitted the verdict, separate from the verdict value itself. This field is necessary because 'divide' is a legal member of BOTH the research-round and plan-round closed sets (route-verdict-vocabulary.sh), so the round cannot be re-derived from the verdict value alone for every entry.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "specs/state.json (route_verdict_history schema)"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796659038_efef5f",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 5,
+    "phases_total": 5
   }
 }

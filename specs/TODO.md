@@ -13,7 +13,7 @@ next_project_number: 787
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775,786 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,521,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 540,542,548,566,576,594,605,679,719,728,749,752,755,756 | 439,480,530,533,536,586,593,718,730,747,750,754 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729,769 | 542,548,594,719,728,755 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
@@ -67,7 +67,6 @@ next_project_number: 787
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-786 [IMPLEMENTING] — Simplify the orchestration layer after the route policy lands
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
   └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
@@ -113,12 +112,13 @@ next_project_number: 787
 ## Tasks
 
 ### 786. Simplify the orchestration layer after the route policy lands
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 778, Task 779, Task 780, Task 781, Task 782, Task 783, Task 784, Task 785
 - **Research**: [786_orchestration_simplification_pass/reports/01_orchestration-simplification-audit.md]
 - **Plan**: [786_orchestration_simplification_pass/plans/01_orchestration-simplification-pass.md]
+- **Summary**: [786_orchestration_simplification_pass/summaries/01_orchestration-simplification-pass-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.
 
