@@ -8410,18 +8410,18 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796659038_efef5f",
-    "recorded_at": "2026-12-07T20:26:18Z",
+    "session_id": "sess_1796752477_44d444",
+    "recorded_at": "2026-12-08T18:22:14Z",
     "tasks": [
       {
-        "number": 785,
-        "title": "Loop robustness: quota failures and watchdog reaping",
-        "outcome": "completed",
+        "number": 787,
+        "title": "Make the core gate suite and the batch-gate narrowing honest in a deploy consumer",
+        "outcome": "planned",
         "milestone": null
       },
       {
-        "number": 786,
-        "title": "Simplify the orchestration layer after the route policy lands",
+        "number": 788,
+        "title": "Widen the lean-lsp SessionStart registration hook beyond the startup source",
         "outcome": "completed",
         "milestone": null
       }
@@ -8429,15 +8429,15 @@
     "milestones": [],
     "route_verdicts": [
       {
-        "task": 785,
-        "verdict": "phased_plan",
+        "task": 788,
+        "verdict": "light_plan",
         "phase": "research",
         "from_group": "plan",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 785,
+        "task": 788,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -8445,19 +8445,11 @@
         "disposition": "accepted"
       },
       {
-        "task": 786,
+        "task": 787,
         "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
         "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 786,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
         "disposition": "accepted"
       }
     ],
