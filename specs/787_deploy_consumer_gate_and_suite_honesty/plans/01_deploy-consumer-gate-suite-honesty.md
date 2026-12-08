@@ -237,7 +237,7 @@ confirms both by grep at HEAD before editing rather than trusting these line num
 
 ---
 
-### Phase 2: Measure the real source-store-required set and roster it (Symptom 1) [NOT STARTED]
+### Phase 2: Measure the real source-store-required set and roster it (Symptom 1) [COMPLETED]
 
 **Goal**: `run-all.sh` skips every suite that genuinely cannot run without a local source store,
 with membership decided by live measurement in a real deploy consumer. This phase closes
@@ -246,27 +246,27 @@ defect.
 
 **Tasks**:
 
-- [ ] Re-derive the candidate set at HEAD:
+- [x] Re-derive the candidate set at HEAD:
       `grep -rlE 'common_test_resolve_subject[[:space:]]+"[^"]*"[[:space:]]+"source-store"'
       agent-system/extensions/core/scripts/tests/*.sh`, then subtract the current
       `SOURCE_STORE_REQUIRED_BASENAMES` members. Use the re-derived list, not this plan's
       plan-time counts.
-- [ ] Redeploy the consumer so the measurement runs against current core sources, then measure
+- [x] Redeploy the consumer so the measurement runs against current core sources, then measure
       the whole candidate set in **one** invocation from inside the consumer:
       `bash .claude/scripts/tests/run-all.sh --only <comma-separated candidate basenames>`.
       Record per-suite pass/fail verbatim into the task's `records/` directory — this measurement
       is the phase's primary evidence and must be reproducible from the artifact.
-- [ ] Add every measured-FAILING basename to `SOURCE_STORE_REQUIRED_BASENAMES`, in the array's
+- [x] Add every measured-FAILING basename to `SOURCE_STORE_REQUIRED_BASENAMES`, in the array's
       existing alphabetical order. The two suites the dispatch names
       (`test-gate-out-repair-reporting.sh`, `test-orchestrate-build-dispatch.sh`) are expected
       members; include them on their own measured result, not on the dispatch's assertion.
-- [ ] Extend the array's header comment with one line per newly added suite naming its specific
+- [x] Extend the array's header comment with one line per newly added suite naming its specific
       unconditional-resolution site, mirroring how `test-orchestrate-conclusion-aggregate.sh`'s
       cases `(j)`/`(k)` are cited today. Follow the existing header's precedent of recording a
       *rejected* candidate too (as it already does for `test-deploy-baseline-lib.sh`): list every
       pattern-matching suite that measured PASS, with its measured result, so Phase 3's allowlist
       has a documented source.
-- [ ] Do **not** touch the parallel path's `SKIP_INDICES`/`SKIP_REASON` population: both paths
+- [x] Do **not** touch the parallel path's `SKIP_INDICES`/`SKIP_REASON` population: both paths
       draw from the shared `is_source_store_required_suite`, so the single array edit covers both.
       Confirm that by reading, and state the confirmation.
 

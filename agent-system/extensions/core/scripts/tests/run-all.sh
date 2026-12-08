@@ -779,17 +779,68 @@ fi
 # fail for an unrelated, pre-existing reason instead -- a verify-deploy.sh gate-cache
 # warm-cache control case -- so it is deliberately left OUT of the roster below rather than
 # silently included on an unverified assumption.
+#
+# 2026-12-08 measurement (deploy-consumer repository with no agent-system/ tree): the full
+# candidate set (every suite using `common_test_resolve_subject ... "source-store"` with no
+# fallback, minus the 10 already-rostered above and test-common-lib.sh, the helper's own
+# meta-test and a permanent allowlist entry in lint-subject-resolution-declaration.sh, so not a
+# real instance) was run in ONE `run-all.sh --only <30 basenames>` invocation. 13 of the 30
+# measured FAIL there and are added below, each for its own unconditional-resolution site:
+#   - test-check-working-tree-residue.sh: resolves check-working-tree-residue.sh source-store-only
+#   - test-deploy-root-guard.sh: cases (f)/(g) hardcode a fixture
+#     `.claude-extensions.json` whose `core.source_dir` is `$REPO_ROOT/agent-system/extensions/core`
+#     -- a path that exists only when $REPO_ROOT IS the source store
+#   - test-force-phases.sh: resolves skill-base.sh source-store-only
+#   - test-gate-out-repair-reporting.sh: resolves skill-base.sh (source store) source-store-only
+#     (the dispatch's first named suite)
+#   - test-lint-postflight-boundary.sh: resolves skill-meta/SKILL.md and commands/task.md
+#     source-store-only
+#   - test-orchestrate-build-dispatch.sh: Group 13's "regression polarity two" assertion opens
+#     `agent-system/extensions/core/context/standards/user-decision-contract.md` directly, with no
+#     deployed-tree fallback (the dispatch's second named suite)
+#   - test-postflight-deploy-gate.sh: resolves update-task-status.sh source-store-only
+#   - test-redeploy-checkpoint-promotion.sh: resolves redeploy-checkpoint-lib.sh source-store-only
+#   - test-return-meta-status-vocabulary.sh: asserts a fixed set of extension-declared terminal
+#     statuses tied to the source-store repository's own locally-loaded extension topology, which
+#     a different consumer repository's loaded extensions do not reproduce
+#   - test-roadmap-generation.sh: resolves roadmap-integration.sh source-store-only
+#   - test-task-lookup-lib.sh: resolves task-lookup-lib.sh source-store-only
+#   - test-task-readiness-lib.sh: resolves task-classification-lib.sh source-store-only
+#   - test-transient-blocker-lib.sh: resolves transient-blocker-lib.sh source-store-only
+# The remaining 17 of the 30 measured PASS in the same consumer and are deliberately left OUT of
+# the roster below on that measured evidence, not a grep-pattern guess: test-generate-context-line-counts.sh,
+# test-handoff-reader-parity.sh, test-index-entries-schema.sh, test-install-uninstall-extension.sh,
+# test-migrate-roadmap-next-to-state.sh, test-migrate-roadmap-to-milestones.sh,
+# test-orchestrate-route-verdict-census.sh, test-reap-tmp-sweep.sh, test-redeploy-remedy-lib.sh,
+# test-skill-base-lifecycle.sh, test-system-defect-record-signal-b.sh,
+# test-todo-archived-projects-scan.sh, test-todo-move-pair-staging.sh, test-validate-artifact.sh,
+# test-validate-handoff.sh, test-validate-return-meta.sh, test-validate-state.sh. Each of these 17
+# carries (or is a candidate for) a Layer-2 allowlist entry in the new consumer-reachable roster
+# lint citing this same measurement, rather than a roster entry here.
 SOURCE_STORE_REQUIRED_BASENAMES=(
+  "test-check-working-tree-residue.sh"
+  "test-deploy-root-guard.sh"
+  "test-force-phases.sh"
   "test-gate-out-derived-staleness.sh"
+  "test-gate-out-repair-reporting.sh"
   "test-gate-out-self-attribution.sh"
   "test-generate-task-order.sh"
   "test-lint-hook-registration-paths.sh"
+  "test-lint-postflight-boundary.sh"
   "test-manifest-scripts-sync.sh"
+  "test-orchestrate-build-dispatch.sh"
   "test-orchestrate-conclusion-aggregate.sh"
+  "test-postflight-deploy-gate.sh"
   "test-reconcile-demote-stranded.sh"
   "test-reconcile-handoff-status.sh"
+  "test-redeploy-checkpoint-promotion.sh"
   "test-resume-scan-nonconformance.sh"
+  "test-return-meta-status-vocabulary.sh"
+  "test-roadmap-generation.sh"
   "test-sweep-invalidated-claims.sh"
+  "test-task-lookup-lib.sh"
+  "test-task-readiness-lib.sh"
+  "test-transient-blocker-lib.sh"
 )
 is_source_store_required_suite() {
   local base
