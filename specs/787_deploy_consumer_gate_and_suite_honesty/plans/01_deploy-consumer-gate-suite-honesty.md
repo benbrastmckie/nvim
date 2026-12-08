@@ -1,7 +1,7 @@
 # Implementation Plan: Task #787
 
 - **Task**: 787 - Deploy-consumer gate and suite honesty
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7.25 hours
 - **Dependencies**: None blocking. Concurrent sibling 788 edits
   `agent-system/extensions/lean/**` only; this plan touches no path in that set. Phase 5's

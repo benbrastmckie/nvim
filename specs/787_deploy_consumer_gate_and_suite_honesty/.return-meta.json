@@ -1,6 +1,106 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/787_deploy_consumer_gate_and_suite_honesty/summaries/01_deploy-consumer-gate-suite-honesty-summary.md",
+      "summary": "Closes both deploy-consumer defects: Phase 1 fixes gate 10's wrong consumer-SKIP (Symptom 2); Phase 2 measures and rosters 13 suites that genuinely fail unconditionally in a consumer (Symptom 1); Phases 3-4 build and wire a new consumer-reachable roster lint as gate 33; Phase 5 records Gate 29's unreachability as a known limit and redeploys; Phase 6 confirms all three dispatch acceptance conditions live in the real consumer, with one corrected arithmetic finding on the skip-count delta."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Fixed gate 10's wrong consumer-SKIP (Symptom 2) and rostered 13 live-measured source-store-required suites plus a new consumer-reachable roster lint wired as gate 33 (Symptom 1); redeployed both this repository and a real deploy-consumer repository clean, and confirmed all three dispatch acceptance conditions live in the consumer."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/core/context/contracts/batch-gate-stage.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/gate-registry.data",
+    "agent-system/extensions/core/scripts/lint/lint-source-store-suite-roster.sh",
+    "agent-system/extensions/core/scripts/lint/lint-subject-resolution-declaration.sh",
+    "agent-system/extensions/core/scripts/tests/run-all.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-source-store-suite-roster.sh",
+    "agent-system/extensions/core/scripts/verify-deploy.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "common_test_resolve_subject's mode argument can resolve to a FILE candidate whose own path happens to be sibling-relative (e.g. \"$SCRIPT_DIR/../widget.sh\") even under literal \"source-store\" mode -- in that case the mode name does not guarantee the resolved path actually lives under agent-system/extensions/; it only guarantees which of the two candidate ARGUMENTS was consulted. A suite can therefore syntactically match a 'source-store mode' grep detector while still resolving a deployed-tree path at runtime, and vice versa a suite can fail unconditionally in a consumer for a reason entirely unrelated to subject resolution (e.g. a hardcoded fixture value like $REPO_ROOT/agent-system/extensions/core baked into a test's own fixture setup, not into any resolve_subject call at all).",
+      "category": "INSIGHT",
+      "source_artifact": "specs/787_deploy_consumer_gate_and_suite_honesty/summaries/01_deploy-consumer-gate-suite-honesty-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "common_test_resolve_subject",
+        "source-store",
+        "deploy-consumer",
+        "subject-resolution",
+        "fixture"
+      ]
+    },
+    {
+      "content": "When a lint's own file-level detection check treats a SUBSTRING MATCH as a violation signal (e.g. counting command-position occurrences of a function name anywhere in a file), a test fixture suite that deliberately reproduces the violating pattern inside a heredoc (to seed a test case) will itself trip the lint when scanned as part of the live corpus -- even if every REAL call in that same file is correctly paired/declared. The fix is a permanent Layer-2 allowlist entry for the fixture suite itself, mirroring the lint's own pre-existing self-exemption precedent, not a change to the detection logic.",
+      "category": "PATTERN",
+      "source_artifact": "specs/787_deploy_consumer_gate_and_suite_honesty/summaries/01_deploy-consumer-gate-suite-honesty-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "lint",
+        "heredoc",
+        "fixture",
+        "allowlist",
+        "self-exemption"
+      ]
+    },
+    {
+      "content": "deploy-headless.sh's file-copy step does not reliably preserve the executable bit on every suite file: test-check-working-tree-residue.sh lost +x on deploy into a consumer, causing run-all.sh to report it SKIP ('not executable (exec-bit regression?)') rather than measure it. chmod +x and a standalone re-run recovered a genuine measurement. This is a separate, narrower defect from the source-store-resolution class and was worked around rather than fixed (out of this task's declared scope), but is worth a dedicated check if it recurs.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/787_deploy_consumer_gate_and_suite_honesty/summaries/01_deploy-consumer-gate-suite-honesty-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "deploy-headless.sh",
+        "exec-bit",
+        "run-all.sh",
+        "deploy-consumer"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "gate10_run's consumer-SKIP guard",
+      "value": "The SKIP-if-not-source-store guard on gate 10 (validate-state.sh --deep) was always wrong: gates 3-4/6-7/9's precedent applies only to a check that validates agent-system/extensions content, which a deploy consumer lacks, but gate 10 validates specs/state.json, which every deploy consumer also has. Removing the guard and flipping gate-registry.data row 10's requires_source_store field made the gate run and pass in a real consumer with no other change needed.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/verify-deploy.sh:gate10_run"
+    },
+    {
+      "subject": "Symptom-1 suite roster, live-measured count",
+      "value": "A dispatch named 2 suites as failing unconditionally in a deploy consumer; the true measured count (live run-all.sh --only over all 30 unrostered candidates in a real consumer) was 13, more than 6x the dispatch's own figure. Guessing from a small sample when a single invocation can measure the whole candidate set is the wrong trade -- live measurement over the full candidate set is cheap and should be preferred whenever the candidate set is enumerable.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "Gate 29 vs. a new source-store-suite-roster lint",
+      "value": "Two detection models can share a symptom (a suite that fails unconditionally in a deploy consumer) while being genuinely distinct causes: Gate 29 detects the ABSENCE of a sanctioned resolution helper (an unmigrated suite); the new gate 33 detects a suite that already uses the sanctioned helper correctly but lacks a roster entry (a correctly-written suite with no roster coverage). Conflating the two is a real, repeatable mis-attribution risk -- this repository's own history made this mistake once already before this task corrected it.",
+      "predicate": "finding is",
+      "ko_type": "decision",
+      "confidence": 0.9
+    },
+    {
+      "subject": "Acceptance-criterion arithmetic for a newly-added gate vs. a newly-reachable existing gate",
+      "value": "A plan predicted a symmetric +2 checks / -2 skips delta from making two gates reachable in a consumer. Measured: +2 checks exactly, but only -1 skip, not -2. The asymmetry is structural: one gate (10) converts an EXISTING skip into a run (skip count drops by 1); the other (33) is a BRAND NEW gate that was never part of the original denominator at all, so it adds a check without removing a skip from the prior total. A plan asserting a symmetric delta between 'fix an existing gate' and 'add a new gate' should model the two cases separately.",
+      "predicate": "finding is",
+      "ko_type": "correction",
+      "confidence": 0.9
+    },
+    {
+      "subject": "Pre-fix baseline measurability when a measurement phase must redeploy its target",
+      "value": "A plan phase that needs to live-measure a real external repository (e.g. to decide roster membership) will, by redeploying that repository to pick up current source, destroy the ability of a LATER phase to capture that repository's genuinely pre-fix baseline fresh. If a later phase's own acceptance criterion depends on a fresh pre-fix measurement, that dependency should be resolved (captured once, early, before the first redeploy of the shared external target) rather than left to a later phase that will find the target already partially fixed.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796760600_ba5aa1",
     "agent_type": "general-implementation-agent",
@@ -9,7 +109,9 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
   },
   "proposed_file_scope": [
     ".claude-extensions.json"

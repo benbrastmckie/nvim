@@ -13,7 +13,7 @@ next_project_number: 789
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775,787 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,521,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 540,542,548,566,576,594,605,679,719,728,749,752,755,756 | 439,480,530,533,536,586,593,718,730,747,750,754 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729,769 | 542,548,594,719,728,755 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
@@ -91,7 +91,6 @@ next_project_number: 789
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
-787 [IMPLEMENTING] — Make the core gate suite and the batch-gate narrowing honest...
 542 [NOT STARTED] — Record the launch-side PID-fidelity condition on the...
   └─ 552 [NOT STARTED] — Extend the bounded-waiter lint beyond Rule 2 to the...
     └─ 561 [NOT STARTED] — Record the load-sized bound and the diagnostic-preserving...
@@ -136,12 +135,13 @@ ACCEPTANCE. A Lean project with no prior `~/.claude.json` entry gains one on a s
 ---
 
 ### 787. Make the core gate suite and the batch-gate narrowing honest in a deploy consumer
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [787_deploy_consumer_gate_and_suite_honesty/reports/01_deploy-consumer-gate-suite-honesty.md]
 - **Plan**: [787_deploy_consumer_gate_and_suite_honesty/plans/01_deploy-consumer-gate-suite-honesty.md]
+- **Summary**: [787_deploy_consumer_gate_and_suite_honesty/summaries/01_deploy-consumer-gate-suite-honesty-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: `agent-system/extensions/core/**` in the repository that owns the source store, never a deployed `.claude/**` tree. Edit the mirrored path, then REDEPLOY via `deploy-headless.sh`.
 

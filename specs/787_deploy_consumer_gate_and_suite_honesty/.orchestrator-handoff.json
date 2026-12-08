@@ -1,28 +1,18 @@
 {
   "task_number": 787,
-  "phase": "plan",
-  "status": "planned",
-  "session_id": "sess_1796752477_44d444_787",
-  "dispatch_seq": 5,
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "session_id": "sess_1796760600_ba5aa1",
+  "dispatch_seq": 6,
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Authored a six-phase plan from the research report, resolving the one scope decision the report deferred. Symptom 2 is closed by deleting gate10_run's wrong consumer-SKIP branch and flipping gate-registry row 10's requires_source_store field; Symptom 1 by extending run-all.sh's SOURCE_STORE_REQUIRED_BASENAMES to the set measured live in the real consumer (not a guessed set), then closing the class with a new deploy-tree-first lint wired as gate 33 so it is reachable from a consumer, unlike gates 27 and 29. Phase 5 redeploys here and records Gate 29's unreachability as the known limit the dispatch's wording permits; Phase 6 measures the consumer-side acceptance scenario with the check-count delta predicted in advance. All four dispatch-extracted premise lines were re-validated at plan time, and the acceptance criterion's internal inconsistency (gate 10 cannot both start running in a consumer and leave that consumer's check count unchanged) is resolved explicitly in the plan rather than inherited.",
+  "summary": "Closed both deploy-consumer defects and verified live in a real deploy consumer. Symptom 2 (gate 10's wrong consumer-SKIP) fixed with a single-branch deletion plus a registry field flip. Symptom 1 (suites that fail unconditionally in a consumer) closed by live-measuring the full 30-candidate set (13 genuinely failing, not the dispatch's 2), rostering them, and building a new consumer-reachable roster lint wired as gate 33. Both this repository and the real consumer redeployed clean; all three dispatch acceptance conditions confirmed live, with one corrected arithmetic finding on the predicted skip-count delta (measured -1, not -2 -- a structural asymmetry between converting an existing skip and adding a brand-new gate) recorded rather than silently adjusted.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/787_deploy_consumer_gate_and_suite_honesty/plans/01_deploy-consumer-gate-suite-honesty.md",
-      "summary": "Six-phase implementation plan, 7.25h, 5 dependency waves; validates with 0 warnings in default and --strict mode."
+      "type": "summary",
+      "path": "specs/787_deploy_consumer_gate_and_suite_honesty/summaries/01_deploy-consumer-gate-suite-honesty-summary.md",
+      "summary": "Full per-phase symptom attribution, decisions, plan deviations, and verification evidence for both symptoms, closed across all six plan phases."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the one open scope decision the report deferred is resolved in the plan with measured justification, and no further research, revision, or division is needed.",
-    "evidence": [
-      "report Recommendation 3 option (c) ruled out by measurement already in the report",
-      "chosen scope (a-extended + b) decided and justified in the plan's Scope Decision section",
-      "consumer reachability of the new lint confirmed at plan time against the real consumer tree",
-      "plan validates with 0 warnings under validate-artifact.sh in both default and --strict mode"
-    ]
-  }
+  ]
 }
