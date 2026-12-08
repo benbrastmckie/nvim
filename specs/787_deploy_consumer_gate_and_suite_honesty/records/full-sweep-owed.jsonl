@@ -1,0 +1,2 @@
+{"path":"agent-system/extensions/core/scripts/lint/lint-source-store-suite-roster.sh","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-08T20:57:16Z","discharged_ts":null}
+{"path":"agent-system/extensions/core/scripts/tests/test-lint-source-store-suite-roster.sh","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-08T20:57:16Z","discharged_ts":null}

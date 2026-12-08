@@ -326,7 +326,7 @@ these figures, decides roster membership.
 
 ---
 
-### Phase 3: Build the consumer-reachable roster lint (report Recommendation 3(b)) [NOT STARTED]
+### Phase 3: Build the consumer-reachable roster lint (report Recommendation 3(b)) [COMPLETED]
 
 **Goal**: A lint that mechanically ties "a suite resolves its subject in literal `source-store`
 mode with no fallback" to "that basename is rostered", and that — unlike Gates 27 and 29 — can
@@ -335,36 +335,36 @@ instances.
 
 **Tasks**:
 
-- [ ] Create `scripts/lint/lint-source-store-suite-roster.sh`. Resolution root: deploy-tree-first
+- [x] Create `scripts/lint/lint-source-store-suite-roster.sh`. Resolution root: deploy-tree-first
       (`<root>/.claude/scripts/tests`) with a source-store fallback
       (`agent-system/extensions/core/scripts/tests`), using the sanctioned
       `common_test_resolve_subject`-family helpers rather than a hand-rolled candidate loop, so
       the lint does not itself become an instance of what it polices. Read the roster from the
       SAME resolved tree's `run-all.sh` (parse `SOURCE_STORE_REQUIRED_BASENAMES`); never hardcode
       a second copy of the list.
-- [ ] Detection: a scanned suite file calling `common_test_resolve_subject` with a literal
+- [x] Detection: a scanned suite file calling `common_test_resolve_subject` with a literal
       `"source-store"` mode argument, whose basename is absent from the parsed roster, is a
       VIOLATION — unless it carries an allowlist entry.
-- [ ] Allowlist: mirror `lint-subject-resolution-declaration.sh`'s Layer-2 shape
+- [x] Allowlist: mirror `lint-subject-resolution-declaration.sh`'s Layer-2 shape
       (`<path>|<reason>` entries, each a one-line reason). Seed it from Phase 2's measured
       results: the helper's own meta-test (`test-common-lib.sh`) as `permanent`, and each
       pattern-matching suite that measured PASS with its measured evidence as the reason. An
       entry asserting a measured pass must name the measurement, not an assumption.
-- [ ] Header: state the CRITICAL DISTINCTION explicitly — this lint's detection model
+- [x] Header: state the CRITICAL DISTINCTION explicitly — this lint's detection model
       (`common_test_resolve_subject` in literal source-store mode with no fallback, a roster
       correspondence check) is **not** Gate 29's model (an unconditional fixed-depth
       `cd ../.. && pwd` walk past an extension-root boundary). Say that the two classes merely
       share a symptom, and that conflating them is a mis-attribution this lint exists partly to
       prevent. Also state why this lint resolves deploy-tree-first while Gates 27 and 29 cannot.
-- [ ] Support `--verbose` and the exit-code convention the sibling lints use (0 clean, nonzero on
+- [x] Support `--verbose` and the exit-code convention the sibling lints use (0 clean, nonzero on
       violation), so Phase 4's gate body matches existing gate shape.
-- [ ] Create `scripts/tests/test-lint-source-store-suite-roster.sh` covering: a seeded violation
+- [x] Create `scripts/tests/test-lint-source-store-suite-roster.sh` covering: a seeded violation
       is detected; an allowlisted violation is not; a rostered suite is not; the roster is read
       from the resolved tree rather than hardcoded; and resolution succeeds with only a deployed
       tree present (the consumer-reachability property itself). This suite must resolve its own
       subject deploy-tree-first — if it instead needs source-store-only resolution, it must be
       added to the roster in the same commit, and its own lint run must stay clean.
-- [ ] Register both new files in `manifest.json`'s `provides.scripts`
+- [x] Register both new files in `manifest.json`'s `provides.scripts`
       (`lint/lint-source-store-suite-roster.sh`, `tests/test-lint-source-store-suite-roster.sh`),
       which `test-manifest-scripts-sync.sh` enforces.
 
