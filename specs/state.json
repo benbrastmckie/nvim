@@ -2251,9 +2251,15 @@
         "agent-system/extensions/lean/scripts/tests/test-lean-challenge-snapshot.sh",
         "agent-system/extensions/lean/scripts/tests/fixtures/challenge/"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/544_fixture_dependent_challenge_statement_pinning/reports/01_namespace-blind-name-matching.md",
+          "type": "report",
+          "summary": "Namespace-blind name matching makes --check exit 71 on a conforming namespace-qualified declaration; folded in from a separate measurement per a subset-of-open verdict, with its relation to the archived locale-collation fix in the same comparison."
+        }
+      ],
       "created": "2026-10-18T21:05:24Z",
-      "last_updated": "2026-11-08T00:00:00Z",
+      "last_updated": "2026-12-08T16:41:42Z",
       "migrated_from": {
         "repo": "BimodalLogic",
         "project_number": 824,
@@ -2266,7 +2272,8 @@
         "scope_derived": false,
         "migrated": "2026-11-08"
       },
-      "audit_override": "cross-repo relocation of 34 already-created, already-audited meta records out of BimodalLogic, under the user ruling that all meta records live in this repository; these are not new proposals. audit-task-proposals.sh cannot run over this corpus: jq argv overflow at 24 and at 3-per-chunk, the defect closed task 858 did not fix."
+      "audit_override": "cross-repo relocation of 34 already-created, already-audited meta records out of BimodalLogic, under the user ruling that all meta records live in this repository; these are not new proposals. audit-task-proposals.sh cannot run over this corpus: jq argv overflow at 24 and at 3-per-chunk, the defect closed task 858 did not fix.",
+      "next_artifact_number": 2
     },
     {
       "project_number": 546,
