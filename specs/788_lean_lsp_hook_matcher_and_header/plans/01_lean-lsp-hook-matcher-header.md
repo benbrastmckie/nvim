@@ -162,35 +162,43 @@ rather than trusting these numbers, and re-grep after editing.
 
 ---
 
-### Phase 3: Redeploy, repair live settings, and verify acceptance [NOT STARTED]
+### Phase 3: Redeploy, repair live settings, and verify acceptance [COMPLETED]
 
 **Goal**: The corrected hook and installer are deployed, both live settings files carry a
 matcher-less lean-lsp entry, and the acceptance bar is measured rather than asserted.
 
 **Tasks**:
-- [ ] Snapshot both settings files' arrays to the scratchpad
+- [x] Snapshot both settings files' arrays to the scratchpad
       (`jq '.hooks.SessionStart' "$HOME/.claude/settings.json"` and the dotfiles equivalent) —
-      these are outside the repository and `git` cannot restore them.
-- [ ] `bash .claude/scripts/deploy-headless.sh`, then confirm `diff -q` clean between both edited
-      source files and their deployed mirrors.
-- [ ] `bash .claude/scripts/install-lean-lsp-session-hook.sh --dry-run` and confirm it reports the
+      these are outside the repository and `git` cannot restore them. *(completed)*
+- [x] `bash .claude/scripts/deploy-headless.sh`, then confirm `diff -q` clean between both edited
+      source files and their deployed mirrors. *(completed: deploy-headless.sh reported
+      RESULT=landed_verify_clean; diff -q clean on both files)*
+- [x] `bash .claude/scripts/install-lean-lsp-session-hook.sh --dry-run` and confirm it reports the
       matcher repair for both settings files, not `(no-op)` — the live proof that Phase 2's branch
       works on real state, and the step that would have silently done nothing before the fix.
-- [ ] Run the installer for real; confirm both files' lean-lsp entry has no `matcher` key while
+      *(completed: both files reported the repair)*
+- [x] Run the installer for real; confirm both files' lean-lsp entry has no `matcher` key while
       the sleep-inhibitor and sapience entries are untouched and in their original order.
-- [ ] Re-run once more; confirm a genuine `(no-op)` for both files.
-- [ ] Measure the acceptance proxy in a Lean project with no `~/.claude.json` entry: invoke
+      *(completed: both files 3 entries, original order, matcher dropped on lean-lsp only)*
+- [x] Re-run once more; confirm a genuine `(no-op)` for both files. *(completed)*
+- [x] Measure the acceptance proxy in a Lean project with no `~/.claude.json` entry: invoke
       `bash $HOME/.claude/hooks/lean-lsp-register-project.sh` there, confirm it registers and emits
       the restart notice, then that `verify-lean-mcp.sh` passes and a second invocation returns
       bare `{}`. If no un-registered Lean project exists, create the condition by removing one
-      project's entry (snapshotting first) rather than skipping the measurement.
-- [ ] Note in the implementation record that the "fires on `clear`/`resume`" half of acceptance is
+      project's entry (snapshotting first) rather than skipping the measurement. *(completed: used
+      /home/benjamin/Projects/Logos/Hardware, genuinely unregistered -- no project-deletion fixture
+      needed)*
+- [x] Note in the implementation record that the "fires on `clear`/`resume`" half of acceptance is
       established by the registration shape (no matcher = no source excluded) plus the live
       dry-run/real-run evidence, not by observing a `clear` event in-session — the snapshot trap
-      the header documents makes same-session observation unreliable.
-- [ ] Commit the two source-store edits with targeted, explicit-file-list staging. Do not stage
+      the header documents makes same-session observation unreliable. *(completed: see this
+      phase's own handoff and summary)*
+- [x] Commit the two source-store edits with targeted, explicit-file-list staging. Do not stage
       `agent-system/extensions/sapience/settings-fragment.json` or any other path the dispatch's
-      dirty-tree warning named.
+      dirty-tree warning named. *(completed: landed per-phase in the Phase 1 and Phase 2 closing
+      commits per the Commit-Per-Green-Substep Mandate, each via git-commit-phase.sh's own
+      Containment Self-Check; no edit to agent-system/extensions/sapience/** staged)*
 
 **Timing**: 0.5 hours
 
@@ -219,17 +227,17 @@ matcher-less lean-lsp entry, and the acceptance bar is measured rather than asse
 
 ## Testing & Validation
 
-- [ ] `bash -n` clean on both edited source files.
-- [ ] `test-lint-hook-registration-paths.sh` passes (Phase 1's resolved suite).
-- [ ] `verify-deploy.sh --only-gate 21,22 --skip-unchanged` passes (Phase 2's named gates).
-- [ ] All three installer branches (append / no-op / repair) demonstrated against fixtures, each
-      idempotent on a second run.
-- [ ] Live `--dry-run` reports a repair, not a no-op, on the already-installed machine.
-- [ ] Both settings files' lean-lsp entry has no `matcher` key; sibling entries untouched.
-- [ ] `verify-lean-mcp.sh` passes in a Lean project that had no prior `~/.claude.json` entry.
-- [ ] Hook returns bare `{}` when the entry already matches.
-- [ ] No sentence in the hook's header is falsified by the installed registration.
-- [ ] Deployed mirrors byte-identical to source after redeploy.
+- [x] `bash -n` clean on both edited source files. *(completed)*
+- [x] `test-lint-hook-registration-paths.sh` passes (Phase 1's resolved suite). *(completed)*
+- [x] `verify-deploy.sh --only-gate 21,22 --skip-unchanged` passes (Phase 2's named gates). *(completed)*
+- [x] All three installer branches (append / no-op / repair) demonstrated against fixtures, each
+      idempotent on a second run. *(completed)*
+- [x] Live `--dry-run` reports a repair, not a no-op, on the already-installed machine. *(completed)*
+- [x] Both settings files' lean-lsp entry has no `matcher` key; sibling entries untouched. *(completed)*
+- [x] `verify-lean-mcp.sh` passes in a Lean project that had no prior `~/.claude.json` entry. *(completed)*
+- [x] Hook returns bare `{}` when the entry already matches. *(completed)*
+- [x] No sentence in the hook's header is falsified by the installed registration. *(completed)*
+- [x] Deployed mirrors byte-identical to source after redeploy. *(completed)*
 
 ## Rollback/Contingency
 
