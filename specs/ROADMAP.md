@@ -42,11 +42,10 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-08T18:22:14Z -- session sess_1796752477_44d444
+Recorded 2026-12-08T22:34:02Z -- session sess_1796760600_ba5aa1
 
 ```
-787 planned         Make the core gate suite and the batch-gate narrowing honest in a deploy cons...
-788 completed       Widen the lean-lsp SessionStart registration hook beyond the startup source
+787 completed       Make the core gate suite and the batch-gate narrowing honest in a deploy cons...
 ```
 
 ### Dispatch order
@@ -58,7 +57,7 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 439, 480, 498, 521, 529, 530, 533, 536, 544, 546, 550, 559, 586, 593, 640, 671, 674, 686, 718, 730, 745, 747, 750, 754, 757, 764, 768, 775, 787
+1. 342, 384, 437, 439, 480, 498, 521, 529, 530, 533, 536, 544, 546, 550, 559, 586, 593, 640, 671, 674, 686, 718, 730, 745, 747, 750, 754, 757, 764, 768, 775
 2. 540, 542, 548, 566, 576, 594, 605, 679, 719, 728, 749, 752, 755, 756
 3. 552, 553, 595, 720, 729, 769
 4. 561, 596, 598, 670, 721
@@ -441,5 +440,4 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 764 ready           Carve out the gitignored-specs case in task-landing-verify.sh's V2 attributio...
 768 ready           Port the test-suite git guard into core common.sh
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...
-787 ready           Make the core gate suite and the batch-gate narrowing honest in a deploy cons...
 ```
