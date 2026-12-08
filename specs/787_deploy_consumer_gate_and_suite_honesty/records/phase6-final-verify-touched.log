@@ -1,0 +1,317 @@
+verify-touched.sh: timings file (diagnostic-only; NOT an input to suite-cost-hints.txt): /tmp/verify-touched-timings.N19Zby
+verify-touched.sh: 9 touched path(s):
+    agent-system/extensions/core/scripts/verify-deploy.sh
+    agent-system/extensions/core/scripts/gate-registry.data
+    agent-system/extensions/core/scripts/tests/run-all.sh
+    agent-system/extensions/core/scripts/lint/lint-source-store-suite-roster.sh
+    agent-system/extensions/core/scripts/tests/test-lint-source-store-suite-roster.sh
+    agent-system/extensions/core/manifest.json
+    agent-system/extensions/core/context/contracts/batch-gate-stage.md
+    agent-system/extensions/core/index-entries.json
+    agent-system/extensions/core/scripts/lint/lint-subject-resolution-declaration.sh
+verify-touched.sh: preflight passed (map/class data parse, every named suite exists, the OWED fallback set is non-empty, any declared backend conforms).
+
+verify-touched.sh: resolution summary
+  SELECT (resolved via default/explicit-map/declared backend):
+      test-batch-gate-pending-marker.sh
+      test-check-task-references.sh
+      test-claude-refresh-matcher.sh
+      test-deploy-baseline-lib.sh
+      test-deploy-orphans.sh
+      test-deploy-verify-overlap.sh
+      test-deploy-verify-wiring.sh
+      test-gate3-strict-equivalence.sh
+      test-gate8-expected-new-distinction.sh
+      test-gate8-suite-selection.sh
+      test-gate-cache-equivalence.sh
+      test-gate-cache-lib.sh
+      test-gate-contention-tagging.sh
+      test-gate-lock.sh
+      test-gate-out-self-attribution.sh
+      test-gate-registry-resolution.sh
+      test-gate-slow-bucket-split.sh
+      test-lint-branch-gated-sections.sh
+      test-lint-hook-registration-paths.sh
+      test-lint-json-channel-discipline.sh
+      test-lint-shellcheck-parallel.sh
+      test-lint-task-lookup-adoption.sh
+      test-lint-unit-integration-boundary.sh
+      test-lint-verdict-extraction-anchoring.sh
+      test-measure-gate-costs.sh
+      test-option-render.sh
+      test-orchestrate-batch-gate.sh
+      test-orchestrate-build-dispatch.sh
+      test-orchestrate-cycle-plan.sh
+      test-orchestrate-predispatch-review.sh
+      test-run-all-failure-reporting.sh
+      test-run-all-parallel.sh
+      test-run-all-selection.sh
+      test-slice-series.sh
+      test-validate-artifact.sh
+      test-verify-deploy-context-budget.sh
+      test-verify-deploy-gate-selection-crash-net.sh
+      test-verify-deploy-gate-selection.sh
+      test-common-lib.sh
+      test-deploy-propagation.sh
+      test-double-loading-check.sh
+      test-gate3-parallel-equivalence.sh
+      test-gate-lock-host-scope.sh
+      test-lint-source-store-suite-roster.sh
+      test-run-all-shared-fixture.sh
+      test-verify-touched.sh
+      test-approve-structural.sh
+      test-backlog-prompt-filter.sh
+      test-engine-written-state-paths-lib.sh
+      test-git-commit-phase.sh
+      test-index-entries-schema.sh
+      test-install-uninstall-extension.sh
+      test-lean-challenge-observe.sh
+      test-lean-challenge-snapshot.sh
+      test-lean-plan-compliance-check.sh
+      test-lint-agent-contracts.sh
+      test-lint-test-root-resolution.sh
+      test-manifest-scripts-sync.sh
+      test-mcp-merge-target.sh
+      test-orchestrate-cycle-postflight.sh
+      test-plan-file-scope-harvest.sh
+      test-return-meta-status-vocabulary.sh
+      test-roadmap-command-registration.sh
+      test-routing-resolution.sh
+      test-run-task-observers.sh
+      test-script-inventory.sh
+      test-skill-base-lifecycle.sh
+      test-source-store-path-lib.sh
+      test-validate-no-python-state-write.sh
+      test-validate-return-meta.sh
+      test-full-sweep-cadence.sh
+      test-context-reachability.sh
+      test-generate-context-line-counts.sh
+      test-lint-fixture-dependency-declaration.sh
+      test-lint-option-rendering.sh
+      test-lint-subject-resolution-declaration.sh
+verify-touched.sh: root '.' (./.claude/scripts/tests/run-all.sh) -- running 76 selected suite(s): --only test-batch-gate-pending-marker.sh,test-check-task-references.sh,test-claude-refresh-matcher.sh,test-deploy-baseline-lib.sh,test-deploy-orphans.sh,test-deploy-verify-overlap.sh,test-deploy-verify-wiring.sh,test-gate3-strict-equivalence.sh,test-gate8-expected-new-distinction.sh,test-gate8-suite-selection.sh,test-gate-cache-equivalence.sh,test-gate-cache-lib.sh,test-gate-contention-tagging.sh,test-gate-lock.sh,test-gate-out-self-attribution.sh,test-gate-registry-resolution.sh,test-gate-slow-bucket-split.sh,test-lint-branch-gated-sections.sh,test-lint-hook-registration-paths.sh,test-lint-json-channel-discipline.sh,test-lint-shellcheck-parallel.sh,test-lint-task-lookup-adoption.sh,test-lint-unit-integration-boundary.sh,test-lint-verdict-extraction-anchoring.sh,test-measure-gate-costs.sh,test-option-render.sh,test-orchestrate-batch-gate.sh,test-orchestrate-build-dispatch.sh,test-orchestrate-cycle-plan.sh,test-orchestrate-predispatch-review.sh,test-run-all-failure-reporting.sh,test-run-all-parallel.sh,test-run-all-selection.sh,test-slice-series.sh,test-validate-artifact.sh,test-verify-deploy-context-budget.sh,test-verify-deploy-gate-selection-crash-net.sh,test-verify-deploy-gate-selection.sh,test-common-lib.sh,test-deploy-propagation.sh,test-double-loading-check.sh,test-gate3-parallel-equivalence.sh,test-gate-lock-host-scope.sh,test-lint-source-store-suite-roster.sh,test-run-all-shared-fixture.sh,test-verify-touched.sh,test-approve-structural.sh,test-backlog-prompt-filter.sh,test-engine-written-state-paths-lib.sh,test-git-commit-phase.sh,test-index-entries-schema.sh,test-install-uninstall-extension.sh,test-lean-challenge-observe.sh,test-lean-challenge-snapshot.sh,test-lean-plan-compliance-check.sh,test-lint-agent-contracts.sh,test-lint-test-root-resolution.sh,test-manifest-scripts-sync.sh,test-mcp-merge-target.sh,test-orchestrate-cycle-postflight.sh,test-plan-file-scope-harvest.sh,test-return-meta-status-vocabulary.sh,test-roadmap-command-registration.sh,test-routing-resolution.sh,test-run-task-observers.sh,test-script-inventory.sh,test-skill-base-lifecycle.sh,test-source-store-path-lib.sh,test-validate-no-python-state-write.sh,test-validate-return-meta.sh,test-full-sweep-cadence.sh,test-context-reachability.sh,test-generate-context-line-counts.sh,test-lint-fixture-dependency-declaration.sh,test-lint-option-rendering.sh,test-lint-subject-resolution-declaration.sh
+[run-all] Mode: deployed (scripts root: /home/benjamin/.config/nvim/.claude/scripts)
+[run-all] Discovered 76 suite(s).
+
+Note: --only narrowed this run to 76 suite(s); specs/.gate-lock is not touched for a narrowed run (suite narrowing already discharges a sub-full verification tier; it must not wait out a sibling's full battery).
+[run-all] Built shared deployed-tree fixture once at /tmp/tmp.fZJvNopVyC/deployed (read-only, lent to 1 consumer suite(s)).
+[run-all] [INFO] 29 suite(s) have no cost hint in suite-cost-hints.txt (advisory only, does not affect which suites run): test-backlog-prompt-filter.sh test-batch-gate-pending-marker.sh test-engine-written-state-paths-lib.sh test-full-sweep-cadence.sh test-gate8-expected-new-distinction.sh test-gate8-suite-selection.sh test-gate-contention-tagging.sh test-gate-lock-host-scope.sh test-gate-slow-bucket-split.sh test-generate-context-line-counts.sh test-install-uninstall-extension.sh test-lean-challenge-observe.sh test-lean-plan-compliance-check.sh test-lint-fixture-dependency-declaration.sh test-lint-option-rendering.sh test-lint-source-store-suite-roster.sh test-lint-subject-resolution-declaration.sh test-lint-test-root-resolution.sh test-lint-unit-integration-boundary.sh test-lint-verdict-extraction-anchoring.sh test-mcp-merge-target.sh test-option-render.sh test-roadmap-command-registration.sh test-run-all-shared-fixture.sh test-slice-series.sh test-source-store-path-lib.sh test-validate-no-python-state-write.sh test-verify-touched.sh test-gate-lock.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-lock.sh (load-sensitive: serialized, not in the parallel pool)
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-shellcheck-parallel.sh (load-sensitive: serialized, not in the parallel pool)
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-run-all-parallel.sh (load-sensitive: serialized, not in the parallel pool)
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-approve-structural.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-approve-structural.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-backlog-prompt-filter.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-backlog-prompt-filter.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-batch-gate-pending-marker.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-batch-gate-pending-marker.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-check-task-references.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-check-task-references.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-claude-refresh-matcher.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-claude-refresh-matcher.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-common-lib.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-common-lib.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-context-reachability.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-context-reachability.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-deploy-baseline-lib.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-deploy-baseline-lib.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-deploy-orphans.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-deploy-orphans.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-deploy-propagation.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-deploy-propagation.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-deploy-verify-overlap.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-deploy-verify-overlap.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-deploy-verify-wiring.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-deploy-verify-wiring.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-double-loading-check.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-double-loading-check.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-engine-written-state-paths-lib.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-engine-written-state-paths-lib.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-full-sweep-cadence.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-full-sweep-cadence.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate3-parallel-equivalence.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate3-parallel-equivalence.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate3-strict-equivalence.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate3-strict-equivalence.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate8-expected-new-distinction.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate8-expected-new-distinction.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate8-suite-selection.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate8-suite-selection.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-cache-equivalence.sh
+[FAIL] /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-cache-equivalence.sh
+    TIMEOUT: /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-cache-equivalence.sh exceeded the 600s per-suite bound and was killed
+    [PASS] cold baseline: all 18 cache-eligible gates in the tested set went clean and warm (18/18 entries written), and gate 4 (permanently uncacheable in this fixture, see header) also passed clean
+    [PASS] negative case: no change -> all 18 cache-eligible gates skip, only gate 4's own 1 real check runs, exit 0
+    [PASS] mtime independence: touching every file in the fixture leaves the skip count at 18/18
+    [PASS] determinism: identical [verify-deploy] summary line at --jobs 1 and --jobs 4 on the skip path
+    [PASS] per-gate corpus-violation re-run: all 17 MECH_LOOP_GATES gates re-run (not SKIP-CACHED) when the last path in their own resolved corpus changes by one byte (gate 22 covered separately by Case G22)
+    [PASS] Case G1: deleting a declared gate-1 corpus file forces a re-run that reports the missing file
+    [PASS] Case G2: clearing settings.json's .hooks forces a re-run that reports the missing registrations
+    [PASS] Case G4: gate 4 reports a seeded task-reference violation, and its composite key is confirmed CANNOT_COMPUTE (worktree .git-file limitation; fail-open, never a false skip)
+    [PASS] Case G6: removing an agent's model: field forces a re-run that reports the missing field
+    [PASS] Case G10: corrupting specs/state.json's JSON forces a re-run that reports the schema failure
+    [PASS] Case G22: an unguarded 'cd' (SC2164) forces a re-run that reports a real shellcheck finding
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-cache-lib.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-cache-lib.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-contention-tagging.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-contention-tagging.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-lock-host-scope.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-lock-host-scope.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-lock.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-lock.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-out-self-attribution.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-out-self-attribution.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-registry-resolution.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-registry-resolution.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-slow-bucket-split.sh
+[FAIL] /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-slow-bucket-split.sh
+    [FAIL] case(a): slow+nonslow union (10) != real discovered total (0)
+    [FAIL] case(a): slow/non-slow overlap (sum=10, union=0)
+    [PASS] case(b): with no hints file, free+moderate+unknown covers every discovered suite (today's pre-split behavior, preserved)
+    [PASS] case(b): with no hints file, slow covers zero suites (documented no-op, never a silent full run)
+    [PASS] case(c): --only-gate 8,31 shows both gate headers
+    [PASS] case(c): --skip-slow defers both gate 8 and gate 31 (2 SKIP lines)
+    [PASS] case(c): both-skipped selection correctly refuses to attest (exit 2, pre-existing zero-check-under-filter guard, not a regression)
+    [PASS] case(d): --only-gate 8 shows gate 8's header only, not gate 31's (exit 2, zero-check guard)
+    [PASS] case(d): --only-gate 31 shows gate 31's header only, not gate 8's (exit 2, zero-check guard)
+    
+    7 passed, 2 failed
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-generate-context-line-counts.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-generate-context-line-counts.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-git-commit-phase.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-git-commit-phase.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-index-entries-schema.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-index-entries-schema.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-install-uninstall-extension.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-install-uninstall-extension.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-lean-challenge-observe.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-lean-challenge-observe.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-lean-challenge-snapshot.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-lean-challenge-snapshot.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-lean-plan-compliance-check.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-lean-plan-compliance-check.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-agent-contracts.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-agent-contracts.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-branch-gated-sections.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-branch-gated-sections.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-fixture-dependency-declaration.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-fixture-dependency-declaration.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-hook-registration-paths.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-hook-registration-paths.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-json-channel-discipline.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-json-channel-discipline.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-option-rendering.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-option-rendering.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-shellcheck-parallel.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-shellcheck-parallel.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-source-store-suite-roster.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-source-store-suite-roster.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-subject-resolution-declaration.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-subject-resolution-declaration.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-task-lookup-adoption.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-task-lookup-adoption.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-test-root-resolution.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-test-root-resolution.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-unit-integration-boundary.sh
+[FAIL] /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-unit-integration-boundary.sh
+    [SUBJECT] /home/benjamin/.config/nvim/.claude/scripts/lint/lint-unit-integration-boundary.sh
+    [INFO] === PASSING: conforming unit + integration fixture ===
+    [PASS] conforming fixture: exits 0
+    [PASS] conforming fixture: reports 0 violations across 2 discovered suites
+    [INFO] === FAILING: unit-classified suite references run-all.sh ===
+    [PASS] deliberately-violating fixture: exits non-zero
+    [PASS] deliberately-violating fixture: names the offending suite and the heavyweight tool
+    [INFO] === FAILING: discovered suite has no classification row ===
+    [PASS] coverage-gap fixture: exits non-zero
+    [PASS] coverage-gap fixture: names the unclassified suite
+    [INFO] === FAILING: integration row with no reason ===
+    [PASS] missing-reason fixture: exits non-zero
+    [PASS] missing-reason fixture: reports the missing-reason violation
+    [INFO] === FAILING: unrecognized class value ===
+    [PASS] unrecognized-class fixture: exits non-zero
+    [PASS] unrecognized-class fixture: reports the unrecognized-class violation
+    [INFO] === PASSING: stale classification row is INFO only, not a violation ===
+    [PASS] stale-row fixture: exits 0 despite the stale row
+    [PASS] stale-row fixture: discloses the stale row count as INFO
+    [INFO] === ENV ERROR: missing data file / missing tests directory ===
+    [PASS] missing data file: exits 2
+    [PASS] missing tests directory: exits 2
+    [INFO] === PASSING: live corpus reports zero violations ===
+    [FAIL] live corpus: unexpected violation(s) against the real tree:
+    [0;31m[VIOLATION][0m /home/benjamin/.config/nvim/.claude/scripts/lint/../tests/test-lint-source-store-suite-roster.sh
+      Discovered under /home/benjamin/.config/nvim/.claude/scripts/lint/../tests with no row in /home/benjamin/.config/nvim/.claude/scripts/lint/../tests/suite-classification.data. Adding a suite must be a data
+      edit: add 'basename<TAB>unit|integration<TAB>reason' to the classification file.
+    [0;31m[VIOLATION][0m /home/benjamin/.config/nvim/.claude/scripts/lint/../tests/test-orchestrate-route-verdict-census.sh
+      Discovered under /home/benjamin/.config/nvim/.claude/scripts/lint/../tests with no row in /home/benjamin/.config/nvim/.claude/scripts/lint/../tests/suite-classification.data. Adding a suite must be a data
+      edit: add 'basename<TAB>unit|integration<TAB>reason' to the classification file.
+    
+    [0;31m[FAIL][0m lint-unit-integration-boundary: 2 violation(s) across 237 discovered suite(s)
+    
+    Results: 14 passed, 1 failed
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-verdict-extraction-anchoring.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-verdict-extraction-anchoring.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-manifest-scripts-sync.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-manifest-scripts-sync.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-mcp-merge-target.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-mcp-merge-target.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-measure-gate-costs.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-measure-gate-costs.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-option-render.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-option-render.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-orchestrate-batch-gate.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-orchestrate-batch-gate.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-orchestrate-build-dispatch.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-orchestrate-build-dispatch.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-orchestrate-cycle-plan.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-orchestrate-cycle-plan.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-orchestrate-cycle-postflight.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-orchestrate-cycle-postflight.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-orchestrate-predispatch-review.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-orchestrate-predispatch-review.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-plan-file-scope-harvest.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-plan-file-scope-harvest.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-return-meta-status-vocabulary.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-return-meta-status-vocabulary.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-roadmap-command-registration.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-roadmap-command-registration.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-routing-resolution.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-routing-resolution.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-run-all-failure-reporting.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-run-all-failure-reporting.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-run-all-parallel.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-run-all-parallel.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-run-all-selection.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-run-all-selection.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-run-all-shared-fixture.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-run-all-shared-fixture.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-run-task-observers.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-run-task-observers.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-script-inventory.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-script-inventory.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-skill-base-lifecycle.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-skill-base-lifecycle.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-slice-series.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-slice-series.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-source-store-path-lib.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-source-store-path-lib.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-validate-artifact.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-validate-artifact.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-validate-no-python-state-write.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-validate-no-python-state-write.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-validate-return-meta.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-validate-return-meta.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-verify-deploy-context-budget.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-verify-deploy-context-budget.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-verify-deploy-gate-selection-crash-net.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-verify-deploy-gate-selection-crash-net.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-verify-deploy-gate-selection.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-verify-deploy-gate-selection.sh
+[run-all] [RUN]  /home/benjamin/.config/nvim/.claude/scripts/tests/test-verify-touched.sh
+[run-all] [PASS] /home/benjamin/.config/nvim/.claude/scripts/tests/test-verify-touched.sh
+
+[run-all] Failing suites (3):
+    /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-cache-equivalence.sh (EXPECTED)
+    /home/benjamin/.config/nvim/.claude/scripts/tests/test-gate-slow-bucket-split.sh (NEW)
+    /home/benjamin/.config/nvim/.claude/scripts/tests/test-lint-unit-integration-boundary.sh (NEW)
+[run-all] 73 passed, 3 failed (1 expected, 2 NEW), 0 skipped, 76 total
+verify-touched.sh: touched-path run reported a failure -- see the run-all.sh output above (touched-path narrowed via verify-touched.sh, NOT a full-battery pass).

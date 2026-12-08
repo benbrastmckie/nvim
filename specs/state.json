@@ -7610,6 +7610,7 @@
       "topic": "agent-system",
       "dependencies": [],
       "file_scope": [
+        ".claude-extensions.json",
         "__WHOLE_TREE__",
         "agent-system/extensions/core/context/contracts/batch-gate-stage.md",
         "agent-system/extensions/core/index-entries.json",

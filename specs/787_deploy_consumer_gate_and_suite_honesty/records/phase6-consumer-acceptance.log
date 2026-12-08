@@ -1,0 +1,374 @@
+=== Acceptance 1: verify-touched.sh over Lean-shaped touched paths ===
+verify-touched.sh: timings file (diagnostic-only; NOT an input to suite-cost-hints.txt): /tmp/verify-touched-timings.BRYvw3
+verify-touched.sh: 2 touched path(s):
+    agent-system/extensions/lean/hooks/lean-lsp-register-project.sh
+    agent-system/extensions/lean/scripts/install-lean-lsp-session-hook.sh
+verify-touched.sh: preflight passed (map/class data parse, every named suite exists, the OWED fallback set is non-empty, any declared backend conforms).
+/home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/lib/unmapped-fallback-lib.sh: line 128: /dev/null/no-task-dir/records/full-sweep-owed.jsonl: Not a directory
+WARNING: verify-touched.sh: 1 owed path(s) with no --task-dir given -- reported below but NOT durably recorded. Pass --task-dir to write records/full-sweep-owed.jsonl.
+
+verify-touched.sh: resolution summary
+  SELECT (resolved via default/explicit-map/declared backend):
+      test-lint-hook-registration-paths.sh
+  OWED (fallback set: --cost-class free):
+      agent-system/extensions/lean/scripts/install-lean-lsp-session-hook.sh
+verify-touched.sh: root '.' (./.claude/scripts/tests/run-all.sh) -- running 1 selected suite(s): --only test-lint-hook-registration-paths.sh
+[run-all] Mode: deployed (scripts root: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts)
+[run-all] Discovered 1 suite(s).
+
+Note: --only narrowed this run to 1 suite(s); specs/.gate-lock is not touched for a narrowed run (suite narrowing already discharges a sub-full verification tier; it must not wait out a sibling's full battery).
+[run-all] [SKIP] requires a local agent-system/extensions/ source store -- this repo resolves core's source_dir externally via .claude-extensions.json: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-hook-registration-paths.sh
+
+[run-all] 0 passed, 0 failed (0 expected, 0 NEW), 1 skipped, 1 total
+verify-touched.sh: root '.' (./.claude/scripts/tests/run-all.sh) -- running the OWED fallback set: --cost-class free
+[run-all] Mode: deployed (scripts root: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts)
+[run-all] Discovered 98 suite(s).
+
+[run-all] Built shared deployed-tree fixture once at /tmp/tmp.3aEsnzHZ2j/deployed (read-only, lent to 1 consumer suite(s)).
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-shellcheck-parallel.sh (load-sensitive: serialized, not in the parallel pool)
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/test-state-write-regen-timing.sh (load-sensitive: serialized, not in the parallel pool)
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-askuserquestion-rehome.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-askuserquestion-rehome.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-backfill-file-scope.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-backfill-file-scope.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-census-count.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-census-count.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-check-record-versioning.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-check-record-versioning.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-check-task-references.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-check-task-references.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-commit-attribution-lib.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-commit-attribution-lib.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-common-lib.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-common-lib.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-consumer-freshness.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-consumer-freshness.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-corroborate-phase-counts.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-corroborate-phase-counts.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-deploy-baseline-lib.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-deploy-baseline-lib.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-deploy-freshness.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-deploy-freshness.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-deploy-ledger-lib.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-deploy-ledger-lib.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-deploy-orphans.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-deploy-orphans.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-deploy-verify-overlap.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-deploy-verify-overlap.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-deploy-verify-wiring.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-deploy-verify-wiring.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-derived-artifact-probe-lib.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-derived-artifact-probe-lib.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-dispatch-metrics.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-dispatch-metrics.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-dispatch-strand-probe.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-dispatch-strand-probe.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-double-loading-check.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-double-loading-check.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-gate3-strict-equivalence.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-gate3-strict-equivalence.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-gate-cache-lib.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-gate-cache-lib.sh
+[run-all] [SKIP] requires a local agent-system/extensions/ source store -- this repo resolves core's source_dir externally via .claude-extensions.json: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-gate-out-derived-staleness.sh
+[run-all] [SKIP] requires a local agent-system/extensions/ source store -- this repo resolves core's source_dir externally via .claude-extensions.json: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-gate-out-self-attribution.sh
+[run-all] [SKIP] requires a local agent-system/extensions/ source store -- this repo resolves core's source_dir externally via .claude-extensions.json: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-generate-task-order.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-handoff-dispatch-identity.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-handoff-dispatch-identity.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-handoff-reader-parity.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-handoff-reader-parity.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-issue-record.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-issue-record.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lean-mcp-preflight-check.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lean-mcp-preflight-check.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lean-mcp-registration.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lean-mcp-registration.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lean-sorry-census.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lean-sorry-census.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lean-src-roots.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lean-src-roots.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-agent-contracts-await-notification.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-agent-contracts-await-notification.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-agent-contracts-handoff-section.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-agent-contracts-handoff-section.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-agent-contracts.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-agent-contracts.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-branch-gated-sections.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-branch-gated-sections.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-deploy-caller-wrap.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-deploy-caller-wrap.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-directory-pathspec-boundary.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-directory-pathspec-boundary.sh
+[run-all] [SKIP] requires a local agent-system/extensions/ source store -- this repo resolves core's source_dir externally via .claude-extensions.json: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-hook-registration-paths.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-lifecycle-status-var.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-lifecycle-status-var.sh
+[run-all] [SKIP] requires a local agent-system/extensions/ source store -- this repo resolves core's source_dir externally via .claude-extensions.json: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-postflight-boundary.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-scoped-commit-boundary.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-scoped-commit-boundary.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-shellcheck-parallel.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-shellcheck-parallel.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-shellcheck.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-shellcheck.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-state-writer-boundary.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-state-writer-boundary.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-task-lookup-adoption.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-task-lookup-adoption.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-literature-build-index.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-literature-build-index.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-manage-topics-create-order.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-manage-topics-create-order.sh
+[run-all] [SKIP] requires a local agent-system/extensions/ source store -- this repo resolves core's source_dir externally via .claude-extensions.json: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-manifest-scripts-sync.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-mint-dispatch-seq.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-mint-dispatch-seq.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-batch-admit.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-batch-admit.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-batch-gate.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-batch-gate.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-build-aux-dispatch.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-build-aux-dispatch.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-churn.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-churn.sh
+[run-all] [SKIP] requires a local agent-system/extensions/ source store -- this repo resolves core's source_dir externally via .claude-extensions.json: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-conclusion-aggregate.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-predispatch-review.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-predispatch-review.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-record-decision.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-record-decision.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-recover-message-findings.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-recover-message-findings.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-recover-outcome.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-recover-outcome.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-phase-heading-patterns.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-phase-heading-patterns.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-phase-heartbeat.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-phase-heartbeat.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-plan-file-scope-harvest.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-plan-file-scope-harvest.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-postflight-marker-schema.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-postflight-marker-schema.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-quality-gate-notation.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-quality-gate-notation.sh
+[run-all] [SKIP] requires a local agent-system/extensions/ source store -- this repo resolves core's source_dir externally via .claude-extensions.json: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-reconcile-demote-stranded.sh
+[run-all] [SKIP] requires a local agent-system/extensions/ source store -- this repo resolves core's source_dir externally via .claude-extensions.json: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-reconcile-handoff-status.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-record-stash-provenance.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-record-stash-provenance.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-record-version-patterns.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-record-version-patterns.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-redeploy-remedy-lib.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-redeploy-remedy-lib.sh
+[run-all] [SKIP] requires a local agent-system/extensions/ source store -- this repo resolves core's source_dir externally via .claude-extensions.json: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-resume-scan-nonconformance.sh
+[run-all] [SKIP] requires a local agent-system/extensions/ source store -- this repo resolves core's source_dir externally via .claude-extensions.json: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-return-meta-status-vocabulary.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-run-all-failure-reporting.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-run-all-failure-reporting.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-runtime-file-tracking.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-runtime-file-tracking.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-script-inventory.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-script-inventory.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-specs-artifact-corpus.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-specs-artifact-corpus.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-stall-reprompt-wiring.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-stall-reprompt-wiring.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-status-vocabulary.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-status-vocabulary.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-subagent-postflight-marker.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-subagent-postflight-marker.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-suite-selection-data-shape.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-suite-selection-data-shape.sh
+[run-all] [SKIP] requires a local agent-system/extensions/ source store -- this repo resolves core's source_dir externally via .claude-extensions.json: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-sweep-invalidated-claims.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-task-lock-liveness.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-task-lock-liveness.sh
+[run-all] [SKIP] requires a local agent-system/extensions/ source store -- this repo resolves core's source_dir externally via .claude-extensions.json: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-task-lookup-lib.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-task-reference-patterns-lib.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-task-reference-patterns-lib.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-task-type-detect.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-task-type-detect.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-title-sim-dedup.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-title-sim-dedup.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-todo-move-pair-staging.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-todo-move-pair-staging.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-update-plan-status.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-update-plan-status.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-bounded-waiter.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-bounded-waiter.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-handoff-location.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-handoff-location.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-handoff.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-handoff.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-no-task-references.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-no-task-references.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-return-meta.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-return-meta.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-wiring.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-wiring.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/test-lit-pipeline.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/test-lit-pipeline.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/test-session-registry.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/test-session-registry.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/test-session-runtime-files.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/test-session-runtime-files.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/test-state-write-regen-timing.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/test-state-write-regen-timing.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/test-state-write-spill-names.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/test-state-write-spill-names.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/test-task-lock-reap.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/test-task-lock-reap.sh
+
+[run-all] 85 passed, 0 failed (0 expected, 0 NEW), 13 skipped, 98 total
+verify-touched.sh: touched-path run complete -- 1 suite(s) selected, 1 owed, 0 no-suite-by-class, across 2 touched path(s) -- touched-path narrowed via verify-touched.sh, NOT a full-battery pass.
+EXIT=0
+=== Acceptance 2: gate 10 ===
+[verify-deploy] Target: /home/benjamin/Projects/Sapience/hackathon-frontend
+
+10. specs/state.json schema validation (validate-state.sh --deep)
+  [PASS] validate-state.sh --deep: specs/state.json passes (no FAIL-level finding)
+
+[verify-deploy] PASS -- 1 check(s), 0 failure(s)
+
+NOTE: this verifies DEPLOYMENT only. Confirming that events actually flow requires real
+command invocations afterwards -- inspect specs/events.jsonl for artifact_write,
+subagent_stop, and session_stop lines postdating the deploy.
+=== Acceptance 3: full unnarrowed verify-deploy.sh ===
+[verify-deploy] Target: /home/benjamin/Projects/Sapience/hackathon-frontend
+
+1. Event-store files (ls .claude/{scripts,hooks,context}/...)
+  [PASS] scripts/events-append.sh
+  [PASS] scripts/events-query.sh
+  [PASS] hooks/events-log-artifact.sh
+  [PASS] hooks/events-log-lifecycle.sh
+  [PASS] context/schemas/events-schema.json
+  [PASS] context/formats/events-format.md
+
+2. Hook registrations (jq '.hooks' .claude/settings.json)
+  [PASS] PostToolUse -> events-log-artifact.sh registered
+  [PASS] Stop -> events-log-lifecycle.sh registered
+  [PASS] SubagentStop -> events-log-lifecycle.sh registered
+
+3. Doc-lint (check-extension-docs.sh --quiet)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- doc-lint does not apply
+
+4. Task-reference lint (check-task-references.sh --quiet)
+  [PASS] task-reference lint reports no findings
+5. Manifest-driven category parity + content-hash equality (verify.lua)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- this gate compares against
+         the source store and does not apply here
+
+6. Agent contracts lint (lint-agent-contracts.sh --verbose)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- agent contracts lint does not apply
+7. Routing wiring lint (lint-routing-wiring.sh --verbose)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- routing wiring lint does not apply
+8. Shell test suite runner (tests/run-all.sh)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- run-all.sh does not apply
+
+9. Postflight boundary lint (lint-postflight-boundary.sh, full corpus)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- postflight boundary lint does not apply
+
+10. specs/state.json schema validation (validate-state.sh --deep)
+  [PASS] validate-state.sh --deep: specs/state.json passes (no FAIL-level finding)
+
+11. Contract compliance lint (lint-contract-compliance.sh --verbose)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- contract compliance lint does not apply
+
+12. State-writer boundary lint (lint-state-writer-boundary.sh --verbose)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- state-writer boundary lint does not apply
+
+13. Whole-tree orphan detection (find_orphans: deployed-but-undeclared files, ghost index rows)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- this gate compares against
+         the source store and does not apply here
+
+14. Orchestrator runtime-file tracking policy (check-runtime-file-tracking.sh)
+  [PASS] runtime-file tracking policy: all three checks passed
+
+15. Lifecycle status-variable lint (lint-lifecycle-status-var.sh --verbose)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- lifecycle status-variable lint does not apply
+
+16. routing_hard/routing_agents_hard absence guard
+  [PASS] no extension manifest declares routing_hard/routing_agents_hard
+
+17. Scoped-commit boundary lint (lint-scoped-commit-boundary.sh --verbose)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- scoped-commit boundary lint does not apply
+
+18. Task-lookup adoption lint (lint-task-lookup-adoption.sh --verbose)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- task-lookup adoption lint does not apply
+
+19. Branch-gated section threshold lint (lint-branch-gated-sections.sh --verbose)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- branch-gated section threshold lint does not apply
+
+20. Orchestrator context budget lock (measure-eager-context.sh --check + per-file ceilings)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- orchestrator context budget lock does not apply
+
+21. Hook registration path lint (lint-hook-registration-paths.sh --verbose)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- hook registration path lint does not apply
+
+22. Shellcheck lint (lint-shellcheck.sh --verbose)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- shellcheck lint does not apply
+
+23. Directory-pathspec boundary lint (lint-directory-pathspec-boundary.sh --verbose)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- directory-pathspec boundary lint does not apply
+
+24. Dead-command-recommendation lint (lint-dead-command-recommendations.sh)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- dead-command-recommendation lint does not apply
+
+25. Verdict-extraction anchoring lint (lint-verdict-extraction-anchoring.sh)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- verdict-extraction anchoring lint does not apply
+
+26. Extension README table lint (lint-extension-readme-table.sh)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- extension README table lint does not apply
+
+27. Subject-resolution declaration lint (lint-subject-resolution-declaration.sh)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- subject-resolution declaration lint does not apply
+
+28. Deliberate-break residue lint (lint-deliberate-break-residue.sh)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- deliberate-break residue lint does not apply
+
+29. Test-suite root-resolution lint (lint-test-root-resolution.sh)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- test-suite root-resolution lint does not apply
+
+30. Fixture dependency declaration lint (lint-fixture-dependency-declaration.sh)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- fixture dependency declaration lint does not apply
+
+31. Slow cost-class shell suites (tests/run-all.sh --cost-class slow)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- run-all.sh does not apply
+
+32. Option-rendering convention lint (lint-option-rendering.sh)
+  [SKIP] /home/benjamin/Projects/Sapience/hackathon-frontend is a deploy consumer, not the source store -- option-rendering convention lint does not apply
+
+33. Source-store suite roster lint (lint-source-store-suite-roster.sh)
+  [PASS] source-store suite roster lint reports every source-store-mode subject-resolution call has a roster or allowlist entry
+
+[verify-deploy] PASS -- 14 check(s), 0 failure(s)
+
+NOTE: this verifies DEPLOYMENT only. Confirming that events actually flow requires real
+command invocations afterwards -- inspect specs/events.jsonl for artifact_write,
+subagent_stop, and session_stop lines postdating the deploy.
+=== Acceptance 4 (lint consumer-reachability): lint-source-store-suite-roster.sh --verbose ===
+Checking source-store suite roster correspondence...
+Resolved run-all.sh: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/run-all.sh
+Scan roots: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests
+Roster size: 23
+
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-common-lib.sh: permanent: this is common_test_resolve_subject's own regression suite, exercising the function directly against synthetic fixture paths as the function under test, never as a genuine subject-resolution call -- not a real instance of the defect class
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-generate-context-line-counts.sh: measured PASS in a real deploy consumer, 2026-12-08
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-handoff-reader-parity.sh: measured PASS in a real deploy consumer, 2026-12-08
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-index-entries-schema.sh: measured PASS in a real deploy consumer, 2026-12-08
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-install-uninstall-extension.sh: measured PASS in a real deploy consumer, 2026-12-08
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-source-store-suite-roster.sh: permanent: this lint's own fixture test necessarily reproduces the detected call shape in heredoc-embedded literal strings to prove the lint detects it, mirroring lint-subject-resolution-declaration.sh's own self-exemption
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-migrate-roadmap-next-to-state.sh: measured PASS in a real deploy consumer, 2026-12-08
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-migrate-roadmap-to-milestones.sh: measured PASS in a real deploy consumer, 2026-12-08
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-route-verdict-census.sh: measured PASS in a real deploy consumer, 2026-12-08
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-reap-tmp-sweep.sh: measured PASS in a real deploy consumer, 2026-12-08
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-redeploy-remedy-lib.sh: measured PASS in a real deploy consumer, 2026-12-08
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-skill-base-lifecycle.sh: measured PASS in a real deploy consumer, 2026-12-08
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-system-defect-record-signal-b.sh: measured PASS in a real deploy consumer, 2026-12-08
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-todo-archived-projects-scan.sh: measured PASS in a real deploy consumer, 2026-12-08
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-todo-move-pair-staging.sh: measured PASS in a real deploy consumer, 2026-12-08
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-artifact.sh: measured PASS in a real deploy consumer, 2026-12-08
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-handoff.sh: measured PASS in a real deploy consumer, 2026-12-08; originally flagged by research as a pattern-matching-yet-passing suite
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-return-meta.sh: measured PASS in a real deploy consumer, 2026-12-08
+[1;33m[EXEMPT][0m /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-state.sh: measured PASS in a real deploy consumer, 2026-12-08
+
+================================
+Source-Store Suite Roster Check Summary
+================================
+Files checked: 237
+Files exempted: 19
+Total violations: 0
+[0;32mEvery source-store-mode subject-resolution call has a roster or allowlist entry.[0m
+EXIT=0

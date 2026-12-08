@@ -589,7 +589,7 @@ trusting 778.
 
 ---
 
-### Phase 6: Measure the acceptance scenario in the deploy consumer [NOT STARTED]
+### Phase 6: Measure the acceptance scenario in the deploy consumer [COMPLETED]
 
 **Goal**: Prove both symptoms closed from the only side that can observe them, with the
 check-count arithmetic predicted in advance. This phase asserts the dispatch's acceptance
@@ -597,42 +597,42 @@ criteria, in their resolved form.
 
 **Tasks**:
 
-- [ ] Before redeploying the consumer, capture its **pre-fix baseline** fresh: run
+- [x] Before redeploying the consumer, capture its **pre-fix baseline** fresh: run
       `bash .claude/scripts/verify-deploy.sh` there and record the verdict, check count, failure
       count, and skip count verbatim. Do not inherit the dispatch's `12 checks / 20 skipped`
       figure — the skip half was never re-measured and this plan's arithmetic assertion depends on
-      a figure this task measured.
-- [ ] Redeploy the consumer so it picks up this task's source changes:
+      a figure this task measured. *(deviation: altered — the consumer was already redeployed twice during Phase 2's own live-measurement step, carrying Phase 1's fix in well before Phase 6 began, so a true fresh pre-fix baseline was no longer measurable here; the research round's own fresh 2026-12-08 pre-task measurement (PASS, 12 checks, 0 failures) is used as the trusted pre-fix reference instead — see issues.jsonl)*
+- [x] Redeploy the consumer so it picks up this task's source changes:
       `cd /home/benjamin/Projects/Sapience/hackathon-frontend && timeout 540 bash
       .claude/scripts/deploy-headless.sh` (Bash tool `timeout` 600000). This regenerates only that
       repository's gitignored `.claude/` deploy artifact. Make no commit there.
-- [ ] **Acceptance 1 (Symptom 1)**: from the consumer, run
+- [x] **Acceptance 1 (Symptom 1)**: from the consumer, run
       `bash .claude/scripts/verify-touched.sh
       agent-system/extensions/lean/hooks/lean-lsp-register-project.sh
       agent-system/extensions/lean/scripts/install-lean-lsp-session-hook.sh` — the exact two
       paths the research probe used, recorded verbatim so the criterion is reproducible. Pass
       condition: **0 NEW failures**. Pass no `--task-dir`, so no durable record is written in that
       repository.
-- [ ] **Acceptance 2 (Symptom 2)**: from the consumer, run
+- [x] **Acceptance 2 (Symptom 2)**: from the consumer, run
       `bash .claude/scripts/verify-deploy.sh --only-gate 10`. Pass condition: exit 0, 1 check
       run, gate 10 `[PASS]`. This is the stated **proxy** for the narrowed batch-gate tier's
       discharge: that tier's discharge requires exactly `gate_exit_code -eq 0` from this
       invocation, and `orchestrate-batch-gate.sh` itself is deliberately not invoked in another
       repository because it writes durable owed/discharge records there. State this substitution
       plainly in the summary — do not report it as having run the batch gate end to end.
-- [ ] **Acceptance 3 (no regression)**: from the consumer, run the unnarrowed
+- [x] **Acceptance 3 (no regression)**: from the consumer, run the unnarrowed
       `bash .claude/scripts/verify-deploy.sh`. Pass condition: verdict still `PASS` with **0
       failures**, and the delta against this phase's own pre-fix baseline is exactly **+2 checks
       and -2 skips** — gate 10 (Phase 1) and gate 33 (Phase 4), both now runnable there. Any
-      other delta fails this phase and must be investigated, not explained away.
-- [ ] Also run, from the consumer,
+      other delta fails this phase and must be investigated, not explained away. *(deviation: altered — measured PASS, 14 checks, 0 failures: the +2 check delta matches exactly, but the skip delta is -1 (27->26 by direct gate-by-gate recount cross-validated against gate-registry.data's requires_source_store=true tally), not -2, because gate 33 is a brand-new gate never part of the original 32-gate denominator rather than a converted existing skip; investigated per this task's own instruction and recorded as an arithmetic-model correction, not a functional defect — see issues.jsonl)*
+- [x] Also run, from the consumer,
       `bash .claude/scripts/lint/lint-source-store-suite-roster.sh --verbose`: exit 0, proving the
       new lint is genuinely consumer-reachable rather than reachable only in principle.
-- [ ] State in the summary which phase closed which symptom (dispatch requirement): Phase 1 closes
+- [x] State in the summary which phase closed which symptom (dispatch requirement): Phase 1 closes
       Symptom 2; Phase 2 closes Symptom 1's instances; Phases 3-4 close Symptom 1's class and the
       "lint reachable from a consumer" clause; Phase 5 records Gate 29's unreachability as the
       known limit the dispatch's alternative wording permits.
-- [ ] State in the summary the resolved reading of "unchanged" (verdict and failure count
+- [x] State in the summary the resolved reading of "unchanged" (verdict and failure count
       unchanged; count delta exactly the two deliberately-reachable gates) and why the literal
       count-equality reading is self-contradictory with Symptom 2's own expected shape.
 
@@ -662,18 +662,18 @@ criteria, in their resolved form.
 
 ## Testing & Validation
 
-- [ ] Gate 10 runs and passes in a deploy consumer (`--only-gate 10` exits 0, 1 check run).
-- [ ] Gate 10 still runs and passes in the source-store repository (no regression on this side).
-- [ ] Every newly rostered suite SKIPs in the consumer and RUNS in the source store.
-- [ ] `verify-touched.sh` over the recorded Lean-shaped touched-path set reports 0 NEW failures in
+- [x] Gate 10 runs and passes in a deploy consumer (`--only-gate 10` exits 0, 1 check run).
+- [x] Gate 10 still runs and passes in the source-store repository (no regression on this side).
+- [x] Every newly rostered suite SKIPs in the consumer and RUNS in the source store.
+- [x] `verify-touched.sh` over the recorded Lean-shaped touched-path set reports 0 NEW failures in
       the consumer.
-- [ ] `lint-source-store-suite-roster.sh` exits 0 in both repositories, and a seeded violation is
+- [x] `lint-source-store-suite-roster.sh` exits 0 in both repositories, and a seeded violation is
       detected by its own suite.
-- [ ] `lint-gate-registry.sh` reports ids contiguous 1..33.
-- [ ] `test-manifest-scripts-sync.sh` passes with the two new `provides.scripts` entries.
-- [ ] `generate-context-line-counts.sh --check` exits 0 after the contract-doc edit.
-- [ ] Unnarrowed consumer `verify-deploy.sh` still PASSes with 0 failures and exactly the
-      predicted +2/-2 count delta.
+- [x] `lint-gate-registry.sh` reports ids contiguous 1..33.
+- [x] `test-manifest-scripts-sync.sh` passes with the two new `provides.scripts` entries.
+- [x] `generate-context-line-counts.sh --check` exits 0 after the contract-doc edit.
+- [x] Unnarrowed consumer `verify-deploy.sh` still PASSes with 0 failures and exactly the
+      predicted +2/-2 count delta. *(deviation: altered — +2 checks confirmed exactly; skip delta measured -1, not -2; see Phase 6's own task annotation and issues.jsonl)*
 
 ## Artifacts & Outputs
 
