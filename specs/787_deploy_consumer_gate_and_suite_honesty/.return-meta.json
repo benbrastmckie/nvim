@@ -1,33 +1,53 @@
 {
-  "status": "completed",
-  "summary": "Created 2 meta tasks (787, 788) in /home/benjamin/.config/nvim under topic agent-system; both NOT STARTED with no dependency edges.",
+  "status": "researched",
+  "summary": "Root-caused both symptoms and corrected the dispatch's Symptom-1 causal attribution. Symptom 2: gate10_run() in verify-deploy.sh carries a wrong unconditional source-store SKIP branch (validate-state.sh has no such dependency and gate10_run already invokes the deployed copy); live-verified the fix is safe against the real external consumer. Symptom 1: Gate 29 could never have caught either named suite (different code-shape class); the precedented fix is run-all.sh's SOURCE_STORE_REQUIRED_BASENAMES roster. Scope-widening finding: 4 more unrostered suites confirmed broken live, 3 of which a Lean-extension-shaped verify-touched.sh probe actually selected and failed -- patching only the two named suites may not satisfy the 0-NEW-failures acceptance bar; left as an explicit planning decision.",
+  "findings_count": 3,
   "artifacts": [
     {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/787_deploy_consumer_gate_and_suite_honesty/",
-      "summary": "Task 787: make the core gate suite and the batch-gate narrowing honest in a deploy consumer"
-    },
-    {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/788_lean_lsp_hook_matcher_and_header/",
-      "summary": "Task 788: widen the lean-lsp SessionStart registration hook beyond the startup source"
+      "type": "report",
+      "path": "specs/787_deploy_consumer_gate_and_suite_honesty/reports/01_deploy-consumer-gate-suite-honesty.md",
+      "summary": "Root-cause analysis and live-verified fix shapes for both symptoms, plus an independently-measured scope-widening finding for Symptom 1."
     }
   ],
-  "next_steps": "Run /orchestrate 787,788 to drive both tasks from research; they are independent and may run in parallel.",
-  "metadata": {
-    "session_id": "sess_1796748002_285f45",
-    "agent_type": "meta-builder-agent",
-    "duration_seconds": 240,
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
-    "mode": "prompt",
-    "mode_target": "global",
-    "target_root": "/home/benjamin/.config/nvim",
-    "tasks_created": 2
+  "next_steps": "Run /orchestrate 787 to create an implementation plan",
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Two independently-territoried fixes (a single-function edit in verify-deploy.sh for Symptom 2; a run-all.sh roster edit, plus an explicit scope decision on 4+ additionally-discovered suites, for Symptom 1) each need their own verification pass, and the scope decision in Recommendation 3 materially changes Symptom 1's phase size.",
+    "evidence": [
+      "two unrelated code-shape root causes in different files",
+      "Symptom 1 carries an open scope decision (2 vs 6 vs lint-wide fix) that changes phase count",
+      "both symptoms were independently live-reproduced and need independent re-verification"
+    ]
   },
-  "modified_files": [
-    "/home/benjamin/.config/nvim/specs/TODO.md",
-    "/home/benjamin/.config/nvim/specs/state.json"
+  "dispatch_seq": 1,
+  "memory_candidates": [
+    {
+      "content": "Gate 29 (lint-test-root-resolution.sh) only detects an unconditional fixed-depth cd/pwd parent-walk exceeding a file's safe extension-root boundary; it explicitly treats common_test_resolve_subject/common_test_ext_root calls as the canonical replacement it steers toward, never as something it flags. A test suite that unconditionally fails in a deploy consumer via common_test_resolve_subject's literal \"source-store\" mode with no fallback is a DIFFERENT defect class gate 29 cannot catch under any invocation. Do not attribute the latter to the former.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/787_deploy_consumer_gate_and_suite_honesty/reports/01_deploy-consumer-gate-suite-honesty.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["gate29", "lint-test-root-resolution", "common_test_resolve_subject", "source-store", "deploy-consumer"]
+    },
+    {
+      "content": "run-all.sh's SOURCE_STORE_REQUIRED_BASENAMES array is a centrally-decided, whole-suite-file SKIP (not a self-declared skip, not a per-case guard) for any suite that calls common_test_resolve_subject in literal \"source-store\" mode with no deployed fallback, or otherwise hardcodes an agent-system/extensions/... path in its body. Precedent (test-orchestrate-conclusion-aggregate.sh) rosters a whole suite even when only 2 of ~20 cases need the source store -- per-case granularity is not this corpus's convention. A grep for the literal pattern `common_test_resolve_subject[[:space:]]+\"[^\"]*\"[[:space:]]+\"source-store\"` across scripts/tests/*.sh found 36 files, only 7 already rostered.",
+      "category": "PATTERN",
+      "source_artifact": "specs/787_deploy_consumer_gate_and_suite_honesty/reports/01_deploy-consumer-gate-suite-honesty.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["run-all.sh", "SOURCE_STORE_REQUIRED_BASENAMES", "deploy-consumer", "test-suite-skip", "roster"]
+    },
+    {
+      "content": "verify-touched.sh invoked with no --task-dir writes no durable OWED record and is safe to run read-only against any reachable repository (including an unrelated external deploy consumer) for diagnostic probing -- confirmed live: the only observed side effect was that repository's own specs/events.jsonl self-instrumentation append.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/787_deploy_consumer_gate_and_suite_honesty/reports/01_deploy-consumer-gate-suite-honesty.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["verify-touched.sh", "read-only probe", "deploy-consumer", "diagnostic"]
+    }
   ],
+  "metadata": {
+    "session_id": "sess_1796752477_44d444_787",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
   "errors": []
 }
