@@ -1,19 +1,19 @@
 ---
-next_project_number: 787
+next_project_number: 789
 ---
 
 # TODO
 
 ## Task Order
 
-*Updated 2026-12-07. Generated from state.json dependency graph.*
+*Updated 2026-12-08. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,521,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775,787,788 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 540,542,548,566,576,594,605,679,719,728,749,752,755,756 | 439,480,530,533,536,586,593,718,730,747,750,754 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729,769 | 542,548,594,719,728,755 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
@@ -91,6 +91,8 @@ next_project_number: 787
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
+787 [NOT STARTED] — Make the core gate suite and the batch-gate narrowing honest...
+788 [NOT STARTED] — Widen the lean-lsp SessionStart registration hook beyond the...
 542 [NOT STARTED] — Record the launch-side PID-fidelity condition on the...
   └─ 552 [NOT STARTED] — Extend the bounded-waiter lint beyond Rule 2 to the...
     └─ 561 [NOT STARTED] — Record the load-sized bound and the diagnostic-preserving...
@@ -110,6 +112,46 @@ next_project_number: 787
 764 [NOT STARTED] — Carve out the gitignored-specs case in...
 
 ## Tasks
+
+### 788. Widen the lean-lsp SessionStart registration hook beyond the startup source
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: `agent-system/extensions/lean/**` in the repository that owns the source store, never a deployed `.claude/**` tree. Edit the mirrored path, then REDEPLOY via `deploy-headless.sh`.
+
+`hooks/lean-lsp-register-project.sh` is the per-project `lean-lsp` registrar: a user-level SessionStart hook that writes `.projects["<abs path>"].mcpServers."lean-lsp"` into `~/.claude.json`, because lean-lsp needs a per-project computed `LEAN_PROJECT_PATH` that no repository can compute or commit for itself. It is registered in `~/.claude/settings.json` with `"matcher": "startup"`, so it fires ONLY on the `startup` session source -- never on `clear`, `resume` or `compact`. The sibling sapience registrar in the same `SessionStart` array carries no matcher and fires on every event.
+
+MEASURED 2026-12-08 in a one-day-old Lean repo (`/home/benjamin/Projects/Sapience/hackathon-frontend`, first commit 2026-12-07): four older Lean projects (`Logos/Theory`, `BimodalLogic`, `cslib`, `cslib-pr648`) carried auto-registered entries and this one carried none, so `verify-lean-mcp.sh` reported `[FAIL] No project-scoped lean-lsp entry`. Every session in that repo had opened via `/clear` or resume, so the registrar never ran there. Consequence: two full implementation dispatches fell back to compiled `lake env lean` probes for every goal inspection instead of `lean_goal`/`lean_local_search`/`lean_multi_attempt`, which both dispatches recorded as their largest avoidable cost. Running `setup-lean-mcp.sh --scope project` by hand fixed it immediately, and invoking the hook manually afterwards returned `{}` (silent, entry already matched) -- so the hook is idempotent and safe on every event, which is the evidence that dropping the matcher is viable rather than merely convenient.
+
+TWO FALSE STATEMENTS IN THE HOOK'S OWN HEADER, to be corrected in the same pass. Line 4 reads "Fires on every session start (matcher `startup`)" -- the two clauses contradict each other and the parenthetical is the true one. And the stated acceptance case, "Zero manual steps: this is what makes a freshly created worktree (e.g. a PR review checkout with no `.claude/` deploy at all) correct on first use, per the task this hook was built for", is exactly the case the matcher excludes: a fresh checkout's first session is frequently not a `startup` event. Whatever the fix, the header must end up describing what the hook actually does.
+
+DECIDE, do not assume: whether the remedy is dropping the matcher outright (matching the sapience registrar), broadening it to the set of sources that can begin work in a new directory, or leaving the matcher and registering at a second trigger point. Weigh it against the per-session cost of a hook that runs on every `clear` and `compact`, and against the session-start snapshot trap the header already documents (a SessionStart write is not reliably visible within the same session, so a restart notice is still needed whenever the hook actually writes). Both `hooks/lean-lsp-register-project.sh` and `scripts/install-lean-lsp-session-hook.sh` are in scope, since the installer is what writes the registration into `~/.claude/settings.json`.
+
+ACCEPTANCE. A Lean project with no prior `~/.claude.json` entry gains one on a session that begins with `clear` or `resume`, not only on a cold `startup`; `verify-lean-mcp.sh` passes there afterwards; the hook stays silent (`{}`) when the entry already matches; and no statement in the hook's header is falsified by its own registration.
+
+---
+
+### 787. Make the core gate suite and the batch-gate narrowing honest in a deploy consumer
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: `agent-system/extensions/core/**` in the repository that owns the source store, never a deployed `.claude/**` tree. Edit the mirrored path, then REDEPLOY via `deploy-headless.sh`.
+
+Two core scripts assume the source store is present on disk and so misbehave in a deploy-consumer repo (one carrying `.claude-extensions.json` and no `agent-system/` tree of its own). Both were measured in `/home/benjamin/Projects/Sapience/hackathon-frontend` on 2026-12-08.
+
+LINEAGE, NOT UNTOUCHED GROUND. The narrowing predicate named in the second symptom below was deliberately built by the task whose summary is `specs/archive/696_narrow_batch_gate_stage_verify_deploy_invocation/summaries/01_narrow-batch-gate-verify-deploy.md` ("a deploy-tree overlap predicate that decides whether `orchestrate-batch-gate.sh`'s shared verify-deploy battery runs the complete gate set"), and extended by `specs/archive/599_batch_gate_deferral_narrowing_for_project_sources/`. This task corrects a blind spot in that delivered design; read both summaries before planning. The design is not at fault for existing -- only for the gate it selects.
+
+SYMPTOM 1, test-suite root resolution. `scripts/tests/test-gate-out-repair-reporting.sh` and `scripts/tests/test-orchestrate-build-dispatch.sh` resolve `agent-system/extensions/core/context/standards/user-decision-contract.md` unconditionally and FAIL rather than skip when it is absent. Measured assertion: `[FAIL] regression polarity two: <repo>/agent-system/extensions/core/context/standards/user-decision-contract.md not found`. `verify-touched.sh` over a consumer's touched paths then reports `17 passed, 2 failed (0 expected, 2 NEW)` -- NEW, not baseline, so every consumer's touched-path check carries two permanent false failures. Consequence observed: two implementation dispatches scored their closing phases "baseline-relative" against a five-suite baseline that did not exist (the true count is two, both NEW), so the verification claims in their summaries rest on a misreading. Gate 29 (`lint-test-root-resolution.sh`) is the gate that would catch this class, and it SKIPS in a deploy consumer -- the defect is structurally invisible from the only side that suffers it. Expected shape: these two suites skip in a consumer tree the way the other 20 gates already do, and the lint that governs the class is reachable from a consumer or its unreachability is recorded as a known limit.
+
+SYMPTOM 2, a narrowed gate selection that cannot run in the target. `scripts/orchestrate-batch-gate.sh` sets `BATCH_GATE_NARROWED_ONLY_GATES="${BATCH_GATE_NARROWED_ONLY_GATES:-10}"` and narrows to it whenever no task's `invocation_modified_files` intersects the deploy tree. Gate 10 (`validate-state.sh --deep`) structurally SKIPS in a deploy consumer, so `verify-deploy.sh` returns `cannot attest: every gate selected by --only-gate 10 skipped -- 0 check(s) ran` and exits 2. The script's own owed-sweep discharge requires `gate_exit_code -eq 0` AND `bg_scope = "full"`, so in a consumer the narrowed tier can only ever emit `FINDING gate0 [SENTINEL] verify-deploy could not run (exit 2)` and discharge nothing. Measured: 6 owed rows left open across two tasks, `owed_discharged_count: 0`. Re-running the identical script against the identical tree with the union removed so it stayed full gave `gate_exit_code=0`, `discharged=6`, `still_open=0` -- so the tree was clean the whole time and only the gate selection was at fault. Expected shape: the narrowed tier selects a gate that actually runs in the target, or stays full when every candidate gate would skip there; a tier that can only ever fail to attest is worse than no tier.
+
+ACCEPTANCE. In a deploy-consumer repo with no `agent-system/` tree: `verify-touched.sh` over Lean-only touched paths reports 0 NEW failures; `orchestrate-batch-gate.sh` on a clean tree with no deploy-tree overlap reaches `gate_exit_code=0` and discharges that invocation's owed rows; and the unnarrowed `verify-deploy.sh` result (measured 2026-12-08: PASS, 12 checks, 0 failures, 20 gates skipped as deploy-consumer-inapplicable) is unchanged. State plainly, in the summary, which of the two symptoms each phase closes.
+
+---
 
 ### 786. Simplify the orchestration layer after the route policy lands
 - **Status**: [COMPLETED]
@@ -3780,6 +3822,7 @@ forward since #453 is terminal.
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 539
+- **Research**: [544_fixture_dependent_challenge_statement_pinning/reports/01_namespace-blind-name-matching.md]
 
 **Description**: Give the Lean Challenge-pinning mechanism a way to express and mechanically check a gate statement that depends on a model-layer fixture. Today such a statement cannot be pinned at all, and the workaround in use -- a per-phase "Target statement" line in prose -- is checked by nothing.
 
