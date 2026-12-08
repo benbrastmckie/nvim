@@ -1,25 +1,16 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Authored a light-tier 3-phase plan for the lean-lsp SessionStart matcher and hook-header defects. Phase 1 rewrites the hook's two false header statements; Phase 2 drops the matcher from the installer's jq template and adds a three-way matcher-aware idempotency branch (append / true no-op / repair-in-place) so an already-installed machine is actually fixed rather than reported as a no-op; Phase 3 redeploys, repairs both live settings files, and measures the acceptance proxy. All four carried figures in the dispatch description were re-measured live and confirmed unchanged.",
+  "summary": "Implemented all 3 phases of the lean-lsp matcher/header plan. Dropped the stale startup SessionStart matcher from the lean-lsp registration, mirroring the matcher-less sapience sibling; made the installer's idempotency check matcher-aware (append / true no-op / repair-in-place); rewrote every false startup-gated-firing claim in both the hook and installer headers/prose. Redeployed, repaired both live settings files (verified idempotent on a second run), and measured acceptance live in a previously-unregistered Lean project via verify-lean-mcp.sh.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/788_lean_lsp_hook_matcher_and_header/plans/01_lean-lsp-hook-matcher-header.md",
-      "summary": "Light-tier 3-phase plan: hook header rewrite, matcher drop with matcher-aware installer repair, redeploy and acceptance verification."
+      "type": "summary",
+      "path": "specs/788_lean_lsp_hook_matcher_and_header/summaries/01_lean-lsp-hook-matcher-header-summary.md",
+      "summary": "All 3 phases completed: hook header rewritten, installer made matcher-aware (append/no-op/repair), redeployed and live settings repaired with acceptance measured in a previously-unregistered Lean project."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the DECIDE question is settled, every carried figure was re-measured live, and no further research, revision, or division is needed.",
-    "evidence": [
-      "Research report selected the matcher-drop remedy and rejected both alternatives on stated merits",
-      "Live settings re-measured at plan time: both files still carry the startup-matcher lean-lsp entry beside a matcher-less sapience entry",
-      "Deployed mirrors confirmed byte-identical to source at the starting commit, fixing the Phase 1/2 drift-gate deferral and the Phase 3 __WHOLE_TREE__ redeploy sequencing"
-    ]
-  },
-  "dispatch_seq": 3
+  "dispatch_seq": 4
 }

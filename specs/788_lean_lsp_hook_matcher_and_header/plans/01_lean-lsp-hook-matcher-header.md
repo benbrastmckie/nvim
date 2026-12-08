@@ -1,7 +1,7 @@
 # Implementation Plan: Task #788
 
 - **Task**: 788 - lean-lsp hook matcher and header
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/788_lean_lsp_hook_matcher_and_header/reports/01_lean_lsp_hook_matcher_and_header.md

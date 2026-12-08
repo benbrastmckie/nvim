@@ -1,10 +1,96 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 4,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/788_lean_lsp_hook_matcher_and_header/summaries/01_lean-lsp-hook-matcher-header-summary.md",
+      "summary": "All 3 phases completed: hook header rewritten, installer made matcher-aware (append/no-op/repair), redeployed and live settings repaired with acceptance measured in a previously-unregistered Lean project."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Dropped the stale startup SessionStart matcher from the lean-lsp registration (mirroring the matcher-less sapience sibling), made the installer's idempotency check matcher-aware so a stale install self-repairs, rewrote every false startup-gated-firing claim in both files, and verified acceptance live: both settings files repaired and idempotent, and a previously-unregistered Lean project registers correctly via verify-lean-mcp.sh."
+  },
+  "modified_files": [
+    "agent-system/extensions/lean/hooks/lean-lsp-register-project.sh",
+    "agent-system/extensions/lean/scripts/install-lean-lsp-session-hook.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a bash function under test depends on hardcoded $HOME-relative file paths with no fixture override (e.g. an installer's LIVE_SETTINGS/DOTFILES_SETTINGS globals), extract just the function body via `sed -n '/^fn() {/,/^}/p'` to a scratch file and source it with overridden globals against synthetic fixture files, rather than invoking the whole script -- this exercises the real function logic while keeping the test off live state.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/788_lean_lsp_hook_matcher_and_header/summaries/01_lean-lsp-hook-matcher-header-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "bash",
+        "testing",
+        "fixture-isolation",
+        "function-extraction",
+        "idempotency"
+      ]
+    },
+    {
+      "content": "Before trusting a lint/gate's PASS as covering a pending source-store edit that has not yet been redeployed, read the lint script's own root-resolution code (PROJECT_ROOT derivation) to confirm it scans agent-system/extensions/ (the source store) rather than the deployed .claude/ tree -- some gates (e.g. lint-shellcheck.sh, lint-hook-registration-paths.sh in this repo) do scan the source store directly, making their PASS a true discharge even pre-redeploy.",
+      "category": "PATTERN",
+      "source_artifact": "specs/788_lean_lsp_hook_matcher_and_header/summaries/01_lean-lsp-hook-matcher-header-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "verify-deploy",
+        "source-store",
+        "gate-scope",
+        "pre-redeploy-verification"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "agent-system/extensions/lean/scripts/install-lean-lsp-session-hook.sh",
+      "value": "Its LIVE_SETTINGS and DOTFILES_SETTINGS globals are hardcoded to $HOME paths with no fixture-file override, so testing its matcher-aware merge function against synthetic fixtures requires extracting the function body to a standalone file and sourcing it, never invoking the script directly.",
+      "predicate": "constraint is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/lean/scripts/install-lean-lsp-session-hook.sh"
+    },
+    {
+      "subject": "verify-deploy.sh gates 21 and 22 (lint-hook-registration-paths.sh, lint-shellcheck.sh)",
+      "value": "Both scan agent-system/extensions/ (the source store) directly, not the deployed .claude/ tree, confirmed by reading each script's own PROJECT_ROOT resolution code -- their PASS is a true discharge of a source-store edit even before a redeploy runs.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/lint/lint-shellcheck.sh"
+    },
+    {
+      "subject": "idempotency checks that key off a partial entry identity",
+      "value": "An idempotency check that tests only a subset of an entry's identity (e.g. a command string alone, ignoring a sibling key like 'matcher') can silently leave a stale field in place while reporting '(no-op)' -- the correct remedy is a three-way branch (absent / present-and-correct / present-but-stale) with a distinct repair path, not a two-way present/absent test.",
+      "predicate": "insight is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Claude Code SessionStart hook MCP registration writes",
+      "value": "A SessionStart hook's own write to ~/.claude.json is not reliably visible within the same session that performed it (the MCP tool registry snapshot is taken independently of hook execution) -- re-measured directly on this task via the lean-lsp registrar, consistent with the hook's own documented snapshot trap.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8
+    },
+    {
+      "subject": "verify-touched.sh OWED-NOT-PAID classification",
+      "value": "A touched path with no mapped suite/class is recorded as OWED to the task's own records/full-sweep-owed.jsonl and deferred to a once-per-batch closing sweep, rather than blocking the phase -- this is sound as long as the phase's own narrower gate run (e.g. a --only-gate scoped invocation) independently covers that same path within the dispatch.",
+      "predicate": "insight is",
+      "ko_type": "insight",
+      "confidence": 0.8
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796752477_44d444",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }
