@@ -2890,6 +2890,49 @@ say ""
 fi
 }
 
+# ── 33. Source-store suite roster lint (lint-source-store-suite-roster.sh) ───────────────────
+# Unlike gates 27 and 29 (both unconditionally SKIP in a deploy consumer: gate 27 hardcodes a
+# source-store-only CORE_TESTS path, gate 29 polices a fixed-depth walk that only makes sense in
+# the source store), this gate carries NO `[ ! -d "$TARGET/agent-system/extensions" ]` guard at
+# all. Its own two inputs -- a suite file's resolution mode, and run-all.sh's roster -- are both
+# present in a DEPLOYED tree too, so the lint itself resolves deploy-tree-first with a
+# source-store fallback (see the lint's own header for the full resolution contract) and this
+# gate simply mirrors that: try the deployed copy first, then the source-store copy, and `fail`
+# only when NEITHER exists.
+gate33_run() {
+if gate_selected 33; then
+say "33. Source-store suite roster lint (lint-source-store-suite-roster.sh)"
+CURRENT_GATE="gate33"
+if [ -f "$TARGET/.claude/scripts/lint/lint-source-store-suite-roster.sh" ]; then
+  source_store_roster_lint_script="$TARGET/.claude/scripts/lint/lint-source-store-suite-roster.sh"
+elif [ -f "$TARGET/agent-system/extensions/core/scripts/lint/lint-source-store-suite-roster.sh" ]; then
+  source_store_roster_lint_script="$TARGET/agent-system/extensions/core/scripts/lint/lint-source-store-suite-roster.sh"
+else
+  source_store_roster_lint_script=""
+fi
+
+if [ -z "$source_store_roster_lint_script" ]; then
+  fail "lint-source-store-suite-roster.sh not found in either the deployed tree or the source store" "$(redeploy_remedy_fragment)"
+else
+  source_store_roster_lint_output=$(cd "$TARGET" && REPO_ROOT="$TARGET" bash "$source_store_roster_lint_script" --verbose 2>&1)
+  source_store_roster_lint_status=$?
+  if [ "$source_store_roster_lint_status" -eq 0 ]; then
+    pass "source-store suite roster lint reports every source-store-mode subject-resolution call has a roster or allowlist entry"
+  else
+    fail "source-store suite roster lint reported a violation" \
+         "re-run for detail: bash scripts/lint/lint-source-store-suite-roster.sh --verbose" ""
+    if [ "$FINDINGS" = "true" ]; then
+      while IFS= read -r source_store_roster_lint_line; do
+        FINDINGS_LIST+=("FINDING gate33 $source_store_roster_lint_line")
+      done < <(verify_deploy_extract_verdict_lines '[VIOLATION]' "$source_store_roster_lint_output")
+    fi
+  fi
+fi
+
+say ""
+fi
+}
+
 # Per-gate bounded execution (Phase 6, "Uniform Bounded Timeouts Per Gate and Per Suite"): each
 # gate's declared `timeout_s` (gate-registry.data) is now enforced via
 # gate_registry_exec_bounded, which runs the gate's invoke function and, on a clean finish,

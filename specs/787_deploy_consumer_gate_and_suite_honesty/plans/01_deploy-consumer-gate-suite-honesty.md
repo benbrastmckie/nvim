@@ -437,7 +437,7 @@ the row.
 
 ---
 
-### Phase 4: Wire the roster lint as gate 33, runnable in a consumer [NOT STARTED]
+### Phase 4: Wire the roster lint as gate 33, runnable in a consumer [COMPLETED]
 
 **Goal**: The new lint is actually reachable through the normal gate path from a deploy consumer,
 rather than existing as an unwired script. Completes the dispatch's "the lint that governs the
@@ -445,19 +445,19 @@ class is reachable from a consumer" expected shape.
 
 **Tasks**:
 
-- [ ] Add `gate-registry.data` row 33: id `33`, name
+- [x] Add `gate-registry.data` row 33: id `33`, name
       `Source-store suite roster lint (lint-source-store-suite-roster.sh)`, invoke `gate33_run`,
       dependencies `-`, `requires_source_store` **`false`**, a timeout matching the sibling free
       lints, cost class `free`, serialized `false`, and an `input_corpus` naming both the deployed
       and source-store tests directories. All 9 fields tab-separated; `-` placeholders, never
       genuinely empty fields.
-- [ ] Add `gate33_run()` to `scripts/verify-deploy.sh`, modelled on `gate29_run`'s structure but
+- [x] Add `gate33_run()` to `scripts/verify-deploy.sh`, modelled on `gate29_run`'s structure but
       **without** the `[ ! -d "$TARGET/agent-system/extensions" ]` guard: resolve the lint
       deploy-tree-first (`$TARGET/.claude/scripts/lint/...`) with a source-store fallback,
       `fail` only when neither copy exists, and populate `FINDINGS_LIST` from its verdict lines
       the way the sibling lint gates do.
-- [ ] Verify `lint-gate-registry.sh` Check E still passes (ids contiguous 1..33).
-- [ ] Record, in the issue log, the measured pre/post `verify-deploy.sh` check-count delta in
+- [x] Verify `lint-gate-registry.sh` Check E still passes (ids contiguous 1..33).
+- [x] Record, in the issue log, the measured pre/post `verify-deploy.sh` check-count delta in
       this repository, so Phase 6 compares against a figure this task measured rather than
       inherited.
 
