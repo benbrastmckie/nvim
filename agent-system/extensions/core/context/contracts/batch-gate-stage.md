@@ -202,6 +202,46 @@ downstream consumer can read a narrowed run as having covered the complete gate 
 additionally gates, and "Decisions Carried as Contract" for the rejected alternatives
 (`--skip-unchanged`, `--gate8-touched`, and a bare total no-op).
 
+### Gate 10 Is Now Reachable in a Deploy Consumer
+
+Gate 10 (`validate-state.sh --deep`), the default narrowed-tier selection above, used to carry an
+unconditional `[ ! -d "$TARGET/agent-system/extensions" ]` SKIP in its own `gate10_run()` body,
+inherited from the gates-3-4/6-7/9 source-store-only precedent. That precedent never applied
+here: gates 3-4/6-7/9 validate `agent-system/extensions` content, which only the source-store
+repository has, while gate 10 validates `specs/state.json`, which every deploy consumer also
+has. The SKIP branch has been removed (and `gate-registry.data` row 10's `requires_source_store`
+flipped `true` -> `false`), so a deploy consumer running the narrowed tier's default selection
+now gets a real `[PASS]`/`[FAIL]` verdict instead of `cannot attest: every gate selected by
+--only-gate 10 skipped -- 0 check(s) ran` — the failure mode that previously left every owed row
+from a specs-only batch in a consumer permanently undischarged (`gate_exit_code -eq 0` never
+held, so the Owed-Sweep Discharge predicate below never fired there). `orchestrate-batch-gate.sh`
+itself needed no change: its narrowing predicate and its `--only-gate 10` default were always
+correct, only ever pointed at a gate that refused to run.
+
+### Gate 29's Class Remains a Known, Recorded Limit
+
+Gate 29 (`lint-test-root-resolution.sh`) still carries, and will continue to carry, an
+unconditional source-store-only SKIP in a deploy consumer: it must scan
+`agent-system/extensions/` directly to detect an unconditional fixed-depth
+`cd ../../.. && pwd` walk, and nothing short of shipping the source tree into the consumer would
+change that. This is recorded here as a deliberate, permanent limit, not pursued as a fix.
+
+The suite-level class Gate 29 was once (incorrectly) thought to cover is closed by a separate,
+newly-added mechanism instead: `lint-source-store-suite-roster.sh`, wired as gate 33. The two
+detection models are NOT the same thing sharing a label -- they are genuinely distinct, and
+conflating them was itself a real mis-attribution this repository's own history already made
+once (two suites were originally attributed to Gate 29's class and found, on closer
+measurement, to already use the sanctioned `common_test_resolve_subject` helper correctly, which
+Gate 29 could never have flagged). Gate 29 detects the ABSENCE of the sanctioned helper (a
+suite not yet migrated); gate 33 detects a suite that already uses the sanctioned helper in
+literal `"source-store"` mode without a corresponding `run-all.sh` roster entry (a suite that
+fails unconditionally in a consumer despite being correctly written). Gate 33 is deliberately
+built consumer-reachable, resolving both its scan corpus and its roster source deploy-tree-first
+with a source-store fallback, because both of its own inputs -- a suite's resolution mode, and
+`run-all.sh`'s roster -- are deployed artifacts, unlike Gate 29's and Gate 27's
+(`lint-subject-resolution-declaration.sh`) hardcoded or fixed-depth source-store-only
+resolution.
+
 ## Evidence Base
 
 The stage's evidence is `scripts/orchestrate-batch-gate.sh`'s own two-capture pipeline, built

@@ -7616,6 +7616,7 @@
         "agent-system/extensions/core/manifest.json",
         "agent-system/extensions/core/scripts/gate-registry.data",
         "agent-system/extensions/core/scripts/lint/lint-source-store-suite-roster.sh",
+        "agent-system/extensions/core/scripts/lint/lint-subject-resolution-declaration.sh",
         "agent-system/extensions/core/scripts/orchestrate-batch-gate.sh",
         "agent-system/extensions/core/scripts/tests/run-all.sh",
         "agent-system/extensions/core/scripts/tests/test-gate-out-repair-reporting.sh",

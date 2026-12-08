@@ -520,7 +520,7 @@ time, zero hits). The implementer re-greps for a hardcoded total before and afte
 
 ---
 
-### Phase 5: Record the Gate 29 known limit, then redeploy this repository [NOT STARTED]
+### Phase 5: Record the Gate 29 known limit, then redeploy this repository [COMPLETED]
 
 **Goal**: The contract text reflects that the narrowed tier's gate is now consumer-reachable and
 that Gate 29's own class is not, and the deployed tree here is regenerated so the deployed copies
@@ -528,7 +528,7 @@ match source.
 
 **Tasks**:
 
-- [ ] Add to `context/contracts/batch-gate-stage.md` a short, named subsection recording two
+- [x] Add to `context/contracts/batch-gate-stage.md` a short, named subsection recording two
       things: (1) gate 10 — the narrowed tier's default selection — is now reachable and
       meaningful in a deploy consumer, so the narrowed tier can attest and discharge there;
       (2) Gate 29's `lint-test-root-resolution.sh` class remains **structurally unreachable** from
@@ -536,14 +536,14 @@ match source.
       as a known limit rather than pursued as a fix. Name the new roster lint as the separate
       mechanism that does cover the source-store-mode class from the consumer side, and state
       plainly that the two are different detection models sharing a symptom.
-- [ ] Regenerate the coupled line-count surface for that edit:
+- [x] Regenerate the coupled line-count surface for that edit:
       `bash .claude/scripts/generate-context-line-counts.sh --write --only
       agent-system/extensions/core/context/contracts/batch-gate-stage.md`, then
       `--check` to confirm clean. (`index-entries.json` is the generated surface; it is declared
       in this phase's own file list for that reason.)
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
       parameter raised to 600000, per `context/patterns/external-process-wait.md` Rule 1).
-- [ ] Before committing, run `git status --short` and `git diff --staged` and stage only this
+- [x] Before committing, run `git status --short` and `git diff --staged` and stage only this
       task's own files. The dispatch's dirty-tree warning names
       `agent-system/extensions/sapience/settings-fragment.json` as pre-existing; it must never be
       staged here. If the redeploy publishes non-787 source state (the dispatch reports `lean`
