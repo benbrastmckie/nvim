@@ -1,14 +1,19 @@
 #!/usr/bin/env bash
 # lean-lsp-register-project.sh -- SessionStart hook: automatic per-project lean-lsp registration
 #
-# Fires on every session start (matcher "startup"). Detects whether the session's CWD is a Lean
+# Fires on every SessionStart source (startup, resume, clear, compact) -- this registration
+# carries no matcher, mirroring the matcher-less sapience sibling in the same hooks.SessionStart
+# array (sapience-mcp-register-project.sh), which does strictly more unconditional per-event work
+# (a cross-project reap pass) at matcher-less cost. Detects whether the session's CWD is a Lean
 # project (lakefile.lean/lakefile.toml at CWD or git root -- copied verbatim from
 # setup-lean-mcp.sh/verify-lean-mcp.sh's own detection; keep the three in lockstep) and, if so,
 # invokes the writer (setup-lean-mcp.sh --scope project --quiet) to register or repair this
 # project's OWN .projects[<path>].mcpServers."lean-lsp" entry in ~/.claude.json.
 #
-# Zero manual steps: this is what makes a freshly created worktree (e.g. a PR review checkout
-# with no .claude/ deploy at all) correct on first use, per the task this hook was built for.
+# Zero manual steps: with no source excluded, this is what makes a freshly created worktree
+# (e.g. a PR review checkout with no .claude/ deploy at all) correct on first use, whether its
+# first session opens via a cold startup or via resume/clear/compact -- per the task this hook
+# was built for.
 #
 # Stable-path invariant (D5 / mcp-server-ownership.md's ".claude/-path boundary" invariant):
 # this hook, once installed, is invoked from ~/.claude/hooks/lean-lsp-register-project.sh -- a

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #788
 
 - **Task**: 788 - lean-lsp hook matcher and header
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/788_lean_lsp_hook_matcher_and_header/reports/01_lean_lsp_hook_matcher_and_header.md
@@ -61,23 +61,23 @@ Re-measured at plan time against live state, not inherited from the description:
 
 Phases 1 and 2 touch disjoint files and can run in parallel.
 
-### Phase 1: Rewrite the hook header to describe actual firing behavior [NOT STARTED]
+### Phase 1: Rewrite the hook header to describe actual firing behavior [COMPLETED]
 
 **Goal**: Every sentence in `lean-lsp-register-project.sh`'s header is true of the matcher-less
 registration Phase 2 installs.
 
 **Tasks**:
-- [ ] Rewrite header line 4's `Fires on every session start (matcher "startup").` to state that
+- [x] Rewrite header line 4's `Fires on every session start (matcher "startup").` to state that
       the hook fires on every `SessionStart` source (`startup`, `resume`, `clear`, `compact`),
-      carrying no matcher — removing the contradiction, not deleting one clause.
-- [ ] Name the sapience sibling (`sapience-mcp-register-project.sh`, same array, likewise
+      carrying no matcher — removing the contradiction, not deleting one clause. *(completed)*
+- [x] Name the sapience sibling (`sapience-mcp-register-project.sh`, same array, likewise
       matcher-less) as the precedent being matched, so a future reader diffing the two blocks
-      reads the absent matcher as a decision rather than an oversight.
-- [ ] Keep the zero-manual-steps fresh-worktree sentence (lines 10-11) and make it
+      reads the absent matcher as a decision rather than an oversight. *(completed)*
+- [x] Keep the zero-manual-steps fresh-worktree sentence (lines 10-11) and make it
       unconditionally true: with no source excluded, a fresh checkout's first session registers
-      regardless of how it opened. Do not delete the claim — it is the acceptance case.
-- [ ] Leave the Stable-path invariant, snapshot-trap, and Contract paragraphs untouched — all
-      three remain accurate and the snapshot trap is still load-bearing. Change no executable line.
+      regardless of how it opened. Do not delete the claim — it is the acceptance case. *(completed)*
+- [x] Leave the Stable-path invariant, snapshot-trap, and Contract paragraphs untouched — all
+      three remain accurate and the snapshot trap is still load-bearing. Change no executable line. *(completed: verified unchanged below set -uo pipefail)*
 
 **Timing**: 0.5 hours
 

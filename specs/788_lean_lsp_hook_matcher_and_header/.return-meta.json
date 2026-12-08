@@ -1,31 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/788_lean_lsp_hook_matcher_and_header/plans/01_lean-lsp-hook-matcher-header.md",
-      "summary": "Light-tier 3-phase plan: rewrite the lean-lsp hook header, drop the SessionStart matcher with a matcher-aware installer repair branch, then redeploy and verify acceptance against live settings."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the DECIDE question is settled, every carried figure was re-measured live, and no further research, revision, or division is needed.",
-    "evidence": [
-      "Research report selected the matcher-drop remedy and rejected both alternatives on stated merits",
-      "Live settings re-measured at plan time: both files still carry the startup-matcher lean-lsp entry beside a matcher-less sapience entry",
-      "Deployed mirrors confirmed byte-identical to source at the starting commit, fixing the Phase 1/2 drift-gate deferral and the Phase 3 __WHOLE_TREE__ redeploy sequencing"
-    ]
-  },
-  "next_steps": "Run /orchestrate 788 to execute the plan",
-  "phase_count": 3,
-  "estimated_hours": 1.75,
-  "dependency_waves": 2,
-  "memory_candidates": [],
+  "status": "in_progress",
+  "dispatch_seq": 4,
   "metadata": {
-    "session_id": "sess_1796752477_44d444_788",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 3
+    "session_id": "sess_1796752477_44d444",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
