@@ -7651,13 +7651,14 @@
     {
       "project_number": 788,
       "project_name": "lean_lsp_hook_matcher_and_header",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "title": "Widen the lean-lsp SessionStart registration hook beyond the startup source",
       "description": "SOURCE STORE IS THE EDIT TARGET: `agent-system/extensions/lean/**` in the repository that owns the source store, never a deployed `.claude/**` tree. Edit the mirrored path, then REDEPLOY via `deploy-headless.sh`.\n\n`hooks/lean-lsp-register-project.sh` is the per-project `lean-lsp` registrar: a user-level SessionStart hook that writes `.projects[\"<abs path>\"].mcpServers.\"lean-lsp\"` into `~/.claude.json`, because lean-lsp needs a per-project computed `LEAN_PROJECT_PATH` that no repository can compute or commit for itself. It is registered in `~/.claude/settings.json` with `\"matcher\": \"startup\"`, so it fires ONLY on the `startup` session source -- never on `clear`, `resume` or `compact`. The sibling sapience registrar in the same `SessionStart` array carries no matcher and fires on every event.\n\nMEASURED 2026-12-08 in a one-day-old Lean repo (`/home/benjamin/Projects/Sapience/hackathon-frontend`, first commit 2026-12-07): four older Lean projects (`Logos/Theory`, `BimodalLogic`, `cslib`, `cslib-pr648`) carried auto-registered entries and this one carried none, so `verify-lean-mcp.sh` reported `[FAIL] No project-scoped lean-lsp entry`. Every session in that repo had opened via `/clear` or resume, so the registrar never ran there. Consequence: two full implementation dispatches fell back to compiled `lake env lean` probes for every goal inspection instead of `lean_goal`/`lean_local_search`/`lean_multi_attempt`, which both dispatches recorded as their largest avoidable cost. Running `setup-lean-mcp.sh --scope project` by hand fixed it immediately, and invoking the hook manually afterwards returned `{}` (silent, entry already matched) -- so the hook is idempotent and safe on every event, which is the evidence that dropping the matcher is viable rather than merely convenient.\n\nTWO FALSE STATEMENTS IN THE HOOK'S OWN HEADER, to be corrected in the same pass. Line 4 reads \"Fires on every session start (matcher `startup`)\" -- the two clauses contradict each other and the parenthetical is the true one. And the stated acceptance case, \"Zero manual steps: this is what makes a freshly created worktree (e.g. a PR review checkout with no `.claude/` deploy at all) correct on first use, per the task this hook was built for\", is exactly the case the matcher excludes: a fresh checkout's first session is frequently not a `startup` event. Whatever the fix, the header must end up describing what the hook actually does.\n\nDECIDE, do not assume: whether the remedy is dropping the matcher outright (matching the sapience registrar), broadening it to the set of sources that can begin work in a new directory, or leaving the matcher and registering at a second trigger point. Weigh it against the per-session cost of a hook that runs on every `clear` and `compact`, and against the session-start snapshot trap the header already documents (a SessionStart write is not reliably visible within the same session, so a restart notice is still needed whenever the hook actually writes). Both `hooks/lean-lsp-register-project.sh` and `scripts/install-lean-lsp-session-hook.sh` are in scope, since the installer is what writes the registration into `~/.claude/settings.json`.\n\nACCEPTANCE. A Lean project with no prior `~/.claude.json` entry gains one on a session that begins with `clear` or `resume`, not only on a cold `startup`; `verify-lean-mcp.sh` passes there afterwards; the hook stays silent (`{}`) when the entry already matches; and no statement in the hook's header is falsified by its own registration.",
       "topic": "agent-system",
       "dependencies": [],
       "file_scope": [
+        "__WHOLE_TREE__",
         "agent-system/extensions/lean/hooks/lean-lsp-register-project.sh",
         "agent-system/extensions/lean/scripts/install-lean-lsp-session-hook.sh"
       ],
@@ -7666,10 +7667,15 @@
           "path": "specs/788_lean_lsp_hook_matcher_and_header/reports/01_lean_lsp_hook_matcher_and_header.md",
           "type": "report",
           "summary": "Recommends dropping the lean-lsp SessionStart hook's 'startup'-only matcher entirely (mirroring the sapience sibling registrar's matcher-less entry) so it also fires on clear/resume/compact, rewriting the hook's header to match, and flags a migration gotcha: the installer's idempotency check keys only on command string, not matcher, so already-installed machines need a matcher-aware repair or an explicit remove-then-reinstall step."
+        },
+        {
+          "path": "specs/788_lean_lsp_hook_matcher_and_header/plans/01_lean-lsp-hook-matcher-header.md",
+          "type": "plan",
+          "summary": "Light-tier 3-phase plan: hook header rewrite, matcher drop with matcher-aware installer repair, redeploy and acceptance verification."
         }
       ],
       "created": "2026-12-08T16:42:36Z",
-      "last_updated": "2026-12-08T18:00:19Z",
+      "last_updated": "2026-12-08T18:06:49Z",
       "session_id": "sess_1796752477_44d444",
       "audit_verdict": {
         "proposal": {
@@ -7689,13 +7695,12 @@
         "degradations_count": 45
       },
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Two source-store files with a few clearly-named edit sites each (matcher removal, header rewrite, installer idempotency repair) and a required redeploy step, but no multi-wave dependency structure -- a short plan naming the edit sites and verification suffices.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research; the DECIDE question is settled, every carried figure was re-measured live, and no further research, revision, or division is needed.",
         "evidence": [
-          "two-file edit scope",
-          "no shared territory with sibling task 787",
-          "one sequencing step (edit source store then redeploy)",
-          "all premise claims in the dispatch description re-confirmed live, none refuted"
+          "Research report selected the matcher-drop remedy and rejected both alternatives on stated merits",
+          "Live settings re-measured at plan time: both files still carry the startup-matcher lean-lsp entry beside a matcher-less sapience entry",
+          "Deployed mirrors confirmed byte-identical to source at the starting commit, fixing the Phase 1/2 drift-gate deferral and the Phase 3 __WHOLE_TREE__ redeploy sequencing"
         ]
       },
       "route_verdict_history": [
@@ -7705,9 +7710,21 @@
           "dispatch_seq": 2,
           "timestamp": "2026-12-08T18:00:19Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 3,
+          "timestamp": "2026-12-08T18:06:49Z",
+          "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 2
+      }
     }
   ],
   "completed_projects": [],

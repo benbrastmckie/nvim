@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Authored a light-tier 3-phase plan for the lean-lsp SessionStart matcher and hook-header defects. Phase 1 rewrites the hook's two false header statements; Phase 2 drops the matcher from the installer's jq template and adds a three-way matcher-aware idempotency branch (append / true no-op / repair-in-place) so an already-installed machine is actually fixed rather than reported as a no-op; Phase 3 redeploys, repairs both live settings files, and measures the acceptance proxy. All four carried figures in the dispatch description were re-measured live and confirmed unchanged.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/788_lean_lsp_hook_matcher_and_header/plans/01_lean-lsp-hook-matcher-header.md",
+      "summary": "Light-tier 3-phase plan: hook header rewrite, matcher drop with matcher-aware installer repair, redeploy and acceptance verification."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; the DECIDE question is settled, every carried figure was re-measured live, and no further research, revision, or division is needed.",
+    "evidence": [
+      "Research report selected the matcher-drop remedy and rejected both alternatives on stated merits",
+      "Live settings re-measured at plan time: both files still carry the startup-matcher lean-lsp entry beside a matcher-less sapience entry",
+      "Deployed mirrors confirmed byte-identical to source at the starting commit, fixing the Phase 1/2 drift-gate deferral and the Phase 3 __WHOLE_TREE__ redeploy sequencing"
+    ]
+  },
+  "dispatch_seq": 3
+}

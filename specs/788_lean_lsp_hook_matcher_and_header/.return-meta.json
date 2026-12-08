@@ -1,37 +1,31 @@
 {
-  "status": "researched",
-  "session_id": "sess_1796752477_44d444_788",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "dispatch_seq": 2,
-  "findings_count": 7,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/788_lean_lsp_hook_matcher_and_header/reports/01_lean_lsp_hook_matcher_and_header.md",
-      "summary": "Recommends dropping the lean-lsp SessionStart hook's 'startup'-only matcher entirely (mirroring the sapience sibling registrar's matcher-less entry) so it also fires on clear/resume/compact, rewriting the hook's header to match, and flags a migration gotcha: the installer's idempotency check keys only on command string, not matcher, so already-installed machines need a matcher-aware repair or an explicit remove-then-reinstall step."
-    }
-  ],
-  "memory_candidates": [
-    {
-      "content": "In this codebase's hooks.SessionStart arrays, omitting the `matcher` key entirely (not `\"*\"`) is the established pattern for 'fire on every SessionStart source' (startup/resume/clear/compact) -- used by sapience-mcp-register-project.sh. A hook scoped to `\"matcher\": \"startup\"` only never fires on clear, resume, or compact, which silently breaks per-project MCP auto-registration for any session that opens via /clear or resume in a previously-unregistered directory.",
-      "category": "PATTERN",
-      "source_artifact": "specs/788_lean_lsp_hook_matcher_and_header/reports/01_lean_lsp_hook_matcher_and_header.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["SessionStart", "matcher", "hooks", "lean-lsp", "sapience", "idempotency"]
-    },
-    {
-      "content": "install-lean-lsp-session-hook.sh's merge_session_start_entry() idempotency check keys only on the hook's command string (`.hooks.SessionStart[]?.hooks[]?.command`), never on `matcher`. A source-store fix that changes a hook's matcher will NOT propagate to an already-installed ~/.claude/settings.json or ~/.dotfiles/config/claude/settings.json on a plain rerun -- the installer sees the command string already present and no-ops. Needs either a matcher-aware repair in the idempotency check or an explicit --remove-then-reinstall migration step.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/788_lean_lsp_hook_matcher_and_header/reports/01_lean_lsp_hook_matcher_and_header.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["installer", "idempotency", "SessionStart", "migration", "settings.json"]
+      "type": "plan",
+      "path": "specs/788_lean_lsp_hook_matcher_and_header/plans/01_lean-lsp-hook-matcher-header.md",
+      "summary": "Light-tier 3-phase plan: rewrite the lean-lsp hook header, drop the SessionStart matcher with a matcher-aware installer repair branch, then redeploy and verify acceptance against live settings."
     }
   ],
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Two source-store files with a few clearly-named edit sites each (matcher removal, header rewrite, installer idempotency repair) and a required redeploy step, but no multi-wave dependency structure -- a short plan naming the edit sites and verification suffices.",
-    "evidence": ["two-file edit scope", "no shared territory with sibling task 787", "one sequencing step (edit source store then redeploy)", "all premise claims in the dispatch description re-confirmed live, none refuted"]
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; the DECIDE question is settled, every carried figure was re-measured live, and no further research, revision, or division is needed.",
+    "evidence": [
+      "Research report selected the matcher-drop remedy and rejected both alternatives on stated merits",
+      "Live settings re-measured at plan time: both files still carry the startup-matcher lean-lsp entry beside a matcher-less sapience entry",
+      "Deployed mirrors confirmed byte-identical to source at the starting commit, fixing the Phase 1/2 drift-gate deferral and the Phase 3 __WHOLE_TREE__ redeploy sequencing"
+    ]
   },
-  "next_steps": "Run /orchestrate 788 to create implementation plan"
+  "next_steps": "Run /orchestrate 788 to execute the plan",
+  "phase_count": 3,
+  "estimated_hours": 1.75,
+  "dependency_waves": 2,
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1796752477_44d444_788",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 3
 }
