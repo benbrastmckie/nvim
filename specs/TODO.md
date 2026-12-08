@@ -91,8 +91,8 @@ next_project_number: 789
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
 640 [NOT STARTED] — Add a derived-percentage bug class to the census methodology...
-787 [NOT STARTED] — Make the core gate suite and the batch-gate narrowing honest...
-788 [NOT STARTED] — Widen the lean-lsp SessionStart registration hook beyond the...
+787 [RESEARCHING] — Make the core gate suite and the batch-gate narrowing honest...
+788 [RESEARCHED] — Widen the lean-lsp SessionStart registration hook beyond the...
 542 [NOT STARTED] — Record the launch-side PID-fidelity condition on the...
   └─ 552 [NOT STARTED] — Extend the bounded-waiter lint beyond Rule 2 to the...
     └─ 561 [NOT STARTED] — Record the load-sized bound and the diagnostic-preserving...
@@ -114,10 +114,11 @@ next_project_number: 789
 ## Tasks
 
 ### 788. Widen the lean-lsp SessionStart registration hook beyond the startup source
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
+- **Research**: [788_lean_lsp_hook_matcher_and_header/reports/01_lean_lsp_hook_matcher_and_header.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: `agent-system/extensions/lean/**` in the repository that owns the source store, never a deployed `.claude/**` tree. Edit the mirrored path, then REDEPLOY via `deploy-headless.sh`.
 
@@ -134,7 +135,7 @@ ACCEPTANCE. A Lean project with no prior `~/.claude.json` entry gains one on a s
 ---
 
 ### 787. Make the core gate suite and the batch-gate narrowing honest in a deploy consumer
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
