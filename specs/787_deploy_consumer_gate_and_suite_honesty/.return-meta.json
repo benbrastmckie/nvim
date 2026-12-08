@@ -1,41 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/787_deploy_consumer_gate_and_suite_honesty/plans/01_deploy-consumer-gate-suite-honesty.md",
-      "summary": "Six-phase plan closing both deploy-consumer defects: a one-branch gate10_run fix plus registry field flip (Symptom 2), a live-measured run-all.sh roster extension (Symptom 1), a new consumer-reachable roster lint wired as gate 33 (Symptom 1's class), a source-store redeploy recording Gate 29's unreachability as a known limit, and a consumer-side acceptance measurement with predicted check-count arithmetic."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the one open scope decision the report deferred (Recommendation 3) is resolved in the plan with measured justification, and no further research, revision, or division is needed.",
-    "evidence": [
-      "report Recommendation 3 option (c) ruled out by the report's own measurement (a Lean-shaped touched-path probe reported 3 NEW failures from suites outside the two named)",
-      "chosen scope (a-extended + b) decided and justified in the plan's Scope Decision section",
-      "consumer reachability of the new lint confirmed at plan time: the consumer carries a deployed .claude/scripts/tests/ (243 entries, run-all.sh included) and .claude/scripts/lint/ (27 lints)",
-      "all four dispatch-extracted premise lines re-validated at plan time; the acceptance criterion's internal inconsistency identified and resolved in the plan rather than inherited",
-      "plan validates with 0 warnings under validate-artifact.sh in both default and --strict mode"
-    ]
-  },
-  "next_steps": "Run /orchestrate 787 to execute the plan",
-  "phase_count": 6,
-  "estimated_hours": 7.25,
-  "dependency_waves": 5,
-  "memory_candidates": [
-    {
-      "content": "A gate or lint that polices a defect only observable from a deploy-consumer repository must itself resolve its inputs deploy-tree-first (with a source-store fallback), or it is structurally invisible from the only side that suffers the defect. Measured instance: gate 10 (validate-state.sh --deep) carried a copied 'not source store -> SKIP' branch from gates that genuinely validate agent-system/extensions content, even though validate-state.sh has no source-store dependency and the gate already invoked the deployed copy; and gate 29 / gate 27, which hardcode an agent-system/extensions scan root, could never flag the source-store-mode suite-roster defect class from a consumer. The check to apply when adding a consumer-relevant gate: does every input this gate reads exist in a deployed .claude/** tree? If yes, the source-store guard is a copied precedent, not a requirement.",
-      "category": "PATTERN",
-      "source_artifact": "specs/787_deploy_consumer_gate_and_suite_honesty/plans/01_deploy-consumer-gate-suite-honesty.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["deploy-consumer", "gate-reachability", "source-store-guard", "verify-deploy", "lint-design", "deploy-tree-first"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 6,
   "metadata": {
-    "session_id": "sess_1796752477_44d444_787",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 5
+    "session_id": "sess_1796760600_ba5aa1",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

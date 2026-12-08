@@ -1,7 +1,7 @@
 # Implementation Plan: Task #787
 
 - **Task**: 787 - Deploy-consumer gate and suite honesty
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7.25 hours
 - **Dependencies**: None blocking. Concurrent sibling 788 edits
   `agent-system/extensions/lean/**` only; this plan touches no path in that set. Phase 5's
@@ -152,30 +152,30 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: Make gate 10 run in a deploy consumer (Symptom 2) [NOT STARTED]
+### Phase 1: Make gate 10 run in a deploy consumer (Symptom 2) [COMPLETED]
 
 **Goal**: Gate 10 stops refusing to run in a deploy-consumer tree, so the narrowed batch-gate
 tier's chosen gate can actually attest there. This phase closes **Symptom 2** in full.
 
 **Tasks**:
 
-- [ ] Re-confirm at HEAD, before editing: `gate10_run()`'s first branch is still the
+- [x] Re-confirm at HEAD, before editing: `gate10_run()`'s first branch is still the
       unconditional `[ ! -d "$TARGET/agent-system/extensions" ]` SKIP, and `gate-registry.data`
       row 10 still declares `requires_source_store true`.
-- [ ] In `gate10_run()`, delete the `[ ! -d "$TARGET/agent-system/extensions" ]` branch and its
+- [x] In `gate10_run()`, delete the `[ ! -d "$TARGET/agent-system/extensions" ]` branch and its
       `[SKIP] ... state schema validation does not apply` message, letting the existing
       deployed-`validate-state.sh`-presence and `specs/state.json`-presence branches govern the
       genuine "nothing to validate here" cases.
-- [ ] Rewrite the gate's own header comment block (immediately above `gate10_run`). It currently
+- [x] Rewrite the gate's own header comment block (immediately above `gate10_run`). It currently
       asserts the gate is "Only meaningful in the source-store repo, mirroring gates 3-4/6-7/9's
       SKIP-if-not-source-store precedent" — now false. Replace it with why that precedent does
       NOT extend here: gates 3-4/6-7/9 validate `agent-system/extensions` content, while gate 10
       validates `specs/state.json`, which every deploy consumer also has. Keep the existing,
       still-accurate paragraph explaining why the DEPLOYED copy is invoked (the `--deep`
       TODO.md-sync sub-check shells out to `generate-todo.sh`, which needs the deployed tree).
-- [ ] Flip `gate-registry.data` row 10's `requires_source_store` field `true` -> `false`, keeping
+- [x] Flip `gate-registry.data` row 10's `requires_source_store` field `true` -> `false`, keeping
       all 9 tab-separated fields intact.
-- [ ] Record in the issue log whether the live `--only-gate 10` re-check behaved as the research
+- [x] Record in the issue log whether the live `--only-gate 10` re-check behaved as the research
       report predicted.
 
 **Timing**: 0.75 hours

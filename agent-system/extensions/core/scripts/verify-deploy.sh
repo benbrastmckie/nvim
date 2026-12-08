@@ -2058,20 +2058,19 @@ say ""
 fi
 }
 # ── 10. specs/state.json schema validation (validate-state.sh --deep) ─────────
-# Only meaningful in the source-store repo, mirroring gates 3-4/6-7/9's SKIP-if-not-source-store
-# precedent -- a deploy consumer has no agent-system/extensions directory and the gate correctly
-# skips there. Invokes the DEPLOYED copy (like gate 9), not the source-store one: validate-state.sh
-# itself is argument-relative (no PROJECT_ROOT/deploy-root-guard.sh dependency), but its --deep
-# TODO.md-sync check shells out to generate-todo.sh, which DOES require the deployed tree via
-# deploy-root-guard.sh -- so running the source-store copy here would spuriously fail that one
-# sub-check. Targets $TARGET/specs/state.json, the live state store, not a fixture.
+# Unlike gates 3-4/6-7/9, this gate does NOT skip-if-not-source-store: those gates validate
+# agent-system/extensions content, which only exists in the source-store repo, but this gate
+# validates specs/state.json, which every deploy consumer also has. Invokes the DEPLOYED copy
+# (like gate 9), not the source-store one: validate-state.sh itself is argument-relative (no
+# PROJECT_ROOT/deploy-root-guard.sh dependency), but its --deep TODO.md-sync check shells out to
+# generate-todo.sh, which DOES require the deployed tree via deploy-root-guard.sh -- so running
+# the source-store copy here would spuriously fail that one sub-check. Targets
+# $TARGET/specs/state.json, the live state store, not a fixture.
 gate10_run() {
 if gate_selected 10; then
 say "10. specs/state.json schema validation (validate-state.sh --deep)"
 CURRENT_GATE="gate10"
-if [ ! -d "$TARGET/agent-system/extensions" ]; then
-  say "  [SKIP] $TARGET is a deploy consumer, not the source store -- state schema validation does not apply"
-elif [ ! -f "$TARGET/.claude/scripts/validate-state.sh" ]; then
+if [ ! -f "$TARGET/.claude/scripts/validate-state.sh" ]; then
   fail "validate-state.sh not found in deployed tree (run deploy-headless.sh first)" "$(redeploy_remedy_fragment)"
 elif [ ! -f "$TARGET/specs/state.json" ]; then
   say "  [SKIP] no specs/state.json in $TARGET -- state schema validation does not apply"

@@ -1,0 +1,559 @@
+[run-all] Mode: deployed (scripts root: /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts)
+[run-all] Discovered 30 suite(s).
+
+Note: --only narrowed this run to 30 suite(s); specs/.gate-lock is not touched for a narrowed run (suite narrowing already discharges a sub-full verification tier; it must not wait out a sibling's full battery).
+[run-all] [INFO] 11 suite(s) have no cost hint in suite-cost-hints.txt (advisory only, does not affect which suites run): test-deploy-root-guard.sh test-generate-context-line-counts.sh test-install-uninstall-extension.sh test-migrate-roadmap-next-to-state.sh test-migrate-roadmap-to-milestones.sh test-orchestrate-route-verdict-census.sh test-reap-tmp-sweep.sh test-system-defect-record-signal-b.sh test-task-readiness-lib.sh test-todo-archived-projects-scan.sh test-transient-blocker-lib.sh
+[run-all] [SKIP] not executable (exec-bit regression?): /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-check-working-tree-residue.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-deploy-root-guard.sh
+[FAIL] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-deploy-root-guard.sh
+    [SUBJECT] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/deploy-root-guard.sh
+    [PASS] (a) deploy-tree-shaped directory: guard sources with status 0
+    [PASS] (a) deploy-tree-shaped directory: REPO_ROOT left untouched
+    [PASS] (b) non-deploy directory, no opt-in: exits 1
+    [PASS] (b) non-deploy directory, no opt-in: emits the deploy-path refusal message
+    [PASS] (c) opt-in + valid root: guard sources with status 0
+    [PASS] (c) opt-in + valid root: REPO_ROOT set to the git toplevel and opt-in variable unset
+    [PASS] (d) opt-in + git root without agent-system/extensions: exits 1
+    [PASS] (d) opt-in + git root without agent-system/extensions: refusal unchanged
+    [PASS] (e) opt-in inside non-git directory: exits 1
+    [PASS] (e) opt-in inside non-git directory: refusal unchanged
+    [FAIL] (f) opt-in + resolving .claude-extensions.json: expected status 0, got 1 (output: ERROR: _ must run from a deployed scripts/ tree (.claude/scripts/ or
+           .opencode/scripts/), not '/tmp/tmp.ddBt8EdOvS/extjsonroot/scripts'.
+           This looks like the agent-system source store, where '../..' resolves to a
+           bogus repo root. Deploy first via <leader>al ('Reload All' / 'Regenerate') or
+           'bash .claude/scripts/deploy-headless.sh', then run the deployed copy.
+           )
+    [FAIL] (f) opt-in + resolving .claude-extensions.json: expected 'REPO_ROOT=[/tmp/tmp.ddBt8EdOvS/extjsonroot] OPT_IN=[unset]', got 'ERROR: _ must run from a deployed scripts/ tree (.claude/scripts/ or
+           .opencode/scripts/), not '/tmp/tmp.ddBt8EdOvS/extjsonroot/scripts'.
+           This looks like the agent-system source store, where '../..' resolves to a
+           bogus repo root. Deploy first via <leader>al ('Reload All' / 'Regenerate') or
+           'bash .claude/scripts/deploy-headless.sh', then run the deployed copy.
+           '
+    [PASS] (g) opt-in + non-resolving .claude-extensions.json: exits 1
+    [PASS] (g) opt-in + non-resolving .claude-extensions.json: refusal unchanged
+    
+    =====================================
+    Results: 12 passed, 2 failed
+    =====================================
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-force-phases.sh
+[FAIL] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-force-phases.sh
+    ERROR: skill-base.sh not found (mode=source-store): /home/benjamin/Projects/Sapience/hackathon-frontend/agent-system/extensions/core/scripts/skill-base.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-gate-out-repair-reporting.sh
+[FAIL] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-gate-out-repair-reporting.sh
+    ERROR: skill-base.sh (source store) not found (mode=source-store): /home/benjamin/Projects/Sapience/hackathon-frontend/agent-system/extensions/core/scripts/skill-base.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-generate-context-line-counts.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-generate-context-line-counts.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-handoff-reader-parity.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-handoff-reader-parity.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-index-entries-schema.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-index-entries-schema.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-install-uninstall-extension.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-install-uninstall-extension.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-postflight-boundary.sh
+[FAIL] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-postflight-boundary.sh
+    [SUBJECT] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/lint/lint-postflight-boundary.sh
+    [INFO] === negative case: missing section ===
+    [PASS] lint exited non-zero for a delegating skill missing the section
+    [PASS] lint names the specific missing-section violation
+    [INFO] === positive case: section present ===
+    [PASS] lint exited 0 for a delegating skill with the section present
+    [INFO] === control case: non-delegating skill, no section, must be skipped ===
+    [PASS] lint exited 0 for a non-delegating skill lacking the section (correctly skipped)
+    [INFO] === real target: skill-orchestrate/SKILL.md is not silently SKIPped ===
+    [SUBJECT] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/skills/skill-orchestrate/SKILL.md
+    [PASS] lint exits 0 for the real skill-orchestrate/SKILL.md
+    [PASS] skill-orchestrate/SKILL.md is not reported as SKIPped
+    [INFO] === Class 2 regression guard: widened .return-meta.json pathspec stays documented ===
+    ERROR: skill-meta/SKILL.md not found (mode=source-store): /home/benjamin/Projects/Sapience/hackathon-frontend/agent-system/extensions/core/skills/skill-meta/SKILL.md
+    [FAIL] skill-meta/SKILL.md not found at any candidate path -- cannot run the Class 2 pathspec guard
+    ERROR: task.md not found (mode=source-store): /home/benjamin/Projects/Sapience/hackathon-frontend/agent-system/extensions/core/commands/task.md
+    [FAIL] commands/task.md not found at any candidate path -- cannot run the Class 2 pathspec guard
+    
+    Results: 6 passed, 2 failed
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-migrate-roadmap-next-to-state.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-migrate-roadmap-next-to-state.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-migrate-roadmap-to-milestones.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-migrate-roadmap-to-milestones.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-build-dispatch.sh
+[FAIL] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-build-dispatch.sh
+    [SUBJECT] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/orchestrate-build-dispatch.sh
+    [SUBJECT] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/orchestrate-triage-classify.sh
+    [SUBJECT] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/lib/continuation-pointer-lib.sh
+    [SUBJECT] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/orchestrate-cycle-plan.sh
+    [INFO] Group 1: research phase parity (--clean, no --lit, no --hard)
+    [PASS] research: SUT exits 0 and dispatch file exists
+    [PASS] research: task_number present
+    [PASS] research: phase present
+    [PASS] research: task_type present
+    [PASS] research: description present
+    [PASS] research: dispatch_seq present
+    [PASS] research: dispatch_start_ts present (caller-supplied, recorded not generated)
+    [PASS] research: artifact_number (mode=current, next_artifact_number=2)
+    [PASS] research: artifact_padded present
+    [PASS] research: output_dir present
+    [PASS] research: handoff_path present
+    [PASS] research: Issue Log section present (unconditional)
+    [PASS] research: Issue Log call form references issue-record.sh with --task-dir
+    [PASS] research: Issue Log --task-dir is the resolved absolute task directory, not a placeholder
+    [PASS] research: Issue Log states wins are recordable
+    [PASS] research: Issue Log points at the format doc
+    [PASS] research: Issue Log does not inline the 18-class seed enum
+    [PASS] research: user-decision contract reference always present
+    [PASS] research --clean: memory block suppressed
+    [PASS] research (no --lit): lit block suppressed
+    [PASS] research (no --hard): hard-contracts block suppressed
+    [PASS] research (no --fast/--hard): effort note suppressed
+    [PASS] research: revision_sentinel line absent (implement-only)
+    [PASS] research: model is empty string (never the literal "null") when --model unset
+    [INFO] Group 2: research phase, memory+lit+effort+model all active
+    [PASS] research (not --clean): memory block present
+    [PASS] research: memory block carries stub content
+    [PASS] research (--lit, SUBINDEX_PRESENT): lit block present
+    [PASS] research: lit block carries stub content
+    [PASS] research (--fast): effort note present
+    [PASS] research: focus_prompt threaded into prompt text
+    [PASS] research: --model opus passes through unchanged
+    [INFO] Group 3: headless lit resolution (AUTONOMOUS_GLOBAL, orchestrator_mode always true)
+    [PASS] research (AUTONOMOUS_GLOBAL): SUT completes without attempting an interactive prompt
+    [PASS] research (AUTONOMOUS_GLOBAL): [lit:auto] notice emitted, not a prompt
+    [PASS] research (AUTONOMOUS_GLOBAL): lit block still injected via the deterministic default
+    [PASS] research (GLOBAL_MISSING): SUT completes cleanly, no crash
+    [PASS] research (GLOBAL_MISSING): lit block stays empty (no empty tag pair emitted)
+    [INFO] Group 4: plan phase parity
+    [PASS] plan: artifact_number (mode=prev, next_artifact_number-1=1)
+    [PASS] plan: output_dir present
+    [PASS] plan: research_artifact path resolved from state.json
+    [PASS] plan: Issue Log section present (unconditional)
+    [PASS] plan: Issue Log points at the format doc
+    [PASS] plan: revision_sentinel line absent (implement-only)
+    [INFO] Group 5: implement phase parity (no continuation, no territory)
+    [PASS] implement: plan_path resolved (sort -V, latest)
+    [PASS] implement: revision_sentinel line present with the expected absolute path
+    [PASS] implement: revision_sentinel pointer prose names the pattern file
+    [PASS] implement: continuation section present
+    [PASS] implement: continuation is null when no handoff file exists
+    [PASS] implement (no --territory): territory section absent
+    [PASS] implement: Issue Log section present (unconditional)
+    [PASS] implement: Issue Log points at the format doc
+    [INFO] Group 6: implement phase, continuation (flat form) + --hard + --territory
+    [PASS] implement: continuation (flat form) resolved and normalized
+    [PASS] implement: continuation normalized to {handoff_path, orchestrator_mode: true}
+    [PASS] implement (--territory): territory section present
+    [PASS] implement: territory JSON carried through opaque, not reconstructed
+    [PASS] implement (--hard): hard-contracts block present
+    [PASS] implement (--hard, territory set): territory.md appended to core_contracts
+    [PASS] implement (--hard): anti-analysis.md present (core_contracts baseline)
+    [PASS] implement (--hard): recovery.md present (core_contracts baseline)
+    [INFO] Group 6b: implement phase, continuation (deprecated nested form)
+    [PASS] implement: continuation (deprecated nested form) still accepted
+    [INFO] Group 6c: --phase-number adds a Phase Mission section; absent without the flag
+    [PASS] phase-number: Phase Mission section present
+    [PASS] phase-number: mission names the exact phase number
+    [PASS] phase-number: phases_completed/phases_total read from the handoff
+    [PASS] phase-number: absent handoff defaults phases_completed/phases_total to 0/0
+    [PASS] phase-number: absent from a call with no --phase-number
+    [INFO] Group 7: anti-drift -- shared continuation-pointer-lib.sh, not hand-copied jq
+    [PASS] orchestrate-build-dispatch.sh sources the shared continuation-pointer-lib.sh
+    [PASS] orchestrate-triage-classify.sh sources the shared continuation-pointer-lib.sh
+    [PASS] shared helper resolve_continuation_pointer normalizes the flat form correctly (single implementation both scripts call)
+    [INFO] Group 8: negative -- model emptiness, not the string null
+    [PASS] model field is empty string, never the literal "null", when --model is unset
+    [INFO] Group 9: --compare emits compare_flag: true ONLY when passed (byte-identity otherwise)
+    [PASS] implement (no --compare): compare_flag line absent
+    [PASS] implement (--compare): compare_flag: true line present
+    [PASS] implement (--compare): differs from the no-flag dispatch file by exactly one added line
+    [PASS] research (--compare passed explicitly): SUT itself is phase-agnostic and still records compare_flag: true (implement-only scoping is a caller-side decision, tested in orchestrate-cycle-plan.sh's own suite)
+    [INFO] Group 10: .decisions.json read path
+    [PASS] decisions absent: no Prior Decisions section
+    [PASS] decisions present-and-empty: no Prior Decisions section
+    [PASS] decisions present-and-empty: byte-identical to the absent-file dispatch
+    [PASS] decisions present-with-entries: Prior Decisions section present
+    [PASS] decisions present-with-entries: question text present
+    [PASS] decisions present-with-entries: answer text present
+    [PASS] decisions present-with-entries: cycle number present
+    [PASS] decisions present-with-entries: timestamp present
+    [PASS] VERIFY item 4: an entry lacking description_fingerprint renders unmarked
+    [PASS] VERIFY item 1: matching-fingerprint entry renders with no marker
+    [PASS] VERIFY item 1: unconditional intro present
+    [PASS] VERIFY item 1: matching-fingerprint dispatch is diff -q identical to the no-fingerprint (Case C) dispatch
+    [PASS] VERIFY item 2: mismatching entry renders with the marker
+    [PASS] VERIFY item 2: conditional intro fires
+    [PASS] VERIFY item 2: mismatched entry's question text still fully present
+    [PASS] VERIFY item 2: mismatched entry's answer text still fully present
+    [PASS] VERIFY item 2: mismatched entry's cycle still fully present
+    [PASS] VERIFY item 2: matching second entry's question text present
+    [PASS] VERIFY item 2: matching second entry's answer text present
+    [PASS] VERIFY item 2: exactly one per-entry POTENTIALLY SUPERSEDED marker (the matching second entry is unmarked)
+    [INFO] Group 10b: optional obligation field rendering
+    [PASS] obligation-rendering: Obligation line renders the field's text verbatim
+    [PASS] obligation-rendering: receiving-agent instruction appears exactly once
+    [PASS] obligation-rendering: instruction forbids re-asking
+    [PASS] obligation-omission: no Obligation line when the field is absent
+    [PASS] obligation-omission: receiving-agent instruction absent
+    [PASS] obligation-omission: byte-identical to Group 10 Case C's pre-obligation-feature rendering
+    [PASS] coexistence: heading string unchanged
+    [PASS] coexistence: conditional (superseded-variant) preamble fires verbatim
+    [PASS] coexistence: obligation-only entry renders its Obligation line
+    [PASS] coexistence: obligation-and-superseded entry renders its Obligation line
+    [PASS] coexistence: the mismatching entry still renders the marker alongside its Obligation line
+    [PASS] coexistence: receiving-agent instruction appears exactly once even with two obligation-bearing entries
+    [PASS] regression polarity one: the dispatch carries the route's named obligation verbatim
+    [PASS] regression polarity one: the dispatch carries the verify-before-you-start instruction
+    [PASS] regression polarity one: the dispatch forbids re-asking, directing a NEW question instead
+    [FAIL] regression polarity two: /home/benjamin/Projects/Sapience/hackathon-frontend/agent-system/extensions/core/context/standards/user-decision-contract.md not found
+    [INFO] Group 11: existing_plan_path/revision_reason rendering, newest-report pin
+    [PASS] plan (existing plan present): existing_plan_path renders with the newest plan's path
+    [PASS] plan (existing plan present): revision_reason renders
+    [PASS] plan (no plan present): existing_plan_path line absent
+    [PASS] plan (no plan present): revision_reason line absent
+    [PASS] plan dispatch after two research rounds names the NEWEST report (round 2, not round 1)
+    [PASS] plan dispatch after two research rounds does NOT name the superseded round-1 report
+    [INFO] Group 12: <deploy-freshness-context> injection (stale vs. clean)
+    [PASS] stale fixture: <deploy-freshness-context> block present
+    [PASS] stale fixture: block names the stale extension
+    [PASS] stale fixture: partial-staleness caveat present
+    [PASS] stale fixture: hand-patch prohibition present
+    [PASS] stale fixture: redeploy remedy present
+    [PASS] clean fixture: <deploy-freshness-context> block absent
+    [PASS] clean fixture: differs from the stale build by EXACTLY the 6-line injected block plus its blank-line separator (7 changed lines), nothing else
+    [INFO] Group 13: base-mode --territory pointer to context/contracts/territory.md
+    [PASS] Case A (base mode, --territory): territory section present
+    [PASS] Case A: sibling payload carried through opaque
+    [PASS] Case A: territory.md pointer present
+    [PASS] Case A: <hard-mode-contracts> absent in base mode
+    [PASS] Case B (hard mode, research, --territory): territory section present
+    [PASS] Case B: hard-contracts block present (research's own core_contracts)
+    [PASS] Case B: pointer present (research's core_contracts never lists territory.md)
+    [PASS] Case C (hard mode, implement, --territory): territory section present
+    [PASS] Case C: hard-contracts block present
+    [PASS] Case C: territory.md listed via core_contracts
+    [PASS] Case C: standalone pointer sentence absent (already covered by core_contracts)
+    [PASS] Case D (no --territory): territory section absent
+    [PASS] Case D (no --territory): no territory.md reference anywhere
+    [INFO] Group 14: wait-discipline pointer present in every dispatch
+    [PASS] base research: Wait Discipline section present
+    [PASS] base research: pointer to external-process-wait.md present
+    [PASS] base research: pointer to bounded-build-waiter.md present
+    [PASS] base plan: Wait Discipline section present
+    [PASS] base plan: pointer to external-process-wait.md present
+    [PASS] base plan: pointer to bounded-build-waiter.md present
+    [PASS] base implement: Wait Discipline section present
+    [PASS] base implement: pointer to external-process-wait.md present
+    [PASS] base implement: pointer to bounded-build-waiter.md present
+    [PASS] hard research: Wait Discipline section present
+    [PASS] hard research: pointer to external-process-wait.md present
+    [PASS] hard research: pointer to bounded-build-waiter.md present
+    [PASS] hard plan: Wait Discipline section present
+    [PASS] hard plan: pointer to external-process-wait.md present
+    [PASS] hard plan: pointer to bounded-build-waiter.md present
+    [PASS] hard implement: Wait Discipline section present
+    [PASS] hard implement: pointer to external-process-wait.md present
+    [PASS] hard implement: pointer to bounded-build-waiter.md present
+    [PASS] hard implement: external-process-wait.md pointer appears exactly once
+    [PASS] hard implement: bounded-build-waiter.md pointer appears exactly once
+    [PASS] hard implement: Wait Discipline section precedes User-Decision Contract
+    [INFO] Group 15: <lean-readiness-context> injection (absent/present/non-lean4-task_type/failing-probe)
+    [PASS] Case 1 (no lakefile): <lean-readiness-context> block absent
+    [PASS] Case 2 (lakefile + stub probe): block present verbatim
+    [PASS] Case 2: <lean-readiness-context> (101) precedes ## Wait Discipline (105)
+    [PASS] Case 3 (task_type=formal): block present -- regression guard for the motivating incident
+    [PASS] Case 4 (failing probe, exit 1): block absent
+    [PASS] Case 4 (failing probe, exit 1): dispatch build still exits 0 (WARN-never-BLOCK contract holds even for a broken probe)
+    [INFO] Group 16: two-cycle push-consent non-inheritance
+    [PASS] two-cycle: cycle N+1 dispatch renders Prior Decisions
+    [PASS] two-cycle: the exact /please line the human was told is rendered verbatim into cycle N+1's dispatch
+    [PASS] two-cycle: no grant file exists in cycle N+1's state (cycle N's push never happened)
+    [PASS] two-cycle: guard-git-push.sh blocks the exact push the inherited Prior Decisions text names -- the inherited text authorizes nothing
+    [PASS] two-cycle: non-vacuity check -- the SAME push succeeds once a real /please mint happens
+    [INFO] Group 17: --gate emits gate_flag: true ONLY when passed (byte-identity otherwise)
+    [PASS] implement (no --gate): gate_flag line absent
+    [PASS] implement (--gate): gate_flag: true line present
+    [PASS] implement (--gate): differs from the no-flag dispatch file by exactly one added line
+    [PASS] research (--gate passed explicitly): SUT itself is phase-agnostic and still records gate_flag: true (implement-only scoping is a caller-side decision, tested in orchestrate-cycle-plan.sh's own suite)
+    [PASS] implement (--compare --gate): compare_flag: true present
+    [PASS] implement (--compare --gate): gate_flag: true present
+    [PASS] implement (--compare --gate): differs from the no-flag dispatch file by exactly two added lines
+    [INFO] Group 18: revision_sentinel hash-stability across a plan edit
+    [PASS] Group 18: cycle_plan_dispatch_hash() found in orchestrate-cycle-plan.sh
+    [PASS] Group 18: implement dispatch hashes equal across a plan-content edit and differing dispatch_seq/dispatch_start_ts (revision_sentinel added no per-cycle-varying content)
+    [PASS] Group 18: implement dispatch body contains no mtime/sha256/date/stat-derived content
+    [INFO] Group 19: --batch-gate-deferral emits '## Batch Gate Deferral' ONLY on implement (byte-identity otherwise)
+    [PASS] implement (no --batch-gate-deferral): section absent
+    [PASS] implement (--batch-gate-deferral, no resolvable candidate): section heading present
+    [PASS] implement (--batch-gate-deferral, no resolvable candidate): degrades to stating the full gate set as such
+    [PASS] implement (--batch-gate-deferral, no resolvable candidate): never prints the bare source-store path when it cannot resolve
+    [PASS] implement (--batch-gate-deferral, no resolvable candidate): CHEAP PROBE paragraph absent in degradation branch
+    [PASS] implement (--batch-gate-deferral, no resolvable candidate): NO ADDITIONAL FULL SWEEP paragraph absent in degradation branch
+    [PASS] implement (--batch-gate-deferral): differs from the no-flag dispatch file
+    [PASS] implement (--batch-gate-deferral, deployed candidates present): names the resolved deployed verify-touched.sh path
+    [PASS] implement (--batch-gate-deferral, deployed candidates present): names the resolved deployed verify-deploy.sh path with the --skip-unchanged cheap probe
+    [PASS] implement (--batch-gate-deferral, deployed candidates present): verify-touched.sh invocation stays unflagged
+    [PASS] implement (--batch-gate-deferral, deployed candidates present): does not also print the bare source-store path
+    [PASS] implement (--batch-gate-deferral, deployed candidates present): CHEAP PROBE paragraph present
+    [PASS] implement (--batch-gate-deferral, deployed candidates present): NO ADDITIONAL FULL SWEEP paragraph present
+    [PASS] implement (--batch-gate-deferral, deployed candidates present): names explicit PATH... arguments for verify-touched.sh
+    [PASS] implement (--batch-gate-deferral, deployed candidates present): instructs appending this phase's own touched paths
+    [PASS] implement (--batch-gate-deferral, deployed candidates present): no longer carries the literal 'no arguments' phrasing
+    [PASS] implement (--batch-gate-deferral, deployed candidates present): fallback clause present even with no project_gates declared
+    [PASS] implement (--batch-gate-deferral, no project_gates declared): no third form emitted when none is declared
+    [PASS] implement (--batch-gate-deferral, project_gates declared): third-form heading present
+    [PASS] implement (--batch-gate-deferral, project_gates declared): names the declared entry's name
+    [PASS] implement (--batch-gate-deferral, project_gates declared): names the declared entry's command
+    [PASS] implement (--batch-gate-deferral, project_gates declared): names the declared entry's input_corpus
+    [PASS] implement (--batch-gate-deferral, project_gates declared): accepts_paths: false renders the DETACHED instruction
+    [PASS] implement (--batch-gate-deferral, project_gates declared): fallback clause still present alongside the third form
+    [PASS] intermediate full-tier phase: names Phase 2 by number
+    [PASS] intermediate full-tier phase: never asserts the old FINAL-phase claim
+    [PASS] multi-phase full tier: names Phases 2 and 4 together in one block
+    [PASS] multi-phase full tier: never asserts the old FINAL-phase claim
+    [PASS] multi-phase full tier: exactly one '## Batch Gate Deferral' block (never one per phase)
+    [PASS] no full declaration: numberless degrade wording present
+    [PASS] no full declaration: never asserts the old FINAL-phase claim
+    [PASS] missing plan file: numberless degrade wording present
+    [PASS] missing plan file: never asserts the old FINAL-phase claim
+    [PASS] research (--batch-gate-deferral passed explicitly): section absent (flag is implement-only by construction, not by caller-side scoping)
+    [PASS] plan (--batch-gate-deferral passed explicitly): section absent (flag is implement-only by construction)
+    [PASS] position: Batch Gate Deferral precedes Plan
+    [PASS] position: Batch Gate Deferral precedes Phase Mission
+    [PASS] position: Batch Gate Deferral follows Description (cannot drift above it)
+    [PASS] heading-string: context/contracts/batch-gate-stage.md still matches the literal heading
+    [PASS] heading-string: agents/general-implementation-agent.md still matches the literal heading
+    [PASS] heading-string: context/contracts/phase-closure.md still matches the literal heading
+    [PASS] heading-string: context/formats/plan-format.md still matches the literal heading
+    [PASS] heading-string: docs/architecture/orchestrate-state-machine.md still matches the literal heading
+    [INFO] Group 20: artifact-round resolution (absent field, gap, behind-counter)
+    [PASS] Case A (absent field, 01 present): research derives round 2, not round 1
+    [PASS] Case B (absent field, 01 present): plan derives round 1 (shares research's round)
+    [PASS] Case C (gap: 01,03 present): research derives round 4 (max-prefix+1), not round 3 (file count)
+    [PASS] Case D (counter behind disk: next=1, 02 present): plan derives round 2, self-healing the stale counter
+    [INFO] Group 21: --pending-gate-finding emits '## Outstanding Gate Finding' (byte-identity when absent, phase-agnostic when present)
+    [PASS] implement (no --pending-gate-finding): section absent
+    [PASS] implement (--pending-gate-finding): section heading present
+    [PASS] implement (--pending-gate-finding): finding text rendered verbatim
+    [PASS] implement (--pending-gate-finding): section states the finding must be closed before completion
+    [PASS] implement (--pending-gate-finding): differs from the no-flag dispatch file
+    [PASS] research (--pending-gate-finding): section present (phase-agnostic)
+    [PASS] research (--pending-gate-finding): finding text rendered verbatim
+    [PASS] plan (--pending-gate-finding): section present (phase-agnostic)
+    [PASS] plan (--pending-gate-finding): finding text rendered verbatim
+    [INFO] Group 22: Premise Re-Validation block (prior-artifact-gated, lexical extraction only)
+    [PASS] (a) WITH prior artifact: section present
+    [PASS] (a) WITH prior artifact: lists the prior report path
+    [PASS] (a) WITH prior artifact: lists the prior plan path
+    [PASS] (a) WITH prior artifact: extracted numeric-unit claim present
+    [PASS] (a) WITH prior artifact: extracted N-of-M ratio claim present
+    [PASS] (a) WITH prior artifact: extracted hard always/never/cannot/is-required claim present
+    [PASS] (a) WITH prior artifact: points at the Carried-Figure Discipline subsection by name
+    [PASS] (a) WITH prior artifact: never adjudicates -- no judgment language of its own beyond the pointer
+    [PASS] (b) WITHOUT prior artifact: section absent despite trigger-laden description
+    [PASS] (c) prior artifact present, no trigger-class text: section absent
+    [INFO] Group 23: sapience_notes_instruction block (phase + presence gating)
+    [PASS] (a) phase=implement, script present, no --clean: block present
+    [PASS] (a) phase=implement, script present, no --clean: names the sapience_notes field
+    [PASS] (b) phase=implement, script present, --clean: block still present (not suppressed by --clean)
+    [PASS] (c) phase=research, script present: block absent (phase-gated)
+    [PASS] (d) phase=plan, script present: block absent (phase-gated)
+    [PASS] (e) phase=implement, script absent: block absent (presence-gated)
+    [INFO] Group 24: deploy_ordering_instruction block (phase gating, --clean non-suppression, hash stability)
+    [PASS] (a) phase=implement: block present
+    [PASS] (a) phase=implement: names the precede-the-deploy half of the rule
+    [PASS] (a) phase=implement: names the no-trailing-edit consequence half of the rule
+    [PASS] (b) phase=research: block absent (phase-gated)
+    [PASS] (c) phase=plan: block absent (phase-gated)
+    [PASS] (d) phase=implement --clean: block still present (not suppressed by --clean)
+    [PASS] (e) hash-stability: implement dispatch hashes equal across a plan-content edit with deploy_ordering_instruction present (block is not plan-derived)
+    [PASS] (f) implement dispatch body (with deploy_ordering_instruction) contains no mtime/sha256/date/stat-derived content
+    [INFO] Group 25: resolve-on-compose (archived-citation resolution, unresolved marker, active byte-identity, --focus, fingerprint negative control)
+    [PASS] (a) archived task's live-path citation resolves to its specs/archive/... location in ## Description
+    [PASS] (a) resolved citation is not ALSO marked unresolved
+    [PASS] (b) unresolvable citation carries the inline marker in ## Description
+    [PASS] (c) active task's own citation present (byte-identical form)
+    [PASS] (d) --focus line resolves the same archived citation
+    [PASS] (e) negative control: fingerprint computed from the RAW description (archived citation unresolved) matches -- resolution never reached description_fingerprint
+    [INFO] Group 26: ## Recorded Starting Position (created-based age, session_id-derived reference epoch, hash-stability pin)
+    [PASS] (a) heading present when created is parseable and session_id conforms
+    [PASS] (a) recorded_at line carries the ISO value and its epoch
+    [PASS] (a) age_at_run_start carries the exact whole-day figure the two fixed epochs imply
+    [PASS] (a) caveat names the owning subsection by name
+    [PASS] (a) block contains no adjudication vocabulary: contradict
+    [PASS] (a) block contains no adjudication vocabulary: stale
+    [PASS] (a) block contains no adjudication vocabulary: superseded
+    [PASS] (b) heading absent when created is absent (byte-identity with pre-feature output)
+    [PASS] (c) SUT exits 0 when created is malformed (fail-soft path)
+    [PASS] (c) heading absent when created is malformed
+    [PASS] (d) heading present with parseable created even when session_id does not conform
+    [PASS] (d) recorded_at line present
+    [PASS] (d) age_at_run_start line absent when session_id does not conform (D3)
+    [PASS] (e) hash-stability: implement dispatch hashes equal across differing --seq/--dispatch-start-ts with Recorded Starting Position present (age derives from session_id, not dispatch_start_ts)
+    [PASS] (e) implement dispatch body (with Recorded Starting Position) contains no mtime/sha256/date/stat-derived content
+    [PASS] (f) negative control: implement dispatch hashes differ across differing session epochs with --seq/--dispatch-start-ts held fixed
+    [INFO] Group 27: ## Dispatch Freshness Precheck (unconditional, interpolated, hash-stable)
+    [PASS] research: precheck section present
+    [PASS] research: pointer to dispatch-freshness-precheck.md present
+    [PASS] research: command interpolated with task_dir_abs, dispatch_seq, task_number
+    [PASS] plan: precheck section present
+    [PASS] plan: command interpolated
+    [PASS] implement: precheck section present
+    [PASS] implement: command interpolated
+    [PASS] implement: precheck section sits between Identity and Description
+    [PASS] implement: precheck section appears exactly once
+    [PASS] (d) hash-stability: implement dispatch hashes equal across differing dispatch_seq with the precheck section present (strip pattern correctly extended)
+    [INFO] Group 28: --dirty-warning emits '## Dirty Tree Warning' (byte-identity when absent, dispatch-audience render when present)
+    [PASS] implement (no --dirty-warning): section absent
+    [PASS] implement (--dirty-warning null): section absent
+    [PASS] implement (--dirty-warning): section heading present
+    [PASS] implement (--dirty-warning): names the dirty path
+    [PASS] implement (--dirty-warning): states the dispatch did not create the dirt
+    [PASS] implement (--dirty-warning): states this dispatch's commits must never stage them
+    [PASS] implement (--dirty-warning): differs from the no-flag dispatch file
+    [PASS] implement (--dirty-warning, layer-2 attributed): names the path
+    [PASS] implement (--dirty-warning, layer-2 attributed): renders the /meta suggestion block
+    [PASS] implement (--dirty-warning, layer-2 attributed): suggestion names the writer's source-store path
+    [PASS] research (--dirty-warning): section present (phase-agnostic)
+    [PASS] plan (--dirty-warning): section present (phase-agnostic)
+    [INFO] Group 29: --spec-from-report ('## Spec (No Plan)', report resolution, byte-identity when absent) and --plan-tier (light/phased, byte-identity when absent, rejected unrecognised value)
+    [PASS] implement (no --spec-from-report): '## Plan' section present
+    [PASS] implement (no --spec-from-report): '## Spec (No Plan)' absent
+    [PASS] implement (--spec-from-report): '## Spec (No Plan)' section present
+    [PASS] implement (--spec-from-report): '## Plan' section absent
+    [PASS] implement (--spec-from-report): resolves the report path from state.json artifacts[]
+    [PASS] implement (--spec-from-report): no plan_path line
+    [PASS] implement (--spec-from-report): names the accepted implement_direct verdict
+    [PASS] implement (--spec-from-report): Continuation json body still present (shared, not plan-specific)
+    [PASS] plan (no --plan-tier): plan_tier line absent
+    [PASS] plan (--plan-tier light): plan_tier line present with the right value
+    [PASS] plan (--plan-tier phased): plan_tier line present with the right value
+    [PASS] plan (--plan-tier bogus): rejected loudly (exit 2) naming the valid values, never silently ignored
+    [INFO] Group 30: --spec-from-description ('## Spec (No Plan — Description)', description resolution, byte-identity when absent, mutual exclusion with --spec-from-report)
+    [PASS] implement (no --spec-from-description): '## Plan' section present
+    [PASS] implement (no --spec-from-description): '## Spec (No Plan — Description)' absent
+    [PASS] implement (no --spec-from-description): '## Spec (No Plan)' absent
+    [PASS] implement (--spec-from-description): '## Spec (No Plan — Description)' section present
+    [PASS] implement (--spec-from-description): '## Plan' section absent
+    [PASS] implement (--spec-from-description): the report-backed section name is absent (distinct section)
+    [PASS] implement (--spec-from-description): renders the resolved task description verbatim
+    [PASS] implement (--spec-from-description): no plan_path line
+    [PASS] implement (--spec-from-description): no spec_report_path line
+    [PASS] implement (--spec-from-description): carries the unvalidated-premise sentence
+    [PASS] implement (--spec-from-description): carries the premise-re-validation obligation
+    [PASS] implement (--spec-from-description): Continuation json body still present (shared, not plan-specific)
+    [PASS] implement (no --spec-from-description, repeated): byte-identical to the first no-flag build
+    [PASS] implement (--spec-from-report + --spec-from-description together): rejected loudly (non-zero exit) naming mutual exclusion
+    
+    ========================================
+    test-orchestrate-build-dispatch.sh Summary
+    ========================================
+    Passed: 325
+    Failed: 1
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-route-verdict-census.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-route-verdict-census.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-postflight-deploy-gate.sh
+[FAIL] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-postflight-deploy-gate.sh
+    ERROR: update-task-status.sh not found (mode=source-store): /home/benjamin/Projects/Sapience/hackathon-frontend/agent-system/extensions/core/scripts/update-task-status.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-reap-tmp-sweep.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-reap-tmp-sweep.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-redeploy-checkpoint-promotion.sh
+[FAIL] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-redeploy-checkpoint-promotion.sh
+    ERROR: redeploy-checkpoint-lib.sh not found (mode=source-store): /home/benjamin/Projects/Sapience/hackathon-frontend/agent-system/extensions/core/scripts/lib/redeploy-checkpoint-lib.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-redeploy-remedy-lib.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-redeploy-remedy-lib.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-return-meta-status-vocabulary.sh
+[FAIL] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-return-meta-status-vocabulary.sh
+    [SUBJECT] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/lib/return-meta-status-vocabulary.sh
+    [SUBJECT] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/validate-return-meta.sh
+    [PASS] RETURN_META_STATUS_VALUES has exactly 8 values
+    [PASS] RETURN_META_STATUS_VALUES order matches validate-return-meta.sh's original array
+    [PASS] validate-return-meta.sh's private literal valid_statuses array is gone
+    [PASS] validate-return-meta.sh sources return-meta-status-vocabulary.sh
+    [PASS] is_return_meta_status correctly rejects 'completed'
+    [PASS] is_return_meta_status accepts enum value 'in_progress'
+    [PASS] is_return_meta_status accepts enum value 'researched'
+    [PASS] is_return_meta_status accepts enum value 'planned'
+    [PASS] is_return_meta_status accepts enum value 'implemented'
+    [PASS] is_return_meta_status accepts enum value 'needs_research'
+    [PASS] is_return_meta_status accepts enum value 'partial'
+    [PASS] is_return_meta_status accepts enum value 'failed'
+    [PASS] is_return_meta_status accepts enum value 'blocked'
+    [PASS] is_return_meta_status correctly rejects 'completed'
+    [PASS] is_return_meta_status correctly rejects 'not_started'
+    [PASS] is_return_meta_status correctly rejects 'researching'
+    [PASS] is_return_meta_status correctly rejects 'ready'
+    [PASS] RETURN_META_SUCCESS_STATUSES has exactly 3 values
+    [PASS] is_return_meta_success_status accepts subset value 'researched'
+    [PASS] is_return_meta_success_status accepts subset value 'planned'
+    [PASS] is_return_meta_success_status accepts subset value 'implemented'
+    [PASS] is_return_meta_success_status correctly rejects non-subset enum member 'in_progress'
+    [PASS] is_return_meta_success_status correctly rejects non-subset enum member 'needs_research'
+    [PASS] is_return_meta_success_status correctly rejects non-subset enum member 'partial'
+    [PASS] is_return_meta_success_status correctly rejects non-subset enum member 'failed'
+    [PASS] is_return_meta_success_status correctly rejects non-subset enum member 'blocked'
+    [PASS] is_return_meta_success_status correctly rejects 'completed'
+    [PASS] return_meta_extension_terminal_statuses tolerates a malformed sibling manifest (exit 0)
+    [PASS] return_meta_extension_terminal_statuses resolves both well-formed fixture manifests' values
+    [PASS] return_meta_extension_terminal_statuses drops a fixture-declared 'completed' unconditionally (D5)
+    [PASS] is_return_meta_extension_terminal_status accepts a registered fixture value
+    [PASS] is_return_meta_extension_terminal_status correctly rejects an unregistered value
+    [PASS] is_return_meta_extension_terminal_status correctly rejects 'completed' despite a fixture declaration
+    [PASS] is_return_meta_terminal_status accepts a canonical member (implemented)
+    [PASS] is_return_meta_terminal_status accepts a registered fixture value
+    [PASS] is_return_meta_terminal_status correctly rejects 'completed' under the union too
+    [PASS] is_return_meta_terminal_status correctly rejects an unknown garbage value
+    [PASS] is_return_meta_recovered_success_status accepts a canonical success-subset member
+    [PASS] is_return_meta_recovered_success_status accepts a registered fixture value
+    [PASS] is_return_meta_recovered_success_status correctly rejects 'partial' (not in the success subset, not registered)
+    [PASS] RETURN_META_SUCCESS_STATUSES is still exactly 3 values after exercising the recovered-success union (D4: no widening)
+    [FAIL] return_meta_extension_terminal_statuses against the real repo is missing: assembled consulted converted
+    [INFO] actual: description_updated
+    [PASS] no _rmes_-prefixed variable leaks into the caller's shell after sourcing and calling the new functions
+    [PASS] sourcing the library alone performs no filesystem access and raises no error
+    
+    Results: 43 passed, 1 failed
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-roadmap-generation.sh
+[FAIL] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-roadmap-generation.sh
+    ERROR: roadmap-integration.sh not found (mode=source-store): /home/benjamin/Projects/Sapience/hackathon-frontend/agent-system/extensions/core/scripts/roadmap-integration.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-skill-base-lifecycle.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-skill-base-lifecycle.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-system-defect-record-signal-b.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-system-defect-record-signal-b.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-task-lookup-lib.sh
+[FAIL] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-task-lookup-lib.sh
+    ERROR: task-lookup-lib.sh not found (mode=source-store): /home/benjamin/Projects/Sapience/hackathon-frontend/agent-system/extensions/core/scripts/lib/task-lookup-lib.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-task-readiness-lib.sh
+[FAIL] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-task-readiness-lib.sh
+    ERROR: task-classification-lib.sh not found (mode=source-store): /home/benjamin/Projects/Sapience/hackathon-frontend/agent-system/extensions/core/scripts/lib/task-classification-lib.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-todo-archived-projects-scan.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-todo-archived-projects-scan.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-todo-move-pair-staging.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-todo-move-pair-staging.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-transient-blocker-lib.sh
+[FAIL] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-transient-blocker-lib.sh
+    ERROR: transient-blocker-lib.sh not found (mode=source-store): /home/benjamin/Projects/Sapience/hackathon-frontend/agent-system/extensions/core/scripts/lib/transient-blocker-lib.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-artifact.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-artifact.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-handoff.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-handoff.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-return-meta.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-return-meta.sh
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-state.sh
+[run-all] [PASS] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-validate-state.sh
+
+[run-all] Failing suites (12):
+    /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-deploy-root-guard.sh (NEW)
+    /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-force-phases.sh (NEW)
+    /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-gate-out-repair-reporting.sh (NEW)
+    /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-lint-postflight-boundary.sh (NEW)
+    /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-orchestrate-build-dispatch.sh (NEW)
+    /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-postflight-deploy-gate.sh (NEW)
+    /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-redeploy-checkpoint-promotion.sh (NEW)
+    /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-return-meta-status-vocabulary.sh (NEW)
+    /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-roadmap-generation.sh (NEW)
+    /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-task-lookup-lib.sh (NEW)
+    /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-task-readiness-lib.sh (NEW)
+    /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-transient-blocker-lib.sh (NEW)
+[run-all] 17 passed, 12 failed (0 expected, 12 NEW), 1 skipped, 30 total
+
+=== Supplemental: test-check-working-tree-residue.sh (SKIPPED above due to exec-bit loss on deploy; re-measured standalone after chmod +x) ===
+[run-all] [RUN]  /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-check-working-tree-residue.sh
+[FAIL] /home/benjamin/Projects/Sapience/hackathon-frontend/.claude/scripts/tests/test-check-working-tree-residue.sh
+    ERROR: check-working-tree-residue.sh not found (mode=source-store): /home/benjamin/Projects/Sapience/hackathon-frontend/agent-system/extensions/core/scripts/check-working-tree-residue.sh
+[run-all] 0 passed, 1 failed (0 expected, 1 NEW), 0 skipped, 1 total
