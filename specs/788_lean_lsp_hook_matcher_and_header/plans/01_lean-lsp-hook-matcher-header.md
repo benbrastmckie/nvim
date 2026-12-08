@@ -107,27 +107,27 @@ and lines 10-11 still read as quoted, and that post-edit `git diff` shows no cha
 
 ---
 
-### Phase 2: Drop the matcher and make the installer's idempotency check matcher-aware [NOT STARTED]
+### Phase 2: Drop the matcher and make the installer's idempotency check matcher-aware [COMPLETED]
 
 **Goal**: `install-lean-lsp-session-hook.sh` writes a matcher-less entry, repairs a stale
 matcher-bearing one in place, and says nothing false in its own prose.
 
 **Tasks**:
-- [ ] In `merge_session_start_entry()`, change the appended template from
-      `{"matcher": "startup", "hooks": [...]}` to `{"hooks": [...]}`.
-- [ ] Make the idempotency test matcher-aware — three cases, not two: (a) no entry for this
+- [x] In `merge_session_start_entry()`, change the appended template from
+      `{"matcher": "startup", "hooks": [...]}` to `{"hooks": [...]}`. *(completed)*
+- [x] Make the idempotency test matcher-aware — three cases, not two: (a) no entry for this
       command, append the matcher-less template; (b) an entry already carrying **no** `matcher`
       key, true no-op, print `(no-op)`; (c) an entry that **does** carry a `matcher` key, repair
       in place by deleting that key, printing a distinct line naming the repair (not `(no-op)`,
-      which would be false).
-- [ ] Give the repair path its own `--dry-run` branch, so a dry run on an already-installed
-      machine reports the repair it would make.
-- [ ] Reword every prose string asserting matcher-gated firing: both
+      which would be false). *(completed: verified against three scratchpad fixtures)*
+- [x] Give the repair path its own `--dry-run` branch, so a dry run on an already-installed
+      machine reports the repair it would make. *(completed)*
+- [x] Reword every prose string asserting matcher-gated firing: both
       `SessionStart(matcher=startup)` messages, the header's "automatic in EVERY session" framing
       where it leans on the old matcher, the idempotency-guarantee comment (which must now also
-      cover the matcher repair), and the closing "at the start of every session" line.
-- [ ] Leave `remove_session_start_entry()` unchanged — it matches the same command string and
-      drops the whole entry, matcher included, so `--remove` already behaves correctly.
+      cover the matcher repair), and the closing "at the start of every session" line. *(completed)*
+- [x] Leave `remove_session_start_entry()` unchanged — it matches the same command string and
+      drops the whole entry, matcher included, so `--remove` already behaves correctly. *(completed: verified unchanged)*
 
 **Timing**: 0.75 hours
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #
 # install-lean-lsp-session-hook.sh - Idempotently install the per-project lean-lsp SessionStart
-# hook at user level, so registration is automatic in EVERY session (including a fresh git
-# worktree with no repository .claude/ deploy at all).
+# hook at user level, registered with no matcher so registration is automatic in EVERY session
+# (startup, resume, clear, and compact alike -- including a fresh git worktree with no
+# repository .claude/ deploy at all).
 #
 # This is a two-file install, both to STABLE user-level paths (never inside any repository's
 # own, disposable .claude/ tree -- see mcp-server-ownership.md's .claude/-path boundary
@@ -25,7 +26,10 @@
 # gives immediate effect; only durability across the next rebuild is lost).
 #
 # Idempotent: running this twice in a row makes no further change the second time (checked by
-# looking for this hook's own command string already present in .hooks.SessionStart).
+# looking for this hook's own command string already present in .hooks.SessionStart). The
+# registered entry carries no matcher, so it fires on every SessionStart source -- a stale entry
+# that still carries a "matcher" key (e.g. from before this behavior was adopted) is repaired in
+# place (the matcher key dropped) rather than mistaken for already-installed.
 #
 # Usage: ./install-lean-lsp-session-hook.sh [OPTIONS]
 #
@@ -77,9 +81,12 @@ DOTFILES_SETTINGS="$HOME/.dotfiles/config/claude/settings.json"
 # stops recognizing a previously-installed entry as "already present" and would double-register.
 HOOK_COMMAND="bash \$HOME/.claude/hooks/lean-lsp-register-project.sh 2>/dev/null || echo '{}'"
 
-# merge_session_start_entry FILE -- idempotently add the SessionStart hook entry to FILE's
-# .hooks.SessionStart array (creating .hooks and .hooks.SessionStart if absent), unless an
-# entry with this exact command already exists. No-op (prints and returns) if FILE is absent.
+# merge_session_start_entry FILE -- idempotently add the matcher-less SessionStart hook entry to
+# FILE's .hooks.SessionStart array (creating .hooks and .hooks.SessionStart if absent). Three
+# cases: (a) no entry for this command yet -> append the matcher-less template; (b) an entry
+# already present with no "matcher" key -> true no-op; (c) an entry already present that DOES
+# carry a "matcher" key (a stale pre-fix install) -> repair in place by dropping that key. No-op
+# (prints and returns) if FILE is absent.
 merge_session_start_entry() {
     local file="$1"
     if [ ! -f "$file" ]; then
@@ -87,28 +94,48 @@ merge_session_start_entry() {
         return 0
     fi
 
-    local already
-    already=$(jq --arg cmd "$HOOK_COMMAND" \
-        '[.hooks.SessionStart[]?.hooks[]?.command // empty] | any(. == $cmd)' \
+    local has_entry
+    has_entry=$(jq --arg cmd "$HOOK_COMMAND" \
+        '[.hooks.SessionStart[]? | select([.hooks[]?.command // empty] | any(. == $cmd))] | length > 0' \
         "$file" 2>/dev/null || echo "false")
 
-    if [ "$already" = "true" ]; then
+    if [ "$has_entry" = "true" ]; then
+        local has_matcher
+        has_matcher=$(jq --arg cmd "$HOOK_COMMAND" \
+            '[.hooks.SessionStart[]? | select([.hooks[]?.command // empty] | any(. == $cmd)) | has("matcher")] | any' \
+            "$file" 2>/dev/null || echo "false")
+
+        if [ "$has_matcher" = "true" ]; then
+            if $DRY_RUN; then
+                echo "  [DRY RUN] Would repair $file: drop the stale matcher key from the lean-lsp SessionStart entry"
+                return 0
+            fi
+            local tmp
+            tmp=$(mktemp "${file}.tmp.XXXXXXXXXX")
+            jq --arg cmd "$HOOK_COMMAND" \
+                '.hooks.SessionStart = [.hooks.SessionStart[]? | if ([.hooks[]?.command // empty] | any(. == $cmd)) then del(.matcher) else . end]' \
+                "$file" > "$tmp"
+            mv "$tmp" "$file"
+            echo "  Repaired $file: dropped the stale matcher key from the lean-lsp SessionStart entry"
+            return 0
+        fi
+
         echo "  (no-op) $file already has the lean-lsp SessionStart hook"
         return 0
     fi
 
     if $DRY_RUN; then
-        echo "  [DRY RUN] Would add SessionStart(matcher=startup) hook entry to $file"
+        echo "  [DRY RUN] Would add a matcher-less SessionStart hook entry to $file"
         return 0
     fi
 
     local tmp
     tmp=$(mktemp "${file}.tmp.XXXXXXXXXX")
     jq --arg cmd "$HOOK_COMMAND" \
-        '.hooks.SessionStart = ((.hooks.SessionStart // []) + [{"matcher": "startup", "hooks": [{"type": "command", "command": $cmd}]}])' \
+        '.hooks.SessionStart = ((.hooks.SessionStart // []) + [{"hooks": [{"type": "command", "command": $cmd}]}])' \
         "$file" > "$tmp"
     mv "$tmp" "$file"
-    echo "  Added SessionStart(matcher=startup) hook entry to $file"
+    echo "  Added a matcher-less SessionStart hook entry to $file"
 }
 
 # remove_session_start_entry FILE -- remove every SessionStart array entry whose hooks[].command
@@ -191,4 +218,4 @@ fi
 
 echo ""
 echo "Done. lean-lsp will now be registered automatically, per-project, at the start of every"
-echo "session started inside a Lean project directory."
+echo "session started inside a Lean project directory -- startup, resume, clear, and compact alike."

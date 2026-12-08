@@ -7603,7 +7603,7 @@
     {
       "project_number": 787,
       "project_name": "deploy_consumer_gate_and_suite_honesty",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "Make the core gate suite and the batch-gate narrowing honest in a deploy consumer",
       "description": "SOURCE STORE IS THE EDIT TARGET: `agent-system/extensions/core/**` in the repository that owns the source store, never a deployed `.claude/**` tree. Edit the mirrored path, then REDEPLOY via `deploy-headless.sh`.\n\nTwo core scripts assume the source store is present on disk and so misbehave in a deploy-consumer repo (one carrying `.claude-extensions.json` and no `agent-system/` tree of its own). Both were measured in `/home/benjamin/Projects/Sapience/hackathon-frontend` on 2026-12-08.\n\nLINEAGE, NOT UNTOUCHED GROUND. The narrowing predicate named in the second symptom below was deliberately built by the task whose summary is `specs/archive/696_narrow_batch_gate_stage_verify_deploy_invocation/summaries/01_narrow-batch-gate-verify-deploy.md` (\"a deploy-tree overlap predicate that decides whether `orchestrate-batch-gate.sh`'s shared verify-deploy battery runs the complete gate set\"), and extended by `specs/archive/599_batch_gate_deferral_narrowing_for_project_sources/`. This task corrects a blind spot in that delivered design; read both summaries before planning. The design is not at fault for existing -- only for the gate it selects.\n\nSYMPTOM 1, test-suite root resolution. `scripts/tests/test-gate-out-repair-reporting.sh` and `scripts/tests/test-orchestrate-build-dispatch.sh` resolve `agent-system/extensions/core/context/standards/user-decision-contract.md` unconditionally and FAIL rather than skip when it is absent. Measured assertion: `[FAIL] regression polarity two: <repo>/agent-system/extensions/core/context/standards/user-decision-contract.md not found`. `verify-touched.sh` over a consumer's touched paths then reports `17 passed, 2 failed (0 expected, 2 NEW)` -- NEW, not baseline, so every consumer's touched-path check carries two permanent false failures. Consequence observed: two implementation dispatches scored their closing phases \"baseline-relative\" against a five-suite baseline that did not exist (the true count is two, both NEW), so the verification claims in their summaries rest on a misreading. Gate 29 (`lint-test-root-resolution.sh`) is the gate that would catch this class, and it SKIPS in a deploy consumer -- the defect is structurally invisible from the only side that suffers it. Expected shape: these two suites skip in a consumer tree the way the other 20 gates already do, and the lint that governs the class is reachable from a consumer or its unreachability is recorded as a known limit.\n\nSYMPTOM 2, a narrowed gate selection that cannot run in the target. `scripts/orchestrate-batch-gate.sh` sets `BATCH_GATE_NARROWED_ONLY_GATES=\"${BATCH_GATE_NARROWED_ONLY_GATES:-10}\"` and narrows to it whenever no task's `invocation_modified_files` intersects the deploy tree. Gate 10 (`validate-state.sh --deep`) structurally SKIPS in a deploy consumer, so `verify-deploy.sh` returns `cannot attest: every gate selected by --only-gate 10 skipped -- 0 check(s) ran` and exits 2. The script's own owed-sweep discharge requires `gate_exit_code -eq 0` AND `bg_scope = \"full\"`, so in a consumer the narrowed tier can only ever emit `FINDING gate0 [SENTINEL] verify-deploy could not run (exit 2)` and discharge nothing. Measured: 6 owed rows left open across two tasks, `owed_discharged_count: 0`. Re-running the identical script against the identical tree with the union removed so it stayed full gave `gate_exit_code=0`, `discharged=6`, `still_open=0` -- so the tree was clean the whole time and only the gate selection was at fault. Expected shape: the narrowed tier selects a gate that actually runs in the target, or stays full when every candidate gate would skip there; a tier that can only ever fail to attest is worse than no tier.\n\nACCEPTANCE. In a deploy-consumer repo with no `agent-system/` tree: `verify-touched.sh` over Lean-only touched paths reports 0 NEW failures; `orchestrate-batch-gate.sh` on a clean tree with no deploy-tree overlap reaches `gate_exit_code=0` and discharges that invocation's owed rows; and the unnarrowed `verify-deploy.sh` result (measured 2026-12-08: PASS, 12 checks, 0 failures, 20 gates skipped as deploy-consumer-inapplicable) is unchanged. State plainly, in the summary, which of the two symptoms each phase closes.",
@@ -7622,8 +7622,8 @@
         }
       ],
       "created": "2026-12-08T16:42:22Z",
-      "last_updated": "2026-12-08T18:09:21Z",
-      "session_id": "sess_1796752477_44d444",
+      "last_updated": "2026-12-08T18:09:41Z",
+      "session_id": "sess_1796752477_44d444_787",
       "audit_verdict": {
         "proposal": {
           "id": "deploy_consumer_gate_and_suite_honesty",
@@ -7671,7 +7671,12 @@
           "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 1
+      }
     },
     {
       "project_number": 788,
