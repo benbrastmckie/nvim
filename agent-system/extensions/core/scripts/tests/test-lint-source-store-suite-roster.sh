@@ -30,6 +30,7 @@ common_test_declare_subject "$LINT_SCRIPT"
 LIB_COMMON="$(common_test_resolve_subject "common.sh" "deploy-tree-first" \
   "$REPO_ROOT/.claude/scripts/lib/common.sh" \
   "$SCRIPT_DIR/../lib/common.sh")" || exit 2
+common_test_declare_subject "$LIB_COMMON"
 
 PASSED=0
 FAILED=0

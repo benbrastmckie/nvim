@@ -168,6 +168,7 @@ EXCLUDED_FILES=(
 # reproducing all three bad shapes plus the missing-declaration case, to prove the lint detects
 # them (same reasoning as lint-verdict-extraction-anchoring.sh's own self-exemption). ---
     "agent-system/extensions/core/scripts/tests/test-lint-subject-resolution-declaration.sh|permanent: this suite's own seeded-violation fixtures are heredoc-embedded literal strings reproducing the bad shapes, necessarily present in its own source to prove the lint detects them"
+    "agent-system/extensions/core/scripts/tests/test-lint-source-store-suite-roster.sh|permanent: this suite's own seeded-violation fixtures are heredoc-embedded literal common_test_resolve_subject calls with no paired declaration, necessarily present in its own source to prove the lint-source-store-suite-roster.sh lint under test detects them; the suite's own two genuine subject resolutions (LINT_SCRIPT, LIB_COMMON) are each correctly paired with a declaration"
 
 # --- Group A: common_test_resolve_candidate callers -- migrated to common_test_resolve_subject.
 # Only test-common-lib.sh remains, permanently: it is the function's own regression suite,
