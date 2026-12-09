@@ -13,7 +13,7 @@ next_project_number: 795
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,529,530,533,540,544,546,550,553,559,586,593,640,671,674,718,730,745,747,754,756,757,764,768,775,789,790,794 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,529,530,533,540,544,546,550,553,559,586,593,640,671,674,718,730,745,747,754,757,764,768,775,789,790,794 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 542,566,576,594,598,605,670,679,686,719,728,749,755,791 | 439,480,530,533,553,586,593,718,730,747,754,789,790 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,595,655,672,720,729,769,792 | 542,594,598,670,719,728,755,789,791 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,721,793 | 552,595,720,792 | neovim, agent-system |
@@ -43,7 +43,6 @@ next_project_number: 795
 498 [HOLD] — Replace the email preference harvest tally substrate
 747 [NOT STARTED] — Bash-to-TypeScript port pipeline: study the sf1-engine port,...
   └─ 749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
-756 [IMPLEMENTING] — Report per-slice gate greenness at /slice proposal time,...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -347,12 +346,13 @@ CONFIRMING CONTRAST, same script and same caller, only document size differing. 
 ---
 
 ### 756. Report per-slice gate greenness at /slice proposal time, before any ref is built
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 748, Task 750, Task 752
 - **Research**: [756_slice_greenness_anticipated_at_proposal/reports/01_slice-greenness-at-proposal.md]
 - **Plan**: [756_slice_greenness_anticipated_at_proposal/plans/01_slice-greenness-at-proposal.md]
+- **Summary**: [756_slice_greenness_anticipated_at_proposal/summaries/01_slice-greenness-at-proposal-summary.md]
 
 **Description**: /slice evaluates greenness only AFTER each build: STEP 5 runs slice-greenness.sh per built slice. Nothing at proposal time tells the operator which slices will be red, so a division that cannot be green is approved and built before anyone learns it. TWO PARTS. (a) STEP 3/STEP 4 must state explicitly when greenness is UNVERIFIABLE in the current repository because `verification_scope.project_gates`/`closing_gate` is undeclared, instead of that surfacing later as a post-build exit-20 skipped-no-command report. (b) STEP 4's proposal table must report, per proposed slice, which declared gates would be red given `coupled_generated_surfaces` trigger matches, so the division can be revised BEFORE any ref is built -- the existing STEP 4 prompt family already offers approve / adjust bar / revise / cancel, and the report belongs beside the table those arms act on.
 

@@ -6562,7 +6562,7 @@
     {
       "project_name": "slice_greenness_anticipated_at_proposal",
       "title": "Report per-slice gate greenness at /slice proposal time, before any ref is built",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "priority": "medium",
       "topic": "extensions",
@@ -6600,7 +6600,7 @@
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
       "created": "2026-12-03T12:44:18Z",
-      "last_updated": "2026-12-09T13:58:38Z",
+      "last_updated": "2026-12-09T14:42:29Z",
       "session_id": "sess_1796815392_5a1f6f",
       "artifacts": [
         {
@@ -6612,6 +6612,11 @@
           "path": "specs/756_slice_greenness_anticipated_at_proposal/plans/01_slice-greenness-at-proposal.md",
           "type": "plan",
           "summary": "Six-phase plan: library promotion, three-state greenness statement, per-slice gate forecast, STEP 4a commit fix, fixture coverage, redeploy."
+        },
+        {
+          "path": "specs/756_slice_greenness_anticipated_at_proposal/summaries/01_slice-greenness-at-proposal-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering all six phases, verification evidence, and two non-blocking deferred findings."
         }
       ],
       "next_artifact_number": 2,
@@ -6701,7 +6706,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 14
-      }
+      },
+      "completion_summary": "Added STEP 3/STEP 4 greenness-verifiability reporting and a per-slice predicted-gate-status forecast (new slice-gate-forecast.sh, promoted coupled-surface-lib.sh) to /slice, and made STEP 4a commit the slice plan file it writes. All six plan phases completed, verified, and redeployed; gates 3/5/13 clean and validate-context-budgets.sh unchanged at baseline."
     },
     {
       "project_number": 764,

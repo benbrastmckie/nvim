@@ -1,7 +1,7 @@
 # Implementation Plan: Task #756
 
 - **Task**: 756 - slice_greenness_anticipated_at_proposal
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 9 hours
 - **Dependencies**: Shares write territory (`commands/slice.md`, `scripts/tests/test-slice-series.sh`) with tasks 748, 750, 752 — batch-serialized, not excluded
 - **Research Inputs**: specs/756_slice_greenness_anticipated_at_proposal/reports/01_slice-greenness-at-proposal.md

@@ -1,9 +1,129 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 16,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/756_slice_greenness_anticipated_at_proposal/summaries/01_slice-greenness-at-proposal-summary.md",
+      "summary": "Adds proposal-time greenness reporting to /slice (three-state verifiability statement plus a per-slice predicted-gate forecast) and makes STEP 4a commit the plan file it writes; all six phases completed and redeployed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added STEP 3/STEP 4 greenness-verifiability reporting and a per-slice predicted-gate-status forecast (new slice-gate-forecast.sh, promoted coupled-surface-lib.sh) to /slice, and made STEP 4a commit the slice plan file it writes. All six plan phases completed, verified, and redeployed; gates 3/5/13 clean and validate-context-budgets.sh unchanged at baseline."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/rules/git-workflow.md",
+    "agent-system/extensions/core/scripts/lib/coupled-surface-lib.sh",
+    "agent-system/extensions/core/scripts/validate-artifact.sh",
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/git/manifest.json",
+    "agent-system/extensions/git/scripts/slice-gate-forecast.sh",
+    "agent-system/extensions/git/scripts/tests/test-slice-gate-forecast.sh",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A script written via the Write tool does not inherit the executable bit, unlike a sibling script copied/edited from an already-executable file. In a repo convention where every shell script under scripts/** is mode 755 (e.g. slice-series.sh, slice-greenness.sh), a brand-new script authored via Write lands as mode 644 in both the source store and (after deploy) the deployed tree, surfacing only as a test-runner's '[SKIP] not executable (exec-bit regression?)' well after the fact. Always chmod +x a newly-created shell script before its first commit.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/756_slice_greenness_anticipated_at_proposal/summaries/01_slice-greenness-at-proposal-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "exec-bit",
+        "write-tool",
+        "shell-script",
+        "chmod",
+        "deploy"
+      ]
+    },
+    {
+      "content": "A deploy-tree-first script family (slice-series.sh, slice-greenness.sh, git-commit-scoped.sh, and now slice-gate-forecast.sh) resolves its own PROJECT_ROOT as \"${SCRIPT_DIR}/../..\" and sources sibling libraries via \"${SCRIPT_DIR}/lib/*.sh\" -- correct ONLY when the script physically sits inside a deployed .claude/scripts/ tree (or a test sandbox mimicking that shape). Invoking a resolved subject path directly against an arbitrary sandbox repo (rather than copying it into that sandbox's own .claude/scripts/ first) silently resolves PROJECT_ROOT to the wrong repository. When a new script in this family is brand new (not yet deployed), its test fixture's LIBDIR must be tied to whichever tree the subject itself resolved from, not naively derived as a sibling (the git extension in this repo has no scripts/lib/ of its own at all -- its sourced core libraries are cross-extension by design).",
+      "category": "PATTERN",
+      "source_artifact": "specs/756_slice_greenness_anticipated_at_proposal/summaries/01_slice-greenness-at-proposal-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "deploy-tree-first",
+        "common_test_resolve_subject",
+        "PROJECT_ROOT",
+        "sandbox-fixture",
+        "cross-extension-sourcing"
+      ]
+    },
+    {
+      "content": "A declared verification_scope.project_gates[].input_corpus entry is documented only as a 'repo-root-relative path prefix', with no pinned convention on a trailing slash. A naive prefix-match implementation that concatenates corpus_entry + \"/*\" without first stripping any existing trailing slash silently produces a doubled-slash glob pattern that never matches a real path (e.g. declared \"generated/\" against a real \"generated/status.typ\" builds \"generated//*\", which fails). Always normalize with ${corpus_entry%/} before building a prefix-match pattern from a declared path-prefix field.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/756_slice_greenness_anticipated_at_proposal/summaries/01_slice-greenness-at-proposal-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "input_corpus",
+        "path-prefix-match",
+        "trailing-slash",
+        "glob-pattern"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Write tool and the executable bit",
+      "value": "Files authored via the Write tool land at mode 644, never inheriting mode 755 even when every sibling script in the same directory is 755. A new shell script must be chmod +x'd explicitly before its first commit, or it silently regresses as 'not executable' once deployed -- caught only by a test runner's exec-bit check.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/scripts/slice-gate-forecast.sh"
+    },
+    {
+      "subject": "slice-series.sh/slice-greenness.sh/git-commit-scoped.sh family's PROJECT_ROOT resolution",
+      "value": "This script family resolves PROJECT_ROOT as \"${SCRIPT_DIR}/../..\", which is correct ONLY inside a deployed .claude/scripts/ tree. None of them are runnable bare from the agent-system source store -- running one directly from agent-system/extensions/<ext>/scripts/ fails with 'No such file or directory' sourcing its own sibling lib/common.sh. Every existing test suite for these scripts builds its own deployed-shape sandbox (.claude/scripts/{,lib/}) before invoking the subject, rather than invoking the resolved source-store path directly.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/scripts/slice-greenness.sh"
+    },
+    {
+      "subject": "verification_scope.project_gates[].input_corpus trailing-slash normalization",
+      "value": "input_corpus entries are documented only as 'repo-root-relative path prefixes' with no pinned trailing-slash convention. A declared \"generated/\" and a declared \"generated\" must both be treated as covering \"generated/status.typ\" -- a naive concatenation (corpus_entry + \"/*\") without first stripping a trailing slash via ${corpus_entry%/} produces a doubled-slash pattern that silently never matches.",
+      "predicate": "correction is",
+      "ko_type": "correction",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/git/scripts/slice-gate-forecast.sh"
+    },
+    {
+      "subject": "Gate 20 (orchestrator context-budget eager-load ceiling) chronic near-zero margin",
+      "value": "Measured confirmation of a standing finding: a single one-row addition to an eager-loaded rule file (rules/git-workflow.md) was sufficient to push the live eager-load total from a recorded baseline of 75600 B to 75642 B, tripping Gate 20's ceiling check during deploy-headless.sh's own verification pipeline. This is independent of the edit's own merit -- the gate is designed with deliberately near-zero headroom.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    },
+    {
+      "subject": "test-suite-selection-dual-copy.sh case C pre-redeploy divergence",
+      "value": "Case C (core lib path) of this suite compares the FULL set of suites suite_selection_select returns for a widely-referenced core library, between the deployed and source-store trees. Adding any brand-new test suite to the source store (not yet redeployed) legitimately diverges this case by exactly that one suite name -- confirmed via a direct set-diff of the two printed lists -- and resolves automatically once the tree is redeployed. This is not a defect to chase; it is the same pre-redeploy staleness class as a deploy-tree-first subject resolving a stale copy.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-suite-selection-dual-copy.sh"
+    },
+    {
+      "subject": "Resolving a fail-open declaration reader before the candidate document for end-to-end jq-less behavior",
+      "value": "A script wanting a jq-less environment to fail open end-to-end (not merely within its own declaration-reading library calls) should resolve the declaration it depends on BEFORE reading/validating its own primary input document. slice-gate-forecast.sh resolves verification_scope_project_gates first; when that resolves empty (which it does even with jq entirely absent from PATH, since the shared library already checks `command -v jq`), the script exits 0 before ever reaching a document-parsing step that would otherwise hard-depend on jq the same way its sibling scripts do.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/git/scripts/slice-gate-forecast.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796815392_5a1f6f",
     "agent_type": "general-implementation-agent",
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 16
+    "delegation_depth": 2,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
+  }
 }

@@ -1,27 +1,18 @@
 {
   "task_number": 756,
-  "phase": "plan",
-  "status": "planned",
-  "dispatch_seq": 14,
-  "session_id": "sess_1796815392_5a1f6f_756",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "dispatch_seq": 16,
+  "session_id": "sess_1796815392_5a1f6f",
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Authored a six-phase plan for both deliverables this record carries. Part (a)/(b) land as a three-state greenness-verifiability statement at STEP 3/STEP 4 and a per-slice predicted-gate forecast in STEP 4's proposal, built on a Phase 1 promotion of validate-artifact.sh's inline coupled_generated_surfaces reader to scripts/lib/coupled-surface-lib.sh (the promotion repo-level-declarations.md already names as triggered by a second consumer). The independent STEP 4a commit-the-plan fix is Phase 4, sharing only the file. Every carried figure from the description and research report was re-derived live at f733a6484; two were corrected (slice.md is 1193 lines, and test-slice-series.sh does not assert the six-subcommand count).",
+  "summary": "Implemented all six plan phases: promoted the coupled_generated_surfaces reader to a shared library (scripts/lib/coupled-surface-lib.sh); added STEP 3/STEP 4's three-state greenness-verifiability statement to commands/slice.md; added the per-slice predicted-gate-status forecast (new scripts/slice-gate-forecast.sh) wired into STEP 4; made STEP 4a commit the plan file it writes via git-commit-scoped.sh; added fixture coverage (new test-slice-gate-forecast.sh, 14 cases; test-slice-series.sh gained two static assertions, a fourth subject, and the STEP 4a clean-tree fixture); redeployed and discharged every deferred deployed-tree assertion and drift gate (3/5/13 clean, validate-context-budgets.sh unchanged at baseline). A first redeploy surfaced an exec-bit regression on the two new files; fixed with a mode-only commit and a second, genuinely final redeploy.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/756_slice_greenness_anticipated_at_proposal/plans/01_slice-greenness-at-proposal.md",
-      "summary": "Six-phase plan: library promotion, three-state greenness statement, per-slice gate forecast, STEP 4a commit fix, fixture coverage, redeploy."
+      "type": "summary",
+      "path": "specs/756_slice_greenness_anticipated_at_proposal/summaries/01_slice-greenness-at-proposal-summary.md",
+      "summary": "Implementation summary covering all six phases, verification evidence, and two non-blocking deferred findings."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a research report whose findings were re-derived live at the starting commit; every phase has concrete source-store file targets, measured baselines, and dischargeable criteria.",
-    "evidence": [
-      "validate-artifact.sh passes the plan with 0 warnings in both default and --strict mode",
-      "plan-file-scope-harvest.sh harvests 11 real source-store paths plus the __WHOLE_TREE__ sentinel",
-      "baselines measured at f733a6484: the three decisive suites GREEN, validate-context-budgets.sh FAIL at 10 violations, drift gates 3/5/13 already red"
-    ]
-  }
+  ]
 }
