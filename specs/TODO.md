@@ -13,10 +13,10 @@ next_project_number: 797
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,529,530,533,540,544,546,550,559,586,593,640,670,671,674,718,730,745,747,754,757,764,768,775,789,790,794,795 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 542,566,576,594,605,655,672,679,686,719,728,749,755,791,796 | 439,480,530,533,586,593,670,718,730,747,754,789,790,795 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,439,480,498,529,530,533,540,544,546,550,559,586,593,640,670,671,674,718,730,745,747,754,757,764,768,775,789,790,795 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 542,566,576,594,605,655,672,679,686,719,728,749,755,791,794,796 | 439,480,530,533,586,593,670,718,730,747,754,789,790,795 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,595,720,729,769,792 | 542,594,719,728,755,791 | core-agent-system, extensions, neovim, ... |
-| 4 | 561,596,721,793 | 552,595,720,792 | neovim, agent-system |
+| 4 | 561,596,721,793 | 552,595,720,792,795 | neovim, agent-system |
 | 5 | 454,722 | 561,721 | core-agent-system, neovim |
 | 6 | 641 | 454 | agent-system |
 | 7 | 642 | 641 | agent-system |
@@ -68,6 +68,7 @@ next_project_number: 797
   └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
   └─ 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 795 [NOT STARTED] — Trim skill-orchestrate SKILL.md with prose-only edits and fix...
+  └─ 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
   └─ 796 [NOT STARTED] — Move skill-orchestrate's inline loop bookkeeping into tested...
 
 ### Agent System
@@ -110,8 +111,6 @@ next_project_number: 797
 
 ### Uncategorized
 
-794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
-
 ## Tasks
 
 ### 796. Move skill-orchestrate's inline loop bookkeeping into tested scripts
@@ -140,7 +139,7 @@ next_project_number: 797
 - **Effort**: 4-6 hours
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
-- **Dependencies**: None
+- **Dependencies**: Task 795
 
 **Description**: Reduce the fixed per-phase overhead `/orchestrate` pays on a multi-phase implementation plan, and tighten the phase-sizing guidance that produces phase counts out of proportion to the ordering constraints actually present.
 
@@ -172,7 +171,7 @@ DONE WHEN: each investigation target above has a stated disposition backed by ev
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
-- **Dependencies**: Task 792
+- **Dependencies**: Task 792, Task 795
 
 **Description**: Make the offload something whichever agent is already doing the solving reaches for when it is warranted, with no new command, and with money never spent unless it was authorised. GROUND (measured 2026-12-08): agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh already performs Stage 3.5 with six numbered injection outputs -- memory_context, sapience_notes_instruction, deploy_ordering_instruction, lit_context, effort_note, hard_contracts_block (resolved through routing_lookup_flat "hard_contracts" "$task_type"), deploy_freshness_context and lean_readiness_context -- and that last one is ALREADY a per-extension injection owned by the lean extension, with the file stating a shared failure-degrades-to-empty precedent for memory_context, lit_context and deploy_freshness_context. So the seam this needs exists and has a working exemplar: a solver_cloud_context injection is additive at a proven point, not a refactor of the core. Extensions already declare lifecycle hooks in manifest.json, and extensions/typescript/manifest.json carries a verification hook as the live exemplar; the lean extension's manifest declares no hooks object today. THE ONE GENUINE CONSTRAINT: a dispatched subagent cannot ask the user anything -- AskUserQuestion is withheld from every Agent-tool dispatch of a named subagent_type -- so asking mid-dispatch whether to spend money is not available, and the design must put the authorisation somewhere else. WORK: (1) THE INJECTION. A solver_cloud_context block, following the existing six outputs' shape and their failure-degrades-to-empty posture, that tells any dispatch of a declared task type -- at least lean4 and the solver type -- that offload exists, what it would cost, and what it is already allowed to spend. Resolve the declared set through the routing lookup the hard-mode contracts already use rather than hard-coding a list. (2) THE NOTICE. A verification-stage hook that sees a build cost more than its expected cost and RECORDS an offload candidate in the ledger. Recording is not acting: the hook never provisions anything. (3) THE POLICY. A durable file carrying the standing ceiling, the default machine shape and the provider, with a per-invocation override threaded through /orchestrate the way --lit already is -- per-invocation only, no sticky state. (4) THE AUTHORISATION LADDER, which is the heart of this task. Under the standing ceiling the agent offloads and reports what it spent. Over the ceiling it does NOT offload: it records the request with its estimate and parks, and the request surfaces at the next turn boundary, where the user is at a keyboard and can be asked. Money is spent only against a standing authorisation or a turn boundary, never against an agent's own judgment in the middle of a dispatch. State what happens when the policy file is absent, which must be that nothing is offloaded. (5) THE DECISION RECORD. Write down why there is no command for this, so the question is not reopened. Research is free to REFUTE the design above; if the implicit route turns out to be infeasible or to cost more than it saves, add the command instead and record what made it necessary. TERRITORY ALREADY CLAIMED, checked 2026-12-08: open task 670 (on hold, behind five dependencies) builds the two-root contract in this same agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh. No dependency edge is taken, by decision: the injection added here is an additive seventh output and 670 s work is the two-root contract, a different region of one file. Re-read the file live before editing, add the output beside its six neighbours without restructuring the stage, and say in the summary what the file looked like when the edit landed. LEFT OUT: the transport and the provider adapters; the estimator's own internals; and any widening of the core beyond the one additive injection output and the flag that feeds it -- if the design turns out to need more of the core than that, stop and say so rather than taking it. DONE WHEN: a dispatch of a declared task type receives the injection and a dispatch of an undeclared one does not; the injection degrades to empty on failure like its neighbours; the hook records a candidate for an over-cost build and provisions nothing; a run under the ceiling offloads and reports its spend; a run over the ceiling parks with its estimate and surfaces at the next turn; an absent policy file offloads nothing; and the decision record states the choice and its ground
 
