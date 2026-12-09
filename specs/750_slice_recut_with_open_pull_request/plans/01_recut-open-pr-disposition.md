@@ -106,23 +106,24 @@ covers this prose-only edit; selector suites: `test-batch-admission-lib.sh`,
 
 ---
 
-### Phase 2: Lock a pushed/open/merged slice's declared paths [NOT STARTED]
+### Phase 2: Lock a pushed/open/merged slice's declared paths [COMPLETED]
 
 **Goal**: a candidate that redeclares or drops a `pushed`/`open`/`merged` slice is refused by
 name before anything is written or built.
 
 **Tasks**:
-- [ ] Add `ss_check_locked_slice_paths` **beside** `ss_check_assignment_and_globs`, not inside
+- [x] Add `ss_check_locked_slice_paths` **beside** `ss_check_assignment_and_globs`, not inside
       it. It derives `specs/.orchestration/slices/<series_id>.json` from the candidate's own
-      `series_id`; an absent durable document is a clean no-op pass.
-- [ ] For each durable slice whose `state` is `pushed`/`open`/`merged`, refuse via the existing
+      `series_id`; an absent durable document is a clean no-op pass. *(completed)*
+- [x] For each durable slice whose `state` is `pushed`/`open`/`merged`, refuse via the existing
       `ss_refuse` convention when the candidate declares no slice with that `id` (the "ceases to
       exist" case) or a `paths` array unequal to the durable one (the "path set changes" case).
-      One new exit code, one reason name.
-- [ ] Call it from `ss_cmd_check` and `ss_cmd_build` immediately after
+      One new exit code, one reason name. *(completed: exit 29, reason locked_slice_paths)*
+- [x] Call it from `ss_cmd_check` and `ss_cmd_build` immediately after
       `ss_check_assignment_and_globs`. No special case is needed when the candidate *is* the
-      durable document — it compares equal to itself by construction.
-- [ ] Extend the header `EXIT CODES` block with the new code and record D9 in the header notes.
+      durable document — it compares equal to itself by construction. *(completed)*
+- [x] Extend the header `EXIT CODES` block with the new code and record D9 in the header notes.
+      *(completed)*
 
 **Timing**: 1.5 hours
 

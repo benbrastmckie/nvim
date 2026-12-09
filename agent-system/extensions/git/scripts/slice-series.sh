@@ -175,6 +175,12 @@
 #                                   ss_check_bar's own doc comment) rather than refusing. The code
 #                                   and identifier are kept at this number, unrenumbered, so this
 #                                   table and any caller matching on it stay valid.
+#  29   locked_slice_paths         Decision D9: the candidate drops, or redeclares a different
+#                                   `paths` set for, a slice that is `pushed`/`open`/`merged` in
+#                                   the durable series document at
+#                                   specs/.orchestration/slices/<series_id>.json. Once a slice
+#                                   reaches `pushed` its declared paths are immutable; only a
+#                                   still-`proposed` slice may be freely redivided by a re-cut.
 #  30   ref_compare_and_swap_conflict   build's three-argument `git update-ref` found the ref
 #                                   had moved since it was read
 #  31   only_slice_unknown         `build --only <id>` named an id not declared in the given
@@ -418,6 +424,50 @@ ss_check_assignment_and_globs() {
   done
 }
 
+# ss_check_locked_slice_paths -- Decision D9: a slice's declared `paths` become immutable the
+# moment it first reaches `pushed`, and stay immutable through `open` and `merged`; only a
+# still-`proposed` slice may be freely redivided by a re-cut. Derives the durable series
+# document at specs/.orchestration/slices/<series_id>.json from the CANDIDATE's own series_id
+# (never the candidate's own input path) -- the candidate under validation is ordinarily that
+# very durable path, and sometimes a throwaway re-cut draft compared against it. An absent
+# durable document is a clean no-op pass: a series with no prior durable write has nothing to
+# lock yet. Refuses (29, locked_slice_paths) when the candidate either drops a locked slice's id
+# entirely, or redeclares a different `paths` set for it (compared order-insensitively, as
+# sorted arrays, since what D9 locks is the path SET, not its declaration order). No special
+# case is needed when the candidate IS the durable document itself: it compares equal to itself
+# by construction.
+ss_check_locked_slice_paths() {
+  local series_id durable_path
+  series_id="$(printf '%s' "$SS_DOC" | jq -r '.series_id // ""')"
+  [ -n "$series_id" ] || return 0
+  durable_path="specs/.orchestration/slices/${series_id}.json"
+  [ -f "$durable_path" ] || return 0
+
+  local durable_doc
+  durable_doc="$(cat "$durable_path" 2>/dev/null)" || return 0
+  [ -n "$durable_doc" ] || return 0
+
+  local -a locked_ids
+  mapfile -d '' -t locked_ids < <(printf '%s' "$durable_doc" | jq -j '
+    .slices[] | select(.state == "pushed" or .state == "open" or .state == "merged") | .id | . + "\u0000"' 2>/dev/null)
+
+  local id
+  for id in "${locked_ids[@]}"; do
+    [ -n "$id" ] || continue
+    if ! printf '%s' "$SS_DOC" | jq -e --arg id "$id" '.slices[] | select(.id == $id)' >/dev/null 2>&1; then
+      ss_refuse 29 locked_slice_paths "slice '${id}' is pushed/open/merged in the durable series document and cannot be dropped by a re-cut; close its request on the forge, then run 'abandon' on the whole series instead"
+    fi
+    local durable_paths candidate_paths
+    durable_paths="$(printf '%s' "$durable_doc" | jq -c --arg id "$id" '
+      [.slices[] | select(.id == $id) | (.paths // [])[]] | sort')"
+    candidate_paths="$(printf '%s' "$SS_DOC" | jq -c --arg id "$id" '
+      [.slices[] | select(.id == $id) | (.paths // [])[]] | sort')"
+    if [ "$durable_paths" != "$candidate_paths" ]; then
+      ss_refuse 29 locked_slice_paths "slice '${id}' is pushed/open/merged; its declared paths are immutable and cannot be redeclared by a re-cut"
+    fi
+  done
+}
+
 # ss_print_degraded_notes -- prints one line per SS_NOTLAND_DEGRADED entry (populated by
 # ss_check_assignment_and_globs above): a declared not_landing glob matching zero difference
 # paths is a reported no-op, never a refusal -- any path the glob failed to hold back still
@@ -534,6 +584,7 @@ ss_cmd_check() {
   ss_resolve_commits
   ss_check_ancestor
   ss_check_assignment_and_globs
+  ss_check_locked_slice_paths
   ss_check_depends_on
   echo "OK"
   echo "target=${SS_TARGET_COMMIT} work_ref=${SS_WORK_COMMIT}"
@@ -805,6 +856,7 @@ ss_cmd_build() {
   ss_resolve_commits
   ss_check_ancestor
   ss_check_assignment_and_globs
+  ss_check_locked_slice_paths
   ss_print_degraded_notes
   ss_print_standing_line
   ss_check_depends_on
