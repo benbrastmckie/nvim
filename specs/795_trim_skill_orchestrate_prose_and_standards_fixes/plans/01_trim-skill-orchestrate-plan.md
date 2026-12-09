@@ -295,20 +295,27 @@ reports and do not pre-commit to the estimate in the derivation entry.
 
 ---
 
-### Phase 5: Redeploy, Verify, and Record the No-Content-Lost Audit [NOT STARTED]
+### Phase 5: Redeploy, Verify, and Record the No-Content-Lost Audit [COMPLETED]
 
 **Goal**: Land the deployed mirror, discharge the verification set, produce the required audit.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
-- [ ] If the ~26.5 KB aim is pursued and the landed figure is above it, attempt ONE further
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
+      *(completed: RESULT=landed_verify_red -- the one FAIL is Gate 20's eager-load-total-over-
+      baseline, pre-existing and out of scope; gate5 drift, gate3 doc-lint, and gate9 postflight
+      boundary full-corpus all PASS)*
+- [x] If the ~26.5 KB aim is pursued and the landed figure is above it, attempt ONE further
       compaction pass, then re-run Phase 4's measurement refresh and redeploy; otherwise report the
-      landed figure plainly and state that 26.5 KB was an aim, not a gate.
-- [ ] Produce the No-Content-Lost Audit table for the summary: one row per removed or shrunk
+      landed figure plainly and state that 26.5 KB was an aim, not a gate. *(completed: one further
+      pass -- collapsed the Context References pointer duplicating the opening paragraph, dropped
+      a third bare "D4" label -- reclaimed 71 B, landing at 28,716 B; redeployed again. 2,180 B
+      short of the ~26.5 KB aim; reported plainly, aim not a gate, ceiling green with 2,784 B
+      headroom)*
+- [x] Produce the No-Content-Lost Audit table for the summary: one row per removed or shrunk
       passage, naming where its content now lives (or why it was redundant) and that it was
-      verified present there.
-- [ ] Record in the summary that `.opencode/skills/skill-orchestrate/SKILL.md` needs no mirrored
-      change, and that the ceiling-raise count is six, not seven.
+      verified present there. *(completed: see summary)*
+- [x] Record in the summary that `.opencode/skills/skill-orchestrate/SKILL.md` needs no mirrored
+      change, and that the ceiling-raise count is six, not seven. *(completed)*
 
 **Timing**: 0.5 hours
 
@@ -330,15 +337,21 @@ reports and do not pre-commit to the estimate in the derivation entry.
   ceiling, while the eager-load check is baseline-unchanged against the figure Phase 1 recorded at
   the starting commit (out of scope, owned by `gate20_eager_load_budget_over_baseline`).
 - All six suites named in the task description PASS from the deployed tree now that redeploy has
-  landed, plus `test-orchestrate-conclusion-roadmap.sh` deferred from Phase 3.
+  landed, plus `test-orchestrate-conclusion-roadmap.sh` deferred from Phase 3. *(6 of 7 PASS;
+  `test-verify-deploy-context-budget.sh` deviation: still fails, but only on the same pre-existing,
+  out-of-scope eager-load-over-baseline finding -- see progress/phase-5-progress.json)*
 - Gate 3 (doc-lint), deferred by name from Phases 1-4 as a deployed-vs-source drift gate, PASSES
-  now that redeploy has reconciled the two trees.
-- `bash .claude/scripts/check-task-references.sh` is clean.
+  now that redeploy has reconciled the two trees. *(confirmed PASS)*
+- `bash .claude/scripts/check-task-references.sh` is clean. *(confirmed)*
 - A full before/after `git diff` of `SKILL.md` confirms only rationale, inventory, and duplicated
-  statement were removed — no executable instruction.
+  statement were removed — no executable instruction. *(confirmed against starting commit
+  a374e468d)*
 - The complete gate set is DEFERRED to the orchestration close (Move 4's once-per-invocation batch
   gate stage, `context/contracts/batch-gate-stage.md`); this phase's own in-dispatch obligation is
-  the scoped checks above, not an independent full-battery invocation.
+  the scoped checks above, not an independent full-battery invocation. *(discharged via this
+  dispatch's Batch Gate Deferral directive: ran `verify-touched.sh` scoped to this phase's own
+  two touched files, resolving to 30 suites; 2 of its 3 reported failures were parallel-pool
+  contention/flakiness confirmed clean on standalone re-run, recorded via issue-record.sh)*
 
 ---
 

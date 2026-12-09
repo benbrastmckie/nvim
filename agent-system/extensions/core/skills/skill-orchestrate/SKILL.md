@@ -13,9 +13,8 @@ separate single-task code path. Full state table, transition diagram, design rat
 
 ## Context References
 
-Full architecture, transition diagram, and design rationale:
-`docs/architecture/orchestrate-state-machine.md`. Every script this skill calls is named inline
-at its own Move below, not re-listed here.
+Every script this skill calls is named inline at its own Move below, not re-listed here (full
+architecture: see the pointer above).
 
 ---
 
@@ -445,7 +444,7 @@ measured 995 B/cycle/task growth figure: `docs/architecture/orchestrate-cycle-po
 
 ## MUST NOT (Postflight Boundary)
 
-Full contract (the five prohibited operations, the D4 verbatim-recovery exception, and why
+Full contract (the five prohibited operations, the verbatim-recovery exception, and why
 `orchestrate-cycle-postflight.sh` is this boundary's sole implementation): see
 `docs/architecture/handoff-schema.md`'s "Postflight Boundary" section and
 `context/standards/postflight-tool-restrictions.md`. After a dispatch returns (Move 3), this
