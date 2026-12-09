@@ -1,0 +1,40 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/795_trim_skill_orchestrate_prose_and_standards_fixes/reports/01_trim-skill-orchestrate-research.md",
+      "summary": "Re-measured SKILL.md at HEAD (31,917 B), isolated the full 813 B post-12-07 drift to two specific commits that match the task's own targeted trim passages, corrected the ceiling-raise count from seven to six, confirmed the state-machine doc's unwind section needs no addition, ruled out an .opencode mirror change, re-derived the pinned-string list (adding one missing heading and one whitespace-exact jq-block requirement), and produced a per-passage keep/shrink/relocate/delete disposition table with byte estimates."
+    }
+  ],
+  "next_steps": "Run /orchestrate 795 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1796841279_5532a0_795",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 7
+  },
+  "memory_candidates": [
+    {
+      "content": "When a SKILL.md/doc byte-ceiling gate overage looks suspicious, git log -p on the file plus git show <rev>:<path> | wc -c per commit cheaply isolates exactly which commit(s) caused the drift since the budget-tracker's last recorded measurement -- often far more precise than estimating from the current diff alone, and can reveal that an automated conclusion-stage pass (not deliberate feature work) is the actual source.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/795_trim_skill_orchestrate_prose_and_standards_fixes/reports/01_trim-skill-orchestrate-research.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["byte-budget", "git-log-p", "drift-attribution", "context-budget-gate", "verify-deploy"]
+    },
+    {
+      "content": "Before trusting a pinned-string list given in a task description for a file guarded by multiple test/lint consumers, grep every scripts/tests and scripts/lint file that references the target file directly -- some pins are whitespace-exact (sed/awk region extraction anchored on leading-space counts, not just substring content) and some headings used by one test's awk range query (e.g. a terminating heading) are easy to omit from a hand-written pin list.",
+      "category": "PATTERN",
+      "source_artifact": "specs/795_trim_skill_orchestrate_prose_and_standards_fixes/reports/01_trim-skill-orchestrate-research.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["pinned-strings", "test-wiring", "awk-region-extraction", "skill-orchestrate", "regression-guard"]
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Two files (one SKILL.md with several independent, already-disposition-mapped edit sites; one append-only JSON ledger with a single new entry), no phase dependency ordering needed, one verification command (verify-deploy.sh --only-gate 20 plus the named test suite) -- a short plan naming edit sites and verification adds value without needing phases.",
+    "evidence": ["two-file edit scope", "per-passage disposition table already produced with anchors", "single named verification gate plus a fixed test-suite list", "no premise claim in the description required refutation"]
+  },
+  "dispatch_seq": 1
+}
