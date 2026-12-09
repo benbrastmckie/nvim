@@ -42,16 +42,11 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-09T17:03:54Z -- session sess_1796815392_5a1f6f
+Recorded 2026-12-09T23:29:02Z -- session sess_1796841279_5532a0
 
 ```
-536 completed       Source-store-aware commit path and plan-time registration-description review
-548 completed       Harvest a plan's declared contingency files into file_scope, and stop the con...
-553 completed       Name the typst-sync gate as the cause when git-commit-scoped.sh reports a ref...
-598 completed       Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path ...
-750 completed       Define re-cutting a slice that already has an open pull request
-752 completed       Give ss_cmd_next a series-order fallback when no slice id matches a milestone id
-756 completed       Report per-slice gate greenness at /slice proposal time, before any ref is built
+795 completed       Trim skill-orchestrate SKILL.md with prose-only edits and fix its standards v...
+796 completed       Move skill-orchestrate's inline loop bookkeeping into tested scripts
 ```
 
 ### Dispatch order
@@ -63,9 +58,9 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 439, 480, 498, 529, 530, 533, 540, 544, 546, 550, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 764, 768, 775, 789, 790, 794
-2. 542, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 791
-3. 552, 595, 720, 729, 769, 792
+1. 342, 384, 437, 439, 480, 498, 529, 530, 533, 540, 544, 546, 550, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 764, 768, 775, 789, 790, 794, 799
+2. 542, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 791, 797
+3. 552, 595, 720, 729, 769, 792, 798
 4. 561, 596, 721, 793
 5. 454, 722
 6. 641
@@ -437,6 +432,8 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 791 blocked:790     Heavy solving runs on a rented CPU, with the oleans landing back in the repos...
 792 blocked:791     What a solving run will cost, said as a range it can stand behind
 793 blocked:792     The agent already solving reaches for the cloud itself, inside a budget it wa...
+797 blocked:745,789 A command that answers which batch to run next, scoped to a goal and ranked b...
+798 blocked:797     A task can name a prerequisite in another repository, surfaced but never gating
 754 ready           Extend the /please grant mechanism to authorize pull-request merges and four ...
 757 ready           fix_backlog_prompt_filter_arg_strlen
 764 ready           Carve out the gitignored-specs case in task-landing-verify.sh's V2 attributio...
@@ -444,4 +441,5 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...
 790 ready           The z3 extension becomes a solver extension: one capability extension for z3 ...
 794 ready           reduce_orchestrate_per_phase_overhead
+799 ready           Turn recorded conclusion channel (b) evidence into open tasks, ranked by recu...
 ```
