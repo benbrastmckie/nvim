@@ -6512,7 +6512,7 @@
     {
       "project_name": "slice_greenness_anticipated_at_proposal",
       "title": "Report per-slice gate greenness at /slice proposal time, before any ref is built",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "priority": "medium",
       "topic": "extensions",
@@ -6540,8 +6540,8 @@
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
       "created": "2026-12-03T12:44:18Z",
-      "last_updated": "2026-12-09T13:46:18Z",
-      "session_id": "sess_1796815392_5a1f6f",
+      "last_updated": "2026-12-09T13:46:39Z",
+      "session_id": "sess_1796815392_5a1f6f_756",
       "artifacts": [
         {
           "path": "specs/756_slice_greenness_anticipated_at_proposal/reports/01_slice-greenness-at-proposal.md",
@@ -6624,7 +6624,12 @@
           "timestamp": "2026-12-09T13:46:18Z",
           "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 12
+      }
     },
     {
       "project_number": 764,

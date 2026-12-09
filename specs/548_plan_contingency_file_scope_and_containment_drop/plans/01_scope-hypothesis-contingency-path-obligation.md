@@ -225,27 +225,32 @@ at HEAD by re-running the selector over the declared path before relying on eith
 
 ---
 
-### Phase 3: Record the Rulings, Redeploy, and Close [NOT STARTED]
+### Phase 3: Record the Rulings, Redeploy, and Close [COMPLETED]
 
 **Goal**: The three rulings are durable in this task's artifacts, the deployed tree carries
 Phases 1-2, and the whole-tree drift Phase 1 deferred is discharged.
 
 **Tasks**:
-- [ ] Carry all three rulings from this plan's `## Decisions` into the summary's own
+- [x] Carry all three rulings from this plan's `## Decisions` into the summary's own
       `## Decisions` section, citing sibling work by durable artifact path, never bare number.
-- [ ] Record, as a reasoned exclusion rather than a silent omission, why no new case was added to
+      *(completed)*
+- [x] Record, as a reasoned exclusion rather than a silent omission, why no new case was added to
       `test-git-commit-scoped.sh` despite the record's verification line naming it: decision 1
       changes no behavior there, and that suite's existing V10 series (Z1-Z10 at the
       `file_scope`-Containment chokepoint, Z11-Z14 deep-glob coverage, Z15-Z18 the
       engine-written-state widening, Z19 the `.claude/`-only strip-to-empty case) already pins
       the drop-and-warn posture the ruling preserves. Verify those case ranges still exist at
-      HEAD before citing them.
-- [ ] Raise, without acting on it, whether `/home/benjamin/Projects/BimodalLogic/scripts/nolints.json`
+      HEAD before citing them. *(completed: all four ranges confirmed present at HEAD via grep)*
+- [x] Raise, without acting on it, whether `/home/benjamin/Projects/BimodalLogic/scripts/nolints.json`
       is still uncommitted there. Committing it is NOT this record's deliverable and must not be
-      done under a source-store-scoped record; report the observed state only.
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
+      done under a source-store-scoped record; report the observed state only. *(completed:
+      found CLEAN, committed by a later task there -- recorded in the summary's Follow-ups)*
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
       parameter raised to 600000, per `context/patterns/external-process-wait.md` Rule 1). Note
       the deployed tree was already stale for the `git` extension before this task began.
+      *(completed: RESULT=landed_verify_red -- deploy landed; one unrelated, pre-existing Gate
+      20 per-file ceiling overage on skill-orchestrate/SKILL.md recorded as a non-blocking
+      issue, not caused by or in scope of this task; see summary Follow-ups)*
 
 **Timing**: 0.5 hours
 
