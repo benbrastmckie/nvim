@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Authored a four-phase plan for task 536 at specs/536_source_store_commit_and_registration_review/plans/01_source-store-commit-registration-review.md. Phases 1-2 close Part 1's remaining source-store commit gaps (a documented routing prohibition plus a SOURCE_STORE branch in the V10-veto recovery procedure; then an evidence-gated ruling on the cross-repository foreign-hunk case with a header limitation and a new concurrency subsection). Phase 3 adds the Registration-description review obligation to plan-format.md and wires it into planner-agent.md Stage 4. Phase 4 self-applies that new obligation to this plan's own rewritten notes, regenerates line counts, redeploys core, and writes the summary. Every carried figure from the 57-day-old description was re-verified, every named gate baseline was measured at starting commit 75eab597, and validate-artifact.sh reports PASS with 0 warnings.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/536_source_store_commit_and_registration_review/plans/01_source-store-commit-registration-review.md",
+      "summary": "Four-phase plan: source-store commit-routing gaps (b then a), the plan-time registration-description review obligation, and a self-applying close with redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research with every carried figure re-verified, every gate baseline measured at the starting commit, and validate-artifact.sh clean at 0 warnings; no further research, revision, or division needed.",
+    "evidence": [
+      "validate-artifact.sh plan: PASS, 0 warnings",
+      "suite_selection_select run once per phase; all 19 returned suites measured green at starting commit 75eab597",
+      "check-extension-docs.sh core baseline recorded as exactly 1 pre-existing issue (plan-format.md line_count 1591 vs 1604); phases phrased baseline-relative before Phase 4's regeneration",
+      "deployed-vs-source drift for core already stale at starting commit; deferred by name to Phase 4's __WHOLE_TREE__ redeploy"
+    ]
+  },
+  "dispatch_seq": 3
+}
