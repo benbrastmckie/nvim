@@ -13,20 +13,9 @@ separate single-task code path. Full state table, transition diagram, design rat
 
 ## Context References
 
-- `.claude/scripts/orchestrate-cycle-plan.sh` — Move 1: per-cycle status refresh, eligibility,
-  admission, routing, and dispatch-file composition
-- `.claude/scripts/orchestrate-build-dispatch.sh` — Move 1's dispatch-file writer (called
-  internally by `orchestrate-cycle-plan.sh` for every row)
-- `.claude/scripts/orchestrate-dispatch-watchdog.sh` — launched beside Move 2 (never awaited);
-  alerts Move 3 of a stall without waiting for every Agent call to return
-- `.claude/scripts/orchestrate-cycle-postflight.sh` — Move 3: the shared per-task postflight body
-- `.claude/scripts/orchestrate-recover-message-findings.sh` — Move 3's `report_missing=true`
-  branch: saves a research dispatch's message-borne findings as a clearly-tagged recovered
-  artifact (D4)
-- `.claude/scripts/orchestrate-batch-gate.sh` and `context/contracts/batch-gate-stage.md` —
-  Move 4's batch gate stage: the once-per-invocation shared `verify-deploy.sh` run, its per-task
-  finding attribution, and the script's own contract
-- `context/contracts/conclusion-stage.md` — Move 5
+Full architecture, transition diagram, and design rationale:
+`docs/architecture/orchestrate-state-machine.md`. Every script this skill calls is named inline
+at its own Move below, not re-listed here.
 
 ---
 
@@ -494,12 +483,8 @@ Move 3 only; Move 5's table is separate.
 
 ## Skill-to-Agent Mapping
 
-| Operation | `subagent_type` | Notes |
-|-----------|----------------|-------|
-| Research / Plan / Implement dispatch | `$RESEARCH_AGENT` / `$PLANNER_AGENT` / `$IMPLEMENT_AGENT` (all resolved by task type inside `orchestrate-cycle-plan.sh`, via `command-route-agent.sh`) | Fresh context; `orchestrator_mode: true` (Plan resolves to `planner-agent` or `reviser-agent` via artifact-based admission -- same `orchestrator_mode: true`/`handoff_path` either way, unlike the `aux_dispatch[]` Plan-revision rows below) |
-| Blocker research | `"fork"` | Inherits parent cache; fast blocker research |
-| Plan revision (blocker) | `"reviser-agent"` | Fresh context; `orchestrator_mode: false` |
-| Drift inspection | `"fork"` | Inherits parent cache; reads plan file, writes `.drift-inspection.json` |
-| Plan revision (drift) | `"reviser-agent"` | Triggered when `drift_pct > DRIFT_REVISION_THRESHOLD` |
-
-Default agents: `general-research-agent`, `planner-agent`, `general-implementation-agent`.
+A `dispatch[]` row's `agent` comes verbatim from that row, resolved by task type inside
+`orchestrate-cycle-plan.sh` via `command-route-agent.sh` (default agents:
+`general-research-agent`, `planner-agent`, `general-implementation-agent`). An `aux_dispatch[]`
+row's fixed-agent mapping (`fork`/`fork`/`reviser-agent`/the resolved research agent) is already
+stated above, in Move 2's own `MUST NOT` text.

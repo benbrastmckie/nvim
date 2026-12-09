@@ -1,39 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/795_trim_skill_orchestrate_prose_and_standards_fixes/plans/01_trim-skill-orchestrate-plan.md",
-      "summary": "Five-phase light-tier plan: three sequential prose-trim phases over skill-orchestrate/SKILL.md covering the description's seven scope items, a budget-ledger refresh, and a redeploy-and-verify phase."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a stable research report; no further research, revision, or division needed.",
-    "evidence": [
-      "validate-artifact.sh PASSES (1 advisory warning: light-tier size target)",
-      "plan-file-scope-harvest.sh harvests all four declared entries including the __WHOLE_TREE__ sentinel",
-      "Every non-final phase carries a Tier Justification measured via one suite_selection_select call over its whole declared path set"
-    ]
-  },
-  "next_steps": "Run /orchestrate 795 to execute the plan",
-  "phase_count": 5,
-  "estimated_hours": 2.75,
-  "dependency_waves": [[1], [2], [3], [4], [5]],
-  "memory_candidates": [
-    {
-      "content": "Pre-redeploy true-read asymmetry across test suites that pin strings in a source-store document: a suite that resolves its subject relative to its own copy's CORE_DIR (e.g. $CORE_DIR/../skills/.../SKILL.md) gives a TRUE source-store read when the SOURCE-STORE copy of the suite is run, so it is honest pre-redeploy evidence. A suite that calls common_test_resolve_subject with deploy-tree-first resolution reads the DEPLOYED mirror even when its source-store copy is run, so it passes vacuously against stale content and its true read requires the redeploy to have landed. When planning any source-store doc edit whose content is test-pinned, grep each named suite's resolution mode first and split the suite list into a pre-redeploy set and a post-redeploy set, rather than asserting all of them in the editing phase.",
-      "category": "PATTERN",
-      "source_artifact": "specs/795_trim_skill_orchestrate_prose_and_standards_fixes/plans/01_trim-skill-orchestrate-plan.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["true-read", "deploy-tree-first", "source-store", "test-resolution", "pre-redeploy", "plan-authoring"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796841279_5532a0_795",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1796841279_5532a0",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 2
+  "dispatch_seq": 3
 }

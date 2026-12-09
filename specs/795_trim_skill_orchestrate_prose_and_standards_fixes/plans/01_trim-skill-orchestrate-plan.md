@@ -1,7 +1,7 @@
 # Implementation Plan: Task #795
 
 - **Task**: 795 - Trim skill-orchestrate SKILL.md with prose-only edits and fix its standards violations
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.75 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/795_trim_skill_orchestrate_prose_and_standards_fixes/reports/01_trim-skill-orchestrate-research.md
@@ -78,22 +78,26 @@ preserved.
 | 4 | 4 | 3 |
 | 5 | 5 | 4 |
 
-### Phase 1: Collapse the Context References List and the Skill-to-Agent Mapping Table [NOT STARTED]
+### Phase 1: Collapse the Context References List and the Skill-to-Agent Mapping Table [COMPLETED]
 
 **Goal**: Land the two largest structural collapses (description scope items 1 and 2).
 
 **Tasks**:
-- [ ] Record the pre-edit `wc -c` of `SKILL.md` and the pre-edit `--only-gate 20` eager-load
-      figure, as the baseline for Phase 5's eager-load criterion.
-- [ ] Collapse `## Context References` to 1-2 sentences pointing at
+- [x] Record the pre-edit `wc -c` of `SKILL.md` and the pre-edit `--only-gate 20` eager-load
+      figure, as the baseline for Phase 5's eager-load criterion. *(completed: 31,917 B; eager
+      load 75,642 B / baseline 75,600 B, 42 B over, out of scope)*
+- [x] Collapse `## Context References` to 1-2 sentences pointing at
       `docs/architecture/orchestrate-state-machine.md` and noting each script is introduced at its
       own Move. Confirm by grep that every script named in the list is still named inline at its
-      own Move before removing its line.
-- [ ] Collapse `## Skill-to-Agent Mapping` to ~2 sentences: a `dispatch[]` row's agent comes
+      own Move before removing its line. *(completed: 31,917 -> 31,047 B; all 7 scripts confirmed
+      still inline)*
+- [x] Collapse `## Skill-to-Agent Mapping` to ~2 sentences: a `dispatch[]` row's agent comes
       verbatim from that row, and the aux-row fixed-agent mapping is already stated in Move 2's own
       `MUST NOT` text. Drop `DRIFT_REVISION_THRESHOLD` outright rather than relocating it (it names
       nothing real; the live threshold is a hardcoded literal in `orchestrate-cycle-plan.sh`).
-- [ ] `wc -c` after each edit; record before/after figures for the No-Content-Lost Audit.
+      *(completed: 31,047 -> 30,465 B)*
+- [x] `wc -c` after each edit; record before/after figures for the No-Content-Lost Audit.
+      *(completed: Phase 1 total 31,917 -> 30,465 B, 1,452 B recovered)*
 
 **Timing**: 0.5 hours
 

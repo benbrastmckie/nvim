@@ -120,7 +120,7 @@
       "project_number": 795,
       "project_name": "trim_skill_orchestrate_prose_and_standards_fixes",
       "title": "Trim skill-orchestrate SKILL.md with prose-only edits and fix its standards violations",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "topic": "orchestrator",
       "effort": "medium",
@@ -133,7 +133,7 @@
         "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
       ],
       "created": "2026-12-09T18:30:49Z",
-      "last_updated": "2026-12-09T18:58:16Z",
+      "last_updated": "2026-12-09T18:58:42Z",
       "audit_verdict": {
         "proposal": {
           "id": "trim_skill_orchestrate_prose_and_standards_fixes",
@@ -234,8 +234,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 1
+        "overrides": 2,
+        "consumed_seq": 2
       }
     },
     {
