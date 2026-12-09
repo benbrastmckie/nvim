@@ -42,14 +42,10 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-09T04:51:58Z -- session sess_1796791373_ff113b
+Recorded 2026-12-09T06:27:40Z -- session sess_1796793478_629f09
 
 ```
-439 researched      Rule on the propagation model for the bounded-wait agent contract
-640 researched      Add a derived-percentage bug class to the census methodology standard
-745 researched      Rule on the agent-system / core-agent-system topic boundary and document it o...
-764 researched      Carve out the gitignored-specs case in task-landing-verify.sh's V2 attributio...
-789 researched      Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop t...
+789 completed       Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop t...
 ```
 
 ### Dispatch order
@@ -61,10 +57,10 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 439, 480, 498, 529, 530, 533, 536, 544, 546, 550, 559, 586, 593, 640, 671, 674, 718, 730, 745, 747, 750, 754, 757, 764, 768, 775, 789
-2. 540, 542, 548, 566, 576, 594, 605, 679, 686, 719, 728, 749, 752, 755, 756
-3. 552, 553, 595, 720, 729, 769
-4. 561, 596, 598, 670, 721
+1. 342, 384, 437, 439, 480, 498, 529, 530, 533, 536, 544, 546, 550, 559, 586, 593, 640, 671, 674, 686, 718, 730, 745, 747, 750, 754, 757, 764, 768, 775, 790
+2. 540, 542, 548, 566, 576, 594, 605, 679, 719, 728, 749, 752, 755, 756, 791
+3. 552, 553, 595, 720, 729, 769, 792
+4. 561, 596, 598, 670, 721, 793
 5. 454, 655, 672, 722
 6. 641
 7. 642
@@ -86,13 +82,12 @@ Settle which paths a phase commit may drop and from which root, detect a phase t
 
 **Batch 3** -- The chain tail on git-commit-scoped.sh: one territory, every blocker in batch 1 above
 
-No command until 789 lands -- blocked by an out-of-batch predecessor not in this batch.
-
 ```
+/orchestrate 536, 548, 553, 598, 655
 548 blocked:536     Harvest a plan's declared contingency files into file_scope, and stop the con...
 553 blocked:536,548 Name the typst-sync gate as the cause when git-commit-scoped.sh reports a ref...
 598 blocked:548,553 Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path ...
-655 blocked:553,598,789  Declare generated paths so they collapse in review
+655 blocked:553,598 Declare generated paths so they collapse in review
 536 ready           Source-store-aware commit path and plan-time registration-description review
 ```
 
@@ -440,10 +435,13 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 755 blocked:754     State merging explicitly in pr-prohibition.md instead of leaving it inferable...
 756 blocked:750     Report per-slice gate greenness at /slice proposal time, before any ref is built
 769 blocked:755     Bring the orchestrator eager-load budget back under baseline, trim before bump
+791 blocked:790     Heavy solving runs on a rented CPU, with the oleans landing back in the repos...
+792 blocked:791     What a solving run will cost, said as a range it can stand behind
+793 blocked:792     The agent already solving reaches for the cloud itself, inside a budget it wa...
 754 ready           Extend the /please grant mechanism to authorize pull-request merges and four ...
 757 ready           fix_backlog_prompt_filter_arg_strlen
 764 ready           Carve out the gitignored-specs case in task-landing-verify.sh's V2 attributio...
 768 ready           Port the test-suite git guard into core common.sh
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...
-789 ready           Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop t...
+790 ready           The z3 extension becomes a solver extension: one capability extension for z3 ...
 ```
