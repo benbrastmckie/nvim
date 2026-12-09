@@ -1,40 +1,49 @@
 {
-  "status": "tasks_created",
-  "summary": "Created 1 task (#752, slice_next_series_order_fallback) giving ss_cmd_next a document-level series-order fallback when no slice id in the series document matches any open roadmap_milestones id; serialized onto #750 by an identical-file_scope territory edge.",
+  "status": "researched",
+  "summary": "ss_cmd_next (agent-system/extensions/git/scripts/slice-series.sh:1179-1212) needs one document-level guard boolean (does any slice id equal any open roadmap_milestones id?) plus a conditional second pass over .slices[] in array order when it is false; milestone-keyed/mixed documents stay byte-identical because every existing test fixture's slice ids already match a declared milestone id. /slice STEP 5's declared=no prose (commands/slice.md:800-802) needs a narrow scoping correction, not a rewrite, since declared=no remains reachable on a mixed document. All three touched files (slice-series.sh, slice.md, test-slice-series.sh) are byte-identical .claude/ mirrors of the git extension's source_dir with no hand-authored region, confirmed via diff.",
   "artifacts": [
     {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/TODO.md",
-      "summary": "Task #752 rendered into TODO.md by generate-todo.sh, including its Task Order placement under #750"
-    },
-    {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/state.json",
-      "summary": "active_projects entry #752 with file_scope, dependencies [750], dependency_rationale and the forwarded audit_verdict"
+      "type": "report",
+      "path": "specs/752_slice_next_series_order_fallback/reports/01_next-series-order-fallback.md",
+      "summary": "Research report: ss_cmd_next's current milestone-walk algorithm, the document-level fallback design, the STEP 5 text to correct, test coverage to add, and the ranking-vocabulary static-assertion hazard."
     }
   ],
-  "modified_files": [
-    "/home/benjamin/.config/nvim/specs/state.json",
-    "/home/benjamin/.config/nvim/specs/TODO.md"
-  ],
-  "next_steps": "Run /orchestrate 748,750,752 as one serialized batch (shared write territory over agent-system/extensions/git/), or /orchestrate 752 once #750 is complete.",
-  "metadata": {
-    "session_id": "sess_1796173697_7ddd74",
-    "agent_type": "meta-builder-agent",
-    "duration_seconds": 240,
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
-    "mode": "prompt",
-    "mode_target": "global",
-    "target_root": "/home/benjamin/.config/nvim",
-    "tasks_created": 1,
-    "task_numbers": [752],
-    "topic": "extensions"
+  "findings_count": 5,
+  "next_steps": "Run /orchestrate 752 to create an implementation plan",
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Self-contained fix confined to one function in one script plus a scoped prose correction in one command doc, both already read in full with the exact surrounding lines and schema confirmed; no code premise is left to verify and no architecture decision is open.",
+    "evidence": [
+      "single-function change (ss_cmd_next) plus one bullet of prose in one other file",
+      "test suite structure, helpers, and static-assertion guard rail already read and understood",
+      "deploy/mirror relationship for all three touched files confirmed byte-identical via diff",
+      "no external API, no cross-repo dependency, no open design question remaining"
+    ]
   },
-  "proposed_file_scope": [
-    "agent-system/extensions/git/scripts/slice-series.sh",
-    "agent-system/extensions/git/commands/slice.md",
-    "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+  "dispatch_seq": 7,
+  "metadata": {
+    "session_id": "sess_1796815392_5a1f6f_752",
+    "agent_type": "general-research-agent",
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "mode": "orchestrator",
+    "task_number": 752,
+    "task_type": "meta"
+  },
+  "memory_candidates": [
+    {
+      "content": "slice-series.sh's test suite (scripts/tests/test-slice-series.sh) enforces a static, case-insensitive grep over the whole script banning the words score|weight|rank|fan-out|topolog outside comment-only lines (Decision: the array order itself carries the only priority signal, no scoring/ranking code is permitted). Any future change to ss_cmd_next or sibling subcommands must avoid this vocabulary in both code and comments, or the suite fails on an unrelated static check.",
+      "category": "PATTERN",
+      "source_artifact": "specs/752_slice_next_series_order_fallback/reports/01_next-series-order-fallback.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["slice-series", "static-assertion", "ranking-prohibition", "ss_cmd_next", "test-slice-series"]
+    },
+    {
+      "content": "In the git extension's series-document schema, 'series order' has no separate persisted field -- it is always just the document's own .slices[] array order as authored. Any selection logic over a series document should read this order directly from array position, never introduce a derived ranking/sort.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/752_slice_next_series_order_fallback/reports/01_next-series-order-fallback.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["series-document-schema", "slices-array-order", "slice-series"]
+    }
   ],
   "errors": []
 }

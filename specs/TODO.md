@@ -13,8 +13,8 @@ next_project_number: 794
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,529,530,533,536,544,546,550,559,586,593,640,671,674,718,730,745,747,752,754,756,757,764,768,775,789,790 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 540,542,548,566,576,594,605,679,686,719,728,749,755,791 | 439,480,530,533,536,586,593,718,730,747,754,789,790 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,439,480,498,529,530,533,536,544,546,550,559,586,593,640,671,674,718,730,745,747,752,754,757,764,768,775,789,790 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 540,542,548,566,576,594,605,679,686,719,728,749,755,756,791 | 439,480,530,533,536,586,593,718,730,747,752,754,789,790 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729,769,792 | 542,548,594,719,728,755,791 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721,793 | 552,553,595,720,792 | neovim, orchestrator, agent-system |
 | 5 | 454,655,672,722 | 561,598,670,721,789 | core-agent-system, neovim, orchestrator |
@@ -43,8 +43,8 @@ next_project_number: 794
 498 [HOLD] — Replace the email preference harvest tally substrate
 747 [NOT STARTED] — Bash-to-TypeScript port pipeline: study the sf1-engine port,...
   └─ 749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
-752 [NOT STARTED] — Give ss\_cmd\_next a series-order fallback when no slice id...
-756 [NOT STARTED] — Report per-slice gate greenness at /slice proposal time,...
+752 [RESEARCHED] — Give ss\_cmd\_next a series-order fallback when no slice id...
+  └─ 756 [NOT STARTED] — Report per-slice gate greenness at /slice proposal time,...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -76,7 +76,7 @@ next_project_number: 794
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
-536 [PLANNED] — Source-store-aware commit path and plan-time...
+536 [IMPLEMENTING] — Source-store-aware commit path and plan-time...
   └─ 540 [NOT STARTED] — Record five measured lean4 facts: the decide-synthesis...
   └─ 548 [NOT STARTED] — Harvest a plan's declared contingency files into file\_scope,...
     └─ 553 [NOT STARTED] — Name the typst-sync gate as the cause when...
@@ -317,7 +317,7 @@ CONFIRMING CONTRAST, same script and same caller, only document size differing. 
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: extensions
-- **Dependencies**: Task 748, Task 750
+- **Dependencies**: Task 748, Task 750, Task 752
 
 **Description**: /slice evaluates greenness only AFTER each build: STEP 5 runs slice-greenness.sh per built slice. Nothing at proposal time tells the operator which slices will be red, so a division that cannot be green is approved and built before anyone learns it. TWO PARTS. (a) STEP 3/STEP 4 must state explicitly when greenness is UNVERIFIABLE in the current repository because `verification_scope.project_gates`/`closing_gate` is undeclared, instead of that surfacing later as a post-build exit-20 skipped-no-command report. (b) STEP 4's proposal table must report, per proposed slice, which declared gates would be red given `coupled_generated_surfaces` trigger matches, so the division can be revised BEFORE any ref is built -- the existing STEP 4 prompt family already offers approve / adjust bar / revise / cancel, and the report belongs beside the table those arms act on.
 
@@ -422,10 +422,11 @@ BACKLOG AUDIT: both this proposal and its companion rule task returned covered-b
 ---
 
 ### 752. Give ss_cmd_next a series-order fallback when no slice id matches a milestone id
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 750
+- **Research**: [752_slice_next_series_order_fallback/reports/01_next-series-order-fallback.md]
 
 **Description**: THE GAP. /slice STEP 4 explicitly admits a hand-authored plan whose slices are not one-per-milestone, in its own words, "whenever check passes". But ss_cmd_next (agent-system/extensions/git/scripts/slice-series.sh; the deployed copy reads at lines 1103-1135) walks roadmap_milestones in array order and tests `.slices[] | select(.id == $id)` against the milestone id LITERALLY. A plan whose slice ids are content names therefore passes check and then cannot be driven: next reports `NEXT <mid> declared=no state=-`, and /slice STEP 5's declared=no branch instructs the operator to stop without building. check passes; next cannot drive it. MEASURED ABSENT 2026-12-01: zero occurrences of "ss_cmd_next", "declared=no" or "milestone id" in the global TODO, so this is new surface, not a repair.
 
@@ -4053,7 +4054,7 @@ live in this record only.
 
 ### 536. Source-store-aware commit path and plan-time registration-description review
 - **Effort**: medium
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 524
