@@ -1,7 +1,7 @@
 # Implementation Plan: Task #752
 
 - **Task**: 752 - Slice next series-order fallback
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.5 hours
 - **Dependencies**: territory-serialization edge onto the sibling record sharing
   `scripts/slice-series.sh`, `commands/slice.md` and `scripts/tests/test-slice-series.sh`
@@ -61,22 +61,22 @@ rejected per-milestone fallback reading.
 | 2 | 3 | 1, 2 |
 | 3 | 4 | 3 |
 
-### Phase 1: Document-level fallback in `ss_cmd_next` [NOT STARTED]
+### Phase 1: Document-level fallback in `ss_cmd_next` [COMPLETED]
 
 **Goal**: `next` drives a wholly content-keyed document, and nothing else changes.
 
 **Tasks**:
-- [ ] After `milestone_ids` is populated, compute one document-level boolean with a single `jq`
+- [x] After `milestone_ids` is populated, compute one document-level boolean with a single `jq`
       call comparing the declared slice-id set against the `milestone_ids` set — never per
-      milestone, never inside either loop.
-- [ ] True: run the existing `for mid in "${milestone_ids[@]}"` loop textually unchanged (this is
-      what keeps milestone-keyed and mixed documents byte-identical).
-- [ ] False: iterate `.slices[]` in document array order (mirroring the existing `mapfile -d ''`
+      milestone, never inside either loop. *(completed: also guards the pre-existing empty-`roadmap_milestones` D5 case onto the milestone-walk branch, not the fallback — see Deviations)*
+- [x] True: run the existing `for mid in "${milestone_ids[@]}"` loop textually unchanged (this is
+      what keeps milestone-keyed and mixed documents byte-identical). *(completed)*
+- [x] False: iterate `.slices[]` in document array order (mirroring the existing `mapfile -d ''`
       + `jq -j` idiom), `echo "NEXT ${id} declared=yes state=${state:--}"` for the first entry
       whose `state` is not `merged`, `return 0`. Every slice `merged` falls through to the
-      existing bare `return 0` with no output.
-- [ ] Extend the function's docstring in place with the array-order fallback rule, in the
-      permitted order vocabulary.
+      existing bare `return 0` with no output. *(completed)*
+- [x] Extend the function's docstring in place with the array-order fallback rule, in the
+      permitted order vocabulary. *(completed)*
 
 **Timing**: 1 hour
 

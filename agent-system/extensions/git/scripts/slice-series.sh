@@ -1176,6 +1176,12 @@ ss_cmd_status() {
 # "open" slice is deliberately not treated as coverage. Performs no git resolution (D8: no
 # ss_resolve_commits, no ss_check_ancestor, no ss_check_*) and writes nothing, exactly like
 # ss_cmd_status's own read-only discipline.
+# Series-order fallback: when no slice id anywhere in the document equals any open milestone
+# id (a wholly content-keyed document), the milestone walk below would report declared=no for
+# every milestone and never drive the document, so this falls back instead to the first
+# non-merged slice in the document's own array order. A milestone-keyed or mixed document (at
+# least one slice id matches an open milestone id) keeps the milestone-walk result below
+# byte-identical to before this fallback existed.
 ss_cmd_next() {
   ss_load_document "$1"
 
@@ -1191,21 +1197,58 @@ ss_cmd_next() {
     (.roadmap_milestones // [])[] | select((.progress.status // "") != "closed") | (.id | tostring) + "\u0000"
   ' "$state_file" 2>/dev/null)
 
-  local mid
-  for mid in "${milestone_ids[@]}"; do
-    [ -n "$mid" ] || continue
-    local declared slice_state
-    if printf '%s' "$SS_DOC" | jq -e --arg id "$mid" '.slices[] | select(.id == $id)' >/dev/null 2>&1; then
-      declared="yes"
-      slice_state="$(printf '%s' "$SS_DOC" | jq -r --arg id "$mid" '.slices[] | select(.id == $id) | .state // ""')"
-    else
-      declared="no"
-      slice_state=""
-    fi
-    if [ "$declared" = "yes" ] && [ "$slice_state" = "merged" ]; then
+  # Document-level fallback guard, computed once here -- never per milestone, never inside
+  # either loop below -- by comparing the full declared slice-id set against the full
+  # milestone_ids set in a single jq call. An absent/empty roadmap_milestones (no open
+  # milestone to compare against at all) is its own pre-existing D5 case -- "prints nothing,
+  # exits 0" -- and must keep taking the milestone-walk branch below (which trivially iterates
+  # zero times) rather than ever reaching the fallback.
+  local mids_json
+  mids_json="$(printf '%s\n' "${milestone_ids[@]}" | jq -R -s -c 'split("\n") | map(select(length > 0))')"
+  local any_milestone_match="no"
+  if [ "${#milestone_ids[@]}" -eq 0 ]; then
+    any_milestone_match="yes"
+  elif printf '%s' "$SS_DOC" | jq -e --argjson mids "$mids_json" '
+    ([.slices[]?.id | tostring]) as $sids | any($mids[]; . as $m | $sids | index($m) != null)
+  ' >/dev/null 2>&1; then
+    any_milestone_match="yes"
+  fi
+
+  if [ "$any_milestone_match" = "yes" ]; then
+    local mid
+    for mid in "${milestone_ids[@]}"; do
+      [ -n "$mid" ] || continue
+      local declared slice_state
+      if printf '%s' "$SS_DOC" | jq -e --arg id "$mid" '.slices[] | select(.id == $id)' >/dev/null 2>&1; then
+        declared="yes"
+        slice_state="$(printf '%s' "$SS_DOC" | jq -r --arg id "$mid" '.slices[] | select(.id == $id) | .state // ""')"
+      else
+        declared="no"
+        slice_state=""
+      fi
+      if [ "$declared" = "yes" ] && [ "$slice_state" = "merged" ]; then
+        continue
+      fi
+      echo "NEXT ${mid} declared=${declared} state=${slice_state:--}"
+      return 0
+    done
+    return 0
+  fi
+
+  # Fallback path: iterate the document's own slices in array order and report the first one
+  # that is not merged.
+  local -a fallback_ids
+  mapfile -d '' -t fallback_ids < <(printf '%s' "$SS_DOC" | jq -j '.slices[].id | . + "\u0000"')
+
+  local fid
+  for fid in "${fallback_ids[@]}"; do
+    [ -n "$fid" ] || continue
+    local fallback_state
+    fallback_state="$(printf '%s' "$SS_DOC" | jq -r --arg id "$fid" '.slices[] | select(.id == $id) | .state // ""')"
+    if [ "$fallback_state" = "merged" ]; then
       continue
     fi
-    echo "NEXT ${mid} declared=${declared} state=${slice_state:--}"
+    echo "NEXT ${fid} declared=yes state=${fallback_state:--}"
     return 0
   done
   return 0
