@@ -6381,7 +6381,7 @@
     {
       "project_number": 764,
       "project_name": "landing_verify_gitignored_specs_exemption",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "topic": "agent-system-git-surface",
       "title": "Carve out the gitignored-specs case in task-landing-verify.sh's V2 attribution predicate",
@@ -6391,10 +6391,36 @@
         "agent-system/extensions/core/scripts/task-landing-verify.sh"
       ],
       "created": "2026-12-05T03:22:26-08:00",
-      "last_updated": "2026-12-09T04:44:05Z",
-      "session_id": "sess_1796791373_ff113b_764",
-      "artifacts": [],
-      "audit_override": "Upstream backlog audit cleared this proposal as genuinely new, but passed its result to meta-builder-agent as a PROSE SUMMARY rather than an audit-task-proposals.sh verdict document, so no --audit-verdict object keyed on project_name \"landing_verify_gitignored_specs_exemption\" exists to record. Recorded as an explicit override rather than a fabricated verdict object; meta-builder-agent is forbidden from re-running the audit itself. Upstream result, verbatim: \"ran at /home/benjamin/.config/nvim via audit-task-proposals.sh; backlog-prompt-filter.sh returned prompt_worthy_verdicts=0, counts {corroborated: 0, weakly_corroborated: 5, uncorroborated: 46}. No prompt fired; proposal is genuinely new. No file_scope overlap: zero existing tasks declare task-landing-verify.sh or any ref-plumbing/landing-proof path.\""
+      "last_updated": "2026-12-09T04:51:28Z",
+      "session_id": "sess_1796791373_ff113b",
+      "artifacts": [
+        {
+          "path": "specs/764_landing_verify_gitignored_specs_exemption/reports/01_gitignored-specs-exemption.md",
+          "type": "report",
+          "summary": "Confirms the V2 attribution predicate in task-landing-verify.sh refuses forever when a task's entire attributable work lies under gitignored paths (no commit can ever exist, mirroring git-commit-scoped.sh's V13 skip), and recommends a scoped exemption keyed primarily on the self-reported modified_files list (--modified-files-from), with file_scope/specs_tree_is_gitignored as fallbacks, reusing lib/specs-ignore-lib.sh's path_is_gitignored, recorded as a new attribution/exemption_reason field on the landing proof."
+        }
+      ],
+      "audit_override": "Upstream backlog audit cleared this proposal as genuinely new, but passed its result to meta-builder-agent as a PROSE SUMMARY rather than an audit-task-proposals.sh verdict document, so no --audit-verdict object keyed on project_name \"landing_verify_gitignored_specs_exemption\" exists to record. Recorded as an explicit override rather than a fabricated verdict object; meta-builder-agent is forbidden from re-running the audit itself. Upstream result, verbatim: \"ran at /home/benjamin/.config/nvim via audit-task-proposals.sh; backlog-prompt-filter.sh returned prompt_worthy_verdicts=0, counts {corroborated: 0, weakly_corroborated: 5, uncorroborated: 46}. No prompt fired; proposal is genuinely new. No file_scope overlap: zero existing tasks declare task-landing-verify.sh or any ref-plumbing/landing-proof path.\"",
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Single source-store script plus its matching test file, a few independent edit sites (guarded library source, reordered meta-file parse, one new exemption branch, one new proof field), no cross-file dependency ordering or wave structure needed.",
+        "evidence": [
+          "one primary edit file (task-landing-verify.sh) plus its one sibling test file",
+          "no other consumer needs a schema change (batch_admission_append_landing_proof is schema-free; milestone-review-handoff.sh already degrades gracefully on unknown/absent fields)",
+          "precedent mechanism (specs-ignore-lib.sh + git-commit-scoped.sh's V13 guarded-source pattern) already exists and is directly reusable, eliminating most design risk",
+          "DONE WHEN's own items (exemption vs commit distinction, positive case, proof record, negative control, no-op in a normal repo, survives redeploy) map onto edit sites within one script, not a multi-wave sequence"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 24,
+          "timestamp": "2026-12-09T04:51:28Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 768,

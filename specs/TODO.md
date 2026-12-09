@@ -107,7 +107,7 @@ next_project_number: 790
 
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
-764 [RESEARCHING] — Carve out the gitignored-specs case in...
+764 [RESEARCHED] — Carve out the gitignored-specs case in...
 
 ## Tasks
 
@@ -200,10 +200,11 @@ VERIFY: REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/measure-eager
 ---
 
 ### 764. Carve out the gitignored-specs case in task-landing-verify.sh's V2 attribution predicate
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
+- **Research**: [764_landing_verify_gitignored_specs_exemption/reports/01_gitignored-specs-exemption.md]
 
 **Description**: Carve out the gitignored-specs case in task-landing-verify.sh's V2 attribution predicate
 
