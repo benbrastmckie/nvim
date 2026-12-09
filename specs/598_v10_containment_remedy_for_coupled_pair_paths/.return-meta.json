@@ -1,0 +1,39 @@
+{
+  "status": "researched",
+  "dispatch_seq": 19,
+  "findings_count": 10,
+  "metadata": {
+    "session_id": "sess_1796815392_5a1f6f_598",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/598_v10_containment_remedy_for_coupled_pair_paths/reports/01_containment-remedy-already-landed.md",
+      "summary": "Finds the task's core premise (no sanctioned in-dispatch V10 file_scope remedy exists) is stale: task 740 (completed 2026-11-30) already built exactly the requested remedy (preflight:implement --file-scope-add mid-dispatch widening + emit_file_scope_notice(), followed by a scoped follow-up commit), documented in git-staging-scope.md and general-implementation-agent.md and covered by 12+ tests. Recommends a light plan adding the missing 598->740 dependency edge and a disposition record, with no code change to this task's declared file_scope."
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Premise refuted: the remedy requested already exists (task 740), is documented and tested, and needs no new code in this task's declared file_scope. Remaining work is two small, unordered deliverables (a dependency edge and a disposition record) with no build/test step -- too structured for implement_direct's single-edit-site shape, but not warranting multi-phase waves.",
+    "evidence": [
+      "task 740 (completed 2026-11-30) already implements the requested mid-dispatch file_scope widening mechanism",
+      "mechanism documented as 'the one sanctioned route' in git-staging-scope.md and as the 'Mechanical follow-up-commit trigger' in general-implementation-agent.md",
+      "12+ existing test cases (test-git-commit-phase.sh Cases 18-29, test-update-task-status.sh Cases 19-20) already cover the mechanism",
+      "task 598's own declared file_scope (git-commit-scoped.sh, update-task-status.sh, git-staging-scope.md, test-git-commit-scoped.sh) requires no edit: two files already carry the mechanism, two correctly remain unchanged by design",
+      "missing dependency edge onto task 740 identified",
+      "no build or test step needed since no source code change is required"
+    ]
+  },
+  "claim_invalidations": [
+    {
+      "declaration_names": ["no sanctioned in-dispatch remedy", "mechanically coupled pair", "file_scope mid-dispatch", "--file-scope-add is RESTRICTED to operation=postflight"],
+      "kind": "refutation",
+      "claim": "update-task-status.sh's --file-scope-add is restricted to operation=postflight (firing only after a phase's commits), so no sanctioned mid-dispatch file_scope widening exists for a path a V10 drop removes from a commit.",
+      "evidence_path": "specs/598_v10_containment_remedy_for_coupled_pair_paths/reports/01_containment-remedy-already-landed.md"
+    }
+  ],
+  "next_steps": "Run /orchestrate 598 to create implementation plan"
+}
