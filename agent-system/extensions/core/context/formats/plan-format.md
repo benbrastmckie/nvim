@@ -514,7 +514,17 @@ invocation, not a plan-authored justification. Every non-final phase carries exa
   `bash .claude/scripts/verify-touched.sh PATH[...]` in a deploy-target repository, or
   `bash agent-system/extensions/core/scripts/verify-touched.sh PATH[...]` as the source-store-
   repository form (the same resolve-whichever-exists rule "Batch-aware deferral" below states for
-  its own two narrowing invocations). The claim is honest only when the author ran it (or the
+  its own two narrowing invocations).
+
+  **WARNING**: whichever form is invoked, `verify-touched.sh` runs its resolved suites against
+  the DEPLOYED `.claude/scripts/tests/run-all.sh` mirror first, falling back to the source-store
+  copy only when no deployed mirror exists (its own DUAL-MODE header section). Naming it as the
+  verification for a source-store edit that has not yet been redeployed proves nothing about
+  that edit — a direct source-store suite run
+  (`bash agent-system/extensions/core/scripts/tests/run-all.sh --only SUITE[,...]`) is the real
+  evidence until a redeploy phase has landed.
+
+  The claim is honest only when the author ran it (or the
   underlying `suite_selection_select`) over the phase's `Files to modify` paths and the line's
   suite names or sentinel match that output, never an asserted guess at what the selector would
   return — with one qualification on "match verbatim" below for a mixed-output phase: when that
@@ -655,7 +665,10 @@ base, which under a multi-task batch on one shared tree is every sibling's edits
 phase's, and is the mechanism behind a measured branch-wide suite-count widening.
 `verify-touched.sh` resolves, classifies, and runs the narrowed `run-all.sh` pass underneath
 those explicit paths — "narrow" means naming this one command, scoped to this phase's own
-paths, never hand-assembling a `run-all.sh --only SUITE[,SUITE...]` invocation. The
+paths, never hand-assembling a `run-all.sh --only SUITE[,SUITE...]` invocation. See the
+**WARNING** above `verify-touched.sh`'s first introduction in this file: it runs against the
+deployed tree first regardless of which form is named, so a source-store edit still awaiting
+redeploy needs a direct source-store suite run as its real evidence. The
 directive names the qualifying phase(s) by number, derived by scanning the plan for every phase
 section declaring `**Verification Tier**: full` regardless of that phase's own status marker
 (content-derived, not status-derived, so the rendered set stays stable across cycles while the

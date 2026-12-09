@@ -434,11 +434,16 @@ bash .claude/scripts/orchestrate-conclusion-roadmap.sh --session "$session_id" -
 Writes `specs/ROADMAP.md`'s scoped commit (or the loud degrade) and the marker Move 5 Step 6
 deletes.
 
-**Dispatch watchdog reap** (non-blocking): if the pidfile at
-`specs/.orchestration/.watchdog-pid-${session_id}` names a still-live pid, group-signal it
-(`kill -- "-$pid"`, reaching the `timeout` child too via the launch site's `setsid`) and signal
-the recorded inner pid at `specs/.orchestration/.watchdog-inner-pid-${session_id}` if present,
-then remove both files — one liveness check, never a wait.
+**Dispatch watchdog reap** (non-blocking): the launch site's `nohup setsid bash ... &` typically
+forks internally (the caller is already a process-group leader), so the pid recorded as `$!` at
+launch is frequently already dead by the time this reap runs — the group-signal below is
+best-effort only and MUST NOT gate the inner-pid signal. Unconditionally signal the recorded
+inner pid at `specs/.orchestration/.watchdog-inner-pid-${session_id}` if present
+(`kill "$(cat ...)"` — this is the pid the script itself recorded for its real, live poll-loop
+child, independent of whatever happened to the outer pid). Separately, if the pidfile at
+`specs/.orchestration/.watchdog-pid-${session_id}` names a still-live pid, also group-signal it
+(`kill -- "-$pid"`) as a redundant best-effort reach for the `timeout` child. Then remove both
+files — one liveness check per pid, never a wait.
 
 Then: render the consolidated output (read
 `context/patterns/orchestrate-batch-results-template.md` and render exactly, including this
