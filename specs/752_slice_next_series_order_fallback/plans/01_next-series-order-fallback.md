@@ -109,19 +109,19 @@ HEAD before editing rather than trusting these numbers.
 
 ---
 
-### Phase 2: Correct STEP 5's `declared=no` prose [NOT STARTED]
+### Phase 2: Correct STEP 5's `declared=no` prose [COMPLETED]
 
 **Goal**: the branch text states what `declared=no` means once the fallback exists.
 
 **Tasks**:
-- [ ] Rewrite the `declared=no` bullet's prose only: it now means this one milestone has no
+- [x] Rewrite the `declared=no` bullet's prose only: it now means this one milestone has no
       matching slice AND the document holds at least one slice id matching some other open
       milestone (which is why the fallback did not engage) — not that the series has run out of
       slices. A fresh STEP 4 draft addressing that one milestone, not necessarily the whole
-      series, is what continuing needs.
-- [ ] Leave the `declared=yes` and "prints nothing" bullets untouched; update item 2's preamble
+      series, is what continuing needs. *(completed)*
+- [x] Leave the `declared=yes` and "prints nothing" bullets untouched; update item 2's preamble
       description of what `next` selects by only if it would otherwise read as
-      milestone-order-only.
+      milestone-order-only. *(completed)*
 
 **Timing**: 0.5 hours
 

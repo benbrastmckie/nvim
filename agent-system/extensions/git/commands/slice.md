@@ -785,9 +785,11 @@ handling reached "approve"):
    ```bash
    bash .claude/scripts/slice-series.sh next specs/.orchestration/slices/<series_id>.json
    ```
-   This is a pure read: it selects the single next uncovered slice by
-   `roadmap_milestones` array order and reads coverage from the document's own `slices[].state`
-   — no ranking, no second input. Branch on its output:
+   This is a pure read: it selects the single next uncovered slice, normally by
+   `roadmap_milestones` array order, falling back to the document's own slice array order when
+   no slice id anywhere in the document matches any open milestone id (a wholly content-keyed
+   document); coverage is read from the document's own `slices[].state` in either case — no
+   ranking, no second input. Branch on its output:
    - **`declared=yes`**: build exactly that one slice —
      ```bash
      bash .claude/scripts/slice-series.sh build --only <id> specs/.orchestration/slices/<series_id>.json
@@ -797,9 +799,12 @@ handling reached "approve"):
      declared id; it cannot report **waiting** either, since a milestone `next` names is only
      ever the series' own next-in-order slice, never one still blocked on an unmerged
      predecessor two or more deep.
-   - **`declared=no`**: print one line naming the milestone `next` reported with no matching
-     slice in this series, and **stop without building** — this series has run out of declared
-     slices for the roadmap's current order; a fresh STEP 4 draft is what continuing needs.
+   - **`declared=no`**: this one milestone has no matching slice in the document, and the
+     document still holds at least one slice id matching some other open milestone — which is
+     why the series-order fallback above did not engage. It does not mean the series has run out
+     of slices. Print one line naming the milestone `next` reported with no matching slice, and
+     **stop without building**: a fresh STEP 4 draft addressing that one milestone, not
+     necessarily the whole series, is what continuing needs.
    - **`next` prints nothing** (every milestone closed or covered): print one line stating
      nothing is left to cut, and **stop**.
 3. The union — the target's tree overlaid with every built slice equals the work ref's tree on
