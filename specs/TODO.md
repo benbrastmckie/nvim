@@ -1,23 +1,23 @@
 ---
-next_project_number: 789
+next_project_number: 790
 ---
 
 # TODO
 
 ## Task Order
 
-*Updated 2026-12-08. Generated from state.json dependency graph.*
+*Updated 2026-12-09. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,521,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 540,542,548,566,576,594,605,679,719,728,749,752,755,756 | 439,480,530,533,536,586,593,718,730,747,750,754 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,439,480,498,521,529,530,533,536,544,546,550,559,586,593,640,671,674,718,730,745,747,750,754,757,764,768,775,789 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 540,542,548,566,576,594,605,679,686,719,728,749,752,755,756 | 439,480,530,533,536,586,593,718,730,747,750,754,789 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729,769 | 542,548,594,719,728,755 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721 | 552,553,595,720 | neovim, orchestrator, agent-system |
-| 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
+| 5 | 454,655,672,722 | 561,598,670,721,789 | core-agent-system, neovim, orchestrator |
 | 6 | 641 | 454 | agent-system |
 | 7 | 642 | 641 | agent-system |
 
@@ -66,8 +66,9 @@ next_project_number: 789
 
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
-686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-655 [NOT STARTED] — Declare generated paths so they collapse in review
+789 [NOT STARTED] — Stop a rolling-dispatch call from shrinking the shared cycle...
+  └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
+  └─ 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
   └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 
@@ -110,6 +111,30 @@ next_project_number: 789
 764 [NOT STARTED] — Carve out the gitignored-specs case in...
 
 ## Tasks
+
+### 789. Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop the convergence guard from counting an aux-only remedy cycle as idle
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: None
+
+**Description**: Fix two defects in `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh` that together produce false early stops in `/orchestrate`. Both were verified present in the source store, which is byte-identical to the deployed copy in at least one consumer repo, so no fix exists anywhere yet. Observed live twice, on two separate sessions running the same three-task batch, roughly 25 minutes apart.
+
+DEFECT 1 — `batch_cycle_budget` is recomputed from the positional task count on every call, so a rolling-dispatch call shrinks the shared pool. The script computes `batch_cycle_budget=$(( ${#task_args[@]} * per_task_max_cycles ))` and writes it with an unconditional `mt_set`; its own adjacent comment states the intended invariant ("a 2-task batch has 10 and a 3-task batch 15") and insists the value is re-derived fresh every invocation, "never `//=`". But `--in-flight-tasks` is documented in the same script's usage block to have exactly one effect: "Never added to this call's own eligibility/admission/dispatch; its only effect is unioning those numbers into this call's `build_contended_manifest` invocation." The documented rolling-dispatch call therefore passes the newly-eligible task(s) positionally and the still-in-flight siblings in the CSV, which necessarily rewrites the pool to (positional count × per_task_max_cycles) while `.cycle_counts` keeps accumulating across the whole batch. Measured: a 3-task batch opened with `batch_cycle_budget` 15; a 1-task-positional rolling call reset it to 5; the pool gate then fired "MAX_CYCLES reached (6/5 shared batch work cycles for this run)" with only 2 of 3 tasks ever dispatched. Two documented features of the same script are thus mutually inconsistent, and the invariant its own comment states is violated by its own documented usage.
+
+Preferred fix: derive the pool width from the session's own persisted `.task_numbers` in the multi-state file rather than from `task_args`. This preserves the intended fresh re-derivation from the CURRENT `--hard` flag (which the "never `//=`" comment exists to protect) while making the width immune to a narrowed call. A conditional write is the weaker alternative, because it would also freeze the `--hard` re-derivation the comment requires. Do NOT change `--in-flight-tasks`' admission semantics — they are correct as documented, and the defect is in the budget write, not in the flag.
+
+DEFECT 2 — the convergence guard cannot distinguish a remedy cycle from a stuck cycle. `convergence_guard_evaluate()` increments `.consecutive_no_dispatch_cycles` whenever `dispatch[]` is empty, with no `aux_dispatch[]` term, and stops the batch at the threshold with `stop_reason: convergence_guard`. But an aux-only cycle is the system's own designed remedy path: a blocker-research row and then a plan-revision row were each emitted on their own cycle for a task blocked by a plan defect, and each accompanying `blocked[]` row explicitly withheld the `failed_tasks` charge "so the remedy has a chance to be consumed next cycle" — a next cycle the guard then denied, while a sibling dispatch was still in flight. The guard's own stop message lists six probable causes, none of which is "the remedy path ran", so the message actively misdirects an operator.
+
+Fix: count a cycle as non-idle when `aux_dispatch[]` is non-empty, and/or exclude cycles with a live in-flight dispatch from the consecutive-idle tally. Both edits are in the same file and the same stop path.
+
+ACCEPTANCE must include a regression check that a rolling call cannot shrink the pool. Both defects shipped inside a completed task whose own stated goal was "keeping the per-run cycle budget meaningful" — that property was named in the acceptance language and never verified, which is why both defects survived the task that introduced them. A test asserting that a narrowed positional call leaves `batch_cycle_budget` at the full batch width, and a test asserting that an aux-only cycle does not increment the idle tally, are the two checks that would have caught them. The repository has an existing test file for this script to extend rather than a new harness to build.
+
+CONTEXT WORTH CARRYING: both prior live recurrences were recorded only as `/orchestrate` conclusion channel (b) evidence in `specs/events.jsonl`, which routes to `/telemetry --meta` for later batched consumption. There is no mechanism that turns a channel (b) record into an open task, which is why a reproducible defect was logged twice and fixed zero times. Whether that gap deserves its own task is out of scope here — this task fixes the two code defects only.
+
+SOURCE STORE IS THE EDIT TARGET: `agent-system/extensions/core/**`, never a deployed `.claude/**` tree (see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under `agent-system/**`.
+
+---
 
 ### 788. Widen the lean-lsp SessionStart registration hook beyond the startup source
 - **Status**: [COMPLETED]
@@ -1235,7 +1260,7 @@ Every module under the five audited subtrees carries a preserve-or-drop verdict 
 - **Held**: 2026-11-23
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 669
+- **Dependencies**: Task 669, Task 789
 
 **Description**: Create the per-batch worktree and batch branch when isolation is declared on
 
@@ -1395,7 +1420,7 @@ VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION b
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 513, Task 517, Task 553, Task 598, Task 654, Task 657, Task 688, Task 701, Task 717
+- **Dependencies**: Task 513, Task 517, Task 553, Task 598, Task 654, Task 657, Task 688, Task 701, Task 717, Task 789
 
 **Description**: RE-GROUNDED 2026-11-24 ON THE /slice RULING. specs/decisions/slice-command-one-path-to-review.md gives this record's generated-path declaration a second consumer and overturns the ground it was last given ("Verdict on each open record", this record's row). A slice is a declared set of paths cut from the work-branch tip, and it is refused when it is over a size bar ("The size bar"). That bar counts added lines over the slice's paths, and "What is counted" in the same section excludes paths declared generated from the line count while still listing them. The declaration of generated paths is this record's. Until it exists every path counts toward the bar and the /slice proposal prompt says so, which makes the bar wrong, on the high side, in any repository that commits generated files: the ruling calls this a hard edge from the accuracy of the bar onto this record, not from the bar's existence.
 
