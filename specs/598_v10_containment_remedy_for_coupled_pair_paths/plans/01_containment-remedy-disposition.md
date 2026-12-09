@@ -129,26 +129,34 @@ makes the covering check the `prose` row's diff read-through.
 
 ---
 
-### Phase 2: Resolve the provenance edge and close [NOT STARTED]
+### Phase 2: Resolve the provenance edge and close [COMPLETED]
 
 **Goal**: Determine empirically where the missing provenance edge can land, record the result
 and the limitation deciding it, and leave task state consistent.
 
 **Tasks**:
-- [ ] Resolve the mechanism-building record's number from the research report and check whether
+- [x] Resolve the mechanism-building record's number from the research report and check whether
       it is in `specs/state.json`'s `active_projects`. `update-task-status.sh` refuses
       `--depends-on-add` for a predecessor absent from that array, and that record was archived,
-      so the edge is expected to be mechanically unavailable.
-- [ ] Confirm rather than assume: run the `--depends-on-add` call with `--dry-run` and capture
+      so the edge is expected to be mechanically unavailable. *(completed: task 740, archived —
+      not present in `active_projects`)*
+- [x] Confirm rather than assume: run the `--depends-on-add` call with `--dry-run` and capture
       the exact stderr. The captured output is the evidence, not the expectation above.
-- [ ] If refused: the provenance lives in Phase 1's record and nothing is added to
+      *(completed: `bash .claude/scripts/update-task-status.sh preflight 598 implement
+      "$session_id" --depends-on-add='[740]' --dry-run` returned exit 1 with stderr "Error:
+      --depends-on-add references nonexistent task number(s): 740")*
+- [x] If refused: the provenance lives in Phase 1's record and nothing is added to
       `specs/state.json`. Record the refusal via `issue-record.sh` (`--kind issue --class
-      "tooling gap" --severity minor`) naming the refusal condition.
+      "tooling gap" --severity minor`) naming the refusal condition. *(completed: refused, as
+      captured above; issue recorded in this task's issues.jsonl, class "tooling gap", severity
+      minor)*
 - [ ] If not refused (the predecessor is live after all): reissue without `--dry-run`, letting
       the script write `specs/state.json`, then regenerate `specs/TODO.md` via
-      `generate-todo.sh`. Never hand-edit either file.
-- [ ] Run `bash .claude/scripts/validate-state.sh` and confirm no new finding attributable to
-      this task.
+      `generate-todo.sh`. Never hand-edit either file. *(deviation: skipped — the predecessor
+      was refused, not live; this contingency branch does not apply)*
+- [x] Run `bash .claude/scripts/validate-state.sh` and confirm no new finding attributable to
+      this task. *(completed: PASSED WITH WARNINGS, exit 0; all 11 warnings name other,
+      pre-existing task/field conditions — none attributable to task 598)*
 
 **Timing**: 30 minutes
 
@@ -179,12 +187,17 @@ branch; never predict it.
 
 ## Testing & Validation
 
-- [ ] `validate-artifact.sh <this plan> plan` passes at gate-out.
-- [ ] `validate-state.sh` shows no new finding attributable to this task.
-- [ ] No `.claude/**` path and no source-store file was modified by either phase
-      (`git status --short` review before each commit).
-- [ ] `agent-system/extensions/sapience/settings-fragment.json` was dirty before this invocation
-      began and is never staged by any commit this task makes.
+- [x] `validate-artifact.sh <this plan> plan` passes at gate-out. *(completed: [PASS], one
+      advisory light-tier size warning at 11864 bytes vs the ~10240-byte target — the same
+      warning class the plan dispatch itself already carried)*
+- [x] `validate-state.sh` shows no new finding attributable to this task. *(completed: PASSED
+      WITH WARNINGS, exit 0; all warnings name other task/field numbers)*
+- [x] No `.claude/**` path and no source-store file was modified by either phase
+      (`git status --short` review before each commit). *(completed: both phases touched only
+      specs/598_.../records/, plans/, handoffs/, progress/, issues.jsonl, and .return-meta.json)*
+- [x] `agent-system/extensions/sapience/settings-fragment.json` was dirty before this invocation
+      began and is never staged by any commit this task makes. *(completed: confirmed absent
+      from both phase commits via `git show --stat`)*
 
 ## Artifacts & Outputs
 
