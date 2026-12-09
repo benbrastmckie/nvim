@@ -808,14 +808,40 @@ handling reached "approve"):
    task number — so the plan and the series it may later become share one identity.
 2. Create `plan_dir` if it does not already exist, and write the approved candidate document to
    `<plan_dir>/<series_id>.json`. On a re-run of an already-matched plan, this overwrites the
-   same path it was read from; on a fresh plan, this is a new file.
-3. **STOP.** This path writes no document under `specs/.orchestration/slices/`, calls neither
-   `next` nor `build`, creates no refs, and prints no `/please push` line. Print instead:
+   same path it was read from; on a fresh plan, this is a new file. **Immediately after this
+   write, before the printed success line**, commit that one file:
+   ```bash
+   bash .claude/scripts/git-commit-scoped.sh \
+     --message "<msg>" --session "sess_slice_<series_id>" \
+     -- <plan_dir>/<series_id>.json
+   ```
+   An explicit single-file pathspec only — never a directory pathspec, never a glob, per
+   `rules/git-workflow.md`'s over-staging prohibitions. No `--task` argument, matching STEP
+   2.5's own precedent (`/slice` carries no task number, and `git-commit-scoped.sh` documents
+   the omitted form as byte-identical to a caller that never passes it). The commit fires on
+   **both** write paths above: an overwritten-but-uncommitted plan is exactly as dirty as a
+   freshly-written one, and nothing in the state-territory exclusion distinguishes them. Use
+   `<msg>` = `slice: write plan <series_id>` on the fresh-write path and `<msg>` =
+   `slice: update plan <series_id>` on the overwrite-an-already-matched-plan path.
+3. **On commit success**: **STOP.** This path writes no document under
+   `specs/.orchestration/slices/`, calls neither `next` nor `build`, creates no refs, and prints
+   no `/please push` line. Print instead:
    ```
    plan written   <plan_dir>/<series_id>.json
-   next:  commit and review the plan, or edit it and re-run /slice --plan
+   next:  review the plan, or edit it and re-run /slice --plan
           when ready to put it in flight, run /slice (no flag)
    ```
+   **On commit failure**: still print the `plan written <path>` line above (the file is on disk
+   either way, regardless of the commit outcome), then print a named warning instead of the
+   `next:` guidance:
+   ```
+   WARNING: slice: failed to commit <plan_dir>/<series_id>.json -- commit it by hand before
+            relying on a clean tree.
+   next:  review the plan, or edit it and re-run /slice --plan
+          when ready to put it in flight, run /slice (no flag)
+   ```
+   Never fold the failure silently into the success line: a silent swallow reintroduces the
+   leak this phase closes, one step later and now unreported.
 
 ---
 

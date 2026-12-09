@@ -413,7 +413,7 @@ closes.
 
 ---
 
-### Phase 4: STEP 4a commits the plan it writes [NOT STARTED]
+### Phase 4: STEP 4a commits the plan it writes [COMPLETED]
 
 **Goal**: `/slice --plan` leaves no uncommitted file behind in `slice_plan_dir` on either of STEP
 4a's write paths, and stops telling the operator to commit something already committed. This
@@ -421,32 +421,34 @@ phase is independent of Phases 2 and 3 in substance — it shares only the file.
 
 **Tasks**:
 
-- [ ] In STEP 4a, immediately after the write to `<plan_dir>/<series_id>.json` and before the
+- [x] In STEP 4a, immediately after the write to `<plan_dir>/<series_id>.json` and before the
       printed success line, commit that one file via
       `bash .claude/scripts/git-commit-scoped.sh --message "<msg>" --session
       "sess_slice_<series_id>" -- <plan_dir>/<series_id>.json`. An explicit single-file pathspec
       only — never a directory pathspec, never a glob, per `rules/git-workflow.md`'s
       over-staging prohibitions. No `--task` argument, matching STEP 2.5's own precedent
       (`/slice` carries no task number, and `git-commit-scoped.sh` documents the omitted form as
-      byte-identical to a caller that never passes it).
-- [ ] Use `slice: write plan <series_id>` on the fresh-write path and `slice: update plan
+      byte-identical to a caller that never passes it). *(completed)*
+- [x] Use `slice: write plan <series_id>` on the fresh-write path and `slice: update plan
       <series_id>` on the overwrite-an-already-matched-plan path. The commit fires on BOTH paths:
       an overwritten-but-uncommitted plan is exactly as dirty as a freshly-written one.
-- [ ] Rewrite the printed next-step line to drop the commit instruction while keeping the review
+      *(completed)*
+- [x] Rewrite the printed next-step line to drop the commit instruction while keeping the review
       guidance — "review the plan, or edit it and re-run `/slice --plan`" and the existing "when
       ready to put it in flight, run `/slice` (no flag)" line. Keep the `plan written <path>`
       line as written: it is true regardless of commit outcome, because the write precedes the
-      commit attempt.
-- [ ] On commit failure, still print `plan written <path>`, then print a named warning
+      commit attempt. *(completed)*
+- [x] On commit failure, still print `plan written <path>`, then print a named warning
       instructing the operator to commit that one path by hand. Never fold the failure silently
       into the success line: a silent swallow reintroduces the leak one step later and now
-      unreported.
-- [ ] Add one row to `rules/git-workflow.md`'s System Operations table: `Write/update slice plan`
+      unreported. *(completed)*
+- [x] Add one row to `rules/git-workflow.md`'s System Operations table: `Write/update slice plan`
       -> `slice: write plan {series_id}` / `slice: update plan {series_id}`. The `slice:` scope
       prefix is already live in the same command file (STEP 2.5's `slice: apply review fixes
       (<n> findings, <m> files)`), so this extends an existing convention under the file's own
       documented `{scope}: {action} {description}` shape rather than introducing a new one.
-- [ ] Add no task-number reference to either file.
+      *(completed)*
+- [x] Add no task-number reference to either file. *(completed)*
 
 **Timing**: 1.5 hours
 

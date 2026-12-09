@@ -33,6 +33,7 @@ task {N}: {action} {description}
 | Error fixes | `errors: create fix plan for {N} errors (task {M})` |
 | Review | `review: {summary}` |
 | State sync | `sync: reconcile TODO.md and state.json` |
+| Write/update slice plan | `slice: write plan {series_id}` / `slice: update plan {series_id}` |
 
 ## Commit Timing
 
