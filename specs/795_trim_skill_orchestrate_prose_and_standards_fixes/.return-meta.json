@@ -1,10 +1,92 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/795_trim_skill_orchestrate_prose_and_standards_fixes/summaries/01_trim-skill-orchestrate-summary.md",
+      "summary": "Five-phase prose-only trim of skill-orchestrate/SKILL.md (31,917 B -> 28,716 B), standards-violation fixes, budget-ledger refresh, redeploy and verification, with a full No-Content-Lost Audit table."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Trimmed agent-system/extensions/core/skills/skill-orchestrate/SKILL.md from 31,917 B to 28,716 B by prose-only edits (no script/test/behavior change), fixed every named standards violation (record-versioning language, opaque labels, an orphaned sentence), refreshed orchestrator-context-budget.json's measurement/derivation ledger, redeployed, and verified: Gate 20's per-file check PASSES with 2,784 B headroom under the unmoved 31,500 B ceiling."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a test suite's fixture setup symlinks the real deployed .claude tree while rsyncing a freshly-edited source-store tree (e.g. test-verify-deploy-context-budget.sh, line ~129: ln -s REPO_ROOT/.claude FIXTURE/.claude), the suite is structurally deploy-tree-first/drift-sensitive: it unconditionally fails pre-redeploy on a gate5 drift finding, the same class as a suite resolving its subject via common_test_resolve_subject with deploy-tree-first resolution. Grep a suite's own setup for a `.claude` symlink before assuming a --only run against its source-store copy gives a true pre-redeploy read.",
+      "category": "PATTERN",
+      "source_artifact": "specs/795_trim_skill_orchestrate_prose_and_standards_fixes/summaries/01_trim-skill-orchestrate-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["deploy-tree-first", "test-fixture", "drift-gate", "pre-redeploy", "symlink", "verify-touched"]
+    },
+    {
+      "content": "A verify-touched.sh scoped run that batches many suites in one run-all.sh parallel-pool invocation can report spurious FAILs from pre-existing parallel-execution contention/flakiness in stateful fixtures (shared EXT_ROOT resolution, concurrent fixture directories), even for suites whose content is wholly unrelated to the edited files. Before attributing a verify-touched.sh FAIL to the edit under review, re-run the specific failing suite standalone (bash run-all.sh --only <suite>) -- a suite that fails only inside the large batch and passes standalone is a harness-contention artifact, not a regression.",
+      "category": "PATTERN",
+      "source_artifact": "specs/795_trim_skill_orchestrate_prose_and_standards_fixes/summaries/01_trim-skill-orchestrate-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["verify-touched", "parallel-pool", "flaky-test", "standalone-rerun", "test-contention"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "skills/skill-orchestrate/SKILL.md Gate 20 ceiling history",
+      "value": "The ceiling for this file was raised six times between 2026-11-29 and 2026-12-07 (28,000 -> 28,500 -> 29,000 -> 29,500 -> 30,500 -> 31,500 B), not seven as a task description claimed -- re-derived by walking orchestrator-context-budget.json's own append-only derivation string. A 2026-11-19 move to 27,500 B predates the 11-29 cutoff by ten days and should not be counted in that window.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    },
+    {
+      "subject": "orchestrate skill-orchestrate/SKILL.md prose trim (31,917 B -> 28,716 B)",
+      "value": "A pure prose-only trim recovered 3,201 B across five phases without touching any script, test, or executable instruction: collapsing a reference list and a mapping table down to pointers, repairing an interrupted paragraph's colon placement, merging two near-identical bash blocks, deleting design-history rationale tails, and fixing opaque labels/record-versioning language. The file's own ceiling went from 417 B over to 2,784 B under, with the ceiling itself never moved.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+    },
+    {
+      "subject": "DRIFT_REVISION_THRESHOLD symbol in skill-orchestrate/SKILL.md",
+      "value": "DRIFT_REVISION_THRESHOLD was prose-only in both the core SKILL.md and .opencode's mirror -- grep across the whole repository found no shell variable, constant, or config key of that name. The real, live drift threshold is a hardcoded 0.30 literal inside orchestrate-cycle-plan.sh. The symbol was dropped outright (not relocated) when the Skill-to-Agent Mapping table collapsed.",
+      "predicate": "correction is",
+      "ko_type": "correction",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": ".opencode/skills/skill-orchestrate/SKILL.md vs. core skill-orchestrate/SKILL.md",
+      "value": "The OpenCode mirror (42,608 B, 1,129 lines) is an independently-authored document built around a different '10-state task lifecycle' model with no Four-Move Loop, no Move 1-5 headings, no rolling dispatch, no batch gate, and no watchdog. diff confirms divergence starting at line 4. It shares no byte-identical lineage with the core file at any of the passages a 2026-12-09 prose trim touched, so no mirrored edit was needed or made.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": ".opencode/skills/skill-orchestrate/SKILL.md"
+    },
+    {
+      "subject": "test-verify-deploy-context-budget.sh deploy-tree-first coupling",
+      "value": "This suite's fixture setup symlinks the real deployed .claude tree (ln -s REPO_ROOT/.claude FIXTURE/.claude) while rsyncing the source-store tree being tested, and its own baseline-fixture-is-clean precondition runs a full verify-deploy.sh pass against that mixed fixture before any of its mutation test cases proceed. Any live, unrelated Gate 20 finding (even one this file's own edits never touch, such as an eager-load-total-over-baseline condition from CLAUDE.md/rules) trips that precondition and fails the whole suite.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-verify-deploy-context-budget.sh"
+    },
+    {
+      "subject": "orchestrator-context-budget.json append-only derivation convention",
+      "value": "This file's own house style for a derivation entry requires citing the causing decision by a short descriptive name (never a task number), stating the pre-edit measurement with explicit attribution of any unexplained drift since the last recorded measurement, and the post-edit measurement -- confirmed by reading roughly a dozen prior entries before appending a new one in the same style.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796841279_5532a0",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 3
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 5,
+    "phases_total": 5
+  }
 }
