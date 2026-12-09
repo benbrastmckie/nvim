@@ -160,7 +160,7 @@ done
 its only effect is a written file, or a revision via `.plan-revised.json` (handoff-schema.md's
 `blockers` section). `agent` is FIXED by
 `kind` (`fork`/`fork`/`reviser-agent`/the resolved research agent), never task-type-routed — see
-`orchestrate-cycle-plan.sh`'s header (Decision 2).
+`orchestrate-cycle-plan.sh`'s header comment on `aux_dispatch[]` row composition.
 
 Log every `plan_json.deferred[]`/`plan_json.blocked[]` row's `reason` verbatim — informational;
 deferred tasks become eligible again later.
@@ -220,10 +220,10 @@ orchestrate-state-machine.md's "Rolling Dispatch in Move 2/3"): on EACH completi
 of them, run the body below for that row, re-derive eligibility, then dispatch any newly-eligible
 task via `orchestrate-cycle-plan.sh --in-flight-tasks <csv> <new N...>` before waiting again. Pass
 ONLY the newly-eligible task(s) positionally and every still-in-flight sibling in the csv: the
-flag only feeds the V5 contention manifest and never gates eligibility, so a positional in-flight
-sibling is re-admitted and its `dispatch_seq` re-minted, invalidating the `.return-meta.json`
-echo it is about to write. Degrades to today's barrier if `run_in_background`/`name` are
-rejected/dropped. Run the body once per row:
+flag only feeds `git-commit-scoped.sh`'s V5 contended-path manifest and never gates eligibility,
+so a positional in-flight sibling is re-admitted and its `dispatch_seq` re-minted, invalidating
+the `.return-meta.json` echo it is about to write. Falls back to the synchronous all-at-once
+dispatch if `run_in_background`/`name` are rejected/dropped. Run the body once per row:
 
 A lead-stopped hang routes through `stranded_suspected`, never `failed_tasks` directly; keep
 `task_transport_error=false` (never `--transport-error true`; see
@@ -274,7 +274,7 @@ echo "$plan_json" | jq -c '.dispatch[]' | while IFS= read -r row; do
     '.idle_notice_observed[$t]//empty|select(.==$ds)' "$mt_state_file" 2>/dev/null)
   [ -n "$idle_hit" ] && extra_signals="${extra_signals:+${extra_signals}+}idle_notice"
 
-  # D4 message-findings recovery (research phase only; full rationale in "MUST NOT (Postflight
+  # Message-findings recovery (research phase only; full rationale in "MUST NOT (Postflight
   # Boundary)" below): report_missing=true means no usable report file/outcome was recovered, so
   # the lead writes this row's own Agent-tool return text VERBATIM to
   # "${task_dir_rel}/.dispatch/${dispatch_seq}.agent-message.md", then runs:
@@ -285,7 +285,7 @@ echo "$plan_json" | jq -c '.dispatch[]' | while IFS= read -r row; do
       --agent "$agent" --session "$session_id")
     echo "[orchestrate] Task #${t}: message-findings recovery: $recover_json" >&2
   fi
-  # Never changes verdict/dispatch_status/failed_tasks — best-effort save only, per D4.
+  # Never changes verdict/dispatch_status/failed_tasks — best-effort save only.
 
   # ask_user verdicts accumulate for Move 4's batched relay — never asked here, never per-task.
   # Not charged to failed_tasks even on a failed/blocked dispatch_status (halt stays charged) --
@@ -366,9 +366,7 @@ user-decision-contract.md), to the writer's `--obligation` argument; omit when a
 retract any `[BLOCKED]` phase marker (orchestrate-state-machine.md's "What may be charged to
 `failed_tasks`" section) -- non-zero exit reported, non-fatal. Clear `pending_ask_user` for that
 task. A non-blocking decision proceeds on the agent's own recommendation instead of asking, and
-is surfaced in the consolidated output. Unrelated to `detected_defects` (accumulate-and-render
-only, never prompted). Needs no postflight change: it already relays `user_decision` verbatim, so
-`obligation` arrives here already present.
+is surfaced in the consolidated output.
 
 **Batched stall re-prompt relay** (same siting as `AskUserQuestion` above; full instructions in
 orchestrate-state-machine.md's "Abandoned Wrap-Up"): one Agent call per
@@ -376,8 +374,8 @@ orchestrate-state-machine.md's "Abandoned Wrap-Up"): one Agent call per
 with the calls above. Afterward, re-run postflight for that task, apply ordinary verdict
 handling, and move the entry to `stall_reprompted[]` keyed on `{task, dispatch_seq}`.
 
-**Batch gate stage** (Mechanism B of the batch-shared verify-deploy-gate design; after
-`exit_status` resolution, before consolidated-output emission below). Contract:
+**Batch gate stage** (after `exit_status` resolution, before consolidated-output emission
+below). Contract:
 `context/contracts/batch-gate-stage.md` (Trigger, Detachment Mechanics, Coexistence Boundary).
 
 Fire-and-forget launch, never awaited:
@@ -402,10 +400,8 @@ bash .claude/scripts/orchestrate-conclusion-roadmap.sh --session "$session_id" -
 Writes `specs/ROADMAP.md`'s scoped commit (or the loud degrade) and the marker Move 5 Step 6
 deletes.
 
-**Dispatch watchdog reap** (non-blocking): the launch site's `nohup setsid bash ... &` typically
-forks internally (the caller is already a process-group leader), so the pid recorded as `$!` at
-launch is frequently already dead by the time this reap runs — the group-signal below is
-best-effort only and MUST NOT gate the inner-pid signal. Unconditionally signal the recorded
+**Dispatch watchdog reap** (non-blocking): the group-signal below is best-effort only and MUST
+NOT gate the inner-pid signal. Unconditionally signal the recorded
 inner pid at `specs/.orchestration/.watchdog-inner-pid-${session_id}` if present
 (`kill "$(cat ...)"` — this is the pid the script itself recorded for its real, live poll-loop
 child, independent of whatever happened to the outer pid). Separately, if the pidfile at
@@ -456,9 +452,9 @@ Full contract (the five prohibited operations, the D4 verbatim-recovery exceptio
 skill only reads the handoff, drives the state transition, and cleans up temp/marker files.
 
 Also: never hardcode a phase order (dispatch whatever phase `orchestrate-cycle-plan.sh` names);
-the `detected_defects` constraint above (Move 4) applies here too.
-
-Move 3 only; Move 5's table is separate.
+the `detected_defects` constraint above (Move 4) applies here too. This boundary governs Move 3
+only; Move 5 (Conclusion Stage) has its own, separate tool-restriction table in
+`postflight-tool-restrictions.md`'s "Conclusion Stage (Move 5) Tool Restrictions" section.
 
 ## Skill-to-Agent Mapping
 

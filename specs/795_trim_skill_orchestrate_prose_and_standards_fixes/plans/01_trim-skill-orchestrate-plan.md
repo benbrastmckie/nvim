@@ -182,30 +182,32 @@ never by line number — Phase 1's edits shift every number above.
 
 ---
 
-### Phase 3: Remove Move 3/Move 4 Rationale Tails and Fix the Opaque Labels [NOT STARTED]
+### Phase 3: Remove Move 3/Move 4 Rationale Tails and Fix the Opaque Labels [COMPLETED]
 
 **Goal**: Close description scope items 6a, 6b, 6c, 7a, 7b, 7c, and 7e.
 
 **Tasks**:
-- [ ] Drop the bare `(D4)` / `per D4` labels in Move 3; the adjacent pointer to
+- [x] Drop the bare `(D4)` / `per D4` labels in Move 3; the adjacent pointer to
       `## MUST NOT (Postflight Boundary)` already carries the anchor.
-- [ ] Anchor the Move 3 drain-loop paragraph's "V5 contention manifest" to
+- [x] Anchor the Move 3 drain-loop paragraph's "V5 contention manifest" to
       `git-commit-scoped.sh`'s V5 contended-path manifest, and replace "Degrades to today's
       barrier" with a non-relative restatement of the fallback behavior.
-- [ ] Delete the Move 4 AskUserQuestion relay's two trailing design-history sentences, leaving the
+- [x] Delete the Move 4 AskUserQuestion relay's two trailing design-history sentences, leaving the
       `orchestrate-record-decision.sh` -> `orchestrate-retract-blocked-phase.sh` -> "Clear"
-      ordering untouched.
-- [ ] Delete the Move 4 watchdog-reap paragraph's "typically forks internally ... frequently
+      ordering untouched. *(completed: ordering verified unaffected by grep)*
+- [x] Delete the Move 4 watchdog-reap paragraph's "typically forks internally ... frequently
       already dead" rationale clause, keeping the "MUST NOT gate the inner-pid signal" instruction
       and all mechanics.
-- [ ] Drop the batch-gate paragraph's "Mechanism B of the ..." label clause, keeping the
+- [x] Drop the batch-gate paragraph's "Mechanism B of the ..." label clause, keeping the
       "(after `exit_status` resolution, before consolidated-output emission below)" parenthetical.
-- [ ] Replace Move 2's `(Decision 2)` with a file anchor naming `orchestrate-cycle-plan.sh`'s
+- [x] Replace Move 2's `(Decision 2)` with a file anchor naming `orchestrate-cycle-plan.sh`'s
       header comment on `aux_dispatch[]` row composition.
-- [ ] Fold the orphaned "Move 3 only; Move 5's table is separate." sentence into the preceding
+- [x] Fold the orphaned "Move 3 only; Move 5's table is separate." sentence into the preceding
       `## MUST NOT (Postflight Boundary)` paragraph, anchored to
       `postflight-tool-restrictions.md`'s "Conclusion Stage (Move 5) Tool Restrictions" section.
-- [ ] `wc -c` after each edit; re-run `test-stall-reprompt-wiring.sh` after every Move 3 edit.
+- [x] `wc -c` after each edit; re-run `test-stall-reprompt-wiring.sh` after every Move 3 edit.
+      *(completed: Phase 3 total 29,031 -> 28,787 B, 244 B recovered; test-stall-reprompt-wiring.sh
+      PASS after each Move 3 edit)*
 
 **Timing**: 0.75 hours
 
