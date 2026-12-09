@@ -82,38 +82,44 @@ source by the research round and confirmed unchanged: a refusal falls through to
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Reframe the Refusal Diagnostic and Cover It [IN PROGRESS]
+### Phase 1: Reframe the Refusal Diagnostic and Cover It [COMPLETED]
 
 **Goal**: The script distinguishes a benign empty-diff no-op from every other commit failure, and
 says so correctly on STDERR, with a fixture pinning both the text and the exit code.
 
 **Tasks**:
-- [ ] Re-read the post-commit reporting block in
+- [x] Re-read the post-commit reporting block in
       `agent-system/extensions/core/scripts/git-commit-scoped.sh` at HEAD and locate the three
       edit sites by content, not by the line numbers below: where `commit_exit` is finalized, the
-      V8 mismatch ERROR print, and the `commit_exit -ne 0` NOTE.
-- [ ] Insert a `commit_benign_noop` classification after `commit_exit` is finalized and before the
+      V8 mismatch ERROR print, and the `commit_exit -ne 0` NOTE. *(completed)*
+- [x] Insert a `commit_benign_noop` classification after `commit_exit` is finalized and before the
       unconditional `echo "$commit_output"`: true only when `commit_exit -ne 0` AND
-      `commit_output` matches `nothing to commit|nothing added to commit|no changes added to commit`.
-- [ ] Gate the existing V8 mismatch ERROR print on `[ "$commit_exit" -eq 0 ] || [ "$commit_benign_noop" = "true" ]`,
+      `commit_output` matches `nothing to commit|nothing added to commit|no changes added to commit`. *(completed)*
+- [x] Gate the existing V8 mismatch ERROR print on `[ "$commit_exit" -eq 0 ] || [ "$commit_benign_noop" = "true" ]`,
       leaving its text verbatim, so the silent-staging-drop attribution no longer fires for a
-      refusal while remaining unchanged for `commit_exit -eq 0`.
-- [ ] Replace the unconditional NOTE with a two-way branch: keep today's exact NOTE text for the
+      refusal while remaining unchanged for `commit_exit -eq 0`. *(completed)*
+- [x] Replace the unconditional NOTE with a two-way branch: keep today's exact NOTE text for the
       benign case; otherwise emit a new `ERROR:` naming the outcome as BLOCKING, stating explicitly
       that it is not the silent-staging-drop defect (no commit was created), and directing the
       reader to the cause plus any remedy command it names -- then `echo "$commit_output" >&2`.
-- [ ] Confirm the diff touches neither `commit_exit` nor any V6/V8/V9/V10/V13/V14 exit-code
+      *(completed: on resume, discovered the ERROR text's own disambiguating prose literally
+      contained "non-blocking", "silent-staging-drop", and "Verified Finding V8" -- tripping the
+      EE1 fixture's negative-presence assertions for those exact strings. Reworded to convey the
+      same disambiguation without the literal substrings; see Tasks item below.)*
+- [x] Confirm the diff touches neither `commit_exit` nor any V6/V8/V9/V10/V13/V14 exit-code
       decision nor any gate, and that the new strings carry no task number, issue id, record
       number, or commit sha (`rules/no-task-references-in-deliverables.md`,
-      `rules/no-record-versioning-in-deliverables.md`).
-- [ ] Add a fixture to `agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh`
+      `rules/no-record-versioning-in-deliverables.md`). *(completed: confirmed by diff review)*
+- [x] Add a fixture to `agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh`
       using the suite's existing `build_repo`/`run_commit` harness: plant a refusing
       `.githooks/pre-commit` (nonzero exit, one-line cause plus remedy), commit a new-file
       pathspec, and assert (a) the exit code is the hook's own propagated code, not `4` and not
       `5`; (b) the hook's own text appears on STDERR; (c) STDERR contains neither
-      `silent-staging-drop` nor `Verified Finding V8`; (d) HEAD is unchanged.
-- [ ] Cite the suite's existing hook-exits-0-but-drops-content fixture as the negative control
+      `silent-staging-drop` nor `Verified Finding V8`; (d) HEAD is unchanged. *(completed: EE1
+      fixture, all 104 assertions in the full suite pass)*
+- [x] Cite the suite's existing hook-exits-0-but-drops-content fixture as the negative control
       for the preserved `commit_exit -eq 0` path rather than duplicating it; confirm it passes.
+      *(completed: EE1 negative control, passes)*
 
 **Timing**: 1.5 hours
 

@@ -2837,6 +2837,60 @@ else
 fi
 
 # =====================================================================
+# EE1: a hard pre-commit-hook refusal (nonzero exit, no commit created) must be reported as a
+# BLOCKING cause, distinct from the V8 silent-staging-drop defect above -- the shape this record
+# fixes. The hook's own text must appear on STDERR, the V8 ERROR must NOT fire, "non-blocking"
+# must NOT appear, and git's own propagated exit code must survive unchanged (never 4, never 5).
+# =====================================================================
+
+repo_ee1="$(build_repo covered)"
+mkdir -p "$repo_ee1/.git/hooks"
+cat > "$repo_ee1/.git/hooks/pre-commit" <<'HOOK_EOF'
+#!/usr/bin/env bash
+echo "refusing-hook: a fixture gate refuses every commit here" >&2
+echo "refusing-hook: run 'fixture --fix' then retry" >&2
+exit 1
+HOOK_EOF
+chmod +x "$repo_ee1/.git/hooks/pre-commit"
+echo "newcontent" > "$repo_ee1/specs/999_probe/newfile_ee1.txt"
+before_ee1=$(git -C "$repo_ee1" rev-list --count HEAD)
+out_ee1="$(run_commit "$repo_ee1" --message "EE1 probe commit" --session "sess_ee1" -- "specs/999_probe/newfile_ee1.txt" 2>&1)"
+rc_ee1=$?
+after_ee1=$(git -C "$repo_ee1" rev-list --count HEAD 2>/dev/null || echo "$before_ee1")
+
+if [ "$rc_ee1" -eq 1 ] && [ "$after_ee1" -eq "$before_ee1" ] \
+  && echo "$out_ee1" | grep -qF "refusing-hook: a fixture gate refuses every commit here" \
+  && echo "$out_ee1" | grep -qF "refusing-hook: run 'fixture --fix' then retry" \
+  && ! echo "$out_ee1" | grep -q "silent-staging-drop" \
+  && ! echo "$out_ee1" | grep -q "Verified Finding V8" \
+  && ! echo "$out_ee1" | grep -qi "non-blocking" \
+  && echo "$out_ee1" | grep -qE "^ERROR:.*BLOCKING"; then
+  common_test_pass "EE1: a hard pre-commit-hook refusal is reported as a BLOCKING ERROR reproducing the hook's own text, never as the V8 silent-staging-drop defect and never as non-blocking -- exit code preserved as the hook's own (1), no commit created"
+else
+  common_test_fail "EE1: expected rc=1, no new commit, hook text on STDERR, no silent-staging-drop/V8/non-blocking wording, a BLOCKING ERROR line; got rc=$rc_ee1 before=$before_ee1 after=$after_ee1 output=$out_ee1"
+fi
+
+# --- EE1 negative control: the suite's existing V8 fixture (X1, same repo shape plus a planted
+# drop-injection hook that exits 0) must still fire the V8 ERROR unchanged -- confirming EE1's
+# new gate narrows the V8 ERROR to a genuine commit_exit-0 drop rather than suppressing it
+# outright. Re-derives X1's own scenario rather than depending on suite ordering. ---
+repo_ee1neg="$(build_repo covered)"
+echo "stale-regeneration" > "$repo_ee1neg/specs/999_probe/file.txt"
+git -C "$repo_ee1neg" add specs/999_probe/file.txt
+git -C "$repo_ee1neg" commit -q -m "seed stale content"
+stale_sha_ee1neg=$(git -C "$repo_ee1neg" rev-parse HEAD:specs/999_probe/file.txt)
+plant_drop_hook "$repo_ee1neg" "specs/999_probe/file.txt" "$stale_sha_ee1neg"
+echo "correct-regenerated-content" > "$repo_ee1neg/specs/999_probe/file.txt"
+out_ee1neg="$(run_commit "$repo_ee1neg" --message "EE1 negative-control probe" --session "sess_ee1neg" -- "specs/999_probe/file.txt" 2>&1)"
+rc_ee1neg=$?
+
+if [ "$rc_ee1neg" -eq 5 ] && echo "$out_ee1neg" | grep -q "ERROR:.*V8"; then
+  common_test_pass "EE1 negative control: the existing V8 fixture (commit_exit 0, a genuine drop) still fires the V8 ERROR and exit 5 unchanged, confirming EE1's new gate narrows rather than suppresses V8"
+else
+  common_test_fail "EE1 negative control: expected rc=5 with V8 ERROR text (regression in the existing V8 fixture); got rc=$rc_ee1neg output=$out_ee1neg"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

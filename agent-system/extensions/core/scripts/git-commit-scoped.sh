@@ -1514,6 +1514,16 @@ fi
 
 echo "$commit_output"
 
+# --- commit_benign_noop classification: a nonzero commit_exit is a benign, routine no-op ONLY
+# when commit_output matches one of git's own three fixed "nothing to commit" literals -- never
+# any repository-specific hook text, so this stays hook-agnostic across every deploy. Every other
+# nonzero commit_exit (most commonly a pre-commit hook refusing the attempt) is NOT benign and
+# must not be characterized as such below. ---
+commit_benign_noop=false
+if [ "$commit_exit" -ne 0 ] && echo "$commit_output" | grep -qiE 'nothing to commit|nothing added to commit|no changes added to commit'; then
+  commit_benign_noop=true
+fi
+
 # --- V8 post-commit integrity gate: verify every V8-snapshotted path actually landed in HEAD as
 # intended. Runs unconditionally here (regardless of commit_exit, and BEFORE the V6 gate below so
 # V8's own diagnostic is never suppressed by V6's exit 4 — the two gates are independent and
@@ -1544,7 +1554,7 @@ if [ "$v8_enabled" = "true" ] && [ "${#v8_intent[@]}" -gt 0 ]; then
   done
 fi
 
-if [ "${#v8_mismatches[@]}" -gt 0 ]; then
+if [ "${#v8_mismatches[@]}" -gt 0 ] && { [ "$commit_exit" -eq 0 ] || [ "$commit_benign_noop" = "true" ]; }; then
   echo "ERROR: git-commit-scoped.sh detected a PARTIAL commit — one or more named positive pathspecs did not land in HEAD as intended (Verified Finding V8). This is the silent-staging-drop defect: the V7 index verification above proves only that staging COULD succeed, never what 'git commit -- <pathspec>' actually snapshotted, because git re-reads the working tree fresh for each named path at commit time rather than committing whatever git add last staged. Mismatching path(s):" >&2
   for v8_m in "${v8_mismatches[@]}"; do
     echo "  - ${v8_m%%:::*} (${v8_m#*:::})" >&2
@@ -1562,7 +1572,12 @@ if [ "$commit_exit" -ne 0 ] && [ "${#dropped_pathspecs[@]}" -gt 0 ]; then
 fi
 
 if [ "$commit_exit" -ne 0 ]; then
-  echo "NOTE: Nothing to commit or git commit failed (non-blocking)" >&2
+  if [ "$commit_benign_noop" = "true" ]; then
+    echo "NOTE: Nothing to commit or git commit failed (non-blocking)" >&2
+  else
+    echo "ERROR: git-commit-scoped.sh's commit attempt was refused or failed (exit ${commit_exit}) -- this is BLOCKING; no commit was created, so this is not a case of a created commit silently dropping a staged path. A pre-commit hook refusing the attempt is the most likely cause. The captured cause and any remedy it names are reproduced below -- resolve it and retry; this outcome must be treated as blocking, never dismissed:" >&2
+    echo "$commit_output" >&2
+  fi
 fi
 
 # --- V8 exit-code decision: only a commit that WAS created (commit_exit 0) and still dropped a
