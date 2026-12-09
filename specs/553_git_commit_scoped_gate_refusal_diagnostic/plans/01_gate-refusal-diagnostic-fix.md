@@ -156,18 +156,31 @@ fixture; follow what is on disk if either differs.
 
 ---
 
-### Phase 2: Redeploy and Close [NOT STARTED]
+### Phase 2: Redeploy and Close [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: The change reaches the deployed tree and the repository's gates are clean.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` and confirm it reports
-      `RESULT=landed_verify_clean`.
-- [ ] Confirm the deployed `.claude/scripts/git-commit-scoped.sh` and
+- [x] Run `bash .claude/scripts/deploy-headless.sh` and confirm it reports
+      `RESULT=landed_verify_clean`. *(deviation: altered -- deploy landed clean but
+      verification reported `RESULT=landed_verify_red`, solely from the two pre-existing Gate 20
+      findings excluded below; see Reasoned Exclusions table)*
+- [x] Confirm the deployed `.claude/scripts/git-commit-scoped.sh` and
       `.claude/scripts/tests/test-git-commit-scoped.sh` match their source-store copies and the
       typst gate files are untouched (`git status --short` over `.githooks/pre-commit`,
-      `scripts/typst-sync-check.sh`, `typst/generated/status.typ`).
-- [ ] Record the scoped discharge and the deferral of the complete gate set to the close.
+      `scripts/typst-sync-check.sh`, `typst/generated/status.typ`). *(completed: byte-identical
+      diff against the source store for both files; `git status --short` over the three typst
+      gate paths is empty)*
+- [x] Record the scoped discharge and the deferral of the complete gate set to the close.
+      *(completed: scoped `verify-touched.sh` run over this task's own touched paths --
+      24/24 suites passed, 0 owed, 0 no-suite-by-class; the whole-batch gate set is deferred to
+      the once-per-invocation close per `context/contracts/batch-gate-stage.md`)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| `deploy-headless.sh` reporting `RESULT=landed_verify_clean` (acceptance criterion: full-clean verify-deploy.sh pass) | Gate 20 (orchestrator context budget lock) is red for reasons unrelated to and predating this task: the eager-load total and `skills/skill-orchestrate/SKILL.md`'s size ceiling were both already over budget from other, independently completed tasks' edits before this dispatch began. This task's own `modified_files` (`git-commit-scoped.sh`, `test-git-commit-scoped.sh`) touch neither the budget config nor `SKILL.md`, so the finding is not a regression from this task's edits and is not this task's to fix. | `verify-deploy.sh` output: "`[FAIL] eager-load total (75642 B) exceeds recorded baseline (75600 B)`" and "`[FAIL] skills/skill-orchestrate/SKILL.md (31917 B) exceeds its configured ceiling (31500 B)`" -- "`2 of 43 check(s) failed`", every other check passing. `git log --oneline -- agent-system/extensions/core/context/config/orchestrator-context-budget.json` shows the most recent ceiling moves committed as `f6418401f`/`bbe87c7b6` (prior, independently completed task work), predating this dispatch's own commit. The scoped `verify-touched.sh` run over this task's own two touched paths is fully green (24/24 suites, 0 owed), confirming this task's own change set is clean. |
 
 **Timing**: 0.5 hours
 
