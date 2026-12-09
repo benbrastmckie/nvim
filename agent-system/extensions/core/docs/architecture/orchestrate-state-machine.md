@@ -1133,9 +1133,12 @@ load-bearing:
   `failed_tasks_cause[task] = "dependency"` at charge time. The other four are judgments about
   THIS session's own dispatch history, not repository state, and stay permanent for the rest of
   the session by design, with no tag written at all: the `needs_human` charge in
-  `orchestrate-cycle-plan.sh`; the off-schema/failed/blocked dispatch verdict charge in
-  `orchestrate-cycle-postflight.sh`; and the `MAX_INFRA_FAILURES`-cap charge and the generic
-  `verdict == "failed"` charge, both in `skill-orchestrate/SKILL.md`. At the top of every cycle,
+  `orchestrate-cycle-plan.sh`; and three charge sites all folded into
+  `orchestrate-cycle-postflight.sh` (folded in from `skill-orchestrate/SKILL.md`'s former Move 3
+  inline bash — see `orchestrate-cycle-postflight.md`'s "What The Script Owns vs. What The
+  Callers Own" section) -- the off-schema/failed/blocked dispatch verdict charge, the
+  `max-infra-failures`-cap charge, and the generic `verdict == "failed"` (not re-promptable)
+  charge. At the top of every cycle,
   before the all-terminal check can ever short-circuit the rest of composition,
   `orchestrate-cycle-plan.sh` re-evaluates the SAME dependency-verdict function every
   dependency-tagged `failed_tasks` member against `dependency_lists` freshly read from
@@ -1551,8 +1554,10 @@ A documented exclusion or an honest `partial` is an acceptable result of that re
 again with no artifacts is not. Only one re-prompt is owed: a second no-outcome return on the same
 dispatch is a genuine failure and takes the ordinary path.
 
-**Where this actually runs**: `skill-orchestrate/SKILL.md`'s Move 3 reads `stall_suspected` per
-row and, on the first occurrence for that task's current `dispatch_seq`, accumulates the task to
+**Where this actually runs**: `orchestrate-cycle-postflight.sh` itself reads `stall_suspected` per
+row (folded in from `skill-orchestrate/SKILL.md`'s former Move 3 inline bash — see
+`orchestrate-cycle-postflight.md`'s "What The Script Owns vs. What The Callers Own" section) and,
+on the first occurrence for that task's current `dispatch_seq`, accumulates the task to
 `pending_stall_reprompt[]` instead of charging `failed_tasks` immediately — issuing no Agent call
 itself, since Move 2's "never interleaved with dispatch" rule and the Postflight Boundary both
 forbid that. Move 4's branch move then drains `pending_stall_reprompt[]` with a **batched stall
@@ -1601,11 +1606,13 @@ naturally-returned empty dispatch would.
 `stall_suspected`, never an added disjunct to that field's own trigger expression. A prior,
 on-the-record ruling forbids widening `stall_suspected` itself, and this detector produces no
 evidence bearing on that ruling — it is a different observation (heartbeat staleness, not commit
-presence) with a different, non-overlapping blind spot, routed into the SAME relay by Move 3's
-own predicate (`$susp or $strand`), never by merging the two fields into one.
+presence) with a different, non-overlapping blind spot, routed into the SAME relay by
+`orchestrate-cycle-postflight.sh`'s own folded-in predicate (`$susp or $strand`), never by
+merging the two fields into one.
 
-**Routing is identical, labeling is not.** Move 3 ORs both signals into the single re-prompt
-predicate feeding `pending_stall_reprompt[]`/`stall_ledger[]`, keeping the existing
+**Routing is identical, labeling is not.** `orchestrate-cycle-postflight.sh` ORs both signals
+into the single re-prompt predicate feeding `pending_stall_reprompt[]`/`stall_ledger[]`, keeping
+the existing
 `stall_reprompted[]` `{task, dispatch_seq}` idempotency key completely unchanged — exactly one
 re-prompt per dispatch regardless of which signal (or both) fired. What changes is that each
 queued entry now carries a `signal` field (`"stall"`, `"strand"`, `"outer_bound"`, or
@@ -1663,9 +1670,10 @@ shape the file already uses elsewhere) and proceeds to Move 3 for that task — 
 3/Move 4 machinery already described above does the actual work, once that task's own dispatch
 eventually reaches Move 3's per-task loop.
 
-**Exactly one re-prompt is owed, through the unchanged relay.** Move 3 reads
-`idle_notice_observed[$t]` for the row it is currently processing and, on a match against that
-row's own `dispatch_seq_for_row`, appends `idle_notice` to `extra_signals` — routed into the
+**Exactly one re-prompt is owed, through the unchanged relay.**
+`orchestrate-cycle-postflight.sh` reads `idle_notice_observed[$t]` for the task it is currently
+processing and, on a match against that task's own `expected_dispatch_seq`, appends
+`idle_notice` to its own folded-in `extra_signals` — routed into the
 identical `pending_stall_reprompt[]`/`stall_ledger[]` relay `stall_suspected` and
 `stranded_suspected` already share, keyed on the SAME unchanged `stall_reprompted[]` `{task,
 dispatch_seq}` idempotency key. No existing field's trigger expression is widened by this:
@@ -2003,17 +2011,21 @@ Three fields back the **stall re-prompt relay** (see "Abandoned Wrap-Up" above f
 mechanism, including its "The Strand Variant: `stranded_suspected`" and "Idle-Notice Variant"
 subsections): entries in `pending_stall_reprompt[]` and `stall_ledger[]` can now originate from
 `stall_suspected`, `stranded_suspected`, a watchdog `outer_bound_reached` alert row, and/or an
-idle-notice observation — Move 3's own `$susp or $strand or ($extra_signals != "")` predicate,
-unchanged idempotency key. `pending_stall_reprompt: []` — written by Move 3 on a
-first-occurrence of any of the four, entries shaped `{"task": <int>, "dispatch_seq": <int>,
-"phase": <string>, "agent": <string>, "cycle": <int>, "signal": <string>}` (`agent` is the
-`subagent_type` the original dispatch used, so Move 4's relay can re-dispatch to the same one;
-`signal` is `"stall"`, `"strand"`, `"outer_bound"`, or `"idle_notice"`, `"+"`-joined when several
-fire on the same dispatch, so a reader can always tell which detector(s) triggered this entry);
-read and drained by Move 4's batched relay. `stall_reprompted: []` — written by Move 4 once its
-relay call and follow-up postflight have run for an entry, shaped `{"task": <int>,
-"dispatch_seq": <int>}`; read by Move 3's suppression guard to bound the obligation to exactly
-one re-prompt per `dispatch_seq`, regardless of which signal(s) fired. `stall_ledger: []` — an
+idle-notice observation — `orchestrate-cycle-postflight.sh`'s own folded-in
+`$susp or $strand or ($extra_signals != "")` predicate (folded in from `skill-orchestrate/
+SKILL.md`'s former Move 3 inline bash; see `orchestrate-cycle-postflight.md`'s "What The Script
+Owns vs. What The Callers Own" section), unchanged idempotency key. `pending_stall_reprompt: []`
+— written by `orchestrate-cycle-postflight.sh` on a first-occurrence of any of the four, entries
+shaped `{"task": <int>, "dispatch_seq": <int>, "phase": <string>, "agent": <string>, "cycle":
+<int>, "signal": <string>}` (`agent` is the `subagent_type` the original dispatch used, so Move
+4's relay can re-dispatch to the same one; `signal` is `"stall"`, `"strand"`, `"outer_bound"`, or
+`"idle_notice"`, `"+"`-joined when several fire on the same dispatch, so a reader can always tell
+which detector(s) triggered this entry); read and drained by Move 4's batched relay.
+`stall_reprompted: []` — written by Move 4 once its relay call and follow-up postflight have run
+for an entry, shaped `{"task": <int>, "dispatch_seq": <int>}`; read by
+`orchestrate-cycle-postflight.sh`'s own folded-in suppression guard to bound the obligation to
+exactly one re-prompt per `dispatch_seq`, regardless of which signal(s) fired. `stall_ledger: []`
+— an
 append-only observation log of every occurrence of any of the four, entries shaped `{"task":
 <int>, "dispatch_seq": <int>, "phase": <string>, "cycle": <int>, "signal": <string>}`, following
 `defer_ledger`'s exact MUST NOT: never read by any eligibility, admission, all-terminal, circuit
@@ -2021,8 +2033,9 @@ breaker, or convergence check, and never merged into `defer_ledger` or `idle_ove
 
 `idle_notice_observed: {}` — map task_num (string) -> the `dispatch_seq` an idle notice was
 observed against for that task, written by the Idle-Notice Variant rule at the end of Move 2
-(null-safe `jq ... > tmp && mv`, never an Agent call) and read by Move 3's per-task loop to
-decide whether to append `idle_notice` to that row's `extra_signals`. Distinct from the three
+(null-safe `jq ... > tmp && mv`, never an Agent call) and read by
+`orchestrate-cycle-postflight.sh`'s own folded-in bookkeeping, inside Move 3's per-task loop, to
+decide whether to append `idle_notice` to that task's `extra_signals`. Distinct from the three
 relay fields above — the sentence introducing them names exactly three on purpose, and this
 field is not a fourth member of that count; it is the observation log the idle-notice rule
 itself owns, upstream of the relay those three fields back.

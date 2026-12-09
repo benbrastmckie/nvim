@@ -46,6 +46,21 @@ staleness gate, the `dispatch_seq` identity gate, `.return-meta.json` recovery
 `user_decision` relay, status transition with the completion-claim gate, artifact link + round
 advance, the `modified_files`-vs-`file_scope` excursion advisory, and the per-task scoped commit.
 
+**WORK (o), the folded-in Move-3 bookkeeping block** (immediately after the `stranded_suspected`
+computation, gated identically to WORK (j) — multi-task engine only, `is_live`-only): the
+watchdog-alert/idle-notice fold-in (a matching `--alert-file` row's `.verdict` ORs into a LOCAL
+copy of `stranded_suspected` and/or feeds a local `extra_signals`, never rewriting the
+`stranded_suspected` field this script's own JSON output emits), `pending_ask_user`
+accumulation on an `ask_user` verdict, the infra-failure charge against `--max-infra-failures`
+(default 3) once a `defer`+`infra_exempt_cycle` dispatch's own `infra_failures[task]` count
+reaches the threshold, and the stall/strand re-prompt routing (a `failed`, non-halt verdict
+either queues `pending_stall_reprompt[]`/`stall_ledger[]`, or — when a re-prompt for this exact
+`{task, dispatch_seq}` was already spent (`stall_reprompted[]`) — charges `failed_tasks` instead).
+This block was folded in from `skill-orchestrate/SKILL.md`'s former Move 3 inline bash — see
+`orchestrate-state-machine.md`'s own per-field documentation for the full signal semantics. The
+two new flags, `--alert-file PATH` (optional — legitimately absent when `.dispatch[]` was empty
+that cycle) and `--max-infra-failures N` (optional, default 3), feed this block only.
+
 The caller (Move 3) keeps ONLY what the script does not and
 must not own:
 

@@ -1,43 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/plans/01_extract-bookkeeping-to-scripts.md",
-      "summary": "Four-phase, strictly-sequential plan moving skill-orchestrate's Move 3 bookkeeping, Move 2/4 watchdog launch-and-reap, and Move 4 finalization bash into tested scripts, then locking the saving via a measured ceiling_bytes lowering and one redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The plan is fully scoped against stable research whose every measurement re-derived at plan time with zero drift; all homes are decided, all gate baselines measured, and no further research, revision, or division is needed.",
-    "evidence": [
-      "Research report's three key figures re-measured exactly at HEAD: SKILL.md 28716 B, orchestrate-cycle-postflight.sh 232803 B, Move 3 region 8822 B",
-      "All four overlapping records (655, 769, 789, 794) re-read at plan time: still not_started/partial, none dispatched",
-      "Full source-store suite baseline measured at starting commit 08c730f9f: 251 passed, 4 failed (1 expected, 3 NEW), 1 skipped, 256 total",
-      "Gate 20 measured NOT green at starting commit (eager-load total 75642 B vs baseline 75600 B); every gate-20 criterion phrased per-check as a result",
-      "Gates 3, 5, 9, 13 and 27, 29, 30, 33 all measured green at starting commit, so Phase 4 holds them absolutely and Phases 1-3 defer the drift gates by name",
-      "suite_selection_select run once per phase over each phase's whole declared path set; outputs recorded verbatim in the plan",
-      "Plan passes validate-artifact.sh in both default and --strict mode with 0 warnings; plan-file-scope-harvest.sh yields all 16 declared paths including __WHOLE_TREE__"
-    ]
-  },
-  "next_steps": "Run /orchestrate 796 to execute the plan",
-  "phase_count": 4,
-  "estimated_hours": 5,
-  "dependency_waves": [[1], [2], [3], [4]],
-  "memory_candidates": [
-    {
-      "content": "When folding a new responsibility into an existing lifecycle script versus adding a sibling script at a shared boundary, the deciding rule is read-modify-write ownership of the shared state file, not size or apparent cohesion. Prefer folding into the script that already holds that file open (it avoids duplicating a race-prone `jq ... > tmp && mv` pass); prefer a sibling script when the new responsibility is independently triggerable or skippable, which is what makes an existing boundary legitimately multi-script. This resolved two structurally similar extractions to opposite homes in one planning pass: Move 3's bookkeeping folded into orchestrate-cycle-postflight.sh (already a writer of the same mt_state_file fields), while Move 4's finalization became a third sibling at the Move 4/5 boundary alongside orchestrate-batch-gate.sh and orchestrate-conclusion-roadmap.sh.",
-      "category": "PATTERN",
-      "source_artifact": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/plans/01_extract-bookkeeping-to-scripts.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["script-extraction", "shared-boundary", "sibling-script", "state-file-ownership", "lifecycle-script", "orchestrate"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796841279_5532a0_796",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1796841279_5532a0",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 5
+  "dispatch_seq": 6
 }

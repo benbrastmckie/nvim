@@ -1,7 +1,7 @@
 # Implementation Plan: Task #796
 
 - **Task**: 796 - Move skill-orchestrate's inline loop bookkeeping into tested scripts
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: None blocking. Four open same-territory records (see Risks & Mitigations) require a pre-phase status re-read, not an edge.
 - **Research Inputs**: specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/reports/01_extraction-homes-and-ordering.md
@@ -233,7 +233,7 @@ editing.
 
 ---
 
-### Phase 1: Extraction A -- Move 3 bookkeeping into orchestrate-cycle-postflight.sh [NOT STARTED]
+### Phase 1: Extraction A -- Move 3 bookkeeping into orchestrate-cycle-postflight.sh [COMPLETED]
 
 **Goal**: The watchdog-alert/idle-notice fold-in, the `pending_ask_user` accumulation, the
 infra-failure charge against `MAX_INFRA_FAILURES`, and the stall/strand routing jq all execute
@@ -242,10 +242,10 @@ and the message-findings recovery branch.
 
 **Tasks**:
 
-- [ ] Re-read `specs/state.json` for records `655` and `794` (the two sharing this phase's files).
+- [x] Re-read `specs/state.json` for records `655` and `794` (the two sharing this phase's files). *(completed: both still not_started at dispatch time; no overlap)*
       If either has moved to `researching`/`planning`/`implementing` since this plan was written,
       re-derive the overlap before editing rather than trusting the recorded snapshot.
-- [ ] Write the characterization assertions FIRST, against the current inline behavior, extending
+- [x] Write the characterization assertions FIRST, against the current inline behavior, extending
       `scripts/tests/test-orchestrate-cycle-postflight.sh`: for each of the four blocks, drive a
       fixture `mt_state_file` and assert the exact post-state. Minimum coverage, one case each:
       an `ask_user` verdict appends `{task, decision}` to `pending_ask_user`; a `defer` verdict
@@ -257,36 +257,36 @@ and the message-findings recovery branch.
       `outer_bound_reached` alert row feeds `extra_signals`; an `idle_notice_observed[t]` match
       appends `idle_notice` to `extra_signals`. Run them and confirm they pass against today's
       code before any move.
-- [ ] Add `--alert-file PATH` (optional; legitimately absent when `.dispatch[]` was empty this
+- [x] Add `--alert-file PATH` (optional; legitimately absent when `.dispatch[]` was empty this
       cycle) and `--max-infra-failures N` (optional, default 3, mirroring the inherited
       `MAX_INFRA_FAILURES` env default) to the script's argument parsing and usage string.
-- [ ] Move the four blocks into the script, writing them through the script's own existing
+- [x] Move the four blocks into the script, writing them through the script's own existing
       `mt_state_file` read-modify-write site rather than opening a second pass over the same file.
       Reuse the `user_decision` value the script already computes internally instead of reading it
       back out of its own stdout. Keep the `| not` jq pattern; never `!=`.
-- [ ] Preserve verbatim every stderr line a consumer may grep, including
+- [x] Preserve verbatim every stderr line a consumer may grep, including
       `[orchestrate] #${t} STALL SUSPECTED (dispatch_seq=...)`,
       `[orchestrate] #${t} STRAND SUSPECTED (dispatch_seq=...)`, and the OFF-SCHEMA halt line.
       Where a line moves from the lead into the script, it must still appear on stderr with
       identical text.
-- [ ] Update the script's forward-pointer header comments that currently name SKILL.md's Move 3 as
+- [x] Update the script's forward-pointer header comments that currently name SKILL.md's Move 3 as
       the consumer of a mechanism the script now owns itself (the `stall_suspected` comment is one;
       sweep for others by grepping the script for `SKILL.md`).
-- [ ] Shrink Move 3's fenced bash in `SKILL.md` to: the per-row field reads, the
+- [x] Shrink Move 3's fenced bash in `SKILL.md` to: the per-row field reads, the
       `task_transport_error`/quota judgment inputs, the `orchestrate-cycle-postflight.sh` call now
       carrying `--alert-file`/`--max-infra-failures`, the diagnostic log lines, and the
       `report_missing=true` message-findings recovery branch (which needs the Agent tool's own
       return text and so cannot move). Keep the `### Move 3: Postflight` heading exactly.
-- [ ] Re-point `scripts/tests/test-stall-reprompt-wiring.sh`: change its `sed`-range extraction of
+- [x] Re-point `scripts/tests/test-stall-reprompt-wiring.sh`: change its `sed`-range extraction of
       the jq program to the new home and new anchors, and re-scope every Move-3-region assertion
       that reads SKILL.md for a block that no longer lives there. Add a guard that FAILS when the
       extraction comes back empty, so the suite can never again pass by extracting nothing.
-- [ ] Update `docs/architecture/orchestrate-cycle-postflight.md`'s "What The Script Owns vs. What
+- [x] Update `docs/architecture/orchestrate-cycle-postflight.md`'s "What The Script Owns vs. What
       The Callers Own" section to move these four responsibilities from the caller column to the
       script column, and to describe the two new flags.
-- [ ] Update `docs/architecture/orchestrate-state-machine.md` wherever it names Move 3's inline
+- [x] Update `docs/architecture/orchestrate-state-machine.md` wherever it names Move 3's inline
       bash as the owner of these blocks.
-- [ ] Confirm no file landing under `agent-system/**` gained a task-number reference or any
+- [x] Confirm no file landing under `agent-system/**` gained a task-number reference or any
       record-versioning phrasing ("previously", "no longer", "v2", "supersedes").
 
 **Timing**: 1.5 hours

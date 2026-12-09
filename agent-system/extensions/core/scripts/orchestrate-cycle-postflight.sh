@@ -201,6 +201,7 @@
 #     [--quota-alternatives TEXT] \
 #     [--force-invoked true|false] [--loop-guard-file PATH] [--dispatch-seq N] \
 #     [--dispatch-start-ts N] [--command-suffix SUFFIX] [--handoff-expected true|false] \
+#     [--alert-file PATH] [--max-infra-failures N] \
 #     [--hard] [--dry-run]
 #
 # Output: one compact JSON line on stdout:
@@ -239,18 +240,19 @@
 #     turns a recorded aux_pending entry into a dispatch.
 #   stall_suspected: true only when phase is plan/implement AND no outcome was recovered AND this
 #     task produced >=1 commit at/after dispatch_start_ts -- the abandoned-wrap-up signature. Pure
-#     advisory: never changes verdict/status/failed_tasks. Consumer: skill-orchestrate/SKILL.md's
-#     Move 3 reads this field and, on a first occurrence for the dispatch's current dispatch_seq,
-#     accumulates it to pending_stall_reprompt[] instead of charging failed_tasks; Move 4's
-#     branch move then re-prompts the dispatch once (foreground verification, close all phases,
-#     write all three artifacts) before the verdict is ever accepted, so committed work is not
-#     discarded as a failure. A dispatch that stalls before its first commit leaves the count at
-#     zero, so this field stays false and the dispatch falls through to the ordinary no-outcome
-#     path -- correct, since a dispatch with zero commits has no committed work at stake. The
-#     trigger is deliberately NOT widened with an OR against a stale dispatch_seq (see
-#     docs/architecture/handoff-schema.md's "Readers MUST check freshness" section): that would
-#     destroy the commit-gated conjunction's only discrimination between an abandoned wrap-up and
-#     a dispatch that never did anything. See the field's own block below.
+#     advisory: never changes verdict/status/failed_tasks on its own. Consumer: this script's own
+#     WORK (o) block (below, after stranded_suspected) reads this field and, on a first occurrence
+#     for the dispatch's current dispatch_seq, accumulates it to pending_stall_reprompt[] instead
+#     of charging failed_tasks; skill-orchestrate/SKILL.md's Move 4 branch move then re-prompts
+#     the dispatch once (foreground verification, close all phases, write all three artifacts)
+#     before the verdict is ever accepted, so committed work is not discarded as a failure. A
+#     dispatch that stalls before its first commit leaves the count at zero, so this field stays
+#     false and the dispatch falls through to the ordinary no-outcome path -- correct, since a
+#     dispatch with zero commits has no committed work at stake. The trigger is deliberately NOT
+#     widened with an OR against a stale dispatch_seq (see docs/architecture/handoff-schema.md's
+#     "Readers MUST check freshness" section): that would destroy the commit-gated conjunction's
+#     only discrimination between an abandoned wrap-up and a dispatch that never did anything. See
+#     the field's own block below.
 #   stranded_suspected: true only when no outcome was recovered AND dispatch_start_ts is known
 #     AND dispatch-strand-probe.sh's EARLY-captured verdict (captured before WORK (j) releases
 #     this task's lock, since the probe reads the SAME lock state the release call clears) is
@@ -258,12 +260,14 @@
 #     trigger (separate field, separate name, by deliberate, on-the-record ruling). Phase-agnostic
 #     and NOT commit-gated, unlike stall_suspected: the measured total-loss instance this field
 #     exists for was a research dispatch with zero commits, which a commit-gated signal cannot
-#     see by construction. Pure advisory, same as stall_suspected/report_missing. Consumer:
-#     skill-orchestrate/SKILL.md's Move 3 ORs this field into the same re-prompt predicate
-#     stall_suspected already feeds, reusing the identical pending_stall_reprompt[]/
-#     stall_reprompted[] mechanism and idempotency key. See
-#     context/patterns/task-lock.md's "`held-live` Interpretation Is Context-Dependent, Not
-#     Universal" subsection for the full per-context contract this field's producer implements.
+#     see by construction. Pure advisory, same as stall_suspected/report_missing -- this exact
+#     JSON field is never rewritten by the fold-in below. Consumer: this script's own WORK (o)
+#     block ORs a SEPARATE local copy of this field against the dispatch watchdog's own alert
+#     file (never this field itself) into the same re-prompt predicate stall_suspected already
+#     feeds, reusing the identical pending_stall_reprompt[]/stall_reprompted[] mechanism and
+#     idempotency key. See context/patterns/task-lock.md's "`held-live` Interpretation Is
+#     Context-Dependent, Not Universal" subsection for the full per-context contract this field's
+#     producer implements.
 #   report_missing: true only when phase="research" AND (no outcome was ever recovered, OR the
 #     research report gate refused a claimed "researched" transition) AND no non-empty report
 #     file exists for the round this dispatch was expected to produce. The lead
@@ -361,6 +365,7 @@ Usage: orchestrate-cycle-postflight.sh <task_number> --session SID --state-file 
          [--quota-alternatives TEXT] \
          [--force-invoked true|false] [--loop-guard-file PATH] [--dispatch-seq N] \
          [--dispatch-start-ts N] [--command-suffix SUFFIX] [--handoff-expected true|false] \
+         [--alert-file PATH] [--max-infra-failures N] \
          [--hard] [--dry-run]
 USAGE
 }
@@ -388,6 +393,8 @@ command_suffix=""
 hard_mode="false"
 dry_run="false"
 handoff_expected="true"
+alert_file=""
+max_infra_failures="3"
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -410,6 +417,8 @@ while [ "$#" -gt 0 ]; do
     --dispatch-start-ts) dispatch_start_ts_flag="${2:-}"; shift 2 ;;
     --command-suffix) command_suffix="${2:-}"; shift 2 ;;
     --handoff-expected) handoff_expected="${2:-true}"; shift 2 ;;
+    --alert-file) alert_file="${2:-}"; shift 2 ;;
+    --max-infra-failures) max_infra_failures="${2:-3}"; shift 2 ;;
     --hard) hard_mode="true"; shift ;;
     --dry-run) dry_run="true"; shift ;;
     --help|-h) usage; exit 0 ;;
@@ -2984,13 +2993,14 @@ fi
 # Flatness is preserved.
 #
 # THE REAL CONSUMER (named here so this comment cannot drift back to describing an obligation
-# nothing executes): skill-orchestrate/SKILL.md's Move 3 extracts this field and, on its first
-# occurrence for the dispatch's current dispatch_seq, accumulates it to pending_stall_reprompt[]
-# instead of charging failed_tasks; Move 4's branch move drains that queue with a batched relay
-# (beside its AskUserQuestion relay), issuing exactly one re-prompt per dispatch_seq
-# (stall_reprompted[] is the idempotency key). This script computes and emits the signal only --
-# it never dispatches anything itself; see context/standards/postflight-tool-restrictions.md and
-# docs/architecture/handoff-schema.md's "Postflight Boundary" section for that division of labour.
+# nothing executes): this script's own WORK (o) block (below, after stranded_suspected) extracts
+# this field and, on its first occurrence for the dispatch's current dispatch_seq, accumulates it
+# to pending_stall_reprompt[] instead of charging failed_tasks; skill-orchestrate/SKILL.md's Move
+# 4 branch move drains that queue with a batched relay (beside its AskUserQuestion relay), issuing
+# exactly one re-prompt per dispatch_seq (stall_reprompted[] is the idempotency key). This script
+# computes, routes AND emits the signal -- it never dispatches an Agent call itself; see
+# context/standards/postflight-tool-restrictions.md and docs/architecture/handoff-schema.md's
+# "Postflight Boundary" section for that division of labour.
 #
 # BOUNDARY: a stall occurring before this task's first commit leaves stall_commit_count at zero,
 # so this field stays false and the dispatch falls through to the ordinary no-outcome/failed
@@ -3046,23 +3056,95 @@ fi
 # on-the-record ruling this restates). The two fields are lexically distinct (`stall_suspected`
 # vs. `stranded_suspected`) specifically so a reader cannot conflate the abandoned-wrap-up
 # signature with the heartbeat-strand signature -- they are different observations with
-# different remedies, routed through the same one-re-prompt relay by the lead, never merged here.
+# different remedies, routed through the same one-re-prompt relay, never merged here.
 #
 # ADVISORY, exactly like stall_suspected and report_missing: never changes verdict,
-# persisted_status, or failed_tasks bookkeeping. THE REAL CONSUMER (named here so this comment
-# cannot drift back to describing an obligation nothing executes): skill-orchestrate/SKILL.md's
-# Move 3 ORs this field into the same re-prompt predicate stall_suspected already feeds, keeping
-# the existing stall_reprompted[] `{task, dispatch_seq}` idempotency key unchanged -- exactly one
-# re-prompt per dispatch_seq regardless of which signal fired. See
-# context/patterns/task-lock.md's "`held-live` Interpretation Is Context-Dependent, Not
-# Universal" subsection for the full per-context `held-live` contract this field's producer
-# (dispatch-strand-probe.sh) implements.
+# persisted_status, or failed_tasks bookkeeping on its own -- this exact JSON field is never
+# rewritten below. THE REAL CONSUMER (named here so this comment cannot drift back to describing
+# an obligation nothing executes): this script's own WORK (o) block (immediately below) ORs a
+# SEPARATE local copy of this field, further folded against the dispatch watchdog's own alert
+# file, into the same re-prompt predicate stall_suspected already feeds, keeping the existing
+# stall_reprompted[] `{task, dispatch_seq}` idempotency key unchanged -- exactly one re-prompt per
+# dispatch_seq regardless of which signal fired. See context/patterns/task-lock.md's "`held-live`
+# Interpretation Is Context-Dependent, Not Universal" subsection for the full per-context
+# `held-live` contract this field's producer (dispatch-strand-probe.sh) implements.
 stranded_suspected=false
 if [ "$have_outcome" != "true" ] && [ "$dispatch_start_ts" != "9999999999" ] \
    && [ "$strand_probe_verdict" = "stranded" ]; then
   stranded_suspected=true
   echo "${notice_prefix} STRAND SUSPECTED for task ${task_number} (${phase}): no usable outcome was recovered, and dispatch-strand-probe.sh reports a stale heartbeat with a live holder pid, artifact quiescence, and commit quiescence -- the signature of a dispatch that ended its turn awaiting a harness notification that will never arrive (bounded-build-waiter.md symptom 2), not a healthy long final phase. REMEDY: the lead routes this into the existing one-re-prompt relay (same mechanism as stall_suspected) -- stop this dispatch, run postflight, then issue a fresh dispatch at the same dispatch_seq. Do NOT charge this to failed_tasks without that re-prompt." >&2
 fi
+
+# ─── WORK (o): Move-3 bookkeeping fold-in and routing (folded in from skill-orchestrate/SKILL.md's
+# former Move 3 inline bash; see docs/architecture/orchestrate-cycle-postflight.md's "What The
+# Script Owns vs. What The Callers Own" section) -- watchdog-alert/idle-notice fold-in,
+# pending_ask_user accumulation, the infra-failure charge against max_infra_failures, and the
+# stall/strand re-prompt routing. Scoped to the multi-task engine only (loop_guard_file empty),
+# same as WORK (j) above -- these are all mt_state_file-keyed accumulations with no single-task
+# analogue. is_live-gated: a --dry-run reports the fold-in/charge/routing it WOULD apply without
+# writing anything, mirroring WORK (j)'s own dry-run posture.
+#
+# The fold-in below never rewrites `stranded_suspected` itself -- that variable (and the JSON
+# output field it feeds, below) stays exactly the strand-probe-only signal computed above. The
+# watchdog-alert fold is kept in a separate local copy (`mv3_stranded_suspected`) consumed ONLY
+# by this block's own stall/strand routing, matching the former lead-side bash's own separation
+# between the trusted postflight_json field and its own further-OR'd local variable.
+# ─── BEGIN MOVE3-BOOKKEEPING-REGION ───
+if [ -z "$loop_guard_file" ]; then
+  if is_live; then
+    mv3_stranded_suspected="$stranded_suspected"
+    mv3_extra_signals=""
+    if [ -n "${alert_file:-}" ] && [ -f "$alert_file" ]; then
+      mv3_watchdog_verdict=$(jq -r --argjson tn "$task_number" --argjson ds "${expected_dispatch_seq:-null}" \
+        'select(.task==$tn and .dispatch_seq==$ds)|.verdict' "$alert_file" 2>/dev/null | head -n1)
+      [ "$mv3_watchdog_verdict" = "stranded" ] && mv3_stranded_suspected="true"
+      [ "$mv3_watchdog_verdict" = "outer_bound_reached" ] && mv3_extra_signals="outer_bound"
+    fi
+    mv3_idle_hit=$(jq -r --arg t "$task_number" --argjson ds "${expected_dispatch_seq:-null}" \
+      '.idle_notice_observed[$t]//empty|select(.==$ds)' "$mt_state_file" 2>/dev/null)
+    [ -n "$mv3_idle_hit" ] && mv3_extra_signals="${mv3_extra_signals:+${mv3_extra_signals}+}idle_notice"
+
+    # pending_ask_user accumulation -- never asked here, never per-task; Move 4's batched
+    # AskUserQuestion relay drains this. Not charged to failed_tasks even on a failed/blocked
+    # dispatch_status (an off-schema halt is charged separately, by WORK (j) above) -- full
+    # rationale in orchestrate-state-machine.md's "What may be charged to failed_tasks" section.
+    if [ "$verdict" = "ask_user" ]; then
+      jq --argjson tn "$task_number" --argjson q "$user_decision_json" \
+        '.pending_ask_user = ((.pending_ask_user // []) + [{"task": $tn, "decision": $q}])' \
+        "$mt_state_file" > "${mt_state_file}.tmp" && mv "${mt_state_file}.tmp" "$mt_state_file"
+    fi
+
+    # Two cases this script's own verdict resolution does not itself resolve (loop-control
+    # accumulation, not outcome bookkeeping): an infra-exempt defer charges failed_tasks only
+    # once max_infra_failures is reached; a genuine failed verdict (not an off-schema halt)
+    # routes through the stall/strand re-prompt relay instead of an unconditional failed_tasks
+    # charge.
+    if [ "$verdict" = "defer" ] && [ "$infra_exempt_cycle" = "true" ]; then
+      mv3_task_infra=$(jq -r --arg t "$task_number" '.infra_failures[$t] // 0' "$mt_state_file" 2>/dev/null) || mv3_task_infra=0
+      if [ "$mv3_task_infra" -ge "${max_infra_failures:-3}" ]; then
+        jq --argjson tn "$task_number" '.failed_tasks = ((.failed_tasks // []) + [$tn] | unique)' \
+          "$mt_state_file" > "${mt_state_file}.tmp" && mv "${mt_state_file}.tmp" "$mt_state_file"
+      fi
+    elif [ "$verdict" = "failed" ] && [ "$offschema_dispatch_status" != "true" ]; then
+      [ "$stall_suspected" = "true" ] && echo "${notice_prefix} #${task_number} STALL SUSPECTED (dispatch_seq=${expected_dispatch_seq})." >&2
+      [ "$mv3_stranded_suspected" = "true" ] && echo "${notice_prefix} #${task_number} STRAND SUSPECTED (dispatch_seq=${expected_dispatch_seq})." >&2
+      jq --argjson tn "$task_number" --argjson ds "${expected_dispatch_seq:-null}" --arg ph "$phase" \
+        --arg ag "$agent_name" --argjson c "${cycle_count:-0}" \
+        --argjson susp "$stall_suspected" --argjson strand "$mv3_stranded_suspected" \
+        --arg extra_signals "${mv3_extra_signals:-}" \
+        'def reprompted: .stall_reprompted // [] | any(.task == $tn and .dispatch_seq == $ds);
+         def signal_label: [(if $susp then "stall" else empty end),(if $strand then "strand" else empty end),($extra_signals|select(.!=""))]|join("+")|select(.!="")//null;
+         if ($susp or $strand or ($extra_signals != "")) and (reprompted | not) then
+           {task: $tn, dispatch_seq: $ds, phase: $ph, agent: $ag, cycle: $c, signal: signal_label} as $e
+           | .pending_stall_reprompt += [$e] | .stall_ledger += [$e]
+         else .failed_tasks = ((.failed_tasks // []) + [$tn] | unique) end' \
+        "$mt_state_file" > "${mt_state_file}.tmp" && mv "${mt_state_file}.tmp" "$mt_state_file"
+    fi
+  else
+    echo "${notice_prefix} [dry-run] would fold the watchdog-alert/idle-notice signals, accumulate pending_ask_user, and charge/route the infra-failure and stall/strand signals for task ${task_number} -- no write performed." >&2
+  fi
+fi
+# ─── END MOVE3-BOOKKEEPING-REGION ───
 
 # ─── persisted_status: state.json's actual current status, read fresh at emit time ─────────────
 # Deliberately UNCONDITIONAL and deliberately SEPARATE from the `fresh_status` read inside WORK

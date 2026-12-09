@@ -6413,6 +6413,267 @@ else
   common_test_fail "fixture (QUOTA_EXHAUSTED default-false): expected exactly one RECOVERY_DECLINED row, got $drf_defect_count"
 fi
 
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Characterization: the Move-3 bookkeeping fold-in and routing block, folded into this script
+# from skill-orchestrate/SKILL.md's former Move 3 inline bash (watchdog-alert/idle-notice
+# fold-in, pending_ask_user accumulation, the infra-failure charge against max_infra_failures,
+# and the stall/strand re-prompt routing). These assertions were written and observed PASSING
+# against the inline bash's behavior before the move, and pass unchanged after it -- their
+# purpose is to pin the post-move behavior so a future edit cannot silently narrow or widen it.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Move-3 bookkeeping (1): an ask_user verdict appends {task, decision} to pending_ask_user"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1150_candidate"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 1150, "project_name": "candidate", "task_type": "general", "status": "implementing", "description": "candidate #1150", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1150.json" <<'EOF'
+{"detected_defects": [], "infra_failures": {}, "failed_tasks": [], "pending_ask_user": [], "dispatch_seq": {"1150": 1}, "dispatch_start_ts": {}}
+EOF
+cat > "$WORKDIR/specs/1150_candidate/.return-meta.json" <<'EOF'
+{"status":"blocked","dispatch_seq":1,"blockers":[{"target":"a choice only the operator can make","verbatim_goal":"pick a disposition","why_it_failed":"two defensible routes, no local tie-breaker"}],"user_decision":{"question":"Route A or route B?","options":["A","B"]}}
+EOF
+run_sut specs/1150_candidate --session sess_1150 --phase implement --task-type general \
+  --agent general-implementation-agent --dispatch-seq 1 --dispatch-start-ts "$(( $(now_ts) - 5 ))" 1150
+
+mv3_mt_1150="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1150.json"
+if jq -e '.pending_ask_user | any(.task == 1150 and .decision.question == "Route A or route B?")' "$mv3_mt_1150" >/dev/null 2>&1; then
+  common_test_pass "Move-3 bookkeeping (1): pending_ask_user accumulated {task, decision} for the ask_user verdict"
+else
+  common_test_fail "Move-3 bookkeeping (1): pending_ask_user missing the expected entry: $(jq -c '.pending_ask_user' "$mv3_mt_1150")"
+fi
+
+common_test_info "Move-3 bookkeeping (2): a defer+infra_exempt_cycle verdict charges failed_tasks only at/above the threshold"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1151_candidate"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 1151, "project_name": "candidate", "task_type": "general", "status": "implementing", "description": "candidate #1151", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1151.json" <<'EOF'
+{"detected_defects": [], "infra_failures": {"1151": 2}, "failed_tasks": [], "dispatch_seq": {"1151": 1}, "dispatch_start_ts": {}}
+EOF
+run_sut specs/1151_candidate 1151 --session sess_1151 --phase implement --task-type general \
+  --agent general-implementation-agent --cycle-count 1 --dispatch-start-ts "$(( $(now_ts) - 5 ))" \
+  --quota-exhausted true --quota-reset-hint "2026-12-08T00:00:00Z" --quota-model opus --quota-alternatives sonnet
+
+mv3_mt_1151="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1151.json"
+if [ "$(jqf '.infra_exempt_cycle')" = "true" ]; then
+  common_test_pass "Move-3 bookkeeping (2): fixture reaches infra_exempt_cycle=true (precondition for the threshold charge)"
+else
+  common_test_fail "Move-3 bookkeeping (2): expected infra_exempt_cycle=true, got: $LAST_STDOUT ($LAST_STDERR)"
+fi
+if jq -e '(.infra_failures["1151"] // 0) == 3' "$mv3_mt_1151" >/dev/null 2>&1; then
+  common_test_pass "Move-3 bookkeeping (2): infra_failures[1151] incremented to 3 before the threshold charge reads it"
+else
+  common_test_fail "Move-3 bookkeeping (2): expected infra_failures[1151]==3, got: $(jq -c '.infra_failures' "$mv3_mt_1151")"
+fi
+if jq -e '.failed_tasks | index(1151)' "$mv3_mt_1151" >/dev/null 2>&1; then
+  common_test_pass "Move-3 bookkeeping (2): at the default threshold (3), infra_failures>=3 charges failed_tasks"
+else
+  common_test_fail "Move-3 bookkeeping (2): expected 1151 charged into failed_tasks at infra_failures==3, got: $(jq -c '.failed_tasks' "$mv3_mt_1151")"
+fi
+
+common_test_info "Move-3 bookkeeping (2b): below the threshold, the same arm does NOT charge failed_tasks"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1152_candidate"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 1152, "project_name": "candidate", "task_type": "general", "status": "implementing", "description": "candidate #1152", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1152.json" <<'EOF'
+{"detected_defects": [], "infra_failures": {"1152": 0}, "failed_tasks": [], "dispatch_seq": {"1152": 1}, "dispatch_start_ts": {}}
+EOF
+run_sut specs/1152_candidate 1152 --session sess_1152 --phase implement --task-type general \
+  --agent general-implementation-agent --cycle-count 1 --dispatch-start-ts "$(( $(now_ts) - 5 ))" \
+  --quota-exhausted true --quota-reset-hint "2026-12-08T00:00:00Z" --quota-model opus --quota-alternatives sonnet
+
+mv3_mt_1152="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1152.json"
+if jq -e '(.infra_failures["1152"] // 0) == 1' "$mv3_mt_1152" >/dev/null 2>&1; then
+  common_test_pass "Move-3 bookkeeping (2b): infra_failures[1152] incremented to 1"
+else
+  common_test_fail "Move-3 bookkeeping (2b): expected infra_failures[1152]==1, got: $(jq -c '.infra_failures' "$mv3_mt_1152")"
+fi
+if jq -e '(.failed_tasks // []) | index(1152) | not' "$mv3_mt_1152" >/dev/null 2>&1; then
+  common_test_pass "Move-3 bookkeeping (2b): below the threshold (1 < 3), failed_tasks is NOT charged"
+else
+  common_test_fail "Move-3 bookkeeping (2b): 1152 was charged into failed_tasks below the threshold: $(jq -c '.failed_tasks' "$mv3_mt_1152")"
+fi
+
+common_test_info "Move-3 bookkeeping (3): a fresh failed+stall signal queues a re-prompt and is NOT charged into failed_tasks"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1153_candidate/plans"
+write_state <<'EOF'
+{"active_projects":[{"project_number":1153,"title":"stall probe","status":"implementing","task_type":"meta","next_artifact_number":1}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1153.json" <<'EOF'
+{"detected_defects": [], "infra_failures": {}, "pending_stall_reprompt": [], "stall_ledger": [], "failed_tasks": [], "stall_reprompted": [], "dispatch_start_ts": {}}
+EOF
+stall_ts_1153="$(now_ts)"
+sleep 1
+echo "phase 1 work" > "$WORKDIR/specs/1153_candidate/plans/01_p.md"
+# task-ref-ok:begin category 6-adjacent: the commit subject below is synthetic fixture data
+# asserting commit-attribution-lib.sh's own message-key convention match on a real-shaped
+# subject -- never a citation of this repo's own ephemeral task tracker. 1153 is the fixture's
+# arbitrary candidate number and carries no relationship to any real specs/{NNN}_{SLUG}/ task.
+( cd "$WORKDIR" && git add specs/1153_candidate >/dev/null 2>&1 \
+    && git commit -q -m "task 1153 phase 1: work landed, wrap-up abandoned" >/dev/null 2>&1 )
+# task-ref-ok:end
+run_sut "specs/1153_candidate" 1153 --session sess_1153 --phase implement \
+  --task-type meta --agent general-implementation-agent --cycle-count 1 \
+  --dispatch-seq 1 --dispatch-start-ts "$stall_ts_1153"
+
+mv3_mt_1153="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1153.json"
+if [ "$(jqf '.stall_suspected')" = "true" ] && [ "$(jqf '.verdict')" = "failed" ]; then
+  common_test_pass "Move-3 bookkeeping (3): fixture reaches verdict=failed with stall_suspected=true (precondition)"
+else
+  common_test_fail "Move-3 bookkeeping (3): expected verdict=failed stall_suspected=true, got: $LAST_STDOUT ($LAST_STDERR)"
+fi
+if jq -e '.pending_stall_reprompt | any(.task == 1153 and .dispatch_seq == 1 and .signal == "stall")' "$mv3_mt_1153" >/dev/null 2>&1; then
+  common_test_pass "Move-3 bookkeeping (3): a fresh stall signal lands in pending_stall_reprompt[] with signal='stall'"
+else
+  common_test_fail "Move-3 bookkeeping (3): expected a pending_stall_reprompt entry, got: $(jq -c '.pending_stall_reprompt' "$mv3_mt_1153")"
+fi
+if jq -e '.stall_ledger | any(.task == 1153)' "$mv3_mt_1153" >/dev/null 2>&1; then
+  common_test_pass "Move-3 bookkeeping (3): stall_ledger also accumulates the same entry"
+else
+  common_test_fail "Move-3 bookkeeping (3): stall_ledger missing the entry: $(jq -c '.stall_ledger' "$mv3_mt_1153")"
+fi
+if jq -e '(.failed_tasks // []) | index(1153) | not' "$mv3_mt_1153" >/dev/null 2>&1; then
+  common_test_pass "Move-3 bookkeeping (3): the fresh stall signal is NOT charged into failed_tasks"
+else
+  common_test_fail "Move-3 bookkeeping (3): 1153 was charged into failed_tasks despite a fresh re-promptable stall: $(jq -c '.failed_tasks' "$mv3_mt_1153")"
+fi
+if echo "$LAST_STDERR" | grep -q "STALL SUSPECTED (dispatch_seq=1)"; then
+  common_test_pass "Move-3 bookkeeping (3): the STALL SUSPECTED stderr line is preserved verbatim"
+else
+  common_test_fail "Move-3 bookkeeping (3): expected STALL SUSPECTED stderr line, got: $LAST_STDERR"
+fi
+
+common_test_info "Move-3 bookkeeping (4): the SAME signal already spent at this dispatch_seq (stall_reprompted) charges failed_tasks instead"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1154_candidate/plans"
+write_state <<'EOF'
+{"active_projects":[{"project_number":1154,"title":"stall probe spent","status":"implementing","task_type":"meta","next_artifact_number":1}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1154.json" <<'EOF'
+{"detected_defects": [], "infra_failures": {}, "pending_stall_reprompt": [], "stall_ledger": [], "failed_tasks": [], "stall_reprompted": [{"task":1154,"dispatch_seq":1}], "dispatch_start_ts": {}}
+EOF
+stall_ts_1154="$(now_ts)"
+sleep 1
+echo "phase 1 work" > "$WORKDIR/specs/1154_candidate/plans/01_p.md"
+# task-ref-ok:begin category 6-adjacent: the commit subject below is synthetic fixture data
+# asserting commit-attribution-lib.sh's own message-key convention match on a real-shaped
+# subject -- never a citation of this repo's own ephemeral task tracker. 1154 is the fixture's
+# arbitrary candidate number and carries no relationship to any real specs/{NNN}_{SLUG}/ task.
+( cd "$WORKDIR" && git add specs/1154_candidate >/dev/null 2>&1 \
+    && git commit -q -m "task 1154 phase 1: work landed, wrap-up abandoned" >/dev/null 2>&1 )
+# task-ref-ok:end
+run_sut "specs/1154_candidate" 1154 --session sess_1154 --phase implement \
+  --task-type meta --agent general-implementation-agent --cycle-count 1 \
+  --dispatch-seq 1 --dispatch-start-ts "$stall_ts_1154"
+
+mv3_mt_1154="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1154.json"
+if jq -e '.failed_tasks | index(1154)' "$mv3_mt_1154" >/dev/null 2>&1; then
+  common_test_pass "Move-3 bookkeeping (4): a stall signal already spent at this dispatch_seq charges failed_tasks instead of re-queuing"
+else
+  common_test_fail "Move-3 bookkeeping (4): expected 1154 charged into failed_tasks, got: $(jq -c '.failed_tasks' "$mv3_mt_1154")"
+fi
+if jq -e '.pending_stall_reprompt | length == 0' "$mv3_mt_1154" >/dev/null 2>&1; then
+  common_test_pass "Move-3 bookkeeping (4): no new pending_stall_reprompt entry is queued for an already-spent re-prompt"
+else
+  common_test_fail "Move-3 bookkeeping (4): unexpected pending_stall_reprompt entry: $(jq -c '.pending_stall_reprompt' "$mv3_mt_1154")"
+fi
+
+common_test_info "Move-3 bookkeeping (5): a watchdog-alert 'stranded' row folds into routing (signal='strand') without rewriting the JSON output's own stranded_suspected field"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1155_candidate"
+write_state <<'EOF'
+{"active_projects":[{"project_number":1155,"title":"alert fold probe","status":"implementing","task_type":"meta","next_artifact_number":1}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1155.json" <<'EOF'
+{"detected_defects": [], "infra_failures": {}, "pending_stall_reprompt": [], "stall_ledger": [], "failed_tasks": [], "stall_reprompted": [], "dispatch_start_ts": {}}
+EOF
+echo '{"task":1155,"dispatch_seq":1,"verdict":"stranded"}' > "$WORKDIR/specs/.orchestration/alert-1155.jsonl"
+sleep 1
+dead_ts_1155="$(now_ts)"
+run_sut "specs/1155_candidate" 1155 --session sess_1155 --phase implement \
+  --task-type meta --agent general-implementation-agent --cycle-count 1 \
+  --dispatch-seq 1 --dispatch-start-ts "$dead_ts_1155" \
+  --alert-file "$WORKDIR/specs/.orchestration/alert-1155.jsonl"
+
+mv3_mt_1155="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1155.json"
+if [ "$(jqf '.stranded_suspected')" = "false" ]; then
+  common_test_pass "Move-3 bookkeeping (5): the returned JSON's own stranded_suspected field stays the strand-probe-only value (unfolded)"
+else
+  common_test_fail "Move-3 bookkeeping (5): expected the JSON stranded_suspected to stay false (unfolded), got: $LAST_STDOUT"
+fi
+if jq -e '.pending_stall_reprompt | any(.task == 1155 and .signal == "strand")' "$mv3_mt_1155" >/dev/null 2>&1; then
+  common_test_pass "Move-3 bookkeeping (5): the watchdog alert's 'stranded' verdict routes a re-prompt with signal='strand'"
+else
+  common_test_fail "Move-3 bookkeeping (5): expected a pending_stall_reprompt entry with signal=strand, got: $(jq -c '.pending_stall_reprompt' "$mv3_mt_1155")"
+fi
+
+common_test_info "Move-3 bookkeeping (6): a watchdog-alert 'outer_bound_reached' row feeds extra_signals and routes signal='outer_bound'"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1156_candidate"
+write_state <<'EOF'
+{"active_projects":[{"project_number":1156,"title":"alert fold probe 2","status":"implementing","task_type":"meta","next_artifact_number":1}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1156.json" <<'EOF'
+{"detected_defects": [], "infra_failures": {}, "pending_stall_reprompt": [], "stall_ledger": [], "failed_tasks": [], "stall_reprompted": [], "dispatch_start_ts": {}}
+EOF
+echo '{"task":1156,"dispatch_seq":1,"verdict":"outer_bound_reached"}' > "$WORKDIR/specs/.orchestration/alert-1156.jsonl"
+sleep 1
+dead_ts_1156="$(now_ts)"
+run_sut "specs/1156_candidate" 1156 --session sess_1156 --phase implement \
+  --task-type meta --agent general-implementation-agent --cycle-count 1 \
+  --dispatch-seq 1 --dispatch-start-ts "$dead_ts_1156" \
+  --alert-file "$WORKDIR/specs/.orchestration/alert-1156.jsonl"
+
+mv3_mt_1156="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1156.json"
+if jq -e '.pending_stall_reprompt | any(.task == 1156 and .signal == "outer_bound")' "$mv3_mt_1156" >/dev/null 2>&1; then
+  common_test_pass "Move-3 bookkeeping (6): the watchdog alert's 'outer_bound_reached' verdict routes a re-prompt with signal='outer_bound'"
+else
+  common_test_fail "Move-3 bookkeeping (6): expected a pending_stall_reprompt entry with signal=outer_bound, got: $(jq -c '.pending_stall_reprompt' "$mv3_mt_1156")"
+fi
+
+common_test_info "Move-3 bookkeeping (7): an idle_notice_observed[task]==dispatch_seq match feeds extra_signals and routes signal='idle_notice'"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1157_candidate"
+write_state <<'EOF'
+{"active_projects":[{"project_number":1157,"title":"idle notice probe","status":"implementing","task_type":"meta","next_artifact_number":1}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+cat > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1157.json" <<'EOF'
+{"detected_defects": [], "infra_failures": {}, "pending_stall_reprompt": [], "stall_ledger": [], "failed_tasks": [], "stall_reprompted": [], "dispatch_start_ts": {}, "idle_notice_observed": {"1157": 9}}
+EOF
+sleep 1
+dead_ts_1157="$(now_ts)"
+run_sut "specs/1157_candidate" 1157 --session sess_1157 --phase implement \
+  --task-type meta --agent general-implementation-agent --cycle-count 1 \
+  --dispatch-seq 9 --dispatch-start-ts "$dead_ts_1157"
+
+mv3_mt_1157="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1157.json"
+if jq -e '.pending_stall_reprompt | any(.task == 1157 and .dispatch_seq == 9 and .signal == "idle_notice")' "$mv3_mt_1157" >/dev/null 2>&1; then
+  common_test_pass "Move-3 bookkeeping (7): a matching idle_notice_observed[task]==dispatch_seq routes a re-prompt with signal='idle_notice'"
+else
+  common_test_fail "Move-3 bookkeeping (7): expected a pending_stall_reprompt entry with signal=idle_notice, got: $(jq -c '.pending_stall_reprompt' "$mv3_mt_1157")"
+fi
+
 # ─── Source-store invariants: unconditional, never skipped -- the whole point of each check is
 # that it must run every time, so a check that could silently no-op would provide no guarantee.
 # ────────────────────────────────────────────────────────────────────────────────────────────────

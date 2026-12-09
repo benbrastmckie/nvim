@@ -210,9 +210,12 @@ Idle-Notice Variant.
 
 ### Move 3: Postflight
 
-**First act**: read `$alert_file`; a matching row's `.verdict` discriminates the fold-in --
-`stranded` sets `stranded_suspected=true`, `outer_bound_reached` feeds `extra_signals` (same
-`stall_reprompted[]` key).
+**First act**: `orchestrate-cycle-postflight.sh` reads `$alert_file` internally (passed below via
+`--alert-file`); a matching row's `.verdict` discriminates the fold-in -- `stranded` ORs into a
+local copy of its own `stranded_suspected` signal (never rewriting the field this call returns),
+`outer_bound_reached` feeds its own internal `extra_signals` (same `stall_reprompted[]` key). See
+`docs/architecture/orchestrate-cycle-postflight.md`'s "What The Script Owns vs. What The Callers
+Own" section for the full accounting of what folded in.
 
 **Drain-loop entry condition** (rolling dispatch; mechanism + degrade rule:
 orchestrate-state-machine.md's "Rolling Dispatch in Move 2/3"): on EACH completion, not after all
@@ -239,6 +242,7 @@ echo "$plan_json" | jq -c '.dispatch[]' | while IFS= read -r row; do
   # task_transport_error: true only when THIS task's own Agent call returned a transport/API
   # error with no subagent-authored text at all (context/patterns/infra-failure-discrimination.md)
   # task_quota_exhausted: set by the Idle-notice rule's quota branch above; same judgment class.
+  dispatch_seq_for_row=$(jq -r --arg t "$t" '.dispatch_seq[$t] // empty' "$mt_state_file")
   postflight_json=$(bash .claude/scripts/orchestrate-cycle-postflight.sh "$t" \
     --session "$session_id" --state-file specs/state.json --phase "$phase" \
     --task-dir "$task_dir_rel" --task-type "$task_type" --agent "$agent" \
@@ -247,31 +251,17 @@ echo "$plan_json" | jq -c '.dispatch[]' | while IFS= read -r row; do
     --quota-exhausted "${task_quota_exhausted:-false}" \
     --quota-reset-hint "${task_quota_reset_hint:-}" --quota-model "${task_quota_model:-}" \
     --quota-alternatives "${task_quota_alternatives:-}" \
+    $( [ -n "${alert_file:-}" ] && echo --alert-file "$alert_file" ) \
+    $( [ -n "${MAX_INFRA_FAILURES:-}" ] && echo --max-infra-failures "$MAX_INFRA_FAILURES" ) \
     $( [ "${hard_mode:-false}" = "true" ] && echo --hard ))
   dispatch_status=$(echo "$postflight_json" | jq -r '.status')
   persisted_status=$(echo "$postflight_json" | jq -r '.persisted_status // "unknown"')
   verdict=$(echo "$postflight_json" | jq -r '.verdict')
   halt=$(echo "$postflight_json" | jq -r '.halt')
-  infra_exempt_cycle=$(echo "$postflight_json" | jq -r '.infra_exempt_cycle')
   report_missing=$(echo "$postflight_json" | jq -r '.report_missing // false')
-  stall_suspected=$(echo "$postflight_json" | jq -r '.stall_suspected // false')
-  stranded_suspected=$(echo "$postflight_json" | jq -r '.stranded_suspected // false')
   quota_halt=$(echo "$postflight_json" | jq -c '.quota_halt // null')
   echo "[orchestrate] Task #${t}: dispatch result: $dispatch_status (verdict=$verdict, persisted=$persisted_status)" >&2
   [ "$quota_halt" != "null" ] && echo "[orchestrate] Task #${t}: quota_halt: $quota_halt" >&2
-
-  dispatch_seq_for_row=$(jq -r --arg t "$t" '.dispatch_seq[$t] // empty' "$mt_state_file")
-
-  extra_signals=""  # watchdog/idle fold-in, verdict-discriminated (never verdict-blind)
-  if [ -n "${alert_file:-}" ] && [ -f "$alert_file" ]; then
-    watchdog_verdict=$(jq -r --argjson tn "$t" --argjson ds "${dispatch_seq_for_row:-null}" \
-      'select(.task==$tn and .dispatch_seq==$ds)|.verdict' "$alert_file" 2>/dev/null | head -n1)
-    [ "$watchdog_verdict" = stranded ] && stranded_suspected="true"
-    [ "$watchdog_verdict" = outer_bound_reached ] && extra_signals="outer_bound"
-  fi
-  idle_hit=$(jq -r --arg t "$t" --argjson ds "${dispatch_seq_for_row:-null}" \
-    '.idle_notice_observed[$t]//empty|select(.==$ds)' "$mt_state_file" 2>/dev/null)
-  [ -n "$idle_hit" ] && extra_signals="${extra_signals:+${extra_signals}+}idle_notice"
 
   # Message-findings recovery (research phase only; full rationale in "MUST NOT (Postflight
   # Boundary)" below): report_missing=true means no usable report file/outcome was recovered, so
@@ -286,42 +276,16 @@ echo "$plan_json" | jq -c '.dispatch[]' | while IFS= read -r row; do
   fi
   # Never changes verdict/dispatch_status/failed_tasks — best-effort save only.
 
-  # ask_user verdicts accumulate for Move 4's batched relay — never asked here, never per-task.
-  # Not charged to failed_tasks even on a failed/blocked dispatch_status (halt stays charged) --
-  # full rationale in orchestrate-state-machine.md's "What may be charged to failed_tasks" section.
-  # The `[BLOCKED]` phase marker is retracted by Move 4 on answer (same doc section above).
-  if [ "$verdict" = "ask_user" ]; then
-    jq --argjson tn "$t" --argjson q "$(echo "$postflight_json" | jq -c '.user_decision')" \
-      '.pending_ask_user = ((.pending_ask_user // []) + [{"task": $tn, "decision": $q}])' \
-      "$mt_state_file" > "${mt_state_file}.tmp" && mv "${mt_state_file}.tmp" "$mt_state_file"
-  fi
   if [ "$halt" = "true" ]; then
     echo "[orchestrate] Task #${t}: OFF-SCHEMA — charged to failed_tasks inside the script's own postflight. Sibling tasks unaffected." >&2
   fi
 
-  # Two cases the script does not itself resolve (loop-control, not outcome bookkeeping):
-  if [ "$verdict" = "defer" ] && [ "$infra_exempt_cycle" = "true" ]; then
-    task_infra=$(jq -r --arg t "$t" '.infra_failures[$t] // 0' "$mt_state_file" 2>/dev/null) || task_infra=0
-    if [ "$task_infra" -ge "${MAX_INFRA_FAILURES:-3}" ]; then
-      jq --argjson tn "$t" '.failed_tasks = ((.failed_tasks // []) + [$tn] | unique)' \
-        "$mt_state_file" > "${mt_state_file}.tmp" && mv "${mt_state_file}.tmp" "$mt_state_file"
-    fi
-  elif [ "$verdict" = "failed" ] && [ "$halt" != "true" ]; then
-    # Abandoned-Wrap-Up guard (orchestrate-state-machine.md); no Agent call here -- Move 4's job.
-    [ "$stall_suspected" = "true" ] && echo "[orchestrate] #${t} STALL SUSPECTED (dispatch_seq=${dispatch_seq_for_row})." >&2
-    [ "$stranded_suspected" = "true" ] && echo "[orchestrate] #${t} STRAND SUSPECTED (dispatch_seq=${dispatch_seq_for_row})." >&2
-    jq --argjson tn "$t" --argjson ds "${dispatch_seq_for_row:-null}" --arg ph "$phase" \
-      --arg ag "$agent" --argjson c "${cycle_count:-0}" \
-      --argjson susp "$stall_suspected" --argjson strand "$stranded_suspected" \
-      --arg extra_signals "${extra_signals:-}" \
-      'def reprompted: .stall_reprompted // [] | any(.task == $tn and .dispatch_seq == $ds);
-       def signal_label: [(if $susp then "stall" else empty end),(if $strand then "strand" else empty end),($extra_signals|select(.!=""))]|join("+")|select(.!="")//null;
-       if ($susp or $strand or ($extra_signals != "")) and (reprompted | not) then
-         {task: $tn, dispatch_seq: $ds, phase: $ph, agent: $ag, cycle: $c, signal: signal_label} as $e
-         | .pending_stall_reprompt += [$e] | .stall_ledger += [$e]
-       else .failed_tasks = ((.failed_tasks // []) + [$tn] | unique) end' \
-      "$mt_state_file" > "${mt_state_file}.tmp" && mv "${mt_state_file}.tmp" "$mt_state_file"
-  fi
+  # The watchdog-alert/idle-notice fold-in, pending_ask_user accumulation (drained by Move 4's
+  # batched relay), the infra-failure charge against MAX_INFRA_FAILURES, and the stall/strand
+  # re-prompt routing (Abandoned-Wrap-Up guard; no Agent call here — Move 4's job) now execute
+  # inside the orchestrate-cycle-postflight.sh call above — see
+  # docs/architecture/orchestrate-cycle-postflight.md's "What The Script Owns vs. What The
+  # Callers Own" section.
 done
 ```
 
