@@ -1,31 +1,9 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/553_git_commit_scoped_gate_refusal_diagnostic/plans/01_gate-refusal-diagnostic-fix.md",
-      "summary": "Light-tier, 2-phase plan: a hook-agnostic benign-noop classification that reframes the V8 silent-staging-drop ERROR and the non-blocking NOTE for a pre-commit-hook refusal plus a covering suite fixture, then a redeploy-and-close phase."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a research report that settled the design question by live reproduction; no further research, revision, or division needed.",
-    "evidence": [
-      "two-file source-store edit plus a __WHOLE_TREE__ redeploy phase, both declared",
-      "option (a) vs (b) settled by the research round; locale residual decided explicitly in the plan's Decisions section",
-      "prior sequencing edge confirmed moot (the contingency/containment record completed with zero edits to either file)"
-    ]
-  },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 553 to execute the plan",
-  "phase_count": 2,
-  "estimated_hours": 2,
-  "dependency_waves": [[1], [2]],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796815392_5a1f6f_553",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 17
+    "session_id": "sess_1796815392_5a1f6f",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

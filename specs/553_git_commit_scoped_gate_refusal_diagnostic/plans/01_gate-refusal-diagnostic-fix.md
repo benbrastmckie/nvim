@@ -1,7 +1,7 @@
 # Implementation Plan: Task #553
 
 - **Task**: 553 - git-commit-scoped.sh's PARTIAL-commit/non-blocking misattribution on a pre-commit-hook refusal
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2 hours
 - **Dependencies**: None (the dispatch's prospective sequencing edge against the contingency/containment record is moot -- that record completed with zero edits to either file in this task's `file_scope`)
 - **Research Inputs**: specs/553_git_commit_scoped_gate_refusal_diagnostic/reports/01_gate-refusal-diagnostic-fix.md
@@ -82,7 +82,7 @@ source by the research round and confirmed unchanged: a refusal falls through to
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Reframe the Refusal Diagnostic and Cover It [NOT STARTED]
+### Phase 1: Reframe the Refusal Diagnostic and Cover It [IN PROGRESS]
 
 **Goal**: The script distinguishes a benign empty-diff no-op from every other commit failure, and
 says so correctly on STDERR, with a fixture pinning both the text and the exit code.
