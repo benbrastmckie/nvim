@@ -2,7 +2,7 @@
 # Roadmap
 
 - **/slice is the only review path, and dead surfaces are deleted**: `/slice` is the only path from a work branch to review, and the surfaces the system no longer needs are deleted. What comes first now is the containment and commit-layer chain most of the open backlog waits behind, and the residue that deletion left: `skill-email-cleanup`'s Stage 7 harvest still reads a substrate the memory extension owned. A net deletion counts as progress.
-  - **Maturity**: 4/5 milestones closed, 6/11 tasks done
+  - **Maturity**: 4/5 milestones closed, 10/11 tasks done
   - **Gate**: Every route from a work branch to review except /slice is deleted, the containment and commit-layer chain the open backlog waits behind is closed, and the residue deletion left -- skill-email-cleanup's Stage 7 harvest still reading a substrate the memory extension owned -- is gone.
 - **/orchestrate is the only lifecycle entry point, and token-cheap**: `/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.
   - **Maturity**: 2/3 milestones closed, 1/8 tasks done
@@ -14,7 +14,7 @@
 
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
-| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 6/11 | none |
+| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 10/11 | none |
 | [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 1/8 | none |
 | [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 5/7 | none |
 | [M23: The living model: goal maturity computed, checked, and shown in Neovim](#milestone-m23) | planned | 6/6 | prepared |
@@ -25,7 +25,7 @@
 | [M14: Extension-owned gates and hooks: promote cslib, rule the books hook](#milestone-m14) | planned | 0/4 | none |
 | [M19: The extension loader trusts its project root](#milestone-m19) | planned | 2/2 | prepared |
 | [M21: Ground for the SF-1 comparison, and the port off Bash](#milestone-m21) | planned | 1/2 | none |
-| [M22: What /slice still owes its operator after the first real series](#milestone-m22) | planned | 1/4 | none |
+| [M22: What /slice still owes its operator after the first real series](#milestone-m22) | planned | 3/4 | none |
 | [M20: Literature retrieval reports what actually happened](#milestone-m20) | planned | 0/2 | none |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | closed 2026-12-02 | - | prepared |
 | [M16: A gate or validator that refuses conforming work](#milestone-m16) | closed 2026-12-02 | - | prepared |
@@ -42,10 +42,16 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-09T06:27:40Z -- session sess_1796793478_629f09
+Recorded 2026-12-09T17:03:54Z -- session sess_1796815392_5a1f6f
 
 ```
-789 completed       Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop t...
+536 completed       Source-store-aware commit path and plan-time registration-description review
+548 completed       Harvest a plan's declared contingency files into file_scope, and stop the con...
+553 completed       Name the typst-sync gate as the cause when git-commit-scoped.sh reports a ref...
+598 completed       Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path ...
+750 completed       Define re-cutting a slice that already has an open pull request
+752 completed       Give ss_cmd_next a series-order fallback when no slice id matches a milestone id
+756 completed       Report per-slice gate greenness at /slice proposal time, before any ref is built
 ```
 
 ### Dispatch order
@@ -57,11 +63,11 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 439, 480, 498, 529, 530, 533, 536, 544, 546, 550, 559, 586, 593, 640, 671, 674, 686, 718, 730, 745, 747, 750, 754, 757, 764, 768, 775, 790
-2. 540, 542, 548, 566, 576, 594, 605, 679, 719, 728, 749, 752, 755, 756, 791
-3. 552, 553, 595, 720, 729, 769, 792
-4. 561, 596, 598, 670, 721, 793
-5. 454, 655, 672, 722
+1. 342, 384, 437, 439, 480, 498, 529, 530, 533, 540, 544, 546, 550, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 764, 768, 775, 789, 790, 794
+2. 542, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 791
+3. 552, 595, 720, 729, 769, 792
+4. 561, 596, 721, 793
+5. 454, 722
 6. 641
 7. 642
 
@@ -72,7 +78,7 @@ See also: [Rules, conventions and repo context](#roadmap-context)
 
 Settle which paths a phase commit may drop and from which root, detect a phase that closed without its commit, stop a dispatch own redeploy invalidating its completion, and declare generated paths so a slice diff counts hand-written lines.
 
-- **Progress**: active -- 2/3 batches, 6/11 tasks done -- The whole head chain landed -- 501, 513, 717, 524, 688. Only the git-commit-scoped.sh tail is left, now closed with 536 ready.
+- **Progress**: active -- 2/3 batches, 10/11 tasks done -- The whole head chain landed -- 501, 513, 717, 524, 688. Only the git-commit-scoped.sh tail is left, now closed with 536 ready.
 - **Review**: none
 - **Gate**: The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; a phase closing without its own commit is detected against a named expected ref; a dispatch own redeploy no longer invalidates its completion; the git-management surfaces carry one consolidated contract; and generated paths are declared so a slice diff collapses them.
 
@@ -80,15 +86,16 @@ Settle which paths a phase commit may drop and from which root, detect a phase t
 
 **Batch 2** (done) -- The allowlist ruling: landed, and it was ordered against nothing in the chain above it
 
-**Batch 3** -- The chain tail on git-commit-scoped.sh: one territory, every blocker in batch 1 above
+**Batch 3** -- The chain tail on git-commit-scoped.sh: one territory, every blocker in batch 1 above (4/5 done)
+
+No command until 789 lands -- blocked by an out-of-batch predecessor not in this batch.
 
 ```
-/orchestrate 536, 548, 553, 598, 655
-548 blocked:536     Harvest a plan's declared contingency files into file_scope, and stop the con...
-553 blocked:536,548 Name the typst-sync gate as the cause when git-commit-scoped.sh reports a ref...
-598 blocked:548,553 Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path ...
-655 blocked:553,598 Declare generated paths so they collapse in review
-536 ready           Source-store-aware commit path and plan-time registration-description review
+655 blocked:789     Declare generated paths so they collapse in review
+536 done            Source-store-aware commit path and plan-time registration-description review
+548 done            Harvest a plan's declared contingency files into file_scope, and stop the con...
+553 done            Name the typst-sync gate as the cause when git-commit-scoped.sh reports a ref...
+598 done            Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path ...
 ```
 
 <a id="milestone-m17"></a>
@@ -172,13 +179,12 @@ Stop the compliance check failing on end-state deliverables it cannot yet see, c
 
 **Batch 2** -- All remaining Challenge work in one dispatch: the plan-time rules, the fixture form, the facts (2/8 done)
 
-No command until 536 lands -- blocked by an out-of-batch predecessor not in this batch.
-
 ```
-540 blocked:536     Record five measured lean4 facts: the decide-synthesis working form, the axio...
+/orchestrate 593, 594, 595, 596, 540, 544
 594 blocked:593     Size symmetric-pair phases and iteration obligations separately
 595 blocked:593,594 Define Goal Polarity semantics for decision-gate plans
 596 blocked:593,594,595  Separate generator-written files from hand-edited read-only scope declar...
+540 ready           Record five measured lean4 facts: the decide-synthesis working form, the axio...
 544 ready           Make a fixture-dependent Lean gate statement expressible and mechanically che...
 593 ready           Require pinned Lean Challenge signatures to be measured at plan time
 399 done            Record three measured lean4 gotchas: IO-forced timing harnesses, docstring/se...
@@ -298,18 +304,11 @@ Make the comparison between this agent system and the SF-1 task engine fair on t
 
 Close what the first pushed series exposed: preparation offered instead of a refusal, a defined disposition for re-cutting a slice whose pull request is already open, and coherence recorded as the boundary criterion.
 
-- **Progress**: planned -- 0/2 batches, 1/4 tasks done -- 752 joins 748 and 750 on the slice-series territory. 749 waits on 747 in the milestone above, by an edge over specs/state.json alone.
+- **Progress**: planned -- 1/2 batches, 3/4 tasks done -- 752 joins 748 and 750 on the slice-series territory. 749 waits on 747 in the milestone above, by an edge over specs/state.json alone.
 - **Review**: none
 - **Gate**: /slice offers to create a preparation task from its existing sign-off prompt instead of stopping at a refusal; the disposition for re-cutting a slice already in state open is defined, implemented and covered by the suite; and the size bar is recorded as descriptive reporting subordinate to coherence.
 
-**Batch 1** -- The three slice-series defects on one territory: offer preparation, re-cut, series-order fallback (1/3 done)
-
-```
-/orchestrate 750, 752
-752 blocked:750     Give ss_cmd_next a series-order fallback when no slice id matches a milestone id
-750 ready           Define re-cutting a slice that already has an open pull request
-748 done            Offer to create a preparation task from /slice
-```
+**Batch 1** (done) -- The three slice-series defects on one territory: offer preparation, re-cut, series-order fallback
 
 **Batch 2** -- The coherence-criterion record alone: it waits on 747 in the milestone above
 
@@ -432,8 +431,8 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 672 HOLD            Classify every remaining project-root consumer as code-root, state-root or both
 674 HOLD            Build batch worktree cleanup, retention on partial batches, and orphan report...
 686 HOLD            Create the per-batch worktree and batch branch when isolation is declared on
+789 PARTIAL         Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop t...
 755 blocked:754     State merging explicitly in pr-prohibition.md instead of leaving it inferable...
-756 blocked:750     Report per-slice gate greenness at /slice proposal time, before any ref is built
 769 blocked:755     Bring the orchestrator eager-load budget back under baseline, trim before bump
 791 blocked:790     Heavy solving runs on a rented CPU, with the oleans landing back in the repos...
 792 blocked:791     What a solving run will cost, said as a range it can stand behind
@@ -444,4 +443,5 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 768 ready           Port the test-suite git guard into core common.sh
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...
 790 ready           The z3 extension becomes a solver extension: one capability extension for z3 ...
+794 ready           reduce_orchestrate_per_phase_overhead
 ```
