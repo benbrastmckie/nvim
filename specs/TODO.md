@@ -1,5 +1,5 @@
 ---
-next_project_number: 794
+next_project_number: 795
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 794
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,529,530,533,536,544,546,550,559,586,593,640,671,674,718,730,745,747,752,754,757,764,768,775,789,790 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,439,480,498,529,530,533,536,544,546,550,559,586,593,640,671,674,718,730,745,747,752,754,757,764,768,775,789,790,794 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 540,542,548,566,576,594,605,679,686,719,728,749,755,756,791 | 439,480,530,533,536,586,593,718,730,747,752,754,789,790 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729,769,792 | 542,548,594,719,728,755,791 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721,793 | 552,553,595,720,792 | neovim, orchestrator, agent-system |
@@ -112,7 +112,43 @@ next_project_number: 794
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
 764 [RESEARCHED] — Carve out the gitignored-specs case in...
 
+### Uncategorized
+
+794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
+
 ## Tasks
+
+### 794. Reduce orchestrate per phase overhead
+- **Effort**: 4-6 hours
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Dependencies**: None
+
+**Description**: Reduce the fixed per-phase overhead `/orchestrate` pays on a multi-phase implementation plan, and tighten the phase-sizing guidance that produces phase counts out of proportion to the ordering constraints actually present.
+
+MEASURED MOTIVATION, from one `/orchestrate --hard --fable` run in a consumer repository (9-phase plan, 11 cycles, 6 content commits, roughly eleven hours wall clock):
+
+1. FIXED PER-PHASE COST PAID ONCE PER PHASE, NOT ONCE PER TASK. Each implement dispatch wrote its own prediction record, pre-edit and post-edit verification regimes, `handoffs/phase-N-handoff-*.md`, `progress/phase-N-progress.json`, a `records/phaseN-logs/` directory, and a phase commit. Nine phases paid that scaffolding nine times. Per-dispatch subagent token cost ran 186k-294k with 32-82 tool calls each.
+
+2. THE PHASE COUNT WAS NOT DRIVEN BY THE ORDERING CONSTRAINTS. The plan declared 9 phases across 7 dependency waves, so almost nothing ran concurrently and the scaffolding above was serialized at full price. The genuine ordering constraint in that work was ONE edge -- generated artifacts had to be regenerated after the code edits that re-stale them. A plan honoring that single edge needs roughly four phases, not nine in seven waves.
+
+3. ONE PHASE PER DISPATCH, BY DISPATCH DESIGN. Every implement dispatch returned `partial` after closing exactly one phase, so the number of Agent round trips equals the number of phases. Each round trip re-reads its dispatch file and re-establishes context the previous dispatch had already built. Whether a dispatch may close more than one phase when the phases share file territory and verification regime is the central question this task should settle.
+
+INVESTIGATION TARGETS, to be confirmed or refuted rather than accepted from this list:
+- Which per-phase artifacts are load-bearing for crash recovery (the checkpoint-before-overflow guarantee) and which are produced because the templates ask for them. Cutting a recovery artifact is not in scope; cutting a redundant one is.
+- Whether `plans/` phase-sizing guidance should carry an explicit floor on phase size, or a stated rule that a phase boundary requires a real ordering or territory constraint rather than a thematic grouping.
+- Whether the single-phase-per-dispatch convention is a hard contract or an emergent habit of the dispatch prompt's wording, and what the cost and risk of a multi-phase dispatch would be.
+- The orchestrate-side cycle cost: 11 cycles for one task, each running a full `orchestrate-cycle-plan.sh` admission and routing pass (status refresh, eligibility, four defer gates, self-modification tie-breaker, convergence guard, dispatch-file composition) to dispatch exactly one agent.
+
+EVIDENCE ALREADY RECORDED AND CITABLE: that run's conclusion stage recorded 14 channel (b) proposals as `conclusion_proposal_recorded` events, including three separate classes describing one harness behaviour (a foreground Bash call moved to the background at roughly 180s regardless of a raised 600000ms timeout parameter, contradicting `external-process-wait.md`'s documented idiom), the `setsid nohup ... & pid=$!` pid-capture trap, and a `verify-touched.sh` fallback set containing suites that structurally cannot pass in a consumer repository because they require a source-store tree. Those are separately actionable and are NOT this task's subject; this task is the phase-overhead and phase-sizing question alone.
+
+NON-GOALS: do not weaken the postflight boundary, the context flatness guarantee, or any handoff validation. Do not remove an artifact that crash recovery reads. Reducing cost by reducing recoverability is the failure mode this task must avoid.
+
+LANDING TARGET: edits under `agent-system/extensions/core/` -- the phase-sizing guidance the planner reads, the implement dispatch's own artifact requirements, and if the investigation supports it the single-phase-per-dispatch convention -- plus a record stating per investigation target whether it was changed, narrowed or kept, and why.
+
+DONE WHEN: each investigation target above has a stated disposition backed by evidence; every artifact or phase-boundary requirement removed is shown not to be read by crash recovery; and the projected per-phase cost reduction is stated against the measured figures recorded above.
+
+---
 
 ### 793. The agent already solving reaches for the cloud itself, inside a budget it was given
 - **Status**: [NOT STARTED]

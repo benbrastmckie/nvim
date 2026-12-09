@@ -235,7 +235,7 @@ both branches but changes behavior under neither without the Branch B escalation
 - [x] Give the subsection one self-demonstrating illustration drawn from this repository, mirroring how the neighbouring obligation does: `index-entries.json`'s entry for `standards/source-store-deploy-boundary-narrative.md` carries a `summary` that ENUMERATES that file's sections, so adding a section to it makes that summary incomplete even though every mechanical check still passes.
 - [x] Add a one-line cross-reference item to `agent-system/extensions/core/agents/planner-agent.md`'s Stage 4 numbered list (as item 16, after the existing item 15 at line 379, keeping items 1-15 byte-identical), pointing at the new `plan-format.md` subsection by name, in the same shape items 9-15 use.
 - [x] Add one matching `MUST NOT` bullet to `planner-agent.md`'s Critical Requirements MUST NOT list: do not write a phase that rewrites a registered context note's content without enumerating that note's registration descriptions as review targets in the same phase's `Files to modify` block, and do not record "no registration change required" without having read both descriptions against the new content.
-- [ ] Commit via `bash .claude/scripts/git-commit-phase.sh`.
+- [x] Commit via `bash .claude/scripts/git-commit-phase.sh`. *(completed)*
 
 **Timing**: 1.25 hours
 
@@ -275,20 +275,20 @@ enforceability, add the entry and note the correction in the commit message.
 
 ---
 
-### Phase 4: Self-Apply the New Obligation, Reconcile Derived Surfaces, Redeploy [NOT STARTED]
+### Phase 4: Self-Apply the New Obligation, Reconcile Derived Surfaces, Redeploy [COMPLETED]
 
 **Goal**: Discharge the obligation Phase 3 just created against this plan's OWN edits, reconcile
 every derived surface, redeploy the `core` extension so the new obligations are live, and close
 the task.
 
 **Tasks**:
-- [ ] Apply Phase 3's new Registration-description review obligation to this plan's own rewritten context notes — `standards/source-store-deploy-boundary-narrative.md` and `formats/plan-format.md`. For each: read its `index-entries.json` `summary` against the file's new content and correct it where the content no longer matches. The narrative doc's current `summary` enumerates its sections ("...resolution procedure, unreachable-source-store fallback, worked example, Exceptions, Enforcement narrative, ...") and will be incomplete after Phases 1-2 add two sections; `formats/plan-format.md`'s summary ("Implementation plan file format specification") is generic enough that no change may be needed — record that as a reached conclusion, not an assumption.
-- [ ] For each of the same two notes, check whether `agent-system/extensions/core/README.md` carries a descriptive row for it. At the starting commit a grep for `plan-format`/`boundary-narrative`/`staging-scope` found only a tree-listing line for an unrelated file and no descriptive row for any of the three; re-check at implementation time and record the outcome explicitly. If no row exists, state that conclusion; if one has appeared, review and correct it.
-- [ ] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write` (the UNNARROWED form — a `--only PATH` run still rewrites the whole file and would leave the other drifts in place; the pre-existing `formats/plan-format.md` drift is one of them).
-- [ ] Redeploy so the edited source-store files become live in `.claude/**`: `timeout 540 bash .claude/scripts/deploy-headless.sh`, invoked with the Bash tool's `timeout` parameter raised to 600000 (NOT its 120000 default), per `context/patterns/external-process-wait.md` Rule 1.
-- [ ] Confirm `bash .claude/scripts/check-extension-docs.sh core` now reports 0 issues, and that the deployed `.claude/context/formats/plan-format.md` and `.claude/context/standards/source-store-deploy-boundary-narrative.md` carry the new sections.
-- [ ] Write the task summary to `specs/536_source_store_commit_and_registration_review/summaries/01_source-store-commit-registration-review-summary.md`, recording the Phase 2 branch taken and its measured caller population.
-- [ ] Commit via `bash .claude/scripts/git-commit-phase.sh`.
+- [x] Apply Phase 3's new Registration-description review obligation to this plan's own rewritten context notes — `standards/source-store-deploy-boundary-narrative.md` and `formats/plan-format.md`. For each: read its `index-entries.json` `summary` against the file's new content and correct it where the content no longer matches. The narrative doc's current `summary` enumerates its sections ("...resolution procedure, unreachable-source-store fallback, worked example, Exceptions, Enforcement narrative, ...") and will be incomplete after Phases 1-2 add two sections; `formats/plan-format.md`'s summary ("Implementation plan file format specification") is generic enough that no change may be needed — record that as a reached conclusion, not an assumption.
+- [x] For each of the same two notes, check whether `agent-system/extensions/core/README.md` carries a descriptive row for it. At the starting commit a grep for `plan-format`/`boundary-narrative`/`staging-scope` found only a tree-listing line for an unrelated file and no descriptive row for any of the three; re-check at implementation time and record the outcome explicitly. If no row exists, state that conclusion; if one has appeared, review and correct it.
+- [x] Run `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write` (the UNNARROWED form — a `--only PATH` run still rewrites the whole file and would leave the other drifts in place; the pre-existing `formats/plan-format.md` drift is one of them).
+- [x] Redeploy so the edited source-store files become live in `.claude/**`: `timeout 540 bash .claude/scripts/deploy-headless.sh`, invoked with the Bash tool's `timeout` parameter raised to 600000 (NOT its 120000 default), per `context/patterns/external-process-wait.md` Rule 1.
+- [x] Confirm `bash .claude/scripts/check-extension-docs.sh core` now reports 0 issues, and that the deployed `.claude/context/formats/plan-format.md` and `.claude/context/standards/source-store-deploy-boundary-narrative.md` carry the new sections.
+- [x] Write the task summary to `specs/536_source_store_commit_and_registration_review/summaries/01_source-store-commit-registration-review-summary.md`, recording the Phase 2 branch taken and its measured caller population.
+- [x] Commit via `bash .claude/scripts/git-commit-phase.sh`. *(completed)*
 
 **Timing**: 1 hour
 
@@ -321,12 +321,12 @@ dropped target.
 
 ## Testing & Validation
 
-- [ ] The 19 suites the three per-phase `suite_selection_select` calls returned, all measured green at starting commit `75eab597`, remain green: `test-commit-source-store-path.sh`, `test-context-reachability.sh`, `test-deploy-orphans.sh`, `test-engine-written-state-paths-lib.sh`, `test-generate-context-line-counts.sh`, `test-git-commit-phase.sh`, `test-index-entries-schema.sh`, `test-install-uninstall-extension.sh`, `test-lean-challenge-snapshot.sh`, `test-lint-agent-contracts-heartbeat.sh`, `test-lint-agent-contracts.sh`, `test-manifest-scripts-sync.sh`, `test-orchestrate-build-dispatch.sh`, `test-orchestrate-cycle-postflight.sh`, `test-phase-heading-patterns.sh`, `test-plan-file-scope-harvest.sh`, `test-resume-scan-nonconformance.sh`, `test-roadmap-command-registration.sh`, `test-validate-artifact.sh`.
-- [ ] `bash .claude/scripts/check-extension-docs.sh core` -> 0 issues after Phase 4.
-- [ ] `bash -n` clean on `commit-source-store-path.sh`; no new shellcheck finding for it.
-- [ ] `agent-system/extensions/core/README.md` and `index-entries.json` registration descriptions reviewed against the new content of both rewritten notes, with the outcome stated.
-- [ ] `core` extension freshly deployed; `verify-deploy.sh` reports no `core` staleness.
-- [ ] No deliverable file outside `specs/**` references a task number (`check-task-references.sh`) or carries record-versioning language.
+- [x] The 19 suites the three per-phase `suite_selection_select` calls returned, all measured green at starting commit `75eab597`, remain green: `test-commit-source-store-path.sh`, `test-context-reachability.sh`, `test-deploy-orphans.sh`, `test-engine-written-state-paths-lib.sh`, `test-generate-context-line-counts.sh`, `test-git-commit-phase.sh`, `test-index-entries-schema.sh`, `test-install-uninstall-extension.sh`, `test-lean-challenge-snapshot.sh`, `test-lint-agent-contracts-heartbeat.sh`, `test-lint-agent-contracts.sh`, `test-manifest-scripts-sync.sh`, `test-orchestrate-build-dispatch.sh`, `test-orchestrate-cycle-postflight.sh`, `test-phase-heading-patterns.sh`, `test-plan-file-scope-harvest.sh`, `test-resume-scan-nonconformance.sh`, `test-roadmap-command-registration.sh`, `test-validate-artifact.sh`.
+- [x] `bash .claude/scripts/check-extension-docs.sh core` -> 0 issues after Phase 4.
+- [x] `bash -n` clean on `commit-source-store-path.sh`; no new shellcheck finding for it.
+- [x] `agent-system/extensions/core/README.md` and `index-entries.json` registration descriptions reviewed against the new content of both rewritten notes, with the outcome stated.
+- [x] `core` extension freshly deployed; `verify-deploy.sh` reports no `core` staleness.
+- [x] No deliverable file outside `specs/**` references a task number (`check-task-references.sh`) or carries record-versioning language.
 
 ## Artifacts & Outputs
 

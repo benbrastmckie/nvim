@@ -281,7 +281,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Implementation plan file format specification",
-      "line_count": 1591,
+      "line_count": 1627,
       "keywords": [
         "format",
         "plan",
@@ -3574,8 +3574,8 @@
       "path": "standards/source-store-deploy-boundary-narrative.md",
       "domain": "core",
       "subdomain": "standards",
-      "summary": "Full source-store/deploy-boundary resolution procedure, unreachable-source-store fallback, worked example, Exceptions, Enforcement narrative, the source-store-relative vs. deploy-target-relative existence distinction, the per-merge-target orphan-sweep inventory, and the tracked-record unmerge retraction path",
-      "line_count": 238,
+      "summary": "Full source-store/deploy-boundary resolution procedure, unreachable-source-store fallback, worked example, Exceptions, Enforcement narrative, commit routing for a SOURCE_STORE-classified path (the sanctioned commit-source-store-path.sh route, the one V10 recovery exception, the hand-run-plumbing prohibition) plus its cross-repository foreign-hunk concurrency qualifier, the source-store-relative vs. deploy-target-relative existence distinction, the per-merge-target orphan-sweep inventory, and the tracked-record unmerge retraction path",
+      "line_count": 305,
       "keywords": [
         "source-store",
         "deploy-boundary",

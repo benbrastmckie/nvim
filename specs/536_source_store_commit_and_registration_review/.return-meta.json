@@ -1,16 +1,96 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/536_source_store_commit_and_registration_review/summaries/01_source-store-commit-registration-review-summary.md",
+      "summary": "Closed Part 1's source-store commit-routing gaps (explicit routing prohibition + V10 recovery branch; cross-repo foreign-hunk ruled on measured zero-caller evidence) and Part 2's plan-time registration-description review obligation, then self-applied that obligation and redeployed core."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a SOURCE_STORE conditional branch to general-implementation-agent.md's V10 recovery procedure, a new commit-routing + cross-repository-concurrency subsection to the source-store/deploy-boundary narrative, and a KNOWN LIMITATION header to commit-source-store-path.sh (Branch A, measured zero-caller evidence). Added a Registration-description review obligation to plan-format.md and planner-agent.md, then self-applied it to this plan's own edited notes, reconciled index-entries.json, and redeployed the core extension (0 issues, no staleness)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/standards/source-store-deploy-boundary-narrative.md",
+    "agent-system/extensions/core/agents/general-implementation-agent.md",
+    "agent-system/extensions/core/scripts/commit-source-store-path.sh",
+    "agent-system/extensions/core/context/formats/plan-format.md",
+    "agent-system/extensions/core/agents/planner-agent.md",
+    "agent-system/extensions/core/index-entries.json",
+    "specs/536_source_store_commit_and_registration_review/summaries/01_source-store-commit-registration-review-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When measuring a cross-repository caller population for a source-store concurrency question, the search must cover every consuming repository on the machine (found via grep of each repo's .claude-extensions.json for the owning extension's source_dir), not just the repository running the dispatch -- the owning repository is INERT for its own source_store_classify (always IN_REPO), so the SOURCE_STORE case only arises in a repository that merely consumes a deploy. Check active_projects, completed_projects, AND specs/archive/state.json in each: an archived/abandoned task can show a large latent-risk population (many overlapping file_scope entries among migrated-but-never-dispatched tasks) that is NOT the same as an actual observed concurrent-dispatch collision -- the two must be reported separately rather than conflated.",
+      "category": "PATTERN",
+      "source_artifact": "specs/536_source_store_commit_and_registration_review/summaries/01_source-store-commit-registration-review-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["source-store", "cross-repository", "caller-population", "concurrency-measurement", "source_store_classify"]
+    },
+    {
+      "content": "In this repository's plan-format.md, a dedicated '### Enforcement level (X)' subsection is reserved for an obligation that has an actual scripts/validate-artifact.sh mechanical check (e.g. authoring-shape, coupled-generated-surfaces). A purely judgment-only obligation with no mechanical consumer (Counts-are-hypotheses obligation; the new Registration-description review obligation) states its no-mechanical-check rationale inline in its own prose instead, with no separate heading. Confirm this by reading both plan-format.md's existing Enforcement-level sections AND validate-artifact.sh's actual check list before assuming every obligation needs a paired entry.",
+      "category": "PATTERN",
+      "source_artifact": "specs/536_source_store_commit_and_registration_review/summaries/01_source-store-commit-registration-review-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["plan-format", "enforcement-level", "validate-artifact", "obligation-authoring"]
+    },
+    {
+      "content": "Stage 4D's mark-phase-[COMPLETED] step must execute and be verified BEFORE that phase's git-commit-phase.sh call, not just logically ordered that way in the procedure -- it is easy to execute the phase's commit before double-checking the phase-heading marker actually flipped, since both happen in quick succession. Once a phase's closing commit has landed with the heading still at a prior status, that specific historical commit cannot be amended (no-history-rewrite rule), and the only remedy is Stage 5a's marker-repair backstop applied to the working tree, which rides into the NEXT phase's commit. Catch this by explicitly grep-checking all phase headings immediately after calling update-phase-status.sh ... COMPLETED and before calling git-commit-phase.sh, every time.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/536_source_store_commit_and_registration_review/summaries/01_source-store-commit-registration-review-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["phase-checkpoint-protocol", "update-phase-status", "git-commit-phase", "marker-repair", "stage-5a"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "commit-source-store-path.sh cross-repository foreign-hunk limitation",
+      "value": "A search of every repository on the machine declaring core.source_dir into the agent-system source store found zero active tasks with a concurrently-dispatched file_scope collision on the same agent-system path in any consuming repository; the limitation was recorded as accepted on this measured evidence rather than built around.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/commit-source-store-path.sh"
+    },
+    {
+      "subject": "plan-format.md Enforcement-level subsection convention",
+      "value": "A dedicated '### Enforcement level (X)' heading in plan-format.md is reserved for obligations with an actual scripts/validate-artifact.sh mechanical check; a judgment-only obligation states its no-mechanical-check rationale inline instead, with no separate heading (precedent: the Counts-are-hypotheses obligation).",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/context/formats/plan-format.md"
+    },
+    {
+      "subject": "general-implementation-agent.md's second V10 recovery site",
+      "value": "The second V10 recovery site (~line 1097, 'the SAME two-step trigger... applies here too') RESTATES the two-step remedy including naming git-commit-scoped.sh directly, rather than purely delegating to the canonical site by reference -- a distinction that matters when adding a conditional branch to the canonical site, since the restating site also needs at least a naming clause or it becomes silently incorrect for the new branch.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/agents/general-implementation-agent.md:1097"
+    },
+    {
+      "subject": "Phase Checkpoint Protocol commit-before-marker-check ordering error",
+      "value": "During task 536's implementation, Stage 4D's mark-phase-COMPLETED step was executed after, not before, that phase's closing commit for Phase 1 -- the commit landed with the heading still at [IN PROGRESS]. The error was caught before Phase 2's commit and repaired via Stage 5a's marker-repair backstop, with the fix riding into the next phase's commit since the historical commit itself cannot be amended under the no-history-rewrite rule.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/536_source_store_commit_and_registration_review/issues.jsonl"
+    },
+    {
+      "subject": "orchestrator context budget gate pre-existing failure on skill-orchestrate/SKILL.md",
+      "value": "skills/skill-orchestrate/SKILL.md was already at 31917 bytes (over its 31500-byte configured ceiling) at the starting commit of task 536's implementation, confirmed via git show on that commit -- this is a pre-existing, unrelated full-gate-battery failure, not a regression introduced by any work touching source-store commit routing or registration descriptions.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796815392_5a1f6f",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "general-implementation-agent"
-    ],
-    "phases_completed": 3,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 4,
     "phases_total": 4
   }
 }
