@@ -1,7 +1,7 @@
 # Implementation Plan: Task #796
 
 - **Task**: 796 - Move skill-orchestrate's inline loop bookkeeping into tested scripts
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None blocking. Four open same-territory records (see Risks & Mitigations) require a pre-phase status re-read, not an edge.
 - **Research Inputs**: specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/reports/01_extraction-homes-and-ordering.md

@@ -6,7 +6,7 @@
       "project_number": 796,
       "project_name": "extract_skill_orchestrate_bookkeeping_to_scripts",
       "title": "Move skill-orchestrate's inline loop bookkeeping into tested scripts",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "topic": "orchestrator",
       "effort": "large (3-6 hours)",
@@ -41,7 +41,7 @@
         "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
       ],
       "created": "2026-12-09T18:31:15Z",
-      "last_updated": "2026-12-09T20:43:25Z",
+      "last_updated": "2026-12-09T23:28:17Z",
       "audit_verdict": {
         "proposal": {
           "id": "extract_skill_orchestrate_bookkeeping_to_scripts",
@@ -164,6 +164,11 @@
           "path": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/plans/01_extract-bookkeeping-to-scripts.md",
           "type": "plan",
           "summary": "Four-phase plan: three extractions largest-first, then redeploy plus a measured ceiling lock."
+        },
+        {
+          "path": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/summaries/01_extract-bookkeeping-to-scripts-summary.md",
+          "type": "summary",
+          "summary": "No-Content-Lost Audit table covering all 13 moved blocks across three new/extended scripts, plan deviations, and full verification record."
         }
       ],
       "next_artifact_number": 2,
@@ -171,7 +176,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 5
-      }
+      },
+      "completion_summary": "Extracted three blocks of skill-orchestrate's inline loop bookkeeping (Move 3 postflight, watchdog launch/reap, Move 4 finalization) into tested sibling scripts, redeployed, and lowered SKILL.md's context-budget ceiling from 31,500 B to 25,500 B with a dated derivation entry. All four plan phases COMPLETED; the Move 1 flag-splicing sub-extraction was descoped per the research report's own recommendation."
     },
     {
       "project_number": 795,

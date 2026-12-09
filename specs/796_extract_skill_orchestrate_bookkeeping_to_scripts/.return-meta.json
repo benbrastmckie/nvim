@@ -33,21 +33,39 @@
       "category": "PATTERN",
       "source_artifact": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/summaries/01_extract-bookkeeping-to-scripts-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["orchestrate", "sibling-script", "dry-run", "move-4", "lifecycle-boundary"]
+      "suggested_keywords": [
+        "orchestrate",
+        "sibling-script",
+        "dry-run",
+        "move-4",
+        "lifecycle-boundary"
+      ]
     },
     {
       "content": "gate 33 (lint-source-store-suite-roster.sh) is the authoritative, cheap way to decide whether a newly-written test suite needs an entry in run-all.sh's SOURCE_STORE_REQUIRED_BASENAMES roster: run it once after writing the suite rather than hand-inspecting the suite's own subject-resolution code for literal source-store mode.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/summaries/01_extract-bookkeeping-to-scripts-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["gate-33", "source-store-mode", "run-all.sh", "suite-roster", "lint"]
+      "suggested_keywords": [
+        "gate-33",
+        "source-store-mode",
+        "run-all.sh",
+        "suite-roster",
+        "lint"
+      ]
     },
     {
       "content": "setsid nohup cmd & ; pid=$! can capture the WRONG pid for a long-running detached verification: if the command chain has an intermediate process that exits early (observed with a plain setsid invocation), $! may name a process that is already dead while the real work continues under a different, child pid. Verify the captured pid with `ps -p $pid -o pid,cmd` immediately after launch, and re-derive the correct pid from `ps aux | grep <distinctive argv>` if the first liveness check reports dead but the expected log file is still growing.",
       "category": "INSIGHT",
       "source_artifact": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/summaries/01_extract-bookkeeping-to-scripts-summary.md",
       "confidence": 0.75,
-      "suggested_keywords": ["bounded-build-waiter", "pid-capture", "setsid", "nohup", "detached-process"]
+      "suggested_keywords": [
+        "bounded-build-waiter",
+        "pid-capture",
+        "setsid",
+        "nohup",
+        "detached-process"
+      ]
     }
   ],
   "sapience_notes": [
@@ -91,7 +109,11 @@
     "session_id": "sess_1796841279_5532a0",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
   }
