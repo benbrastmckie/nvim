@@ -7223,27 +7223,45 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796760600_ba5aa1",
-    "recorded_at": "2026-12-08T22:34:02Z",
+    "session_id": "sess_1796791373_ff113b",
+    "recorded_at": "2026-12-09T04:51:58Z",
     "tasks": [
       {
-        "number": 787,
-        "title": "Make the core gate suite and the batch-gate narrowing honest in a deploy consumer",
-        "outcome": "completed",
+        "number": 439,
+        "title": "Rule on the propagation model for the bounded-wait agent contract",
+        "outcome": "researched",
+        "milestone": "M17"
+      },
+      {
+        "number": 640,
+        "title": "Add a derived-percentage bug class to the census methodology standard",
+        "outcome": "researched",
+        "milestone": "M18"
+      },
+      {
+        "number": 745,
+        "title": "Rule on the agent-system / core-agent-system topic boundary and document it or fold the split",
+        "outcome": "researched",
+        "milestone": "M18"
+      },
+      {
+        "number": 764,
+        "title": "Carve out the gitignored-specs case in task-landing-verify.sh's V2 attribution predicate",
+        "outcome": "researched",
+        "milestone": null
+      },
+      {
+        "number": 789,
+        "title": "Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop the convergence guard from counting an aux-only remedy cycle as idle",
+        "outcome": "researched",
         "milestone": null
       }
     ],
-    "milestones": [],
-    "route_verdicts": [
-      {
-        "task": 787,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      }
+    "milestones": [
+      "M17",
+      "M18"
     ],
+    "route_verdicts": [],
     "spawned_tasks": []
   }
 }
