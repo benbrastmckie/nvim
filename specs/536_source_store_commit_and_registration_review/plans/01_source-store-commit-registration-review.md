@@ -1,7 +1,7 @@
 # Implementation Plan: Task #536
 
 - **Task**: 536 - Source-store-aware commit path and plan-time registration-description review
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4.5 hours
 - **Dependencies**: 524 (completed; its ruling is consulted, not re-litigated)
 - **Research Inputs**: specs/536_source_store_commit_and_registration_review/reports/01_source_store_commit_and_registration.md

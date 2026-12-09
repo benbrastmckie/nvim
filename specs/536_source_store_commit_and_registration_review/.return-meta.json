@@ -26,21 +26,38 @@
       "category": "PATTERN",
       "source_artifact": "specs/536_source_store_commit_and_registration_review/summaries/01_source-store-commit-registration-review-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["source-store", "cross-repository", "caller-population", "concurrency-measurement", "source_store_classify"]
+      "suggested_keywords": [
+        "source-store",
+        "cross-repository",
+        "caller-population",
+        "concurrency-measurement",
+        "source_store_classify"
+      ]
     },
     {
       "content": "In this repository's plan-format.md, a dedicated '### Enforcement level (X)' subsection is reserved for an obligation that has an actual scripts/validate-artifact.sh mechanical check (e.g. authoring-shape, coupled-generated-surfaces). A purely judgment-only obligation with no mechanical consumer (Counts-are-hypotheses obligation; the new Registration-description review obligation) states its no-mechanical-check rationale inline in its own prose instead, with no separate heading. Confirm this by reading both plan-format.md's existing Enforcement-level sections AND validate-artifact.sh's actual check list before assuming every obligation needs a paired entry.",
       "category": "PATTERN",
       "source_artifact": "specs/536_source_store_commit_and_registration_review/summaries/01_source-store-commit-registration-review-summary.md",
       "confidence": 0.75,
-      "suggested_keywords": ["plan-format", "enforcement-level", "validate-artifact", "obligation-authoring"]
+      "suggested_keywords": [
+        "plan-format",
+        "enforcement-level",
+        "validate-artifact",
+        "obligation-authoring"
+      ]
     },
     {
       "content": "Stage 4D's mark-phase-[COMPLETED] step must execute and be verified BEFORE that phase's git-commit-phase.sh call, not just logically ordered that way in the procedure -- it is easy to execute the phase's commit before double-checking the phase-heading marker actually flipped, since both happen in quick succession. Once a phase's closing commit has landed with the heading still at a prior status, that specific historical commit cannot be amended (no-history-rewrite rule), and the only remedy is Stage 5a's marker-repair backstop applied to the working tree, which rides into the NEXT phase's commit. Catch this by explicitly grep-checking all phase headings immediately after calling update-phase-status.sh ... COMPLETED and before calling git-commit-phase.sh, every time.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/536_source_store_commit_and_registration_review/summaries/01_source-store-commit-registration-review-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["phase-checkpoint-protocol", "update-phase-status", "git-commit-phase", "marker-repair", "stage-5a"]
+      "suggested_keywords": [
+        "phase-checkpoint-protocol",
+        "update-phase-status",
+        "git-commit-phase",
+        "marker-repair",
+        "stage-5a"
+      ]
     }
   ],
   "sapience_notes": [
@@ -89,7 +106,11 @@
     "session_id": "sess_1796815392_5a1f6f",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 4,
     "phases_total": 4
   }
