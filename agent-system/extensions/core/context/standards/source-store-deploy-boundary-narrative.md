@@ -84,6 +84,47 @@ source-store path must be created in the repository whose local filesystem conta
 blocking hook exists or is planned for it, consistent with this edit-target rule's own recorded
 posture above (an advisory nudge plus agent contracts, never a guarantee).
 
+## Commit Routing for a SOURCE_STORE-Classified Path
+
+A path a phase touches can resolve, via `scripts/lib/source-store-path-lib.sh`'s
+`source_store_classify`, to `SOURCE_STORE` rather than `IN_REPO`: the committing repository
+merely consumes a deploy whose declared `source_dir` resolves into a *different* repository's
+git toplevel. Such a path is committed by `git-commit-phase.sh`, which detects the
+classification itself and routes the commit to `scripts/commit-source-store-path.sh
+<source_toplevel> <relative_path> <message> <session_id>` — a dedicated, single-pathspec
+mechanism that runs the commit inside that path's own repository.
+
+A direct `git-commit-scoped.sh` call cannot commit a `SOURCE_STORE` path, and this is a
+structural property of that script, not a missing flag. `git-commit-scoped.sh` resolves its own
+`PROJECT_ROOT` from its own `BASH_SOURCE` location (`PROJECT_ROOT="$(common_repo_root
+"$SCRIPT_DIR" 2)"`) and unconditionally `cd`s there before staging anything; it carries no
+reference to `source-store-path-lib.sh` or to any second repository anywhere in its source. It
+therefore always stages and commits inside the repository it itself lives in — the repository
+running the agent, never the source store a `SOURCE_STORE` classification names — so handing it
+a `SOURCE_STORE` path's relative pathspec either fails outright (the path does not exist under
+`PROJECT_ROOT`) or, worse, silently resolves against an unrelated same-named path in the calling
+repository.
+
+**The one sanctioned exception**: `agents/general-implementation-agent.md`'s V10-containment-veto
+single-path recovery (the "Mechanical follow-up-commit trigger" procedure, fired when the
+Phase-Commit Containment Self-Check drops a `files_touched` path for not being in the declared
+`file_scope`) is the one place an agent commits a single dropped path outside the normal
+`git-commit-phase.sh` call. For a vetoed path whose own `source_store_classify` result is
+`SOURCE_STORE`, that recovery runs `commit-source-store-path.sh` directly — the same mechanism
+`git-commit-phase.sh` itself uses — instead of `git-commit-scoped.sh`, exactly as it does for an
+`IN_REPO`/`OUT_OF_REPO` vetoed path. No other call site improvises a second route.
+
+**The hand-run prohibition this subsection exists to state explicitly**: an agent MUST NOT
+improvise git plumbing to stage a source-store path when a commit attempt hits a pre-existing
+foreign hunk, a lock, or any other obstacle in that path's own repository — specifically, MUST
+NOT hand-stage a HEAD-derived blob via `git hash-object` plus `git update-index --cacheinfo`,
+and MUST NOT fall back to a bare `git commit` run by hand with the session trailer typed in
+manually. Doing either bypasses the whole scoped-commit contract (the commit-lock mutex
+serialization, ephemeral-exclusion injection, the V3 degenerate-pathspec gate, and the
+session-trailer convention) with no record that it happened. The sanctioned route for a
+`SOURCE_STORE` path is always `commit-source-store-path.sh`, called either by `git-commit-phase.sh`
+itself or by the one recovery path named above — never improvised plumbing.
+
 ## The Deploy Adds and Changes, But Does Not Delete — Except Where a Merge Target Sweeps Orphans
 
 A second, distinct asymmetry sits beside the edit-target boundary above: once a merge-target

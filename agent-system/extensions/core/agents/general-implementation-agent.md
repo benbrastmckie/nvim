@@ -499,7 +499,16 @@ landing the follow-up commit without widening first would itself be vetoed:
    script's existing status-no-op branch and performs ONLY the `file_scope` union-merge (see
    `context/formats/return-metadata-file.md`'s `proposed_file_scope` field specification for the
    full contract this call closes).
-2. Then immediately issue a scoped follow-up commit of that one specific path — never a widened
+2. First classify the path via `source_store_classify` (`scripts/lib/source-store-path-lib.sh`).
+   If it returns `SOURCE_STORE` (tab-joined `<extension>`/`<source_toplevel>`/
+   `<path_relative_to_that_toplevel>`), land the follow-up commit instead with
+   `bash .claude/scripts/commit-source-store-path.sh <source_toplevel> <path_relative_to_that_toplevel> "<message>" "<session_id>"`
+   — the sanctioned route into that path's OWN repository, which this one commit's own
+   `git-commit-scoped.sh`-based `file_scope` containment has no jurisdiction over — treating a
+   non-zero exit as non-fatal, per that script's own FAIL-OPEN CONTRACT (report the outcome and
+   proceed exactly as if it had never been called), and skip the remainder of this step.
+   Otherwise (an `IN_REPO` or `OUT_OF_REPO` result), then immediately issue a scoped follow-up
+   commit of that one specific path — never a widened
    pathspec, never a directory or glob `git add` — landing it via
    `.claude/scripts/git-commit-scoped.sh` directly (not a second `git-commit-phase.sh` call for
    the same path: that would re-run the SAME Containment Self-Check against the SAME
@@ -1096,7 +1105,10 @@ For each phase in the implementation plan:
    (the no-status-transition widening call — a bare follow-up
    commit alone is vetoed by `git-commit-scoped.sh`'s own V10 containment guard against the
    still-unwidened `file_scope`), THEN the agent immediately issues a scoped follow-up commit of
-   that specific path via `.claude/scripts/git-commit-scoped.sh` directly — never a widened
+   that specific path via `.claude/scripts/git-commit-scoped.sh` directly — or, when that path's
+   own `source_store_classify` result is `SOURCE_STORE`, via the canonical site's
+   `commit-source-store-path.sh` branch instead, per that site's full SOURCE_STORE conditional —
+   never a widened
    pathspec, never a directory or glob `git add`, and never a second `git-commit-phase.sh` call
    for the same path (that would re-run the same Containment Self-Check against the same
    now-widened declared `file_scope`, which is unnecessary ceremony for a path this step's own

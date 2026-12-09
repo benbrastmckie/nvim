@@ -1,7 +1,7 @@
 # Implementation Plan: Task #536
 
 - **Task**: 536 - Source-store-aware commit path and plan-time registration-description review
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4.5 hours
 - **Dependencies**: 524 (completed; its ruling is consulted, not re-litigated)
 - **Research Inputs**: specs/536_source_store_commit_and_registration_review/reports/01_source_store_commit_and_registration.md
@@ -120,19 +120,19 @@ plan-format + planner-agent). Phase 2 follows Phase 1 solely because both edit
 
 ---
 
-### Phase 1: Source-Store Commit Routing Prohibition and the V10 Recovery Branch [NOT STARTED]
+### Phase 1: Source-Store Commit Routing Prohibition and the V10 Recovery Branch [IN PROGRESS]
 
 **Goal**: Close Part 1 gap (b) — make the commit route for a `SOURCE_STORE`-classified path
 explicit and documented, and give the one sanctioned bypass of `git-commit-phase.sh` a
 source-store branch.
 
 **Tasks**:
-- [ ] Add a new subsection to `agent-system/extensions/core/context/standards/source-store-deploy-boundary-narrative.md` (place it after the existing `## Enforcement` section, before `## The Deploy Adds and Changes...`) stating: a path classified `SOURCE_STORE` by `scripts/lib/source-store-path-lib.sh` is committed by `git-commit-phase.sh`, which routes it to `commit-source-store-path.sh`; a direct `git-commit-scoped.sh` call cannot commit it, because that script resolves `PROJECT_ROOT` from its own `BASH_SOURCE` location (`common_repo_root "$SCRIPT_DIR" 2`, line 442) and `cd`s there unconditionally (line 493) before staging, and has no `source-store-path-lib.sh` awareness at all. Cite the resolution mechanism, not only the line numbers, so the text survives the next line drift.
-- [ ] In that same subsection, name the ONE sanctioned exception explicitly: the V10-containment-veto single-path recovery documented in `agents/general-implementation-agent.md`, and state that for a `SOURCE_STORE`-classified vetoed path the recovery runs `commit-source-store-path.sh` directly instead of `git-commit-scoped.sh`.
-- [ ] In that same subsection, state the hand-run prohibition the originating incident violated: an agent MUST NOT improvise git plumbing (`git hash-object` + `git update-index --cacheinfo`, or a bare `git commit`) to stage a source-store path. Name the sanctioned route instead.
-- [ ] Edit `agent-system/extensions/core/agents/general-implementation-agent.md` at the canonical V10 recovery site (the "Mechanical follow-up-commit trigger (replaces 'read the WARNING output')" block, ~lines 485-500): add one additive conditional branch to step 2 of the two-step remedy — when the newly-appeared `proposed_file_scope` entry is itself `SOURCE_STORE`-classified, the scoped follow-up commit runs `bash .claude/scripts/commit-source-store-path.sh <target_root> <relative_path> <message> <session_id>` (and must treat its non-zero exit as non-fatal, per that script's own FAIL-OPEN CONTRACT) rather than `git-commit-scoped.sh`. Keep the existing non-source-store path byte-identical.
-- [ ] Verify the SECOND V10 site (~line 1097, "the SAME two-step trigger documented at the per-objective green-substep site above... applies here too") still correctly delegates to the edited canonical site; if its delegation sentence would now be ambiguous about which branch applies, add a single clause naming the branch — do NOT duplicate the branch text there.
-- [ ] Commit with `bash .claude/scripts/git-commit-phase.sh` (source-store routing is exactly what this phase documents; use it, do not hand-stage).
+- [x] Add a new subsection to `agent-system/extensions/core/context/standards/source-store-deploy-boundary-narrative.md` (place it after the existing `## Enforcement` section, before `## The Deploy Adds and Changes...`) stating: a path classified `SOURCE_STORE` by `scripts/lib/source-store-path-lib.sh` is committed by `git-commit-phase.sh`, which routes it to `commit-source-store-path.sh`; a direct `git-commit-scoped.sh` call cannot commit it, because that script resolves `PROJECT_ROOT` from its own `BASH_SOURCE` location (`common_repo_root "$SCRIPT_DIR" 2`, line 442) and `cd`s there unconditionally (line 493) before staging, and has no `source-store-path-lib.sh` awareness at all. Cite the resolution mechanism, not only the line numbers, so the text survives the next line drift. *(completed)*
+- [x] In that same subsection, name the ONE sanctioned exception explicitly: the V10-containment-veto single-path recovery documented in `agents/general-implementation-agent.md`, and state that for a `SOURCE_STORE`-classified vetoed path the recovery runs `commit-source-store-path.sh` directly instead of `git-commit-scoped.sh`. *(completed)*
+- [x] In that same subsection, state the hand-run prohibition the originating incident violated: an agent MUST NOT improvise git plumbing (`git hash-object` + `git update-index --cacheinfo`, or a bare `git commit`) to stage a source-store path. Name the sanctioned route instead. *(completed)*
+- [x] Edit `agent-system/extensions/core/agents/general-implementation-agent.md` at the canonical V10 recovery site (the "Mechanical follow-up-commit trigger (replaces 'read the WARNING output')" block, ~lines 485-500): add one additive conditional branch to step 2 of the two-step remedy — when the newly-appeared `proposed_file_scope` entry is itself `SOURCE_STORE`-classified, the scoped follow-up commit runs `bash .claude/scripts/commit-source-store-path.sh <target_root> <relative_path> <message> <session_id>` (and must treat its non-zero exit as non-fatal, per that script's own FAIL-OPEN CONTRACT) rather than `git-commit-scoped.sh`. Keep the existing non-source-store path byte-identical. *(completed)*
+- [x] Verify the SECOND V10 site (~line 1097, "the SAME two-step trigger documented at the per-objective green-substep site above... applies here too") still correctly delegates to the edited canonical site; if its delegation sentence would now be ambiguous about which branch applies, add a single clause naming the branch — do NOT duplicate the branch text there. *(deviation: altered — second site restates the remedy rather than purely delegating by reference, exactly the outcome the phase's own Scope Hypothesis flagged as possible; added a single naming clause there, did not duplicate the branch text)*
+- [x] Commit with `bash .claude/scripts/git-commit-phase.sh` (source-store routing is exactly what this phase documents; use it, do not hand-stage). *(completed)*
 
 **Timing**: 1 hour
 

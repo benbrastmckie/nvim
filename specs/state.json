@@ -6235,7 +6235,7 @@
     {
       "project_name": "slice_next_series_order_fallback",
       "title": "Give ss_cmd_next a series-order fallback when no slice id matches a milestone id",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "priority": "medium",
       "topic": "extensions",
@@ -6255,8 +6255,8 @@
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
       "created": "2026-12-02T01:10:57Z",
-      "last_updated": "2026-12-09T12:23:25Z",
-      "session_id": "sess_1796815392_5a1f6f",
+      "last_updated": "2026-12-09T12:23:58Z",
+      "session_id": "sess_1796815392_5a1f6f_752",
       "artifacts": [
         {
           "path": "specs/752_slice_next_series_order_fallback/reports/01_next-series-order-fallback.md",
@@ -6327,7 +6327,12 @@
           "timestamp": "2026-12-09T12:23:25Z",
           "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 7
+      }
     },
     {
       "project_number": 754,
