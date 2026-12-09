@@ -13,10 +13,10 @@ next_project_number: 795
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,529,530,533,540,544,546,548,550,559,586,593,640,671,674,718,730,745,747,754,756,757,764,768,775,789,790,794 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 542,553,566,576,594,605,679,686,719,728,749,755,791 | 439,480,530,533,548,586,593,718,730,747,754,789,790 | core-agent-system, extensions, neovim, ... |
-| 3 | 552,595,598,670,720,729,769,792 | 542,553,594,719,728,755,791 | core-agent-system, extensions, neovim, ... |
-| 4 | 561,596,655,672,721,793 | 552,595,598,670,720,789,792 | neovim, orchestrator, agent-system |
+| 1 | 342,384,437,439,480,498,529,530,533,540,544,546,550,553,559,586,593,640,671,674,718,730,745,747,754,756,757,764,768,775,789,790,794 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 542,566,576,594,598,605,670,679,686,719,728,749,755,791 | 439,480,530,533,553,586,593,718,730,747,754,789,790 | core-agent-system, extensions, neovim, ... |
+| 3 | 552,595,655,672,720,729,769,792 | 542,594,598,670,719,728,755,789,791 | core-agent-system, extensions, neovim, ... |
+| 4 | 561,596,721,793 | 552,595,720,792 | neovim, agent-system |
 | 5 | 454,722 | 561,721 | core-agent-system, neovim |
 | 6 | 641 | 454 | agent-system |
 | 7 | 642 | 641 | agent-system |
@@ -78,10 +78,9 @@ next_project_number: 795
 540 [NOT STARTED] — Record five measured lean4 facts: the decide-synthesis...
 544 [NOT STARTED] — Make a fixture-dependent Lean gate statement expressible and...
 546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
-548 [IMPLEMENTING] — Harvest a plan's declared contingency files into file\_scope,...
-  └─ 553 [NOT STARTED] — Name the typst-sync gate as the cause when...
-    └─ 598 [NOT STARTED] — Provide a sanctioned in-dispatch remedy for a mechanically...
 550 [NOT STARTED] — Probe the Lean LSP index state at dispatch start and...
+553 [NOT STARTED] — Name the typst-sync gate as the cause when...
+  └─ 598 [NOT STARTED] — Provide a sanctioned in-dispatch remedy for a mechanically...
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
@@ -3292,12 +3291,13 @@ twice, independently.
 
 ### 548. Harvest a plan's declared contingency files into file_scope, and stop the containment drop from losing a legitimately-modified file
 - **Effort**: medium
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 536
 - **Research**: [548_plan_contingency_file_scope_and_containment_drop/reports/01_contingency-file-scope-harvest-gap.md]
 - **Plan**: [548_plan_contingency_file_scope_and_containment_drop/plans/01_scope-hypothesis-contingency-path-obligation.md]
+- **Summary**: [548_plan_contingency_file_scope_and_containment_drop/summaries/01_scope-hypothesis-contingency-path-obligation-summary.md]
 
 **Description**: META TASK. TWO defects, ONE record, because they are one mechanism: `git-commit-scoped.sh`'s
 V10 containment guard drops any pathspec the dispatching task's declared `file_scope` does not

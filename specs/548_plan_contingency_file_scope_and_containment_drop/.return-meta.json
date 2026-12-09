@@ -1,10 +1,103 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 13,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/548_plan_contingency_file_scope_and_containment_drop/summaries/01_scope-hypothesis-contingency-path-obligation-summary.md",
+      "summary": "Closed ITEM 1 via a plan-format.md authoring obligation (option b) paired with a planner-agent.md Stage 4 item and a harvester header cross-reference, zero harvester code; added a behavior-pin regression fixture (Case 34); recorded both owed decisions as documented rulings; redeployed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Closed the Scope-Hypothesis contingency-path harvesting gap by adding an authoring obligation to plan-format.md and a matching planner-agent.md Stage 4 item/MUST NOT (zero harvester code change), pinned the harvester's current behavior with a new regression case (Case 34, 57 cases total passing), recorded both owed decisions as rulings against already-shipped mechanisms (reject --allow-out-of-scope, reject widening scripts/nolints.json-class files into a default-permitted scope), and redeployed the source store."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/formats/plan-format.md",
+    "agent-system/extensions/core/agents/planner-agent.md",
+    "agent-system/extensions/core/scripts/plan-file-scope-harvest.sh",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/tests/test-plan-file-scope-harvest.sh",
+    "specs/548_plan_contingency_file_scope_and_containment_drop/summaries/01_scope-hypothesis-contingency-path-obligation-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When closing a harvester/parser gap where a free-form plan field (e.g. Scope Hypothesis prose) could name a structured artifact the harvester already supports elsewhere, prefer an authoring-duplication obligation over widening the parser: pair a new plan-format.md subsection with a planner-agent.md Stage-4 numbered item plus a matching MUST NOT entry, and add one header cross-reference sentence in the parser's own grammar comment (no executable change). This closes the practical gap while keeping the harvester's documented 'never parse free-form prose for structured data' design intact, following the exact precedent commit d7760abff already set twice in plan-format.md.",
+      "category": "PATTERN",
+      "source_artifact": "specs/548_plan_contingency_file_scope_and_containment_drop/summaries/01_scope-hypothesis-contingency-path-obligation-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "plan-format",
+        "scope-hypothesis",
+        "file_scope",
+        "harvester",
+        "authoring-obligation"
+      ]
+    },
+    {
+      "content": "A plan phase declaring Verification Tier: full under a multi-task /orchestrate Batch Gate Deferral directive can still legitimately run its own full redeploy (deploy-headless.sh) when the phase's own task list requires a redeploy as its deliverable (not as a verification choice) -- the directive's 'no additional full sweep' prohibition targets independently re-running the complete gate battery as verification, not the deploy mechanism itself. Discharge the phase's declared tier via the scoped verify-touched.sh --task-dir invocation over the phase's own touched paths, and record any unrelated gate failure surfaced by the redeploy's internal fast-gate check as a separate, non-blocking issue rather than treating it as this phase's own verification failure.",
+      "category": "PATTERN",
+      "source_artifact": "specs/548_plan_contingency_file_scope_and_containment_drop/summaries/01_scope-hypothesis-contingency-path-obligation-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "batch-gate-deferral",
+        "verify-touched",
+        "deploy-headless",
+        "verification-tier"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "git-commit-scoped.sh V10 containment-drop decision 1 (--allow-out-of-scope)",
+      "value": "The proposed_file_scope deposit-and-recover loop (git-commit-phase.sh's propose_file_scope_addition plus the implement postflight's union into state.json) is the production answer to whether a V10 containment drop should surface an explicit follow-up rather than only warn -- ruled already-landed territory by specs/archive/501_cycle_postflight_containment_parity. Adding an --allow-out-of-scope flag to git-commit-scoped.sh would be strictly redundant with this already-shipped, already-cheaper honest path.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/548_plan_contingency_file_scope_and_containment_drop/summaries/01_scope-hypothesis-contingency-path-obligation-summary.md"
+    },
+    {
+      "subject": "file_scope widening mechanisms vs. a lint-suppression ledger file",
+      "value": "A lint-suppression ledger (e.g. scripts/nolints.json) edited by an implementing agent, whose correctness is a semantic judgment (which hypotheses a proof does not read) rather than something a build-free check can verify, fits neither existing file_scope widening mechanism: engine_written_state_paths widens only paths the orchestration engine itself writes, and derived_artifact_probes' derived_output_dirs widens only a path a build-free check_command can mechanically verify. Such a file correctly stays on the deposit-and-recover loop rather than getting a bespoke default-permitted-scope literal.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "specs/548_plan_contingency_file_scope_and_containment_drop/summaries/01_scope-hypothesis-contingency-path-obligation-summary.md"
+    },
+    {
+      "subject": "plan-file-scope-harvest.sh Scope Hypothesis contingency paths",
+      "value": "A plan's Scope Hypothesis naming a specific contingent file path (e.g. 'move X to Y once the source file crosses 1,000 lines') is never harvested into file_scope by design -- plan-file-scope-harvest.sh only reads the Files to modify block. The correct fix for the resulting gap (a real measured revert, the LadderPumpType split) is an authoring obligation requiring the author to duplicate the contingency path into Files to modify, not a harvester parsing change -- now documented in plan-format.md's 'Scope-Hypothesis contingency-path declaration obligation' subsection.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/formats/plan-format.md"
+    },
+    {
+      "subject": "orchestrator-context-budget.json Gate 20 per-file ceiling drift (2026-12-09)",
+      "value": "skills/skill-orchestrate/SKILL.md measured 31917 B against its 31500 B ceiling (the last reviewed ceiling move, 2026-12-07, landed at 31104 B) during an unrelated task's redeploy on 2026-12-09. This drift traces to other sibling work landed since that move, not to the redeploying task's own edits. deploy-headless.sh still lands the deploy (RESULT=landed_verify_red, exit 3) even when this fast gate fails -- the deploy and the verification outcome are reported as two separable facts.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    },
+    {
+      "subject": "BimodalLogic repository scripts/nolints.json state as of 2026-12-09",
+      "value": "This file is clean (not uncommitted) in /home/benjamin/Projects/BimodalLogic as of 2026-12-09 -- committed by that repository's 'task 889 phase 2: append the unusedArguments ledger row', closing the condition a 2026-11-filed record had flagged as still-uncommitted at that time.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "specs/548_plan_contingency_file_scope_and_containment_drop/summaries/01_scope-hypothesis-contingency-path-obligation-summary.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796815392_5a1f6f",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }

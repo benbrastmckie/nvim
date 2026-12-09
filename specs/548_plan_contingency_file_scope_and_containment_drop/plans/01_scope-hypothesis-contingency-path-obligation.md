@@ -2,7 +2,7 @@
 
 - **Task**: 548 - Harvest a plan's declared contingency files into file_scope, and stop the
   containment drop from losing a legitimately-modified file
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.5 hours
 - **Dependencies**: 536 (completed)
 - **Research Inputs**: specs/548_plan_contingency_file_scope_and_containment_drop/reports/01_contingency-file-scope-harvest-gap.md
