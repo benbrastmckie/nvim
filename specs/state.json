@@ -6124,7 +6124,7 @@
     {
       "project_name": "slice_recut_with_open_pull_request",
       "title": "Define re-cutting a slice that already has an open pull request",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "priority": "medium",
       "topic": "extensions",
@@ -6139,18 +6139,24 @@
         }
       },
       "file_scope": [
+        "__WHOLE_TREE__",
         "agent-system/extensions/git/commands/slice.md",
         "agent-system/extensions/git/scripts/slice-series.sh",
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
       "created": "2026-12-01T16:46:49Z",
-      "last_updated": "2026-12-09T11:31:52Z",
+      "last_updated": "2026-12-09T11:39:22Z",
       "session_id": "sess_1796815392_5a1f6f",
       "artifacts": [
         {
           "path": "specs/750_slice_recut_with_open_pull_request/reports/01_slice-recut-open-pr-disposition.md",
           "type": "report",
           "summary": "Traces /slice's actual code path for recutting a series with a pushed/open slice: today it is a structural dead end (STEP 5 refuses -> directs to abandon -> abandon also refuses, no escape); recommends locking a pushed/open slice's declared paths, rewriting STEP 5's refusal to name the blocking slice(s), and a read-only forge reconciliation option for abandon, plus confirms the already-merged-prefix exclusion already works via two existing mechanisms that just need test coverage."
+        },
+        {
+          "path": "specs/750_slice_recut_with_open_pull_request/plans/01_recut-open-pr-disposition.md",
+          "type": "plan",
+          "summary": "Five-phase light-tier plan for the recut-while-open disposition, across commands/slice.md, scripts/slice-series.sh, and scripts/tests/test-slice-series.sh plus a redeploy phase."
         }
       ],
       "next_artifact_number": 2,
@@ -6173,13 +6179,13 @@
         "degradations_count": 45
       },
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Self-contained, single-concern change over three already-identified source-store files (slice.md, slice-series.sh, test-slice-series.sh) with no phase-ordering dependency; one open design choice (abandon's forge-reconciliation option) has a clear recommendation a short plan can confirm rather than re-research.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research with every edit site named and every premise re-validated at plan time; no further research, revision, or division needed.",
         "evidence": [
-          "edit sites fully enumerated: commands/slice.md STEP 5 refusal text, a new structural check beside ss_check_assignment_and_globs, abandon's refusal path, and test-slice-series.sh coverage",
-          "no unresolved premise claims remain unchecked (dead-end traced end to end, confirmed by reading every relevant function/step)",
-          "one design decision (3a vs 3b) carries a stated recommendation, not an open unknown blocking scoping",
-          "no independent, disjoint sub-pieces found: this is one cohesive disposition, not a divide candidate"
+          "all three source-store edit targets enumerated and confirmed on disk; file-scope harvest returns exactly those three plus the __WHOLE_TREE__ redeploy sentinel",
+          "every Description claim re-checked against live source and confirmed unchanged, including the report's one CARRIED-UNVERIFIED decision-letter figure",
+          "the one open design choice the research left for this phase (abandon reconciliation 3a vs 3b) is decided in the plan's Decisions section, with 3b retained as the documented rollback",
+          "suite selector run once per phase path set; all four sets resolve to real suites with no __FULL_SWEEP__ sentinel"
         ]
       },
       "route_verdict_history": [
@@ -6189,8 +6195,20 @@
           "dispatch_seq": 2,
           "timestamp": "2026-12-09T11:31:52Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 4,
+          "timestamp": "2026-12-09T11:39:22Z",
+          "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 2
+      }
     },
     {
       "project_name": "slice_next_series_order_fallback",

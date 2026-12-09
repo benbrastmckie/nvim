@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "dispatch_seq": 4,
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Wrote a five-phase light-tier implementation plan for the /slice recut-while-open disposition. Adopts the research report's recommendations: name the STEP 5 dead end in its own refusal, lock a pushed/open/merged slice's declared paths behind a new structural check in slice-series.sh, give abandon fail-closed read-only forge reconciliation (option 3a, with 3b retained as the documented rollback), add the four suite cases plus the recut-shaped merged-prefix regression, then redeploy. Every Description claim was re-validated against live source and all hold unchanged, including the report's one CARRIED-UNVERIFIED decision-letter figure. The plan carries one advisory WARN: 14051 bytes against the light tier's ~10KB target, accepted rather than deleting decision rationale or phase detail.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/750_slice_recut_with_open_pull_request/plans/01_recut-open-pr-disposition.md",
+      "summary": "Five-phase light-tier plan for the recut-while-open disposition, across commands/slice.md, scripts/slice-series.sh, and scripts/tests/test-slice-series.sh plus a redeploy phase."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research with every edit site named and every premise re-validated at plan time; no further research, revision, or division needed.",
+    "evidence": [
+      "all three source-store edit targets enumerated and confirmed on disk; file-scope harvest returns exactly those three plus the __WHOLE_TREE__ redeploy sentinel",
+      "every Description claim re-checked against live source and confirmed unchanged, including the report's one CARRIED-UNVERIFIED decision-letter figure",
+      "the one open design choice the research left for this phase (abandon reconciliation 3a vs 3b) is decided in the plan's Decisions section, with 3b retained as the documented rollback",
+      "suite selector run once per phase path set; all four sets resolve to real suites with no __FULL_SWEEP__ sentinel"
+    ]
+  }
+}

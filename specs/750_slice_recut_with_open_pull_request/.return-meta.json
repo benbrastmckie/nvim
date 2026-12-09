@@ -1,52 +1,40 @@
 {
-  "status": "researched",
-  "dispatch_seq": 2,
+  "status": "planned",
+  "dispatch_seq": 4,
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/750_slice_recut_with_open_pull_request/reports/01_slice-recut-open-pr-disposition.md",
-      "summary": "Traces /slice's actual code path for recutting a series with a pushed/open slice: today it is a structural dead end (STEP 5 refuses -> directs to abandon -> abandon also refuses, no escape); recommends locking a pushed/open slice's declared paths, rewriting STEP 5's refusal to name the blocking slice(s), and a read-only forge reconciliation option for abandon, plus confirms the already-merged-prefix exclusion already works via two existing mechanisms that just need test coverage."
+      "type": "plan",
+      "path": "specs/750_slice_recut_with_open_pull_request/plans/01_recut-open-pr-disposition.md",
+      "summary": "Five-phase light-tier plan adopting the recut-while-open disposition: name the STEP 5 dead end, lock a pushed/open/merged slice's declared paths behind a new structural check, give abandon fail-closed read-only forge reconciliation, cover all of it plus the already-shipped merged-prefix exclusion in the suite, then redeploy."
     }
   ],
-  "next_steps": "Run /orchestrate 750 to create implementation plan",
+  "next_steps": "Run /orchestrate 750 to execute the plan",
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Self-contained, single-concern change over three already-identified source-store files (slice.md, slice-series.sh, test-slice-series.sh) with no phase-ordering dependency; one open design choice (abandon's forge-reconciliation option) has a clear recommendation a short plan can confirm rather than re-research.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research with every edit site named and every premise re-validated at plan time; no further research, revision, or division needed.",
     "evidence": [
-      "edit sites fully enumerated: commands/slice.md STEP 5 refusal text, a new structural check beside ss_check_assignment_and_globs, abandon's refusal path, and test-slice-series.sh coverage",
-      "no unresolved premise claims remain unchecked (dead-end traced end to end, confirmed by reading every relevant function/step)",
-      "one design decision (3a vs 3b) carries a stated recommendation, not an open unknown blocking scoping",
-      "no independent, disjoint sub-pieces found: this is one cohesive disposition, not a divide candidate"
+      "all three source-store edit targets enumerated and confirmed on disk; file-scope harvest returns exactly those three plus the __WHOLE_TREE__ redeploy sentinel",
+      "every Description claim re-checked against live source and confirmed unchanged, including the report's one CARRIED-UNVERIFIED decision-letter figure",
+      "the one open design choice the research left for this phase (abandon reconciliation 3a vs 3b) is decided in the plan's Decisions section, with 3b retained as the documented rollback",
+      "suite selector run once per phase path set; all four sets resolve to real suites with no __FULL_SWEEP__ sentinel"
     ]
   },
   "metadata": {
     "session_id": "sess_1796815392_5a1f6f_750",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 7
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 5,
+    "estimated_hours": 5,
+    "dependency_waves": 4
   },
   "memory_candidates": [
     {
-      "content": "/slice (agent-system/extensions/git) has no code path to change an in-flight series' slice groupings once any slice reaches pushed/open: STEP 5's Decision D8 refuses when the durable series document already exists and directs the operator to slice-series.sh abandon, but abandon unconditionally refuses (exit 33, abandon_open_request) on any non-empty request_url or resolvable remote-tracking ref, with no override flag anywhere in the script. The two refusals are not cross-aware, so the operator hits a dead end with no named escape.",
+      "content": "slice-series.sh's refusal convention makes a new structural check cheap to add correctly: one ss_refuse call with one free exit code from the structural band (20-29) plus one reason name, a new ss_check_* function placed BESIDE ss_check_assignment_and_globs rather than inside it, and a call line added to both ss_cmd_check and ss_cmd_build (which share the same validation prelude). A check that compares a candidate document against the durable document at its own derived series_id path needs no self-comparison special case: when the candidate IS the durable document it compares equal by construction.",
       "category": "PATTERN",
-      "source_artifact": "specs/750_slice_recut_with_open_pull_request/reports/01_slice-recut-open-pr-disposition.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["slice-series.sh", "slice.md", "abandon", "recut", "pull-request", "D8"]
-    },
-    {
-      "content": "slice-series.sh's build loop only special-cases state=='merged' (skips it); pushed/open/built/proposed all take the identical overlay-and-compare-and-swap path. The STEP 6 'rebuild due' remedy already tolerates silently superseding an open PR's commit for a base-moved rebuild (telling the operator to --force-with-lease push) -- an existing precedent for invalidating open-PR content, but only for base changes, never for a change to a slice's own declared paths.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/750_slice_recut_with_open_pull_request/reports/01_slice-recut-open-pr-disposition.md",
+      "source_artifact": "specs/750_slice_recut_with_open_pull_request/plans/01_recut-open-pr-disposition.md",
       "confidence": 0.85,
-      "suggested_keywords": ["slice-series.sh", "rebuild_due", "force-with-lease", "own_path_drift", "re-derive-never-rebase"]
-    },
-    {
-      "content": "The 'already-merged content stays excluded from a fresh /slice cut' property is already satisfied by two independent existing mechanisms, not a gap: (1) a merged slice's content is physically part of the target branch's tip, so a later target..work_ref diff never re-surfaces it; (2) the milestone-grain drafter skips any milestone whose progress.status is 'closed', and milestone-maturity-lib.sh documents that status flips only after the merge lands. No new code needed -- only a regression test exercising a second /slice pass after a real merge.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/750_slice_recut_with_open_pull_request/reports/01_slice-recut-open-pr-disposition.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["slice-series.sh", "milestone-maturity-lib.sh", "progress.status", "merged", "recut"]
+      "suggested_keywords": ["slice-series.sh", "ss_refuse", "structural-check", "exit-code-band", "ss_cmd_check"]
     }
   ]
 }
