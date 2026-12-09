@@ -1,6 +1,6 @@
 ---
 description: Propose, build, and track a stack of reviewable slices cut from the current work ref against a chosen target (user-only)
-allowed-tools: Bash(git:*), Bash(gh:*), Bash(glab:*), Bash(.claude/scripts/slice-series.sh:*), Bash(.claude/scripts/state-write.sh:*), Bash(.claude/scripts/manage-topics.sh:*), Bash(.claude/scripts/audit-task-proposals.sh:*), Bash(.claude/scripts/git-commit-scoped.sh:*), AskUserQuestion, Read, Write, Edit, Glob
+allowed-tools: Bash(git:*), Bash(gh:*), Bash(glab:*), Bash(.claude/scripts/slice-series.sh:*), Bash(.claude/scripts/slice-gate-forecast.sh:*), Bash(.claude/scripts/state-write.sh:*), Bash(.claude/scripts/manage-topics.sh:*), Bash(.claude/scripts/audit-task-proposals.sh:*), Bash(.claude/scripts/git-commit-scoped.sh:*), AskUserQuestion, Read, Write, Edit, Glob
 argument-hint: "[--plan] [--skip-review] [free-text description of what to slice]"
 model: sonnet
 ---
@@ -579,6 +579,26 @@ Once `check` succeeds, print the proposal:
 
  approve / adjust bar / revise (say what to change) / cancel
 ```
+**EXECUTE NOW**, immediately below the table and above the approve question: run the per-slice
+predicted-gate-status forecast against the same candidate document `check` above just validated
+(a positional path, or `-` with the document piped — the identical input shape `check` itself
+accepts):
+```bash
+bash .claude/scripts/slice-gate-forecast.sh forecast <target> ${work_ref} <candidate-path-or- "-" with the document piped>
+```
+Print its output verbatim, one line per declared slice, as its own clearly labeled block —
+textually and structurally separate from the `generated` line above, which is an unrelated
+bar-counting exemption placeholder, never a greenness statement:
+```
+ forecast   a  RED typst-sync -- trigger 'src/*.lean' matched; missing generated path(s): generated/status.typ
+            b  GREEN (no predicted gate conflict against the declared project_gates)
+```
+This script is fail-open, absolute, and never refuses or exits nonzero on an absence: when this
+repository declares no `project_gates` at all (STEP 3's "neither declared" or a declared-
+`closing_gate`-only state with no `project_gates`), it prints nothing, and this block is omitted
+entirely rather than printed empty. `closing_gate` is never a subject of this report — it has no
+`input_corpus` to narrow a prediction by, so it stays STEP 3's coarser declared-or-not statement
+alone.
 (Append ` / create prep task` to this footer line whenever trigger (A) or trigger (B) holds. This
 footer is a rendering of the `AskUserQuestion` options below, never a second source of truth for
 which arms are offered — the options array below is what actually determines what the operator

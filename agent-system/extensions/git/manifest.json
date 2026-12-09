@@ -21,6 +21,7 @@
     "scripts": [
       "slice-series.sh",
       "slice-greenness.sh",
+      "slice-gate-forecast.sh",
       "tests/test-slice-series.sh",
       "tests/test-slice-greenness.sh",
       "tests/test-please-grant.sh"

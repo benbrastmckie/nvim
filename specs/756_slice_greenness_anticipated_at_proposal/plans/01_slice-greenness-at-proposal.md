@@ -325,7 +325,7 @@ undeclared case surfaces only later as a post-build exit-20 skipped report.
 
 ---
 
-### Phase 3: Forecast per-slice predicted gate status from declared couplings [NOT STARTED]
+### Phase 3: Forecast per-slice predicted gate status from declared couplings [COMPLETED]
 
 **Goal**: STEP 4's proposal reports, per proposed slice, which declared project gates would be
 red — derived from `coupled_generated_surfaces` trigger matches intersected with
@@ -334,12 +334,13 @@ ref is built.
 
 **Tasks**:
 
-- [ ] Create `agent-system/extensions/git/scripts/slice-gate-forecast.sh` as a sibling script
+- [x] Create `agent-system/extensions/git/scripts/slice-gate-forecast.sh` as a sibling script
       (never a seventh `slice-series.sh` subcommand). It sources the Phase 1 library
       (`coupled-surface-lib.sh`) and `verification-scope-lib.sh`, resolving both the same
       deploy-tree-first way `slice-greenness.sh` already resolves its own sourced core libraries
       — cross-extension sourcing of a core `scripts/lib/` file is already established practice.
-- [ ] Implement the forecast as: for each proposed slice, derive its concrete assigned diff paths
+      *(completed)*
+- [x] Implement the forecast as: for each proposed slice, derive its concrete assigned diff paths
       by re-running `ss_check_assignment_and_globs`'s own glob-match idiom
       (`[[ "$p" == ${pattern} ]]`, `slice-series.sh:384`) against the diff STEP 4 already captures
       (`git diff --name-status <target> ${work_ref}`) and that slice's declared `paths`. Then for
@@ -347,28 +348,34 @@ ref is built.
       path AND whose `generated_paths` are not fully covered by that same assigned-path set, test
       each missing `generated_paths` member against every declared `project_gates[].input_corpus`
       by path-prefix match, and report the matching gate name(s) as predicted RED for that slice,
-      naming the triggering glob and the missing generated path(s).
-- [ ] A slice with no match predicts GREEN **against the declared project gates only**. Never
+      naming the triggering glob and the missing generated path(s). *(completed; hand-verified
+      against a throwaway fixture: trigger match + missing generated path inside a declared
+      gate's input_corpus reports that gate predicted RED)*
+- [x] A slice with no match predicts GREEN **against the declared project gates only**. Never
       predict for or against `closing_gate`: it carries no `input_corpus` to narrow by, so it can
-      only be the subject of Phase 2's coarser declared-or-not statement.
-- [ ] Preserve the fail-open posture on absence end to end: no `.claude-extensions.json`, no
+      only be the subject of Phase 2's coarser declared-or-not statement. *(completed)*
+- [x] Preserve the fail-open posture on absence end to end: no `.claude-extensions.json`, no
       `jq`, an absent or empty `coupled_generated_surfaces`, an absent `project_gates`, or a
       malformed entry each produce a reported no-op, never a refusal and never a nonzero exit
-      that could stop `/slice`.
-- [ ] Register `slice-gate-forecast.sh` in `agent-system/extensions/git/manifest.json`'s
-      `provides.scripts` array.
-- [ ] Add `Bash(.claude/scripts/slice-gate-forecast.sh:*)` to `commands/slice.md`'s
+      that could stop `/slice`. *(completed: project_gates is resolved BEFORE the candidate
+      document is even read, so a jq-less environment exits 0 before ever reaching a
+      document-parsing step that would otherwise hard-depend on jq; hand-verified with jq
+      entirely removed from PATH)*
+- [x] Register `slice-gate-forecast.sh` in `agent-system/extensions/git/manifest.json`'s
+      `provides.scripts` array. *(completed)*
+- [x] Add `Bash(.claude/scripts/slice-gate-forecast.sh:*)` to `commands/slice.md`'s
       `allowed-tools` frontmatter line. Add neither `Agent` nor `Skill` — `test-slice-series.sh`
-      asserts twice that this line names neither.
-- [ ] Wire the invocation into STEP 4: print the forecast as new row(s)/column content beside the
+      asserts twice that this line names neither. *(completed)*
+- [x] Wire the invocation into STEP 4: print the forecast as new row(s)/column content beside the
       existing proposal table, after `check` succeeds and before the approve question. Keep it
       textually and structurally separate from the existing `generated   none declared; every
       path counts toward the bar` line, which is an unrelated bar-counting exemption placeholder,
-      not a greenness statement.
-- [ ] Keep all six existing fixed footer lines printed with zeros shown as zeros, and change no
-      prompt arm, label, or count.
-- [ ] Do not edit `agent-system/extensions/git/scripts/slice-series.sh` in this phase or any
-      other: its subcommand surface stays at six and this plan adds nothing to it.
+      not a greenness statement. *(completed)*
+- [x] Keep all six existing fixed footer lines printed with zeros shown as zeros, and change no
+      prompt arm, label, or count. *(completed)*
+- [x] Do not edit `agent-system/extensions/git/scripts/slice-series.sh` in this phase or any
+      other: its subcommand surface stays at six and this plan adds nothing to it. *(completed:
+      `git diff --stat` confirms byte-unchanged)*
 
 **Timing**: 2.5 hours
 
