@@ -25,7 +25,7 @@ next_project_number: 790
 
 ### Core Agent System
 
-439 [RESEARCHING] — Rule on the propagation model for the bounded-wait agent contract
+439 [RESEARCHED] — Rule on the propagation model for the bounded-wait agent contract
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
@@ -4327,10 +4327,11 @@ ALL EDGES IN THIS PARAGRAPH ARE SERIALIZATION-ONLY AND OPERATOR-LIFTABLE. They e
 ---
 
 ### 439. Rule on the propagation model for the bounded-wait agent contract
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 431, Task 515
+- **Research**: [439_audit_cross_extension_bounded_wait_duplication/reports/01_bounded_wait_propagation_audit.md]
 
 **Description**: # Proposed task: audit cross-extension duplication of the bounded-wait agent contract
 
