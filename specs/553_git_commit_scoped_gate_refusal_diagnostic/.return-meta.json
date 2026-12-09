@@ -1,9 +1,83 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 18,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/553_git_commit_scoped_gate_refusal_diagnostic/summaries/01_gate-refusal-diagnostic-fix-summary.md",
+      "summary": "Reports the hook-agnostic commit_benign_noop fix in git-commit-scoped.sh, the EE1 fixture, the redeploy, and the Gate 20 reasoned exclusion on Phase 2."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Fixed git-commit-scoped.sh's misattribution of a hard pre-commit-hook refusal: added a hook-agnostic commit_benign_noop classification, gated the V8 silent-staging-drop ERROR off it, and replaced the unconditional non-blocking NOTE with a BLOCKING ERROR that re-emits the hook's own captured cause and remedy. No exit codes changed. Covered by new fixture EE1 plus a negative control (104/104 passing); redeployed and closed with Phase 2 excluding one pre-existing, unrelated Gate 20 finding."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/git-commit-scoped.sh",
+    "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When writing a diagnostic/error message meant to disambiguate outcome X from outcome Y, avoid including Y's own literal label strings in X's message text (even purely to say 'this is not Y') if any test or downstream consumer asserts the absence of those literal strings for outcome X. Prose that explains what something is NOT by naming the other thing verbatim can trip a negative-presence assertion the same way a true positive would. Reword to convey the distinction structurally (e.g. 'no commit was created, unlike a drop from an existing commit') rather than by naming the excluded label.",
+      "category": "PATTERN",
+      "source_artifact": "specs/553_git_commit_scoped_gate_refusal_diagnostic/summaries/01_gate-refusal-diagnostic-fix-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "diagnostic-message",
+        "negative-assertion",
+        "test-fixture",
+        "disambiguation",
+        "wording"
+      ]
+    },
+    {
+      "content": "verify-touched.sh with explicit PATH arguments is the correct narrowing form for a single-task implement-phase dispatch inside a multi-task /orchestrate batch; it both runs the scoped suite selection AND records an OWED classification against the task's own records/ directory if a touched path has no mapped suite. Prefer it over a hand-assembled run-all.sh --only or verify-deploy.sh --only-gate invocation, which do not write that durable record.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/553_git_commit_scoped_gate_refusal_diagnostic/summaries/01_gate-refusal-diagnostic-fix-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "verify-touched",
+        "batch-gate-deferral",
+        "scoped-verification",
+        "orchestrate"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "git-commit-scoped.sh pre-commit-hook refusal diagnostics",
+      "value": "finding is: the script's post-commit reporting block previously mischaracterized a hard pre-commit-hook refusal (nonzero commit_exit, no commit created) as the V8 silent-staging-drop defect's PARTIAL-commit ERROR, and separately as a non-blocking NOTE -- burying the hook's own captured stderr text below the script's own misleading lines. Fixed with a generic commit_benign_noop classification keyed only on git's three own 'nothing to commit' literals, which gates the V8 ERROR off a refusal and routes every other nonzero exit to a new BLOCKING ERROR that re-emits the hook's own text. No exit code changed.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-scoped.sh"
+    },
+    {
+      "subject": "Writing a disambiguating error message against a fixture with negative-presence assertions",
+      "value": "decision is: when a new error branch's own prose names the label of a sibling/excluded outcome purely to say 'this is not that', check whether any test asserts the ABSENCE of that exact label string in the new branch's output. Reword the disambiguation structurally instead of by naming the label verbatim -- otherwise the explanatory prose itself trips the fixture it was meant to satisfy.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh"
+    },
+    {
+      "subject": "Gate 20 (orchestrator context budget lock) attribution in a multi-task batch",
+      "value": "constraint is: a deploy-headless.sh / verify-deploy.sh run can report RESULT=landed_verify_red purely from Gate 20 (eager-load total or a per-file size ceiling) having been moved over budget by OTHER, already-completed tasks' prior commits, with zero relationship to the current dispatch's own modified_files. The correct disposition is to confirm via git log that the overage predates the current dispatch and that modified_files do not include the budget config or the oversized file, then close the affected phase as COMPLETED WITH EXCLUSIONS with a Reasoned Exclusions record rather than treating it as this task's own regression.",
+      "predicate": "constraint is",
+      "ko_type": "constraint",
+      "confidence": 0.85,
+      "source_loc": "specs/553_git_commit_scoped_gate_refusal_diagnostic/plans/01_gate-refusal-diagnostic-fix.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796815392_5a1f6f",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
   }
 }

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #553
 
 - **Task**: 553 - git-commit-scoped.sh's PARTIAL-commit/non-blocking misattribution on a pre-commit-hook refusal
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2 hours
 - **Dependencies**: None (the dispatch's prospective sequencing edge against the contingency/containment record is moot -- that record completed with zero edits to either file in this task's `file_scope`)
 - **Research Inputs**: specs/553_git_commit_scoped_gate_refusal_diagnostic/reports/01_gate-refusal-diagnostic-fix.md

@@ -1,26 +1,22 @@
 {
   "task_number": 553,
-  "phase": "plan",
-  "status": "planned",
-  "dispatch_seq": 17,
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "dispatch_seq": 18,
+  "phases_completed": 2,
   "phases_total": 2,
-  "summary": "Authored a light-tier, 2-phase implementation plan for the gate-refusal diagnostic fix. Phase 1 adds a hook-agnostic commit_benign_noop classification to git-commit-scoped.sh in the source store, gates the V8 silent-staging-drop ERROR off it, replaces the unconditional non-blocking NOTE with a correctly-labeled BLOCKING ERROR that re-emits the captured commit output on STDERR, and adds a refusing-hook fixture asserting both the new text and the preserved exit code. Phase 2 redeploys (declared __WHOLE_TREE__) and closes. The research round's one flagged residual (a locale pin on git's English literals) is decided explicitly in the plan: declined as beyond a diagnostic-text-only deliverable, since it fails toward the louder diagnostic, with two candidate closures recorded for a follow-up.",
+  "summary": "Fixed git-commit-scoped.sh's misattribution of a hard pre-commit-hook refusal: added a generic commit_benign_noop classification keyed only on git's own three 'nothing to commit' literals, gated the V8 silent-staging-drop ERROR off it, and replaced the unconditional non-blocking NOTE with a BLOCKING ERROR re-emitting the hook's own captured cause and remedy. No exit codes changed. Covered by new fixture EE1 plus a negative control (104/104 assertions passing in test-git-commit-scoped.sh). Resumed from an existing uncommitted diff; found and fixed a real defect where the new message's own disambiguating prose contained the literal strings 'non-blocking'/'silent-staging-drop'/'Verified Finding V8', tripping the fixture's negative-presence assertions. Redeployed cleanly; Phase 2 closed COMPLETED WITH EXCLUSIONS for one pre-existing, unrelated Gate 20 (orchestrator context budget) finding, confirmed via git log to predate this dispatch and to not touch this task's modified_files.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/553_git_commit_scoped_gate_refusal_diagnostic/summaries/01_gate-refusal-diagnostic-fix-summary.md",
+      "summary": "Implementation summary: the commit_benign_noop fix, the EE1 fixture, the redeploy, and the Gate 20 reasoned exclusion."
+    },
+    {
       "type": "plan",
       "path": "specs/553_git_commit_scoped_gate_refusal_diagnostic/plans/01_gate-refusal-diagnostic-fix.md",
-      "summary": "Light-tier, 2-phase plan: hook-agnostic refusal classification and diagnostic reframe plus a covering suite fixture, then redeploy and close."
+      "summary": "Both phases closed: Phase 1 [COMPLETED], Phase 2 [COMPLETED WITH EXCLUSIONS] with a Reasoned Exclusions table for the Gate 20 finding."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a research report that settled the design question by live reproduction; no further research, revision, or division needed.",
-    "evidence": [
-      "two-file source-store edit plus a __WHOLE_TREE__ redeploy phase, both declared",
-      "option (a) vs (b) settled by the research round; locale residual decided explicitly in the plan's Decisions section",
-      "prior sequencing edge confirmed moot (the contingency/containment record completed with zero edits to either file)"
-    ]
-  }
+  ]
 }
