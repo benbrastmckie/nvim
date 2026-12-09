@@ -1,0 +1,26 @@
+{
+  "task_number": 548,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Authored a three-phase light-tier plan. ITEM 1 closes via plan-format.md option (b) -- an authoring obligation that a Scope Hypothesis naming a file path must also list it in the owning phase's Files to modify -- paired with a planner-agent.md Stage 4 item and a harvester header cross-reference, at zero harvester code cost. Phase 2 adds a behavior-pin fixture reproducing the measured LadderPumpType drop; Phase 3 records the rulings and redeploys. Both decisions the record owes are discharged as documented rulings: reject --allow-out-of-scope (the proposed_file_scope deposit-and-recover loop already answers it) and reject widening a lint-ledger file (it fits neither existing widening mechanism on the engine-written and mechanically-verifiable axes).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/548_plan_contingency_file_scope_and_containment_drop/plans/01_scope-hypothesis-contingency-path-obligation.md",
+      "summary": "Three-phase light-tier plan: authoring obligation, behavior-pin fixture, redeploy and record the rulings."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research that re-derived every claim in the 36-day-old record; the remaining work is three small phases in one source-store extension with no open question.",
+    "evidence": [
+      "validate-artifact.sh PASS with one non-blocking light-tier size WARN",
+      "plan-file-scope-harvest.sh yields the intended 7-entry file_scope including __WHOLE_TREE__",
+      "suite_selection_select run once per phase over each declared path set; no sentinel, Tier Justification under-verification check clean"
+    ]
+  },
+  "dispatch_seq": 11
+}
