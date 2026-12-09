@@ -1,41 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/598_v10_containment_remedy_for_coupled_pair_paths/plans/01_containment-remedy-disposition.md",
-      "summary": "Light-tier, 2-phase disposition plan: author a records/01_disposition.md settling the V10 coupled-pair design question (no new mechanism; shapes (b) and (c) already landed, (a) rejected), then resolve where the missing provenance edge can land."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a research round that refuted the task's own premise; the remaining work is two small, additive specs/** deliverables with no further research, revision, or division needed.",
-    "evidence": [
-      "stored route_verdict for task 598 is light_plan; plan authored at Plan Tier: light accordingly",
-      "validate-artifact.sh reports [PASS] (one advisory light-tier size WARN at 10903 bytes vs the ~10240 target)",
-      "no source-store or .claude/** edit is in scope, so no build or suite run gates the work",
-      "plan-time check found update-task-status.sh --depends-on-add refuses an archived predecessor, so the research report's dependency-edge recommendation is routed into the record's prose and confirmed by --dry-run at implementation time"
-    ]
-  },
-  "research_path": "specs/598_v10_containment_remedy_for_coupled_pair_paths/reports/01_containment-remedy-already-landed.md",
-  "phase_count": 2,
-  "estimated_hours": 1.25,
-  "dependency_waves": 2,
-  "memory_candidates": [
-    {
-      "content": "update-task-status.sh's --depends-on-add applies an existence refusal against specs/state.json's active_projects array only: every listed predecessor must be present there, or the call exits 1 naming the missing numbers. An ARCHIVED task is not in active_projects, so a provenance dependency edge onto an already-archived predecessor is mechanically unavailable by any vehicle (including preflight:edge_only, since the refusal fires before status mapping). Existing edges onto a task survive its archival; only ADDING a new one is refused. When a planning round wants to record that an archived task is the real antecedent of the one being planned, the durable carrier is prose in the task's own specs/** artifact (a records/NN_disposition.md citing that task's summary path), not a state.json edge.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/598_v10_containment_remedy_for_coupled_pair_paths/plans/01_containment-remedy-disposition.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["depends-on-add", "active_projects", "archived-task", "dependency-edge", "update-task-status", "provenance"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 598 to execute the plan",
+  "status": "in_progress",
+  "dispatch_seq": 21,
   "metadata": {
-    "session_id": "sess_1796815392_5a1f6f_598",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 20
+    "session_id": "sess_1796815392_5a1f6f",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

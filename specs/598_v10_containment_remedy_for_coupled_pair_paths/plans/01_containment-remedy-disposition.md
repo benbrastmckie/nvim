@@ -1,7 +1,7 @@
 # Implementation Plan: Task #598
 
 - **Task**: 598 - Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path dropped by git-commit-scoped.sh's V10 containment guard
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.25 hours
 - **Dependencies**: 548 (completed), 553 (completed), 597 (completed, archived)
 - **Research Inputs**: specs/598_v10_containment_remedy_for_coupled_pair_paths/reports/01_containment-remedy-already-landed.md
@@ -82,24 +82,27 @@ No prior plan. No `roadmap_path` in this dispatch, so no roadmap consultation.
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Author the disposition record [NOT STARTED]
+### Phase 1: Author the disposition record [COMPLETED]
 
 **Goal**: A durable, citable record under this task's own number settling the design question,
 naming the rejected alternatives, and crediting the records that built the mechanism.
 
 **Tasks**:
-- [ ] Re-derive three load-bearing claims at HEAD first: `update-task-status.sh`'s flag
+- [x] Re-derive three load-bearing claims at HEAD first: `update-task-status.sh`'s flag
       allow-list admits `operation=preflight` with `target_status=implement`;
       `emit_file_scope_notice()` exists and is called at that site; `git-staging-scope.md` names
       the two-step procedure as the one sanctioned route. Cite each by file path and section
-      heading, never by line number.
-- [ ] Write `records/01_disposition.md` with: the refuted premise verbatim beside its live-code
+      heading, never by line number. *(completed: confirmed live at HEAD; cited in the record
+      by function name/section heading, not line number)*
+- [x] Write `records/01_disposition.md` with: the refuted premise verbatim beside its live-code
       contradiction; the disposition (no new mechanism); the rejected alternatives and grounds
       (this plan's `## Decisions` is the source); and four provenance citations by artifact path
       (mechanism record, sibling sufficiency ruling, prevention-layer record, ruled-out record).
-- [ ] State the one procedure an implementing agent follows for a coupled pair path as a pointer
-      to its two documented homes — never a third restatement of it.
-- [ ] Settle the absorption question explicitly in the record.
+      *(completed)*
+- [x] State the one procedure an implementing agent follows for a coupled pair path as a pointer
+      to its two documented homes — never a third restatement of it. *(completed)*
+- [x] Settle the absorption question explicitly in the record. *(completed: no absorption, per
+      the record's own "Absorption Question, Settled" section)*
 
 **Timing**: 45 minutes
 

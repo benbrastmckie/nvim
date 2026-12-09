@@ -4409,7 +4409,7 @@
       "project_number": 598,
       "project_name": "v10_containment_remedy_for_coupled_pair_paths",
       "title": "Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path dropped by git-commit-scoped.sh's V10 containment guard",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "topic": "agent-system",
       "effort": "medium",
@@ -4442,7 +4442,7 @@
         }
       ],
       "created": "2026-11-10T12:10:23Z",
-      "last_updated": "2026-12-09T16:55:00Z",
+      "last_updated": "2026-12-09T16:55:20Z",
       "parent_task": null,
       "priority": "medium",
       "audit_verdict": {
@@ -4716,8 +4716,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 19
+        "overrides": 2,
+        "consumed_seq": 20
       }
     },
     {
