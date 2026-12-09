@@ -1,0 +1,27 @@
+{
+  "task_number": 598,
+  "phase": "plan",
+  "status": "planned",
+  "session_id": "sess_1796815392_5a1f6f_598",
+  "dispatch_seq": 20,
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Authored a light-tier, two-phase plan whose deliverable is a disposition record, not a mechanism: research refuted this task's own premise, since the requested in-dispatch remedy (preflight-gated --file-scope-add widening plus a scoped follow-up commit) already exists, is documented as the one sanctioned route, and is tested. Phase 1 writes records/01_disposition.md settling the design question, naming the rejected alternatives, and crediting the records that built the mechanism. Phase 2 resolves where the missing provenance edge can land: a plan-time read of update-task-status.sh shows --depends-on-add refuses any predecessor absent from active_projects, and the mechanism-building task is archived, so the research report's dependency-edge recommendation is routed into the record's prose and confirmed with --dry-run instead. Issue and win entries were recorded for this dispatch.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/598_v10_containment_remedy_for_coupled_pair_paths/plans/01_containment-remedy-disposition.md",
+      "summary": "Light-tier, 2-phase disposition plan for the V10 coupled-pair design question."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a research round that refuted the task's own premise; the remaining work is two small, additive specs/** deliverables with no further research, revision, or division needed.",
+    "evidence": [
+      "stored route_verdict for task 598 is light_plan; plan authored at Plan Tier: light accordingly",
+      "validate-artifact.sh reports [PASS] with one advisory light-tier size WARN",
+      "no source-store or .claude/** edit is in scope, so no build or suite run gates the work"
+    ]
+  }
+}

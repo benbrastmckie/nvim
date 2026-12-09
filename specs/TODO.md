@@ -83,7 +83,7 @@ next_project_number: 795
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
-598 [RESEARCHED] — Provide a sanctioned in-dispatch remedy for a mechanically...
+598 [PLANNED] — Provide a sanctioned in-dispatch remedy for a mechanically...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 790 [NOT STARTED] — The z3 extension becomes a solver extension: one capability...
   └─ 791 [NOT STARTED] — Heavy solving runs on a rented CPU, with the oleans landing...
@@ -1636,11 +1636,12 @@ missing check. Verify the live roster contents before relying on any count state
 
 ### 598. Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path dropped by git-commit-scoped.sh's V10 containment guard
 - **Effort**: medium
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 548, Task 553, Task 597
 - **Research**: [598_v10_containment_remedy_for_coupled_pair_paths/reports/01_containment-remedy-already-landed.md]
+- **Plan**: [598_v10_containment_remedy_for_coupled_pair_paths/plans/01_containment-remedy-disposition.md]
 
 **Description**: META TASK. Source store resolved from .claude-extensions.json: /home/benjamin/.config/nvim/agent-system/extensions. All edits land there, never under .claude/**.
 

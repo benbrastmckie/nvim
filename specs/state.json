@@ -4409,7 +4409,7 @@
       "project_number": 598,
       "project_name": "v10_containment_remedy_for_coupled_pair_paths",
       "title": "Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path dropped by git-commit-scoped.sh's V10 containment guard",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "topic": "agent-system",
       "effort": "medium",
@@ -4419,10 +4419,14 @@
         597
       ],
       "file_scope": [
-        "agent-system/extensions/core/scripts/git-commit-scoped.sh",
-        "agent-system/extensions/core/scripts/update-task-status.sh",
         "agent-system/extensions/core/context/standards/git-staging-scope.md",
-        "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh"
+        "agent-system/extensions/core/scripts/git-commit-scoped.sh",
+        "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh",
+        "agent-system/extensions/core/scripts/update-task-status.sh",
+        "specs/598_v10_containment_remedy_for_coupled_pair_paths/issues.jsonl",
+        "specs/598_v10_containment_remedy_for_coupled_pair_paths/records/01_disposition.md",
+        "specs/TODO.md",
+        "specs/state.json"
       ],
       "description": "META TASK. Source store resolved from .claude-extensions.json: /home/benjamin/.config/nvim/agent-system/extensions. All edits land there, never under .claude/**.\n\nMeasured in task 853 (citations: 853:iss_1794306406773_b3PFRR, 853:iss_1794306480665_1NQyk3). scripts/git-commit-scoped.sh's V10 containment guard drops any positive pathspec lying outside the dispatching task's declared file_scope and reports exit 7 when the commit otherwise succeeded. There is no sanctioned in-dispatch remedy for a MECHANICALLY COUPLED pair file - a path whose edit is REQUIRED by another edit the phase is making.\n\nConcrete instance: a @[nolint unusedArguments] attribute requires a paired entry in scripts/nolint-attribute-allowlist.txt (enforced by scripts/check-module-invariants.sh C26), but that path was not in task 853's file_scope, so the guard dropped it. git-commit-scoped.sh has no --allow-out-of-scope flag (that flag belongs to scripts/git-snapshot.sh). The implementing agent landed the pair in a separate commit invoked WITHOUT --task rather than mutating state.json's file_scope from an implementation dispatch - a defensible workaround, but the required pairing then lands outside the task-scoped commit, so the commit no longer records the coupled change as part of the phase that necessitated it.\n\nThe structural reason no in-dispatch remedy exists: scripts/update-task-status.sh's --file-scope-add is RESTRICTED to operation=postflight with target_status in {research, plan, implement}, i.e. it fires AFTER the phase's commits. The widening surface and the moment the widening is needed are on opposite sides of the commit.\n\nDesign the remedy and state the rejected alternatives. Candidate shapes: (a) a narrow, audited coupled-path allowance in git-commit-scoped.sh keyed on a repo-declared pairing manifest (attribute -> allowlist, generated-artifact -> source), so V10 never drops a path the repository itself declares as coupled - this keeps the guard's refusal semantics intact for genuinely unrelated paths; (b) a pre-commit, in-dispatch file_scope widening path narrower than the full --file-scope-add surface, with its own stderr announcement in the shape of emit_file_scope_notice(); (c) leave the mechanism alone and discharge the problem entirely at plan-authoring time via the coupled-surface declaration obligation (the sibling task this one depends on), accepting a residual failure mode for pairings a plan could not foresee. Whichever is chosen, the no-sanctioned-remedy state must end: the dispatch-time guidance must name one procedure an implementing agent can follow without either widening the commit pathspec or mutating state.json mid-dispatch.\n\nCoordinate with the plan-authoring declaration obligation landed by the task this one depends on: if that obligation makes coupled paths a plan-time declaration, remedy (a)'s manifest may be derivable from the plan's own Files to modify harvest (scripts/plan-file-scope-harvest.sh) rather than a second hand-maintained list.\n\nPRIOR RECORDS -- decide explicitly, do not silently resurrect. `plan_contingency_file_scope_and_containment_drop` (#839, ABANDONED) owned the same V10-plus-harvest mechanism from a different trigger: a plan's declared Scope Hypothesis CONTINGENCY file, never harvested because `plan-file-scope-harvest.sh` deliberately reads only the `Files to modify` block (its own header states the exclusion outright). `git_commit_scoped_gate_refusal_diagnostic` (#845, ABANDONED) owned a narrow, message-only diagnostic defect in the same script and is NOT this record's subject. The coupled-PAIR-path trigger measured in task 853 is new residue on the mechanism #839 left unsettled; if that record's design question was abandoned as policy, settle this one the same way explicitly rather than by implementation.\n\nEDIT TARGET, binding. Re-derive the source store rather than trusting any path quoted here: `source_dir` lives PER-EXTENSION at `.extensions.<name>.source_dir` in `<project-root>/.claude-extensions.json`, not as a top-level key -- a top-level `jq -r '.source_dir'` returns null and must NOT be read as the key being absent. All seven loaded extensions resolve under /home/benjamin/.config/nvim/agent-system/extensions/<name>. Edit at the path mirroring the deployed one; a hand-authored file under .claude/** is silently wiped by the next regeneration.\n\nNOT a repair of this repository's own gates. `.githooks/pre-commit`, `scripts/typst-sync-check.sh`, `scripts/check-module-invariants.sh`, `scripts/nolint-attribute-allowlist.txt`, `typst/generated/status.typ` and the generated README inventory blocks are correct as they stand; do not edit them. The subject is agent-system guidance and mechanism only.\n=== MIGRATION PROVENANCE (appended on migration; every line above this marker is the record verbatim) ===\nMigrated from the BimodalLogic repository on 2026-11-11, under the ruling that all meta records\nlive in this repository, following context/patterns/cross-repo-task-migration.md. The description\nabove was copied programmatically, not retyped: every iss_* id, line number and enumerated\nsub-fault is as authored.\n\nCITATION RESOLVABILITY (procedure step 3). Approach used uniformly across this migration:\nREPOSITORY-QUALIFIED ABSOLUTE PATHS. Every citation of the form NNN:iss_* above resolves in the\nsource repository only, at:\n  /home/benjamin/Projects/BimodalLogic/specs/{NNN}_{slug}/issues.jsonl\nRead any bare task number in the text above as a pointer into that repository's numbering space,\nnever this one's. The cited logs were verified present at migration time.\n\nFILE SCOPE (procedure step 7). The scope declares source-store paths only, matching this\nrepository's house style. The source record declared them as absolute ~/.config/nvim/agent-system\npaths; they are relativized here because agent-system/** is a real path in this repository's tree,\nwhich is what this repository's own overlap gate runs over. A consequence of the move, not a\ncorrection.\n\nDEPENDENCY EDGES (procedure step 8), AND A STALE PREMISE CORRECTED. The source record's edge on\ncoupled_generated_surfaces_in_plan_authoring is a both-ends-move edge: that record migrated in the\nsame sweep and the edge is remapped to its new number here.\n\nA PREMISE IN THE TEXT ABOVE IS STALE, AND THE CORRECTION CHANGES WHAT THIS RECORD OWES. The text\nnames plan_contingency_file_scope_and_containment_drop as \"(#839, ABANDONED)\" and\ngit_commit_scoped_gate_refusal_diagnostic as \"(#845, ABANDONED)\". Both statements were true of the\nSOURCE repository and are FALSE here: both records were themselves migrated into this repository\nearlier and are LIVE, status not_started. The first is the serious one. This record reasons that\nthe V10-plus-harvest mechanism was \"left unsettled\" by an abandoned record and that its own\ncoupled-pair trigger is \"new residue\" on it -- but that record is open here, owns the same\ngit-commit-scoped.sh V10 containment guard and the same plan-file-scope-harvest.sh contract, and\nits own item 2 is \"the same drop firing on a file class no plan phase would ever name,\" which is\narguably the general form of this record's coupled-pair trigger. An edge onto it has therefore been\nadded, and the two must be planned together rather than separately: do not settle this record's\ndesign question without reading that one, and do not implement either as though the mechanism had\nno live owner. Whether this record should be absorbed into it outright is left open deliberately\nand is the first thing to decide at planning time; it was NOT settled during migration, because the\nmigration procedure forbids amending an absorbing record mid-dispatch. The second reference needs\nno action beyond the status correction: this record already rules that record out as \"NOT this\nrecord's subject,\" and that ruling stands independently of its status.\n",
       "artifacts": [
@@ -4430,10 +4434,15 @@
           "path": "specs/598_v10_containment_remedy_for_coupled_pair_paths/reports/01_containment-remedy-already-landed.md",
           "type": "report",
           "summary": "Finds the task's core premise (no sanctioned in-dispatch V10 file_scope remedy exists) is stale: task 740 (completed 2026-11-30) already built exactly the requested remedy (preflight:implement --file-scope-add mid-dispatch widening + emit_file_scope_notice(), followed by a scoped follow-up commit), documented in git-staging-scope.md and general-implementation-agent.md and covered by 12+ tests. Recommends a light plan adding the missing 598->740 dependency edge and a disposition record, with no code change to this task's declared file_scope."
+        },
+        {
+          "path": "specs/598_v10_containment_remedy_for_coupled_pair_paths/plans/01_containment-remedy-disposition.md",
+          "type": "plan",
+          "summary": "Light-tier, 2-phase disposition plan for the V10 coupled-pair design question."
         }
       ],
       "created": "2026-11-10T12:10:23Z",
-      "last_updated": "2026-12-09T16:47:47Z",
+      "last_updated": "2026-12-09T16:55:00Z",
       "parent_task": null,
       "priority": "medium",
       "audit_verdict": {
@@ -4679,15 +4688,13 @@
       },
       "session_id": "sess_1796815392_5a1f6f",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Premise refuted: the remedy requested already exists (task 740), is documented and tested, and needs no new code in this task's declared file_scope. Remaining work is two small, unordered deliverables (a dependency edge and a disposition record) with no build/test step -- too structured for implement_direct's single-edit-site shape, but not warranting multi-phase waves.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a research round that refuted the task's own premise; the remaining work is two small, additive specs/** deliverables with no further research, revision, or division needed.",
         "evidence": [
-          "task 740 (completed 2026-11-30) already implements the requested mid-dispatch file_scope widening mechanism",
-          "mechanism documented as 'the one sanctioned route' in git-staging-scope.md and as the 'Mechanical follow-up-commit trigger' in general-implementation-agent.md",
-          "12+ existing test cases (test-git-commit-phase.sh Cases 18-29, test-update-task-status.sh Cases 19-20) already cover the mechanism",
-          "task 598's own declared file_scope (git-commit-scoped.sh, update-task-status.sh, git-staging-scope.md, test-git-commit-scoped.sh) requires no edit: two files already carry the mechanism, two correctly remain unchanged by design",
-          "missing dependency edge onto task 740 identified",
-          "no build or test step needed since no source code change is required"
+          "stored route_verdict for task 598 is light_plan; plan authored at Plan Tier: light accordingly",
+          "validate-artifact.sh reports [PASS] (one advisory light-tier size WARN at 10903 bytes vs the ~10240 target)",
+          "no source-store or .claude/** edit is in scope, so no build or suite run gates the work",
+          "plan-time check found update-task-status.sh --depends-on-add refuses an archived predecessor, so the research report's dependency-edge recommendation is routed into the record's prose and confirmed by --dry-run at implementation time"
         ]
       },
       "route_verdict_history": [
@@ -4697,9 +4704,21 @@
           "dispatch_seq": 19,
           "timestamp": "2026-12-09T16:47:47Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 20,
+          "timestamp": "2026-12-09T16:55:00Z",
+          "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 19
+      }
     },
     {
       "project_number": 605,
