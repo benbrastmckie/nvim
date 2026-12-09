@@ -1531,6 +1531,92 @@ fi
 assert_untouched "$repo" "a next run leaves HEAD, the shared index, and the working tree unchanged"
 rm -rf "$repo"
 
+# -----------------------------------------------------------------------
+# (10) series-order fallback: a wholly content-keyed document (no slice id anywhere in the
+# document matches any open milestone id) is driven by the document's own array order instead
+# of every milestone reporting declared=no.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '
+  .slices[1].depends_on = []
+  | .slices[0].id = "feature-foo" | .slices[0].state = "merged"
+  | .slices[1].id = "feature-bar" | .slices[1].state = "proposed"
+')"
+printf '%s' "$doc" >"$repo/candidate.json"
+write_state_json "$repo" '[
+  {"id": "M1", "progress": {"status": "open"}},
+  {"id": "M2", "progress": {"status": "open"}}
+]'
+run_ss "$repo" next candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "NEXT feature-bar declared=yes state=proposed" ]; then
+  common_test_pass "series-order fallback: a wholly content-keyed document is driven by the document's array order"
+else
+  common_test_fail "series-order fallback" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+
+# -----------------------------------------------------------------------
+# (11) the fallback's answer comes from the document's own array order, not milestone order:
+# reordering roadmap_milestones changes nothing for the same content-keyed document.
+# -----------------------------------------------------------------------
+write_state_json "$repo" '[
+  {"id": "M2", "progress": {"status": "open"}},
+  {"id": "M1", "progress": {"status": "open"}}
+]'
+run_ss "$repo" next candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "NEXT feature-bar declared=yes state=proposed" ]; then
+  common_test_pass "series-order fallback answer is unchanged by reordering roadmap_milestones (selection comes from document order)"
+else
+  common_test_fail "series-order fallback reorder-invariance" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (12) series-order fallback, every slice merged: no output, exit 0 -- the fallback's own
+# exhaustion case.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '
+  .slices[1].depends_on = []
+  | .slices[0].id = "feature-foo" | .slices[0].state = "merged"
+  | .slices[1].id = "feature-bar" | .slices[1].state = "merged"
+')"
+printf '%s' "$doc" >"$repo/candidate.json"
+write_state_json "$repo" '[
+  {"id": "M1", "progress": {"status": "open"}}
+]'
+run_ss "$repo" next candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ -z "$LAST_OUT" ]; then
+  common_test_pass "series-order fallback: every slice merged prints nothing and exits 0"
+else
+  common_test_fail "series-order fallback exhaustion" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# (13) mixed document (one slice id equals an open milestone id, one content-keyed): the
+# milestone walk still runs end-to-end and still reports declared=no for the milestone with no
+# matching slice -- the fallback must never engage merely because SOME milestone lacks a
+# matching slice (the rejected per-milestone reading is pinned out by this case).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc | jq '
+  .slices[1].depends_on = []
+  | .slices[0].id = "M1"
+  | .slices[1].id = "feature-bar"
+')"
+printf '%s' "$doc" >"$repo/candidate.json"
+write_state_json "$repo" '[
+  {"id": "M0", "progress": {"status": "open"}},
+  {"id": "M1", "progress": {"status": "open"}}
+]'
+run_ss "$repo" next candidate.json
+if [ "$LAST_CODE" -eq 0 ] && [ "$LAST_OUT" = "NEXT M0 declared=no state=-" ]; then
+  common_test_pass "mixed document: the milestone walk still runs end-to-end and reports declared=no, pinning the rejected per-milestone fallback reading out"
+else
+  common_test_fail "mixed document declared=no" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
 # =====================================================================
 # Static assertion: no scoring, weighting, ranking, fan-out-counting, or topological-sort code
 # was introduced. The array order already carries the priority signal (record's own exclusion).

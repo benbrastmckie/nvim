@@ -149,20 +149,20 @@ as `CORE_TEST_SUBJECT_MODE=source-store bash agent-system/extensions/core/script
 
 ---
 
-### Phase 3: Suite coverage for both paths [NOT STARTED]
+### Phase 3: Suite coverage for both paths [COMPLETED]
 
 **Goal**: the fallback and the unchanged milestone-keyed path are both pinned by tests.
 
 **Tasks**:
-- [ ] Add cases in place at the end of the existing `next` block, before the static
+- [x] Add cases in place at the end of the existing `next` block, before the static
       ranking-vocabulary assertion, reusing `make_repo` / `base_doc` / `write_state_json`:
       (a) content-keyed document, one `merged` + one unmerged slice -> `NEXT` names the unmerged
       one, `declared=yes`; (b) the same document with `roadmap_milestones` reordered -> answer
       unchanged (selection comes from document order); (c) content-keyed, every slice `merged` ->
       no output, exit 0; (d) **mixed** document (one slice id equal to an open milestone id, one
       content-keyed) -> the milestone loop still runs end-to-end and still reproduces a
-      `declared=no` outcome, pinning the rejected per-milestone reading out.
-- [ ] Re-run every existing milestone-keyed `next` case unchanged; none may be edited.
+      `declared=no` outcome, pinning the rejected per-milestone reading out. *(completed: spot-checked both discriminations by hand -- (a)-(c) fail when Phase 1's fallback is fully reverted; (d) fails specifically under a hand-built rejected-reading mutant that falls back per-milestone inside the loop, confirming it discriminates the adopted design from the rejected one, not merely feature-presence)*
+- [x] Re-run every existing milestone-keyed `next` case unchanged; none may be edited. *(completed: all pre-existing cases pass unchanged, including the empty-roadmap_milestones D5 case)*
 
 **Timing**: 1 hour
 
