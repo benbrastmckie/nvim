@@ -1,0 +1,27 @@
+{
+  "task_number": 756,
+  "phase": "plan",
+  "status": "planned",
+  "dispatch_seq": 14,
+  "session_id": "sess_1796815392_5a1f6f_756",
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Authored a six-phase plan for both deliverables this record carries. Part (a)/(b) land as a three-state greenness-verifiability statement at STEP 3/STEP 4 and a per-slice predicted-gate forecast in STEP 4's proposal, built on a Phase 1 promotion of validate-artifact.sh's inline coupled_generated_surfaces reader to scripts/lib/coupled-surface-lib.sh (the promotion repo-level-declarations.md already names as triggered by a second consumer). The independent STEP 4a commit-the-plan fix is Phase 4, sharing only the file. Every carried figure from the description and research report was re-derived live at f733a6484; two were corrected (slice.md is 1193 lines, and test-slice-series.sh does not assert the six-subcommand count).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/756_slice_greenness_anticipated_at_proposal/plans/01_slice-greenness-at-proposal.md",
+      "summary": "Six-phase plan: library promotion, three-state greenness statement, per-slice gate forecast, STEP 4a commit fix, fixture coverage, redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a research report whose findings were re-derived live at the starting commit; every phase has concrete source-store file targets, measured baselines, and dischargeable criteria.",
+    "evidence": [
+      "validate-artifact.sh passes the plan with 0 warnings in both default and --strict mode",
+      "plan-file-scope-harvest.sh harvests 11 real source-store paths plus the __WHOLE_TREE__ sentinel",
+      "baselines measured at f733a6484: the three decisive suites GREEN, validate-context-budgets.sh FAIL at 10 violations, drift gates 3/5/13 already red"
+    ]
+  }
+}
