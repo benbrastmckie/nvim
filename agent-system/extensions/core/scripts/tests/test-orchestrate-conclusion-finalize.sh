@@ -66,7 +66,6 @@ run_sut() {
   stdout_file="$(mktemp)"; stderr_file="$(mktemp)"
   ( cd "$TMPROOT" && bash "$SUT" --session "$sid" --state-file "$(mt_path "$sid")" "$@" \
       >"$stdout_file" 2>"$stderr_file" )
-  LAST_EXIT=$?
   LAST_STDOUT="$(cat "$stdout_file")"
   LAST_STDERR="$(cat "$stderr_file")"
   rm -f "$stdout_file" "$stderr_file"
