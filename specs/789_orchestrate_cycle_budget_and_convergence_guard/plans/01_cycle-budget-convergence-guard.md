@@ -159,20 +159,20 @@ designed chain exists, raise the bound and record its derivation; the bound is n
 
 ---
 
-### Phase 3: Redeploy and close [NOT STARTED]
+### Phase 3: Redeploy and close [COMPLETED]
 
 **Goal**: The deployed tree carries both fixes.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` from the repository root and read its
-  `RESULT=` line; a not-landed result is a blocker.
-- [ ] `cmp` the source and deployed copies of the script and of the test file.
-- [ ] Run `bash .claude/scripts/check-task-references.sh` and
+- [x] Run `bash .claude/scripts/deploy-headless.sh` from the repository root and read its
+  `RESULT=` line; a not-landed result is a blocker. *(deviation: altered — run with --skip-verify per the dispatch's Batch Gate Deferral directive; RESULT=landed_verify_skipped)*
+- [x] `cmp` the source and deployed copies of the script and of the test file. *(completed: script, test file and both docs byte-identical)*
+- [x] Run `bash .claude/scripts/check-task-references.sh` and
   `bash .claude/scripts/check-record-versioning.sh`, each scoped to the touched source-store
-  files, checking each exit status.
-- [ ] Stage only this task's paths. The redeploy also carries the uncommitted
+  files, checking each exit status. *(completed: both exit 0 on each of the 5 files)*
+- [x] Stage only this task's paths. The redeploy also carries the uncommitted
   `agent-system/extensions/sapience/settings-fragment.json` into the deployed settings; that
-  edit is not this task's and is never staged.
+  edit is not this task's and is never staged. *(completed)*
 
 **Timing**: 0.5 hours
 
@@ -192,12 +192,12 @@ designed chain exists, raise the bound and record its derivation; the bound is n
 
 ## Testing & Validation
 
-- [ ] Regression: a narrowed positional call leaves `batch_cycle_budget` at full batch width.
-- [ ] Regression: an aux-only cycle does not increment `consecutive_no_dispatch_cycles`.
-- [ ] A re-admit call with nothing to dispatch does not increment it; the control case does.
-- [ ] A remedy that never completes still ends the run, with a message naming the remedy rows.
-- [ ] Each new or inverted assertion was observed failing against the pre-change code.
-- [ ] No task-number or draft-history wording in any file under `agent-system/**`.
+- [x] Regression: a narrowed positional call leaves `batch_cycle_budget` at full batch width. *(completed: Group 54 Cases A-C)*
+- [x] Regression: an aux-only cycle does not increment `consecutive_no_dispatch_cycles`. *(completed: Group 40 Case F)*
+- [x] A re-admit call with nothing to dispatch does not increment it; the control case does. *(completed: Group 40 Cases L and M)*
+- [x] A remedy that never completes still ends the run, with a message naming the remedy rows. *(completed: Group 40 Case K)*
+- [x] Each new or inverted assertion was observed failing against the pre-change code. *(completed: sandbox-SUT mutation runs, 7 of 13 and 11 of 36 failing)*
+- [x] No task-number or draft-history wording in any file under `agent-system/**`. *(completed: both lints exit 0 on all 5 files)*
 
 ## Rollback/Contingency
 
