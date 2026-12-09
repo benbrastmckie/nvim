@@ -6145,7 +6145,7 @@
     {
       "project_name": "slice_recut_with_open_pull_request",
       "title": "Define re-cutting a slice that already has an open pull request",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "priority": "medium",
       "topic": "extensions",
@@ -6166,7 +6166,7 @@
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
       "created": "2026-12-01T16:46:49Z",
-      "last_updated": "2026-12-09T11:39:48Z",
+      "last_updated": "2026-12-09T12:18:16Z",
       "session_id": "sess_1796815392_5a1f6f",
       "artifacts": [
         {
@@ -6177,7 +6177,7 @@
         {
           "path": "specs/750_slice_recut_with_open_pull_request/plans/01_recut-open-pr-disposition.md",
           "type": "plan",
-          "summary": "Five-phase light-tier plan for the recut-while-open disposition, across commands/slice.md, scripts/slice-series.sh, and scripts/tests/test-slice-series.sh plus a redeploy phase."
+          "summary": "Five-phase light-tier plan for the recut-while-open disposition, all phases COMPLETED."
         }
       ],
       "next_artifact_number": 2,
@@ -6229,7 +6229,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 4
-      }
+      },
+      "completion_summary": "Implemented the open-pull-request disposition for /slice re-cutting: a pushed/open slice's declared paths are now immutable (Decision D9, with a merged-slice drop exemption found necessary during testing), STEP 5's refusal now names the blocking slice and the abandon consequence, abandon gained read-only forge reconciliation, and the suite pins all of it plus the merged-prefix exclusion regression. All edits landed in agent-system/extensions/git/** and were redeployed."
     },
     {
       "project_name": "slice_next_series_order_fallback",

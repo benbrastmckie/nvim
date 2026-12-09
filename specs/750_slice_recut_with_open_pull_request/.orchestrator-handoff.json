@@ -1,26 +1,34 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "dispatch_seq": 4,
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 5,
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Wrote a five-phase light-tier implementation plan for the /slice recut-while-open disposition. Adopts the research report's recommendations: name the STEP 5 dead end in its own refusal, lock a pushed/open/merged slice's declared paths behind a new structural check in slice-series.sh, give abandon fail-closed read-only forge reconciliation (option 3a, with 3b retained as the documented rollback), add the four suite cases plus the recut-shaped merged-prefix regression, then redeploy. Every Description claim was re-validated against live source and all hold unchanged, including the report's one CARRIED-UNVERIFIED decision-letter figure. The plan carries one advisory WARN: 14051 bytes against the light tier's ~10KB target, accepted rather than deleting decision rationale or phase detail.",
+  "summary": "Implemented the /slice recut-while-open disposition across all five plan phases: STEP 5's existing D8 refusal now names each blocking pushed/open slice's id/state/request_url and the abandon-refuses consequence; a new structural check (ss_check_locked_slice_paths, exit 29) locks a pushed/open/merged slice's declared paths against a re-cut; abandon gained read-only, fail-closed forge reconciliation (gh pr view / glab mr view) so it clears once an operator closes a request by hand; the suite gained 11 new cases covering all of it plus the already-shipped merged-prefix exclusion; the tree was redeployed. A mid-implementation correctness fix exempted dropping a MERGED slice's id from the new lock check, discovered via the suite's own merged-prefix regression test.",
   "blockers": [],
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/750_slice_recut_with_open_pull_request/plans/01_recut-open-pr-disposition.md",
-      "summary": "Five-phase light-tier plan for the recut-while-open disposition, across commands/slice.md, scripts/slice-series.sh, and scripts/tests/test-slice-series.sh plus a redeploy phase."
+      "summary": "Five-phase light-tier plan for the recut-while-open disposition, all phases COMPLETED."
+    },
+    {
+      "type": "summary",
+      "path": "specs/750_slice_recut_with_open_pull_request/summaries/01_recut-open-pr-disposition-summary.md",
+      "summary": "Implementation summary: D9 lock check with merged-drop exemption, named STEP 5 refusal, abandon's read-only forge reconciliation, full suite coverage, redeploy."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research with every edit site named and every premise re-validated at plan time; no further research, revision, or division needed.",
-    "evidence": [
-      "all three source-store edit targets enumerated and confirmed on disk; file-scope harvest returns exactly those three plus the __WHOLE_TREE__ redeploy sentinel",
-      "every Description claim re-checked against live source and confirmed unchanged, including the report's one CARRIED-UNVERIFIED decision-letter figure",
-      "the one open design choice the research left for this phase (abandon reconciliation 3a vs 3b) is decided in the plan's Decisions section, with 3b retained as the documented rollback",
-      "suite selector run once per phase path set; all four sets resolve to real suites with no __FULL_SWEEP__ sentinel"
-    ]
-  }
+  "next_action_hint": "none",
+  "files_modified": [
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/git/scripts/slice-series.sh",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+  ],
+  "decisions_made": [
+    "Decision D9: a pushed/open/merged slice's declared paths are immutable while still declared; only a still-proposed slice may be freely redivided by a re-cut.",
+    "Dropping a MERGED slice's id is exempt from D9's drop-refusal (only pushed/open are locked against being dropped) -- a mid-implementation refinement over the plan's original wording, required because the as-first-written check would have broken ordinary series continuation after every merge.",
+    "abandon's forge reconciliation is read-only and fails closed on every ambiguous outcome; it performs no forge write."
+  ],
+  "dead_ends": [],
+  "plan_markers_verified": true
 }

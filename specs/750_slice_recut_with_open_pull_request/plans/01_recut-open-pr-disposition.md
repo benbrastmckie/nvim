@@ -1,7 +1,7 @@
 # Implementation Plan: Task #750
 
 - **Task**: 750 - Slice recut with open pull request
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: territory-serialization edge onto the sibling record sharing
   `commands/slice.md` and `scripts/tests/test-slice-series.sh` (serialized batch candidate, not a

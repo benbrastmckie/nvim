@@ -1,10 +1,118 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 5,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/750_slice_recut_with_open_pull_request/summaries/01_recut-open-pr-disposition-summary.md",
+      "summary": "Implemented D9 (locked slice paths, with a merged-drop exemption discovered during Phase 4's own regression testing), STEP 5's named dead-end refusal, abandon's read-only forge reconciliation, and the full suite coverage; redeployed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented the open-pull-request disposition for /slice re-cutting: a pushed/open slice's declared paths are now immutable (Decision D9, with a merged-slice drop exemption found necessary during testing), STEP 5's refusal now names the blocking slice and the abandon consequence, abandon gained read-only forge reconciliation, and the suite pins all of it plus the merged-prefix exclusion regression. All edits landed in agent-system/extensions/git/** and were redeployed."
+  },
+  "modified_files": [
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/git/scripts/slice-series.sh",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "In bash, a leading `VAR=val cmd` prefix assignment affects resolution of `cmd` itself when VAR is PATH, not only the spawned process's environment -- `PATH=/narrow/dir bash script.sh` can fail with 'command not found' for bash itself if /narrow/dir lacks a bash binary, even though the intent was only to restrict what the SPAWNED script can see. Fix: resolve the interpreter's absolute path via `command -v` before narrowing PATH, and invoke that absolute path (a word containing '/' bypasses PATH search entirely).",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/750_slice_recut_with_open_pull_request/summaries/01_recut-open-pr-disposition-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "bash",
+        "PATH",
+        "prefix-assignment",
+        "sandboxing",
+        "command-not-found"
+      ]
+    },
+    {
+      "content": "When building a PATH-restricted sandbox to simulate 'tool X absent' in a test, derive the restricted directory's contents from the REAL bin directories of the tools the test still needs (dirname of `command -v bash/git/jq`, etc.) and exclude the target tool by name, rather than hand-picking individual coreutils by guessing which ones a script under test calls -- the hand-picked list reliably misses an indirect dependency (e.g. a sourced lib.sh calling `dirname`), discovered only by iteration.",
+      "category": "PATTERN",
+      "source_artifact": "specs/750_slice_recut_with_open_pull_request/summaries/01_recut-open-pr-disposition-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "test-sandboxing",
+        "PATH-restriction",
+        "fail-closed-testing",
+        "shell-tests"
+      ]
+    },
+    {
+      "content": "A research report's GROUNDING claim that a code path is 'already satisfied, needs a regression test not new code' should be verified by actually writing that regression test BEFORE trusting it to scope the implementation plan -- in this task, writing the regression test revealed the plan's OWN new code (a lock check added two phases earlier in the same plan) broke the very property the research claimed was already safe, because the research predated that new code and could not have accounted for the interaction. A carried claim about external/future state is a hypothesis the implementing phase re-tests, not a fact it inherits.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/750_slice_recut_with_open_pull_request/summaries/01_recut-open-pr-disposition-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "research-grounding",
+        "regression-testing",
+        "carried-figure-discipline",
+        "plan-verification"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "slice-series.sh Decision D9 lock check (ss_check_locked_slice_paths)",
+      "value": "Locking a pushed/open/merged slice's declared paths against being dropped by a re-cut must exempt the MERGED case from the drop-refusal (only pushed/open are locked against being dropped); otherwise every future check/build on that series refuses once any slice merges, unless the merged slice stays declared forever. The paths-changed refusal still correctly covers all three states.",
+      "predicate": "decision and rationale is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh:ss_check_locked_slice_paths"
+    },
+    {
+      "subject": "bash PATH prefix-assignment semantics",
+      "value": "A leading `VAR=val cmd` assignment in bash is used to resolve `cmd` itself, not only to set the spawned process's environment, when VAR is PATH -- a test PATH-override that excludes a tool must still include the invoking interpreter (or invoke it by absolute path) or the interpreter itself becomes 'not found'.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9
+    },
+    {
+      "subject": "test-slice-series.sh's $CMD/$SS resolution",
+      "value": "common_test_resolve_subject resolves deploy-tree-first: a static assertion against $CMD (commands/slice.md) or $SS (slice-series.sh) silently checks the STALE deployed .claude/ copy unless that copy is refreshed from the source store first -- editing only agent-system/extensions/git/** and re-running the deployed test suite without a redeploy produces false failures (or false passes) against old content.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+    },
+    {
+      "subject": "slice-series.sh exit-code and decision-letter allocation",
+      "value": "As of this task, exit code 29 was the sole free code in the structural band (20-29; 28 is retained-but-unemitted) and D9 was the next free decision letter above D8 (D1/D6 are pre-existing, deliberately unreused gaps) -- confirmed by grep before allocating either.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh"
+    },
+    {
+      "subject": "Research report claim on merged-prefix exclusion (this task's own prior report)",
+      "value": "The report's GROUNDING claim that merged-prefix exclusion was 'already satisfied by two shipped mechanisms... needs a regression test, not new code' was incorrect once this same plan's own Phase 2 lock check landed: the claim did not, and could not, account for a new check added later in the same plan. Corrected by exempting the merged-drop case from that check.",
+      "predicate": "correction is",
+      "ko_type": "correction",
+      "confidence": 0.85
+    },
+    {
+      "subject": "deploy-headless.sh exit behavior",
+      "value": "deploy-headless.sh can report RESULT=landed_verify_red: the deploy itself lands (the .claude/ tree is regenerated and current) even when its own internal fast-gate verify-deploy.sh run finds unrelated failures elsewhere in the repo -- a landed-but-red result is not evidence that the triggering task's own edits are at fault.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.8,
+      "source_loc": ".claude/scripts/deploy-headless.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796815392_5a1f6f",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 5,
+    "phases_total": 5
   }
 }
