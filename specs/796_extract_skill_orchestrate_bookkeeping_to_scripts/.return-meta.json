@@ -1,10 +1,98 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/summaries/01_extract-bookkeeping-to-scripts-summary.md",
+      "summary": "All four plan phases complete: Move 3 postflight bookkeeping, watchdog launch/reap, and Move 4 finalization extracted into tested sibling scripts; SKILL.md lowered to 25,172 B; ceiling_bytes lowered to 25,500 B with a dated derivation entry; deployed tree regenerated and gates 20/3/5/9/13 verified."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Extracted three blocks of skill-orchestrate's inline loop bookkeeping (Move 3 postflight, watchdog launch/reap, Move 4 finalization) into tested sibling scripts, redeployed, and lowered SKILL.md's context-budget ceiling from 31,500 B to 25,500 B with a dated derivation entry. All four plan phases COMPLETED; the Move 1 flag-splicing sub-extraction was descoped per the research report's own recommendation."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/docs/architecture/orchestrate-cycle-postflight.md",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/orchestrate-conclusion-finalize.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/orchestrate-dispatch-watchdog.sh",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-finalize.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-dispatch-watchdog.sh",
+    "agent-system/extensions/core/scripts/tests/test-stall-reprompt-wiring.sh",
+    "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+    "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/summaries/01_extract-bookkeeping-to-scripts-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When extracting a new lifecycle-boundary script that is unconditional on every exit path (like orchestrate-conclusion-roadmap.sh), model its flag shape and --dry-run contract on the existing sibling script at the same boundary rather than inventing a new convention; the Move 4/5 boundary now has three such siblings (roadmap, batch-gate, conclusion-finalize) all taking --session/--state-file plus an optional --dry-run that computes but never writes/removes.",
+      "category": "PATTERN",
+      "source_artifact": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/summaries/01_extract-bookkeeping-to-scripts-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["orchestrate", "sibling-script", "dry-run", "move-4", "lifecycle-boundary"]
+    },
+    {
+      "content": "gate 33 (lint-source-store-suite-roster.sh) is the authoritative, cheap way to decide whether a newly-written test suite needs an entry in run-all.sh's SOURCE_STORE_REQUIRED_BASENAMES roster: run it once after writing the suite rather than hand-inspecting the suite's own subject-resolution code for literal source-store mode.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/summaries/01_extract-bookkeeping-to-scripts-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["gate-33", "source-store-mode", "run-all.sh", "suite-roster", "lint"]
+    },
+    {
+      "content": "setsid nohup cmd & ; pid=$! can capture the WRONG pid for a long-running detached verification: if the command chain has an intermediate process that exits early (observed with a plain setsid invocation), $! may name a process that is already dead while the real work continues under a different, child pid. Verify the captured pid with `ps -p $pid -o pid,cmd` immediately after launch, and re-derive the correct pid from `ps aux | grep <distinctive argv>` if the first liveness check reports dead but the expected log file is still growing.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/summaries/01_extract-bookkeeping-to-scripts-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["bounded-build-waiter", "pid-capture", "setsid", "nohup", "detached-process"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-conclusion-finalize.sh siting",
+      "value": "The Move 4 finalize-script call must be sited AFTER the batched AskUserQuestion/stall-reprompt relays and after the Batch Gate Stage/Roadmap-Update Stage calls -- a stall re-prompt's own follow-up postflight can move a task into completed_tasks/failed_tasks between cycles, and the finalize script's own fresh --state-file reads must see that updated membership before resolving exit_status.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85
+    },
+    {
+      "subject": "test-gate-cache-equivalence.sh under concurrent load",
+      "value": "This suite can TIMEOUT at its own 600s per-suite bound purely from heavy concurrent system load (observed with ~20 other simultaneously active /orchestrate dispatches sharing the machine) even when every one of its own printed sub-cases has already PASSED before the kill. A bare TIMEOUT verdict on this suite is not by itself evidence of a regression in the files under test; check whether every printed case passed and whether the suite's own git history or touched-file set implicates the current change before attributing the timeout to it.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "dispatch description GROUND claims",
+      "value": "A dispatch's own GROUND line can disagree with the live config it is describing even when both are dated the same day: this dispatch's description claimed SKILL.md measured 31,917 B on 2026-12-09, but orchestrator-context-budget.json's own measured_bytes field, dated the identical day, recorded 28,716 B. Re-derive a dispatch's carried figures against live state before scoping work on them rather than trusting a same-day-dated claim.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8
+    },
+    {
+      "subject": "verify-deploy.sh numbered gates vs. verify-touched.sh suite narrowing",
+      "value": "A numbered verify-deploy.sh gate (e.g. gate 20's per-file ceiling check, or drift gates 3/5/9/13) has no suite-level equivalent that verify-touched.sh's run-all.sh-backed narrowing can reach -- these are legitimately the UNMAPPABLE CRITERION carve-out under a batch-gate-deferral directive, sanctioning a direct --only-gate N invocation scoped to the phase's own criteria, distinct from a forbidden hand-assembled full-suite narrowing.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8
+    },
+    {
+      "subject": "orchestrator-context-budget.json append-only derivation convention",
+      "value": "Both files.*.ceiling_bytes entries and eager_load.baseline_bytes in orchestrator-context-budget.json are governed by the same append-only-dated-entry convention (never rewrite an existing sentence, only append a new dated paragraph citing the causing decision by date and descriptive name, never by task number) -- but they are independently moved: ceiling_bytes for a specific file is a rolling target re-derived from each measured value, while eager_load.baseline_bytes is a fixed historical regression ceiling moved only deliberately. A task touching one must not assume license to move the other.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.8
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796841279_5532a0",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 6
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4
+  }
 }

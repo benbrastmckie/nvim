@@ -1,28 +1,17 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "summary": "Wrote a four-phase, strictly-sequential plan for the three surviving extractions (Move 3 bookkeeping into orchestrate-cycle-postflight.sh; watchdog launch/reap as subcommands on orchestrate-dispatch-watchdog.sh; Move 4 finalization as a new third sibling script at the Move 4/5 boundary), with a closing phase that redeploys and lowers ceiling_bytes from the real measured post-move size. Extraction D (Move 1 flag splicing) is dropped as a reasoned exclusion, as the task description's own phrasing anticipated. Every research measurement re-derived at plan time with zero drift, and every gate the plan's criteria name was measured at the starting commit: gate 20 is NOT green (eager-load total 75642 B vs baseline 75600 B, a dimension this file is not a member of), the full source-store suite baselines at 251 passed / 4 failed (1 expected, 3 NEW) / 1 skipped / 256 total, and gates 3/5/9/13 and 27/29/30/33 are all green. Two carried figures in the task description are corrected rather than acted on: SKILL.md is 28716 B not 31917 B, and the 18 KB landing estimate is unreachable -- the plan's own arithmetic puts it at 22.0-23.5 KB and the ceiling step reads the real measurement instead.",
+  "status": "implemented",
+  "phase": "implement",
+  "summary": "Completed all four plan phases, resuming from an inherited mid-Phase-3 interruption (Phases 1-2 already committed; Phase 3's orchestrate-conclusion-finalize.sh and its test suite were uncommitted but substantially complete). Finished Phase 3 (fixed a real SC2034 shellcheck finding, registered the suite/script, updated docs, committed), then completed Phase 4: regenerated the deployed tree, measured SKILL.md at 25,172 B, lowered ceiling_bytes from 31,500 B to 25,500 B with a dated derivation entry, discharged the drift-gate deferrals (gates 3/5/9/13 PASS absolute), confirmed gate 20's per-file checks PASS at the lowered ceiling (the eager-load total failure is a pre-existing, out-of-scope baseline overage, unchanged), ran the orchestrate-cycle-plan.sh --dry-run smoke test clean, and confirmed .opencode/skills/skill-orchestrate needs no mirrored change (structurally diverged Stage-based design).",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/plans/01_extract-bookkeeping-to-scripts.md",
-      "summary": "Four-phase plan: three extractions largest-first, then redeploy plus a measured ceiling lock."
+      "type": "summary",
+      "path": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/summaries/01_extract-bookkeeping-to-scripts-summary.md",
+      "summary": "No-Content-Lost Audit table covering all 13 moved blocks across three new/extended scripts, plan deviations, and full verification record."
     }
   ],
-  "phases_completed": 0,
+  "phases_completed": 4,
   "phases_total": 4,
   "blockers": [],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The plan is fully scoped against stable research whose every measurement re-derived at plan time with zero drift; all homes are decided, all gate baselines measured, and no further research, revision, or division is needed.",
-    "evidence": [
-      "Research report's three key figures re-measured exactly at HEAD: SKILL.md 28716 B, orchestrate-cycle-postflight.sh 232803 B, Move 3 region 8822 B",
-      "All four overlapping records (655, 769, 789, 794) re-read at plan time: still not_started/partial, none dispatched",
-      "Full source-store suite baseline measured at starting commit 08c730f9f: 251 passed, 4 failed (1 expected, 3 NEW), 1 skipped, 256 total",
-      "Gate 20 measured NOT green at starting commit; every gate-20 criterion phrased per-check as a result",
-      "Plan passes validate-artifact.sh in both default and --strict mode with 0 warnings"
-    ]
-  },
-  "next_action_hint": "Dispatch the implement phase on Phase 1 (Extraction A). The three extraction phases are strictly sequential -- all edit skills/skill-orchestrate/SKILL.md -- and Phase 4 must measure a file all three have finished editing.",
-  "dispatch_seq": 5
+  "next_action_hint": "Task complete. No further dispatch needed.",
+  "dispatch_seq": 6
 }

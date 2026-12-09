@@ -559,7 +559,7 @@ corroborates it, returning 74 real suites spanning essentially the entire lint/d
 
 ---
 
-### Phase 4: Lock the saving -- redeploy, lowered ceiling, and closing verification [NOT STARTED]
+### Phase 4: Lock the saving -- redeploy, lowered ceiling, and closing verification [COMPLETED]
 
 **Goal**: The deployed tree is regenerated from the source store, `ceiling_bytes` is lowered to the
 real measured post-move size plus modest headroom with one dated derivation entry, and the closing
@@ -567,32 +567,40 @@ verification confirms nothing regressed.
 
 **Tasks**:
 
-- [ ] Re-read `specs/state.json` for record `769` specifically — it declares
+- [x] Re-read `specs/state.json` for record `769` specifically — it declares
       `context/config/orchestrator-context-budget.json` AND `__WHOLE_TREE__`, a direct collision
       with this phase. If it has been dispatched since this plan was written, re-derive before
-      editing the budget config.
-- [ ] Regenerate the deployed tree: `bash agent-system/extensions/core/scripts/deploy-headless.sh`.
-- [ ] Measure the real post-move file: `wc -c agent-system/extensions/core/skills/skill-orchestrate/SKILL.md`.
+      editing the budget config. *(completed: 769 is `not_started` -- no active concurrent
+      dispatch; no collision)*
+- [x] Regenerate the deployed tree: `bash agent-system/extensions/core/scripts/deploy-headless.sh`.
+- [x] Measure the real post-move file: `wc -c agent-system/extensions/core/skills/skill-orchestrate/SKILL.md`.
       Use this number, never any estimate in this plan or in the task description.
-- [ ] Set `files["skills/skill-orchestrate/SKILL.md"].measured_bytes` to the measured value and
+      *(completed: measured 25,172 B)*
+- [x] Set `files["skills/skill-orchestrate/SKILL.md"].measured_bytes` to the measured value and
       `measured_at` to today's date. Set `ceiling_bytes` to the measured value rounded UP to the
       next 500 B — the rounding convention this field's own derivation history already establishes.
-- [ ] APPEND one dated derivation entry in the file's own established house style: a date plus a
+      *(completed: measured_bytes 25172, measured_at 2026-12-09, ceiling_bytes 25500)*
+- [x] APPEND one dated derivation entry in the file's own established house style: a date plus a
       short descriptive decision name, the reclaimed byte count, the landing figure, and the new
       ceiling with its rounding shown. Never rewrite an existing entry; the column is append-only.
       Per the config's own `_comment`, cite the causing record by date and descriptive name, never
       by task number, and avoid any "previously"/"no longer"/"supersedes" phrasing.
-- [ ] Leave `eager_load.baseline_bytes` UNMOVED. It is a fixed historical regression ceiling, and
+- [x] Leave `eager_load.baseline_bytes` UNMOVED. It is a fixed historical regression ceiling, and
       the eager-load dimension is not one `skill-orchestrate/SKILL.md` is a member of.
-- [ ] Run the orchestrate dry-run smoke test against the regenerated tree:
+      *(completed: left at 75600, unmoved)*
+- [x] Run the orchestrate dry-run smoke test against the regenerated tree:
       `bash .claude/scripts/orchestrate-cycle-plan.sh --dry-run --session "" <a non-terminal task number>`
       and confirm it produces its admission report and mutates nothing.
-- [ ] Confirm `.opencode/skills/skill-orchestrate/SKILL.md` needs no mirrored change, and record
+      *(completed: ran against task 794 with a scratch --state-file; produced its admission
+      report; git status --porcelain file count unchanged before/after)*
+- [x] Confirm `.opencode/skills/skill-orchestrate/SKILL.md` needs no mirrored change, and record
       that conclusion with its grounds (a structurally diverged Stage-based design that never
       received the Four-Move Loop, `pending_stall_reprompt`, the watchdog, or `stall_ledger`) in
       the summary — the task description asks the question explicitly, so it is answered rather
-      than silently skipped.
-- [ ] Write the summary's No-Content-Lost Audit table: one row per moved block, naming its new home
+      than silently skipped. *(completed: confirmed via grep -- Stage 0-8/MT-1..MT-5 design, no
+      Move N headings, no pending_stall_reprompt/stall_ledger/watchdog references anywhere in the
+      file; recorded in the summary)*
+- [x] Write the summary's No-Content-Lost Audit table: one row per moved block, naming its new home
       and the test that covers it. Cover, at minimum: the watchdog-alert fold-in, the idle-notice
       fold-in, the `pending_ask_user` accumulation, the infra-failure charge, the stall/strand jq,
       the reap-before-launch block, the Move 4 reap, `forward_progress_violated`, the three-branch
