@@ -195,20 +195,20 @@ ranking-vocabulary assertion at `1535-1543` (measured at authoring); confirm by
 
 ---
 
-### Phase 4: Redeploy and close [NOT STARTED]
+### Phase 4: Redeploy and close [COMPLETED]
 
 **Goal**: the deployed tree matches the source store and the verification obligation is
 discharged at the right scope.
 
 **Tasks**:
-- [ ] Redeploy under the bounded-wait idiom: `timeout 540 bash .claude/scripts/deploy-headless.sh`
-      with the Bash tool `timeout` parameter raised to 600000.
-- [ ] Re-run `bash agent-system/extensions/git/scripts/tests/test-slice-series.sh` with no env
+- [x] Redeploy under the bounded-wait idiom: `timeout 540 bash .claude/scripts/deploy-headless.sh`
+      with the Bash tool `timeout` parameter raised to 600000. *(deviation: altered — deploy landed (`RESULT=landed_verify_red`) and this task's three source-store files are confirmed byte-identical to their deployed mirrors, but `verify-deploy.sh`'s own context-budget-lock gate (#20) stays red on `skills/skill-orchestrate/SKILL.md`'s pre-existing, already-committed ceiling overage — unrelated to this task, deferred to the once-per-batch close per the Batch Gate Deferral directive, recorded via issue-record.sh)*
+- [x] Re-run `bash agent-system/extensions/git/scripts/tests/test-slice-series.sh` with no env
       override — post-redeploy, `deploy-tree-first` now resolves the fresh copies, so this is the
-      deployed-tree confirmation.
-- [ ] Run the scoped touched-path check over the three declared source-store paths
+      deployed-tree confirmation. *(completed: 133 passed, 0 failed)*
+- [x] Run the scoped touched-path check over the three declared source-store paths
       (`bash .claude/scripts/verify-touched.sh <the three paths>`), record its verdict, and state
-      explicitly that the complete gate set is deferred to the orchestration close.
+      explicitly that the complete gate set is deferred to the orchestration close. *(completed: 5 suites selected, 0 failed, 0 owed, 0 no-suite-by-class; the full gate set remains deferred to the once-per-batch orchestration close, never forgiven)*
 
 **Timing**: 0.5 hours
 
