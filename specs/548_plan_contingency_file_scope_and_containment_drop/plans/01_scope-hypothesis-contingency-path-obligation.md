@@ -179,22 +179,22 @@ otherwise.
 
 ---
 
-### Phase 2: Behavior-Pin the Unharvested Contingency Path [NOT STARTED]
+### Phase 2: Behavior-Pin the Unharvested Contingency Path [COMPLETED]
 
 **Goal**: A fixture reproducing the measured LadderPumpType shape pins the harvester's current,
 unchanged behavior, so a future change to it is visible rather than silent.
 
 **Tasks**:
-- [ ] Extend `test-plan-file-scope-harvest.sh` (never replace it) with one new case: a fixture
+- [x] Extend `test-plan-file-scope-harvest.sh` (never replace it) with one new case: a fixture
       plan phase whose `**Scope Hypothesis**:` names a contingent path
       (`FormalSystem/Metalogic/Decidability/RaySummary/LadderPumpType.lean`) that is NOT present
       in that phase's `Files to modify`, asserting the harvester's output EXCLUDES it while the
-      phase's declared paths survive.
-- [ ] Add the case to the numbered case list in the suite's header comment.
-- [ ] Comment the assertion explicitly as a BEHAVIOR-pin, not a fix-pin: this is documented,
+      phase's declared paths survive. *(completed: added as Case 34; 57 cases pass, 0 fail)*
+- [x] Add the case to the numbered case list in the suite's header comment. *(completed)*
+- [x] Comment the assertion explicitly as a BEHAVIOR-pin, not a fix-pin: this is documented,
       authoring-governed behavior, and the authoring obligation added in Phase 1 — not the
       harvester — is what closes the gap. Mirror the suite's existing "not a parse error; this is
-      documented 'contributes nothing' behavior" comment style.
+      documented 'contributes nothing' behavior" comment style. *(completed)*
 
 **Timing**: 0.75 hours
 

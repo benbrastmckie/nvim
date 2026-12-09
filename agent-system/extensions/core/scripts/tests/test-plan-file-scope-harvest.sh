@@ -63,6 +63,14 @@
 #       status.typ) are appended; all three of the plan's own declared paths survive
 #       (append-only); and the same fixture plan under a capability-gate-closed repo appends
 #       nothing (inert case).
+#   34. BEHAVIOR-PIN, not a fix-pin: a `**Scope Hypothesis**:` line naming a specific contingency
+#       file path (reproducing the measured LadderPumpType shape -- a type-lemma split taken only
+#       once a sibling file crosses a line threshold) that is NOT also present in that phase's
+#       `Files to modify` block. The harvester's output EXCLUDES the contingency path while the
+#       phase's actually-declared path survives -- this is documented, authoring-governed
+#       behavior per plan-format.md's "Scope-Hypothesis contingency-path declaration obligation"
+#       subsection (the author, not the harvester, is responsible for duplicating a contingency
+#       path into `Files to modify`), not a parse error.
 #
 # Structural model: pass()/fail()/info() helpers, PASSED/FAILED integer counters, mktemp -d
 # workdir with an EXIT-trap cleanup, exit 0 all-pass / 1 any-fail / 2 environment error.
@@ -897,6 +905,33 @@ if grep -q "refused '.claude/scripts/deploy-headless.sh'" "$WORKDIR/case33.err" 
 else
   common_test_fail "Case 33: stderr did not name all three refused deployed paths: $(cat "$WORKDIR/case33.err")"
 fi
+
+# ── Case 34: BEHAVIOR-PIN -- a Scope Hypothesis naming a contingency file path that is NOT also
+# declared in that phase's own `Files to modify` block. Reproduces the measured LadderPumpType
+# shape: a Scope Hypothesis asserts a conditional type-lemma split into a new file once the
+# source file crosses a line threshold, but the owning phase's `Files to modify` block lists only
+# the source file itself. Pins CURRENT, unchanged harvester behavior -- this is not a parse
+# error; it is the documented "`**Scope Hypothesis**:` is deliberately never treated as a second
+# harvest source" behavior from plan-format.md, which this task's own authoring obligation (not a
+# harvester change) is what closes the gap for. ───────────────────────────────────────────────
+FIXTURE_34="$WORKDIR/case34.md"
+cat > "$FIXTURE_34" << 'EOF'
+### Phase 1: Grow the Decidability Module [NOT STARTED]
+
+**Scope Hypothesis**: asserts that `LadderPump.lean` stays under 1,000 lines through this phase;
+if it crosses that threshold, the type lemmas move to a new sibling file,
+`FormalSystem/Metalogic/Decidability/RaySummary/LadderPumpType.lean`. Confirm the line count at
+implementation time.
+
+**Files to modify**:
+- `FormalSystem/Metalogic/Decidability/RaySummary/LadderPump.lean` - may have type lemmas split
+  out per the Scope Hypothesis above
+
+**Verification**:
+- ok
+EOF
+OUT_34="$(bash "$HARVESTER" "$FIXTURE_34")"
+assert_json_array_eq "$OUT_34" '["FormalSystem/Metalogic/Decidability/RaySummary/LadderPump.lean"]' "Case 34 (behavior-pin: undeclared Scope-Hypothesis contingency path excluded, declared path survives)"
 
 echo ""
 echo "=== Summary ==="
