@@ -13,11 +13,11 @@ next_project_number: 794
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,529,530,533,536,544,546,550,559,586,593,640,671,674,718,730,745,747,750,754,757,764,768,775,789,790 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 540,542,548,566,576,594,605,679,686,719,728,749,752,755,756,791 | 439,480,530,533,536,586,593,718,730,747,750,754,789,790 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,439,480,498,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775,790 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 540,542,548,566,576,594,605,679,719,728,749,752,755,756,791 | 439,480,530,533,536,586,593,718,730,747,750,754,790 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729,769,792 | 542,548,594,719,728,755,791 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721,793 | 552,553,595,720,792 | neovim, orchestrator, agent-system |
-| 5 | 454,655,672,722 | 561,598,670,721,789 | core-agent-system, neovim, orchestrator |
+| 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
 | 6 | 641 | 454 | agent-system |
 | 7 | 642 | 641 | agent-system |
 
@@ -65,9 +65,8 @@ next_project_number: 794
 
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
-789 [IMPLEMENTING] — Stop a rolling-dispatch call from shrinking the shared cycle...
-  └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
-  └─ 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
+686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
+655 [NOT STARTED] — Declare generated paths so they collapse in review
 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
   └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 
@@ -156,12 +155,13 @@ next_project_number: 794
 ---
 
 ### 789. Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop the convergence guard from counting an aux-only remedy cycle as idle
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [789_orchestrate_cycle_budget_and_convergence_guard/reports/01_cycle-budget-convergence-guard.md]
 - **Plan**: [789_orchestrate_cycle_budget_and_convergence_guard/plans/01_cycle-budget-convergence-guard.md]
+- **Summary**: [789_orchestrate_cycle_budget_and_convergence_guard/summaries/01_cycle-budget-convergence-guard-summary.md]
 
 **Description**: Fix two defects in `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh` that together produce false early stops in `/orchestrate`. Both were verified present in the source store, which is byte-identical to the deployed copy in at least one consumer repo, so no fix exists anywhere yet. Observed live twice, on two separate sessions running the same three-task batch, roughly 25 minutes apart.
 

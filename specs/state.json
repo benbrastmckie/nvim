@@ -6556,13 +6556,14 @@
     {
       "project_name": "orchestrate_cycle_budget_and_convergence_guard",
       "title": "Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop the convergence guard from counting an aux-only remedy cycle as idle",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "priority": "high",
       "topic": "orchestrator",
       "description": "Fix two defects in `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh` that together produce false early stops in `/orchestrate`. Both were verified present in the source store, which is byte-identical to the deployed copy in at least one consumer repo, so no fix exists anywhere yet. Observed live twice, on two separate sessions running the same three-task batch, roughly 25 minutes apart.\n\nDEFECT 1 — `batch_cycle_budget` is recomputed from the positional task count on every call, so a rolling-dispatch call shrinks the shared pool. The script computes `batch_cycle_budget=$(( ${#task_args[@]} * per_task_max_cycles ))` and writes it with an unconditional `mt_set`; its own adjacent comment states the intended invariant (\"a 2-task batch has 10 and a 3-task batch 15\") and insists the value is re-derived fresh every invocation, \"never `//=`\". But `--in-flight-tasks` is documented in the same script's usage block to have exactly one effect: \"Never added to this call's own eligibility/admission/dispatch; its only effect is unioning those numbers into this call's `build_contended_manifest` invocation.\" The documented rolling-dispatch call therefore passes the newly-eligible task(s) positionally and the still-in-flight siblings in the CSV, which necessarily rewrites the pool to (positional count × per_task_max_cycles) while `.cycle_counts` keeps accumulating across the whole batch. Measured: a 3-task batch opened with `batch_cycle_budget` 15; a 1-task-positional rolling call reset it to 5; the pool gate then fired \"MAX_CYCLES reached (6/5 shared batch work cycles for this run)\" with only 2 of 3 tasks ever dispatched. Two documented features of the same script are thus mutually inconsistent, and the invariant its own comment states is violated by its own documented usage.\n\nPreferred fix: derive the pool width from the session's own persisted `.task_numbers` in the multi-state file rather than from `task_args`. This preserves the intended fresh re-derivation from the CURRENT `--hard` flag (which the \"never `//=`\" comment exists to protect) while making the width immune to a narrowed call. A conditional write is the weaker alternative, because it would also freeze the `--hard` re-derivation the comment requires. Do NOT change `--in-flight-tasks`' admission semantics — they are correct as documented, and the defect is in the budget write, not in the flag.\n\nDEFECT 2 — the convergence guard cannot distinguish a remedy cycle from a stuck cycle. `convergence_guard_evaluate()` increments `.consecutive_no_dispatch_cycles` whenever `dispatch[]` is empty, with no `aux_dispatch[]` term, and stops the batch at the threshold with `stop_reason: convergence_guard`. But an aux-only cycle is the system's own designed remedy path: a blocker-research row and then a plan-revision row were each emitted on their own cycle for a task blocked by a plan defect, and each accompanying `blocked[]` row explicitly withheld the `failed_tasks` charge \"so the remedy has a chance to be consumed next cycle\" — a next cycle the guard then denied, while a sibling dispatch was still in flight. The guard's own stop message lists six probable causes, none of which is \"the remedy path ran\", so the message actively misdirects an operator.\n\nFix: count a cycle as non-idle when `aux_dispatch[]` is non-empty, and/or exclude cycles with a live in-flight dispatch from the consecutive-idle tally. Both edits are in the same file and the same stop path.\n\nACCEPTANCE must include a regression check that a rolling call cannot shrink the pool. Both defects shipped inside a completed task whose own stated goal was \"keeping the per-run cycle budget meaningful\" — that property was named in the acceptance language and never verified, which is why both defects survived the task that introduced them. A test asserting that a narrowed positional call leaves `batch_cycle_budget` at the full batch width, and a test asserting that an aux-only cycle does not increment the idle tally, are the two checks that would have caught them. The repository has an existing test file for this script to extend rather than a new harness to build.\n\nCONTEXT WORTH CARRYING: both prior live recurrences were recorded only as `/orchestrate` conclusion channel (b) evidence in `specs/events.jsonl`, which routes to `/telemetry --meta` for later batched consumption. There is no mechanism that turns a channel (b) record into an open task, which is why a reproducible defect was logged twice and fixed zero times. Whether that gap deserves its own task is out of scope here — this task fixes the two code defects only.\n\nSOURCE STORE IS THE EDIT TARGET: `agent-system/extensions/core/**`, never a deployed `.claude/**` tree (see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under `agent-system/**`.",
       "dependencies": [],
       "file_scope": [
+        ".claude-extensions.json",
         "__WHOLE_TREE__",
         "agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md",
         "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
@@ -6571,7 +6572,7 @@
         "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"
       ],
       "created": "2026-12-09T04:11:31Z",
-      "last_updated": "2026-12-09T05:25:47Z",
+      "last_updated": "2026-12-09T06:24:02Z",
       "session_id": "sess_1796793478_629f09",
       "artifacts": [
         {
@@ -6583,6 +6584,11 @@
           "path": "specs/789_orchestrate_cycle_budget_and_convergence_guard/plans/01_cycle-budget-convergence-guard.md",
           "type": "plan",
           "summary": "Light-tier 3-phase plan for the pool-width and convergence-guard fixes in orchestrate-cycle-plan.sh."
+        },
+        {
+          "path": "specs/789_orchestrate_cycle_budget_and_convergence_guard/summaries/01_cycle-budget-convergence-guard-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary with changes, decisions, deviations, verification evidence and follow-ups."
         }
       ],
       "next_artifact_number": 2,
@@ -6617,7 +6623,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 23
-      }
+      },
+      "completion_summary": "Fixed both false-early-stop defects in orchestrate-cycle-plan.sh: the shared cycle pool is sized from the persisted .task_numbers so a narrowed rolling re-admit call cannot shrink it, and the convergence guard classifies calls as progress/remedy/re-admit/idle with a separately bounded remedy streak. Added Group 54 and Group 40 Cases K-M (F and I inverted), INVARIANT comments, runtime warnings and doc text, then redeployed; the source-store suite is 715 passed, 0 failed."
     },
     {
       "project_name": "solver_extension_identity_z3_cvc5",

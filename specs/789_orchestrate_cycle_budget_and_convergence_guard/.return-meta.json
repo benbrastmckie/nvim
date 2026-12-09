@@ -1,14 +1,105 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 24,
-  "started_at": "2026-12-09T05:26:00Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Implementation agent started; parsing plan.",
-    "phases_completed": 0,
-    "phases_total": 3
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/789_orchestrate_cycle_budget_and_convergence_guard/summaries/01_cycle-budget-convergence-guard-summary.md",
+      "summary": "Implementation summary: shared cycle pool sized from the registered batch, four-class bounded convergence guard, regression groups, docs, redeploy, verification evidence and follow-ups."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Fixed both false-early-stop defects in orchestrate-cycle-plan.sh: the shared cycle pool is sized from the persisted .task_numbers so a narrowed rolling re-admit call cannot shrink it, and the convergence guard classifies calls as progress/remedy/re-admit/idle with a separately bounded remedy streak. Added Group 54 and Group 40 Cases K-M (F and I inverted), INVARIANT comments, runtime warnings and doc text, then redeployed; the source-store suite is 715 passed, 0 failed."
   },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md",
+    "agent-system/extensions/core/index-entries.json",
+    ".claude-extensions.json"
+  ],
+  "proposed_file_scope": [
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "To prove a new regression assertion fails against the old logic without touching a shared working tree, mutate only the test suite sandbox copy of the script under test: compose a scratch test file from the suite header, its stub block and one group line range, and inject a sed (scoped with an address range to the one function) against the copied script before the group runs. This gives a seconds-long red/green loop for a suite that takes about ten minutes end to end, and never dirties the source store that concurrent agents share.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/789_orchestrate_cycle_budget_and_convergence_guard/summaries/01_cycle-budget-convergence-guard-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "mutation check",
+        "sandbox",
+        "regression test",
+        "shared worktree",
+        "test slice"
+      ]
+    },
+    {
+      "content": "A detached run started as nohup setsid bash ... & can return a dead PID immediately: setsid forks when its caller is a process-group leader, so $! names the exiting parent. Start the detached command as ( cmd > log 2>&1; echo $? > rcfile ) & so $! is the real writer and the exit status survives; if the PID is already lost, recover the writer by matching /proc/PID/fd/1 against the log path.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/789_orchestrate_cycle_budget_and_convergence_guard/summaries/01_cycle-budget-convergence-guard-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "setsid",
+        "detached process",
+        "kill -0",
+        "bounded waiter",
+        "exit status"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-cycle-plan.sh shared cycle pool width",
+      "value": "batch_cycle_budget is batch_width x per_task_max_cycles where batch_width is the length of the persisted .task_numbers in the multi-state file, never the call positional count. A rolling re-admit call is narrower than the batch by design, so sizing from positional arguments shrank a 3-task pool from 15 to 5 and produced a false MAX_CYCLES stop at 6/5. The write stays unconditional so --hard is re-derived every call.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "orchestrate convergence guard classification",
+      "value": "convergence_guard_evaluate classifies each call in order: progress (a real dispatch row; both tallies reset), remedy (aux-only; idle tally unchanged, remedy_cycles_since_dispatch +1), re-admit (zero dispatch, --in-flight-tasks non-empty; nothing moves), idle (idle tally +1, stop at 3). A remedy cycle must leave the idle tally unchanged rather than reset it, otherwise alternating idle and remedy cycles run without bound.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "orchestrate remedy streak bound",
+      "value": "The run stops with stop_reason convergence_guard once aux-only cycles since the last real dispatch exceed (MAX_BLOCKER_ESCALATIONS + 1) x registered batch width. The bound exists because the probe aux kind is confirm-then-clear with no re-emission cap of its own; without it, relaxing the idle guard would let a probe whose carrier is never written repeat forever.",
+      "predicate": "constraint is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "orchestrate-cycle-plan.sh plan cache replay ordering",
+      "value": "The in-session plan_cache replay check runs before the budget write and exits early; it is keyed on dispatch_seq_counter and --force-phases only, not on the positional task set. A second call in the same session with a different positional set and no intervening postflight replays the first call plan verbatim. The drain loop always runs a postflight (which deletes plan_cache) before a re-admit call, so tests of a re-admit call must delete plan_cache between calls to model it.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "verify-touched.sh source-store form",
+      "value": "Invoking agent-system/extensions/core/scripts/verify-touched.sh from the source store still resolves and runs suites under the tree root deployed copy (.claude/scripts/tests). Before a redeploy it therefore executes the previously deployed engine and cannot exercise uncommitted source-store edits; only a direct run of the source-store suite, or a run after deploy-headless.sh, tests the new code.",
+      "predicate": "correction is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "test-orchestrate-cycle-plan.sh runtime",
+      "value": "The full suite takes about 9 to 9.5 minutes wall clock on this machine (533s at 689 assertions; 715 assertions after this change), which sits at the edge of a 600s tool ceiling. It has no group filter; it is one linear script, and later groups depend on collaborator scripts and libraries that earlier groups copy into the sandbox.",
+      "predicate": "measured fact is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796793478_629f09",
     "agent_type": "general-implementation-agent",
@@ -17,9 +108,8 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
-  },
-  "proposed_file_scope": [
-    ".claude-extensions.json"
-  ]
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
+  }
 }

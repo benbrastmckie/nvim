@@ -1,7 +1,7 @@
 # Implementation Plan: Task #789
 
 - **Task**: 789 - Fix shared-pool budget narrowing and the remedy-blind convergence guard in `orchestrate-cycle-plan.sh`
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/789_orchestrate_cycle_budget_and_convergence_guard/reports/01_cycle-budget-convergence-guard.md
