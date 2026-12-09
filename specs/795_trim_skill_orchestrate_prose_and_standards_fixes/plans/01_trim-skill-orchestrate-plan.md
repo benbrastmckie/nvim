@@ -128,26 +128,28 @@ replacement text, not measurements — confirm with `wc -c` rather than assertin
 
 ---
 
-### Phase 2: Trim Move 1 and Repair Its Interrupted focus_prompt Paragraph [NOT STARTED]
+### Phase 2: Trim Move 1 and Repair Its Interrupted focus_prompt Paragraph [COMPLETED]
 
 **Goal**: Close description scope items 3a, 3b, 4, 5a, 5b, and 7d — all inside Move 1.
 
 **Tasks**:
-- [ ] Shrink Move 1's `orchestrate-cycle-plan.sh` inventory to what the lead acts on: one call
+- [x] Shrink Move 1's `orchestrate-cycle-plan.sh` inventory to what the lead acts on: one call
       producing `plan_json`, contract pointer retained.
-- [ ] Merge the sub-case-3b/timeout paragraph into the `focus_prompt` paragraph so the single
-      trailing colon actually precedes the `focus_args=()` code block.
-- [ ] Replace the "A prepared row that will never be issued" paragraph with a one-line pointer to
+- [x] Merge the sub-case-3b/timeout paragraph into the `focus_prompt` paragraph so the single
+      trailing colon actually precedes the `focus_args=()` code block. *(completed: verified the
+      colon now immediately precedes the code block)*
+- [x] Replace the "A prepared row that will never be issued" paragraph with a one-line pointer to
       `orchestrate-state-machine.md`'s "Unwinding an Unconsumed Dispatch" section. Re-grep that
       section for the `reconcile-task-status.sh` follow-up and the handoff-identity staleness
-      caveat; if either is absent, add it there before removing the paragraph.
-- [ ] Merge the two `task-lock.sh session-register`/`queue-register` blocks into one sharing a
+      caveat; if either is absent, add it there before removing the paragraph. *(completed: both
+      pieces already present at that doc's lines ~509-591; no addition needed, per research)*
+- [x] Merge the two `task-lock.sh session-register`/`queue-register` blocks into one sharing a
       `csv=$(IFS=,; echo "${task_numbers[*]}")` variable and two calls.
-- [ ] Trim the forced-round paragraph to its operative instruction (log and move on; never
+- [x] Trim the forced-round paragraph to its operative instruction (log and move on; never
       re-attempted this run).
-- [ ] Drop the "this corrects a stale listing here" clause, stating the fact plainly:
+- [x] Drop the "this corrects a stale listing here" clause, stating the fact plainly:
       `max_infra_failures` is never a `stop_reason`, only a per-task `blocked[]` reason.
-- [ ] `wc -c` after each edit.
+- [x] `wc -c` after each edit. *(completed: Phase 2 total 30,465 -> 29,031 B, 1,434 B recovered)*
 
 **Timing**: 0.75 hours
 

@@ -30,19 +30,14 @@ verification tier; forwarded unchanged and never acted on by this skill),
 `hard_mode` (`"true"` iff `effort_flag = "hard"`), `force_phases`,
 `focus_prompt` (free-form `$2+` text after the task number(s) on the `/orchestrate` command line
 — see `commands/orchestrate.md`; passed to Move 1 below, applied to every task in the batch).
-Register the batch's in-flight session (best-effort, non-blocking):
+Register the batch's in-flight session and queue entry (best-effort, non-blocking;
+`queue-register` outlives the session entry, archived not deleted on finish — see
+`task-lock.md`'s Orchestration-Queue CLI section):
 
 ```bash
-bash .claude/scripts/task-lock.sh session-register "$session_id" "/orchestrate" \
-  "$(IFS=,; echo "${task_numbers[*]}")" 2>/dev/null || true
-```
-
-Also `queue-register` (same posture; see `task-lock.md`'s Orchestration-Queue CLI section --
-outlives the session entry, archived not deleted on finish):
-
-```bash
-bash .claude/scripts/task-lock.sh queue-register "$session_id" "/orchestrate" \
-  "$(IFS=,; echo "${task_numbers[*]}")" 2>/dev/null || true
+csv=$(IFS=,; echo "${task_numbers[*]}")
+bash .claude/scripts/task-lock.sh session-register "$session_id" "/orchestrate" "$csv" 2>/dev/null || true
+bash .claude/scripts/task-lock.sh queue-register "$session_id" "/orchestrate" "$csv" 2>/dev/null || true
 ```
 
 For each task in `task_numbers`, run the entry reconcile ONCE (never per-cycle — a later cycle's
@@ -57,27 +52,20 @@ done
 
 ### Move 1: Plan the cycle
 
-One call. Status refresh, all-terminal check, eligibility, classification, admission (the four
-defer gates and their overrides), the self-modification tie-breaker, the convergence guard, the
-idle cross-batch overlap advisory, `force_phases` consumption (STOP-not-fall-through once a
-task's own forced round completes for this run), artifact-keyed forced-plan/forced-implement
-admission, task-directory creation, the lock probe, the PER-RUN work-cycle budget (resets every
-invocation; no `--continue-budget` override), the inter-cycle redeploy checkpoint, and
-dispatch-file composition (via `orchestrate-build-dispatch.sh`, incl. a `## Prior Decisions`
-section from `.decisions.json` and, when `focus_prompt` is non-empty, a `User focus:` block
-composed with `research_questions`) all happen inside this one script call — full contract in
-its own header comment and in `orchestrate-state-machine.md`.
+One call, producing `plan_json`: status refresh, eligibility, admission, and dispatch-file
+composition (via `orchestrate-build-dispatch.sh`, incl. a `## Prior Decisions` section from
+`.decisions.json` and, when `focus_prompt` is non-empty, a `User focus:` block composed with
+`research_questions`) all happen inside this one script call — full contract in its own header
+comment and in `orchestrate-state-machine.md`.
 
 `focus_prompt` is free-form text (may contain spaces/quotes), so it is NOT threaded through the
 `$( [ -n ... ] && echo --flag "$v" )` idiom below — that re-splits on whitespace via the
 surrounding unquoted command substitution, safe only for single-token values. Build it as an
 explicit array above the call, splicing with `${arr[@]+"${arr[@]}"}` (safe under `set -u` when
-empty):
-
-Sub-case-3b, not 3a (`external-process-wait.md` Rule 1; full rationale in
-`orchestrate-state-machine.md`'s "Move 1's `orchestrate-cycle-plan.sh` Call" section) — can
-exceed 600s even at max `timeout`, and a bare `$(bash ...)` loses stdout if backgrounded. Redirect
-to a log and read the JSON back:
+empty). This call is sub-case-3b, not 3a (`external-process-wait.md` Rule 1; full rationale in
+`orchestrate-state-machine.md`'s "Move 1's `orchestrate-cycle-plan.sh` Call" section) — it can
+exceed 600s even at max `timeout`, and a bare `$(bash ...)` loses stdout if backgrounded, so
+redirect to a log and read the JSON back:
 
 ```bash
 focus_args=()
@@ -112,26 +100,17 @@ One Bash tool call, `timeout` parameter `600000` (`bounded-build-waiter.md`'s ca
 
 If `stop_json` is non-null: log `.reason`/`.message`, skip to Move 4 (`all_terminal` is a success
 exit; `max_cycles`/`no_eligible_stuck`/`convergence_guard`/`quota_exhausted` are partial exits.
-`max_infra_failures` is NEVER a `stop_reason` -- it is only a per-task `blocked[]` reason; this
-corrects a stale listing here). Otherwise continue with this cycle's
+`max_infra_failures` is NEVER a `stop_reason` -- it is only a per-task `blocked[]` reason).
+Otherwise continue with this cycle's
 `plan_json.dispatch[]`/`plan_json.aux_dispatch[]`.
-A task whose forced round has completed for this run (every phase its own
-`--research`/`--plan`/`--implement` flag named has already been dispatched) appears in
-`plan_json.blocked[]` with a `"forced round complete"` reason instead — this task's own
-terminal-for-this-run verdict (not a batch-wide `stop`), treated like any other `blocked[]` row:
-log and move on, never re-attempted this run even if a later cycle repeats the forcing flag.
+A task whose forced round has completed for this run appears in `plan_json.blocked[]` with a
+`"forced round complete"` reason: log and move on, never re-attempted this run even if a later
+cycle repeats the forcing flag.
 
-**A prepared row that will never be issued** (this cycle's own dispatch[] row, once Move 1 just
-built it, is abandoned before Move 2 ever calls it — e.g. the operator asks to stop after seeing
-the plan, or this process is about to be killed): `scripts/orchestrate-unwind-dispatch.sh
-<task_number> --session SID [--dry-run] [--commit]` is the sanctioned hand-recovery path, never
-called automatically from this loop — see `docs/architecture/orchestrate-state-machine.md`'s
-"Unwinding an Unconsumed Dispatch" subsection for what it reverses, the refusal gate, the
-by-hand-only rationale, and what to run afterwards. If the unwind was run because the underlying work was already complete
-(a `summaries/*.md` exists), follow it with `reconcile-task-status.sh <task_number> <session_id>`
-— NOT a direct re-run of `orchestrate-cycle-postflight.sh` or `/orchestrate`, which opens a fresh
-dispatch window the existing handoff predates and trips the (working-as-designed) handoff-
-identity staleness gate.
+**A prepared row abandoned before Move 2 ever calls it** (e.g. the operator asks to stop after
+seeing the plan, or this process is about to be killed): see
+`docs/architecture/orchestrate-state-machine.md`'s "Unwinding an Unconsumed Dispatch" section for
+the sanctioned by-hand recovery path, the refusal gate, and the required follow-up.
 
 **MUST NOT**: never re-invoke `orchestrate-cycle-plan.sh` LIVE just to inspect state — a live
 call mutates (task lock, `dispatch_seq`, preflight status, a real dispatch file). `--dry-run`
