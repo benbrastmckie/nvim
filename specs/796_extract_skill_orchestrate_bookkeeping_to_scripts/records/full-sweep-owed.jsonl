@@ -1,0 +1,2 @@
+{"path":"agent-system/extensions/core/scripts/orchestrate-conclusion-finalize.sh","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-09T22:50:01Z","discharged_ts":null}
+{"path":"agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-finalize.sh","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-09T22:50:01Z","discharged_ts":null}

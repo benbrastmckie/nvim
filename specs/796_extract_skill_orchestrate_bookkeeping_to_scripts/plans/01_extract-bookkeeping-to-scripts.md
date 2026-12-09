@@ -437,7 +437,7 @@ grammar with call sites in `SKILL.md` and one test suite, covered by the plan-ti
 
 ---
 
-### Phase 3: Extraction C -- Move 4 finalization as a third sibling script [NOT STARTED]
+### Phase 3: Extraction C -- Move 4 finalization as a third sibling script [COMPLETED]
 
 **Goal**: One new script implements the Move 4 finalization sequence — `forward_progress_violated`,
 the full three-branch `exit_status` precedence, the `.return-meta-multi` write, the `specs/` residue
@@ -448,9 +448,9 @@ prose.
 
 **Tasks**:
 
-- [ ] Re-read `specs/state.json` for records `789` and `794` (both share `orchestrate-state-machine.md`
+- [x] Re-read `specs/state.json` for records `789` and `794` (both share `orchestrate-state-machine.md`
       or `SKILL.md`). Re-derive the overlap if either has been dispatched since this plan was written.
-- [ ] Write `scripts/tests/test-orchestrate-conclusion-finalize.sh` FIRST, against fixture
+- [x] Write `scripts/tests/test-orchestrate-conclusion-finalize.sh` FIRST, against fixture
       `mt_state_file` states, covering each `exit_status` branch independently before the script
       exists: `forward_progress_violated == true` yields `partial` and takes precedence over the
       `implemented` branch; `failed_count == 0` AND every `deferred_self_modifying` member terminal
@@ -460,10 +460,10 @@ prose.
       `verify_deploy_baseline_notices`/`detected_defects` are never consulted by branch selection.
       Classify the suite `integration` if it invokes `run-all.sh` or a real `verify-deploy.sh`,
       `unit` otherwise.
-- [ ] Add the suite's mandatory row to `scripts/tests/suite-classification.data`
+- [x] Add the suite's mandatory row to `scripts/tests/suite-classification.data`
       (`basename<TAB>unit|integration<TAB>reason`). Without it the unit/integration boundary lint
       gains a fourth live-corpus violation on top of its 3 pre-existing ones.
-- [ ] Write `scripts/orchestrate-conclusion-finalize.sh`, unconditional like the roadmap stage
+- [x] Write `scripts/orchestrate-conclusion-finalize.sh`, unconditional like the roadmap stage
       (`exit_status` resolution runs on every exit path), taking `--session` and `--state-file`,
       mirroring the two existing sibling scripts' flag shape. Implement items 2, 3, 6, 7, 8 and 9
       of the state-machine document's "Consolidated Output and Exit-Status Resolution" sequence plus
@@ -472,9 +472,9 @@ prose.
       `specs/.orchestration/archive/` — never `rm -f`. The `.dispatch/` removal covers
       `completed_tasks` only, never `failed_tasks` and never a still-non-terminal task. The residue
       check warns and never commits. Session-release is unconditional, best-effort, non-blocking.
-- [ ] Emit `exit_status` on stdout for the lead to consume; keep every stderr line a consumer may
+- [x] Emit `exit_status` on stdout for the lead to consume; keep every stderr line a consumer may
       grep identical to today's text.
-- [ ] Replace Move 4's `exit_status` fenced bash and the finalization prose in `SKILL.md` with the
+- [x] Replace Move 4's `exit_status` fenced bash and the finalization prose in `SKILL.md` with the
       one script call, and DELETE the trailing `# ... plus the deferred_self_modifying/
       deferred_deploy_checkpoint non-terminal-residue checks` comment, whose whole purpose was to
       hand the lead an unfinished precedence. Leave lead-side: the batched `AskUserQuestion` relay,
@@ -483,17 +483,19 @@ prose.
       `### Move 4: Branch` heading and the
       `orchestrate-record-decision.sh` -> `orchestrate-retract-blocked-phase.sh` -> "Clear" ordering
       exactly.
-- [ ] Register the new script and its new suite by running
+- [x] Register the new script and its new suite by running
       `bash .claude/scripts/sync-manifest-scripts.sh --write`, then confirm both appear in
       `manifest.json`'s `provides.scripts`/`provides.tests`. Never hand-edit those arrays.
-- [ ] If the new suite resolves its subject in literal `source-store` mode, add its basename to
+- [x] If the new suite resolves its subject in literal `source-store` mode, add its basename to
       `scripts/tests/run-all.sh`'s `SOURCE_STORE_REQUIRED_BASENAMES` roster (23 entries today);
-      gate 33 fails otherwise.
-- [ ] Update `docs/architecture/orchestrate-state-machine.md`'s "Consolidated Output and Exit-Status
+      gate 33 fails otherwise. *(deviation: skipped — gate 33 (lint-source-store-suite-roster.sh)
+      passed clean without a roster entry; the new suite does not resolve its subject in literal
+      source-store mode, so the contingency does not apply)*
+- [x] Update `docs/architecture/orchestrate-state-machine.md`'s "Consolidated Output and Exit-Status
       Resolution" section to name the new script as the executable source of truth for items 2, 3, 6,
       7, 8 and 9, mirroring how the Batch Gate Stage and Roadmap-Update Stage subsections already
       point at their own scripts, and to state explicitly that items 1, 4 and 5 remain lead-side.
-- [ ] Confirm no task-number reference and no record-versioning phrasing entered any
+- [x] Confirm no task-number reference and no record-versioning phrasing entered any
       `agent-system/**` file.
 
 **Timing**: 1.5 hours

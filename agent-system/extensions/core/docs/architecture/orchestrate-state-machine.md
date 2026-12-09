@@ -2093,6 +2093,25 @@ this section documents.
 
 After the lifecycle-cycling loop exits (all terminal, no eligible tasks, or the cycle cap reached), the loop's own postflight/branch move:
 
+**Executable source of truth, items 2, 3, 6, 7, 8, 9 (plus `task-lock.sh queue-finish`):**
+`scripts/orchestrate-conclusion-finalize.sh`, a third sibling script at the same Move 4/5
+boundary as the Batch Gate Stage and the Roadmap-Update Stage below, called unconditionally near
+the end of Move 4 (after the batched `AskUserQuestion`/stall-reprompt relays -- a stall
+re-prompt's follow-up postflight can move a task into `completed_tasks`/`failed_tasks`, which
+this script's own reads must see -- and after the Batch Gate Stage launch and the Roadmap-Update
+Stage call). It independently re-reads everything it needs directly from `--state-file`, prints
+the resolved `exit_status` on stdout for the caller to capture, and performs items 6-9 as a
+single invocation: writing `.return-meta-multi-${session_id}.json`, the non-blocking residue
+check, the session-registry release, and the `completed_tasks`-only `.dispatch/` removal; it
+also calls `task-lock.sh queue-finish` to archive the queue record (never `rm -f`). **Items 1, 4
+and 5 stay lead-side**: item 5 is the consolidated-output template render, whose output must be
+HELD for Move 5 Step 6's sole emission site -- a script's own process ends with this call, so it
+cannot carry a render across the Agent-tool turn boundary the way the lead's own held variable
+does; items 1 and 4 are the reporting narration that render feeds, inseparable from item 5 for
+the same reason. This script implements the COMPLETE three-branch `exit_status` precedence
+documented above, in the document's own order, so no caller is ever left to finish a partial
+precedence from prose.
+
 1. Reads `completed_tasks`, `failed_tasks`, `deferred_self_modifying`, `deferred_deploy_checkpoint`, `dispatch_start_ts`, `defer_ledger`, `idle_overlap_ledger`, `verify_deploy_baseline_notices`, `detected_defects`, `current_statuses`, and `cycles_used` from `mt_state_file`.
 2. Computes the forward-progress invariant: `forward_progress_violated = true` when `task_numbers` is non-empty and `dispatch_start_ts` is an empty object at loop exit; otherwise `false`. This is cause-agnostic — true regardless of which `defer_reason` produced the zero-dispatch outcome.
 3. Determines `exit_status` (the skill-status vocabulary normatively defined in `context/formats/return-metadata-file.md`, distinct from the `tasks_completed` array's `state.json` vocabulary):
@@ -2173,6 +2192,16 @@ operation, unlike the batch gate's own full `verify-deploy.sh` run). Durable sid
 `specs/events.jsonl`), and the conclusion-stage pending marker
 (`specs/.orchestration/.conclusion-pending-<session_id>.json`) that Move 5 Step 6 deletes as its
 own final action. Full contract: `context/contracts/conclusion-stage.md`'s Step 5.
+
+### Finalize Stage (third sibling script, same Move 4/5 boundary site)
+
+`scripts/orchestrate-conclusion-finalize.sh` is the third script fired at this boundary, after
+the Batch Gate Stage launch and the Roadmap-Update Stage call above -- see the "Executable
+source of truth" paragraph at the top of this section for its full contract (items 2, 3, 6, 7,
+8, 9 plus `queue-finish`). Unlike the roadmap stage's sub-second regenerate, this stage's own
+work (a `.return-meta-multi` write, a residue check, two `task-lock.sh` calls, and a bounded
+`.dispatch/` removal loop over `completed_tasks`) is foreground and synchronous, same as the
+roadmap stage, never backgrounded.
 
 ## Move 5: Conclusion Stage
 

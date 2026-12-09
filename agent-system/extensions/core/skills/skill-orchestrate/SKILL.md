@@ -298,18 +298,7 @@ concurrent, separate dispatch.
 to Move 1 for the next cycle. Otherwise (or once `stop_json` fired) resolve this invocation's
 final state — the full branch reasoning (forward-progress invariant, `exit_status` precedence
 table, each deferred/observation category's rendering) is documented once in
-`orchestrate-state-machine.md`'s "Consolidated Output and Exit-Status Resolution" section; this
-step only executes it:
-
-```bash
-forward_progress_violated=$(jq -r 'if (.task_numbers // [] | length) > 0 and (.dispatch_start_ts // {} | length) == 0 then true else false end' "$mt_state_file")
-exit_status="implemented"
-[ "$forward_progress_violated" = "true" ] && exit_status="partial"
-failed_count=$(jq -r '.failed_tasks // [] | length' "$mt_state_file")
-[ "$failed_count" -gt 0 ] && exit_status="partial"
-# ... plus the deferred_self_modifying/deferred_deploy_checkpoint non-terminal-residue checks —
-# see orchestrate-state-machine.md for the exact three-branch precedence.
-```
+`orchestrate-state-machine.md`'s "Consolidated Output and Exit-Status Resolution" section.
 
 **Batched `AskUserQuestion` relay (after every task's Move 3 has run this cycle)**: if
 `mt_state_file`'s `pending_ask_user[]` is non-empty, call `AskUserQuestion` once per entry
@@ -329,8 +318,9 @@ orchestrate-state-machine.md's "Abandoned Wrap-Up"): one Agent call per
 with the calls above. Afterward, re-run postflight for that task, apply ordinary verdict
 handling, and move the entry to `stall_reprompted[]` keyed on `{task, dispatch_seq}`.
 
-**Batch gate stage** (after `exit_status` resolution, before consolidated-output emission
-below). Contract:
+**Batch gate stage** (before consolidated-output emission below; `exit_status` itself is
+resolved later in this Move, by the finalize-script call near the end -- the batch gate script
+takes no `exit_status` input). Contract:
 `context/contracts/batch-gate-stage.md` (Trigger, Detachment Mechanics, Coexistence Boundary).
 
 Fire-and-forget launch, never awaited:
@@ -366,22 +356,25 @@ signal — see the script's own `do_reap` for the full ordering contract (uncond
 the recorded inner pid, then separately, best-effort, group-signals the pidfile's pid if still
 live, then removes both files; one liveness check per pid, never a wait).
 
+**Finalize** (one script call; items 2, 3, 6, 7, 8, 9 of the numbered sequence, plus
+`task-lock.sh queue-finish`): resolves the forward-progress invariant and the full three-branch
+`exit_status` precedence, writes `specs/.orchestration/.return-meta-multi-${session_id}.json`,
+runs the non-blocking residue check, releases the session registry, archives the queue record,
+and removes `.dispatch/` for every task in `completed_tasks` only. Sited AFTER the two relays
+above (a stall re-prompt's follow-up postflight can move a task into `completed_tasks`/
+`failed_tasks`, which this call's own reads must see) and after the batch gate/roadmap/watchdog
+calls, immediately before the render below:
+
+```bash
+exit_status=$(bash .claude/scripts/orchestrate-conclusion-finalize.sh --session "$session_id" --state-file "$mt_state_file")
+```
+
 Then: render the consolidated output (read
 `context/patterns/orchestrate-batch-results-template.md` and render exactly, including this
-stage's `batch_gate` result when present) and hold it — never print it here; Move 5 Step 6 is
-the sole emission site. Also reads `mt_state_file.task_summaries` to compose the template's
-leading `**Verdict**:`/why-account block, held with the rest of the output, not printed here.
-Run the residue check (`git status --porcelain --
-specs/` — warn only, never commits), release the session registry (`task-lock.sh
-session-release "$session_id"`) AND archive the queue record (`task-lock.sh queue-finish
-"$session_id"` -- moves it into `specs/.orchestration/archive/`, never `rm -f`), remove
-`.dispatch/` for every task in `completed_tasks` only, and write
-`specs/.orchestration/.return-meta-multi-${session_id}.json` (creating `specs/.orchestration/`
-first via `mkdir -p` if it does not already exist) with `status`, `session_id`, and `metadata`
-(`tasks_completed`, `tasks_failed`, the two deferred arrays, `forward_progress_violated`,
-`defer_ledger`, `idle_overlap_ledger`, `detected_defects`, `verify_deploy_baseline_notices`,
-`batch_gate`, `cycles_used`) — `jq -n` shape documented in
-`context/formats/return-metadata-file.md`.
+stage's `batch_gate` result when present, and the `exit_status` just resolved) and hold it —
+never print it here; Move 5 Step 6 is the sole emission site. Also reads
+`mt_state_file.task_summaries` to compose the template's leading `**Verdict**:`/why-account
+block, held with the rest of the output, not printed here.
 
 ### Move 5: Conclusion
 
