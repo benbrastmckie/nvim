@@ -125,6 +125,32 @@ session-trailer convention) with no record that it happened. The sanctioned rout
 `SOURCE_STORE` path is always `commit-source-store-path.sh`, called either by `git-commit-phase.sh`
 itself or by the one recovery path named above — never improvised plumbing.
 
+### Concurrency Qualifier: Cross-Repository Staging Has the Same Gap, at a Different Scope
+
+`context/standards/git-staging-scope.md`'s own Concurrency Qualifier section states this finding
+for staging inside ONE repository: explicit, single-pathspec staging is **necessary and fully
+sufficient against over-broad staging**, but it does not, by itself, protect against **two
+concurrently dispatched tasks both holding uncommitted edits to the same shared file** — path
+granularity is the file, so a correctly-scoped `git add` of a shared file cannot subdivide it by
+author and can still carry a sibling's still-uncommitted lines into an unrelated commit.
+
+`commit-source-store-path.sh`'s single-pathspec staging of `<relative_path>` inside
+`<target_root>` is the cross-repository analog of that same statement, at a different repository
+scope: correct, explicit single-pathspec staging there remains fully sufficient against
+over-broad staging and is **not loosened here** — this script still never stages a directory, a
+glob, `-A`, `.`, or `-am`. It simply does not reach the narrower hazard either, for the same
+structural reason: a foreign, co-located hunk in the SAME file in the second repository rides
+into the commit regardless of how precisely the pathspec names that one file. The two sanctioned
+single-repository remedies for that narrower hazard — the first-claim contended-path lease and
+per-dispatch working-tree isolation — both require lease state the CALLING repository tracks in
+its own `specs/.contention-manifest/`; `commit-source-store-path.sh` commits in the SECOND
+repository and carries no such state, no `--task` argument, and no notion of the calling
+repository at all, so neither remedy is reachable from inside it without inventing a
+cross-repository lease-state siting decision this subsection does not make. See
+`commit-source-store-path.sh`'s own "KNOWN LIMITATION" header comment for the measured-zero-caller
+evidence this limitation is accepted on, and the script's REFUSALS block for why its
+`index.lock` check is a one-shot existence test, not an acquired lease, against this same hazard.
+
 ## The Deploy Adds and Changes, But Does Not Delete — Except Where a Merge Target Sweeps Orphans
 
 A second, distinct asymmetry sits beside the edit-target boundary above: once a merge-target

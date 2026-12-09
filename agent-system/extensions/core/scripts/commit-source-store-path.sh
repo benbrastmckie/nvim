@@ -60,6 +60,24 @@
 # the caller's own commit, the caller's own exit code, or the caller's own repository's state in
 # any way -- its entire blast radius is the one `<target_root>` repository and the one named
 # path.
+#
+# KNOWN LIMITATION -- cross-repository foreign-hunk staging (recorded, accepted, not built around)
+# -------------------------------------------------------------------------------------------------
+# `git -C "$target_root" add -- "$relative_path"` stages the WHOLE file at that path, so a foreign
+# uncommitted hunk already sitting in that same file in the SECOND repository (an unrelated,
+# concurrently-in-progress edit this script did not make and has no way to distinguish from its
+# own) rides into this commit. Refusal 7's `index.lock` check is a one-shot existence test at call
+# time, not an acquired lease -- it is therefore TOCTOU-racy against a writer that creates the lock
+# a moment later. The sanctioned single-repository remedies for the analogous same-repo problem
+# (the first-claim contended-path lease, per-dispatch working-tree isolation) do NOT reach here:
+# that lease state lives in the CALLING repository's `specs/.contention-manifest/`, and this
+# script takes no `--task` argument and has no notion of the calling repository at all. This is a
+# recorded, accepted limitation on MEASURED ZERO-CALLER evidence -- a search of every repository on
+# this machine declaring `core.source_dir` into this source store found no active task, in any
+# repository, whose `file_scope` names an `agent-system/` path shared concurrently with another
+# active task in that same repository -- not an oversight. See
+# `context/standards/source-store-deploy-boundary-narrative.md`'s cross-repository concurrency
+# subsection for the single-repository analog this limitation deliberately does not loosen.
 
 set -uo pipefail
 

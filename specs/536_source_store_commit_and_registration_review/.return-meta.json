@@ -1,40 +1,12 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/536_source_store_commit_and_registration_review/plans/01_source-store-commit-registration-review.md",
-      "summary": "Four-phase plan closing Part 1's two source-store commit-routing gaps (routing prohibition plus V10 recovery branch; cross-repo foreign-hunk ruling) and Part 2's plan-time registration-description review obligation, then self-applying that obligation and redeploying core."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research with every carried figure re-verified, every gate baseline measured at the starting commit, and validate-artifact.sh clean at 0 warnings; no further research, revision, or division needed.",
-    "evidence": [
-      "validate-artifact.sh plan: PASS, 0 warnings",
-      "suite_selection_select run once per phase; all 19 returned suites measured green at starting commit 75eab597",
-      "check-extension-docs.sh core baseline recorded as exactly 1 pre-existing issue (plan-format.md line_count 1591 vs 1604); phases phrased baseline-relative before Phase 4's regeneration",
-      "deployed-vs-source drift for core already stale at starting commit; deferred by name to Phase 4's __WHOLE_TREE__ redeploy"
-    ]
-  },
-  "next_steps": "Run /orchestrate 536 to execute the plan",
-  "phase_count": 4,
-  "estimated_hours": 4.5,
-  "dependency_waves": 3,
-  "memory_candidates": [
-    {
-      "content": "A Tier Justification's suite list is mechanically checked by validate-artifact.sh against suite_selection_select's own output, in both directions: it warns on under-verification (a returned suite not named) AND on fabricated coverage (a named suite the selector does not return for that phase's declared paths). Hand-reasoning the suite list from grep hits over the test directory reliably produces both errors at once, because grep finds every suite that merely MENTIONS a file while the selector returns only the suites that COVER it. The cheap, correct procedure is to source .claude/scripts/lib/suite-selection-lib.sh and call suite_selection_select once per phase over that phase's whole Files to modify set, then paste the output. A path with no mapped suite contributes the __FULL_SWEEP__ sentinel; in a mixed output the sentinel is not a claimable name and must be omitted while the real suites are named.",
-      "category": "PATTERN",
-      "source_artifact": "specs/536_source_store_commit_and_registration_review/plans/01_source-store-commit-registration-review.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["tier-justification", "suite-selection-lib", "validate-artifact", "plan-authoring", "full-sweep-sentinel", "verify-touched"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 6,
   "metadata": {
-    "session_id": "sess_1796815392_5a1f6f_536",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 3
+    "session_id": "sess_1796815392_5a1f6f",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 1,
+    "phases_total": 4
+  }
 }
