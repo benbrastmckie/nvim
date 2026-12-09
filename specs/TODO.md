@@ -43,7 +43,7 @@ next_project_number: 794
 498 [HOLD] — Replace the email preference harvest tally substrate
 747 [NOT STARTED] — Bash-to-TypeScript port pipeline: study the sf1-engine port,...
   └─ 749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
-750 [RESEARCHING] — Define re-cutting a slice that already has an open pull request
+750 [RESEARCHED] — Define re-cutting a slice that already has an open pull request
   └─ 752 [NOT STARTED] — Give ss\_cmd\_next a series-order fallback when no slice id...
   └─ 756 [NOT STARTED] — Report per-slice gate greenness at /slice proposal time,...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
@@ -77,7 +77,7 @@ next_project_number: 794
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
-536 [RESEARCHED] — Source-store-aware commit path and plan-time...
+536 [PLANNING] — Source-store-aware commit path and plan-time...
   └─ 540 [NOT STARTED] — Record five measured lean4 facts: the decide-synthesis...
   └─ 548 [NOT STARTED] — Harvest a plan's declared contingency files into file\_scope,...
     └─ 553 [NOT STARTED] — Name the typst-sync gate as the cause when...
@@ -447,10 +447,11 @@ The declared dependency edge onto slice_recut_with_open_pull_request is a territ
 ---
 
 ### 750. Define re-cutting a slice that already has an open pull request
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 748
+- **Research**: [750_slice_recut_with_open_pull_request/reports/01_slice-recut-open-pr-disposition.md]
 
 **Description**: Reslicing is often in order while pull requests are still open. MOST OF THIS IS ALREADY BUILT AND MUST NOT BE REBUILT: slices[].state covers proposed/built/pushed/open/merged; a content-based merged test recognises a squash merge; ss_resolve_unmerged_base resolves a base among unmerged declared dependencies; the derived base is re-derived when a dependency merges; a "continue <series_id>: n of m merged" resume path exists; and a stale plan already prints "Stale plan: re-run /slice --plan to update it before continuing." THE GAP is the open-pull-request case: what happens to a slice already in state "open" when --plan re-cuts the series so that slice's path set changes or it ceases to exist. DONE WHEN: the disposition is defined and implemented -- whether an open slice can be re-cut at all, what the operator is told when a re-cut would invalidate an open pull request, and how the already-merged prefix stays excluded from a fresh cut without being re-reviewed; and the suite covers it. CONSTRAINT: /slice must not close, reopen, or push to a pull request itself; every forge action remains the operator's, per the push and PR prohibition. SOURCE STORE IS THE EDIT TARGET: resolve .extensions.git.source_dir and edit there; never hand-author under any .claude/** deploy tree, and redeploy afterwards under the bounded-wait idiom.
 
@@ -4052,7 +4053,7 @@ live in this record only.
 
 ### 536. Source-store-aware commit path and plan-time registration-description review
 - **Effort**: medium
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 524

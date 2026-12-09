@@ -2205,7 +2205,7 @@
     },
     {
       "project_name": "source_store_commit_and_registration_review",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "Source-store-aware commit path and plan-time registration-description review",
       "description": "Two gaps surfaced when a lean implementation task edited the agent-system source store (~/.config/nvim) from this repository. (1) COMMIT SCOPING: git-commit-scoped.sh (source: agent-system/extensions/core/scripts/git-commit-scoped.sh) resolves PROJECT_ROOT from its own BASH_SOURCE location (SCRIPT_DIR/common_repo_root, near line 233) and cd's there before staging, so it can only commit in the repository whose deploy tree it lives in; it also stages whole files. A task editing agent-system/extensions/lean/index-entries.json and context/project/lean4/domain/ladder-counter-observables.md in the source store hit a pre-existing uncommitted FOREIGN hunk in the same JSON file (an unrelated line_count bump), and had to hand-stage a HEAD-derived blob carrying only its own edits (git hash-object + git update-index --cacheinfo) and then run plain `git commit` with the session trailer by hand -- bypassing the whole scoped-commit contract (commit-lock mutex serialization, ephemeral-exclusion injection, the V3 degenerate-pathspec gate, the session-trailer convention). Deliverable: EITHER a source-store-aware commit path (e.g. an opt-in --repo-root parameter whose default remains today's BASH_SOURCE-derived resolution so every existing caller is byte-identical, which also forces a decision on where the commit-lock mutex and claim leases live when the committed repo is not the calling repo), OR -- if a second repository root is judged out of scope for that script -- a hunk-scoped staging procedure documented verbatim in the source-store/deploy boundary narrative (.claude/context/standards/source-store-deploy-boundary-narrative.md, source under agent-system/extensions/core/context/standards/) so an agent follows a sanctioned recipe instead of improvising git plumbing. (2) REGISTRATION-DESCRIPTION REVIEW: when the CONTENT of a registered context note is rewritten, two registration DESCRIPTIONS of that note -- the extension's source-store README.md row and the index-entries.json summary -- can still assert claims the rewrite overturns. In the observed case both carried a sentence the task's result refuted, and the plan's explicit 'no registration change required' item did not anticipate it. Deliverable: a plan-time check (planner-agent and/or the plan-format standard) that whenever a plan rewrites the content of a registered context note, that note's registration descriptions are enumerated as review targets rather than assumed stable. Originating observation: specs/775_residue_index_factorization_lemma/issues.jsonl entry iss_1791841137268_YNCuUv (class: cross-task ownership/territory, severity minor, resolution worked_around). SCOPE NOTE: all edits land in the source store under ~/.config/nvim/agent-system/, never in a deployed .claude/ tree (see .claude/rules/source-store-deploy-boundary.md).\n\n=== MIGRATION PROVENANCE (appended on migration; every line above this marker is the record verbatim) ===\nMigrated from the BimodalLogic repository, where this record was #779 (project_name `source_store_commit_and_registration_review`), on 2026-11-08, under the ruling that all meta records live in this repository, following\ncontext/patterns/cross-repo-task-migration.md.\n\nCITATION RESOLVABILITY (procedure step 3, discharged by repo-qualified absolute path): the 1 iss_* id(s) cited above resolve ONLY in the source repository. Resolve with:\n  grep -l '<iss_id>' /home/benjamin/Projects/BimodalLogic/specs/*/issues.jsonl\nRead every bare specs/... path above as repo-qualified to /home/benjamin/Projects/BimodalLogic/.\nFILE SCOPE (procedure step 6, DERIVED): this record declared none, or declared only deployed paths. The scope\nabove was derived from the edit targets its own text names, and each path was verified to exist in this\nrepository before being written.\nPARENT: source-repository parent #775 did not migrate; recorded as provenance rather than\nas a number resolving to an unrelated record here.\n\n\nRE-MEASURED AND RULED (commit-layer cluster ordering, specs/decisions/commit-layer-cluster-ordering.md): Ruling: NEEDS REVISION. Part (1) of this description predates scripts/commit-source-store-path.sh, which already commits a source-store path in its own repository and is called from git-commit-phase.sh at phase closure. A --repo-root option on git-commit-scoped.sh is therefore not the default candidate. OPEN REMAINDER OF PART (1): the foreign-hunk case (the helper stages a whole file, so a co-located foreign edit rides along) and any commit made outside phase closure. Decide both only after scoped_commit_staged_vs_worktree_divergence (524) has ruled on sub-file staging; this task now depends on it. Part (2), the registration-description review, is unchanged. RULING ON THE BRANCH FEATURE: source-store commit scoping is not a prerequisite for branch-aware orchestration. The branch a commit lands on is fixed by HEAD in the repository where git commit runs, and this task changes neither. git_commit_scoped_gate_refusal_diagnostic (553) now depends on this task.",
@@ -2224,7 +2224,7 @@
       ],
       "project_number": 536,
       "created": "2026-10-12T22:12:31Z",
-      "last_updated": "2026-12-09T11:30:32Z",
+      "last_updated": "2026-12-09T11:30:55Z",
       "file_scope": [
         "agent-system/extensions/core/scripts/git-commit-scoped.sh",
         "agent-system/extensions/core/context/standards/git-staging-scope.md",
@@ -2241,7 +2241,7 @@
         "migrated": "2026-11-08"
       },
       "audit_override": "cross-repo relocation of 34 already-created, already-audited meta records out of BimodalLogic, under the user ruling that all meta records live in this repository; these are not new proposals. audit-task-proposals.sh cannot run over this corpus: jq argv overflow at 24 and at 3-per-chunk, the defect closed task 858 did not fix.",
-      "session_id": "sess_1796815392_5a1f6f",
+      "session_id": "sess_1796815392_5a1f6f_536",
       "route_verdict": {
         "verdict": "phased_plan",
         "rationale": "Scope splits cleanly into two independent concerns (source-store commit routing; plan-time registration-description review) spanning five files total with no shared territory or ordering dependency between them, but each concern needs more than a single edit site explicitly named and verified -- phased_plan over divide because the task's own history (dependency edges from/to tasks 524 and 553) and modest total size make carrying both through one plan cheaper than spinning up child tasks.",
@@ -2261,7 +2261,12 @@
           "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 1
+      }
     },
     {
       "project_number": 540,
@@ -6119,7 +6124,7 @@
     {
       "project_name": "slice_recut_with_open_pull_request",
       "title": "Define re-cutting a slice that already has an open pull request",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "priority": "medium",
       "topic": "extensions",
@@ -6139,10 +6144,16 @@
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
       "created": "2026-12-01T16:46:49Z",
-      "last_updated": "2026-12-09T11:23:54Z",
-      "session_id": "sess_1796815392_5a1f6f_750",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-09T11:31:52Z",
+      "session_id": "sess_1796815392_5a1f6f",
+      "artifacts": [
+        {
+          "path": "specs/750_slice_recut_with_open_pull_request/reports/01_slice-recut-open-pr-disposition.md",
+          "type": "report",
+          "summary": "Traces /slice's actual code path for recutting a series with a pushed/open slice: today it is a structural dead end (STEP 5 refuses -> directs to abandon -> abandon also refuses, no escape); recommends locking a pushed/open slice's declared paths, rewriting STEP 5's refusal to name the blocking slice(s), and a read-only forge reconciliation option for abandon, plus confirms the already-merged-prefix exclusion already works via two existing mechanisms that just need test coverage."
+        }
+      ],
+      "next_artifact_number": 2,
       "project_number": 750,
       "audit_verdict": {
         "proposal": {
@@ -6160,7 +6171,26 @@
           "semantic": true
         },
         "degradations_count": 45
-      }
+      },
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Self-contained, single-concern change over three already-identified source-store files (slice.md, slice-series.sh, test-slice-series.sh) with no phase-ordering dependency; one open design choice (abandon's forge-reconciliation option) has a clear recommendation a short plan can confirm rather than re-research.",
+        "evidence": [
+          "edit sites fully enumerated: commands/slice.md STEP 5 refusal text, a new structural check beside ss_check_assignment_and_globs, abandon's refusal path, and test-slice-series.sh coverage",
+          "no unresolved premise claims remain unchecked (dead-end traced end to end, confirmed by reading every relevant function/step)",
+          "one design decision (3a vs 3b) carries a stated recommendation, not an open unknown blocking scoping",
+          "no independent, disjoint sub-pieces found: this is one cohesive disposition, not a divide candidate"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 2,
+          "timestamp": "2026-12-09T11:31:52Z",
+          "disposition": "accepted"
+        }
+      ]
     },
     {
       "project_name": "slice_next_series_order_fallback",

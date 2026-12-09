@@ -1,0 +1,52 @@
+{
+  "status": "researched",
+  "dispatch_seq": 2,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/750_slice_recut_with_open_pull_request/reports/01_slice-recut-open-pr-disposition.md",
+      "summary": "Traces /slice's actual code path for recutting a series with a pushed/open slice: today it is a structural dead end (STEP 5 refuses -> directs to abandon -> abandon also refuses, no escape); recommends locking a pushed/open slice's declared paths, rewriting STEP 5's refusal to name the blocking slice(s), and a read-only forge reconciliation option for abandon, plus confirms the already-merged-prefix exclusion already works via two existing mechanisms that just need test coverage."
+    }
+  ],
+  "next_steps": "Run /orchestrate 750 to create implementation plan",
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Self-contained, single-concern change over three already-identified source-store files (slice.md, slice-series.sh, test-slice-series.sh) with no phase-ordering dependency; one open design choice (abandon's forge-reconciliation option) has a clear recommendation a short plan can confirm rather than re-research.",
+    "evidence": [
+      "edit sites fully enumerated: commands/slice.md STEP 5 refusal text, a new structural check beside ss_check_assignment_and_globs, abandon's refusal path, and test-slice-series.sh coverage",
+      "no unresolved premise claims remain unchecked (dead-end traced end to end, confirmed by reading every relevant function/step)",
+      "one design decision (3a vs 3b) carries a stated recommendation, not an open unknown blocking scoping",
+      "no independent, disjoint sub-pieces found: this is one cohesive disposition, not a divide candidate"
+    ]
+  },
+  "metadata": {
+    "session_id": "sess_1796815392_5a1f6f_750",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 7
+  },
+  "memory_candidates": [
+    {
+      "content": "/slice (agent-system/extensions/git) has no code path to change an in-flight series' slice groupings once any slice reaches pushed/open: STEP 5's Decision D8 refuses when the durable series document already exists and directs the operator to slice-series.sh abandon, but abandon unconditionally refuses (exit 33, abandon_open_request) on any non-empty request_url or resolvable remote-tracking ref, with no override flag anywhere in the script. The two refusals are not cross-aware, so the operator hits a dead end with no named escape.",
+      "category": "PATTERN",
+      "source_artifact": "specs/750_slice_recut_with_open_pull_request/reports/01_slice-recut-open-pr-disposition.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["slice-series.sh", "slice.md", "abandon", "recut", "pull-request", "D8"]
+    },
+    {
+      "content": "slice-series.sh's build loop only special-cases state=='merged' (skips it); pushed/open/built/proposed all take the identical overlay-and-compare-and-swap path. The STEP 6 'rebuild due' remedy already tolerates silently superseding an open PR's commit for a base-moved rebuild (telling the operator to --force-with-lease push) -- an existing precedent for invalidating open-PR content, but only for base changes, never for a change to a slice's own declared paths.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/750_slice_recut_with_open_pull_request/reports/01_slice-recut-open-pr-disposition.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["slice-series.sh", "rebuild_due", "force-with-lease", "own_path_drift", "re-derive-never-rebase"]
+    },
+    {
+      "content": "The 'already-merged content stays excluded from a fresh /slice cut' property is already satisfied by two independent existing mechanisms, not a gap: (1) a merged slice's content is physically part of the target branch's tip, so a later target..work_ref diff never re-surfaces it; (2) the milestone-grain drafter skips any milestone whose progress.status is 'closed', and milestone-maturity-lib.sh documents that status flips only after the merge lands. No new code needed -- only a regression test exercising a second /slice pass after a real merge.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/750_slice_recut_with_open_pull_request/reports/01_slice-recut-open-pr-disposition.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["slice-series.sh", "milestone-maturity-lib.sh", "progress.status", "merged", "recut"]
+    }
+  ]
+}
