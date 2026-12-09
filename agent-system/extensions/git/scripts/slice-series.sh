@@ -179,12 +179,15 @@
 #                                   ss_check_bar's own doc comment) rather than refusing. The code
 #                                   and identifier are kept at this number, unrenumbered, so this
 #                                   table and any caller matching on it stay valid.
-#  29   locked_slice_paths         Decision D9: the candidate drops, or redeclares a different
-#                                   `paths` set for, a slice that is `pushed`/`open`/`merged` in
-#                                   the durable series document at
-#                                   specs/.orchestration/slices/<series_id>.json. Once a slice
-#                                   reaches `pushed` its declared paths are immutable; only a
+#  29   locked_slice_paths         Decision D9: the candidate redeclares a different `paths`
+#                                   set for a slice that is `pushed`/`open`/`merged` in the
+#                                   durable series document at
+#                                   specs/.orchestration/slices/<series_id>.json, or drops a
+#                                   `pushed`/`open` slice's id entirely. Once a slice reaches
+#                                   `pushed` its declared paths are immutable; only a
 #                                   still-`proposed` slice may be freely redivided by a re-cut.
+#                                   Dropping a `merged` slice's id is NOT this refusal -- see
+#                                   ss_check_locked_slice_paths's own doc comment.
 #  30   ref_compare_and_swap_conflict   build's three-argument `git update-ref` found the ref
 #                                   had moved since it was read
 #  31   only_slice_unknown         `build --only <id>` named an id not declared in the given
@@ -429,15 +432,19 @@ ss_check_assignment_and_globs() {
 }
 
 # ss_check_locked_slice_paths -- Decision D9: a slice's declared `paths` become immutable the
-# moment it first reaches `pushed`, and stay immutable through `open` and `merged`; only a
-# still-`proposed` slice may be freely redivided by a re-cut. Derives the durable series
-# document at specs/.orchestration/slices/<series_id>.json from the CANDIDATE's own series_id
-# (never the candidate's own input path) -- the candidate under validation is ordinarily that
-# very durable path, and sometimes a throwaway re-cut draft compared against it. An absent
-# durable document is a clean no-op pass: a series with no prior durable write has nothing to
-# lock yet. Refuses (29, locked_slice_paths) when the candidate either drops a locked slice's id
-# entirely, or redeclares a different `paths` set for it (compared order-insensitively, as
-# sorted arrays, since what D9 locks is the path SET, not its declaration order). No special
+# moment it first reaches `pushed`, and stay immutable through `open` and `merged` for as long
+# as it is still declared; only a still-`proposed` slice may be freely redivided by a re-cut.
+# Derives the durable series document at specs/.orchestration/slices/<series_id>.json from the
+# CANDIDATE's own series_id (never the candidate's own input path) -- the candidate under
+# validation is ordinarily that very durable path, and sometimes a throwaway re-cut draft
+# compared against it. An absent durable document is a clean no-op pass: a series with no prior
+# durable write has nothing to lock yet. Refuses (29, locked_slice_paths) when the candidate
+# redeclares a different `paths` set for a locked slice it still declares (any of the three
+# states), or drops a `pushed`/`open` slice's id entirely. Dropping a `merged` slice's id is
+# NOT refused: once content has landed on the target and its milestone is closed, the
+# target..work_ref diff already excludes its paths on its own -- an outstanding review is what
+# this decision protects, and a merged slice has none. Comparison is order-insensitive (as
+# sorted arrays), since what D9 locks is the path SET, not its declaration order. No special
 # case is needed when the candidate IS the durable document itself: it compares equal to itself
 # by construction.
 ss_check_locked_slice_paths() {
@@ -458,16 +465,29 @@ ss_check_locked_slice_paths() {
   local id
   for id in "${locked_ids[@]}"; do
     [ -n "$id" ] || continue
-    if ! printf '%s' "$SS_DOC" | jq -e --arg id "$id" '.slices[] | select(.id == $id)' >/dev/null 2>&1; then
-      ss_refuse 29 locked_slice_paths "slice '${id}' is pushed/open/merged in the durable series document and cannot be dropped by a re-cut; close its request on the forge, then run 'abandon' on the whole series instead"
-    fi
-    local durable_paths candidate_paths
-    durable_paths="$(printf '%s' "$durable_doc" | jq -c --arg id "$id" '
-      [.slices[] | select(.id == $id) | (.paths // [])[]] | sort')"
-    candidate_paths="$(printf '%s' "$SS_DOC" | jq -c --arg id "$id" '
-      [.slices[] | select(.id == $id) | (.paths // [])[]] | sort')"
-    if [ "$durable_paths" != "$candidate_paths" ]; then
-      ss_refuse 29 locked_slice_paths "slice '${id}' is pushed/open/merged; its declared paths are immutable and cannot be redeclared by a re-cut"
+    if printf '%s' "$SS_DOC" | jq -e --arg id "$id" '.slices[] | select(.id == $id)' >/dev/null 2>&1; then
+      # Still declared -- its paths may not be redeclared, whatever its locked state.
+      local durable_paths candidate_paths
+      durable_paths="$(printf '%s' "$durable_doc" | jq -c --arg id "$id" '
+        [.slices[] | select(.id == $id) | (.paths // [])[]] | sort')"
+      candidate_paths="$(printf '%s' "$SS_DOC" | jq -c --arg id "$id" '
+        [.slices[] | select(.id == $id) | (.paths // [])[]] | sort')"
+      if [ "$durable_paths" != "$candidate_paths" ]; then
+        ss_refuse 29 locked_slice_paths "slice '${id}' is pushed/open/merged; its declared paths are immutable and cannot be redeclared by a re-cut"
+      fi
+    else
+      # Dropped entirely. A MERGED slice is exempt from this branch: once its content has
+      # landed on the target and its milestone is closed, the milestone drafter never
+      # redrafts it and the target..work_ref diff already excludes its paths on its own (no
+      # glob is declared for it, so there is nothing to assign or leave unassigned) -- dropping
+      # it from a fresh re-cut is the normal, expected continuation, not a loss of review.
+      # `pushed`/`open` have no such exemption: an outstanding request's reviewer is still
+      # looking at a boundary this would silently redraw out from under them.
+      local durable_state
+      durable_state="$(printf '%s' "$durable_doc" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .state // ""')"
+      if [ "$durable_state" != "merged" ]; then
+        ss_refuse 29 locked_slice_paths "slice '${id}' is pushed/open in the durable series document and cannot be dropped by a re-cut; close its request on the forge, then run 'abandon' on the whole series instead"
+      fi
     fi
   done
 }

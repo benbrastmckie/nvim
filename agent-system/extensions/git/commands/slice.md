@@ -767,9 +767,11 @@ handling reached "approve"):
    `specs/.orchestration/slices/<series_id>.json` already exists. If it does, refuse by name —
    print that path and its current slice states (`bash .claude/scripts/slice-series.sh status
    specs/.orchestration/slices/<series_id>.json`), then, for every slice whose `state` is
-   `pushed`, `open`, or `merged` (the states Decision D9 below locks), name that slice's `id`,
-   `state`, and `request_url` (`-` when none is recorded) on its own line — these are exactly the
-   slices a re-cut cannot touch. State up front, in the same message, that `abandon` (STEP 6)
+   `pushed` or `open` (the states Decision D9 below locks against being dropped — a `merged`
+   slice is never printed here, since it carries no blocking request and a re-cut may drop it
+   freely), name that slice's `id`, `state`, and `request_url` (`-` when none is recorded) on
+   its own line — these are exactly the slices a re-cut cannot touch. State up front, in the
+   same message, that `abandon` (STEP 6)
    refuses with exit `33` while any of those slices still carries an open request (a recorded
    `request_url`, or a resolvable remote ref) — so simply running `abandon` next is not itself the
    escape. The escape is: close the request on the forge by hand first (merge or close it there —
@@ -1103,19 +1105,30 @@ no conflict resolution performed anywhere in this command. A conflict between th
 work ref is resolved once, by an ordinary merge of the target into the work branch, which this
 command waits for and never performs itself.
 
-**A `pushed`/`open`/`merged` slice's declared `paths` are immutable (Decision D9).** A re-cut
-(a fresh STEP 4 draft against a `series_id` whose durable document already exists) may freely
-redivide anything still `proposed` — nothing above locks a `proposed` slice. The moment a slice
-first reaches `pushed`, its `paths` set is frozen for the rest of this series: `check` and
-`build` both refuse (exit `29`, `locked_slice_paths`) a candidate that redeclares a different
-`paths` set for that slice, or drops its `id` entirely. The locked slice's *content* and *base*
-may still change freely — own-path drift and base-moved rebuilds (above) already handle both —
-only its declared path set is frozen. This extends the same "re-derive, never rebase" precedent
-one notch: just as this command never restacks a built commit, it never silently redraws the
-boundary of a slice a reviewer may already be looking at. The one escape is `abandon`ing the
-whole series (STEP 6), which itself refuses (exit `33`) while any slice still carries an open
-request — see STEP 5 item 1 and STEP 6 below. Closing, reopening, or pushing to that request
-remains the operator's own action; this command never performs any of the three.
+**A `pushed`/`open`/`merged` slice's declared `paths` are immutable while still declared
+(Decision D9).** A re-cut (a fresh STEP 4 draft against a `series_id` whose durable document
+already exists) may freely redivide anything still `proposed` — nothing above locks a
+`proposed` slice. The moment a slice first reaches `pushed`, its `paths` set is frozen for as
+long as it remains declared: `check` and `build` both refuse (exit `29`, `locked_slice_paths`) a
+candidate that redeclares a different `paths` set for a `pushed`/`open`/`merged` slice it still
+declares, or that drops a `pushed`/`open` slice's `id` entirely. The locked slice's *content* and
+*base* may still change freely — own-path drift and base-moved rebuilds (above) already handle
+both — only its declared path set is frozen. This extends the same "re-derive, never rebase"
+precedent one notch: just as this command never restacks a built commit, it never silently
+redraws the boundary of a slice a reviewer may already be looking at. The one escape for a
+`pushed`/`open` slice is `abandon`ing the whole series (STEP 6), which itself refuses (exit `33`)
+while any slice still carries an open request — see STEP 5 item 1 and STEP 6 below. Closing,
+reopening, or pushing to that request remains the operator's own action; this command never
+performs any of the three.
+
+**A `merged` slice may be dropped by a re-cut — this is not D9's escape hatch, it is the normal
+case.** Once a slice's content has landed on the target and its milestone is closed, the
+milestone drafter (STEP 4) never redrafts it, and the `target..work_ref` difference already
+excludes its paths on its own — there is nothing left to assign and no glob left to match
+zero paths. A fresh draft simply omitting a `merged` slice is ordinary continuation, never a
+`locked_slice_paths` refusal: nobody is still reviewing content that has already landed. Only
+redeclaring a `merged` slice with a *different* `paths` set (still possible via a hand-authored
+plan) trips the same refusal as `pushed`/`open` above.
 
 **`abandon`'s read-only forge reconciliation.** Once the operator has closed a blocking request
 on the forge by hand, re-running `abandon` no longer refuses on it: inside the `request_url`
