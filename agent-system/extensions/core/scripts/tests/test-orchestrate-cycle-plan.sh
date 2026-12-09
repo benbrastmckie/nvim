@@ -7039,11 +7039,25 @@ fi
 #
 # Discriminator argument: every case below asserts THREE things jointly -- `dispatch` empty AND
 # a non-empty `deferred`/`blocked`/`aux_dispatch` array AND the counter having moved as expected.
-# The superseded predicate (`${#probed_dispatch[@]} -eq 0`) cannot satisfy this set on Cases A,
-# B, D, F or G: in every one of those, at least one candidate survives the read-only lock PROBE
-# (so `probed_dispatch` is non-empty), which forced the OLD code's `else` branch to reset the
-# counter to 0 even though the cycle's `out_dispatch_rows` ends up empty. Each case is therefore
-# a genuine discriminator, not merely a shape the old predicate happens to pass too.
+# A predicate keyed on the read-only lock PROBE (`${#probed_dispatch[@]} -eq 0`) cannot satisfy
+# this set on Cases A, B, D or G: in every one of those, at least one candidate survives the
+# PROBE (so `probed_dispatch` is non-empty) even though the cycle's `out_dispatch_rows` ends up
+# empty. Each case is therefore a genuine discriminator, not merely a shape a probe-keyed
+# predicate happens to pass too.
+#
+# REGRESSION CASES for the SUT's four-class guard INVARIANT (progress / remedy / re-admit /
+# idle). What each one pins, so a future edit knows which class it broke:
+#   Case F -- REMEDY: an aux-only composition leaves the idle tally UNCHANGED and advances the
+#             remedy streak (and still writes no plan_cache -- a separate guard's predicate).
+#   Case I -- REMEDY one short of the idle threshold: the run does NOT stop, so the cycle the
+#             failed_tasks withhold was written to wait for actually happens.
+#   Case K -- the remedy streak is BOUNDED: past (MAX_BLOCKER_ESCALATIONS + 1) x batch width the
+#             run stops with the remedy message, never the idle cause list.
+#   Case L -- RE-ADMIT: a zero-dispatch call carrying --in-flight-tasks moves neither tally.
+#   Case M -- control for L: the identical call without the flag is IDLE and stops.
+# Cases F, I and L each seed the idle tally to a NON-ZERO value on purpose: "unchanged" is then
+# distinguishable from both "incremented" (the idle misclassification) and "reset to 0" (a
+# remedy cycle treated as progress, which would let alternating idle/remedy cycles run forever).
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 common_test_info "Group 40: convergence_guard_evaluate (probe-non-empty / dispatch-empty shape)"
 
@@ -7059,6 +7073,7 @@ g40_seed_counter() {
   jq -n --argjson c "$2" '{consecutive_no_dispatch_cycles: $c}' > "$(g40_mt_file "$1")"
 }
 g40_counter() { jq -r '.consecutive_no_dispatch_cycles // 0' "$(g40_mt_file "$1")" 2>/dev/null; }
+g40_remedy() { jq -r '.remedy_cycles_since_dispatch // 0' "$(g40_mt_file "$1")" 2>/dev/null; }
 
 # ── Case A: build-failure exclusion -- orchestrate-build-dispatch.sh stubbed to always fail.
 # One eligible candidate whose lock is free (it passes the PROBE, so probed_dispatch is non-empty
@@ -7249,12 +7264,14 @@ else
 fi
 bash "$WORKDIR/.claude/scripts/task-lock.sh" release 4005 g40_other_session >/dev/null 2>&1 || true
 
-# ── Case F: aux-only counts as no dispatch -- Group 10's blocker-research aux_pending fixture
-# reused in live mode: out_aux_dispatch_rows gains a row while out_dispatch_rows stays empty. ──────
+# ── Case F: an aux-only composition is a REMEDY cycle, not an idle one -- Group 10's
+# blocker-research aux_pending fixture reused in live mode: out_aux_dispatch_rows gains a row
+# while out_dispatch_rows stays empty. The idle tally is seeded to 1 so "unchanged" (1) is
+# distinguishable from "incremented" (2) and from "reset" (0). ─────────────────────────────────
 write_state <<'EOF'
 {
   "active_projects": [
-    {"project_number": 4006, "project_name": "g40_casef", "task_type": "general", "status": "implementing", "description": "Case F: aux-only counts as no dispatch", "dependencies": [], "file_scope": []}
+    {"project_number": 4006, "project_name": "g40_casef", "task_type": "general", "status": "implementing", "description": "Case F: aux-only is a remedy cycle, not an idle one", "dependencies": [], "file_scope": []}
   ]
 }
 EOF
@@ -7262,14 +7279,24 @@ reset_lock_dirs
 rm -rf "$WORKDIR/specs/4006_g40_casef"
 mkdir -p "$WORKDIR/specs/4006_g40_casef/plans"
 printf '# Fixture plan\n\n### Phase 1: Fixture phase [NOT STARTED]\n' > "$WORKDIR/specs/4006_g40_casef/plans/01_fixture-plan.md"
-jq -n --arg t "4006" '{consecutive_no_dispatch_cycles: 0, aux_pending: {($t): {kind: "blocker-research", blocker_desc: "Group 40 Case F fixture blocker"}}}' \
+jq -n --arg t "4006" '{consecutive_no_dispatch_cycles: 1, aux_pending: {($t): {kind: "blocker-research", blocker_desc: "Group 40 Case F fixture blocker"}}}' \
   > "$(g40_mt_file g40f)"
 run_sut --session g40f -- 4006
 if [ "$(jqf '.dispatch | length')" = "0" ] && [ "$(jqf '.aux_dispatch | length')" -ge 1 ] && \
    [ "$(g40_counter g40f)" = "1" ]; then
-  common_test_pass "Group 40 Case F: an aux-only composition (dispatch empty, aux_dispatch non-empty) still increments the counter"
+  common_test_pass "Group 40 Case F: an aux-only composition (dispatch empty, aux_dispatch non-empty) leaves the idle tally UNCHANGED at its seeded 1 -- a remedy cycle is not an idle cycle"
 else
-  common_test_fail "Group 40 Case F: expected dispatch empty / aux_dispatch non-empty / counter=1, got dispatch=$(jqf '.dispatch | length') aux_dispatch=$(jqf '.aux_dispatch | length') counter=$(g40_counter g40f)"
+  common_test_fail "Group 40 Case F: expected dispatch empty / aux_dispatch non-empty / idle tally unchanged at 1 (2 = counted as idle, 0 = treated as progress), got dispatch=$(jqf '.dispatch | length') aux_dispatch=$(jqf '.aux_dispatch | length') counter=$(g40_counter g40f)"
+fi
+if [ "$(g40_remedy g40f)" = "1" ] && [ "$(jqf '.stop')" = "null" ]; then
+  common_test_pass "Group 40 Case F: the remedy streak advances to 1 and no stop verdict is produced"
+else
+  common_test_fail "Group 40 Case F: expected remedy_cycles_since_dispatch=1 and stop=null, got remedy=$(g40_remedy g40f) stop=$(jqf '.stop')"
+fi
+if echo "$LAST_STDERR" | grep -q "convergence guard: remedy cycle (aux-only: .*#4006 (blocker-research)) -- NOT counted as idle"; then
+  common_test_pass "Group 40 Case F: stderr names the remedy cycle and the row that made it one"
+else
+  common_test_fail "Group 40 Case F: expected the remedy-cycle stderr note naming #4006 (blocker-research), got: $LAST_STDERR"
 fi
 if [ "$(jq -r '.plan_cache // "null"' "$(g40_mt_file g40f)")" = "null" ]; then
   common_test_pass "Group 40 Case F: no plan_cache is written for an aux-only composition (consistent with the plan_cache write guard's own out_dispatch_rows-only predicate)"
@@ -7337,7 +7364,9 @@ fi
 # "(failed this session...)" clause. Candidate #4012 (status not_started) overlaps #4011, a
 # discharge-eligible "blocked" candidate (Group 38's own fixture shape) that is ALSO one of this
 # cycle's own positional candidates and therefore admits normally at admission time (so #4012
-# genuinely defers citing it) -- a seeded aux_pending blocker-research obligation overrides
+# genuinely defers citing it). The idle tally is seeded to 2 -- ONE cycle short of the stop --
+# and this cycle is aux-only, so it is the exact shape in which counting a remedy cycle as idle
+# stops the batch on the very cycle its own blocked[] row says the remedy needs. A seeded aux_pending blocker-research obligation overrides
 # #4011's own triage classification to needs_human AFTER admission has already run, but the SAME
 # cycle also emits an aux_dispatch[] row (kind: blocker-research, aux_emit_kind[4011] is set by
 # the aux decision block since no .blocker-research.json carrier exists yet) for #4011, so Group
@@ -7362,10 +7391,15 @@ mkdir -p "$WORKDIR/specs/4011_g40_casei_blocker"
 jq -n --argjson c 2 --arg t "4011" '{consecutive_no_dispatch_cycles: $c, aux_pending: {($t): {kind: "blocker-research", blocker_desc: "widget X is missing"}}}' \
   > "$(g40_mt_file g40i)"
 run_sut --session g40i --no-plan-cache -- 4011 4012
-if [ "$(jqf '.stop.reason')" = "convergence_guard" ] && [ "$(jqf '.dispatch | length')" = "0" ]; then
-  common_test_pass "Group 40 Case I: stop_reason=convergence_guard fires, dispatch empty"
+if [ "$(jqf '.stop')" = "null" ] && [ "$(jqf '.dispatch | length')" = "0" ]; then
+  common_test_pass "Group 40 Case I: a remedy cycle one short of the idle threshold does NOT stop the run (no convergence_guard verdict), dispatch empty"
 else
-  common_test_fail "Group 40 Case I: expected stop.reason=convergence_guard / dispatch empty, got stop=$(jqf '.stop') dispatch=$(jqf '.dispatch | length')"
+  common_test_fail "Group 40 Case I: expected stop=null / dispatch empty -- the guard must not deny the next cycle the failed_tasks withhold waits for; got stop=$(jqf '.stop') dispatch=$(jqf '.dispatch | length')"
+fi
+if [ "$(g40_counter g40i)" = "2" ] && [ "$(g40_remedy g40i)" = "1" ]; then
+  common_test_pass "Group 40 Case I: the idle tally stays at its seeded 2 and the remedy streak advances to 1"
+else
+  common_test_fail "Group 40 Case I: expected idle tally 2 / remedy streak 1, got idle=$(g40_counter g40i) remedy=$(g40_remedy g40i)"
 fi
 if [ "$(jqf '.blocked | map(select(.task == 4011)) | length')" = "1" ]; then
   common_test_pass "Group 40 Case I: #4011 is routed to needs_human (blocked[]) by the seeded blocker-research obligation"
@@ -7382,11 +7416,10 @@ if [ "$(jqf '.aux_dispatch | map(select(.task == 4011 and .kind == "blocker-rese
 else
   common_test_fail "Group 40 Case I: expected one aux_dispatch[] row for #4011 kind=blocker-research (stdout: $LAST_STDOUT)"
 fi
-g40i_msg=$(jqf '.stop.message')
-if [[ "$g40i_msg" == *"#4011 is blocking task #4012"* ]] && [[ "$g40i_msg" != *"#4011 (failed this session"* ]]; then  # task-ref-ok test fixture asserting exact literal orchestrator stop.message wording
-  common_test_pass "Group 40 Case I: stop.message names colliding candidate #4011 and waiting candidate #4012, WITHOUT the failed-this-session clause (its charge was withheld, not forfeited)"
+if [ "$(jqf '.deferred | map(select(.task == 4012)) | length')" = "1" ]; then
+  common_test_pass "Group 40 Case I: waiting candidate #4012 is deferred behind #4011, not dropped"
 else
-  common_test_fail "Group 40 Case I: expected #4011/#4012 named without the failed-this-session clause (got: '$g40i_msg')"
+  common_test_fail "Group 40 Case I: expected #4012 in deferred[] (stdout: $LAST_STDOUT)"
 fi
 
 # ── Case J: no collision-class defer_ledger entries this cycle -- the message is BYTE-IDENTICAL
@@ -7418,6 +7451,119 @@ if [ "$(jqf '.stop.reason')" = "convergence_guard" ] && [[ "$g40j_msg" != *"is b
 else
   common_test_fail "Group 40 Case J: expected an unprefixed, attribution-free message starting with '3 consecutive cycles...' (got: '$g40j_msg')"
 fi
+# ── Case K: the remedy streak is bounded. Case F's aux-only fixture as a batch of ONE, so the
+# bound is (MAX_BLOCKER_ESCALATIONS + 1) x 1 = 3. Seeded at 2, this cycle reaches the bound
+# exactly (3) and must NOT stop; seeded at 3, this cycle exceeds it (4) and must stop with the
+# REMEDY message -- naming the row and the missing carrier -- never the idle cause list. ───────
+cp "$CORE_DIR/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4014, "project_name": "g40_casek", "task_type": "general", "status": "implementing", "description": "Case K: remedy streak bound", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+for g40k_seed in 2 3; do
+  reset_lock_dirs
+  rm -rf "$WORKDIR/specs/4014_g40_casek"
+  mkdir -p "$WORKDIR/specs/4014_g40_casek/plans"
+  printf '# Fixture plan\n\n### Phase 1: Fixture phase [NOT STARTED]\n' > "$WORKDIR/specs/4014_g40_casek/plans/01_fixture-plan.md"
+  jq -n --arg t "4014" --argjson r "$g40k_seed" '{consecutive_no_dispatch_cycles: 0, remedy_cycles_since_dispatch: $r, aux_pending: {($t): {kind: "blocker-research", blocker_desc: "Group 40 Case K fixture blocker"}}}' \
+    > "$(g40_mt_file "g40k$g40k_seed")"
+  run_sut --session "g40k$g40k_seed" -- 4014
+  if [ "$g40k_seed" = "2" ]; then
+    if [ "$(jqf '.stop')" = "null" ] && [ "$(jqf '.aux_dispatch | length')" -ge 1 ] && [ "$(g40_remedy g40k2)" = "3" ]; then
+      common_test_pass "Group 40 Case K: a remedy streak AT the bound (3 of 3 for a batch of one) does not stop the run"
+    else
+      common_test_fail "Group 40 Case K: expected stop=null / aux_dispatch non-empty / remedy streak 3 at the bound, got stop=$(jqf '.stop') aux_dispatch=$(jqf '.aux_dispatch | length') remedy=$(g40_remedy g40k2) ($LAST_STDERR)"
+    fi
+  else
+    if [ "$(jqf '.stop.reason')" = "convergence_guard" ] && [ "$(jqf '.dispatch | length')" = "0" ] && [ "$(g40_remedy g40k3)" = "4" ]; then
+      common_test_pass "Group 40 Case K: a remedy streak PAST the bound (4 > 3) stops the run with stop_reason=convergence_guard"
+    else
+      common_test_fail "Group 40 Case K: expected stop.reason=convergence_guard / dispatch empty / remedy streak 4, got stop=$(jqf '.stop') dispatch=$(jqf '.dispatch | length') remedy=$(g40_remedy g40k3)"
+    fi
+    g40k_msg=$(jqf '.stop.message')
+    if [[ "$g40k_msg" == "4 consecutive remedy-only cycles"* ]] && [[ "$g40k_msg" == *"#4014 (blocker-research)"* ]] && \
+       [[ "$g40k_msg" == *"remedy carrier is probably not being written"* ]] && [[ "$g40k_msg" == *".blocker-research.json"* ]]; then
+      common_test_pass "Group 40 Case K: stop.message is the REMEDY message -- the count, the row's candidate and kind, and the missing carrier"
+    else
+      common_test_fail "Group 40 Case K: stop.message is not the remedy message (got: '$g40k_msg')"
+    fi
+    if [[ "$g40k_msg" != *"consecutive cycles with zero dispatched tasks"* ]] && [[ "$g40k_msg" != *"acquire-time lock conflict (another session"* ]]; then
+      common_test_pass "Group 40 Case K: the remedy stop does not carry the idle stop's lock/build cause list"
+    else
+      common_test_fail "Group 40 Case K: the remedy stop is carrying the idle cause list, which misdirects an operator (got: '$g40k_msg')"
+    fi
+    if [ "$(g40_counter g40k3)" = "0" ]; then
+      common_test_pass "Group 40 Case K: the idle tally is untouched by the remedy stop"
+    else
+      common_test_fail "Group 40 Case K: expected idle tally 0 after a remedy stop, got $(g40_counter g40k3)"
+    fi
+  fi
+done
+
+# ── Cases L and M: the SAME zero-dispatch, zero-aux call (Case A's forced build failure, idle
+# tally seeded to 2) with and without --in-flight-tasks. With a sibling still in flight (Case L)
+# the call is a rolling re-admit, not a cycle boundary: neither tally moves and nothing stops.
+# Without it (Case M) the call is a genuine third idle cycle and stops. The registered batch is
+# seeded as [4015, 4016] so the in-flight sibling is a batch member. ──────────────────────────
+cat > "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "Group 40 fixture: forced build failure" >&2
+exit 1
+EOF
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 4015, "project_name": "g40_casel", "task_type": "general", "status": "implementing", "description": "Cases L/M: the re-admitted candidate, excluded at build time", "dependencies": [], "file_scope": ["scope/g40l_4015"]},
+    {"project_number": 4016, "project_name": "g40_casel_inflight", "task_type": "general", "status": "implementing", "description": "Cases L/M: the still-in-flight sibling", "dependencies": [], "file_scope": ["scope/g40l_4016"]}
+  ]
+}
+EOF
+for g40lm in l m; do
+  reset_lock_dirs
+  rm -rf "$WORKDIR/specs/4015_g40_casel"
+  mkdir -p "$WORKDIR/specs/4015_g40_casel/plans"
+  printf '# Fixture plan\n\n### Phase 1: Fixture phase [NOT STARTED]\n' > "$WORKDIR/specs/4015_g40_casel/plans/01_fixture-plan.md"
+  jq -n '{task_numbers: [4015, 4016], consecutive_no_dispatch_cycles: 2, remedy_cycles_since_dispatch: 1}' > "$(g40_mt_file "g40$g40lm")"
+  if [ "$g40lm" = "l" ]; then
+    run_sut --session g40l --no-plan-cache --in-flight-tasks "4016" -- 4015  # task-ref-ok: command-usage example, category 3 (flag takes a number)
+    if [ "$(jqf '.dispatch | length')" = "0" ] && [ "$(jqf '.aux_dispatch | length')" = "0" ] && [ "$(jqf '.deferred | length')" -ge 1 ]; then
+      common_test_pass "Group 40 Case L: the re-admit call emits no dispatch and no aux row (deferred non-empty)"
+    else
+      common_test_fail "Group 40 Case L: expected dispatch empty / aux_dispatch empty / deferred non-empty (stdout: $LAST_STDOUT)"
+    fi
+    if [ "$(g40_counter g40l)" = "2" ] && [ "$(g40_remedy g40l)" = "1" ] && [ "$(jqf '.stop')" = "null" ]; then
+      common_test_pass "Group 40 Case L: a zero-dispatch call carrying --in-flight-tasks leaves the idle tally (2) and the remedy streak (1) UNCHANGED and does not stop"
+    else
+      common_test_fail "Group 40 Case L: expected idle tally 2 / remedy streak 1 / stop=null -- a re-admit call is not a cycle boundary; got idle=$(g40_counter g40l) remedy=$(g40_remedy g40l) stop=$(jqf '.stop')"
+    fi
+    if echo "$LAST_STDERR" | grep -q "convergence guard: re-admit call with 1 sibling(s) still in flight dispatched nothing -- NOT counted as idle"; then
+      common_test_pass "Group 40 Case L: stderr names the re-admit exclusion"
+    else
+      common_test_fail "Group 40 Case L: expected the re-admit stderr note, got: $LAST_STDERR"
+    fi
+  else
+    run_sut --session g40m --no-plan-cache -- 4015
+    if [ "$(jqf '.stop.reason')" = "convergence_guard" ] && [ "$(g40_counter g40m)" = "3" ] && [ "$(g40_remedy g40m)" = "1" ]; then
+      common_test_pass "Group 40 Case M: the identical call WITHOUT --in-flight-tasks is idle -- tally 2 -> 3, stop_reason=convergence_guard, remedy streak untouched"
+    else
+      common_test_fail "Group 40 Case M: expected stop.reason=convergence_guard / idle tally 3 / remedy streak 1, got stop=$(jqf '.stop') idle=$(g40_counter g40m) remedy=$(g40_remedy g40m)"
+    fi
+    g40m_msg=$(jqf '.stop.message')
+    if [[ "$g40m_msg" == "3 consecutive cycles with zero dispatched tasks"* ]] && \
+       [[ "$g40m_msg" == *"Remedy cycles (aux_dispatch rows only) and rolling re-admit calls (--in-flight-tasks) are excluded from this count"* ]] && \
+       [[ "$g40m_msg" == *"1 remedy-only cycle(s) ran since the last real dispatch and are not part of this count"* ]]; then
+      common_test_pass "Group 40 Case M: the idle stop.message states what its count excludes and reports the uncounted remedy cycle"
+    else
+      common_test_fail "Group 40 Case M: the idle stop.message does not state its exclusions (got: '$g40m_msg')"
+    fi
+  fi
+done
+
 # Restore the REAL orchestrate-build-dispatch.sh before the group-scoped teardown below.
 cp "$CORE_DIR/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
 chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
@@ -9927,6 +10073,32 @@ g54_clear_plan_cache() {
   jq 'del(.plan_cache)' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
 }
 
+# Stub orchestrate-build-dispatch.sh and update-task-status.sh (Group 4/5's own convention for a
+# LIVE fixture), so this group's verdicts never depend on whichever collaborator an earlier
+# group happened to leave installed; the real ones are restored in the teardown below.
+cat > "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" <<EOF
+#!/usr/bin/env bash
+proj_num="\$1"; phase="\$2"; shift 2
+seq=""
+while [ "\$#" -gt 0 ]; do
+  case "\$1" in
+    --seq) seq="\$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+dispatch_dir="$WORKDIR/g54-fake-dispatch"
+mkdir -p "\$dispatch_dir"
+dispatch_file="\$dispatch_dir/\${proj_num}-\${phase}.md"
+{ echo "## Identity"; echo ""; echo "- dispatch_seq: \${seq}"; } > "\$dispatch_file"
+jq -n -c --arg f "\$dispatch_file" '{dispatch_file: \$f, model: ""}'
+EOF
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+cat > "$WORKDIR/.claude/scripts/update-task-status.sh" <<EOF
+#!/usr/bin/env bash
+exit 0
+EOF
+chmod +x "$WORKDIR/.claude/scripts/update-task-status.sh"
+
 write_state <<'EOF'
 {
   "active_projects": [
@@ -10062,6 +10234,9 @@ fi
 
 jq '.active_projects |= map(select(.project_number < 5401 or .project_number > 5413))' \
   "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+cp "$CORE_DIR/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+cp "$CORE_DIR/update-task-status.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""

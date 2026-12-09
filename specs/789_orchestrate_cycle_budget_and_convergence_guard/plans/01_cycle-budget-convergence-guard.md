@@ -106,30 +106,30 @@ paragraph. If a caller does pass one, keep the warning and name the caller in th
 
 ---
 
-### Phase 2: Remedy-aware, bounded convergence guard [NOT STARTED]
+### Phase 2: Remedy-aware, bounded convergence guard [COMPLETED]
 
 **Goal**: Remedy cycles and re-admit calls stop advancing the idle tally; the run still stops.
 
 **Tasks**:
-- [ ] Implement Decision 2's classification in `convergence_guard_evaluate()` and Decision 3's
+- [x] Implement Decision 2's classification in `convergence_guard_evaluate()` and Decision 3's
   streak counter (`//=`-initialised with the other state fields, bound computed from
-  `batch_width`). Leave the `plan_cache` write guard's predicate untouched.
-- [ ] Give the streak stop its own message: the count, each aux row's task and kind, and that a
+  `batch_width`). Leave the `plan_cache` write guard's predicate untouched. *(completed: also corrected the --in-flight-tasks usage text, which claimed a single effect)*
+- [x] Give the streak stop its own message: the count, each aux row's task and kind, and that a
   remedy carrier is probably not being written. Keep the idle message's attribution clause and
-  cause list, adding that remedy cycles and re-admit calls are excluded from its count.
-- [ ] Replace the comment above the function with an INVARIANT block: the four classes, why
-  this guard and the `plan_cache` guard differ, and the pinning test cases by name.
-- [ ] Group 40: invert Case F (counter unchanged; keep its `plan_cache`-not-written assertion)
+  cause list, adding that remedy cycles and re-admit calls are excluded from its count. *(completed)*
+- [x] Replace the comment above the function with an INVARIANT block: the four classes, why
+  this guard and the `plan_cache` guard differ, and the pinning test cases by name. *(completed)*
+- [x] Group 40: invert Case F (counter unchanged; keep its `plan_cache`-not-written assertion)
   and Case I (no `convergence_guard` stop, `failed_tasks` still uncharged). Add cases: the
   streak bound fires with the remedy message; a zero-dispatch call carrying `--in-flight-tasks`
-  leaves the tally unchanged; the same call without the flag increments it.
-- [ ] State-machine doc: rewrite the `consecutive_no_dispatch_cycles` field description to the
+  leaves the tally unchanged; the same call without the flag increments it. *(deviation: altered — Case I's stop.message wording assertion replaced by a deferred-row assertion; also made Group 54 install its own collaborator stubs)*
+- [x] State-machine doc: rewrite the `consecutive_no_dispatch_cycles` field description to the
   four classes, add the streak field beside it, and add one sentence to "Rolling Dispatch in
-  Move 2/3": a re-admit call neither resizes the pool nor counts as an idle cycle.
-- [ ] `batch-orchestration-guardrails.md`: amend "Relationship to the existing convergence
+  Move 2/3": a re-admit call neither resizes the pool nor counts as an idle cycle. *(completed)*
+- [x] `batch-orchestration-guardrails.md`: amend "Relationship to the existing convergence
   guard" to say which calls the guard counts, then run
   `bash .claude/scripts/generate-context-line-counts.sh --write` (not edited by this plan, so
-  the deployed copy is a true read).
+  the deployed copy is a true read). *(deviation: altered — used the narrowed --write --only form on the one path)*
 
 **Timing**: 1.5 hours
 

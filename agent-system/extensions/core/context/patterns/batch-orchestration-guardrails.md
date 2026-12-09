@@ -2061,7 +2061,14 @@ compares the cycle's actually-emitted dispatch set (evaluated at each of the two
 sites, after every admission, acquire, build, identity, identical-dispatch, and H1 exclusion has
 had its say), so it covers every zero-dispatch cause — a mutually-colliding self-modifying set
 spinning to the cycle cap, an acquire-time lock conflict, a build failure, and the rest — not
-only the self-modifying case. The forward-progress invariant is a separate, GENERAL
+only the self-modifying case. It counts only a call that emitted nothing at all: a call whose
+only output is an `aux_dispatch[]` row is a remedy cycle (a blocker-research or plan-revision
+row in motion) and a zero-dispatch call carrying `--in-flight-tasks` is a rolling re-admit call
+with a sibling still running, and neither advances the idle tally. The remedy path is bounded
+by its own tally, `remedy_cycles_since_dispatch`, so a remedy that never completes still ends
+the run — with a message naming the remedy rows, not the lock and build causes. See
+`docs/architecture/orchestrate-state-machine.md`'s "Loop-Owned Runtime State" for the four
+classes and the bound. The forward-progress invariant is a separate, GENERAL
 outcome-legibility requirement covering every cause, including `file_scope_collision` (both
 scopes) and out-of-batch unmet predecessors. This is a legibility requirement layered on top of
 the guard, not a widening of it: the invariant is detected independently, at loop exit, regardless

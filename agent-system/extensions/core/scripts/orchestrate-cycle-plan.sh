@@ -49,6 +49,8 @@
 #   current_statuses, task_dirs, research_agents, implement_agents, descriptions, infra_failures,
 #   dispatch_start_ts, dispatch_seq_counter, dispatch_seq, deferred_self_modifying,
 #   deferred_deploy_checkpoint, deployed_critical_paths, consecutive_no_dispatch_cycles,
+#   remedy_cycles_since_dispatch (aux-only cycles since the last real dispatch; see
+#   convergence_guard_evaluate()'s INVARIANT block),
 #   verify_deploy_baseline_notices, defer_ledger, detected_defects, held_on_condition_notices,
 #   forward_progress_violated,
 #   idle_overlap_ledger, absent_scope_ledger, cross_session_hazard_ledger,
@@ -415,9 +417,13 @@ phase's dispatch file as a labelled "User focus:" block; a --dry-run report also
 row so it can be checked before a live run.
 --in-flight-tasks is a comma-separated list of task numbers dispatched by an EARLIER call THIS
 SAME cycle (the rolling-dispatch mid-cycle re-admit call) that have not yet returned. Never
-added to this call's own eligibility/admission/dispatch; its only effect is unioning those
-numbers into this call's build_contended_manifest invocation so the V5 contention manifest still
-names every still-in-flight sibling, not only this narrower call's own newly-admitted subset.
+added to this call's own eligibility/admission/dispatch. It does two things, neither of which
+touches admission: (1) those numbers are unioned into this call's build_contended_manifest
+invocation so the V5 contention manifest still names every still-in-flight sibling, not only
+this narrower call's own newly-admitted subset; (2) its presence marks this call as a re-admit
+call, which the convergence guard does not count as an idle cycle when it dispatches nothing (a
+sibling is still running). A re-admit call never resizes the shared cycle pool: the pool is
+sized from the session's registered batch, not from this call's positional task count.
 USAGE
 }
 
@@ -767,6 +773,7 @@ mt_json=$(jq -c \
   | .deployed_critical_paths //= []
   | .redeploy_skip_notices //= []
   | .consecutive_no_dispatch_cycles //= 0
+  | .remedy_cycles_since_dispatch //= 0
   | .verify_deploy_baseline_notices //= []
   | .post_deploy_reconcile_notices //= []
   | .defer_ledger //= []
@@ -3335,76 +3342,149 @@ for t in "${dispatch_candidates[@]}"; do
 done
 
 # ── Convergence guard ─────────────────────────────────────────────────────────────────────────────
-# Evaluated at BOTH terminal emit sites (the dry-run emit_and_exit and the live
-# emit_and_exit) via the function defined below, each against that path's own
-# fully-populated out_dispatch_rows -- never against probed_dispatch, which is only the
-# read-only task-lock.sh check PROBE built above. Admission defer, acquire-time lock failure,
-# acquire error, orchestrate-build-dispatch.sh failure, identity-seq mismatch, the
-# identical-dispatch halt, and the H1 hard-mode phase-selection refusal all narrow the
-# candidate set further downstream of this comment's own position, before a row is ever
-# appended to out_dispatch_rows. Deferring evaluation to the two terminal sites is what lets
-# every one of those exclusions have its say first, so the counter reflects what the cycle
-# actually emitted rather than what merely passed the early lock probe.
+# INVARIANT: only a call that had the chance to dispatch, and emitted NOTHING AT ALL, is idle.
 #
-# An aux-only composition (>=1 out_aux_dispatch_rows, zero out_dispatch_rows) counts as NO
-# dispatch for this guard -- inherited for free from reusing out_dispatch_rows, no extra logic
-# needed. Consistent by construction with the plan_cache write guard above (see its own
-# comment at this script's Item (b)), which gates on the identical
-# ${#out_dispatch_rows[@]} -gt 0 predicate and deliberately excludes an aux-only composition
-# for the same reason.
+# Every guard evaluation falls into exactly one of four classes, tested in this order:
+#
+#   1. PROGRESS   -- >=1 real dispatch row (or no eligible task at all). Both tallies reset to 0.
+#   2. REMEDY     -- zero dispatch rows, >=1 aux_dispatch row. The idle tally is UNCHANGED and
+#                    `.remedy_cycles_since_dispatch` advances by one. An aux-only composition is
+#                    the system's own designed remedy path: a blocker-research row, then a
+#                    plan-revision row, each on its own cycle, each with a blocked[] row that
+#                    withholds the failed_tasks charge "so the remedy has a chance to be consumed
+#                    next cycle". Counting that cycle as idle denies the next cycle the withhold
+#                    was written to wait for.
+#   3. RE-ADMIT   -- zero dispatch rows, zero aux rows, --in-flight-tasks non-empty. Both tallies
+#                    UNCHANGED. A rolling-dispatch re-admit call is not a cycle boundary: a
+#                    sibling dispatched by an earlier call this same cycle is still running, so
+#                    "nothing dispatched by THIS call" says nothing about whether the batch is
+#                    stuck. This guard runs once per CALL, and one logical cycle makes several.
+#   4. IDLE       -- none of the above. `.consecutive_no_dispatch_cycles` advances by one and the
+#                    run stops at 3.
+#
+# The remedy path is bounded separately, because class 2 must not be a way to run forever: the
+# idle tally is never RESET by a remedy cycle (alternating idle and remedy cycles still reach
+# 3), and `.remedy_cycles_since_dispatch` stops the run once it EXCEEDS the longest designed
+# remedy chain for the whole batch,
+#
+#     (MAX_BLOCKER_ESCALATIONS + 1) * batch_width
+#
+# -- per task, MAX_BLOCKER_ESCALATIONS blocker-research rows plus the one plan-revision row that
+# consumes the carrier; the drift-inspection chain (one row plus one plan-revision) and the
+# single divergence-audit row are shorter. A `probe` row is confirm-then-clear with NO
+# re-emission cap of its own, so this bound is what ends a probe whose carrier is never written.
+# If a longer designed chain is ever added, RAISE the bound and record its derivation here; the
+# bound is not optional. Both stops share `stop_reason: convergence_guard` (one enum member, so
+# no consumer of `.stop.reason` changes) and are told apart by their messages.
+#
+# This predicate deliberately DIFFERS from the plan_cache write guard (emit_and_exit's Item
+# (b)), which stays `${#out_dispatch_rows[@]} -gt 0` only. That guard answers "did this
+# composition charge a budget, so that replaying it is free?" -- an aux row charges nothing and
+# is never followed by the postflight that clears the cache, so it must not be cached. This
+# guard answers "is the batch stuck?" -- an aux row is work in motion, so it must not be idle.
+# Do not "unify" the two predicates.
+#
+# Pinned by this script's test suite, group "convergence_guard_evaluate (probe-non-empty /
+# dispatch-empty shape)": Case F (aux-only leaves the idle tally unchanged; no plan_cache), Case
+# I (a remedy cycle one short of the idle threshold does not stop), Case K (the remedy bound
+# fires with the remedy message), Case L (a zero-dispatch re-admit call leaves both tallies
+# unchanged) and Case M (the same call without --in-flight-tasks is idle). Reverting class 2 or
+# class 3 to "idle" fails F, I and L; removing the bound fails K.
+#
+# Evaluated at BOTH terminal emit sites (the dry-run emit_and_exit and the live
+# emit_and_exit), each against that path's own fully-populated out_dispatch_rows -- never
+# against probed_dispatch, which is only the read-only task-lock.sh check PROBE built above.
+# Admission defer, acquire-time lock failure, acquire error, orchestrate-build-dispatch.sh
+# failure, identity-seq mismatch, the identical-dispatch halt, and the H1 hard-mode
+# phase-selection refusal all narrow the candidate set further downstream of this comment's own
+# position, before a row is ever appended to out_dispatch_rows. Deferring evaluation to the two
+# terminal sites is what lets every one of those exclusions have its say first, so the tallies
+# reflect what the call actually emitted rather than what merely passed the early lock probe.
 #
 # Under --dry-run, mt_save is a no-op (see its own definition above), so this function's
 # counter arithmetic is read-only on that path: the dry-run preview reports the verdict it
-# would produce without persisting it, exactly today's dry-run posture.
+# would produce without persisting it.
 #
-# The function sets the stop_reason/stop_message globals (and the persisted counter) only, and
+# The function sets the stop_reason/stop_message globals (and the persisted tallies) only, and
 # returns -- it never calls emit_and_exit itself. Each call site already reaches its own
 # unconditional emit_and_exit immediately afterward, so leaving that call to the caller means
 # this function cannot skip a side-effect block (the live site's .cycle_count write,
 # batch-gate-pending marker, and close-battery-obligations block) that runs ahead of it.
+CONVERGENCE_IDLE_LIMIT=3
 convergence_guard_evaluate() {
-  if [ "${#out_dispatch_rows[@]}" -eq 0 ] && [ "${#eligible_tasks[@]}" -gt 0 ]; then
-    new_counter=$(( $(mt_get '.consecutive_no_dispatch_cycles') + 1 ))
-    mt_set --argjson c "$new_counter" '.consecutive_no_dispatch_cycles = $c'
+  local _cg_idle _cg_remedy _cg_remedy_bound _cg_remedy_rows _cg_remedy_note _cg_failed_now_json
+  _cg_idle=$(mt_get '.consecutive_no_dispatch_cycles // 0')
+  _cg_remedy=$(mt_get '.remedy_cycles_since_dispatch // 0')
+  _cg_remedy_bound=$(( (MAX_BLOCKER_ESCALATIONS + 1) * batch_width ))
+
+  # Class 1 -- PROGRESS.
+  if [ "${#out_dispatch_rows[@]}" -gt 0 ] || [ "${#eligible_tasks[@]}" -eq 0 ]; then
+    mt_set '.consecutive_no_dispatch_cycles = 0 | .remedy_cycles_since_dispatch = 0'
     mt_save
-    if [ "$new_counter" -ge 3 ]; then
+    return 0
+  fi
+
+  # Class 2 -- REMEDY (aux-only). Idle tally untouched; the remedy streak is the bound.
+  if [ "${#out_aux_dispatch_rows[@]}" -gt 0 ]; then
+    _cg_remedy=$(( _cg_remedy + 1 ))
+    mt_set --argjson c "$_cg_remedy" '.remedy_cycles_since_dispatch = $c'
+    mt_save
+    _cg_remedy_rows=$(printf '%s\n' "${out_aux_dispatch_rows[@]}" | jq -s -r 'map("task #" + (.task | tostring) + " (" + .kind + ")") | join(", ")' 2>/dev/null) || _cg_remedy_rows="(unreadable aux rows)"
+    if [ "$_cg_remedy" -gt "$_cg_remedy_bound" ]; then
       stop_reason="convergence_guard"
-      # Attribution clause (NEW): walk the defer_ledger entries THIS cycle's own admission loop
-      # just appended (from _this_cycle_defer_ledger_prelen onward -- see that variable's own
-      # comment for why array-position windowing is used instead of defer_ledger's vestigial
-      # `cycle` field) whose defer_reason is file_scope_collision or whole_tree_claim -- the two
-      # reasons that carry a real colliding_task_number (Phase 2's structural capture above) --
-      # and name each distinct blocking task plus every deferred task waiting on it, so the stop
-      # message names the actual blocker instead of only a closed list of mechanism-level causes.
-      # A colliding task that is a CURRENT failed_tasks member is labelled with the same
-      # fresh-session remedy the blocked[] reaffirmation row already uses. Prepended to the
-      # existing mechanism-level sentence, never a replacement -- when the ledger yields no
-      # attribution (no matching entries this cycle), the clause is empty and the message is
-      # exactly today's text.
-      _cg_failed_now_json=$(mt_get_json '.failed_tasks')
-      attribution_clause=$(mt_get --argjson prelen "${_this_cycle_defer_ledger_prelen:-0}" --argjson failed "$_cg_failed_now_json" '
-        ([(.defer_ledger // [])[$prelen:][] |
-          select((.defer_reason == "file_scope_collision" or .defer_reason == "whole_tree_claim") and (.colliding_task_number != null))]
-         | group_by(.colliding_task_number)
-         | map({colliding: .[0].colliding_task_number, waiters: ([.[].task] | unique | sort)})
-         | sort_by(.colliding)
-        ) as $groups
-        | if ($groups | length) == 0 then ""
-          else
-            ($groups | map(
-              .colliding as $c |
-              "task #" + ($c | tostring) +
-              (if ($failed | index($c)) then " (failed this session; re-invoke /orchestrate with a fresh session to retry)" else "" end) +
-              " is blocking " + (if (.waiters | length) > 1 then "tasks " else "task " end) +
-              (.waiters | map("#" + tostring) | join(", "))
-            ) | join("; ")) + "; "
-          end
-      ')
-      stop_message="${attribution_clause}$new_counter consecutive cycles with zero dispatched tasks; likely an acquire-time lock conflict (another session holds the task lock), an orchestrate-build-dispatch.sh failure, an identity-seq mismatch, the identical-dispatch halt, an H1 hard-mode phase-selection refusal, or an unresolvable project_name -- or, less likely since it is deferred upstream of this guard, a tie-breaker defect. Pass --allow-self-modifying only if the tie-breaker itself is confirmed broken."
+      stop_message="$_cg_remedy consecutive remedy-only cycles (aux_dispatch rows, no task dispatch) since the last real dispatch, past the longest designed remedy chain of $_cg_remedy_bound for this batch ((MAX_BLOCKER_ESCALATIONS + 1) x $batch_width task(s)). This cycle's remedy rows: $_cg_remedy_rows. A remedy carrier is probably not being written: the aux fork for one of these rows is returning without its carrier file in the task directory (.probe-result.json for a probe, .blocker-research.json for blocker-research, .drift-inspection.json for drift-inspection), so the same row is re-emitted every cycle. Read that fork's own return before re-invoking /orchestrate; this is NOT a lock conflict or a build failure."
+    else
+      echo "[orchestrate] convergence guard: remedy cycle (aux-only: $_cg_remedy_rows) -- NOT counted as idle; idle tally stays $_cg_idle/$CONVERGENCE_IDLE_LIMIT, remedy streak $_cg_remedy/$_cg_remedy_bound." >&2
     fi
-  else
-    mt_set '.consecutive_no_dispatch_cycles = 0'
-    mt_save
+    return 0
+  fi
+
+  # Class 3 -- RE-ADMIT call. Not a cycle boundary; neither tally moves.
+  if [ "${#in_flight_tasks_arr[@]}" -gt 0 ]; then
+    echo "[orchestrate] convergence guard: re-admit call with ${#in_flight_tasks_arr[@]} sibling(s) still in flight dispatched nothing -- NOT counted as idle; idle tally stays $_cg_idle/$CONVERGENCE_IDLE_LIMIT." >&2
+    return 0
+  fi
+
+  # Class 4 -- IDLE.
+  new_counter=$(( _cg_idle + 1 ))
+  mt_set --argjson c "$new_counter" '.consecutive_no_dispatch_cycles = $c'
+  mt_save
+  if [ "$new_counter" -ge "$CONVERGENCE_IDLE_LIMIT" ]; then
+    stop_reason="convergence_guard"
+    # Attribution clause: walk the defer_ledger entries THIS cycle's own admission loop just
+    # appended (from _this_cycle_defer_ledger_prelen onward -- see that variable's own comment
+    # for why array-position windowing is used instead of defer_ledger's vestigial `cycle`
+    # field) whose defer_reason is file_scope_collision or whole_tree_claim -- the two reasons
+    # that carry a real colliding_task_number -- and name each distinct blocking task plus every
+    # deferred task waiting on it, so the stop message names the actual blocker instead of only
+    # a closed list of mechanism-level causes. A colliding task that is a CURRENT failed_tasks
+    # member is labelled with the same fresh-session remedy the blocked[] reaffirmation row
+    # uses. Prepended to the mechanism-level sentence, never a replacement -- when the ledger
+    # yields no attribution (no matching entries this cycle), the clause is empty.
+    _cg_failed_now_json=$(mt_get_json '.failed_tasks')
+    attribution_clause=$(mt_get --argjson prelen "${_this_cycle_defer_ledger_prelen:-0}" --argjson failed "$_cg_failed_now_json" '
+      ([(.defer_ledger // [])[$prelen:][] |
+        select((.defer_reason == "file_scope_collision" or .defer_reason == "whole_tree_claim") and (.colliding_task_number != null))]
+       | group_by(.colliding_task_number)
+       | map({colliding: .[0].colliding_task_number, waiters: ([.[].task] | unique | sort)})
+       | sort_by(.colliding)
+      ) as $groups
+      | if ($groups | length) == 0 then ""
+        else
+          ($groups | map(
+            .colliding as $c |
+            "task #" + ($c | tostring) +
+            (if ($failed | index($c)) then " (failed this session; re-invoke /orchestrate with a fresh session to retry)" else "" end) +
+            " is blocking " + (if (.waiters | length) > 1 then "tasks " else "task " end) +
+            (.waiters | map("#" + tostring) | join(", "))
+          ) | join("; ")) + "; "
+        end
+    ')
+    _cg_remedy_note=""
+    if [ "$_cg_remedy" -gt 0 ]; then
+      _cg_remedy_note=" $_cg_remedy remedy-only cycle(s) ran since the last real dispatch and are not part of this count."
+    fi
+    stop_message="${attribution_clause}$new_counter consecutive cycles with zero dispatched tasks; likely an acquire-time lock conflict (another session holds the task lock), an orchestrate-build-dispatch.sh failure, an identity-seq mismatch, the identical-dispatch halt, an H1 hard-mode phase-selection refusal, or an unresolvable project_name -- or, less likely since it is deferred upstream of this guard, a tie-breaker defect. Pass --allow-self-modifying only if the tie-breaker itself is confirmed broken. Remedy cycles (aux_dispatch rows only) and rolling re-admit calls (--in-flight-tasks) are excluded from this count, so every cycle counted here emitted no dispatch and no remedy.${_cg_remedy_note}"
   fi
 }
 
