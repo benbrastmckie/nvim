@@ -1,0 +1,27 @@
+{
+  "task_number": 795,
+  "phase": "plan",
+  "status": "planned",
+  "session_id": "sess_1796841279_5532a0_795",
+  "dispatch_seq": 2,
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Wrote a five-phase light-tier plan for the skill-orchestrate/SKILL.md prose trim: three sequential edit phases covering the description's seven scope items region-by-region, a budget-ledger refresh phase, and a redeploy-and-verify final phase declaring __WHOLE_TREE__. Confirmed at plan time that Gate 20's corpus is @extensions only (so an absolute per-file PASS is assertable pre-redeploy) while Gate 3 is a deployed-vs-source drift gate deferred by name to the redeploy phase, and that the six named suites split into a pre-redeploy source-store-readable set and a deploy-tree-first set whose true read waits for redeploy. The plan lands at 20,238 B against plan-format.md's ~10 KB light-tier target (advisory WARN); two compression passes cut it from 22,750 B, and the residual bulk is per-item executable instruction and required per-phase fields.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/795_trim_skill_orchestrate_prose_and_standards_fixes/plans/01_trim-skill-orchestrate-plan.md",
+      "summary": "Five-phase light-tier implementation plan, 2.75h estimated, five sequential dependency waves."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report; no further research, revision, or division needed.",
+    "evidence": [
+      "validate-artifact.sh PASSES (1 advisory warning: light-tier size target)",
+      "plan-file-scope-harvest.sh harvests all four declared entries including the __WHOLE_TREE__ sentinel",
+      "Every non-final phase carries a Tier Justification measured via one suite_selection_select call over its whole declared path set"
+    ]
+  }
+}

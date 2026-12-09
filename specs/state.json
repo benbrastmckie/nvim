@@ -120,19 +120,20 @@
       "project_number": 795,
       "project_name": "trim_skill_orchestrate_prose_and_standards_fixes",
       "title": "Trim skill-orchestrate SKILL.md with prose-only edits and fix its standards violations",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "topic": "orchestrator",
       "effort": "medium",
       "description": "Trim skill-orchestrate SKILL.md by prose-only edits with no behavior change, and fix its standards violations. SOURCE STORE IS THE EDIT TARGET: every file this task modifies lives under agent-system/extensions/core/ (never the deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**. LIVE SYMPTOM (measured 2026-12-09): verify-deploy.sh --only-gate 20 FAILs because agent-system/extensions/core/skills/skill-orchestrate/SKILL.md is 31,917 B against a 31,500 B ceiling in ORCHESTRATOR_BUDGET_GATE_MODE=hard; the ceiling has been raised seven times since 2026-11-29 (25,000 B on 2026-11-04) rather than the file trimmed. GOAL: roughly 26.5 KB, the per-file check green with headroom, ceiling_bytes NOT raised. SCOPE: (1) collapse the Context References list -- every script is already named at the Move that calls it; (2) collapse the Skill-to-Agent Mapping table -- the agent comes verbatim from each dispatch row; (3) shrink Move 1's inventory of what orchestrate-cycle-plan.sh does, plus the focus_prompt and sub-case-3b rationale, to what the lead must act on, and repair the focus_prompt paragraph whose trailing colon is interrupted by an unrelated paragraph before its code block; (4) replace the \"A prepared row that will never be issued\" paragraph with a one-line pointer to docs/architecture/orchestrate-state-machine.md's \"Unwinding an Unconsumed Dispatch\" section, first confirming that section carries the reconcile-task-status.sh follow-up and the handoff-identity staleness caveat and adding them there if not; (5) trim the forced-round paragraph and merge the two near-identical task-lock.sh session-register/queue-register blocks into one; (6) remove design-history rationale tails in Move 3 comments and in Move 4 (AskUserQuestion relay, watchdog reap) while keeping every executable instruction; (7) fix record-versioning language (\"this corrects a stale listing here\", \"Degrades to today's barrier\"), replace opaque labels lacking a durable anchor (D4, Decision 2, Mechanism B, V5 contention manifest) with a named section or file anchor, and resolve the orphaned \"Move 3 only; Move 5's table is separate.\" sentence. CONSTRAINTS: no script, test, or behavior change. Relocate only RATIONALE behind pointers, never a step the lead must execute -- the gate counts only SKILL.md bytes, and an execution-bearing pointer into the 173 KB state-machine document costs more context at run time than the bytes it removes. Preserve every test-pinned string: headings \"### Move 2: Dispatch\", \"### Move 3: Postflight\", \"### Move 4: Branch\", \"## MUST NOT (Postflight Boundary)\"; \".agent\" inside Move 2; stall_suspected, stranded_suspected, stall_reprompted, pending_stall_reprompt, .verdict and the literal \"def reprompted:\" jq program inside Move 3, with no \"# Agent tool\" comment there; the orchestrate-record-decision.sh -> orchestrate-retract-blocked-phase.sh -> \"Clear\" ordering in Move 4. In context/config/orchestrator-context-budget.json refresh only measured_bytes/measured_at and add a dated derivation entry in that file's house style. RESEARCH MUST: re-measure at HEAD before trusting any byte figure here; re-derive the pinned-string list by grepping every scripts/tests and scripts/lint consumer of SKILL.md rather than trusting this list; produce a per-passage disposition (keep / shrink / relocate-rationale / delete) with the anchor each relocated passage lands under. PRIOR ART (read before planning): specs/archive/316_trim_skill_orchestrate_under_gate20_ceiling/summaries/01_trim-skill-orchestrate-gate20-summary.md trimmed this same file from 20,930 B to 19,855 B by relocate-and-trim and recorded a No-Content-Lost Audit table; the file has since grown by 12 KB, so pointer relocation alone has not held and is not the main lever here. specs/archive/786_orchestration_simplification_pass/summaries/01_orchestration-simplification-pass-summary.md records a removal premise that research overturned at HEAD -- treat every \"safe to remove\" claim in this description as a hypothesis to confirm, not a finding. The summary for this task MUST carry the same No-Content-Lost Audit table: one row per removed or shrunk passage, naming where its content now lives (or why it was redundant) and that it was verified present. VERIFY: verify-deploy.sh --only-gate 20 per-file check PASSES; test-stall-reprompt-wiring.sh, test-routing-resolution.sh, test-orchestrate-retract-blocked-phase.sh, test-lint-postflight-boundary.sh, test-orchestrate-context-growth.sh and test-verify-deploy-context-budget.sh all pass; check-task-references.sh clean; a before/after diff review confirms no executable instruction was dropped; decide whether .opencode/skills/skill-orchestrate needs the mirrored change. OUT OF SCOPE: gate 20's eager-load baseline failure (CLAUDE.md plus rules, not this file), which the open record gate20_eager_load_budget_over_baseline owns; any script extraction, which the follow-on record owns.",
       "dependencies": [],
       "file_scope": [
-        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
         "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
-        "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
       ],
       "created": "2026-12-09T18:30:49Z",
-      "last_updated": "2026-12-09T18:49:02Z",
+      "last_updated": "2026-12-09T18:58:16Z",
       "audit_verdict": {
         "proposal": {
           "id": "trim_skill_orchestrate_prose_and_standards_fixes",
@@ -192,15 +193,14 @@
         },
         "degradations_count": 45
       },
-      "session_id": "sess_1796841279_5532a0_795",
+      "session_id": "sess_1796841279_5532a0",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Two files (one SKILL.md with several independent, already-disposition-mapped edit sites; one append-only JSON ledger with a single new entry), no phase dependency ordering needed, one verification command (verify-deploy.sh --only-gate 20 plus the named test suite) -- a short plan naming edit sites and verification adds value without needing phases.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a stable research report; no further research, revision, or division needed.",
         "evidence": [
-          "two-file edit scope",
-          "per-passage disposition table already produced with anchors",
-          "single named verification gate plus a fixed test-suite list",
-          "no premise claim in the description required refutation"
+          "validate-artifact.sh PASSES (1 advisory warning: light-tier size target)",
+          "plan-file-scope-harvest.sh harvests all four declared entries including the __WHOLE_TREE__ sentinel",
+          "Every non-final phase carries a Tier Justification measured via one suite_selection_select call over its whole declared path set"
         ]
       },
       "route_verdict_history": [
@@ -210,6 +210,13 @@
           "dispatch_seq": 1,
           "timestamp": "2026-12-09T18:48:37Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 2,
+          "timestamp": "2026-12-09T18:58:16Z",
+          "disposition": "accepted"
         }
       ],
       "artifacts": [
@@ -217,6 +224,11 @@
           "path": "specs/795_trim_skill_orchestrate_prose_and_standards_fixes/reports/01_trim-skill-orchestrate-research.md",
           "type": "report",
           "summary": "Re-measured SKILL.md at HEAD (31,917 B), isolated the full 813 B post-12-07 drift to two specific commits that match the task's own targeted trim passages, corrected the ceiling-raise count from seven to six, confirmed the state-machine doc's unwind section needs no addition, ruled out an .opencode mirror change, re-derived the pinned-string list (adding one missing heading and one whitespace-exact jq-block requirement), and produced a per-passage keep/shrink/relocate/delete disposition table with byte estimates."
+        },
+        {
+          "path": "specs/795_trim_skill_orchestrate_prose_and_standards_fixes/plans/01_trim-skill-orchestrate-plan.md",
+          "type": "plan",
+          "summary": "Five-phase light-tier implementation plan, 2.75h estimated, five sequential dependency waves."
         }
       ],
       "next_artifact_number": 2,
