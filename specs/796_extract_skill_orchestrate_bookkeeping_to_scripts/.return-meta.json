@@ -1,0 +1,46 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/reports/01_extraction-homes-and-ordering.md",
+      "summary": "Re-measures SKILL.md and its four Moves at HEAD, names the exact home for each of the four proposed extractions (A inside orchestrate-cycle-postflight.sh, B as watchdog subcommands, C as a third sibling script at the Move 4/5 boundary, D dropped), identifies a second hardcoded test consumer for extraction B, flags file_scope overlap with open tasks 655/769/789/794, and confirms the .opencode mirror needs no change."
+    }
+  ],
+  "next_steps": "Run /orchestrate 796 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1796841279_5532a0_796",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "memory_candidates": [
+    {
+      "content": "orchestrate-cycle-postflight.sh already derives mt_state_file internally via runtime_mt_state_path(--session,--state-file) and already writes failed_tasks/completed_tasks/task_summaries to it in the same invocation (lines ~2860-2932). Any new Move-3-style bookkeeping that reads/writes the same mt_state_file fields should fold into this script rather than becoming a sibling script, to avoid a duplicate read-modify-write pass against a file it already has open.",
+      "category": "PATTERN",
+      "source_artifact": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/reports/01_extraction-homes-and-ordering.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["orchestrate-cycle-postflight.sh", "mt_state_file", "Move 3", "jq read-modify-write", "sibling script vs fold-in"]
+    },
+    {
+      "content": "scripts/tests/test-orchestrate-dispatch-watchdog.sh hardcodes/re-implements skill-orchestrate/SKILL.md's inline launch (nohup setsid) and reap (group-signal plus recorded inner pid) shape inside its own test body (see its header comments) to exercise orphan-detection. Any future extraction of that inline bash into orchestrate-dispatch-watchdog.sh itself must re-point this test's invocation, not just test-stall-reprompt-wiring.sh (which targets a different Move 3/4 jq program).",
+      "category": "INSIGHT",
+      "source_artifact": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/reports/01_extraction-homes-and-ordering.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["test-orchestrate-dispatch-watchdog.sh", "hardcoded consumer", "characterization test", "watchdog reap", "SKILL.md extraction"]
+    },
+    {
+      "content": "docs/reference/utility-scripts-inventory.md is scoped (by its own CLAUDE.md definition) to scripts NOT invoked as part of the normal research/plan/implement/postflight lifecycle. A new lifecycle-invoked script (e.g. a sibling fired at skill-orchestrate's Move 2 or Move 4/5 boundary) should be registered in manifest.json's provides.scripts/provides.tests via sync-manifest-scripts.sh --write instead -- index-entries.json does not catalog scripts at all.",
+      "category": "CONFIG",
+      "source_artifact": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/reports/01_extraction-homes-and-ordering.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["manifest.json", "sync-manifest-scripts.sh", "utility-scripts-inventory.md", "script registration", "lifecycle script"]
+    }
+  ],
+  "dispatch_seq": 4,
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Four extractions across multiple files with a declared largest-first dependency order (A before B before C before D), real file_scope overlap with four other open tasks requiring sequencing checks, and a required redeploy/ceiling-lock step that must land last -- this is a multi-phase, dependency-ordered change, not a single atomic edit or a direct implementation.",
+    "evidence": ["4 named extractions with explicit ordering", "overlapping file_scope with tasks 655, 769, 789, 794", "characterization-test-before-move requirement per extraction", "redeploy + ceiling_bytes lock must be the final phase"]
+  }
+}

@@ -6,7 +6,7 @@
       "project_number": 796,
       "project_name": "extract_skill_orchestrate_bookkeeping_to_scripts",
       "title": "Move skill-orchestrate's inline loop bookkeeping into tested scripts",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "topic": "orchestrator",
       "effort": "large (3-6 hours)",
@@ -32,7 +32,7 @@
         "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
       ],
       "created": "2026-12-09T18:31:15Z",
-      "last_updated": "2026-12-09T18:31:15Z",
+      "last_updated": "2026-12-09T20:13:17Z",
       "audit_verdict": {
         "proposal": {
           "id": "extract_skill_orchestrate_bookkeeping_to_scripts",
@@ -114,7 +114,35 @@
           "semantic": true
         },
         "degradations_count": 45
-      }
+      },
+      "session_id": "sess_1796841279_5532a0",
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "Four extractions across multiple files with a declared largest-first dependency order (A before B before C before D), real file_scope overlap with four other open tasks requiring sequencing checks, and a required redeploy/ceiling-lock step that must land last -- this is a multi-phase, dependency-ordered change, not a single atomic edit or a direct implementation.",
+        "evidence": [
+          "4 named extractions with explicit ordering",
+          "overlapping file_scope with tasks 655, 769, 789, 794",
+          "characterization-test-before-move requirement per extraction",
+          "redeploy + ceiling_bytes lock must be the final phase"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 4,
+          "timestamp": "2026-12-09T20:13:17Z",
+          "disposition": "accepted"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/reports/01_extraction-homes-and-ordering.md",
+          "type": "report",
+          "summary": "Re-measures SKILL.md and its four Moves at HEAD, names the exact home for each of the four proposed extractions (A inside orchestrate-cycle-postflight.sh, B as watchdog subcommands, C as a third sibling script at the Move 4/5 boundary, D dropped), identifies a second hardcoded test consumer for extraction B, flags file_scope overlap with open tasks 655/769/789/794, and confirms the .opencode mirror needs no change."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 795,
