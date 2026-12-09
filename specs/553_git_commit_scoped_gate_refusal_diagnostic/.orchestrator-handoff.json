@@ -1,0 +1,26 @@
+{
+  "task_number": 553,
+  "phase": "plan",
+  "status": "planned",
+  "dispatch_seq": 17,
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Authored a light-tier, 2-phase implementation plan for the gate-refusal diagnostic fix. Phase 1 adds a hook-agnostic commit_benign_noop classification to git-commit-scoped.sh in the source store, gates the V8 silent-staging-drop ERROR off it, replaces the unconditional non-blocking NOTE with a correctly-labeled BLOCKING ERROR that re-emits the captured commit output on STDERR, and adds a refusing-hook fixture asserting both the new text and the preserved exit code. Phase 2 redeploys (declared __WHOLE_TREE__) and closes. The research round's one flagged residual (a locale pin on git's English literals) is decided explicitly in the plan: declined as beyond a diagnostic-text-only deliverable, since it fails toward the louder diagnostic, with two candidate closures recorded for a follow-up.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/553_git_commit_scoped_gate_refusal_diagnostic/plans/01_gate-refusal-diagnostic-fix.md",
+      "summary": "Light-tier, 2-phase plan: hook-agnostic refusal classification and diagnostic reframe plus a covering suite fixture, then redeploy and close."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a research report that settled the design question by live reproduction; no further research, revision, or division needed.",
+    "evidence": [
+      "two-file source-store edit plus a __WHOLE_TREE__ redeploy phase, both declared",
+      "option (a) vs (b) settled by the research round; locale residual decided explicitly in the plan's Decisions section",
+      "prior sequencing edge confirmed moot (the contingency/containment record completed with zero edits to either file)"
+    ]
+  }
+}
