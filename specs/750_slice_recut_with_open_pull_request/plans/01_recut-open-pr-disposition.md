@@ -118,7 +118,12 @@ name before anything is written or built.
 - [x] For each durable slice whose `state` is `pushed`/`open`/`merged`, refuse via the existing
       `ss_refuse` convention when the candidate declares no slice with that `id` (the "ceases to
       exist" case) or a `paths` array unequal to the durable one (the "path set changes" case).
-      One new exit code, one reason name. *(completed: exit 29, reason locked_slice_paths)*
+      One new exit code, one reason name. *(completed: exit 29, reason locked_slice_paths;
+      refined during Phase 4 testing — see that phase's own record — to exempt dropping a
+      `merged` slice's id from the "ceases to exist" refusal: the original as-written behavior
+      would have required every merged slice to stay declared forever, contradicting the
+      research's own merged-prefix-exclusion grounding and breaking ordinary continuation. The
+      "path set changes" refusal is unaffected and still applies to all three states.)*
 - [x] Call it from `ss_cmd_check` and `ss_cmd_build` immediately after
       `ss_check_assignment_and_globs`. No special case is needed when the candidate *is* the
       durable document — it compares equal to itself by construction. *(completed)*
@@ -201,23 +206,34 @@ selector suites: `test-batch-admission-lib.sh`, `test-orchestrate-build-dispatch
 
 ---
 
-### Phase 4: Suite coverage [NOT STARTED]
+### Phase 4: Suite coverage [COMPLETED]
 
 **Goal**: every behavior above, plus the already-shipped merged-prefix exclusion, is pinned by a
 test that fails visibly if it regresses.
 
 **Tasks**:
-- [ ] Using the file's existing `assert_refusal`/`status_field`/`run_ss_stdin` conventions: a
+- [x] Using the file's existing `assert_refusal`/`status_field`/`run_ss_stdin` conventions: a
       candidate redeclaring an `open` slice's `paths` is refused by Phase 2's check; one dropping
-      that slice's `id` is refused the same way.
-- [ ] Pin `build`'s existing (intentionally unchanged) rebuild of an `open` slice when `status`
+      that slice's `id` is refused the same way. *(completed; also added an identical-candidate
+      pass case and a no-durable-document no-op pass case)*
+- [x] Pin `build`'s existing (intentionally unchanged) rebuild of an `open` slice when `status`
       reports `rebuild_due=yes`, so the shipped base-move precedent cannot narrow silently.
-- [ ] Add the recut-shaped merged-prefix regression: a second `check` pass against a freshly
+      *(completed — required adding a target-into-work merge step the original base-move status
+      fixture didn't need, since this test also calls build, which checks ancestry)*
+- [x] Add the recut-shaped merged-prefix regression: a second `check` pass against a freshly
       drafted document for the same `(target, work_ref)` pair after a slice is marked `merged`,
-      asserting that slice's paths are absent from `diff_total`.
-- [ ] Add Phase 3's fail-closed case (`request_url` present, no forge tool reachable, exit 33),
+      asserting that slice's paths are absent from `diff_total`. *(completed — this test is what
+      surfaced the Phase 2 correctness fix recorded below)*
+- [x] Add Phase 3's fail-closed case (`request_url` present, no forge tool reachable, exit 33),
       plus static `grep`-against-`$CMD` assertions that Phase 1's refusal names the blocking
-      slice and the `abandon` consequence and that Phase 3's subsection exists.
+      slice and the `abandon` consequence and that Phase 3's subsection exists. *(completed)*
+- [x] *(deviation: altered — mid-phase correctness fix, not a new task item)* The merged-prefix
+      regression test above revealed that Phase 2's `ss_check_locked_slice_paths`, as originally
+      written, refused dropping a `merged` slice's id — which would have required every merged
+      slice to stay declared forever and broken ordinary series continuation, contradicting the
+      research report's own GROUNDING claim. Fixed in place (see Phase 2's own checklist item 2
+      annotation above) and re-verified against all of Phase 2's original scenarios plus the new
+      one; recorded via `issue-record.sh` under class "research finding invalidated".
 
 **Timing**: 1.25 hours
 

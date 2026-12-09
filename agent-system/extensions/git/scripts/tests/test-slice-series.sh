@@ -1993,6 +1993,233 @@ else
   common_test_fail "static check: the STEP 4b boundary sentence anchor not found" "$boundary_anchor_line"
 fi
 
+# =====================================================================
+# Decision D9: a pushed/open/merged slice's declared paths are locked once a durable series
+# document (specs/.orchestration/slices/<series_id>.json) already records them --
+# ss_check_locked_slice_paths, called from both check and build immediately after
+# ss_check_assignment_and_globs. Dropping a MERGED slice's id is exempt (see the recut-shaped
+# merged-prefix regression below); abandon's own read-only forge reconciliation and fail-closed
+# behavior get their own section further down.
+# =====================================================================
+
+# install_durable_doc <repo> <doc-json> -- writes the given document to the CANONICAL durable
+# path ss_check_locked_slice_paths reads from (specs/.orchestration/slices/<series_id>.json),
+# distinct from "candidate.json" (the throwaway candidate every other case in this file passes
+# as its own document-path argument). series_id is read from the document itself.
+install_durable_doc() {
+  local repo="$1" doc="$2"
+  local sid
+  sid="$(printf '%s' "$doc" | jq -r '.series_id')"
+  mkdir -p "$repo/specs/.orchestration/slices"
+  printf '%s' "$doc" >"$repo/specs/.orchestration/slices/${sid}.json"
+}
+
+# -----------------------------------------------------------------------
+# D9: a candidate dropping an `open` slice's id entirely refuses locked_slice_paths (29).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+durable="$(base_doc | jq '.slices[1].depends_on = [] | .slices[0].state = "open" | .slices[0].request_url = "https://forge.example/pr/1"')"
+install_durable_doc "$repo" "$durable"
+candidate="$(base_doc | jq 'del(.slices[0]) | .slices[0].depends_on = [] | .not_landing += ["sliceA/*"]')"
+printf '%s' "$candidate" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+assert_refusal "D9: a candidate dropping an open slice's id refuses locked_slice_paths (29)" 29 locked_slice_paths
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# D9: a candidate that redeclares a DIFFERENT paths set for a `pushed` slice it still declares
+# refuses locked_slice_paths (29).
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+durable="$(base_doc | jq '.slices[1].depends_on = [] | .slices[0].state = "pushed"')"
+install_durable_doc "$repo" "$durable"
+candidate="$(base_doc | jq '.slices[1].depends_on = [] | .slices[0].paths = ["sliceA/*", "notland/*"] | .not_landing = []')"
+printf '%s' "$candidate" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+assert_refusal "D9: a candidate redeclaring a pushed slice's paths refuses locked_slice_paths (29)" 29 locked_slice_paths
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# D9: a candidate identical to the durable document (same locked paths) still passes -- no
+# special case is needed; it compares equal to itself by construction.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+durable="$(base_doc | jq '.slices[1].depends_on = [] | .slices[0].state = "open"')"
+install_durable_doc "$repo" "$durable"
+printf '%s' "$durable" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+if [ "$LAST_CODE" -eq 0 ]; then
+  common_test_pass "D9: a candidate identical to the durable document (same locked paths) passes check"
+else
+  common_test_fail "D9: identical-candidate case" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# D9: a series with no prior durable document at all is an untouched no-op pass through the
+# lock check.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(base_doc)"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" check candidate.json
+if [ "$LAST_CODE" -eq 0 ]; then
+  common_test_pass "D9: a series with no durable document yet is an untouched no-op pass through the lock check"
+else
+  common_test_fail "D9: no-durable-document case" "exit=${LAST_CODE} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# D9 does not narrow the shipped base-move rebuild precedent: `build --only <id>` on an
+# already-`open` slice still rebuilds cleanly when only its base/content move, never its
+# declared paths -- the lock is on the path SET, not on rebuilding.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(doc_with_remote | jq 'del(.slices[1]) | .not_landing += ["sliceB/*"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+built_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
+jq '.slices |= map(if .id == "sliceA" then .state = "open" | .request_url = "https://forge.example/pr/5" else . end)' \
+  "$repo/candidate.json" >"$repo/candidate.json.tmp"
+mv "$repo/candidate.json.tmp" "$repo/candidate.json"
+install_durable_doc "$repo" "$(cat "$repo/candidate.json")"
+( cd "$repo" && git checkout -q "$BRANCH_TARGET" \
+  && echo unrelated >unrelated2.txt && git add unrelated2.txt >/dev/null 2>&1 \
+  && git commit -q -m "unrelated target progress (D9 base-move fixture)" >/dev/null 2>&1 \
+  && git checkout -q "$BRANCH_WORK" \
+  && git merge -q "$BRANCH_TARGET" -m "merge target into work (D9 base-move fixture)" >/dev/null 2>&1 \
+  && git checkout -q "$BRANCH_TARGET" )
+run_ss "$repo" status candidate.json
+rebuild_due_setup="$(status_field "$LAST_OUT" sliceA rebuild_due)"
+run_ss "$repo" build --only sliceA candidate.json
+new_commit="$(doc_field "$repo/candidate.json" sliceA commit)"
+final_paths="$(jq -c '.slices[] | select(.id == "sliceA") | .paths' "$repo/candidate.json")"
+orig_paths="$(printf '%s' "$doc" | jq -c '.slices[0].paths')"
+if [ "$rebuild_due_setup" = "yes" ] \
+  && [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s' "$LAST_OUT" | grep -q '^SLICE sliceA built commit=' \
+  && [ "$new_commit" != "$built_commit" ] \
+  && [ "$(doc_field "$repo/candidate.json" sliceA state)" = "open" ] \
+  && [ "$final_paths" = "$orig_paths" ]; then
+  common_test_pass "D9 does not block the shipped base-move rebuild for an already-open slice: build --only still rebuilds cleanly, with state and declared paths unchanged"
+else
+  common_test_fail "D9/base-move rebuild case" "setup_rebuild_due=${rebuild_due_setup} exit=${LAST_CODE} old=${built_commit} new=${new_commit} final_paths=${final_paths} orig_paths=${orig_paths} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
+# Recut-shaped merged-prefix regression: once sliceA's content is genuinely merged into the
+# target and the work ref is reconciled, a FRESH candidate for the same (target, work_ref) pair
+# that simply omits sliceA (the normal re-cut once its milestone is closed) passes cleanly --
+# its paths are absent from diff_total, and D9 never refuses the omission of a MERGED slice.
+# -----------------------------------------------------------------------
+repo="$(make_repo)"
+doc="$(doc_with_remote | jq 'del(.slices[1]) | .not_landing += ["sliceB/*"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+( cd "$repo" && git checkout -q "$BRANCH_TARGET" \
+  && mkdir -p sliceA && echo one >sliceA/f1.txt && echo one >sliceA/f2.txt \
+  && git add sliceA/f1.txt sliceA/f2.txt >/dev/null 2>&1 \
+  && git commit -q -m "squash merge sliceA (recut regression fixture)" >/dev/null 2>&1 \
+  && git checkout -q "$BRANCH_WORK" \
+  && git merge -q "$BRANCH_TARGET" -m "merge target into work (recut regression fixture)" >/dev/null 2>&1 \
+  && git checkout -q "$BRANCH_TARGET" )
+jq '.slices |= map(if .id == "sliceA" then .state = "merged" else . end)' \
+  "$repo/candidate.json" >"$repo/candidate.json.tmp"
+mv "$repo/candidate.json.tmp" "$repo/candidate.json"
+install_durable_doc "$repo" "$(cat "$repo/candidate.json")"
+fresh="$(base_doc | jq 'del(.slices[0]) | .slices[0].depends_on = []')"
+printf '%s' "$fresh" >"$repo/candidate_fresh.json"
+run_ss "$repo" check candidate_fresh.json
+diff_total_fresh="$(printf '%s' "$LAST_OUT" | grep -oE 'diff_total=[0-9]+' | cut -d= -f2)"
+if [ "$LAST_CODE" -eq 0 ] && [ "$diff_total_fresh" = "2" ]; then
+  common_test_pass "recut-shaped merged-prefix regression: a fresh check omitting an already-merged slice passes, with its paths absent from diff_total"
+else
+  common_test_fail "recut-shaped merged-prefix regression" "exit=${LAST_CODE} diff_total=${diff_total_fresh} out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# =====================================================================
+# abandon's Decision D9 read-only forge reconciliation: the fail-closed case (a recorded
+# request_url with no forge tool reachable on PATH still refuses abandon_open_request (33)).
+# The reconciled (CLOSED/MERGED) success path needs a live or stubbed gh/glab to exercise and
+# is covered by this record's own manual verification rather than a suite case, matching this
+# file's existing convention of never shelling out to a real forge.
+# =====================================================================
+
+# narrow_path_without_forge_tools -- a directory containing symlinks to every external binary
+# slice-series.sh's abandon subcommand needs (git, jq, mktemp, date, cat, rm, awk, grep, printf,
+# seq, mkdir, sh) but deliberately EXCLUDING gh and glab, so a PATH override consisting solely
+# of this directory makes the forge CLI unreachable regardless of whether the host running this
+# suite actually has gh/glab installed.
+narrow_path_without_forge_tools() {
+  local dir
+  dir="$(mktemp -d -p "$WORKDIR")"
+  # Symlink every executable from the real bin directories bash/git/jq themselves resolve to
+  # (rather than hand-picking individual tool names, which is exactly what broke the first
+  # attempt at this helper: slice-series.sh and the lib/common.sh it sources reach for several
+  # further coreutils -- dirname among them -- this test has no reason to enumerate by hand).
+  # gh and glab are explicitly excluded by name, regardless of which of these directories they
+  # would otherwise come from, so the forge CLI stays unreachable through this PATH.
+  local srcdir bin base
+  for srcdir in "$(dirname "$(command -v bash)")" "$(dirname "$(command -v git)")" "$(dirname "$(command -v jq)")"; do
+    [ -d "$srcdir" ] || continue
+    for bin in "$srcdir"/*; do
+      base="$(basename "$bin")"
+      case "$base" in
+        gh | glab) continue ;;
+      esac
+      [ -x "$bin" ] && [ ! -e "$dir/$base" ] && ln -sf "$bin" "$dir/$base" 2>/dev/null
+    done
+  done
+  printf '%s' "$dir"
+}
+
+repo="$(make_repo)"
+doc="$(base_doc | jq 'del(.slices[1]) | .not_landing += ["sliceB/*"]')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build candidate.json
+jq '.slices |= map(if .id == "sliceA" then .request_url = "https://github.com/example/repo/pull/9" else . end)' \
+  "$repo/candidate.json" >"$repo/candidate.json.tmp"
+mv "$repo/candidate.json.tmp" "$repo/candidate.json"
+narrow_path="$(narrow_path_without_forge_tools)"
+bash_abs="$(command -v bash)"
+# Invoked by its absolute path (a word containing "/"), so bash's own lookup never consults
+# PATH at all -- only the slice-series.sh process it execs, and everything IT shells out to,
+# resolves against the narrowed PATH assigned below.
+LAST_OUT="$(cd "$repo" && PATH="$narrow_path" "$bash_abs" .claude/scripts/slice-series.sh abandon candidate.json 2>&1)"
+LAST_CODE=$?
+assert_refusal "abandon with a request_url and no forge tool on PATH still refuses abandon_open_request (33)" 33 abandon_open_request
+if [ -f "$repo/candidate.json" ] && git -C "$repo" rev-parse -q --verify refs/heads/slice/s1/sliceA >/dev/null 2>&1; then
+  common_test_pass "the fail-closed (no forge tool reachable) abandon refusal leaves the document and local ref intact"
+else
+  common_test_fail "fail-closed abandon survival case" "out=${LAST_OUT}"
+fi
+rm -rf "$repo" "$narrow_path"
+
+# =====================================================================
+# Static assertions: the D8 refusal (STEP 5 item 1) names the blocking slice's request_url and
+# the abandon-refuses consequence; the D9 paths-immutability-plus-reconciliation subsection
+# exists in slice.md's "re-derive, never rebase" section.
+# =====================================================================
+if grep -qF 'request_url' "$CMD" \
+  && grep -qF "abandon\` (STEP 6)" "$CMD" \
+  && grep -qF 'close the request on the forge by hand first' "$CMD"; then
+  common_test_pass "static check: STEP 5 item 1's D8 refusal names request_url and the abandon-refuses consequence"
+else
+  common_test_fail "static check: STEP 5 item 1's refusal text missing expected content" ""
+fi
+
+if grep -qF 'Decision D9' "$CMD" \
+  && grep -qF "abandon\`'s read-only forge reconciliation" "$CMD" \
+  && grep -qF 'locked_slice_paths' "$CMD" \
+  && grep -qF 'may be dropped by a re-cut' "$CMD"; then
+  common_test_pass "static check: the D9 paths-immutability and abandon-reconciliation subsection exists in slice.md, including the merged-drop exemption"
+else
+  common_test_fail "static check: the D9 subsection is missing expected content" ""
+fi
+
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 
