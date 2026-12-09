@@ -1,7 +1,7 @@
 # Implementation Plan: Task #750
 
 - **Task**: 750 - Slice recut with open pull request
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: territory-serialization edge onto the sibling record sharing
   `commands/slice.md` and `scripts/tests/test-slice-series.sh` (serialized batch candidate, not a
@@ -73,17 +73,19 @@ Every `## Description` claim was re-checked against live source and **all hold u
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Name the dead end in STEP 5's refusal [NOT STARTED]
+### Phase 1: Name the dead end in STEP 5's refusal [IN PROGRESS]
 
 **Goal**: an operator hitting D8's refusal learns in that one message which slices block the
 re-cut and that `abandon` will also refuse while they stay open.
 
 **Tasks**:
-- [ ] Rewrite STEP 5 item 1's refusal directive to name each blocking slice's `id`, `state`, and
+- [x] Rewrite STEP 5 item 1's refusal directive to name each blocking slice's `id`, `state`, and
       `request_url`, and to state up front that `abandon` refuses while any request is open.
-- [ ] State the escape in the same message: close the request on the forge by hand, then re-run
-      `abandon` (which Phase 3 makes able to notice).
-- [ ] Keep the step a pure read-then-stop — it still writes nothing and deletes nothing.
+      *(completed)*
+- [x] State the escape in the same message: close the request on the forge by hand, then re-run
+      `abandon` (which Phase 3 makes able to notice). *(completed)*
+- [x] Keep the step a pure read-then-stop — it still writes nothing and deletes nothing.
+      *(completed)*
 
 **Timing**: 0.75 hours
 

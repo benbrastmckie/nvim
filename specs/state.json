@@ -6124,7 +6124,7 @@
     {
       "project_name": "slice_recut_with_open_pull_request",
       "title": "Define re-cutting a slice that already has an open pull request",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "priority": "medium",
       "topic": "extensions",
@@ -6145,7 +6145,7 @@
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
       "created": "2026-12-01T16:46:49Z",
-      "last_updated": "2026-12-09T11:39:22Z",
+      "last_updated": "2026-12-09T11:39:48Z",
       "session_id": "sess_1796815392_5a1f6f",
       "artifacts": [
         {
@@ -6206,8 +6206,8 @@
       ],
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 2
+        "overrides": 2,
+        "consumed_seq": 4
       }
     },
     {

@@ -43,7 +43,7 @@ next_project_number: 794
 498 [HOLD] — Replace the email preference harvest tally substrate
 747 [NOT STARTED] — Bash-to-TypeScript port pipeline: study the sf1-engine port,...
   └─ 749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
-750 [PLANNED] — Define re-cutting a slice that already has an open pull request
+750 [IMPLEMENTING] — Define re-cutting a slice that already has an open pull request
   └─ 752 [NOT STARTED] — Give ss\_cmd\_next a series-order fallback when no slice id...
   └─ 756 [NOT STARTED] — Report per-slice gate greenness at /slice proposal time,...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
@@ -447,7 +447,7 @@ The declared dependency edge onto slice_recut_with_open_pull_request is a territ
 ---
 
 ### 750. Define re-cutting a slice that already has an open pull request
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 748

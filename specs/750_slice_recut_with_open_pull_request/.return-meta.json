@@ -1,40 +1,10 @@
 {
-  "status": "planned",
-  "dispatch_seq": 4,
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/750_slice_recut_with_open_pull_request/plans/01_recut-open-pr-disposition.md",
-      "summary": "Five-phase light-tier plan adopting the recut-while-open disposition: name the STEP 5 dead end, lock a pushed/open/merged slice's declared paths behind a new structural check, give abandon fail-closed read-only forge reconciliation, cover all of it plus the already-shipped merged-prefix exclusion in the suite, then redeploy."
-    }
-  ],
-  "next_steps": "Run /orchestrate 750 to execute the plan",
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research with every edit site named and every premise re-validated at plan time; no further research, revision, or division needed.",
-    "evidence": [
-      "all three source-store edit targets enumerated and confirmed on disk; file-scope harvest returns exactly those three plus the __WHOLE_TREE__ redeploy sentinel",
-      "every Description claim re-checked against live source and confirmed unchanged, including the report's one CARRIED-UNVERIFIED decision-letter figure",
-      "the one open design choice the research left for this phase (abandon reconciliation 3a vs 3b) is decided in the plan's Decisions section, with 3b retained as the documented rollback",
-      "suite selector run once per phase path set; all four sets resolve to real suites with no __FULL_SWEEP__ sentinel"
-    ]
-  },
+  "status": "in_progress",
+  "dispatch_seq": 5,
   "metadata": {
-    "session_id": "sess_1796815392_5a1f6f_750",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 5,
-    "dependency_waves": 4
-  },
-  "memory_candidates": [
-    {
-      "content": "slice-series.sh's refusal convention makes a new structural check cheap to add correctly: one ss_refuse call with one free exit code from the structural band (20-29) plus one reason name, a new ss_check_* function placed BESIDE ss_check_assignment_and_globs rather than inside it, and a call line added to both ss_cmd_check and ss_cmd_build (which share the same validation prelude). A check that compares a candidate document against the durable document at its own derived series_id path needs no self-comparison special case: when the candidate IS the durable document it compares equal by construction.",
-      "category": "PATTERN",
-      "source_artifact": "specs/750_slice_recut_with_open_pull_request/plans/01_recut-open-pr-disposition.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["slice-series.sh", "ss_refuse", "structural-check", "exit-code-band", "ss_cmd_check"]
-    }
-  ]
+    "session_id": "sess_1796815392_5a1f6f",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

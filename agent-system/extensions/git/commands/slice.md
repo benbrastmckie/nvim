@@ -766,10 +766,18 @@ handling reached "approve"):
    number). **Before writing anything** (Decision D8): check whether
    `specs/.orchestration/slices/<series_id>.json` already exists. If it does, refuse by name —
    print that path and its current slice states (`bash .claude/scripts/slice-series.sh status
-   specs/.orchestration/slices/<series_id>.json`) — and direct the operator to STEP 6's `abandon`
-   subcommand on it. Write nothing; this is a pure read-then-stop, never a deletion — `abandon`
-   remains the only code path that ever deletes a series document. Otherwise, write the approved
-   candidate document to that durable path. This is the first durable write of this invocation.
+   specs/.orchestration/slices/<series_id>.json`), then, for every slice whose `state` is
+   `pushed`, `open`, or `merged` (the states Decision D9 below locks), name that slice's `id`,
+   `state`, and `request_url` (`-` when none is recorded) on its own line — these are exactly the
+   slices a re-cut cannot touch. State up front, in the same message, that `abandon` (STEP 6)
+   refuses with exit `33` while any of those slices still carries an open request (a recorded
+   `request_url`, or a resolvable remote ref) — so simply running `abandon` next is not itself the
+   escape. The escape is: close the request on the forge by hand first (merge or close it there —
+   this command never does either), then re-run `abandon`, which Phase 3's read-only
+   reconciliation now notices and clears. Direct the operator there. Write nothing; this is a pure
+   read-then-stop, never a deletion — `abandon` remains the only code path that ever deletes a
+   series document. Otherwise, write the approved candidate document to that durable path. This is
+   the first durable write of this invocation.
 2. Ask which slice is next:
    ```bash
    bash .claude/scripts/slice-series.sh next specs/.orchestration/slices/<series_id>.json
