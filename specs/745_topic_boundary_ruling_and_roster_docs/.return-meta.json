@@ -1,0 +1,37 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "task_number": 745,
+  "session_id": "sess_1796791373_ff113b_745",
+  "dispatch_seq": 25,
+  "findings_count": 7,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/745_topic_boundary_ruling_and_roster_docs/reports/01_topic-boundary-ruling.md",
+      "summary": "Rules disposition (b): the agent-system/core-agent-system topic split is stale with no documented or mechanically-enforced distinction (zero grep hits, a file-scope-identical duplicate pair spanning the boundary, chronologically interleaved creation dates, and a Mode C heuristic that only ever emits 'agent-system'); recommends folding all 11 core-agent-system tasks into agent-system, documenting the flat roster in task-order-format.md, and flagging topic-assignment-pattern.md's stale .claude/ path-prefix row as a separate out-of-scope follow-up. No manage-topics.sh behavior change needed."
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "The ruling and its implementation are mechanical (11 manage-topics.sh set calls, one remove call, two doc-section edits) with no remaining design ambiguity, but still cross two source-store doc files plus state.json and warrants a short plan rather than skipping straight to implementation.",
+    "evidence": ["disposition (b) ruled with no per-record classification needed", "fold mechanics fully specified via existing manage-topics.sh subcommands", "two doc landing targets each need a small, well-scoped addition", "no code/behavior change required anywhere"]
+  },
+  "memory_candidates": [
+    {
+      "content": "When auditing whether two task-management topic/category strings denote a real distinction, check whether any mechanical assignment path (e.g. a Mode C file-path heuristic) can ever produce the second string. If it structurally cannot, that is strong evidence the second string originated from unconstrained human free-text entry with no rule behind it -- a cheap, decisive check before reading every task record individually.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/745_topic_boundary_ruling_and_roster_docs/reports/01_topic-boundary-ruling.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["topic-boundary", "task-management", "mode-c-heuristic", "stale-split", "manage-topics"]
+    },
+    {
+      "content": "A dispatch's carried task-count figure (e.g. '40 + 28 = 68 active tasks') can go stale within days due to routine archive passes (todo: archive N completed tasks). Always re-measure the live count before acting on it; in this case the count dropped to 23 + 11 = 34 but the underlying disposition ruling was unaffected -- re-derivation is cheap and should be done even when the conclusion is expected to survive.",
+      "category": "PATTERN",
+      "source_artifact": "specs/745_topic_boundary_ruling_and_roster_docs/reports/01_topic-boundary-ruling.md",
+      "confidence": 0.6,
+      "suggested_keywords": ["carried-figure", "staleness", "state.json", "task-count", "re-measurement"]
+    }
+  ]
+}

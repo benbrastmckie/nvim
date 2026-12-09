@@ -76,7 +76,7 @@
     {
       "project_number": 745,
       "project_name": "topic_boundary_ruling_and_roster_docs",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "topic": "core-agent-system",
       "title": "Rule on the agent-system / core-agent-system topic boundary and document it or fold the split",
@@ -87,8 +87,8 @@
       ],
       "dependencies": [],
       "created": "2026-11-29T22:06:25Z",
-      "last_updated": "2026-12-09T04:44:13Z",
-      "session_id": "sess_1796791373_ff113b_745",
+      "last_updated": "2026-12-09T04:50:22Z",
+      "session_id": "sess_1796791373_ff113b",
       "audit_verdict": {
         "proposal": {
           "id": "topic_boundary_ruling_and_roster_docs",
@@ -105,7 +105,34 @@
           "semantic": true
         },
         "degradations_count": 45
-      }
+      },
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "The ruling and its implementation are mechanical (11 manage-topics.sh set calls, one remove call, two doc-section edits) with no remaining design ambiguity, but still cross two source-store doc files plus state.json and warrants a short plan rather than skipping straight to implementation.",
+        "evidence": [
+          "disposition (b) ruled with no per-record classification needed",
+          "fold mechanics fully specified via existing manage-topics.sh subcommands",
+          "two doc landing targets each need a small, well-scoped addition",
+          "no code/behavior change required anywhere"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 25,
+          "timestamp": "2026-12-09T04:50:22Z",
+          "disposition": "accepted"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "specs/745_topic_boundary_ruling_and_roster_docs/reports/01_topic-boundary-ruling.md",
+          "type": "report",
+          "summary": "Rules disposition (b): the agent-system/core-agent-system topic split is stale with no documented or mechanically-enforced distinction (zero grep hits, a file-scope-identical duplicate pair spanning the boundary, chronologically interleaved creation dates, and a Mode C heuristic that only ever emits 'agent-system'); recommends folding all 11 core-agent-system tasks into agent-system, documenting the flat roster in task-order-format.md, and flagging topic-assignment-pattern.md's stale .claude/ path-prefix row as a separate out-of-scope follow-up. No manage-topics.sh behavior change needed."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 679,
