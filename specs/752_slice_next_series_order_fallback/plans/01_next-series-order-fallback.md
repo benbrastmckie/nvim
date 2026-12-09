@@ -1,7 +1,7 @@
 # Implementation Plan: Task #752
 
 - **Task**: 752 - Slice next series-order fallback
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.5 hours
 - **Dependencies**: territory-serialization edge onto the sibling record sharing
   `scripts/slice-series.sh`, `commands/slice.md` and `scripts/tests/test-slice-series.sh`

@@ -6293,7 +6293,7 @@
     {
       "project_name": "slice_next_series_order_fallback",
       "title": "Give ss_cmd_next a series-order fallback when no slice id matches a milestone id",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "priority": "medium",
       "topic": "extensions",
@@ -6314,7 +6314,7 @@
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
       "created": "2026-12-02T01:10:57Z",
-      "last_updated": "2026-12-09T13:19:47Z",
+      "last_updated": "2026-12-09T13:37:11Z",
       "session_id": "sess_1796815392_5a1f6f",
       "artifacts": [
         {
@@ -6326,6 +6326,11 @@
           "path": "specs/752_slice_next_series_order_fallback/plans/01_next-series-order-fallback.md",
           "type": "plan",
           "summary": "Light-tier 4-phase plan for the document-level series-order fallback, the STEP 5 prose correction, both-path suite coverage, and the redeploy close."
+        },
+        {
+          "path": "specs/752_slice_next_series_order_fallback/summaries/01_next-series-order-fallback-summary.md",
+          "type": "summary",
+          "summary": "All 4 phases completed: fallback added, STEP 5 prose corrected, suite coverage added and spot-verified, redeployed clean."
         }
       ],
       "next_artifact_number": 2,
@@ -6403,7 +6408,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 8
-      }
+      },
+      "completion_summary": "Added a document-level guard to ss_cmd_next (agent-system/extensions/git/scripts/slice-series.sh) so a wholly content-keyed /slice series document falls back to document array order instead of every milestone reporting declared=no; corrected STEP 5's declared=no prose in slice.md; added and hand-verified 4 new suite cases in test-slice-series.sh (133 passed, 0 failed); redeployed with all three touched files confirmed byte-identical between source store and deployed tree."
     },
     {
       "project_number": 754,

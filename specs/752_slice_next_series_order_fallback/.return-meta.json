@@ -1,12 +1,103 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 10,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/752_slice_next_series_order_fallback/summaries/01_next-series-order-fallback-summary.md",
+      "summary": "All 4 phases completed: document-level series-order fallback added to ss_cmd_next, STEP 5's declared=no prose corrected, 4 new suite cases added and spot-checked to discriminate the adopted design from the rejected per-milestone reading, redeployed with the deploy-vs-source drift confirmed clean for all three touched files."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a document-level guard to ss_cmd_next (agent-system/extensions/git/scripts/slice-series.sh) so a wholly content-keyed /slice series document falls back to document array order instead of every milestone reporting declared=no; corrected STEP 5's declared=no prose in slice.md; added and hand-verified 4 new suite cases in test-slice-series.sh (133 passed, 0 failed); redeployed with all three touched files confirmed byte-identical between source store and deployed tree."
+  },
+  "modified_files": [
+    "agent-system/extensions/git/scripts/slice-series.sh",
+    "agent-system/extensions/git/commands/slice.md",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When adding a selection fallback to an existing array-walk selection function in this repository's shell scripts, compute a single pre-loop guard boolean via one jq call doing a set-intersection test over --argjson-passed arrays, rather than testing per-item inside the loop. This keeps the fallback a document-level (not per-item) concern and keeps the existing per-item loop textually and behaviorally unchanged on the match path -- the shape ss_cmd_next's series-order fallback (agent-system/extensions/git/scripts/slice-series.sh) now uses.",
+      "category": "PATTERN",
+      "source_artifact": "specs/752_slice_next_series_order_fallback/summaries/01_next-series-order-fallback-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "jq set intersection",
+        "selection fallback",
+        "document-level guard",
+        "ss_cmd_next",
+        "array-order"
+      ]
+    },
+    {
+      "content": "A test case meant to prove a design discriminates one adopted reading from one specific REJECTED alternative reading (not merely 'feature present vs. feature absent') should be validated by hand-building a mutant that implements exactly the rejected alternative and confirming the new test fails under that mutant. Reverting the feature entirely is necessary but not sufficient evidence -- a case can pass unchanged against a full revert while still failing to discriminate the specific rejected design the record calls out.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/752_slice_next_series_order_fallback/summaries/01_next-series-order-fallback-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "test discrimination",
+        "rejected design",
+        "mutant testing",
+        "spot-check",
+        "regression case"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "ss_cmd_next series-order fallback guard",
+      "predicate": "constraint is",
+      "value": "The document-level fallback guard (any slice id in a /slice series document matches any open roadmap_milestones id?) must special-case an empty/absent milestone_ids array onto the existing milestone-walk branch, not the fallback -- an empty milestone set is vacuously 'no match', which would otherwise wrongly divert the pre-existing 'empty roadmap_milestones prints nothing and exits 0' (D5) test case into the new fallback.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh:ss_cmd_next"
+    },
+    {
+      "subject": "test-slice-greenness.sh source-store run",
+      "predicate": "finding is",
+      "value": "test-slice-greenness.sh fails when run directly against the git extension's source store (CORE_TEST_SUBJECT_MODE=source-store) with 'deploy-root-guard.sh not found alongside resolved slice-greenness.sh', because deploy-root-guard.sh lives only in the core extension's scripts dir and the deployed .claude/scripts mirror, not in agent-system/extensions/git/scripts/. The same suite passes cleanly against the deployed tree (default deploy-tree-first resolution). Confirmed pre-existing and unrelated to a given change via git-stash before/after comparison.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/scripts/tests/test-slice-greenness.sh"
+    },
+    {
+      "subject": "deploy-headless.sh RESULT=landed_verify_red",
+      "predicate": "finding is",
+      "value": "deploy-headless.sh's RESULT=landed_verify_red means the deploy itself landed (source-store-to-deployed-tree copy succeeded) even though its own internal verify-deploy.sh fast-gate sweep is red -- the two outcomes are decoupled. Confirm the actual deploy succeeded by diffing the specific touched source-store files against their deployed mirrors directly, rather than treating this result string as a deploy failure.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "verify-deploy.sh gate 20 (orchestrator context budget lock)",
+      "predicate": "constraint is",
+      "value": "verify-deploy.sh's gate #20 ceiling-checks the absolute byte size of skills/skill-orchestrate/SKILL.md (and other eager-loaded files) against a configured ceiling in its budget config. This can go red from unrelated, already-committed prior work and is not scoped to any one dispatch's own touched files -- a dispatch whose modified_files do not include that file should treat the failure as pre-existing and out of scope rather than its own regression.",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": ".claude/scripts/verify-deploy.sh"
+    },
+    {
+      "subject": "discriminating a rejected design alternative in a regression test",
+      "predicate": "technique is",
+      "value": "To prove a new test case discriminates an adopted design from one specific named REJECTED alternative (as opposed to merely 'feature present vs. absent'), hand-build a mutant implementing exactly the rejected alternative and confirm the test fails under it. A full feature revert is a weaker, insufficient check: a case can keep passing against a full revert while never actually exercising the distinction the record calls out between the adopted and rejected readings.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796815392_5a1f6f",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "task_number": 752,
-    "task_type": "meta"
+    "task_type": "meta",
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }
