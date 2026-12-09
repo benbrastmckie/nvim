@@ -6,7 +6,7 @@
       "project_number": 796,
       "project_name": "extract_skill_orchestrate_bookkeeping_to_scripts",
       "title": "Move skill-orchestrate's inline loop bookkeeping into tested scripts",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "topic": "orchestrator",
       "effort": "large (3-6 hours)",
@@ -21,18 +21,27 @@
         }
       },
       "file_scope": [
-        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+        "agent-system/extensions/core/docs/architecture/orchestrate-cycle-postflight.md",
+        "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+        "agent-system/extensions/core/docs/reference/utility-scripts-inventory.md",
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/scripts/orchestrate-conclusion-finalize.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
         "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
         "agent-system/extensions/core/scripts/orchestrate-dispatch-watchdog.sh",
-        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/tests/run-all.sh",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-finalize.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-dispatch-watchdog.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-move3-bookkeeping.sh",
         "agent-system/extensions/core/scripts/tests/test-stall-reprompt-wiring.sh",
-        "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
-        "agent-system/extensions/core/docs/architecture/orchestrate-cycle-postflight.md",
-        "agent-system/extensions/core/docs/reference/utility-scripts-inventory.md",
-        "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
       ],
       "created": "2026-12-09T18:31:15Z",
-      "last_updated": "2026-12-09T20:13:17Z",
+      "last_updated": "2026-12-09T20:42:54Z",
       "audit_verdict": {
         "proposal": {
           "id": "extract_skill_orchestrate_bookkeeping_to_scripts",
@@ -117,13 +126,16 @@
       },
       "session_id": "sess_1796841279_5532a0",
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "Four extractions across multiple files with a declared largest-first dependency order (A before B before C before D), real file_scope overlap with four other open tasks requiring sequencing checks, and a required redeploy/ceiling-lock step that must land last -- this is a multi-phase, dependency-ordered change, not a single atomic edit or a direct implementation.",
+        "verdict": "implement",
+        "rationale": "The plan is fully scoped against stable research whose every measurement re-derived at plan time with zero drift; all homes are decided, all gate baselines measured, and no further research, revision, or division is needed.",
         "evidence": [
-          "4 named extractions with explicit ordering",
-          "overlapping file_scope with tasks 655, 769, 789, 794",
-          "characterization-test-before-move requirement per extraction",
-          "redeploy + ceiling_bytes lock must be the final phase"
+          "Research report's three key figures re-measured exactly at HEAD: SKILL.md 28716 B, orchestrate-cycle-postflight.sh 232803 B, Move 3 region 8822 B",
+          "All four overlapping records (655, 769, 789, 794) re-read at plan time: still not_started/partial, none dispatched",
+          "Full source-store suite baseline measured at starting commit 08c730f9f: 251 passed, 4 failed (1 expected, 3 NEW), 1 skipped, 256 total",
+          "Gate 20 measured NOT green at starting commit (eager-load total 75642 B vs baseline 75600 B); every gate-20 criterion phrased per-check as a result",
+          "Gates 3, 5, 9, 13 and 27, 29, 30, 33 all measured green at starting commit, so Phase 4 holds them absolutely and Phases 1-3 defer the drift gates by name",
+          "suite_selection_select run once per phase over each phase's whole declared path set; outputs recorded verbatim in the plan",
+          "Plan passes validate-artifact.sh in both default and --strict mode with 0 warnings; plan-file-scope-harvest.sh yields all 16 declared paths including __WHOLE_TREE__"
         ]
       },
       "route_verdict_history": [
@@ -133,6 +145,13 @@
           "dispatch_seq": 4,
           "timestamp": "2026-12-09T20:13:17Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 5,
+          "timestamp": "2026-12-09T20:42:54Z",
+          "disposition": "accepted"
         }
       ],
       "artifacts": [
@@ -140,9 +159,19 @@
           "path": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/reports/01_extraction-homes-and-ordering.md",
           "type": "report",
           "summary": "Re-measures SKILL.md and its four Moves at HEAD, names the exact home for each of the four proposed extractions (A inside orchestrate-cycle-postflight.sh, B as watchdog subcommands, C as a third sibling script at the Move 4/5 boundary, D dropped), identifies a second hardcoded test consumer for extraction B, flags file_scope overlap with open tasks 655/769/789/794, and confirms the .opencode mirror needs no change."
+        },
+        {
+          "path": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/plans/01_extract-bookkeeping-to-scripts.md",
+          "type": "plan",
+          "summary": "Four-phase plan: three extractions largest-first, then redeploy plus a measured ceiling lock."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 4
+      }
     },
     {
       "project_number": 795,

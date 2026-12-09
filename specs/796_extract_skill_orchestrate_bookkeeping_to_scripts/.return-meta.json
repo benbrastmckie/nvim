@@ -1,46 +1,43 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/reports/01_extraction-homes-and-ordering.md",
-      "summary": "Re-measures SKILL.md and its four Moves at HEAD, names the exact home for each of the four proposed extractions (A inside orchestrate-cycle-postflight.sh, B as watchdog subcommands, C as a third sibling script at the Move 4/5 boundary, D dropped), identifies a second hardcoded test consumer for extraction B, flags file_scope overlap with open tasks 655/769/789/794, and confirms the .opencode mirror needs no change."
+      "type": "plan",
+      "path": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/plans/01_extract-bookkeeping-to-scripts.md",
+      "summary": "Four-phase, strictly-sequential plan moving skill-orchestrate's Move 3 bookkeeping, Move 2/4 watchdog launch-and-reap, and Move 4 finalization bash into tested scripts, then locking the saving via a measured ceiling_bytes lowering and one redeploy."
     }
   ],
-  "next_steps": "Run /orchestrate 796 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1796841279_5532a0_796",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  "next": {
+    "verdict": "implement",
+    "rationale": "The plan is fully scoped against stable research whose every measurement re-derived at plan time with zero drift; all homes are decided, all gate baselines measured, and no further research, revision, or division is needed.",
+    "evidence": [
+      "Research report's three key figures re-measured exactly at HEAD: SKILL.md 28716 B, orchestrate-cycle-postflight.sh 232803 B, Move 3 region 8822 B",
+      "All four overlapping records (655, 769, 789, 794) re-read at plan time: still not_started/partial, none dispatched",
+      "Full source-store suite baseline measured at starting commit 08c730f9f: 251 passed, 4 failed (1 expected, 3 NEW), 1 skipped, 256 total",
+      "Gate 20 measured NOT green at starting commit (eager-load total 75642 B vs baseline 75600 B); every gate-20 criterion phrased per-check as a result",
+      "Gates 3, 5, 9, 13 and 27, 29, 30, 33 all measured green at starting commit, so Phase 4 holds them absolutely and Phases 1-3 defer the drift gates by name",
+      "suite_selection_select run once per phase over each phase's whole declared path set; outputs recorded verbatim in the plan",
+      "Plan passes validate-artifact.sh in both default and --strict mode with 0 warnings; plan-file-scope-harvest.sh yields all 16 declared paths including __WHOLE_TREE__"
+    ]
   },
+  "next_steps": "Run /orchestrate 796 to execute the plan",
+  "phase_count": 4,
+  "estimated_hours": 5,
+  "dependency_waves": [[1], [2], [3], [4]],
   "memory_candidates": [
     {
-      "content": "orchestrate-cycle-postflight.sh already derives mt_state_file internally via runtime_mt_state_path(--session,--state-file) and already writes failed_tasks/completed_tasks/task_summaries to it in the same invocation (lines ~2860-2932). Any new Move-3-style bookkeeping that reads/writes the same mt_state_file fields should fold into this script rather than becoming a sibling script, to avoid a duplicate read-modify-write pass against a file it already has open.",
+      "content": "When folding a new responsibility into an existing lifecycle script versus adding a sibling script at a shared boundary, the deciding rule is read-modify-write ownership of the shared state file, not size or apparent cohesion. Prefer folding into the script that already holds that file open (it avoids duplicating a race-prone `jq ... > tmp && mv` pass); prefer a sibling script when the new responsibility is independently triggerable or skippable, which is what makes an existing boundary legitimately multi-script. This resolved two structurally similar extractions to opposite homes in one planning pass: Move 3's bookkeeping folded into orchestrate-cycle-postflight.sh (already a writer of the same mt_state_file fields), while Move 4's finalization became a third sibling at the Move 4/5 boundary alongside orchestrate-batch-gate.sh and orchestrate-conclusion-roadmap.sh.",
       "category": "PATTERN",
-      "source_artifact": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/reports/01_extraction-homes-and-ordering.md",
+      "source_artifact": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/plans/01_extract-bookkeeping-to-scripts.md",
       "confidence": 0.85,
-      "suggested_keywords": ["orchestrate-cycle-postflight.sh", "mt_state_file", "Move 3", "jq read-modify-write", "sibling script vs fold-in"]
-    },
-    {
-      "content": "scripts/tests/test-orchestrate-dispatch-watchdog.sh hardcodes/re-implements skill-orchestrate/SKILL.md's inline launch (nohup setsid) and reap (group-signal plus recorded inner pid) shape inside its own test body (see its header comments) to exercise orphan-detection. Any future extraction of that inline bash into orchestrate-dispatch-watchdog.sh itself must re-point this test's invocation, not just test-stall-reprompt-wiring.sh (which targets a different Move 3/4 jq program).",
-      "category": "INSIGHT",
-      "source_artifact": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/reports/01_extraction-homes-and-ordering.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["test-orchestrate-dispatch-watchdog.sh", "hardcoded consumer", "characterization test", "watchdog reap", "SKILL.md extraction"]
-    },
-    {
-      "content": "docs/reference/utility-scripts-inventory.md is scoped (by its own CLAUDE.md definition) to scripts NOT invoked as part of the normal research/plan/implement/postflight lifecycle. A new lifecycle-invoked script (e.g. a sibling fired at skill-orchestrate's Move 2 or Move 4/5 boundary) should be registered in manifest.json's provides.scripts/provides.tests via sync-manifest-scripts.sh --write instead -- index-entries.json does not catalog scripts at all.",
-      "category": "CONFIG",
-      "source_artifact": "specs/796_extract_skill_orchestrate_bookkeeping_to_scripts/reports/01_extraction-homes-and-ordering.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["manifest.json", "sync-manifest-scripts.sh", "utility-scripts-inventory.md", "script registration", "lifecycle script"]
+      "suggested_keywords": ["script-extraction", "shared-boundary", "sibling-script", "state-file-ownership", "lifecycle-script", "orchestrate"]
     }
   ],
-  "dispatch_seq": 4,
-  "next": {
-    "verdict": "phased_plan",
-    "rationale": "Four extractions across multiple files with a declared largest-first dependency order (A before B before C before D), real file_scope overlap with four other open tasks requiring sequencing checks, and a required redeploy/ceiling-lock step that must land last -- this is a multi-phase, dependency-ordered change, not a single atomic edit or a direct implementation.",
-    "evidence": ["4 named extractions with explicit ordering", "overlapping file_scope with tasks 655, 769, 789, 794", "characterization-test-before-move requirement per extraction", "redeploy + ceiling_bytes lock must be the final phase"]
-  }
+  "metadata": {
+    "session_id": "sess_1796841279_5532a0_796",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 5
 }
