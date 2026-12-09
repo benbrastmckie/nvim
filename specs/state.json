@@ -6512,7 +6512,7 @@
     {
       "project_name": "slice_greenness_anticipated_at_proposal",
       "title": "Report per-slice gate greenness at /slice proposal time, before any ref is built",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "priority": "medium",
       "topic": "extensions",
@@ -6540,10 +6540,16 @@
         "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
       ],
       "created": "2026-12-03T12:44:18Z",
-      "last_updated": "2026-12-09T13:37:58Z",
-      "session_id": "sess_1796815392_5a1f6f_756",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-09T13:46:18Z",
+      "session_id": "sess_1796815392_5a1f6f",
+      "artifacts": [
+        {
+          "path": "specs/756_slice_greenness_anticipated_at_proposal/reports/01_slice-greenness-at-proposal.md",
+          "type": "report",
+          "summary": "Resolves part (a)/(b) around closing_gate vs. project_gates, reuses validate-artifact.sh's coupled_generated_surfaces reader (promotion trigger already named in repo-level-declarations.md), avoids a 7th slice-series.sh subcommand, and settles STEP 4a's commit-the-plan fix via STEP 2.5/STEP 4b precedents."
+        }
+      ],
+      "next_artifact_number": 2,
       "project_number": 756,
       "audit_verdict": {
         "proposal": {
@@ -6599,7 +6605,26 @@
           "semantic": true
         },
         "degradations_count": 45
-      }
+      },
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "Three sub-pieces (part a's three-state gate reporting, part b's trigger-to-gate prediction requiring a library promotion, and the independent STEP 4a commit fix) span commands/slice.md plus a likely new/promoted scripts/lib/coupled-surface-lib.sh plus scripts/tests/test-slice-series.sh plus rules/git-workflow.md, with a natural dependency order (promote the library before consuming it) and shared batch territory with three serialized sibling tasks (748, 750, 752).",
+        "evidence": [
+          "4+ files implicated",
+          "library-promotion dependency precedes STEP4 consumption",
+          "batch-serialized with tasks 748/750/752 sharing commands/slice.md and scripts/tests/test-slice-series.sh",
+          "part(a) and part(b) are governed by different, non-overlapping verification_scope fields and must not be collapsed"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 12,
+          "timestamp": "2026-12-09T13:46:18Z",
+          "disposition": "accepted"
+        }
+      ]
     },
     {
       "project_number": 764,
