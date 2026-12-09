@@ -1,10 +1,104 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 21,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/598_v10_containment_remedy_for_coupled_pair_paths/summaries/01_containment-remedy-disposition-summary.md",
+      "summary": "Authored records/01_disposition.md settling the V10 coupled-pair design question (no new mechanism; shapes (b) and (c) already landed, (a) rejected, no absorption into task 548) and confirmed via --dry-run that the missing 598 -> 740 provenance edge is mechanically unavailable (740 archived), recording the refusal and routing provenance into the record's prose instead."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Authored specs/598_v10_containment_remedy_for_coupled_pair_paths/records/01_disposition.md, settling this task's V10 coupled-pair design question with no new mechanism (the requested remedy already exists via task 740, confirmed sufficient by task 548), and confirmed via --depends-on-add --dry-run that the missing provenance edge onto archived task 740 is mechanically unavailable, recording the refusal via issue-record.sh."
+  },
+  "modified_files": [
+    "specs/598_v10_containment_remedy_for_coupled_pair_paths/records/01_disposition.md",
+    "specs/598_v10_containment_remedy_for_coupled_pair_paths/plans/01_containment-remedy-disposition.md",
+    "specs/598_v10_containment_remedy_for_coupled_pair_paths/summaries/01_containment-remedy-disposition-summary.md",
+    "specs/598_v10_containment_remedy_for_coupled_pair_paths/issues.jsonl",
+    "specs/598_v10_containment_remedy_for_coupled_pair_paths/handoffs/phase-1-handoff-20261209T165841Z.md",
+    "specs/598_v10_containment_remedy_for_coupled_pair_paths/handoffs/phase-2-handoff-20261209T170016Z.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "specs/.gitignore declares `**/progress/` as ignored, so every task's `progress/{...}.json` files are intentionally untracked and never land in a phase commit (git-commit-phase.sh's task-directory pathspec sweep does not pull them in; git status shows them neither tracked nor as a pending untracked path). This is deliberate runtime-only state for crash recovery, not an omission -- do not expect or chase a commit for progress/ files.",
+      "category": "CONFIG",
+      "source_artifact": "specs/598_v10_containment_remedy_for_coupled_pair_paths/summaries/01_containment-remedy-disposition-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "progress-file",
+        "gitignore",
+        "git-commit-phase",
+        "runtime-state",
+        "crash-recovery"
+      ]
+    },
+    {
+      "content": "When a design-question task's research finds the requested remedy already exists in production, the sanctioned deliverable is a disposition record that cites the mechanism's documented homes by function name or section heading -- never by line number, which drifts -- and states the one procedure as a pointer to those homes rather than a third restatement of it. This keeps the record durable against the cited file's own future edits.",
+      "category": "PATTERN",
+      "source_artifact": "specs/598_v10_containment_remedy_for_coupled_pair_paths/summaries/01_containment-remedy-disposition-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "disposition-record",
+        "citation-discipline",
+        "no-line-numbers",
+        "pointer-not-restatement"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "update-task-status.sh --file-scope-add preflight branch",
+      "value": "A preflight-gated, no-status-transition branch (operation=preflight + target_status=implement) exists in update-task-status.sh specifically to widen a task's file_scope mid-dispatch, before a phase's commit, resolving to a status-no-op merge-only path when the task is already at implementing. This refutes the claim that --file-scope-add is restricted to firing only at operation=postflight (i.e. after a phase's commits).",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/update-task-status.sh"
+    },
+    {
+      "subject": "update-task-status.sh --depends-on-add existence check",
+      "value": "--depends-on-add refuses any predecessor number absent from specs/state.json's active_projects array, regardless of that predecessor's actual completion status. An archived task is removed from active_projects, so it becomes permanently unreachable as a NEW dependency-edge target via this flag -- confirmed live via --dry-run (exit 1, 'references nonexistent task number(s)') -- even though an edge created before archival survives it.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/update-task-status.sh"
+    },
+    {
+      "subject": "Task 598 disposition",
+      "value": "Task 598 requested a sanctioned in-dispatch remedy for a V10-dropped mechanically-coupled pair path. That remedy was already built by task 740 (file_scope_widening_without_status_transition, archived), landing 20 days after 598's own description was authored and without 598's dependencies naming it. 598 closed as a disposition record rather than a code change, with no absorption into task 548 despite sharing the same mechanism: the two tasks' triggers are genuinely different root causes (an unharvested Scope Hypothesis contingency path vs. a mechanically-required pairing no plan phase ever named) reaching the same ruling independently.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "specs/598_v10_containment_remedy_for_coupled_pair_paths/records/01_disposition.md"
+    },
+    {
+      "subject": "Rejected design shape: coupled-pair pairing manifest in V10",
+      "value": "A repo-declared coupled-pair pairing manifest consulted inside git-commit-scoped.sh's own V10 containment predicate was rejected, not deferred, as a design shape for recovering a mechanically-coupled pair path dropped from a commit. The grounds generalize task 548's Decision 2: a bespoke manifest literal baked into the containment predicate would duplicate machinery two existing, narrower-purpose widening mechanisms (engine_written_state_paths, derived_artifact_probes) already decline to absorb for articulable reasons.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": "specs/598_v10_containment_remedy_for_coupled_pair_paths/records/01_disposition.md"
+    },
+    {
+      "subject": "specs/.gitignore progress/ pattern",
+      "value": "specs/.gitignore declares `**/progress/` as an ignored pattern repository-wide, so every task's progress/{phase-N}-progress.json files are intentionally untracked and never appear in any phase commit -- confirmed via git check-ignore. This is deliberate runtime-only crash-recovery state, not a staging omission.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "specs/.gitignore"
+    }
+  ],
+  "next_steps": "Task 598 is complete. No further action required.",
   "metadata": {
     "session_id": "sess_1796815392_5a1f6f",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
   }
 }

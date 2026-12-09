@@ -1,7 +1,7 @@
 # Implementation Plan: Task #598
 
 - **Task**: 598 - Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path dropped by git-commit-scoped.sh's V10 containment guard
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.25 hours
 - **Dependencies**: 548 (completed), 553 (completed), 597 (completed, archived)
 - **Research Inputs**: specs/598_v10_containment_remedy_for_coupled_pair_paths/reports/01_containment-remedy-already-landed.md

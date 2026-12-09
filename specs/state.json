@@ -4409,7 +4409,7 @@
       "project_number": 598,
       "project_name": "v10_containment_remedy_for_coupled_pair_paths",
       "title": "Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path dropped by git-commit-scoped.sh's V10 containment guard",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "topic": "agent-system",
       "effort": "medium",
@@ -4439,10 +4439,15 @@
           "path": "specs/598_v10_containment_remedy_for_coupled_pair_paths/plans/01_containment-remedy-disposition.md",
           "type": "plan",
           "summary": "Light-tier, 2-phase disposition plan for the V10 coupled-pair design question."
+        },
+        {
+          "path": "specs/598_v10_containment_remedy_for_coupled_pair_paths/summaries/01_containment-remedy-disposition-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary for the V10 coupled-pair-path disposition record and provenance-edge resolution."
         }
       ],
       "created": "2026-11-10T12:10:23Z",
-      "last_updated": "2026-12-09T16:55:20Z",
+      "last_updated": "2026-12-09T17:02:49Z",
       "parent_task": null,
       "priority": "medium",
       "audit_verdict": {
@@ -4718,7 +4723,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 20
-      }
+      },
+      "completion_summary": "Authored specs/598_v10_containment_remedy_for_coupled_pair_paths/records/01_disposition.md, settling this task's V10 coupled-pair design question with no new mechanism (the requested remedy already exists via task 740, confirmed sufficient by task 548), and confirmed via --depends-on-add --dry-run that the missing provenance edge onto archived task 740 is mechanically unavailable, recording the refusal via issue-record.sh."
     },
     {
       "project_number": 605,
