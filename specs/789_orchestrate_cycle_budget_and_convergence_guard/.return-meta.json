@@ -1,26 +1,31 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796791373_ff113b_789",
-  "dispatch_seq": 22,
-  "findings_count": 2,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/789_orchestrate_cycle_budget_and_convergence_guard/reports/01_cycle-budget-convergence-guard.md",
-      "summary": "Confirms both defects live at HEAD in orchestrate-cycle-plan.sh: batch_cycle_budget recomputed from positional task_args instead of persisted .task_numbers, and convergence_guard_evaluate() ignoring aux-only remedy rows. Identifies the exact lines, the two currently-passing tests (Group 40 Case F/I) that encode the pre-fix behavior and must be inverted, a doc sentence (orchestrate-state-machine.md:1963) that must be corrected in the same change, and a structural aggravation (multiple cycle-plan calls per logical cycle) relevant to the dispatch's optional in-flight exclusion alternative."
+      "type": "plan",
+      "path": "specs/789_orchestrate_cycle_budget_and_convergence_guard/plans/01_cycle-budget-convergence-guard.md",
+      "summary": "Light-tier 3-phase plan: derive the shared cycle pool from the persisted batch width, make the convergence guard remedy- and in-flight-aware with a bounded remedy streak, then redeploy; each fix lands with its regression test, invariant comment and doc sentence."
     }
   ],
-  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 789 to execute the plan",
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Single-area fix confined to one script (two adjacent predicates) plus one existing test file to extend and one doc sentence to correct; no unknowns remain and no premise needed revision, but naming the exact edit sites, the two inverted test assertions, and the doc correction explicitly is worth a short plan rather than skipping straight to implementation.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against confirmed research with explicit edit sites, test cases and a decided guard design; no further research, revision or division is needed.",
     "evidence": [
-      "both defects confirmed present at exact line numbers, no refuted premises",
-      "single file (orchestrate-cycle-plan.sh) plus one test file plus one doc sentence",
-      "two existing passing tests (Group 40 Case F/I) must be inverted as part of the fix, not merely added to",
-      "no independent sub-pieces to divide: both defects share the same file and the dispatch explicitly keeps them together"
+      "both defect sites re-confirmed at d15168276 during planning",
+      "validate-artifact.sh passes the plan with one size warning (11803 bytes vs the ~10KB light-tier target)",
+      "uncapped probe re-emission found at plan time is covered by the plan's bounded remedy streak (Decision 3)"
     ]
-  }
+  },
+  "metadata": {
+    "session_id": "sess_1796793478_629f09_789",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 3,
+    "estimated_hours": 3,
+    "dependency_waves": [[1], [2], [3]]
+  },
+  "memory_candidates": [],
+  "dispatch_seq": 23
 }

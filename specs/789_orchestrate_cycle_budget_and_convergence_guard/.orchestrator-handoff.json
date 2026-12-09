@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "Wrote a light-tier 3-phase plan (3 hours): Phase 1 derives the shared cycle pool from the persisted batch width with a pool-width regression group, Phase 2 makes the convergence guard remedy- and in-flight-aware with a bounded remedy streak and inverts Group 40 Cases F and I, Phase 3 redeploys. Planning found the probe aux kind has no re-emission cap, so the relaxed guard gets a replacement bound. The plan validates with one warning (11803 bytes against the ~10KB light-tier target); two issue-log entries were recorded.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/789_orchestrate_cycle_budget_and_convergence_guard/plans/01_cycle-budget-convergence-guard.md",
+      "summary": "Light-tier 3-phase plan for the pool-width and convergence-guard fixes in orchestrate-cycle-plan.sh."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 3,
+  "blockers": [],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against confirmed research with explicit edit sites, test cases and a decided guard design; no further research, revision or division is needed.",
+    "evidence": [
+      "both defect sites re-confirmed at d15168276 during planning",
+      "validate-artifact.sh passes the plan with one size warning (11803 bytes vs the ~10KB light-tier target)",
+      "uncapped probe re-emission found at plan time is covered by the plan's bounded remedy streak (Decision 3)"
+    ]
+  },
+  "dispatch_seq": 23
+}
