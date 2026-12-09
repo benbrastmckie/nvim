@@ -1,0 +1,42 @@
+{
+  "status": "tasks_created",
+  "summary": "Created 4 chained meta tasks (790-793) for the solver extension and its cloud-offload mechanisms: extension identity, transport, cost model, implicit routing.",
+  "artifacts": [
+    {
+      "type": "task",
+      "path": "/home/benjamin/.config/nvim/specs/790_solver_extension_identity_z3_cvc5/",
+      "summary": "Task 790: the z3 extension becomes a solver extension carrying both z3 and cvc5 as a capability extension; no dependencies."
+    },
+    {
+      "type": "task",
+      "path": "/home/benjamin/.config/nvim/specs/791_solver_cloud_offload_transport/",
+      "summary": "Task 791: Lake-target offload transport to a rented machine with artifacts replayed locally; depends on 790."
+    },
+    {
+      "type": "task",
+      "path": "/home/benjamin/.config/nvim/specs/792_solver_cloud_cost_model_estimate/",
+      "summary": "Task 792: ledger, price table and range-printing estimator for offloaded runs; depends on 791."
+    },
+    {
+      "type": "task",
+      "path": "/home/benjamin/.config/nvim/specs/793_solver_cloud_implicit_routing_authorization/",
+      "summary": "Task 793: additive Stage 3.5 injection, verification-stage notice hook and authorization ladder; depends on 792."
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1796794306_3d892f",
+    "agent_type": "meta-builder-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "meta", "skill-meta"],
+    "mode": "prompt",
+    "mode_target": "global",
+    "target_root": "/home/benjamin/.config/nvim",
+    "tasks_created": 4,
+    "tasks_status": "not_started"
+  },
+  "modified_files": [
+    "specs/state.json",
+    "specs/TODO.md"
+  ],
+  "next_steps": "Run /orchestrate 790 to begin work on the foundational task; 791, 792, 793 follow in that order."
+}
