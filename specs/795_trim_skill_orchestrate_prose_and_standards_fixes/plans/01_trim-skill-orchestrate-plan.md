@@ -245,22 +245,28 @@ distinctive phrase; the research report's line numbers are pre-Phase-1.
 
 ---
 
-### Phase 4: Refresh the Budget Ledger and Append Its Dated Derivation Entry [NOT STARTED]
+### Phase 4: Refresh the Budget Ledger and Append Its Dated Derivation Entry [COMPLETED]
 
 **Goal**: Reconcile the budget ledger to the post-trim measurement, `ceiling_bytes` unmoved.
 
 **Tasks**:
-- [ ] Re-measure `wc -c` on the trimmed file; set `measured_bytes` and `measured_at` accordingly.
-- [ ] Append one new dated entry to that file entry's `derivation` string via `Edit` against a
+- [x] Re-measure `wc -c` on the trimmed file; set `measured_bytes` and `measured_at` accordingly.
+      *(completed: 28,787 B / 2026-12-09)*
+- [x] Append one new dated entry to that file entry's `derivation` string via `Edit` against a
       unique substring at the string's current end — never a whole-string or whole-file rewrite,
       which both reflows the string and bypasses the write-time guard. Follow the file's house
       style: cite the causing decision by a short descriptive name, never a task number.
-- [ ] In that entry state the pre-edit measurement (31,917 B), attribute the 813 B of drift since
+- [x] In that entry state the pre-edit measurement (31,917 B), attribute the 813 B of drift since
       the 2026-12-07 snapshot to the two `orchestrate conclusion: channel (a) direct fixes` commits
       rather than to this work, state the post-trim measurement, and state explicitly that
       `ceiling_bytes` is left unmoved at 31,500 B.
-- [ ] Leave `_comment` untouched (its stale "ROADMAP.md 'Budgets' target" reference is out of
-      scope).
+- [x] Leave `_comment` untouched (its stale "ROADMAP.md 'Budgets' target" reference is out of
+      scope). *(completed: diff review confirms exactly 3 lines changed, `_comment` untouched)*
+- [ ] `test-verify-deploy-context-budget.sh` PASSES. *(deviation: deferred to Phase 5 -- this
+      suite symlinks the real deployed `.claude` tree while rsyncing the freshly-edited
+      source-store, so it unconditionally fails pre-redeploy on a gate5 drift finding plus an
+      eager-load-pad computation failure, the same deploy-tree-first class as the two suites
+      already deferred from Phase 3; recorded via issue-record.sh)*
 
 **Timing**: 0.25 hours
 
