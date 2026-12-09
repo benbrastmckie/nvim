@@ -16,7 +16,7 @@
 |---|---|---|---|
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 6/11 | none |
 | [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 1/8 | none |
-| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 4/7 | none |
+| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 5/7 | none |
 | [M23: The living model: goal maturity computed, checked, and shown in Neovim](#milestone-m23) | planned | 6/6 | prepared |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 4/14 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 1/3 | none |
@@ -42,10 +42,14 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-08T22:34:02Z -- session sess_1796760600_ba5aa1
+Recorded 2026-12-09T04:51:58Z -- session sess_1796791373_ff113b
 
 ```
-787 completed       Make the core gate suite and the batch-gate narrowing honest in a deploy cons...
+439 researched      Rule on the propagation model for the bounded-wait agent contract
+640 researched      Add a derived-percentage bug class to the census methodology standard
+745 researched      Rule on the agent-system / core-agent-system topic boundary and document it o...
+764 researched      Carve out the gitignored-specs case in task-landing-verify.sh's V2 attributio...
+789 researched      Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop t...
 ```
 
 ### Dispatch order
@@ -57,7 +61,7 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 439, 480, 498, 521, 529, 530, 533, 536, 544, 546, 550, 559, 586, 593, 640, 671, 674, 718, 730, 745, 747, 750, 754, 757, 764, 768, 775, 789
+1. 342, 384, 437, 439, 480, 498, 529, 530, 533, 536, 544, 546, 550, 559, 586, 593, 640, 671, 674, 718, 730, 745, 747, 750, 754, 757, 764, 768, 775, 789
 2. 540, 542, 548, 566, 576, 594, 605, 679, 686, 719, 728, 749, 752, 755, 756
 3. 552, 553, 595, 720, 729, 769
 4. 561, 596, 598, 670, 721
@@ -120,18 +124,18 @@ Make a bounded wait survive: stop the hook refusing a write that documents the a
 
 Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.
 
-- **Progress**: active -- 0/1 batches, 4/7 tasks done -- 586 is PARTIAL so this is underway; 605 follows 523. Narrowing is miscalibrated and no task is filed.
+- **Progress**: active -- 0/1 batches, 5/7 tasks done -- 586 is PARTIAL so this is underway; 605 follows 523. Narrowing is miscalibrated and no task is filed.
 - **Review**: none
 - **Gate**: verify-deploy reports no standing red and keys its skip-unchanged cache correctly; every known-failing suite carries a declared roster row and no passing suite keeps one; each repaired gate is shown to fire on a case it previously missed; and a narrow edit resolves to a stated, materially smaller suite set.
 
-**Batch 1** -- The standing reds, the enforcement that silently never runs, and the battery own cost (4/7 done)
+**Batch 1** -- The standing reds, the enforcement that silently never runs, and the battery own cost (5/7 done)
 
 ```
-/orchestrate 521, 586, 605
-521 PARTIAL         Fix the agent glob to match the -implement-agent.md variant
+/orchestrate 586, 605
 586 PARTIAL         Stand up the suite and gate wall-clock cost consumer: delete, optimize, or de...
 605 blocked:586     Flag an advisory known-failures roster row whose named suite now passes
 511 done            Require git grep, not plain grep, for scope-hypothesis counts
+521 done            Fix the agent glob to match the -implement-agent.md variant
 523 done            Make Gate 27 MISSING_DECLARATION count call sites, not whole-file substring m...
 525 done            Repair the always-failing extensions-directory fallback in the task-type dete...
 631 done            Replace test-typescript-verify.sh's fixed-depth REPO_ROOT walk with a boundar...
