@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
-# test-slice-series.sh - Fixture-driven regression suite for slice-series.sh. Phase 1 covers
-# the static no-push/no-forge assertion (written and passing before any other case, per this
-# task's own Decision record) and every `check` refusal class plus its passing path. Phase 2
-# adds `build` cases and the untouched-HEAD/index/worktree assertion. Phase 3 adds `status`
-# cases, the union check, and two further static assertions (repo-agnosticism; no dependency on
-# review-stack-prepare.sh).
+# test-slice-series.sh - Fixture-driven regression suite covering slice-series.sh,
+# commands/slice.md, and (as of the fourth declared subject below) slice-gate-forecast.sh.
+# Phase 1 covers the static no-push/no-forge assertion (written and passing before any other
+# case, per this task's own Decision record) and every `check` refusal class plus its passing
+# path. Phase 2 adds `build` cases and the untouched-HEAD/index/worktree assertion. Phase 3 adds
+# `status` cases, the union check, and two further static assertions (repo-agnosticism; no
+# dependency on review-stack-prepare.sh). A later addition covers the proposal-time
+# greenness-verifiability statement and the per-slice predicted-gate-status forecast (static
+# assertions over commands/slice.md) and the STEP 4a plan-commit fixture (slice_plan_dir is left
+# clean by a /slice --plan-shaped write-then-commit).
 #
 # Follows the deployed-shape sandbox convention established by test-milestone-review-handoff.sh
 # / test-review-stack-prepare.sh (deploy-root-guard.sh's default structural check requires the
@@ -45,9 +49,16 @@ LIBDIR="$(dirname "$GUARD")/lib"
 CMD="$(common_test_resolve_subject "commands/slice.md" "deploy-tree-first" \
   "$REPO_ROOT/.claude/commands/slice.md" \
   "$EXT_ROOT/git/commands/slice.md")" || exit 2
+# SGF -- scripts/slice-gate-forecast.sh, the fourth declared subject: resolved the same
+# deploy-tree-first way as SS/GUARD/CMD above, used only by the STEP 4a plan-commit fixture
+# below (which installs it into its own sandbox the same way install_scripts installs SS).
+SGF="$(common_test_resolve_subject "slice-gate-forecast.sh" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/scripts/slice-gate-forecast.sh" \
+  "$EXT_ROOT/git/scripts/slice-gate-forecast.sh")" || exit 2
 common_test_declare_subject "$SS"
 common_test_declare_subject "$GUARD"
 common_test_declare_subject "$CMD"
+common_test_declare_subject "$SGF"
 
 PASSED=0
 FAILED=0
@@ -2304,6 +2315,86 @@ if grep -qF 'Decision D9' "$CMD" \
   common_test_pass "static check: the D9 paths-immutability and abandon-reconciliation subsection exists in slice.md, including the merged-drop exemption"
 else
   common_test_fail "static check: the D9 subsection is missing expected content" ""
+fi
+
+# =====================================================================
+# Static assertion: STEP 3/STEP 4 state the undeclared-greenness condition explicitly, in this
+# repository's phrasing (neither key declared -- the "UNVERIFIABLE" state), rather than that
+# surfacing only later as a post-build exit-20 skipped-no-command report.
+# =====================================================================
+if grep -qF 'greenness  UNVERIFIABLE' "$CMD" \
+  && grep -qF 'no verification_scope.closing_gate declared' "$CMD" \
+  && grep -qF "this repository's undeclared greenness means" "$CMD"; then
+  common_test_pass "static check: STEP 3/STEP 4 carry the undeclared-greenness-verifiability statement"
+else
+  common_test_fail "static check: the undeclared-greenness statement is missing from STEP 3 and/or STEP 4" ""
+fi
+
+# =====================================================================
+# Static assertion: STEP 4's proposal carries the per-slice predicted-gate-status report,
+# invoking slice-gate-forecast.sh and printing its output as its own labeled block beside the
+# table -- never folded into the `generated` bar-counting exemption line.
+# =====================================================================
+if grep -qF 'slice-gate-forecast.sh forecast' "$CMD" \
+  && grep -qF 'predicted-gate-status forecast' "$CMD" \
+  && grep -qF ' forecast   a  RED' "$CMD"; then
+  common_test_pass "static check: STEP 4's proposal carries the per-slice predicted-gate-status forecast report"
+else
+  common_test_fail "static check: the per-slice predicted-gate-status forecast report is missing from STEP 4" ""
+fi
+
+# =====================================================================
+# STEP 4a fixture: a /slice --plan-shaped write followed immediately by the exact commit
+# invocation STEP 4a specifies leaves slice_plan_dir clean -- the leak this phase closes. Needs
+# its own sandbox (git-commit-scoped.sh serializes through specs/.commit-lock/, so `specs/`
+# must exist) and its own resolved git-commit-scoped.sh copy.
+# =====================================================================
+GCS="$(common_test_resolve_subject "git-commit-scoped.sh" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/scripts/git-commit-scoped.sh" \
+  "$EXT_ROOT/core/scripts/git-commit-scoped.sh")" || exit 2
+common_test_declare_subject "$GCS"
+
+step4a_repo="$(mktemp -d -p "$WORKDIR")"
+git init -q -b main "$step4a_repo"
+git -C "$step4a_repo" config user.email "test@example.com"
+git -C "$step4a_repo" config user.name "Test Suite"
+mkdir -p "$step4a_repo/specs"
+echo '{}' >"$step4a_repo/specs/state.json"
+git -C "$step4a_repo" add specs/state.json >/dev/null 2>&1
+git -C "$step4a_repo" commit -q -m base >/dev/null 2>&1
+
+# Deployed-shape install, same convention as install_scripts above: git-commit-scoped.sh (like
+# every script in this family) resolves its own PROJECT_ROOT as "${SCRIPT_DIR}/../..", correct
+# ONLY when run from a deployed .claude/scripts/ tree. Invoking the resolved $GCS path directly
+# against step4a_repo would instead resolve PROJECT_ROOT to THIS suite's own real repository.
+mkdir -p "$step4a_repo/.claude/scripts/lib"
+cp -r "$LIBDIR/." "$step4a_repo/.claude/scripts/lib/"
+cp "$GUARD" "$step4a_repo/.claude/scripts/deploy-root-guard.sh"
+cp "$GCS" "$step4a_repo/.claude/scripts/git-commit-scoped.sh"
+chmod +x "$step4a_repo"/.claude/scripts/*.sh
+
+series_id="step4afix"
+plan_dir="$step4a_repo/.slice-plans"
+mkdir -p "$plan_dir"
+echo '{"slices":[]}' >"$plan_dir/${series_id}.json"
+
+( cd "$step4a_repo" && bash .claude/scripts/git-commit-scoped.sh \
+    --message "slice: write plan ${series_id}" \
+    --session "sess_slice_${series_id}" \
+    -- ".slice-plans/${series_id}.json" ) >/dev/null 2>&1
+step4a_status="$(git -C "$step4a_repo" status --porcelain -- "$plan_dir" 2>/dev/null)"
+if [ -z "$step4a_status" ]; then
+  common_test_pass "STEP 4a fixture: a write-then-commit of a plan file via git-commit-scoped.sh leaves slice_plan_dir clean"
+else
+  common_test_fail "STEP 4a fixture: slice_plan_dir not clean after the commit" "$step4a_status"
+fi
+rm -rf "$step4a_repo"
+
+if grep -qF 'next:  review the plan, or edit it and re-run' "$CMD" \
+  && ! grep -qF 'next:  commit and review the plan' "$CMD"; then
+  common_test_pass "static check: STEP 4a's printed next-step line no longer instructs a commit"
+else
+  common_test_fail "static check: STEP 4a's next-step line still instructs a commit, or the rewritten line is missing" ""
 fi
 
 echo ""

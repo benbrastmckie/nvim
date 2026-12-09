@@ -474,7 +474,7 @@ phase is independent of Phases 2 and 3 in substance — it shares only the file.
 
 ---
 
-### Phase 5: Fixture coverage for both reporting paths and the STEP 4a commit [NOT STARTED]
+### Phase 5: Fixture coverage for both reporting paths and the STEP 4a commit [COMPLETED]
 
 **Goal**: the undeclared-repository path, the declared-with-predicted-red path, and the STEP 4a
 clean-`slice_plan_dir` outcome are each pinned by a fixture, so none of the three can silently
@@ -482,13 +482,13 @@ regress.
 
 **Tasks**:
 
-- [ ] Create `agent-system/extensions/git/scripts/tests/test-slice-gate-forecast.sh` as
+- [x] Create `agent-system/extensions/git/scripts/tests/test-slice-gate-forecast.sh` as
       `slice-gate-forecast.sh`'s own suite, following the deployed-shape sandbox convention
       `test-slice-series.sh` already uses (`common_test_repo_root` / `common_test_ext_root` /
       `common_test_resolve_subject`, never a fixed-depth parent walk). Creating this file also
       maps the new script for `suite_selection_select`, which otherwise returns `__FULL_SWEEP__`
-      for every future touch of it.
-- [ ] Cover, in that suite: the **undeclared-repository path** — a fixture root whose
+      for every future touch of it. *(completed; 14 cases, all passing from the source store)*
+- [x] Cover, in that suite: the **undeclared-repository path** — a fixture root whose
       `.claude-extensions.json` declares neither `verification_scope` nor
       `coupled_generated_surfaces` produces the reported no-op and the UNVERIFIABLE state, exit 0;
       and the **declared-with-predicted-red path** — a fixture root declaring `project_gates`
@@ -496,22 +496,26 @@ regress.
       matches a slice's assigned path and whose `generated_paths` member falls outside that
       slice's own path set and inside the declared gate's `input_corpus`, produces that gate named
       as predicted RED for that slice. Add the fail-open negative cases alongside: absent key,
-      empty array, malformed entry, no `jq`.
-- [ ] In `agent-system/extensions/git/scripts/tests/test-slice-series.sh`, add the two cases this
+      empty array, malformed entry, no `jq`. *(completed; also added a GREEN-path case: a slice
+      whose own declared paths cover the generated path too)*
+- [x] In `agent-system/extensions/git/scripts/tests/test-slice-series.sh`, add the two cases this
       task's DONE WHEN names at the command surface: a static assertion that STEP 3/STEP 4 carry
       the undeclared-greenness statement, and a static assertion that STEP 4's proposal carries
       the per-slice predicted-gate-status report. Declare the new script as a fourth subject
       alongside `SS`, `GUARD` and `CMD`, and update the suite's own header comment, which today
-      describes it as covering `slice-series.sh` only.
-- [ ] Add the STEP 4a fixture: in a sandbox repository (with `specs/` created, since
+      describes it as covering `slice-series.sh` only. *(completed)*
+- [x] Add the STEP 4a fixture: in a sandbox repository (with `specs/` created, since
       `git-commit-scoped.sh` serializes through `specs/.commit-lock/`), write a plan file into
       `slice_plan_dir` and run the exact invocation STEP 4a specifies — explicit single-file
       pathspec, no `--task`, `sess_slice_<series_id>` session literal — then assert
       `git status --porcelain <plan_dir>` is EMPTY. Pair it with a static assertion that STEP 4a's
-      printed next-step line contains no commit instruction.
-- [ ] Register `tests/test-slice-gate-forecast.sh` in
-      `agent-system/extensions/git/manifest.json`'s `provides.scripts`.
-- [ ] Add no task-number reference to any test file.
+      printed next-step line contains no commit instruction. *(completed; required installing
+      git-commit-scoped.sh into the fixture's own deployed-shape sandbox rather than invoking the
+      resolved $GCS path directly, since it resolves its own PROJECT_ROOT the same
+      ${SCRIPT_DIR}/../.. way every script in this family does)*
+- [x] Register `tests/test-slice-gate-forecast.sh` in
+      `agent-system/extensions/git/manifest.json`'s `provides.scripts`. *(completed)*
+- [x] Add no task-number reference to any test file. *(completed)*
 
 **Timing**: 2 hours
 
