@@ -120,7 +120,7 @@
       "project_number": 795,
       "project_name": "trim_skill_orchestrate_prose_and_standards_fixes",
       "title": "Trim skill-orchestrate SKILL.md with prose-only edits and fix its standards violations",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "topic": "orchestrator",
       "effort": "medium",
@@ -133,7 +133,7 @@
         "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
       ],
       "created": "2026-12-09T18:30:49Z",
-      "last_updated": "2026-12-09T18:58:42Z",
+      "last_updated": "2026-12-09T20:01:36Z",
       "audit_verdict": {
         "proposal": {
           "id": "trim_skill_orchestrate_prose_and_standards_fixes",
@@ -229,6 +229,11 @@
           "path": "specs/795_trim_skill_orchestrate_prose_and_standards_fixes/plans/01_trim-skill-orchestrate-plan.md",
           "type": "plan",
           "summary": "Five-phase light-tier implementation plan, 2.75h estimated, five sequential dependency waves."
+        },
+        {
+          "path": "specs/795_trim_skill_orchestrate_prose_and_standards_fixes/summaries/01_trim-skill-orchestrate-summary.md",
+          "type": "summary",
+          "summary": "Five-phase prose-only trim of skill-orchestrate/SKILL.md (31,917 B -> 28,716 B), standards-violation fixes, budget-ledger refresh, redeploy and verification, with a full No-Content-Lost Audit table."
         }
       ],
       "next_artifact_number": 2,
@@ -236,7 +241,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 2
-      }
+      },
+      "completion_summary": "Trimmed agent-system/extensions/core/skills/skill-orchestrate/SKILL.md from 31,917 B to 28,716 B by prose-only edits (no script/test/behavior change), fixed every named standards violation (record-versioning language, opaque labels, an orphaned sentence), refreshed orchestrator-context-budget.json's measurement/derivation ledger, redeployed, and verified: Gate 20's per-file check PASSES with 2,784 B headroom under the unmoved 31,500 B ceiling."
     },
     {
       "project_number": 794,

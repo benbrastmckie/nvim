@@ -1,7 +1,7 @@
 # Implementation Plan: Task #795
 
 - **Task**: 795 - Trim skill-orchestrate SKILL.md with prose-only edits and fix its standards violations
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.75 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/795_trim_skill_orchestrate_prose_and_standards_fixes/reports/01_trim-skill-orchestrate-research.md

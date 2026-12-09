@@ -21,14 +21,27 @@
       "category": "PATTERN",
       "source_artifact": "specs/795_trim_skill_orchestrate_prose_and_standards_fixes/summaries/01_trim-skill-orchestrate-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["deploy-tree-first", "test-fixture", "drift-gate", "pre-redeploy", "symlink", "verify-touched"]
+      "suggested_keywords": [
+        "deploy-tree-first",
+        "test-fixture",
+        "drift-gate",
+        "pre-redeploy",
+        "symlink",
+        "verify-touched"
+      ]
     },
     {
       "content": "A verify-touched.sh scoped run that batches many suites in one run-all.sh parallel-pool invocation can report spurious FAILs from pre-existing parallel-execution contention/flakiness in stateful fixtures (shared EXT_ROOT resolution, concurrent fixture directories), even for suites whose content is wholly unrelated to the edited files. Before attributing a verify-touched.sh FAIL to the edit under review, re-run the specific failing suite standalone (bash run-all.sh --only <suite>) -- a suite that fails only inside the large batch and passes standalone is a harness-contention artifact, not a regression.",
       "category": "PATTERN",
       "source_artifact": "specs/795_trim_skill_orchestrate_prose_and_standards_fixes/summaries/01_trim-skill-orchestrate-summary.md",
       "confidence": 0.75,
-      "suggested_keywords": ["verify-touched", "parallel-pool", "flaky-test", "standalone-rerun", "test-contention"]
+      "suggested_keywords": [
+        "verify-touched",
+        "parallel-pool",
+        "flaky-test",
+        "standalone-rerun",
+        "test-contention"
+      ]
     }
   ],
   "sapience_notes": [
@@ -85,7 +98,11 @@
     "session_id": "sess_1796841279_5532a0",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 5,
     "phases_total": 5
   }

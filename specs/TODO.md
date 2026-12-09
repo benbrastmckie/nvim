@@ -13,10 +13,10 @@ next_project_number: 797
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,529,530,533,540,544,546,550,559,586,593,640,670,671,674,718,730,745,747,754,757,764,768,775,789,790,795 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 542,566,576,594,605,655,672,679,686,719,728,749,755,791,796 | 439,480,530,533,586,593,670,718,730,747,754,789,790,795 | core-agent-system, extensions, neovim, ... |
-| 3 | 552,595,720,729,769,792,794 | 542,594,719,728,755,791,796 | core-agent-system, extensions, neovim, ... |
-| 4 | 561,596,721,793 | 552,595,720,792,795 | neovim, agent-system, solver-extension |
+| 1 | 342,384,437,439,480,498,529,530,533,540,544,546,550,559,586,593,640,670,671,674,718,730,745,747,754,757,764,768,775,789,790,796 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 542,566,576,594,605,655,672,679,686,719,728,749,755,791,794 | 439,480,530,533,586,593,670,718,730,747,754,789,790,796 | core-agent-system, extensions, neovim, ... |
+| 3 | 552,595,720,729,769,792 | 542,594,719,728,755,791 | core-agent-system, extensions, neovim, ... |
+| 4 | 561,596,721,793 | 552,595,720,792 | neovim, agent-system, solver-extension |
 | 5 | 454,722 | 561,721 | core-agent-system, neovim |
 | 6 | 641 | 454 | agent-system |
 | 7 | 642 | 641 | agent-system |
@@ -67,9 +67,8 @@ next_project_number: 797
 789 [PARTIAL] — Stop a rolling-dispatch call from shrinking the shared cycle...
   └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
   └─ 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-795 [IMPLEMENTING] — Trim skill-orchestrate SKILL.md with prose-only edits and fix...
-  └─ 796 [NOT STARTED] — Move skill-orchestrate's inline loop bookkeeping into tested...
-    └─ 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
+796 [NOT STARTED] — Move skill-orchestrate's inline loop bookkeeping into tested...
+  └─ 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
 
 ### Agent System
 
@@ -129,12 +128,13 @@ next_project_number: 797
 
 ### 795. Trim skill-orchestrate SKILL.md with prose-only edits and fix its standards violations
 - **Effort**: medium
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [795_trim_skill_orchestrate_prose_and_standards_fixes/reports/01_trim-skill-orchestrate-research.md]
 - **Plan**: [795_trim_skill_orchestrate_prose_and_standards_fixes/plans/01_trim-skill-orchestrate-plan.md]
+- **Summary**: [795_trim_skill_orchestrate_prose_and_standards_fixes/summaries/01_trim-skill-orchestrate-summary.md]
 
 **Description**: Trim skill-orchestrate SKILL.md by prose-only edits with no behavior change, and fix its standards violations. SOURCE STORE IS THE EDIT TARGET: every file this task modifies lives under agent-system/extensions/core/ (never the deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**. LIVE SYMPTOM (measured 2026-12-09): verify-deploy.sh --only-gate 20 FAILs because agent-system/extensions/core/skills/skill-orchestrate/SKILL.md is 31,917 B against a 31,500 B ceiling in ORCHESTRATOR_BUDGET_GATE_MODE=hard; the ceiling has been raised seven times since 2026-11-29 (25,000 B on 2026-11-04) rather than the file trimmed. GOAL: roughly 26.5 KB, the per-file check green with headroom, ceiling_bytes NOT raised. SCOPE: (1) collapse the Context References list -- every script is already named at the Move that calls it; (2) collapse the Skill-to-Agent Mapping table -- the agent comes verbatim from each dispatch row; (3) shrink Move 1's inventory of what orchestrate-cycle-plan.sh does, plus the focus_prompt and sub-case-3b rationale, to what the lead must act on, and repair the focus_prompt paragraph whose trailing colon is interrupted by an unrelated paragraph before its code block; (4) replace the "A prepared row that will never be issued" paragraph with a one-line pointer to docs/architecture/orchestrate-state-machine.md's "Unwinding an Unconsumed Dispatch" section, first confirming that section carries the reconcile-task-status.sh follow-up and the handoff-identity staleness caveat and adding them there if not; (5) trim the forced-round paragraph and merge the two near-identical task-lock.sh session-register/queue-register blocks into one; (6) remove design-history rationale tails in Move 3 comments and in Move 4 (AskUserQuestion relay, watchdog reap) while keeping every executable instruction; (7) fix record-versioning language ("this corrects a stale listing here", "Degrades to today's barrier"), replace opaque labels lacking a durable anchor (D4, Decision 2, Mechanism B, V5 contention manifest) with a named section or file anchor, and resolve the orphaned "Move 3 only; Move 5's table is separate." sentence. CONSTRAINTS: no script, test, or behavior change. Relocate only RATIONALE behind pointers, never a step the lead must execute -- the gate counts only SKILL.md bytes, and an execution-bearing pointer into the 173 KB state-machine document costs more context at run time than the bytes it removes. Preserve every test-pinned string: headings "### Move 2: Dispatch", "### Move 3: Postflight", "### Move 4: Branch", "## MUST NOT (Postflight Boundary)"; ".agent" inside Move 2; stall_suspected, stranded_suspected, stall_reprompted, pending_stall_reprompt, .verdict and the literal "def reprompted:" jq program inside Move 3, with no "# Agent tool" comment there; the orchestrate-record-decision.sh -> orchestrate-retract-blocked-phase.sh -> "Clear" ordering in Move 4. In context/config/orchestrator-context-budget.json refresh only measured_bytes/measured_at and add a dated derivation entry in that file's house style. RESEARCH MUST: re-measure at HEAD before trusting any byte figure here; re-derive the pinned-string list by grepping every scripts/tests and scripts/lint consumer of SKILL.md rather than trusting this list; produce a per-passage disposition (keep / shrink / relocate-rationale / delete) with the anchor each relocated passage lands under. PRIOR ART (read before planning): specs/archive/316_trim_skill_orchestrate_under_gate20_ceiling/summaries/01_trim-skill-orchestrate-gate20-summary.md trimmed this same file from 20,930 B to 19,855 B by relocate-and-trim and recorded a No-Content-Lost Audit table; the file has since grown by 12 KB, so pointer relocation alone has not held and is not the main lever here. specs/archive/786_orchestration_simplification_pass/summaries/01_orchestration-simplification-pass-summary.md records a removal premise that research overturned at HEAD -- treat every "safe to remove" claim in this description as a hypothesis to confirm, not a finding. The summary for this task MUST carry the same No-Content-Lost Audit table: one row per removed or shrunk passage, naming where its content now lives (or why it was redundant) and that it was verified present. VERIFY: verify-deploy.sh --only-gate 20 per-file check PASSES; test-stall-reprompt-wiring.sh, test-routing-resolution.sh, test-orchestrate-retract-blocked-phase.sh, test-lint-postflight-boundary.sh, test-orchestrate-context-growth.sh and test-verify-deploy-context-budget.sh all pass; check-task-references.sh clean; a before/after diff review confirms no executable instruction was dropped; decide whether .opencode/skills/skill-orchestrate needs the mirrored change. OUT OF SCOPE: gate 20's eager-load baseline failure (CLAUDE.md plus rules, not this file), which the open record gate20_eager_load_budget_over_baseline owns; any script extraction, which the follow-on record owns.
 
