@@ -120,7 +120,7 @@
       "project_number": 795,
       "project_name": "trim_skill_orchestrate_prose_and_standards_fixes",
       "title": "Trim skill-orchestrate SKILL.md with prose-only edits and fix its standards violations",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "topic": "orchestrator",
       "effort": "medium",
@@ -132,7 +132,7 @@
         "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
       ],
       "created": "2026-12-09T18:30:49Z",
-      "last_updated": "2026-12-09T18:48:37Z",
+      "last_updated": "2026-12-09T18:49:02Z",
       "audit_verdict": {
         "proposal": {
           "id": "trim_skill_orchestrate_prose_and_standards_fixes",
@@ -192,7 +192,7 @@
         },
         "degradations_count": 45
       },
-      "session_id": "sess_1796841279_5532a0",
+      "session_id": "sess_1796841279_5532a0_795",
       "route_verdict": {
         "verdict": "light_plan",
         "rationale": "Two files (one SKILL.md with several independent, already-disposition-mapped edit sites; one append-only JSON ledger with a single new entry), no phase dependency ordering needed, one verification command (verify-deploy.sh --only-gate 20 plus the named test suite) -- a short plan naming edit sites and verification adds value without needing phases.",
@@ -219,7 +219,12 @@
           "summary": "Re-measured SKILL.md at HEAD (31,917 B), isolated the full 813 B post-12-07 drift to two specific commits that match the task's own targeted trim passages, corrected the ceiling-raise count from seven to six, confirmed the state-machine doc's unwind section needs no addition, ruled out an .opencode mirror change, re-derived the pinned-string list (adding one missing heading and one whitespace-exact jq-block requirement), and produced a per-passage keep/shrink/relocate/delete disposition table with byte estimates."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 1
+      }
     },
     {
       "project_number": 794,
@@ -7439,7 +7444,7 @@
       "status": "not_started",
       "task_type": "meta",
       "topic": "solver-extension",
-      "description": "Give the offload a cost model, a ledger it learns from, and an estimate that does not overstate what it knows. GROUND (measured 2026-12-08): the same batches ran 20 to 60 percent slower in full3.log than in full1.log purely because 24.7 GB was already in use when the run started, so WALL TIME IS NOT A STABLE UNIT and a point estimate would be a fiction. The known shape of the work: 31 seeded variants and 8 fixed targets, 140 SMT commands and 16 compiled model-checker runs, live-guarded alone 2017 s and live-unguarded 922 s, two liveness controls together 30 percent of a 9654 s run. Prices read from the providers' own pages on 2026-12-08: Hetzner CCX53, 32 dedicated vCPU and 128 GB, EUR 0.7267 per hour excl. VAT with a monthly cap of EUR 453.49 in Helsinki, billed hourly postpaid and stopping on delete; CCX43, 16 vCPU and 64 GB, EUR 0.3766; CCX63, 48 vCPU and 192 GB, EUR 1.1626; snapshots EUR 0.0143 per GB per month; and every CCX size's create button reading that the product is currently unavailable. A GitHub-hosted 96-vCPU, 384 GB runner at USD 0.252 per minute is about USD 15 per hour, roughly twenty times the price, and is the escape hatch that needs no machine managed. A full suite at half an hour to an hour on a 128 GB machine is roughly EUR 0.35 to 0.75. WORK: (1) THE LEDGER. One record per offloaded target: what was built, on what shape of machine, how long it took, what it cost, and what the machine's load was. Keep it out of git where it is per-machine, and say which. (2) THE PRICE TABLE, per provider and per shape, with the date each figure was read and the provider's own page as its source, so a stale price is visible as stale rather than quietly wrong. (3) THE ESTIMATOR prints a RANGE and names what the range is made of -- the ledger's own spread for that target where there is history, and the stated spread of the measurement above where there is none. It must be able to say that it does not know. Include the cold start when the warm image is absent or stale, and the egress and snapshot charges, which are small but real. (4) THE UNIT. State plainly that the estimate tightens only when a load-independent unit is available, and what that unit is: solver resource units where the host exposes them, and a named proxy otherwise. Do not invent one here. (5) WHAT IS WORTH SENDING. Derive the break-even from the ledger rather than asserting it: a target is worth renting a machine for when its local cost exceeds the rental plus the transfer, and the comparison should be printable for any target. LEFT OUT: the transport itself; the authorisation and the routing; and any change to the solving repository's encoding or its own measurement work. DONE WHEN: the ledger records a real offloaded run; the estimator prints a range with its sources named for a target with history and for one without; a stale price is reported as stale rather than used; the cold start, egress and snapshot charges appear in an estimate that needs them; and the break-even comparison is printable for any target",
+      "description": "Give the offload a cost model, a ledger it learns from, and an estimate that does not overstate what it knows. GROUND (measured 2026-12-08): the same batches ran 20 to 60 percent slower in full3.log than in full1.log purely because 24.7 GB was already in use when the run started, so WALL TIME IS NOT A STABLE UNIT and a point estimate would be a fiction. The known shape of the work: 31 seeded variants and 8 fixed targets, 140 SMT commands and 16 compiled model-checker runs, live-guarded alone 2017 s and live-unguarded 922 s, two liveness controls together 30 percent of a 9654 s run. Prices, read on 2026-12-09 from the ACCOUNT'S OWN `GET /v1/pricing` on `api.hetzner.cloud` -- authoritative, machine-readable, token-authenticated, and the source this task's price table must read rather than any web page. The account bills in USD (`currency: USD`) at `vat_rate: 0.000000`, so net equals gross and the EUR figures taken from the provider's web pages the day before were in the wrong currency throughout. CCX53, 32 dedicated vCPU and 128 GB: USD 0.8574 per hour in hel1, USD 1.0088 in fsn1 and nbg1, USD 1.2332 in sin. CCX43, 16 vCPU and 64 GB: USD 0.4431 in hel1. Snapshot storage (`image.price_per_gb_month`): USD 0.0199. Primary IPv4: USD 0.60 a month, USD 0.0010 hourly. Included traffic: about 55 TB on a hel1 CCX53 against about 6.6 TB in the US locations, extra at USD 1.20 per TB and USD 8.30 in sin, so egress is not a cost at this scale. `server_backup` is a flat 20 percent surcharge on the server price and is not wanted; a volume at USD 0.0767 per GB per month is nearly four times snapshot storage and is not wanted either. Billing is hourly postpaid and stops on delete. A claim that every CCX size read as currently unavailable is RETRACTED: it came from create buttons that did not resolve on a fetch, and all six sizes are visible to the account. `GET /v1/invoices` and `GET /v1/billing` both return 404 -- THERE IS NO BILLING OR SPEND ENDPOINT, so the ledger of (1) is the only machine-readable record of what was actually spent, and an invoice can be had only from the console by hand. A GitHub-hosted 96-vCPU, 384 GB runner at USD 0.252 per minute is about USD 15 per hour, roughly twenty times the price, and is the escape hatch that needs no machine managed. A full suite at half an hour to an hour on a 128 GB machine is roughly USD 0.43 to 0.86, on a compression from 9654 s that is itself unmeasured. WORK: (1) THE LEDGER. One record per offloaded target: what was built, on what shape of machine, how long it took, what it cost, and what the machine's load was. Keep it out of git where it is per-machine, and say which. (2) THE PRICE TABLE, per provider and per shape, with the date each figure was read and its source named, so a stale price is visible as stale rather than quietly wrong. Where a provider exposes prices through its own API, as Hetzner does at `GET /v1/pricing`, READ THE API rather than transcribe a web page: the currency, the VAT rate and the per-location split all came out wrong when a page was transcribed by hand. Carry the currency and the VAT rate as fields, never as an assumption. (3) THE ESTIMATOR prints a RANGE and names what the range is made of -- the ledger's own spread for that target where there is history, and the stated spread of the measurement above where there is none. It must be able to say that it does not know. Include the cold start when the warm image is absent or stale, and the egress and snapshot charges, which are small but real. (4) THE UNIT. State plainly that the estimate tightens only when a load-independent unit is available, and what that unit is: solver resource units where the host exposes them, and a named proxy otherwise. Do not invent one here. (5) WHAT IS WORTH SENDING. Derive the break-even from the ledger rather than asserting it: a target is worth renting a machine for when its local cost exceeds the rental plus the transfer, and the comparison should be printable for any target. LEFT OUT: the transport itself; the authorisation and the routing; and any change to the solving repository's encoding or its own measurement work. DONE WHEN: the ledger records a real offloaded run; the estimator prints a range with its sources named for a target with history and for one without; a stale price is reported as stale rather than used; the cold start, egress and snapshot charges appear in an estimate that needs them; and the break-even comparison is printable for any target",
       "dependencies": [
         791
       ],
@@ -7448,7 +7453,7 @@
         "agent-system/extensions/solver/context/"
       ],
       "created": "2026-12-09T05:40:50Z",
-      "last_updated": "2026-12-09T05:40:50Z",
+      "last_updated": "2026-12-09T18:49:27Z",
       "session_id": "sess_1796794306_3d892f",
       "artifacts": [],
       "next_artifact_number": 1,
