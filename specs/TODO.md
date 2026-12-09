@@ -1,5 +1,5 @@
 ---
-next_project_number: 796
+next_project_number: 797
 ---
 
 # TODO
@@ -14,7 +14,7 @@ next_project_number: 796
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
 | 1 | 342,384,437,439,480,498,529,530,533,540,544,546,550,559,586,593,640,670,671,674,718,730,745,747,754,757,764,768,775,789,790,794,795 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 542,566,576,594,605,655,672,679,686,719,728,749,755,791 | 439,480,530,533,586,593,670,718,730,747,754,789,790 | core-agent-system, extensions, neovim, ... |
+| 2 | 542,566,576,594,605,655,672,679,686,719,728,749,755,791,796 | 439,480,530,533,586,593,670,718,730,747,754,789,790,795 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,595,720,729,769,792 | 542,594,719,728,755,791 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,721,793 | 552,595,720,792 | neovim, agent-system |
 | 5 | 454,722 | 561,721 | core-agent-system, neovim |
@@ -68,6 +68,7 @@ next_project_number: 796
   └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
   └─ 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 795 [NOT STARTED] — Trim skill-orchestrate SKILL.md with prose-only edits and fix...
+  └─ 796 [NOT STARTED] — Move skill-orchestrate's inline loop bookkeeping into tested...
 
 ### Agent System
 
@@ -112,6 +113,17 @@ next_project_number: 796
 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
 
 ## Tasks
+
+### 796. Move skill-orchestrate's inline loop bookkeeping into tested scripts
+- **Effort**: large (3-6 hours)
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: Task 795
+
+**Description**: Move skill-orchestrate's inline loop bookkeeping out of SKILL.md into tested scripts, behavior-preserving, so the lead executes script calls instead of reconstructing bash from prose. SOURCE STORE IS THE EDIT TARGET: every file this task modifies lives under agent-system/extensions/core/ (never the deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**. GROUND (measured 2026-12-09): agent-system/extensions/core/skills/skill-orchestrate/SKILL.md is 31,917 B, of which about 12.9 KB is fenced bash the lead must transcribe and run by hand; Move 3 alone is 8.8 KB. Expected saving is a further 8-9 KB beyond the prose-only trim this record is ordered after, landing near 18 KB. FOUR EXTRACTIONS, each its own phase with its own test, largest first: (A) MOVE 3 BOOKKEEPING, about 4-5 KB -- the watchdog-alert and idle-notice fold-in, ask_user accumulation into pending_ask_user, the infra-failure charge against MAX_INFRA_FAILURES, and the stall/strand jq program that routes to pending_stall_reprompt/stall_ledger or failed_tasks. Research decides the home: inside scripts/orchestrate-cycle-postflight.sh (232 KB, already the postflight boundary's sole implementation and already a writer of mt_state_file's failed_tasks) or a thin sibling script. The lead keeps ONLY its judgment inputs -- task_transport_error, the quota fields, and writing the Agent return text verbatim for the message-findings recovery. scripts/tests/test-stall-reprompt-wiring.sh extracts the jq program from SKILL.md by sed and asserts several strings inside the Move 3 region, so it must be re-pointed at the new home in the same phase, never left asserting an absence. (B) WATCHDOG LAUNCH AND REAP, about 2.2 KB -- the reap-before-launch block in Move 2 and the inner-pid/group-signal reap prose in Move 4 become subcommands of scripts/orchestrate-dispatch-watchdog.sh or a small control script; the never-awaited and non-blocking-reap guarantees must hold, with a test that a prior cycle's watchdog is reaped and none is orphaned. (C) MOVE 4 FINALIZATION, about 1.5 KB -- exit_status resolution, the specs/ residue check, session-release, queue-finish, .dispatch/ removal for completed tasks, and the .return-meta-multi write become one script. This also closes a fidelity hazard: today's exit_status code block ends with a "plus the deferred_self_modifying/deferred_deploy_checkpoint checks -- see orchestrate-state-machine.md" comment, so the lead completes the three-branch precedence from prose; the script must implement the full precedence documented in that document's "Consolidated Output and Exit-Status Resolution" section and be tested against each branch. (D) MOVE 1 FLAG SPLICING, about 0.7 KB -- research decides whether writing the invocation's flags once in Setup and passing a flags file to orchestrate-cycle-plan.sh is worth the interface change; drop this part if it is not. CONSTRAINTS: strictly behavior-preserving -- same mt_state_file fields, same verdict handling, same commit and lock ordering, same stderr log lines that any consumer greps. Each extraction lands with a characterization test written BEFORE the move that captures current behavior from fixtures, then passes unchanged after it. Follow context/patterns/external-process-wait.md and bounded-build-waiter.md for any backgrounded call; use the "| not" jq pattern, never "!="; keep the postflight boundary and context-flatness MUST NOT sections true. SKILL.md keeps every test-pinned heading ("### Move 2: Dispatch", "### Move 3: Postflight", "### Move 4: Branch", "## MUST NOT (Postflight Boundary)") and the orchestrate-record-decision.sh -> orchestrate-retract-blocked-phase.sh -> "Clear" ordering. Update docs/architecture/orchestrate-state-machine.md and docs/architecture/orchestrate-cycle-postflight.md to name the new homes, register any new script in docs/reference/utility-scripts-inventory.md or index-entries.json as the conventions require, and LOWER ceiling_bytes in context/config/orchestrator-context-budget.json to the new size plus modest headroom with a dated derivation entry in house style, so the saving is locked in. RESEARCH MUST: re-measure at HEAD; enumerate every consumer of each moved block (tests, lints, hooks, docs) by grep; state for each extraction the exact input/output contract and what stays lead-side and why; check the open records that also declare SKILL.md or orchestrate-cycle-postflight.sh in file_scope and report any ordering constraint. PRIOR ART (read before planning): specs/archive/316_trim_skill_orchestrate_under_gate20_ceiling/ and specs/archive/289_clear_orchestrator_context_budget_gate/ trimmed this file by relocating prose behind pointers and the file regrew past each ceiling; specs/archive/147_build_orchestrate_cycle_plan/ is the precedent for this record's method -- it collapsed the pre-dispatch half of the loop into orchestrate-cycle-plan.sh -- and its summary is the model for scope, phasing and reasoned exclusions. specs/archive/786_orchestration_simplification_pass/ records a removal premise that research overturned at HEAD: treat every size and safety claim here as a hypothesis to confirm. The summary MUST carry a No-Content-Lost Audit table, one row per moved block, naming its new home and the test that covers it. VERIFY: the full source-store test suite passes with no new failures; verify-deploy.sh passes gate 20's per-file check at the lowered ceiling; a dry-run and one real single-task /orchestrate run complete through Move 5 after redeploy; decide whether .opencode/skills/skill-orchestrate needs the mirrored change.
+
+---
 
 ### 795. Trim skill-orchestrate SKILL.md with prose-only edits and fix its standards violations
 - **Effort**: medium
