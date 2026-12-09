@@ -57,8 +57,8 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 439, 480, 498, 521, 529, 530, 533, 536, 544, 546, 550, 559, 586, 593, 640, 671, 674, 686, 718, 730, 745, 747, 750, 754, 757, 764, 768, 775
-2. 540, 542, 548, 566, 576, 594, 605, 679, 719, 728, 749, 752, 755, 756
+1. 342, 384, 437, 439, 480, 498, 521, 529, 530, 533, 536, 544, 546, 550, 559, 586, 593, 640, 671, 674, 718, 730, 745, 747, 750, 754, 757, 764, 768, 775, 789
+2. 540, 542, 548, 566, 576, 594, 605, 679, 686, 719, 728, 749, 752, 755, 756
 3. 552, 553, 595, 720, 729, 769
 4. 561, 596, 598, 670, 721
 5. 454, 655, 672, 722
@@ -82,12 +82,13 @@ Settle which paths a phase commit may drop and from which root, detect a phase t
 
 **Batch 3** -- The chain tail on git-commit-scoped.sh: one territory, every blocker in batch 1 above
 
+No command until 789 lands -- blocked by an out-of-batch predecessor not in this batch.
+
 ```
-/orchestrate 536, 548, 553, 598, 655
 548 blocked:536     Harvest a plan's declared contingency files into file_scope, and stop the con...
 553 blocked:536,548 Name the typst-sync gate as the cause when git-commit-scoped.sh reports a ref...
 598 blocked:548,553 Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path ...
-655 blocked:553,598 Declare generated paths so they collapse in review
+655 blocked:553,598,789  Declare generated paths so they collapse in review
 536 ready           Source-store-aware commit path and plan-time registration-description review
 ```
 
@@ -440,4 +441,5 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 764 ready           Carve out the gitignored-specs case in task-landing-verify.sh's V2 attributio...
 768 ready           Port the test-suite git guard into core common.sh
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...
+789 ready           Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop t...
 ```
