@@ -1,6 +1,1379 @@
 {
   "completed_projects": [
     {
+      "project_number": 777,
+      "project_name": "route_verdict_contract",
+      "status": "completed",
+      "task_type": "meta",
+      "title": "Route-verdict vocabulary, storage and validation contract",
+      "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: Define the route-verdict contract every later task in the series consumes. Two closed sets:\n- Research verdict (ends every research round): needs_more_research; implement_direct (skip planning; the research report is the implementer's spec); light_plan; phased_plan (multi-phase with explicit phase dependencies / waves); divide (spawn child tasks).\n- Plan verdict (ends every plan round): research (back to research); probe (one cheap bounded question); revise; divide; hold_until (carries a named, machine-checkable condition: a task completes, a file exists, a command exits 0, a date, or an explicitly human-only condition); implement.\nEach verdict carries a one-line rationale and the evidence signals that produced it.\n\nSTORAGE: carried as the optional `next` proposal key on .return-meta.json; persisted on the task entry in state.json as the current verdict plus an append-only history (verdict, phase, dispatch_seq, timestamp, disposition: accepted | refused+gate name). Write path through update-task-status.sh / state-write.sh (no raw jq writes).\n\nMAPPING: a table in a new contract file (context/contracts/route-verdict.md) mapping every verdict onto exactly one SF-1 move (research | plan | implement | pr | deliver | ask | split) plus a tier/qualifier field (e.g. light_plan -> plan+tier=light, phased_plan -> plan+tier=phased, implement_direct -> implement+qualifier=no_plan, divide -> split, hold_until -> ask or a held qualifier per the SF-1 record, probe -> research+qualifier=probe). The contract records that it supersedes the comparison-only scope of adaptive_task_orchestration_for_comparison (the lead abandons that task separately).\n\nSF-1 COMPATIBILITY (binding): this series supersedes adaptive_task_orchestration_for_comparison and keeps cross-harness compatibility with sf1-engine's vision/design/adaptive-tasks.md (/home/benjamin/Projects/Sapience/sf1-engine). The verdict travels as the optional `next` proposal key on .return-meta.json; the verdict vocabulary is a SUPERSET of that record's closed move union (research | plan | implement | pr | deliver | ask | split) -- every verdict maps onto exactly one of those moves plus a tier/qualifier field; status values, state fields and task-directory formats stay readable and rewritable by the SF-1 kernel with no field lost; every proposal is validated against depth budget, effort budget and admission before being acted on, with refusals recorded and the default move taken (that record's rulings AT1-AT3, AT10).\n\nSCHEMA SURFACES: context/schemas/state-schema.json (documented-optional fields; absent means no verdict), context/formats/return-metadata-file.md (`next` key), docs/architecture/handoff-schema.md. Validators reject an unknown verdict value, a hold_until without a condition, and a verdict from the wrong set for the phase.\n\nEvidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.\n\nDONE WHEN: schema + validators + fixtures exist for every verdict value in both sets (valid and rejected cases); a state file carrying a verdict history round-trips through the SF-1 kernel's reader with no field lost (or a documented fixture proves the shared-contract shape if the kernel reader is not runnable from this repo); every existing test suite passes unchanged when no verdict is written; deploy-headless.sh redeploy is clean.",
+      "topic": "orchestrator",
+      "dependencies": [],
+      "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/contracts/route-verdict.md",
+        "agent-system/extensions/core/context/formats/return-metadata-file.md",
+        "agent-system/extensions/core/context/reference/state-management-schema.md",
+        "agent-system/extensions/core/context/schemas/orchestrator-handoff-schema.json",
+        "agent-system/extensions/core/context/schemas/state-schema.json",
+        "agent-system/extensions/core/docs/architecture/handoff-schema.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/scripts/lib/route-verdict-vocabulary.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+        "agent-system/extensions/core/scripts/skill-base.sh",
+        "agent-system/extensions/core/scripts/state-write.sh",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
+        "agent-system/extensions/core/scripts/tests/suite-selection-map.data",
+        "agent-system/extensions/core/scripts/tests/test-lint-fixture-dependency-declaration.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-unwind-dispatch.sh",
+        "agent-system/extensions/core/scripts/tests/test-postflight-deploy-gate.sh",
+        "agent-system/extensions/core/scripts/tests/test-redeploy-checkpoint-promotion.sh",
+        "agent-system/extensions/core/scripts/tests/test-route-verdict-vocabulary.sh",
+        "agent-system/extensions/core/scripts/tests/test-skill-base-lifecycle.sh",
+        "agent-system/extensions/core/scripts/tests/test-update-task-status.sh",
+        "agent-system/extensions/core/scripts/tests/test-validate-handoff.sh",
+        "agent-system/extensions/core/scripts/tests/test-validate-return-meta.sh",
+        "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
+        "agent-system/extensions/core/scripts/update-task-status.sh",
+        "agent-system/extensions/core/scripts/validate-handoff.sh",
+        "agent-system/extensions/core/scripts/validate-return-meta.sh",
+        "agent-system/extensions/core/scripts/validate-state.sh"
+      ],
+      "artifacts": [
+        {
+          "path": "specs/777_route_verdict_contract/reports/01_route-verdict-contract.md",
+          "type": "report",
+          "summary": "Maps the route-verdict contract onto SF-1's already-ruled move union and next-key proposal mechanism, flags a four-way 'verdict' naming collision, confirms nothing implements this yet on either side, and checks DONE WHEN's cross-harness round-trip feasibility."
+        },
+        {
+          "path": "specs/777_route_verdict_contract/plans/01_route-verdict-contract.md",
+          "type": "plan",
+          "summary": "Six-phase implementation plan for the route-verdict vocabulary, storage and validation contract."
+        },
+        {
+          "path": "specs/777_route_verdict_contract/summaries/01_route-verdict-contract-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary for the route-verdict vocabulary, storage and validation contract."
+        }
+      ],
+      "created": "2026-12-06T08:46:36Z",
+      "last_updated": "2026-12-06T18:44:17Z",
+      "session_id": "sess_1796575885_7ed420",
+      "audit_verdict": {
+        "proposal": {
+          "id": "route_verdict_contract",
+          "project_number": null,
+          "title": "Route-verdict vocabulary, storage and validation contract"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 82,
+          "overlaps-open": 2,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 751,
+            "project_name": "adaptive_task_orchestration_for_comparison",
+            "shared_paths": [
+              "agent-system/extensions/core/context/schemas/state-schema.json",
+              "agent-system/extensions/core/scripts/update-task-status.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.05749989379713624
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 598,
+            "project_name": "v10_containment_remedy_for_coupled_pair_paths",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/update-task-status.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.013554586872693347
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      },
+      "next_artifact_number": 2,
+      "completion_summary": "Defined and implemented the route-verdict contract: two closed verdict sets, the next proposal key on return-meta/handoff, documented-optional route_verdict/route_verdict_history state.json fields, validator enforcement across all three validators, the full update-task-status.sh write path with skill-base.sh read-and-pass wiring, and a cross-harness round-trip fixture proving the shape survives the SF-1 kernel's reader. All six phases completed and verified; deploy-headless.sh redeploy landed clean apart from the pre-existing, unrelated Gate 20 baseline red.",
+      "archived_at": "2026-12-09T04:31:10Z"
+    },
+    {
+      "project_number": 778,
+      "project_name": "research_agents_emit_route_verdict",
+      "status": "completed",
+      "task_type": "meta",
+      "title": "Every research round ends with a calibrated route verdict",
+      "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: Every research agent -- core and extension (general-research-agent plus every *-research-agent under agent-system/extensions/*/agents/: python, typescript, lean, nix, latex, etc.; enumerate from the source store, do not rely on this list) -- ends each research round by writing a research verdict (needs_more_research | implement_direct | light_plan | phased_plan | divide, as defined by route_verdict_contract's context/contracts/route-verdict.md) plus a one-line rationale and its evidence signals into the `next` key of .return-meta.json.\n\nRUBRIC: one shared contract file, context/contracts/research-route-rubric.md, referenced (not restated) by every research agent. Signals: premise claims the description makes about current code, each checked or refuted; unknowns remaining; file count and likely phase count of the change; divisibility into independent children; risk (shared territory, gates, irreversible state). Short calibration examples drawn from the evidence below: a description asserting stale code facts -> research was needed (and may need another round); a self-contained spec with no code claims -> implement_direct or light_plan; many files with ordered phases -> phased_plan; independent separable pieces -> divide.\n\nEvidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.\n\nDONE WHEN: every research agent definition in the source store references the rubric and its return contract requires `next`; validators reject a research return without `next` (a grace mode that warns rather than fails is allowed for extension agents not yet updated, if needed, and must be named and documented); fixtures cover each research verdict value; existing suites pass; redeploy clean.",
+      "topic": "orchestrator",
+      "dependencies": [
+        777
+      ],
+      "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/*/agents/*-research-agent.md",
+        "agent-system/extensions/books/agents/books-research-agent.md",
+        "agent-system/extensions/core/agents/general-research-agent.md",
+        "agent-system/extensions/core/context/contracts/research-route-rubric.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
+        "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh",
+        "agent-system/extensions/core/scripts/tests/test-validate-return-meta.sh",
+        "agent-system/extensions/core/scripts/validate-return-meta.sh",
+        "agent-system/extensions/cslib/agents/cslib-research-agent.md",
+        "agent-system/extensions/cslib/agents/pr-review-research-agent.md",
+        "agent-system/extensions/epidemiology/agents/epi-research-agent.md",
+        "agent-system/extensions/formal/agents/formal-research-agent.md",
+        "agent-system/extensions/formal/agents/logic-research-agent.md",
+        "agent-system/extensions/formal/agents/math-research-agent.md",
+        "agent-system/extensions/formal/agents/physics-research-agent.md",
+        "agent-system/extensions/latex/agents/latex-research-agent.md",
+        "agent-system/extensions/lean/agents/lean-research-agent.md",
+        "agent-system/extensions/nix/agents/nix-research-agent.md",
+        "agent-system/extensions/nvim/agents/neovim-research-agent.md",
+        "agent-system/extensions/python/agents/python-research-agent.md",
+        "agent-system/extensions/rust/agents/rust-research-agent.md",
+        "agent-system/extensions/typescript/agents/typescript-research-agent.md",
+        "agent-system/extensions/typst/agents/typst-research-agent.md",
+        "agent-system/extensions/web/agents/web-research-agent.md",
+        "agent-system/extensions/z3/agents/z3-research-agent.md"
+      ],
+      "artifacts": [
+        {
+          "path": "specs/778_research_agents_emit_route_verdict/reports/01_research-agents-route-verdict.md",
+          "type": "report",
+          "summary": "Confirms route-verdict.md/vocabulary/validator from task 777 exist but no agent emits next yet; research-route-rubric.md does not exist; enumerates the exact 21-file *research*agent.md population via lint-agent-contracts.sh's own glob; identifies the check_m/check_n curated-array+completeness precedent and the return-meta-status-vocabulary.sh two-tier manifest precedent as the models for the fan-out and grace mechanism; recommends a 5-phase plan (rubric, fan-out, validator+grace, fixtures, redeploy) with validator enforcement sequenced last."
+        },
+        {
+          "path": "specs/778_research_agents_emit_route_verdict/plans/01_research-agents-route-verdict.md",
+          "type": "plan",
+          "summary": "Six-phase implementation plan for research-round route verdicts: rubric contract, 19-agent fan-out, validator Check 8, lint check_q, fixtures, redeploy."
+        },
+        {
+          "path": "specs/778_research_agents_emit_route_verdict/summaries/01_research-agents-route-verdict-summary.md",
+          "type": "summary",
+          "summary": "Rubric contract, 19-agent fan-out, validate-return-meta.sh Check 8, lint-agent-contracts.sh Check Q, fixtures, and clean redeploy for research-round route-verdict emission."
+        }
+      ],
+      "created": "2026-12-06T08:46:36Z",
+      "last_updated": "2026-12-06T22:48:03Z",
+      "session_id": "sess_1796575885_7ed420",
+      "dependency_rationale": {
+        "777": {
+          "kind": "semantic",
+          "consumes": "verdict vocabulary and the `next` schema"
+        }
+      },
+      "audit_verdict": {
+        "proposal": {
+          "id": "research_agents_emit_route_verdict",
+          "project_number": null,
+          "title": "Every research round ends with a calibrated route verdict"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 26,
+          "overlaps-open": 1,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 642,
+            "project_name": "repropagate_bounded_wait_agent_bullets",
+            "shared_paths": [
+              "agent-system/extensions/core/agents/general-research-agent.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.019309525745023124
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      },
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "21 research-agent files plus a new contract file plus a validator behavior change plus new fixtures plus a redeploy, with a hard ordering dependency (rubric before references; fan-out before validator enforcement) and a shared-territory/high-blast-radius risk if sequenced wrong.",
+        "evidence": [
+          "21 files matched by */agents/*research*agent.md require the identical two-piece edit (rubric reference + next-emission requirement)",
+          "research-route-rubric.md confirmed absent -- new authorship, not a reference-only task",
+          "validate-return-meta.sh Check 7 currently treats next absence as an unconditional pass for every phase/status -- changing this gates every future research dispatch system-wide, a high-blast-radius risk that argues for validator enforcement landing after the fan-out, not concurrently",
+          "direct precedent exists for this exact fan-out shape at this file count (commit ae3f64415, and lint-agent-contracts.sh's check_m/check_n curated-array+completeness pair), supporting a phased rather than divided or single-shot treatment",
+          "description's own premise claims (route-verdict.md exists, next documented but unwired, rubric file named) were all independently confirmed against live code with no contradiction found"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 8,
+          "timestamp": "2026-12-06T19:43:23Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2,
+      "completion_summary": "Authored the shared research-route-rubric.md contract, fanned the canonical paragraph plus a next-emission requirement across all 19 in-scope research agents, added a strict presence check (Check 8) to validate-return-meta.sh and a matching static lint (Check Q) to lint-agent-contracts.sh with fixtures for both, and redeployed cleanly.",
+      "archived_at": "2026-12-09T04:31:10Z"
+    },
+    {
+      "project_number": 779,
+      "project_name": "planner_tiers_and_plan_verdict",
+      "status": "completed",
+      "task_type": "meta",
+      "title": "Tiered plans sized to the research verdict, ending in a plan verdict",
+      "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: planner-agent and reviser-agent read the task's stored research verdict and produce a plan at the matching tier:\n- light plan: phases, files, acceptance checks only; target <= ~10KB; NO baseline measurement and NO re-verification of research (the implementer measures at HEAD).\n- phased plan: multiple phases with explicit phase dependencies (waves) so the implementer can run independent phases in parallel.\nEvery plan round ends with a plan verdict (research | probe | revise | divide | hold_until <condition> | implement, per route_verdict_contract's context/contracts/route-verdict.md) plus a one-line rationale in `next`.\n\nFORMAT: context/formats/plan-format.md, rules/plan-format-enforcement.md and scripts/validate-artifact.sh updated so both tiers validate (light-tier plans are not failed for omitting sections only the phased tier requires).\n\nEvidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.\n\nDONE WHEN: both tiers validate under validate-artifact.sh; a light plan produced for a fixture small task is under the size target; planner and reviser return contracts require `next`; fixtures exist for each plan verdict value; existing suites pass; redeploy clean.",
+      "topic": "orchestrator",
+      "dependencies": [
+        777
+      ],
+      "file_scope": [
+        "agent-system/extensions/core/agents/planner-agent.md",
+        "agent-system/extensions/core/agents/reviser-agent.md",
+        "agent-system/extensions/core/context/contracts/route-verdict.md",
+        "agent-system/extensions/core/context/formats/plan-format.md",
+        "agent-system/extensions/core/context/formats/return-metadata-file.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/rules/plan-format-enforcement.md",
+        "agent-system/extensions/core/scripts/tests/test-validate-artifact.sh",
+        "agent-system/extensions/core/scripts/tests/test-validate-return-meta.sh",
+        "agent-system/extensions/core/scripts/validate-artifact.sh",
+        "agent-system/extensions/core/scripts/validate-return-meta.sh"
+      ],
+      "artifacts": [
+        {
+          "path": "specs/779_planner_tiers_and_plan_verdict/reports/01_planner-tiers-plan-verdict.md",
+          "type": "report",
+          "summary": "Maps the already-shipped route-verdict surface (task 777) and recommends: an optional, default-phased markdown 'Plan Tier' field driving a tier-keyed required-sections branch in validate-artifact.sh; a WARN-level light-tier size gate; planner-agent reading specs/state.json's route_verdict directly via jq (no dispatch-builder change needed); next-verdict emission added to planner-agent/reviser-agent Stage 6 return shapes; and flags a real validator gap (validate-return-meta.sh Check 7 rejects reviser-agent's next because it keys off delegation_path[1]=='revise', outside this task's declared file_scope) that needs a planning-time scope decision."
+        },
+        {
+          "path": "specs/779_planner_tiers_and_plan_verdict/plans/01_planner-tiers-plan-verdict.md",
+          "type": "plan",
+          "summary": "Six-phase, three-wave phased plan for Plan Tier validation plus plan-round next route-verdict emission."
+        },
+        {
+          "path": "specs/779_planner_tiers_and_plan_verdict/summaries/01_planner-tiers-plan-verdict-summary.md",
+          "type": "summary",
+          "summary": "Six-phase implementation: Plan Tier field + light-tier size gate in validate-artifact.sh, planner-agent/reviser-agent route-verdict emission and tier selection, validate-return-meta.sh Check 7 revise-phase fix, two falsified-claim corrections, redeploy."
+        }
+      ],
+      "created": "2026-12-06T08:46:36Z",
+      "last_updated": "2026-12-07T00:04:43Z",
+      "session_id": "sess_1796575885_7ed420",
+      "dependency_rationale": {
+        "777": {
+          "kind": "semantic",
+          "consumes": "verdict vocabulary and the `next` schema"
+        }
+      },
+      "audit_verdict": {
+        "proposal": {
+          "id": "planner_tiers_and_plan_verdict",
+          "project_number": null,
+          "title": "Tiered plans sized to the research verdict, ending in a plan verdict"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 61,
+          "overlaps-open": 5,
+          "scope-blind": 45,
+          "superset-of-open": 1
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 548,
+            "project_name": "plan_contingency_file_scope_and_containment_drop",
+            "shared_paths": [
+              "agent-system/extensions/core/context/formats/plan-format.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.009469174606107512
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 566,
+            "project_name": "document_that_the_validatestatesh_cycle_check_requ",
+            "shared_paths": [
+              "agent-system/extensions/core/agents/planner-agent.md",
+              "agent-system/extensions/core/context/formats/plan-format.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.019292123539801403
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 593,
+            "project_name": "pinned_lean_challenge_signature_measurement",
+            "shared_paths": [
+              "agent-system/extensions/core/context/formats/plan-format.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.017686921117456438
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 594,
+            "project_name": "symmetric_pair_phase_sizing_and_iteration",
+            "shared_paths": [
+              "agent-system/extensions/core/agents/planner-agent.md",
+              "agent-system/extensions/core/context/formats/plan-format.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.02295569638399528
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 595,
+            "project_name": "goal_polarity_conditional_decision_gate",
+            "shared_paths": [
+              "agent-system/extensions/core/context/formats/plan-format.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.027830801371754952
+          },
+          {
+            "verdict": "superset-of-open",
+            "project_number": 596,
+            "project_name": "generated_file_scope_vs_readonly_risk",
+            "shared_paths": [
+              "agent-system/extensions/core/context/formats/plan-format.md"
+            ],
+            "mechanical_class": "superset",
+            "semantic_score": 0.016070957123150993
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      },
+      "next_artifact_number": 2,
+      "completion_summary": "Wired the plan side of the orchestration route-verdict series: a Plan Tier field (light|phased) driving tier-keyed required sections and a light-tier size gate in validate-artifact.sh; planner-agent reads the stored research verdict and sizes the plan to it; reviser-agent preserves the tier on revision; both agents now emit a required next route verdict on every plan-round return; validate-return-meta.sh Check 7 now accepts a reviser-agent round. All 6 phases landed and the source store was redeployed, with one pre-existing, out-of-scope Gate 20 eager-load finding recorded as a Reasoned Exclusion.",
+      "archived_at": "2026-12-09T04:31:10Z"
+    },
+    {
+      "project_number": 780,
+      "project_name": "orchestrator_route_policy",
+      "status": "completed",
+      "task_type": "meta",
+      "title": "Orchestrator next-move policy consumes stored route verdicts",
+      "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: One named policy function in orchestrate-cycle-plan.sh's decision pass maps a task's stored route verdict to its next dispatch:\n- implement_direct -> implement with no plan artifact. Implement admission becomes \"a plan OR an accepted implement_direct verdict\"; general-implementation-agent (and the dispatch built by orchestrate-build-dispatch.sh) receives the research report as its spec.\n- needs_more_research / research -> another research round, within a per-task effort budget.\n- light_plan / phased_plan -> plan at that tier.\n- revise -> reviser.\n- probe / divide / hold_until -> hand-off slots for the moves built in divide_probe_hold_moves; refused BY NAME until those exist (refusal recorded, default move taken).\nEvery proposal is validated against depth budget, effort budget and admission; a refusal is appended to the verdict history with the refusing gate's name and the default linear move is taken. orchestrate-cycle-postflight.sh reads `next` from .return-meta.json and persists it through the route_verdict_contract write path.\n\nREPLACES: the needs_research fork and the `--fast` research skip (orchestrate-triage-classify.sh and related). Decide and document whether `--fast` survives as an alias that only lowers reasoning effort or is removed.\n\nSF-1 COMPATIBILITY (binding): this series supersedes adaptive_task_orchestration_for_comparison and keeps cross-harness compatibility with sf1-engine's vision/design/adaptive-tasks.md (/home/benjamin/Projects/Sapience/sf1-engine). The verdict travels as the optional `next` proposal key on .return-meta.json; the verdict vocabulary is a SUPERSET of that record's closed move union (research | plan | implement | pr | deliver | ask | split) -- every verdict maps onto exactly one of those moves plus a tier/qualifier field; status values, state fields and task-directory formats stay readable and rewritable by the SF-1 kernel with no field lost; every proposal is validated against depth budget, effort budget and admission before being acted on, with refusals recorded and the default move taken (that record's rulings AT1-AT3, AT10).\n\nEvidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.\n\nDONE WHEN: with no verdict written, every orchestration suite passes unchanged; end-to-end fixtures run for (a) research twice then plan, (b) research -> implement_direct -> completed with no plan artifact, (c) light_plan -> implement, (d) a refused proposal falling back to the linear move with the refusal recorded; docs/architecture/orchestrate-state-machine.md describes the policy; redeploy clean.",
+      "topic": "orchestrator",
+      "dependencies": [
+        777
+      ],
+      "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/agents/general-implementation-agent.md",
+        "agent-system/extensions/core/context/contracts/route-verdict.md",
+        "agent-system/extensions/core/context/reference/state-management-schema.md",
+        "agent-system/extensions/core/context/schemas/state-schema.json",
+        "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+        "agent-system/extensions/core/scripts/orchestrate-triage-classify.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/validate-state.sh"
+      ],
+      "artifacts": [
+        {
+          "path": "specs/780_orchestrator_route_policy/reports/01_orchestrator-route-policy.md",
+          "type": "report",
+          "summary": "Maps task 780's GOAL onto the codebase: the write side (route_verdict persistence) is already complete from the predecessor task; the entire remaining work is a new post-triage-override policy function in orchestrate-cycle-plan.sh, a no-plan implement composition branch in orchestrate-build-dispatch.sh, new durable per-task budget fields, a new refusal-disposition write path, and a deferred (not this-task) --fast removal decision."
+        },
+        {
+          "path": "specs/780_orchestrator_route_policy/plans/01_orchestrator-route-policy.md",
+          "type": "plan",
+          "summary": "Six-phase, strictly linear plan (8.5h) adding the named route-verdict policy function, its budget/admission/refusal validation, no-plan implement dispatch composition, the four DONE-WHEN fixtures, and the documented --fast decision."
+        }
+      ],
+      "created": "2026-12-06T08:46:36Z",
+      "last_updated": "2026-12-06T22:48:58Z",
+      "session_id": "sess_1796575885_7ed420",
+      "dependency_rationale": {
+        "777": {
+          "kind": "semantic",
+          "consumes": "verdict vocabulary, `next` schema and the state.json verdict history write path"
+        }
+      },
+      "audit_verdict": {
+        "proposal": {
+          "id": "orchestrator_route_policy",
+          "project_number": null,
+          "title": "Orchestrator next-move policy consumes stored route verdicts"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 144,
+          "overlaps-open": 6,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 776,
+            "project_name": "battery_invocation_cost_profile_and_fix",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.024901511613366137
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 751,
+            "project_name": "adaptive_task_orchestration_for_comparison",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+              "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.05848226845254371
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 670,
+            "project_name": "two_root_contract_dispatch_and_commit_scripts",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.015501251718908897
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 655,
+            "project_name": "branch_aware_orchestration_and_squash_landing",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+              "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.011202337356838331
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 686,
+            "project_name": "batch_worktree_creation_when_isolation_on",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.021603893014059124
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 753,
+            "project_name": "pre_dispatch_surfaces_share_dirty_tree_admission_verdict",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.021554822937221132
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      },
+      "next_artifact_number": 2,
+      "completion_summary": "Added apply_route_verdict_policy to orchestrate-cycle-plan.sh's decision pass, mapping a task's stored route verdict to its next dispatch with per-task effort/depth budget validation, named refusals, and the --spec-from-report/--plan-tier dispatch-composition primitives in orchestrate-build-dispatch.sh. Added three new documented-optional state-schema fields, 36 new suite cases across two test suites (all green), and a new state-machine-documentation section recording the --fast decision. Found and fixed two real defects (a dry-run state mutation and a find-under-pipefail silent-crash pattern) during the fixture phase. Redeployed; this task's own touched paths verified clean against the deployed tree.",
+      "archived_at": "2026-12-09T04:31:10Z"
+    },
+    {
+      "project_number": 781,
+      "project_name": "divide_probe_hold_moves",
+      "status": "completed",
+      "task_type": "meta",
+      "title": "Divide, probe and hold-until moves wired end to end",
+      "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: Fill the refused-by-name slots orchestrator_route_policy leaves for three moves:\n- divide: spawn child tasks with dependency edges from the parent onto them, keeping the parent LIVE (no `expanded` write); the parent delivers after its children complete; a split depth bound is respected. Align split semantics with the SF-1 record's live-parent rulings (sf1-engine vision/design/adaptive-tasks.md).\n- probe: one cheap, bounded dispatch (via orchestrate-build-aux-dispatch.sh) that answers a single named question and returns a verdict; produces no plan.\n- hold_until: records a machine-checkable condition (a task completes, a file exists, a command exits 0, a date) and the cycle plan re-admits the task automatically when the condition is met; a human-only condition surfaces in Needs Attention instead.\n\nSF-1 COMPATIBILITY (binding): this series supersedes adaptive_task_orchestration_for_comparison and keeps cross-harness compatibility with sf1-engine's vision/design/adaptive-tasks.md (/home/benjamin/Projects/Sapience/sf1-engine). The verdict travels as the optional `next` proposal key on .return-meta.json; the verdict vocabulary is a SUPERSET of that record's closed move union (research | plan | implement | pr | deliver | ask | split) -- every verdict maps onto exactly one of those moves plus a tier/qualifier field; status values, state fields and task-directory formats stay readable and rewritable by the SF-1 kernel with no field lost; every proposal is validated against depth budget, effort budget and admission before being acted on, with refusals recorded and the default move taken (that record's rulings AT1-AT3, AT10).\n\nDONE WHEN: end-to-end fixtures pass for each move (divide with live parent and child edges, probe returning a verdict with no plan artifact, hold_until re-admission for each condition kind, human-only hold surfacing in Needs Attention); a task depending on a split parent waits instead of being handed to a person; existing suites pass; redeploy clean.",
+      "topic": "orchestrator",
+      "dependencies": [
+        780
+      ],
+      "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/agents/planner-agent.md",
+        "agent-system/extensions/core/agents/reviser-agent.md",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+        "agent-system/extensions/core/context/contracts/route-verdict.md",
+        "agent-system/extensions/core/context/formats/return-metadata-file.md",
+        "agent-system/extensions/core/context/patterns/hold-until-evaluation.md",
+        "agent-system/extensions/core/context/patterns/orchestrate-batch-results-template.md",
+        "agent-system/extensions/core/context/patterns/task-expand-mode.md",
+        "agent-system/extensions/core/context/reference/state-management-schema.md",
+        "agent-system/extensions/core/context/schemas/state-schema.json",
+        "agent-system/extensions/core/context/standards/status-markers.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/merge-sources/claudemd.md",
+        "agent-system/extensions/core/scripts/hold-conditions/README.md",
+        "agent-system/extensions/core/scripts/lib/route-verdict-vocabulary.sh",
+        "agent-system/extensions/core/scripts/orchestrate-build-aux-dispatch.sh",
+        "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-build-aux-dispatch.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/tests/test-route-verdict-vocabulary.sh",
+        "agent-system/extensions/core/scripts/tests/test-validate-handoff.sh",
+        "agent-system/extensions/core/scripts/tests/test-validate-return-meta.sh",
+        "agent-system/extensions/core/scripts/validate-handoff.sh",
+        "agent-system/extensions/core/scripts/validate-return-meta.sh",
+        "agent-system/extensions/core/scripts/validate-state.sh",
+        "agent-system/extensions/core/skills/skill-spawn/SKILL.md"
+      ],
+      "artifacts": [
+        {
+          "path": "specs/781_divide_probe_hold_moves/reports/01_divide-probe-hold-moves.md",
+          "type": "report",
+          "summary": "Locates the three refused-by-name route-verdict slots (probe/divide/hold_until) in orchestrate-cycle-plan.sh, confirms divide's live-parent/waiting-dependent semantics and probe's aux-dispatch pattern already exist and are extensible, identifies genuine gaps (no question field for probe, no storage/evaluator for hold_until, wrong depth counter for divide's split bound), and flags file-territory risk against siblings 779/782/783."
+        },
+        {
+          "path": "specs/781_divide_probe_hold_moves/plans/01_divide-probe-hold-moves.md",
+          "type": "plan",
+          "summary": "Six-phase sequential plan for the divide, probe and hold_until route-verdict moves."
+        },
+        {
+          "path": "specs/781_divide_probe_hold_moves/summaries/01_divide-probe-hold-moves-summary.md",
+          "type": "summary",
+          "summary": "All three route-verdict moves (probe, divide, hold_until) wired end to end in orchestrate-cycle-plan.sh across six phases; clean final redeploy."
+        }
+      ],
+      "created": "2026-12-06T08:46:36Z",
+      "last_updated": "2026-12-07T04:40:54Z",
+      "session_id": "sess_1796575885_7ed420",
+      "dependency_rationale": {
+        "780": {
+          "kind": "semantic",
+          "consumes": "the policy function's refused-by-name slots for probe/divide/hold_until"
+        }
+      },
+      "audit_verdict": {
+        "proposal": {
+          "id": "divide_probe_hold_moves",
+          "project_number": null,
+          "title": "Divide, probe and hold-until moves wired end to end"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 22,
+          "overlaps-open": 1,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 751,
+            "project_name": "adaptive_task_orchestration_for_comparison",
+            "shared_paths": [
+              "agent-system/extensions/core/context/patterns/task-expand-mode.md",
+              "agent-system/extensions/core/skills/skill-spawn/SKILL.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.0336986517352358
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      },
+      "route_verdict": {
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against re-verified research with every open design question ruled in six explicit Decisions; no further research, revision, or division needed.",
+        "evidence": [
+          "all four load-bearing research findings re-confirmed at starting commit b35b05372 after siblings 777/778/779/780/784 landed",
+          "every plan-time baseline measured green (verify-deploy gates 1-4 PASS 12/0, six touched core suites 6 passed 0 failed in source-store mode, validate-context-index 322 entries 0 errors, check-extension-docs all PASS), so every phase criterion is phrased absolutely",
+          "suite selector run once per phase over its whole declared Files to modify set; validate-artifact.sh reports 0 warnings",
+          "scope excludes skill-spawn/SKILL.md and the batch-admit defer loop, keeping siblings 782 and 783 unblocked"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 18,
+          "timestamp": "2026-12-07T00:05:10Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 19,
+          "timestamp": "2026-12-07T00:25:26Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 2,
+        "consumed_seq": 19
+      },
+      "completion_summary": "Filled the probe/divide/hold_until refused-by-name route-verdict slots in apply_route_verdict_policy(): probe schedules a bounded aux question with one-cycle emission latency and threads its answer into the next plan dispatch; divide creates child tasks with a live blocked parent (never expanded) and semantic dependency edges; hold_until stores a pending condition and a new once-per-cycle evaluator lifts it automatically across five closed condition kinds, surfacing a human_only or allowlist-rejected case in a new Needs Attention bullet class. Six phases landed sequentially with a clean final redeploy.",
+      "archived_at": "2026-12-09T04:31:10Z"
+    },
+    {
+      "project_number": 782,
+      "project_name": "task_creation_entry_estimate",
+      "status": "completed",
+      "task_type": "meta",
+      "title": "Task creation records an entry route estimate",
+      "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: /task, /meta and /spawn record an initial route estimate on each created task using the cheap signals of research_agents_emit_route_verdict's rubric (context/contracts/research-route-rubric.md): a description that asserts facts about current code starts at research; a self-contained spec may start at light_plan or implement_direct. Stored in the route_verdict_contract shape (phase = creation). The orchestrator's route policy honors it as the first move, still validated by the policy (budget/admission) like any other proposal.\n\nEvidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.\n\nDONE WHEN: each creation path (commands/task.md, context/workflows/meta-interview.md + agents/meta-builder-agent.md, skills/skill-spawn/SKILL.md) writes the estimate; the policy dispatches a self-contained-spec fixture straight to plan or implement and a code-claim fixture to research; existing suites pass; redeploy clean.",
+      "topic": "orchestrator",
+      "dependencies": [
+        780
+      ],
+      "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/agents/meta-builder-agent.md",
+        "agent-system/extensions/core/commands/task.md",
+        "agent-system/extensions/core/context/contracts/research-route-rubric.md",
+        "agent-system/extensions/core/context/contracts/route-verdict.md",
+        "agent-system/extensions/core/context/reference/state-management-schema.md",
+        "agent-system/extensions/core/context/schemas/state-schema.json",
+        "agent-system/extensions/core/context/workflows/meta-interview.md",
+        "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/scripts/lib/route-verdict-vocabulary.sh",
+        "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/state-write.sh",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-predispatch-review.sh",
+        "agent-system/extensions/core/scripts/tests/test-route-verdict-vocabulary.sh",
+        "agent-system/extensions/core/scripts/tests/test-state-write-route-verdict-creation.sh",
+        "agent-system/extensions/core/skills/skill-spawn/SKILL.md"
+      ],
+      "artifacts": [
+        {
+          "path": "specs/782_task_creation_entry_estimate/reports/01_entry-route-estimate.md",
+          "type": "report",
+          "summary": "Confirms apply_route_verdict_policy already consumes a creation-time route_verdict with dispatch_seq:0 for light_plan/phased_plan unmodified; identifies the implement_direct_no_report admission gate as the one place the mechanism actively blocks the creation-time case; recommends a new state-write.sh creation-safe write primitive and a description-as-spec fallback for implement_direct."
+        },
+        {
+          "path": "specs/782_task_creation_entry_estimate/plans/01_creation-entry-route-estimate.md",
+          "type": "plan",
+          "summary": "Six-phase plan: creation verdict narrowing, state-write.sh write primitive, three creation-site writes, coupled implement_direct fix, DONE WHEN fixtures, redeploy."
+        },
+        {
+          "path": "specs/782_task_creation_entry_estimate/summaries/01_creation-entry-route-estimate-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary across all 6 phases."
+        }
+      ],
+      "created": "2026-12-06T08:46:36Z",
+      "last_updated": "2026-12-07T12:08:32Z",
+      "session_id": "sess_1796575885_7ed420",
+      "dependency_rationale": {
+        "780": {
+          "kind": "semantic",
+          "consumes": "the route policy function honoring a stored entry estimate"
+        }
+      },
+      "audit_verdict": {
+        "proposal": {
+          "id": "task_creation_entry_estimate",
+          "project_number": null,
+          "title": "Task creation records an entry route estimate"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 26,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      },
+      "route_verdict": {
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research with every named baseline re-measured green at the starting commit; the four open questions the dispatch raised are ruled on explicitly and no further research, revision, or division is needed.",
+        "evidence": [
+          "all four dispatch-raised questions ruled on in the plan's Decisions section (dispatch_seq 0 sentinel, implement_direct enablement, state-write.sh centralizing flag, is_route_verdict_value_for_phase third phase)",
+          "baselines re-measured at starting commit 40e26e4cf after sibling 783 landed: cycle-plan 663/0, build-dispatch 313/0, route-verdict-vocabulary 79/0, triage-classify 92/0, Gate 20 4/4 PASS",
+          "territory overlap with 783 resolved: 783 complete, and skill-orchestrate/SKILL.md ruled out of scope entirely since the four-site co-change constraint governs the triage status-to-group table this plan does not change",
+          "validate-artifact.sh PASS with 0 warnings in both default and --strict mode; plan-file-scope-harvest.sh yields 21 clean source-store paths plus the __WHOLE_TREE__ sentinel with no refusals",
+          "two research-report claims corrected at plan time (creation-time needs_more_research is not budget-free; an eager library source in state-write.sh would break 8 sandbox fixtures), both folded into named plan decisions"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 21,
+          "timestamp": "2026-12-07T07:26:28Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 23,
+          "timestamp": "2026-12-07T07:49:35Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 2,
+        "consumed_seq": 23
+      },
+      "completion_summary": "Implemented the creation-time route-verdict narrowing and its creation-safe state-write.sh write primitive, wired it into all three task-creation sites (/task, /meta, /spawn), closed the one admission-gate gap that blocked a creation-time implement_direct (a new --spec-from-description path with an explicit unvalidated-premise obligation), proved both DONE WHEN fixtures end-to-end, and redeployed clean (Gate 20 figures unchanged from the recorded baselines).",
+      "archived_at": "2026-12-09T04:31:10Z"
+    },
+    {
+      "project_number": 783,
+      "project_name": "rolling_dispatch_and_shared_record_scope",
+      "status": "completed",
+      "task_type": "meta",
+      "title": "Faster sequencing: rolling dispatch and shared-record territory",
+      "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: Increase speed of sequencing tasks in series and in parallel.\n(a) Rolling dispatch: when one task's dispatch returns, run its postflight and admit/dispatch newly eligible work immediately instead of waiting for every Agent call in the cycle to return (the cycle barrier), keeping the per-run cycle budget meaningful.\n(b) Shared append-only records (e.g. a diagnostics result.json / history.jsonl every task appends to) are declared as a shared-record territory class that serializes at COMMIT time (git-commit-scoped.sh), not at dispatch admission.\n(c) An unordered in-batch file_scope overlap gets a serialization edge automatically at admission (recorded with dependency_rationale kind serialization) instead of a defer that needs a hand-added edge.\n\nEVIDENCE: in the latest sf1-engine run, shared diagnostics files forced dispatch-time serialization with hand-added edges.\n\nDONE WHEN: a fixture batch of three tasks where one finishes early starts its dependent before the others return; two tasks sharing only a declared shared-record file dispatch in parallel and both commits land; an unordered overlap is auto-edged and drains without manual intervention; context/patterns/batch-orchestration-guardrails.md documents all three; existing suites pass; redeploy clean.",
+      "topic": "orchestrator",
+      "dependencies": [],
+      "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+        "agent-system/extensions/core/context/patterns/background-agent-dispatch.md",
+        "agent-system/extensions/core/context/patterns/batch-orchestration-guardrails.md",
+        "agent-system/extensions/core/context/reference/shared-record-paths.json",
+        "agent-system/extensions/core/docs/architecture/batch-admit-schema.md",
+        "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/git-commit-scoped.sh",
+        "agent-system/extensions/core/scripts/lib/file-scope-overlap.sh",
+        "agent-system/extensions/core/scripts/lib/territory-contention-lib.sh",
+        "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-batch-admit.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+      ],
+      "artifacts": [
+        {
+          "path": "specs/783_rolling_dispatch_and_shared_record_scope/reports/01_rolling-dispatch-shared-records.md",
+          "type": "report",
+          "summary": "Research on rolling dispatch (a), shared-record territory class (b), and auto-edge on unordered in-batch overlap (c): confirms the cycle barrier's exact location, finds (b) and (c) have fully existing primitives needing only a hook-site addition, and flags (a)'s backgrounded-Agent-dispatch mechanism as an open feasibility question for the plan phase to probe first."
+        },
+        {
+          "path": "specs/783_rolling_dispatch_and_shared_record_scope/plans/01_rolling-dispatch-shared-records.md",
+          "type": "plan",
+          "summary": "Six-phase implementation plan covering rolling dispatch, shared-record territory, and auto-serialization edges."
+        },
+        {
+          "path": "specs/783_rolling_dispatch_and_shared_record_scope/summaries/01_rolling-dispatch-shared-records-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary covering all six phases, decisions, deviations, and verification evidence."
+        }
+      ],
+      "created": "2026-12-06T08:46:36Z",
+      "last_updated": "2026-12-07T07:26:54Z",
+      "session_id": "sess_1796575885_7ed420",
+      "audit_verdict": {
+        "proposal": {
+          "id": "rolling_dispatch_and_shared_record_scope",
+          "project_number": null,
+          "title": "Faster sequencing: rolling dispatch and shared-record territory"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 117,
+          "overlaps-open": 1,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 753,
+            "project_name": "pre_dispatch_surfaces_share_dirty_tree_admission_verdict",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-batch-admit.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.013587944665458344
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      },
+      "next_artifact_number": 2,
+      "completion_summary": "Implemented the shared-record admission advisory (goal b), the automatic in_batch serialization edge (goal c), and the rolling-dispatch drain loop for Move 2/3 with a runtime degrade-to-barrier fallback (goal a). All six plan phases completed; 35 new test-orchestrate-batch-admit.sh cases and 13 new test-orchestrate-cycle-plan.sh cases pass (663/663 total); deploy-headless.sh reports landed_verify_clean (42/42) after fixing one genuine lint finding. The harness-capability half of goal (a)'s own DONE WHEN criterion is delivered but not end-to-end confirmed, as no shell fixture can exercise the harness's own Agent tool -- recorded explicitly in context/patterns/background-agent-dispatch.md.",
+      "archived_at": "2026-12-09T04:31:10Z"
+    },
+    {
+      "project_number": 784,
+      "project_name": "roadmap_change_and_next_milestone",
+      "status": "completed",
+      "task_type": "meta",
+      "title": "Roadmap tracks what changed and names the next natural milestone",
+      "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: Each orchestration run records what changed (tasks completed, route verdicts that re-routed work, new tasks spawned) against roadmap milestones, and the conclusion names the next natural milestone with its remaining ready and blocked tasks. The batch-proposal lint (lint-roadmap-batch-proposals.sh) is scoped by default to milestones the run touched and to findings with a concrete remedy (the last run emitted 92 findings nobody acted on); a full scan stays available behind a flag. The next-batch suggester (orchestrate-suggest-next-batch.sh) prefers the batch that completes the next natural milestone.\n\nDONE WHEN: a run's conclusion shows a changes line and a next-milestone line; the lint emits only touched-milestone, remedy-bearing findings by default and the full scan behind a flag; a suggester fixture prefers the milestone-completing batch; context/patterns/roadmap-update.md documents the behavior; existing suites pass; redeploy clean.",
+      "topic": "orchestrator",
+      "dependencies": [],
+      "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/patterns/roadmap-update.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh",
+        "agent-system/extensions/core/scripts/orchestrate-conclusion-roadmap.sh",
+        "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh",
+        "agent-system/extensions/core/scripts/tests/test-lint-roadmap-batch-proposals.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-roadmap.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-suggest-next-batch.sh"
+      ],
+      "artifacts": [
+        {
+          "path": "specs/784_roadmap_change_and_next_milestone/reports/01_roadmap_change_and_next_milestone.md",
+          "type": "report",
+          "summary": "Maps the gap between the four existing file_scope targets (conclusion-roadmap script, suggester, lint, roadmap-update.md) and the task's three DONE WHEN behaviors; finds milestone_maturity_candidate() as a reusable 'next natural milestone' primitive, confirms route-verdict/task-spawn tracking has no existing data source, and re-measures the lint's stale '92 findings' figure (live: 58)."
+        },
+        {
+          "path": "specs/784_roadmap_change_and_next_milestone/plans/01_roadmap-change-next-milestone.md",
+          "type": "plan",
+          "summary": "Six-phase plan: milestone-attributed changes line and next-milestone line on the conclusion outcome block, default touched-milestone plus remedy-bearing lint scoping with a --full escape, a milestone-completing batch preference in the suggester, roadmap-update.md documentation, and a redeploy phase closing the deferred drift gates."
+        },
+        {
+          "path": "specs/784_roadmap_change_and_next_milestone/summaries/01_roadmap-change-next-milestone-summary.md",
+          "type": "summary",
+          "summary": "All six phases complete with Phase 6 closed COMPLETED WITH EXCLUSIONS over two confirmed pre-existing, unrelated failures."
+        }
+      ],
+      "created": "2026-12-06T08:46:36Z",
+      "last_updated": "2026-12-06T19:44:04Z",
+      "session_id": "sess_1796575885_7ed420",
+      "audit_verdict": {
+        "proposal": {
+          "id": "roadmap_change_and_next_milestone",
+          "project_number": null,
+          "title": "Roadmap tracks what changed and names the next natural milestone"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 24,
+          "overlaps-open": 1,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 753,
+            "project_name": "pre_dispatch_surfaces_share_dirty_tree_admission_verdict",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/lint/lint-roadmap-batch-proposals.sh",
+              "agent-system/extensions/core/scripts/orchestrate-suggest-next-batch.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.017425029392988896
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      },
+      "next_artifact_number": 2,
+      "completion_summary": "Implemented all six plan phases: the conclusion stage's changes:/next milestone: outcome lines with milestone attribution, the lint's default touched-milestone + remedy-bearing-class scoping with a --full escape, the suggester's milestone-completing batch preference, roadmap-update.md documentation, and a clean redeploy discharging the three deferred drift gates (3, 5, 13). Fixed one own-caused shellcheck finding mid-phase; two pre-existing, unrelated failures (an eager-load context-budget overage and a test-validate-handoff-location.sh regression) were confirmed via byte-for-byte diff to predate this task and are recorded as exclusions, not fixed.",
+      "archived_at": "2026-12-09T04:31:10Z"
+    },
+    {
+      "project_number": 785,
+      "project_name": "orchestrate_loop_robustness_quota_watchdog",
+      "status": "completed",
+      "task_type": "meta",
+      "title": "Loop robustness: quota failures and watchdog reaping",
+      "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL:\n(a) A dispatch that ends with a model usage-limit / quota failure (e.g. an idle notification whose failureReason names a usage limit) is classified as INFRASTRUCTURE: no stall re-prompt (it would hit the same limit), no RECOVERY_DECLINED system defect, the task keeps its pre-dispatch status rather than being left at an in-progress status, and the run stops cleanly with a resume line naming the reset time and the model alternatives. Observed: a usage-limit failure was classified as stranded / RECOVERY_DECLINED.\n(b) The dispatch watchdog (orchestrate-dispatch-watchdog.sh) re-execs under `timeout`, so killing its pidfile pid leaves the child alive. Run it in its own process group (or record the inner pid) so the reap kills the `timeout` child too; also reap prior-cycle watchdogs at each new launch.\n\nDONE WHEN: fixtures for a quota failure (status preserved, infra classification, clean stop with resume line) and for watchdog reaping (no surviving child after reap; prior-cycle watchdogs reaped at launch) pass; context/patterns/infra-failure-discrimination.md documents the quota class; existing suites pass; redeploy clean.",
+      "topic": "orchestrator",
+      "dependencies": [],
+      "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+        "agent-system/extensions/core/context/patterns/infra-failure-discrimination.md",
+        "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+        "agent-system/extensions/core/scripts/orchestrate-dispatch-watchdog.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-dispatch-watchdog.sh",
+        "agent-system/extensions/core/scripts/tests/test-validate-handoff-location.sh",
+        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+      ],
+      "artifacts": [
+        {
+          "path": "specs/785_orchestrate_loop_robustness_quota_watchdog/reports/01_quota-failure-watchdog-reaping.md",
+          "type": "report",
+          "summary": "Traces the exact code paths behind both bugs: a quota-killed dispatch has subagent-authored evidence so the existing transport-error signal never fires, routing it into RECOVERY_DECLINED; and the watchdog reap kills only the outer bash process, leaving its `timeout` child (and prior-cycle watchdogs) running. Recommends a new narrated quota signal bypassing the idle-notice/stall relay, reuse of the existing pending_dispatch.prior_status restore data (not orchestrate-unwind-dispatch.sh, which structurally refuses once an agent has started), a new whole-run stop.reason, and a setsid + process-group reap fix with precedent in lake-build-guard.sh."
+        },
+        {
+          "path": "specs/785_orchestrate_loop_robustness_quota_watchdog/plans/01_quota-failure-watchdog-reaping.md",
+          "type": "plan",
+          "summary": "Five-phase implementation plan with recorded plan-time gate and suite baselines, per-phase measured Tier Justification suite sets, and a __WHOLE_TREE__ redeploy phase."
+        },
+        {
+          "path": "specs/785_orchestrate_loop_robustness_quota_watchdog/summaries/01_quota-failure-watchdog-reaping-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary across all 5 phases."
+        }
+      ],
+      "created": "2026-12-06T08:46:36Z",
+      "last_updated": "2026-12-07T18:55:52Z",
+      "session_id": "sess_1796659038_efef5f",
+      "audit_verdict": {
+        "proposal": {
+          "id": "orchestrate_loop_robustness_quota_watchdog",
+          "project_number": null,
+          "title": "Loop robustness: quota failures, watchdog reaping"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 16,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      },
+      "route_verdict": {
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research; both research-flagged risks were re-verified at plan time and resolved into concrete design decisions, so no further research, revision, or division is needed.",
+        "evidence": [
+          "Research risk 'stop_json construction read only partially' re-verified: five live stop_reason assignment sites confirmed, max_infra_failures confirmed NOT among them, and the vocabulary confirmed prose-only with no enum validation",
+          "Research risk 'setsid portability unverified' resolved by planning both mechanisms (setsid plus recorded inner pid) rather than depending on either",
+          "Gate baselines measured at 347ca5c91: gates 3 and 5 FAIL with 2 identical deployed-vs-source drift findings, gates 4 and 13 PASS; pre-redeploy phases phrase those two as deferred by name to Phase 5",
+          "Suite baseline measured green: one batched FAIL in test-stall-reprompt-wiring.sh re-confirmed 24/24 standalone, i.e. a concurrency flake rather than a pre-existing red",
+          "validate-artifact.sh: PASS with 0 warnings after the Tier Justification suite sets were corrected to the selector's exact output"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-07T16:45:54Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 2,
+          "timestamp": "2026-12-07T17:02:50Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 2,
+        "consumed_seq": 2
+      },
+      "completion_summary": "Implemented quota-failure classification (infra-exempt, pre-dispatch status restored, whole-run stop with resume line) and watchdog process-group reap fixes across 5 phases; redeployed with RESULT=landed_verify_clean and gates 3/5 both cleared against the recorded baseline.",
+      "archived_at": "2026-12-09T04:31:10Z"
+    },
+    {
+      "project_number": 786,
+      "project_name": "orchestration_simplification_pass",
+      "status": "completed",
+      "task_type": "meta",
+      "title": "Simplify the orchestration layer after the route policy lands",
+      "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**.\n\nPart of the orchestration route-policy series (route_verdict_contract, research_agents_emit_route_verdict, planner_tiers_and_plan_verdict, orchestrator_route_policy, divide_probe_hold_moves, task_creation_entry_estimate, rolling_dispatch_and_shared_record_scope, roadmap_change_and_next_milestone, orchestrate_loop_robustness_quota_watchdog, orchestration_simplification_pass). Overall goal: make orchestration faster, cheaper, adaptive and dynamic by having every research round and every plan round end in a stored, validated route verdict the orchestrator acts on.\n\nGOAL: After the route policy, rolling dispatch and robustness work land, delete or merge mechanisms they supersede: the needs_research fork, research-first default triage rows, forced-phase special cases the policy now covers, redundant recovery paths. Slim the Move 4/5 conclusion stage (fewer steps, fewer approval gates, one compact report; context/contracts/conclusion-stage.md). Shrink orchestrate-cycle-plan.sh and orchestrate-cycle-postflight.sh (currently ~3.5k and ~3k lines). Rewrite docs/architecture/orchestrate-state-machine.md and the /orchestrate command doc (commands/orchestrate.md, skills/skill-orchestrate/SKILL.md) to state the new design only (no record-versioning language).\n\nMEASUREMENT: on the next real batch, measure pre-implementation share of wall-clock and plan size against the 150-task baseline (30% median research+plan share, 44KB median plan), and record route-verdict accuracy (implement_direct tasks that later needed a plan; light plans that needed revision).\n\nEvidence (sf1-engine specs/ history, 150 tasks with metrics): research median 12 min, plan median 12 min, implement median 58 min; research+plan is a median 30% of a task's wall-clock (p75 47%). Plans median 44KB vs summaries 8KB (e.g. a 42KB plan for ~220 lines of non-test code, a 44KB plan for ~40). Planners re-verify research and measure baselines the implementer re-measures at HEAD anyway (30/150 tasks logged plan drift or stale plan figures). Research caught a wrong/stale description premise in 65/150 tasks: valuable when a description asserts facts about current code, often wasted when the description is a self-contained spec (latest batch: decisive for 3 of 5, cosmetic for 2). --fast skips research but keeps the full plan, which is backwards relative to where the waste is.\n\nDONE WHEN: removed paths have no remaining callers (grep-verified); every remaining suite passes; line counts of orchestrate-cycle-plan.sh and orchestrate-cycle-postflight.sh drop materially; the measurement and verdict-accuracy figures are recorded in the implementation summary; redeploy clean.",
+      "topic": "orchestrator",
+      "dependencies": [
+        778,
+        779,
+        780,
+        781,
+        782,
+        783,
+        784,
+        785
+      ],
+      "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/commands/orchestrate.md",
+        "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+        "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+        "agent-system/extensions/core/scripts/orchestrate-route-verdict-census.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-route-verdict-census.sh",
+        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+        "specs/786_orchestration_simplification_pass/records/premise-correction.md",
+        "specs/786_orchestration_simplification_pass/summaries/01_orchestration-simplification-pass-summary.md"
+      ],
+      "artifacts": [
+        {
+          "path": "specs/786_orchestration_simplification_pass/reports/01_orchestration-simplification-audit.md",
+          "type": "report",
+          "summary": "Audits task 786's premise that route-verdict policy supersedes the needs_research fork and --fast plan-first row; finds both are deliberately retained per task 780's own landed decision with a named, currently-unmet removal condition, finds the two target scripts grew rather than shrank during 778-785, finds no second redundant recovery path, and finds one real actionable defect (Move 5 conclusion-stage step numbering drift)."
+        },
+        {
+          "path": "specs/786_orchestration_simplification_pass/plans/01_orchestration-simplification-pass.md",
+          "type": "plan",
+          "summary": "Five-phase plan: premise correction on durable record, record-versioning cleanup, census instrumentation, doc check-site pointer, redeploy and figure recording."
+        },
+        {
+          "path": "specs/786_orchestration_simplification_pass/summaries/01_orchestration-simplification-pass-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary with the census output, the re-measured line counts, the deferred wall-clock/plan-size measurement, and the four non-removal reasons."
+        }
+      ],
+      "created": "2026-12-06T08:46:36Z",
+      "last_updated": "2026-12-07T20:23:11Z",
+      "session_id": "sess_1796659038_efef5f",
+      "dependency_rationale": {
+        "778": {
+          "kind": "serialization"
+        },
+        "779": {
+          "kind": "serialization"
+        },
+        "780": {
+          "kind": "serialization"
+        },
+        "781": {
+          "kind": "serialization"
+        },
+        "782": {
+          "kind": "serialization"
+        },
+        "783": {
+          "kind": "serialization"
+        },
+        "784": {
+          "kind": "serialization"
+        },
+        "785": {
+          "kind": "serialization"
+        }
+      },
+      "audit_verdict": {
+        "proposal": {
+          "id": "orchestration_simplification_pass",
+          "project_number": null,
+          "title": "Simplify the orchestration layer after the route policy lands"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 170,
+          "overlaps-open": 5,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 776,
+            "project_name": "battery_invocation_cost_profile_and_fix",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.014085318125288543
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 751,
+            "project_name": "adaptive_task_orchestration_for_comparison",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+              "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.03781261382056898
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 655,
+            "project_name": "branch_aware_orchestration_and_squash_landing",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+              "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.01895881602896486
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 686,
+            "project_name": "batch_worktree_creation_when_isolation_on",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.007222900800719264
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 753,
+            "project_name": "pre_dispatch_surfaces_share_dirty_tree_admission_verdict",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.011710668047567319
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      },
+      "route_verdict": {
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research, with the report's one incorrect finding corrected in-plan from live measurement; no further research, revision, or division is needed.",
+        "evidence": [
+          "validate-artifact.sh PASSes the plan with 0 warnings",
+          "Every gate the plan cites was measured at starting commit d06527365 and recorded in the plan: gates 3, 4 and 20 green; check-record-versioning.sh per-file 0/3, 0/1, 0/0 and repo-wide 3 BLOCKING / 963 ADVISORY",
+          "Zero unreferenced functions in orchestrate-cycle-plan.sh (22) and orchestrate-cycle-postflight.sh (4), confirming no dead-code reduction is available and retiring the line-count DONE WHEN criterion with evidence",
+          "route_verdict_history holds 5 tasks with 0 implement_direct emissions, so the --fast row's removal condition remains unmet"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 4,
+          "timestamp": "2026-12-07T19:05:52Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 5,
+          "timestamp": "2026-12-07T19:23:19Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 2,
+        "consumed_seq": 5
+      },
+      "completion_summary": "Corrected the task's four-item supersession premise on durable record (none of the four named mechanisms is actually superseded), cleared commands/orchestrate.md and context/contracts/conclusion-stage.md to zero record-versioning findings, built and declared orchestrate-route-verdict-census.sh with a 14-assertion test suite so the retained mechanisms' removal condition is mechanically checkable, pointed orchestrate-state-machine.md at that check site, and closed with a clean redeploy (gates 3/4/20 PASS) and every DONE WHEN figure recorded as measured rather than asserted.",
+      "archived_at": "2026-12-09T04:31:10Z"
+    },
+    {
+      "project_number": 787,
+      "project_name": "deploy_consumer_gate_and_suite_honesty",
+      "status": "completed",
+      "task_type": "meta",
+      "title": "Make the core gate suite and the batch-gate narrowing honest in a deploy consumer",
+      "description": "SOURCE STORE IS THE EDIT TARGET: `agent-system/extensions/core/**` in the repository that owns the source store, never a deployed `.claude/**` tree. Edit the mirrored path, then REDEPLOY via `deploy-headless.sh`.\n\nTwo core scripts assume the source store is present on disk and so misbehave in a deploy-consumer repo (one carrying `.claude-extensions.json` and no `agent-system/` tree of its own). Both were measured in `/home/benjamin/Projects/Sapience/hackathon-frontend` on 2026-12-08.\n\nLINEAGE, NOT UNTOUCHED GROUND. The narrowing predicate named in the second symptom below was deliberately built by the task whose summary is `specs/archive/696_narrow_batch_gate_stage_verify_deploy_invocation/summaries/01_narrow-batch-gate-verify-deploy.md` (\"a deploy-tree overlap predicate that decides whether `orchestrate-batch-gate.sh`'s shared verify-deploy battery runs the complete gate set\"), and extended by `specs/archive/599_batch_gate_deferral_narrowing_for_project_sources/`. This task corrects a blind spot in that delivered design; read both summaries before planning. The design is not at fault for existing -- only for the gate it selects.\n\nSYMPTOM 1, test-suite root resolution. `scripts/tests/test-gate-out-repair-reporting.sh` and `scripts/tests/test-orchestrate-build-dispatch.sh` resolve `agent-system/extensions/core/context/standards/user-decision-contract.md` unconditionally and FAIL rather than skip when it is absent. Measured assertion: `[FAIL] regression polarity two: <repo>/agent-system/extensions/core/context/standards/user-decision-contract.md not found`. `verify-touched.sh` over a consumer's touched paths then reports `17 passed, 2 failed (0 expected, 2 NEW)` -- NEW, not baseline, so every consumer's touched-path check carries two permanent false failures. Consequence observed: two implementation dispatches scored their closing phases \"baseline-relative\" against a five-suite baseline that did not exist (the true count is two, both NEW), so the verification claims in their summaries rest on a misreading. Gate 29 (`lint-test-root-resolution.sh`) is the gate that would catch this class, and it SKIPS in a deploy consumer -- the defect is structurally invisible from the only side that suffers it. Expected shape: these two suites skip in a consumer tree the way the other 20 gates already do, and the lint that governs the class is reachable from a consumer or its unreachability is recorded as a known limit.\n\nSYMPTOM 2, a narrowed gate selection that cannot run in the target. `scripts/orchestrate-batch-gate.sh` sets `BATCH_GATE_NARROWED_ONLY_GATES=\"${BATCH_GATE_NARROWED_ONLY_GATES:-10}\"` and narrows to it whenever no task's `invocation_modified_files` intersects the deploy tree. Gate 10 (`validate-state.sh --deep`) structurally SKIPS in a deploy consumer, so `verify-deploy.sh` returns `cannot attest: every gate selected by --only-gate 10 skipped -- 0 check(s) ran` and exits 2. The script's own owed-sweep discharge requires `gate_exit_code -eq 0` AND `bg_scope = \"full\"`, so in a consumer the narrowed tier can only ever emit `FINDING gate0 [SENTINEL] verify-deploy could not run (exit 2)` and discharge nothing. Measured: 6 owed rows left open across two tasks, `owed_discharged_count: 0`. Re-running the identical script against the identical tree with the union removed so it stayed full gave `gate_exit_code=0`, `discharged=6`, `still_open=0` -- so the tree was clean the whole time and only the gate selection was at fault. Expected shape: the narrowed tier selects a gate that actually runs in the target, or stays full when every candidate gate would skip there; a tier that can only ever fail to attest is worse than no tier.\n\nACCEPTANCE. In a deploy-consumer repo with no `agent-system/` tree: `verify-touched.sh` over Lean-only touched paths reports 0 NEW failures; `orchestrate-batch-gate.sh` on a clean tree with no deploy-tree overlap reaches `gate_exit_code=0` and discharges that invocation's owed rows; and the unnarrowed `verify-deploy.sh` result (measured 2026-12-08: PASS, 12 checks, 0 failures, 20 gates skipped as deploy-consumer-inapplicable) is unchanged. State plainly, in the summary, which of the two symptoms each phase closes.",
+      "topic": "agent-system",
+      "dependencies": [],
+      "file_scope": [
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/contracts/batch-gate-stage.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/scripts/gate-registry.data",
+        "agent-system/extensions/core/scripts/lint/lint-source-store-suite-roster.sh",
+        "agent-system/extensions/core/scripts/lint/lint-subject-resolution-declaration.sh",
+        "agent-system/extensions/core/scripts/orchestrate-batch-gate.sh",
+        "agent-system/extensions/core/scripts/tests/run-all.sh",
+        "agent-system/extensions/core/scripts/tests/test-gate-out-repair-reporting.sh",
+        "agent-system/extensions/core/scripts/tests/test-lint-source-store-suite-roster.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+        "agent-system/extensions/core/scripts/verify-deploy.sh"
+      ],
+      "artifacts": [
+        {
+          "path": "specs/787_deploy_consumer_gate_and_suite_honesty/reports/01_deploy-consumer-gate-suite-honesty.md",
+          "type": "report",
+          "summary": "Root-cause analysis and live-verified fix shapes for both symptoms, plus an independently-measured scope-widening finding for Symptom 1."
+        },
+        {
+          "path": "specs/787_deploy_consumer_gate_and_suite_honesty/plans/01_deploy-consumer-gate-suite-honesty.md",
+          "type": "plan",
+          "summary": "Six-phase implementation plan, 7.25h, 5 dependency waves; validates with 0 warnings in default and --strict mode."
+        },
+        {
+          "path": "specs/787_deploy_consumer_gate_and_suite_honesty/summaries/01_deploy-consumer-gate-suite-honesty-summary.md",
+          "type": "summary",
+          "summary": "Full per-phase symptom attribution, decisions, plan deviations, and verification evidence for both symptoms, closed across all six plan phases."
+        }
+      ],
+      "created": "2026-12-08T16:42:22Z",
+      "last_updated": "2026-12-08T22:33:10Z",
+      "session_id": "sess_1796760600_ba5aa1",
+      "audit_verdict": {
+        "proposal": {
+          "id": "deploy_consumer_gate_and_suite_honesty",
+          "project_number": null,
+          "title": "Make the core gate suite and batch-gate narrowing honest in a deploy consumer"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 55,
+          "overlaps-open": 1,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 670,
+            "project_name": "two_root_contract_dispatch_and_commit_scripts",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.05077714013382548
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      },
+      "route_verdict": {
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research; the one open scope decision the report deferred (Recommendation 3) is resolved in the plan with measured justification, and no further research, revision, or division is needed.",
+        "evidence": [
+          "report Recommendation 3 option (c) ruled out by the report's own measurement (a Lean-shaped touched-path probe reported 3 NEW failures from suites outside the two named)",
+          "chosen scope (a-extended + b) decided and justified in the plan's Scope Decision section",
+          "consumer reachability of the new lint confirmed at plan time: the consumer carries a deployed .claude/scripts/tests/ (243 entries, run-all.sh included) and .claude/scripts/lint/ (27 lints)",
+          "all four dispatch-extracted premise lines re-validated at plan time; the acceptance criterion's internal inconsistency identified and resolved in the plan rather than inherited",
+          "plan validates with 0 warnings under validate-artifact.sh in both default and --strict mode"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-08T18:09:21Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 5,
+          "timestamp": "2026-12-08T18:21:37Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 2,
+        "consumed_seq": 5
+      },
+      "completion_summary": "Fixed gate 10's wrong consumer-SKIP (Symptom 2) and rostered 13 live-measured source-store-required suites plus a new consumer-reachable roster lint wired as gate 33 (Symptom 1); redeployed both this repository and a real deploy-consumer repository clean, and confirmed all three dispatch acceptance conditions live in the consumer.",
+      "archived_at": "2026-12-09T04:31:10Z"
+    },
+    {
+      "project_number": 788,
+      "project_name": "lean_lsp_hook_matcher_and_header",
+      "status": "completed",
+      "task_type": "meta",
+      "title": "Widen the lean-lsp SessionStart registration hook beyond the startup source",
+      "description": "SOURCE STORE IS THE EDIT TARGET: `agent-system/extensions/lean/**` in the repository that owns the source store, never a deployed `.claude/**` tree. Edit the mirrored path, then REDEPLOY via `deploy-headless.sh`.\n\n`hooks/lean-lsp-register-project.sh` is the per-project `lean-lsp` registrar: a user-level SessionStart hook that writes `.projects[\"<abs path>\"].mcpServers.\"lean-lsp\"` into `~/.claude.json`, because lean-lsp needs a per-project computed `LEAN_PROJECT_PATH` that no repository can compute or commit for itself. It is registered in `~/.claude/settings.json` with `\"matcher\": \"startup\"`, so it fires ONLY on the `startup` session source -- never on `clear`, `resume` or `compact`. The sibling sapience registrar in the same `SessionStart` array carries no matcher and fires on every event.\n\nMEASURED 2026-12-08 in a one-day-old Lean repo (`/home/benjamin/Projects/Sapience/hackathon-frontend`, first commit 2026-12-07): four older Lean projects (`Logos/Theory`, `BimodalLogic`, `cslib`, `cslib-pr648`) carried auto-registered entries and this one carried none, so `verify-lean-mcp.sh` reported `[FAIL] No project-scoped lean-lsp entry`. Every session in that repo had opened via `/clear` or resume, so the registrar never ran there. Consequence: two full implementation dispatches fell back to compiled `lake env lean` probes for every goal inspection instead of `lean_goal`/`lean_local_search`/`lean_multi_attempt`, which both dispatches recorded as their largest avoidable cost. Running `setup-lean-mcp.sh --scope project` by hand fixed it immediately, and invoking the hook manually afterwards returned `{}` (silent, entry already matched) -- so the hook is idempotent and safe on every event, which is the evidence that dropping the matcher is viable rather than merely convenient.\n\nTWO FALSE STATEMENTS IN THE HOOK'S OWN HEADER, to be corrected in the same pass. Line 4 reads \"Fires on every session start (matcher `startup`)\" -- the two clauses contradict each other and the parenthetical is the true one. And the stated acceptance case, \"Zero manual steps: this is what makes a freshly created worktree (e.g. a PR review checkout with no `.claude/` deploy at all) correct on first use, per the task this hook was built for\", is exactly the case the matcher excludes: a fresh checkout's first session is frequently not a `startup` event. Whatever the fix, the header must end up describing what the hook actually does.\n\nDECIDE, do not assume: whether the remedy is dropping the matcher outright (matching the sapience registrar), broadening it to the set of sources that can begin work in a new directory, or leaving the matcher and registering at a second trigger point. Weigh it against the per-session cost of a hook that runs on every `clear` and `compact`, and against the session-start snapshot trap the header already documents (a SessionStart write is not reliably visible within the same session, so a restart notice is still needed whenever the hook actually writes). Both `hooks/lean-lsp-register-project.sh` and `scripts/install-lean-lsp-session-hook.sh` are in scope, since the installer is what writes the registration into `~/.claude/settings.json`.\n\nACCEPTANCE. A Lean project with no prior `~/.claude.json` entry gains one on a session that begins with `clear` or `resume`, not only on a cold `startup`; `verify-lean-mcp.sh` passes there afterwards; the hook stays silent (`{}`) when the entry already matches; and no statement in the hook's header is falsified by its own registration.",
+      "topic": "agent-system",
+      "dependencies": [],
+      "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/lean/hooks/lean-lsp-register-project.sh",
+        "agent-system/extensions/lean/scripts/install-lean-lsp-session-hook.sh"
+      ],
+      "artifacts": [
+        {
+          "path": "specs/788_lean_lsp_hook_matcher_and_header/reports/01_lean_lsp_hook_matcher_and_header.md",
+          "type": "report",
+          "summary": "Recommends dropping the lean-lsp SessionStart hook's 'startup'-only matcher entirely (mirroring the sapience sibling registrar's matcher-less entry) so it also fires on clear/resume/compact, rewriting the hook's header to match, and flags a migration gotcha: the installer's idempotency check keys only on command string, not matcher, so already-installed machines need a matcher-aware repair or an explicit remove-then-reinstall step."
+        },
+        {
+          "path": "specs/788_lean_lsp_hook_matcher_and_header/plans/01_lean-lsp-hook-matcher-header.md",
+          "type": "plan",
+          "summary": "Light-tier 3-phase plan: hook header rewrite, matcher drop with matcher-aware installer repair, redeploy and acceptance verification."
+        },
+        {
+          "path": "specs/788_lean_lsp_hook_matcher_and_header/summaries/01_lean-lsp-hook-matcher-header-summary.md",
+          "type": "summary",
+          "summary": "All 3 phases completed: hook header rewritten, installer made matcher-aware (append/no-op/repair), redeployed and live settings repaired with acceptance measured in a previously-unregistered Lean project."
+        }
+      ],
+      "created": "2026-12-08T16:42:36Z",
+      "last_updated": "2026-12-08T18:18:55Z",
+      "session_id": "sess_1796752477_44d444",
+      "audit_verdict": {
+        "proposal": {
+          "id": "lean_lsp_hook_matcher_and_header",
+          "project_number": null,
+          "title": "Widen the lean-lsp SessionStart registration hook beyond the startup source"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 3,
+          "scope-blind": 45
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 45
+      },
+      "route_verdict": {
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research; the DECIDE question is settled, every carried figure was re-measured live, and no further research, revision, or division is needed.",
+        "evidence": [
+          "Research report selected the matcher-drop remedy and rejected both alternatives on stated merits",
+          "Live settings re-measured at plan time: both files still carry the startup-matcher lean-lsp entry beside a matcher-less sapience entry",
+          "Deployed mirrors confirmed byte-identical to source at the starting commit, fixing the Phase 1/2 drift-gate deferral and the Phase 3 __WHOLE_TREE__ redeploy sequencing"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 2,
+          "timestamp": "2026-12-08T18:00:19Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 3,
+          "timestamp": "2026-12-08T18:06:49Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 2,
+        "consumed_seq": 3
+      },
+      "completion_summary": "Dropped the stale startup SessionStart matcher from the lean-lsp registration (mirroring the matcher-less sapience sibling), made the installer's idempotency check matcher-aware so a stale install self-repairs, rewrote every false startup-gated-firing claim in both files, and verified acceptance live: both settings files repaired and idempotent, and a previously-unregistered Lean project registers correctly via verify-lean-mcp.sh.",
+      "archived_at": "2026-12-09T04:31:10Z"
+    },
+    {
       "project_number": 776,
       "project_name": "battery_invocation_cost_profile_and_fix",
       "status": "completed",
