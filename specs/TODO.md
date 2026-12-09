@@ -65,7 +65,7 @@ next_project_number: 790
 
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
-789 [RESEARCHING] — Stop a rolling-dispatch call from shrinking the shared cycle...
+789 [RESEARCHED] — Stop a rolling-dispatch call from shrinking the shared cycle...
   └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
   └─ 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
@@ -112,10 +112,11 @@ next_project_number: 790
 ## Tasks
 
 ### 789. Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop the convergence guard from counting an aux-only remedy cycle as idle
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
+- **Research**: [789_orchestrate_cycle_budget_and_convergence_guard/reports/01_cycle-budget-convergence-guard.md]
 
 **Description**: Fix two defects in `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh` that together produce false early stops in `/orchestrate`. Both were verified present in the source store, which is byte-identical to the deployed copy in at least one consumer repo, so no fix exists anywhere yet. Observed live twice, on two separate sessions running the same three-task batch, roughly 25 minutes apart.
 

@@ -6530,7 +6530,7 @@
     {
       "project_name": "orchestrate_cycle_budget_and_convergence_guard",
       "title": "Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop the convergence guard from counting an aux-only remedy cycle as idle",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "priority": "high",
       "topic": "orchestrator",
@@ -6540,12 +6540,37 @@
         "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
       ],
       "created": "2026-12-09T04:11:31Z",
-      "last_updated": "2026-12-09T04:43:48Z",
-      "session_id": "sess_1796791373_ff113b_789",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-09T04:51:10Z",
+      "session_id": "sess_1796791373_ff113b",
+      "artifacts": [
+        {
+          "path": "specs/789_orchestrate_cycle_budget_and_convergence_guard/reports/01_cycle-budget-convergence-guard.md",
+          "type": "report",
+          "summary": "Confirms both defects live at HEAD in orchestrate-cycle-plan.sh: batch_cycle_budget recomputed from positional task_args instead of persisted .task_numbers, and convergence_guard_evaluate() ignoring aux-only remedy rows. Identifies the exact lines, the two currently-passing tests (Group 40 Case F/I) that encode the pre-fix behavior and must be inverted, a doc sentence (orchestrate-state-machine.md:1963) that must be corrected in the same change, and a structural aggravation (multiple cycle-plan calls per logical cycle) relevant to the dispatch's optional in-flight exclusion alternative."
+        }
+      ],
+      "next_artifact_number": 2,
       "project_number": 789,
-      "audit_override": "Upstream skill-meta Step 4.5 ran the backlog audit; the machine verdict document was not forwarded to the creating agent, only its prose summary, which is recorded here verbatim as the override reason. Summary: not a duplicate: audit-task-proposals.sh over the full backlog corpus returned 0 corroborated verdicts (82 weakly_corroborated, 45 uncorroborated, 127 audited); backlog-prompt-filter.sh returned prompt:false with an empty prompt_worthy_verdicts array. Two subset-of-open file-scope overlaps were surfaced and resolved by user decision as REVERSE dependency edges (655 and 686 each gain an edge onto this task): task 655 (not_started, branch_aware_orchestration_and_squash_landing) and task 686 (hold, batch_worktree_creation_when_isolation_on) both declare agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh."
+      "audit_override": "Upstream skill-meta Step 4.5 ran the backlog audit; the machine verdict document was not forwarded to the creating agent, only its prose summary, which is recorded here verbatim as the override reason. Summary: not a duplicate: audit-task-proposals.sh over the full backlog corpus returned 0 corroborated verdicts (82 weakly_corroborated, 45 uncorroborated, 127 audited); backlog-prompt-filter.sh returned prompt:false with an empty prompt_worthy_verdicts array. Two subset-of-open file-scope overlaps were surfaced and resolved by user decision as REVERSE dependency edges (655 and 686 each gain an edge onto this task): task 655 (not_started, branch_aware_orchestration_and_squash_landing) and task 686 (hold, batch_worktree_creation_when_isolation_on) both declare agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh.",
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Single-area fix confined to one script (two adjacent predicates) plus one existing test file to extend and one doc sentence to correct; no unknowns remain and no premise needed revision, but naming the exact edit sites, the two inverted test assertions, and the doc correction explicitly is worth a short plan rather than skipping straight to implementation.",
+        "evidence": [
+          "both defects confirmed present at exact line numbers, no refuted premises",
+          "single file (orchestrate-cycle-plan.sh) plus one test file plus one doc sentence",
+          "two existing passing tests (Group 40 Case F/I) must be inverted as part of the fix, not merely added to",
+          "no independent sub-pieces to divide: both defects share the same file and the dispatch explicitly keeps them together"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 22,
+          "timestamp": "2026-12-09T04:51:10Z",
+          "disposition": "accepted"
+        }
+      ]
     }
   ],
   "completed_projects": [],
