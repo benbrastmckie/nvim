@@ -553,7 +553,7 @@ missing pairing would not have been gate-blocking either way.
 
 ---
 
-### Phase 6: Redeploy and close [NOT STARTED]
+### Phase 6: Redeploy and close [COMPLETED]
 
 **Goal**: the deployed `.claude/` tree is regenerated from the source store, the deferred
 deployed-tree assertions and drift gates are discharged against a fresh tree, and the complete
@@ -561,24 +561,38 @@ gate set is accounted for.
 
 **Tasks**:
 
-- [ ] Redeploy under the bounded-wait idiom: `timeout 540 bash .claude/scripts/deploy-headless.sh`
+- [x] Redeploy under the bounded-wait idiom: `timeout 540 bash .claude/scripts/deploy-headless.sh`
       with the Bash tool's own `timeout` parameter raised to 600000 (NOT its 120000 ms default),
       per `context/patterns/external-process-wait.md` Rule 1. The dispatch's deploy-freshness
       context already reports the deployed tree STALE for extension `core` before this plan wrote
       anything, so this redeploy discharges both that pre-existing staleness and every
-      source-store edit Phases 1-5 committed.
-- [ ] Confirm the regenerated tree actually carries this plan's work: the new
+      source-store edit Phases 1-5 committed. *(completed; a first redeploy surfaced an exec-bit
+      regression on the two new Phase 3/5 files, written via a tool that doesn't set the
+      executable bit -- fixed via a mode-only commit and a second, genuinely final redeploy)*
+- [x] Confirm the regenerated tree actually carries this plan's work: the new
       `coupled-surface-lib.sh` and `slice-gate-forecast.sh` are present under
       `.claude/scripts/` and `.claude/scripts/lib/`, the new test suite is present under
       `.claude/scripts/tests/`, and `.claude/commands/slice.md` carries Phases 2/3/4's prose.
-- [ ] Run the deferred deployed-tree assertions from Phase 5 — the static assertions over
+      *(completed: diff -q confirms every deployed copy matches its source-store original)*
+- [x] Run the deferred deployed-tree assertions from Phase 5 — the static assertions over
       `commands/slice.md` that `test-slice-series.sh` resolves deploy-tree-first — and confirm
-      they pass now that the deployed copy is current.
-- [ ] Hand-patch nothing under `.claude/**`. A hand-authored file there is silently wiped by the
+      they pass now that the deployed copy is current. *(completed: 137 passed, 0 failed, run
+      against the deployed tree with no mode override; the dual-copy case C divergence recorded
+      in Phase 5's handoff also resolved -- 8 passed, 0 failed)*
+- [x] Hand-patch nothing under `.claude/**`. A hand-authored file there is silently wiped by the
       next regeneration; if the redeploy leaves a file wrong, fix the source store and redeploy
-      again.
-- [ ] Run this phase's own scoped touched-path check and record the deferral of the complete gate
-      set to the orchestration close (see Verification below).
+      again. *(completed: the exec-bit fix was applied to the source store and landed via
+      redeploy, never hand-patched under .claude/**)*
+- [x] Run this phase's own scoped touched-path check and record the deferral of the complete gate
+      set to the orchestration close (see Verification below). *(completed: verify-touched.sh
+      over this phase's own touched paths -- 2 selected suites, both green. The complete gate
+      set, run as a side effect of deploy-headless.sh's own pipeline, surfaced two findings
+      outside this phase's own named criteria -- the Gate 20 eager-load ceiling, partly
+      attributable to this task's own Phase 4 git-workflow.md row (an already-named, accepted
+      risk in this plan), and an unrelated skill-orchestrate/SKILL.md ceiling overshoot caused
+      entirely by a concurrent, foreign commit landed during this dispatch's run -- both recorded
+      via issue-record.sh and deferred BY NAME to the once-per-invocation batch close per the
+      dispatch's own Batch Gate Deferral directive)*
 
 **Timing**: 1 hour
 
