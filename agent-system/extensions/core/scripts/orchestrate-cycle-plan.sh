@@ -866,15 +866,64 @@ for _mt_t in "${task_args[@]}"; do
 done
 mt_save
 
-# Shared batch work-cycle pool: every task in the batch CONTRIBUTES per_task_max_cycles to one
-# pool that all of them draw from, so a 2-task batch has 10 and a 3-task batch 15. The gate in
+# ── INVARIANT: the shared work-cycle pool is sized by the REGISTERED BATCH, never by one call ──
+# Every task in the batch CONTRIBUTES per_task_max_cycles to one pool that all of them draw
+# from, so a 2-task batch has 10 and a 3-task batch 15 (26 and 39 under --hard). The gate in
 # (c) Eligibility below tests the pool, not any single task's own count, which is what lets one
 # task spend more than its own contribution when a sibling needs fewer. MAX_TASKS bounds the
-# pool by construction. Re-derived fresh every invocation from the CURRENT --hard flag and the
-# CURRENT batch width, never `//=`.
-batch_cycle_budget=$(( ${#task_args[@]} * per_task_max_cycles ))
+# pool by construction.
+#
+#   batch_cycle_budget = batch_width * per_task_max_cycles
+#
+#   - batch_width is the length of the PERSISTED `.task_numbers` (seeded once, by the `//=`
+#     merge above, from the session's first call -- which always carries the whole batch
+#     positionally). It is NEVER `${#task_args[@]}`. A rolling-dispatch re-admit call is
+#     narrower than the batch BY DESIGN: it passes only the newly-eligible task(s) positionally
+#     and every still-in-flight sibling via --in-flight-tasks, while `.cycle_counts` keeps
+#     accumulating across the whole batch. Sizing the pool from that call's own positional
+#     count shrinks the budget underneath spend that was charged against the full width, and
+#     the eligibility gate then reports MAX_CYCLES with tasks still undispatched.
+#   - per_task_max_cycles is re-derived FRESH every invocation from the CURRENT --hard flag.
+#     That is why the write below is unconditional and never `//=`: a conditional write would
+#     make the width immune to a narrowed call only by also freezing the effort-mode
+#     re-derivation.
+#
+# DO NOT "simplify" batch_width back to a positional count, and do not make the write
+# conditional. Both halves are pinned by this script's test suite: the group titled
+# "shared pool width is the registered batch, never one call's positional count" fails on
+# either change.
+#
+# Under --dry-run `mt_json` starts empty on every call, so the merge above seeds
+# `.task_numbers` from this call's own positional set and batch_width equals the positional
+# count -- a preview is always sized by what it was asked to preview.
+batch_width=$(mt_get '.task_numbers | length' 2>/dev/null) || batch_width=""
+case "$batch_width" in
+  ''|*[!0-9]*|0)
+    # Not a reachable state through the merge above (it seeds a non-empty array on first
+    # contact); reaching here means the multi-state file was hand-edited or corrupted. A zero
+    # pool would block every candidate on its first eligibility check, so size this one call by
+    # its own positional count and say so loudly rather than stop the run on a malformed field.
+    echo "[orchestrate] WARNING: persisted .task_numbers in the multi-state file is empty or unreadable; sizing the shared cycle pool from this call's ${#task_args[@]} positional task(s) instead. The pool may be UNDERSIZED for the real batch -- inspect $mt_state_file." >&2
+    batch_width=${#task_args[@]}
+    ;;
+esac
+batch_cycle_budget=$(( batch_width * per_task_max_cycles ))
 mt_set --argjson b "$batch_cycle_budget" '.batch_cycle_budget = $b'
 mt_save
+
+# Out-of-batch membership WARNING (non-fatal; changes neither the budget nor admission): every
+# positional and every --in-flight-tasks number is expected to be a member of the registered
+# batch. One that is not means a caller is driving this session's multi-state file with a task
+# the batch never registered -- its work cycles will be charged against a pool that was never
+# widened for it. The pool stays at the registered width regardless; the remedy is a fresh
+# /orchestrate invocation that names the task, never a wider call into this session.
+_bw_registered_json=$(mt_get_json '.task_numbers // []')
+_bw_strays=$(printf '%s\n' "${task_args[@]}" "${in_flight_tasks_arr[@]}" \
+  | jq -R 'select(length > 0) | tonumber' \
+  | jq -s -r --argjson reg "$_bw_registered_json" '[.[] | select(. as $n | ($reg | index($n)) == null)] | unique | map("#" + tostring) | join(", ")' 2>/dev/null) || _bw_strays=""
+if [ -n "$_bw_strays" ]; then
+  echo "[orchestrate] WARNING: task(s) $_bw_strays not in this session's registered batch (.task_numbers = $(echo "$_bw_registered_json" | jq -c '.')); the shared cycle pool stays at ${batch_cycle_budget} (${batch_width} registered task(s) x ${per_task_max_cycles}) and is NOT widened for them. Re-invoke /orchestrate naming every task to give each its own contribution." >&2
+fi
 
 cycle_count=$(mt_get '.cycle_count')
 
@@ -2317,9 +2366,10 @@ for t in "${task_args[@]}"; do
 
   # Decision (a) — per-RUN cycle budget, drawn from the SHARED BATCH POOL: the sum of every
   # task's cycle_counts (each starting at zero every run per the (a2) contract above) against
-  # .batch_cycle_budget, which is ntasks * per_task_max_cycles, re-derived fresh this invocation
-  # from --hard and the current batch width. A task may therefore spend more than its own
-  # contribution when a sibling needs fewer; the pool, not the task, is the bound.
+  # .batch_cycle_budget. How that pool is sized -- and why it is the REGISTERED batch width, not
+  # this call's positional count -- is stated once, at the "INVARIANT: the shared work-cycle
+  # pool" block where it is written; this gate only reads it. A task may therefore spend more
+  # than its own contribution when a sibling needs fewer; the pool, not the task, is the bound.
   # There is no budget-override flag any more, and no override branch:
   # an exhausted per-run budget is a hard stop for this run, and re-invoking /orchestrate (which
   # starts a fresh run, hence a fresh zero-valued cycle count) is the explicit, only way to

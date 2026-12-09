@@ -374,9 +374,22 @@ slice. Batch WIDTH is a separate quantity: `MAX_TASKS=8` caps it (see "Batch Siz
 (MAX_TASKS)" below and `commands/orchestrate.md`'s MAX_TASKS Guard) — the pool arithmetic above
 carries no width cap of its own; `MAX_TASKS` is what keeps batch width, and so the pool, bounded.
 
+**`ntasks` is the invocation's registered batch width**: the length of the `task_numbers` array
+persisted in the multi-state file by the invocation's first `orchestrate-cycle-plan.sh` call,
+which carries the whole batch positionally. It is independent of any one call's positional
+count. A rolling-dispatch re-admit call (see "Rolling Dispatch in Move 2/3") names only its
+newly-eligible task(s) positionally and is narrower than the batch by design; it reads the same
+pool every other call reads and never resizes it. `PER_TASK_CYCLES`, by contrast, is re-derived
+on every call from that call's own `--hard` flag, so the pool write is unconditional. A
+positional or `--in-flight-tasks` number absent from the registered `task_numbers` draws a
+non-fatal stderr warning and leaves the pool unchanged. `orchestrate-cycle-plan.sh`'s
+"INVARIANT: the shared work-cycle pool" block is the implementation; its regression group in
+`scripts/tests/test-orchestrate-cycle-plan.sh` ("shared pool width is the registered batch,
+never one call's positional count") pins it.
+
 ```bash
 PER_TASK_CYCLES=5       # Each batched task's contribution to the shared work-cycle pool
-BATCH_CYCLE_BUDGET=$(( ntasks * PER_TASK_CYCLES ))   # The pool all tasks draw from
+BATCH_CYCLE_BUDGET=$(( ntasks * PER_TASK_CYCLES ))   # ntasks = registered batch width, never one call's positional count
 MAX_INFRA_FAILURES=3    # Maximum corroborated Agent-tool transport/API failures per invocation
 
 # Loop guard file: specs/{NNN}_{SLUG}/.orchestrator-loop-guard

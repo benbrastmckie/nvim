@@ -9894,6 +9894,176 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 54: shared pool width is the registered batch, never one call's positional count.
+#
+# REGRESSION GROUP for the SUT's "INVARIANT: the shared work-cycle pool" block. The pool
+# (`.batch_cycle_budget`) is `batch_width * per_task_max_cycles`, where batch_width is the length
+# of the PERSISTED `.task_numbers` and per_task_max_cycles is re-derived fresh from --hard on
+# every call. A rolling-dispatch re-admit call is narrower than the batch by design (one
+# newly-eligible candidate positionally, its still-in-flight siblings via --in-flight-tasks)
+# while `.cycle_counts` keeps accumulating batch-wide, so a pool sized from the call's own
+# positional count shrinks underneath spend already charged against the full width and the
+# eligibility gate reports MAX_CYCLES with candidates still undispatched.
+#
+# What each case pins, so a future edit knows which half it broke:
+#   Case A -- width: a narrowed call leaves the pool at full batch width.
+#   Case B -- the write is unconditional: the SAME narrowed call under --hard re-derives the
+#             pool from the current effort mode (a conditional/`//=` write would freeze it).
+#   Case C -- consequence: batch-wide spend above ONE candidate's contribution but below the
+#             pool does not MAX_CYCLES-block the re-admitted candidate.
+#   Case D -- an out-of-batch number is announced on stderr and never widens the pool.
+#   Case E -- an empty persisted `.task_numbers` degrades loudly to the positional count
+#             instead of producing a zero pool.
+#
+# Every live call below is separated from the next by `del(.plan_cache)`, the shell-observable
+# proxy for orchestrate-cycle-postflight.sh's unconditional cache clear: in the real drain loop
+# a completion's postflight always runs before the re-admit call it triggers, so the re-admit
+# call never replays the wave call's cached plan.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 54: shared pool width is the registered batch, never one call's positional count"
+
+g54_clear_plan_cache() {
+  # Usage: g54_clear_plan_cache <mt_state_file>   (postflight proxy; see the group header)
+  jq 'del(.plan_cache)' "$1" > "$1.tmp" && mv "$1.tmp" "$1"
+}
+
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 5401, "project_name": "g54_wave_a", "task_type": "general", "status": "implementing", "description": "Group 54: wave member, in flight during the narrowed call", "dependencies": [], "file_scope": ["scope/g54_5401"]},
+    {"project_number": 5402, "project_name": "g54_wave_b", "task_type": "general", "status": "implementing", "description": "Group 54: wave member, in flight during the narrowed call", "dependencies": [], "file_scope": ["scope/g54_5402"]},
+    {"project_number": 5403, "project_name": "g54_readmit", "task_type": "general", "status": "implementing", "description": "Group 54: the one candidate the narrowed re-admit call names positionally", "dependencies": [], "file_scope": ["scope/g54_5403"]},
+    {"project_number": 5404, "project_name": "g54_stray", "task_type": "general", "status": "implementing", "description": "Group 54 Case D: never registered in the session's batch", "dependencies": [], "file_scope": ["scope/g54_5404"]}
+  ]
+}
+EOF
+reset_lock_dirs
+g54a_mt="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g54a.json"
+rm -f "$g54a_mt"
+
+# ── Case A: full-width opening call, then a 1-positional re-admit call. ──────────────────────
+run_sut --session g54a -- 5401 5402 5403
+if [ "$LAST_EXIT" -eq 0 ] && [ "$(jq -r '.batch_cycle_budget' "$g54a_mt" 2>/dev/null)" = "15" ] && \
+   [ "$(jq -c '.task_numbers' "$g54a_mt" 2>/dev/null)" = "[5401,5402,5403]" ]; then
+  common_test_pass "Group 54 Case A: a full-width 3-candidate call opens the pool at 15 and registers the batch as .task_numbers"
+else
+  common_test_fail "Group 54 Case A: expected exit 0, batch_cycle_budget=15, task_numbers=[5401,5402,5403]; got exit $LAST_EXIT, budget=$(jq -r '.batch_cycle_budget' "$g54a_mt" 2>/dev/null), task_numbers=$(jq -c '.task_numbers' "$g54a_mt" 2>/dev/null) ($LAST_STDERR)"
+fi
+g54_clear_plan_cache "$g54a_mt"
+run_sut --session g54a --in-flight-tasks "5401,5402" -- 5403  # task-ref-ok: command-usage example, category 3 (flag takes a number)
+if [ "$LAST_EXIT" -eq 0 ] && [ "$(jq -r '.batch_cycle_budget' "$g54a_mt" 2>/dev/null)" = "15" ]; then
+  common_test_pass "Group 54 Case A: a narrowed call (1 positional, 2 via --in-flight-tasks) leaves batch_cycle_budget at the full batch width (15, not 5)"
+else
+  common_test_fail "Group 54 Case A: a narrowed call SHRANK the shared pool -- expected batch_cycle_budget=15, got $(jq -r '.batch_cycle_budget' "$g54a_mt" 2>/dev/null) (exit $LAST_EXIT; the pool must be sized from the persisted .task_numbers, never from this call's positional count)"
+fi
+if [ "$(jq -c '.task_numbers' "$g54a_mt" 2>/dev/null)" = "[5401,5402,5403]" ]; then
+  common_test_pass "Group 54 Case A: the narrowed call leaves the registered batch (.task_numbers) untouched"
+else
+  common_test_fail "Group 54 Case A: the narrowed call rewrote .task_numbers (got: $(jq -c '.task_numbers' "$g54a_mt" 2>/dev/null))"
+fi
+if ! echo "$LAST_STDERR" | grep -q "not in this session's registered batch"; then
+  common_test_pass "Group 54 Case A: an in-batch narrowed call emits no out-of-batch warning"
+else
+  common_test_fail "Group 54 Case A: an in-batch narrowed call emitted a spurious out-of-batch warning ($LAST_STDERR)"
+fi
+
+# ── Case B: the same narrowed call under --hard re-derives the pool from the CURRENT effort
+# mode at full width (3 x 13), proving the write is unconditional as well as full-width. ──────
+g54_clear_plan_cache "$g54a_mt"
+run_sut --session g54a --hard --in-flight-tasks "5401,5402" -- 5403  # task-ref-ok: command-usage example, category 3 (flag takes a number)
+if [ "$LAST_EXIT" -eq 0 ] && [ "$(jq -r '.batch_cycle_budget' "$g54a_mt" 2>/dev/null)" = "39" ]; then
+  common_test_pass "Group 54 Case B: the narrowed call under --hard yields batch_cycle_budget=39 (3 registered x 13) -- full width AND a fresh effort-mode re-derivation"
+else
+  common_test_fail "Group 54 Case B: expected batch_cycle_budget=39 under --hard, got $(jq -r '.batch_cycle_budget' "$g54a_mt" 2>/dev/null) (exit $LAST_EXIT; 13 means the width narrowed, 15 means the write froze the effort mode)"
+fi
+
+# ── Case D: an out-of-batch number is announced and never widens the pool. Run against the
+# same session (registered batch [5401,5402,5403]) in base mode. ──────────────────────────────
+g54_clear_plan_cache "$g54a_mt"
+run_sut --session g54a -- 5401 5404
+if echo "$LAST_STDERR" | grep -q "WARNING: task(s) #5404 not in this session's registered batch"; then
+  common_test_pass "Group 54 Case D: a positional number outside the registered batch draws a stderr WARNING naming it"
+else
+  common_test_fail "Group 54 Case D: expected an out-of-batch WARNING naming #5404 on stderr, got: $LAST_STDERR"
+fi
+if [ "$LAST_EXIT" -eq 0 ] && [ "$(jq -r '.batch_cycle_budget' "$g54a_mt" 2>/dev/null)" = "15" ] && \
+   [ "$(jq -c '.task_numbers' "$g54a_mt" 2>/dev/null)" = "[5401,5402,5403]" ]; then
+  common_test_pass "Group 54 Case D: the warning is non-fatal and the pool stays at the registered width (15); the batch is not re-registered"
+else
+  common_test_fail "Group 54 Case D: expected exit 0, batch_cycle_budget=15, task_numbers=[5401,5402,5403]; got exit $LAST_EXIT, budget=$(jq -r '.batch_cycle_budget' "$g54a_mt" 2>/dev/null), task_numbers=$(jq -c '.task_numbers' "$g54a_mt" 2>/dev/null)"
+fi
+g54_clear_plan_cache "$g54a_mt"
+run_sut --session g54a --in-flight-tasks "5402,5404" -- 5403  # task-ref-ok: command-usage example, category 3 (flag takes a number)
+if echo "$LAST_STDERR" | grep -q "WARNING: task(s) #5404 not in this session's registered batch" && \
+   [ "$(jq -r '.batch_cycle_budget' "$g54a_mt" 2>/dev/null)" = "15" ]; then
+  common_test_pass "Group 54 Case D: an --in-flight-tasks number outside the registered batch draws the same WARNING and leaves the pool at 15"
+else
+  common_test_fail "Group 54 Case D: expected the out-of-batch WARNING for an --in-flight-tasks stray and batch_cycle_budget=15; got budget=$(jq -r '.batch_cycle_budget' "$g54a_mt" 2>/dev/null), stderr: $LAST_STDERR"
+fi
+
+# ── Case C: the measured failure shape. A 3-candidate batch whose third member waits on the
+# first; the wave call dispatches two, the first completes, and batch-wide spend stands at 6 --
+# above ONE candidate's contribution (5), well inside the pool (15). The re-admit call names the
+# third candidate alone with its still-in-flight sibling in --in-flight-tasks. It must dispatch,
+# not be MAX_CYCLES-blocked at "6/5". ───────────────────────────────────────────────────────────
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 5411, "project_name": "g54c_first", "task_type": "general", "status": "implementing", "description": "Group 54 Case C: completes before the re-admit call", "dependencies": [], "file_scope": ["scope/g54c_5411"]},
+    {"project_number": 5412, "project_name": "g54c_inflight", "task_type": "general", "status": "implementing", "description": "Group 54 Case C: still in flight during the re-admit call", "dependencies": [], "file_scope": ["scope/g54c_5412"]},
+    {"project_number": 5413, "project_name": "g54c_dependent", "task_type": "general", "status": "implementing", "description": "Group 54 Case C: waits on #5411, re-admitted once it completes", "dependencies": [5411], "file_scope": ["scope/g54c_5413"]}
+  ]
+}
+EOF
+reset_lock_dirs
+g54c_mt="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g54c.json"
+rm -f "$g54c_mt"
+run_sut --session g54c -- 5411 5412 5413
+if [ "$(jqf '.dispatch | map(.task) | sort | tojson')" = "[5411,5412]" ] && \
+   [ "$(jq -r '.batch_cycle_budget' "$g54c_mt" 2>/dev/null)" = "15" ]; then
+  common_test_pass "Group 54 Case C (setup): the wave call dispatches #5411 and #5412, holds #5413 behind its predecessor, and opens the pool at 15"
+else
+  common_test_fail "Group 54 Case C (setup): expected dispatch [5411,5412] and batch_cycle_budget=15; got dispatch $(jqf '.dispatch | map(.task) | sort | tojson'), budget $(jq -r '.batch_cycle_budget' "$g54c_mt" 2>/dev/null) (stdout: $LAST_STDOUT stderr: $LAST_STDERR)"
+fi
+# #5411 completes (state.json), its postflight clears the plan cache, and batch-wide spend is 6.
+jq '(.active_projects[] | select(.project_number == 5411) | .status) = "completed"' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+jq 'del(.plan_cache) | .cycle_counts = {"5411": 3, "5412": 3} | .completed_tasks = [5411]' \
+  "$g54c_mt" > "$g54c_mt.tmp" && mv "$g54c_mt.tmp" "$g54c_mt"
+run_sut --session g54c --in-flight-tasks "5412" -- 5413  # task-ref-ok: command-usage example, category 3 (flag takes a number)
+if [ "$(jqf '[.blocked[]? | select(.reason | test("MAX_CYCLES"))] | length')" = "0" ] && \
+   [ "$(jqf '.stop')" = "null" ]; then
+  common_test_pass "Group 54 Case C: with 6 cycles spent batch-wide, the re-admitted candidate is NOT MAX_CYCLES-blocked and the run does not stop (pool is 15, not 5)"
+else
+  common_test_fail "Group 54 Case C: the re-admit call hit the budget gate against a narrowed pool (blocked: $(jqf '.blocked | tojson'), stop: $(jqf '.stop | tojson'))"
+fi
+if [ "$(jqf '.dispatch | map(select(.task == 5413)) | length')" = "1" ]; then
+  common_test_pass "Group 54 Case C: the re-admitted candidate #5413 dispatches"
+else
+  common_test_fail "Group 54 Case C: #5413 did not dispatch on the re-admit call (stdout: $LAST_STDOUT stderr: $LAST_STDERR)"
+fi
+if [ "$(jq -r '.batch_cycle_budget' "$g54c_mt" 2>/dev/null)" = "15" ]; then
+  common_test_pass "Group 54 Case C: batch_cycle_budget is still 15 after the re-admit call"
+else
+  common_test_fail "Group 54 Case C: batch_cycle_budget is $(jq -r '.batch_cycle_budget' "$g54c_mt" 2>/dev/null) after the re-admit call, expected 15"
+fi
+
+# ── Case E: an empty persisted .task_numbers is never a zero pool. ───────────────────────────
+reset_lock_dirs
+g54e_mt="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g54e.json"
+jq -n '{task_numbers: []}' > "$g54e_mt"
+run_sut --session g54e -- 5412
+if [ "$LAST_EXIT" -eq 0 ] && [ "$(jq -r '.batch_cycle_budget' "$g54e_mt" 2>/dev/null)" = "5" ] && \
+   echo "$LAST_STDERR" | grep -q "persisted .task_numbers in the multi-state file is empty or unreadable"; then
+  common_test_pass "Group 54 Case E: an empty persisted .task_numbers sizes the pool from the positional count (5) with a loud WARNING, never zero"
+else
+  common_test_fail "Group 54 Case E: expected exit 0, batch_cycle_budget=5 and the empty-.task_numbers WARNING; got exit $LAST_EXIT, budget=$(jq -r '.batch_cycle_budget' "$g54e_mt" 2>/dev/null), stderr: $LAST_STDERR"
+fi
+
+jq '.active_projects |= map(select(.project_number < 5401 or .project_number > 5413))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -eq 0 ]; then

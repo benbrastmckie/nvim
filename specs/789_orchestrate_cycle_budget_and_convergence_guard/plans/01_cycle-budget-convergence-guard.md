@@ -1,7 +1,7 @@
 # Implementation Plan: Task #789
 
 - **Task**: 789 - Fix shared-pool budget narrowing and the remedy-blind convergence guard in `orchestrate-cycle-plan.sh`
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/789_orchestrate_cycle_budget_and_convergence_guard/reports/01_cycle-budget-convergence-guard.md
@@ -56,28 +56,28 @@ cap, so today's guard is all that stops a probe whose carrier is never written (
 | 2 | 2 | 1 |
 | 3 | 3 | 1, 2 |
 
-### Phase 1: Pool width from the persisted batch [NOT STARTED]
+### Phase 1: Pool width from the persisted batch [COMPLETED]
 
 **Goal**: A narrowed positional call leaves `batch_cycle_budget` at full batch width.
 
 **Tasks**:
-- [ ] Before editing, record the suite's result at the starting commit, invoked from the source
-  store: `bash agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh`.
-- [ ] Derive one `batch_width` from `mt_get '.task_numbers | length'` (after the `//=` merge) and
+- [x] Before editing, record the suite's result at the starting commit, invoked from the source
+  store: `bash agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh`. *(completed: exit 0, 689 passed / 0 failed at e948d8d1b)*
+- [x] Derive one `batch_width` from `mt_get '.task_numbers | length'` (after the `//=` merge) and
   compute `batch_cycle_budget` from it; keep the unconditional write and the fresh
-  `per_task_max_cycles` derivation.
-- [ ] Emit a non-fatal stderr WARNING when a positional or `--in-flight-tasks` number is absent
-  from the persisted `.task_numbers`; the budget is not changed.
-- [ ] Rewrite the comment above the budget write as an INVARIANT block (width comes from the
+  `per_task_max_cycles` derivation. *(completed)*
+- [x] Emit a non-fatal stderr WARNING when a positional or `--in-flight-tasks` number is absent
+  from the persisted `.task_numbers`; the budget is not changed. *(completed)*
+- [x] Rewrite the comment above the budget write as an INVARIANT block (width comes from the
   persisted set, never `task_args`; a re-admit call is narrower by design; the pinning test
-  group by name), and reduce the duplicate wording at the eligibility gate to a pointer to it.
-- [ ] Add a test group (live mode, one state file across calls): (A) a full-width 3-candidate
+  group by name), and reduce the duplicate wording at the eligibility gate to a pointer to it. *(completed)*
+- [x] Add a test group (live mode, one state file across calls): (A) a full-width 3-candidate
   call then a 1-positional call carrying the other two in `--in-flight-tasks` leaves the budget
   at 15; (B) that narrowed call under `--hard` yields 39; (C) with `cycle_counts` summing to 6
   its candidate is not `MAX_CYCLES`-blocked; (D) an out-of-set positional number warns and
-  leaves the budget unchanged.
-- [ ] State-machine doc, "MAX_CYCLES Enforcement": define `ntasks` as the invocation's registered
-  batch width, independent of any one call's positional count. Current design only.
+  leaves the budget unchanged. *(deviation: altered — Case E added for the zero-pool fallback; Case C uses the measured dependency-ordered shape)*
+- [x] State-machine doc, "MAX_CYCLES Enforcement": define `ntasks` as the invocation's registered
+  batch width, independent of any one call's positional count. Current design only. *(completed)*
 
 **Timing**: 1 hour
 

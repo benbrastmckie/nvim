@@ -1,31 +1,18 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/789_orchestrate_cycle_budget_and_convergence_guard/plans/01_cycle-budget-convergence-guard.md",
-      "summary": "Light-tier 3-phase plan: derive the shared cycle pool from the persisted batch width, make the convergence guard remedy- and in-flight-aware with a bounded remedy streak, then redeploy; each fix lands with its regression test, invariant comment and doc sentence."
-    }
-  ],
-  "next_steps": "Run /orchestrate 789 to execute the plan",
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against confirmed research with explicit edit sites, test cases and a decided guard design; no further research, revision or division is needed.",
-    "evidence": [
-      "both defect sites re-confirmed at d15168276 during planning",
-      "validate-artifact.sh passes the plan with one size warning (11803 bytes vs the ~10KB light-tier target)",
-      "uncapped probe re-emission found at plan time is covered by the plan's bounded remedy streak (Decision 3)"
-    ]
+  "status": "in_progress",
+  "dispatch_seq": 24,
+  "started_at": "2026-12-09T05:26:00Z",
+  "artifacts": [],
+  "partial_progress": {
+    "stage": "initializing",
+    "details": "Implementation agent started; parsing plan.",
+    "phases_completed": 0,
+    "phases_total": 3
   },
   "metadata": {
-    "session_id": "sess_1796793478_629f09_789",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 3,
-    "dependency_waves": [[1], [2], [3]]
-  },
-  "memory_candidates": [],
-  "dispatch_seq": 23
+    "session_id": "sess_1796793478_629f09",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
