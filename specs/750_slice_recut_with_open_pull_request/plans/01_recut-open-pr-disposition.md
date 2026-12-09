@@ -73,7 +73,7 @@ Every `## Description` claim was re-checked against live source and **all hold u
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Name the dead end in STEP 5's refusal [IN PROGRESS]
+### Phase 1: Name the dead end in STEP 5's refusal [COMPLETED]
 
 **Goal**: an operator hitting D8's refusal learns in that one message which slices block the
 re-cut and that `abandon` will also refuse while they stay open.
