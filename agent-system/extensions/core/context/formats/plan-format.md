@@ -343,6 +343,29 @@ See `context/standards/repo-level-declarations.md` for the declaration schema a 
 to name its own coupled pairs, and `scripts/validate-artifact.sh` for the enforcing consumer that
 reads it — see "Enforcement level (Coupled generated surfaces)" below.
 
+**Registration-description review obligation.** A phase whose steps rewrite the CONTENT (not
+merely the metadata) of a registered context note MUST enumerate that note's registration
+DESCRIPTIONS as review targets in the SAME phase's `Files to modify` block: its extension's
+`README.md` row where one exists, and its `index-entries.json` `summary` field.
+
+Two facts make this rule non-obvious enough to need stating explicitly, independent of any one
+repository's particular registered note: (a) "no registration change required" is a CONCLUSION
+the phase must reach after reading both descriptions against the new content, never a default
+assumption written up front — the originating failure this obligation closes was exactly a plan
+that asserted "no registration change required" before the content it would overturn that
+assertion was even written; (b) this obligation is the HAND-AUTHORED counterpart of the
+mechanically-derived `line_count` case the Coupled-generated-surface obligation above covers —
+`check-extension-docs.sh` Rule T verifies only that `summary` is PRESENT, and Rule R only that
+the derived `line_count` matches, so no script can or will catch a `summary` whose prose a
+content rewrite has overturned. No new script gate is added for this, deliberately: prose
+accuracy against a rewritten note's actual content is not mechanically decidable.
+
+One self-demonstrating illustration, drawn from this repository rather than from any consumer
+repository: `index-entries.json`'s entry for
+`standards/source-store-deploy-boundary-narrative.md` carries a `summary` that ENUMERATES that
+file's sections, so adding a section to it makes that summary incomplete even though every
+mechanical check — Rule T's presence check and Rule R's `line_count` check — still passes.
+
 **Consumers of this heading contract**: the exact `### Phase N: {name} [STATUS]` shape above is
 parsed by three independent mechanisms, so a future change to the format must account for all
 three: `update-phase-status.sh` (mutates a single phase's status in place), `update-plan-status.sh`

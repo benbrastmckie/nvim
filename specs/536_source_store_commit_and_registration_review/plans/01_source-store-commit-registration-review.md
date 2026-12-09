@@ -120,7 +120,7 @@ plan-format + planner-agent). Phase 2 follows Phase 1 solely because both edit
 
 ---
 
-### Phase 1: Source-Store Commit Routing Prohibition and the V10 Recovery Branch [IN PROGRESS]
+### Phase 1: Source-Store Commit Routing Prohibition and the V10 Recovery Branch [COMPLETED]
 
 **Goal**: Close Part 1 gap (b) — make the commit route for a `SOURCE_STORE`-classified path
 explicit and documented, and give the one sanctioned bypass of `git-commit-phase.sh` a
@@ -171,7 +171,7 @@ phase's commit message.
 
 ---
 
-### Phase 2: Rule the Cross-Repository Foreign-Hunk Case and Record It [IN PROGRESS]
+### Phase 2: Rule the Cross-Repository Foreign-Hunk Case and Record It [COMPLETED]
 
 **Goal**: Close Part 1 gap (a) — decide, on measured evidence, whether
 `commit-source-store-path.sh`'s whole-file staging in a second repository needs cross-repo lease
@@ -182,7 +182,7 @@ infrastructure, and record the decision where a reader will find it.
 - [x] BRANCH A — population is empty (the hypothesis below): document the limitation rather than build for it. Add a limitation paragraph to `agent-system/extensions/core/scripts/commit-source-store-path.sh`'s own header, placed with the existing REFUSALS/FAIL-OPEN CONTRACT blocks: `git -C "$target_root" add -- "$relative_path"` stages the WHOLE file at that path, so a foreign uncommitted hunk already sitting in that same file in the SECOND repository rides into this commit; Refusal 7's `index.lock` check is a one-shot existence test at call time, not an acquired lease, and is therefore TOCTOU-racy; and task 524's two sanctioned single-repo remedies (the first-claim contended-path lease, per-dispatch working-tree isolation) do NOT reach here, because the lease state lives in the CALLING repository's `specs/.contention-manifest/` and this script takes no `--task` argument at all. State that this is a recorded, accepted limitation on measured zero-caller evidence, not an oversight. *(completed)*
 - [x] BRANCH A, continued: add the concurrency subsection the research report's Context Extension Recommendation calls for to `agent-system/extensions/core/context/standards/source-store-deploy-boundary-narrative.md`, modeled on `context/standards/git-staging-scope.md`'s `### Concurrency Qualifier: Targeted Staging Is Necessary But Not Sufficient` (line 286). State the cross-repository analog of that section's point: correct, explicit single-pathspec staging in a second repository remains fully sufficient against over-broad staging and is NOT loosened here, but it does not subdivide a file by author, so it does not address a foreign co-located hunk. Cross-reference `git-staging-scope.md`'s section as the single-repo statement of the same finding at a different repository scope. *(completed)*
 - [ ] BRANCH B — population is NON-empty: do NOT invent lease-state siting inline. Stop, write the measured population into the phase notes, and return `user_decision` on `.return-meta.json` naming the one decision needed (where cross-repo lease state lives: the calling repository's `specs/`, or the committed repository's own tree), since that choice carries a cost and a risk the artifacts cannot infer. Leave the header and narrative edits for a re-scoped round. *(deviation: skipped — Branch A was taken; measured population was empty, so Branch B's escalation path does not apply)*
-- [ ] Commit via `bash .claude/scripts/git-commit-phase.sh`.
+- [x] Commit via `bash .claude/scripts/git-commit-phase.sh`. *(completed)*
 
 **Timing**: 1.25 hours
 
@@ -224,17 +224,17 @@ both branches but changes behavior under neither without the Branch B escalation
 
 ---
 
-### Phase 3: Registration-Description Review Obligation [NOT STARTED]
+### Phase 3: Registration-Description Review Obligation [COMPLETED]
 
 **Goal**: Close Part 2 — add the plan-time obligation to `plan-format.md` and wire it into
 `planner-agent.md`'s Stage 4.
 
 **Tasks**:
-- [ ] Add a new `**Registration-description review obligation.**` subsection to `agent-system/extensions/core/context/formats/plan-format.md`, placed immediately after the existing `**Coupled-generated-surface declaration obligation.**` block (currently beginning at line 314) and before the `**Consumers of this heading contract**` paragraph. Phrase it as a structural MUST on the phase's own `Files to modify` block, matching the neighbouring obligation's phrasing: a phase whose steps rewrite the CONTENT (not merely the metadata) of a registered context note MUST enumerate that note's registration DESCRIPTIONS as review targets in the SAME phase — its extension's `README.md` row where one exists, and its `index-entries.json` `summary` field.
-- [ ] In that subsection, state the two facts that make the rule non-obvious, in the same shape the neighbouring obligation uses for its own two: (a) "no registration change required" is a CONCLUSION the phase must reach after reading both descriptions against the new content, never a default assumption — the originating failure was exactly a plan that asserted it up front; (b) this obligation is the HAND-AUTHORED counterpart of the mechanically-derived `line_count` case the neighbouring obligation covers — `check-extension-docs.sh` Rule T verifies only that `summary` is PRESENT and Rule R only that the derived `line_count` matches, so no script can or will catch a `summary` whose prose the rewrite overturned. Say explicitly that no new script gate is added, and why: prose accuracy is not mechanically decidable.
-- [ ] Give the subsection one self-demonstrating illustration drawn from this repository, mirroring how the neighbouring obligation does: `index-entries.json`'s entry for `standards/source-store-deploy-boundary-narrative.md` carries a `summary` that ENUMERATES that file's sections, so adding a section to it makes that summary incomplete even though every mechanical check still passes.
-- [ ] Add a one-line cross-reference item to `agent-system/extensions/core/agents/planner-agent.md`'s Stage 4 numbered list (as item 16, after the existing item 15 at line 379, keeping items 1-15 byte-identical), pointing at the new `plan-format.md` subsection by name, in the same shape items 9-15 use.
-- [ ] Add one matching `MUST NOT` bullet to `planner-agent.md`'s Critical Requirements MUST NOT list: do not write a phase that rewrites a registered context note's content without enumerating that note's registration descriptions as review targets in the same phase's `Files to modify` block, and do not record "no registration change required" without having read both descriptions against the new content.
+- [x] Add a new `**Registration-description review obligation.**` subsection to `agent-system/extensions/core/context/formats/plan-format.md`, placed immediately after the existing `**Coupled-generated-surface declaration obligation.**` block (currently beginning at line 314) and before the `**Consumers of this heading contract**` paragraph. Phrase it as a structural MUST on the phase's own `Files to modify` block, matching the neighbouring obligation's phrasing: a phase whose steps rewrite the CONTENT (not merely the metadata) of a registered context note MUST enumerate that note's registration DESCRIPTIONS as review targets in the SAME phase — its extension's `README.md` row where one exists, and its `index-entries.json` `summary` field.
+- [x] In that subsection, state the two facts that make the rule non-obvious, in the same shape the neighbouring obligation uses for its own two: (a) "no registration change required" is a CONCLUSION the phase must reach after reading both descriptions against the new content, never a default assumption — the originating failure was exactly a plan that asserted it up front; (b) this obligation is the HAND-AUTHORED counterpart of the mechanically-derived `line_count` case the neighbouring obligation covers — `check-extension-docs.sh` Rule T verifies only that `summary` is PRESENT and Rule R only that the derived `line_count` matches, so no script can or will catch a `summary` whose prose the rewrite overturned. Say explicitly that no new script gate is added, and why: prose accuracy is not mechanically decidable.
+- [x] Give the subsection one self-demonstrating illustration drawn from this repository, mirroring how the neighbouring obligation does: `index-entries.json`'s entry for `standards/source-store-deploy-boundary-narrative.md` carries a `summary` that ENUMERATES that file's sections, so adding a section to it makes that summary incomplete even though every mechanical check still passes.
+- [x] Add a one-line cross-reference item to `agent-system/extensions/core/agents/planner-agent.md`'s Stage 4 numbered list (as item 16, after the existing item 15 at line 379, keeping items 1-15 byte-identical), pointing at the new `plan-format.md` subsection by name, in the same shape items 9-15 use.
+- [x] Add one matching `MUST NOT` bullet to `planner-agent.md`'s Critical Requirements MUST NOT list: do not write a phase that rewrites a registered context note's content without enumerating that note's registration descriptions as review targets in the same phase's `Files to modify` block, and do not record "no registration change required" without having read both descriptions against the new content.
 - [ ] Commit via `bash .claude/scripts/git-commit-phase.sh`.
 
 **Timing**: 1.25 hours

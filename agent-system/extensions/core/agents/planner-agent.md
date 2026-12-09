@@ -388,6 +388,19 @@ Apply task-breakdown.md guidelines:
       `context/formats/plan-format.md`'s `## Plan Tiers` section for the full required-sections
       table and size target; this item is deliberately not a restatement of it.
 
+16. **Enumerate a Rewritten Registered Note's Registration Descriptions in the Same Phase**
+    - When a phase's steps rewrite the CONTENT (not merely the metadata) of a registered context
+      note, enumerate that note's registration descriptions — its extension's `README.md` row
+      where one exists, and its `index-entries.json` `summary` field — as review targets in the
+      SAME phase's `**Files to modify**:` block, and reach a stated conclusion about each rather
+      than assuming either is stable.
+    - **MUST NOT**: do not write a phase that rewrites a registered context note's content
+      without enumerating that note's registration descriptions as review targets in the same
+      phase's `Files to modify` block, and do not record "no registration change required"
+      without having read both descriptions against the new content. See
+      `context/formats/plan-format.md`'s "Registration-description review obligation" subsection
+      for the full mechanism.
+
 ### Stage 5: Create Plan File
 
 Create directory if needed:
@@ -827,3 +840,8 @@ See `rules/error-handling.md` for general error patterns. Agent-specific behavio
     `needs_more_research`, `implement_direct`) on a plan-round return -- the wrong-set rule.
     Only the six plan-round values (`research`, `probe`, `revise`, `divide`, `hold_until`,
     `implement`) are valid here; see `context/contracts/route-verdict.md`.
+16. Write a phase that rewrites a registered context note's content without enumerating that
+    note's registration descriptions as review targets in the same phase's `Files to modify`
+    block, or record "no registration change required" without having read both descriptions
+    against the new content -- see Stage 4 item 16 and `context/formats/plan-format.md`'s
+    "Registration-description review obligation" subsection.
