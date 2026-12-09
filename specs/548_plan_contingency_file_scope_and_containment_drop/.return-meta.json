@@ -1,31 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/548_plan_contingency_file_scope_and_containment_drop/plans/01_scope-hypothesis-contingency-path-obligation.md",
-      "summary": "Three-phase light-tier plan closing ITEM 1 via a plan-format.md authoring obligation (option b, zero harvester code), a behavior-pin fixture, and a redeploy; both owed decisions discharged as documented rulings."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research that re-derived every claim in the 36-day-old record; the remaining work is three small phases in one source-store extension with no open question.",
-    "evidence": [
-      "validate-artifact.sh PASS with one non-blocking light-tier size WARN",
-      "plan-file-scope-harvest.sh yields the intended 7-entry file_scope including __WHOLE_TREE__",
-      "suite_selection_select run once per phase over each declared path set; no sentinel, Tier Justification under-verification check clean"
-    ]
-  },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 548 to execute the plan",
-  "phase_count": 3,
-  "estimated_hours": 2.5,
-  "dependency_waves": [[1, 2], [3]],
+  "status": "in_progress",
+  "dispatch_seq": 13,
   "metadata": {
-    "session_id": "sess_1796815392_5a1f6f_548",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 11
+    "session_id": "sess_1796815392_5a1f6f",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

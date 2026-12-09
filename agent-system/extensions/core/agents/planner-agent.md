@@ -401,6 +401,19 @@ Apply task-breakdown.md guidelines:
       `context/formats/plan-format.md`'s "Registration-description review obligation" subsection
       for the full mechanism.
 
+17. **Declare a Contingency Path Named in a Scope Hypothesis in the Same Phase's `Files to
+    modify`**
+    - When a phase's `**Scope Hypothesis**:` line names a specific contingency file path (one
+      that may or may not materialize depending on a stated triggering condition), also list
+      that path in that same phase's `Files to modify` block, even though it may never
+      materialize.
+    - **MUST NOT**: do not write a phase whose Scope Hypothesis names a contingency file path
+      without also declaring that path in the same phase's `Files to modify` block — an
+      undeclared contingency path is invisible to `plan-file-scope-harvest.sh` and is silently
+      dropped from the commit pathspec if the implementer takes it. See
+      `context/formats/plan-format.md`'s "Scope-Hypothesis contingency-path declaration
+      obligation" subsection for the full mechanism.
+
 ### Stage 5: Create Plan File
 
 Create directory if needed:
@@ -845,3 +858,7 @@ See `rules/error-handling.md` for general error patterns. Agent-specific behavio
     block, or record "no registration change required" without having read both descriptions
     against the new content -- see Stage 4 item 16 and `context/formats/plan-format.md`'s
     "Registration-description review obligation" subsection.
+17. Write a phase whose `**Scope Hypothesis**:` names a specific contingency file path without
+    also declaring that path in the same phase's `Files to modify` block -- see Stage 4 item 17
+    and `context/formats/plan-format.md`'s "Scope-Hypothesis contingency-path declaration
+    obligation" subsection.

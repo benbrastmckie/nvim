@@ -814,6 +814,44 @@ prose about a claim to confirm, not a structured file enumeration; the structure
 phase's file list is `Files to modify` (see "Consumers of this field" above), and
 `plan-file-scope-harvest.sh` reads only that field.
 
+### Scope-Hypothesis contingency-path declaration obligation
+
+The obligation above governs a `**Scope Hypothesis**:` line that asserts a count, file list, or
+scope estimate. This subsection governs a narrower, distinct case within it: a `**Scope
+Hypothesis**:` line that names a SPECIFIC FILE PATH as a contingency — something that may or may
+not materialize depending on a stated triggering condition (e.g. "move the type lemmas to a new
+file once the source file passes a line threshold").
+
+**The authoring obligation.** A `**Scope Hypothesis**:` line that names a specific file path MUST
+also list that path in the owning phase's `Files to modify` block, even when the file may never
+materialize if the hypothesis's triggering condition does not hold at implementation time. The
+measured consequence of omitting it: a contingency path taken at implementation time, but never
+declared in `Files to modify`, is invisible to `plan-file-scope-harvest.sh` and is therefore
+absent from the dispatching task's `file_scope`. `git-commit-scoped.sh`'s V10 containment guard
+then drops that path from the commit pathspec as not contained in the declared scope, silently
+losing a legitimate edit and forcing a revert of work that was otherwise correct (observed: a
+type-lemma split reverted after its new file was dropped from the commit this way).
+
+**This REAFFIRMS, and does not reverse, the sentence immediately above**: `plan-file-scope-
+harvest.sh` still never treats `**Scope Hypothesis**:` as a second harvest source, and gains no
+new parsing of this field. The duplication burden sits on the author, who already knows at
+authoring time which of the two things a given Scope Hypothesis line asserts — a COUNT (governed
+by the "Counts-are-hypotheses obligation" above, never a harvest source) or a contingency PATH
+(governed by this subsection — harvested, but only because the author also wrote it into `Files
+to modify`, not because the harvester parses the Scope Hypothesis line itself). A contingency
+PATH differs from a contingency COUNT in exactly the respect that matters for harvesting: a path
+is a structured, by-definition harvestable unit the moment it is written into the field the
+harvester already reads, while a count has no corresponding structured carrier to duplicate into
+— there is no "Files to modify"-shaped field for a number. Making the harvester parse free-form
+prose for structured path data would reverse that design choice rather than extend it; see
+`plan-file-scope-harvest.sh`'s own header grammar section for where this duplication obligation
+is cross-referenced from the harvester's side.
+
+**Enforcement level**: advisory prose only, with no corresponding `scripts/validate-artifact.sh`
+check. A future promotion to a mechanical check would compare each `**Scope Hypothesis**:` line's
+named file paths (where any appear) against that phase's own `Files to modify` block and warn on
+a mismatch; no such check exists today.
+
 ### Scope-Hypothesis / task-list self-consistency obligation
 
 The obligation above governs a `**Scope Hypothesis**:` line as a claim about the WORLD —

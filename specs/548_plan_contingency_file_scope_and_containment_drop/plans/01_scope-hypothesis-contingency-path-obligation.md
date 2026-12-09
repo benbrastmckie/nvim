@@ -2,7 +2,7 @@
 
 - **Task**: 548 - Harvest a plan's declared contingency files into file_scope, and stop the
   containment drop from losing a legitimately-modified file
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.5 hours
 - **Dependencies**: 536 (completed)
 - **Research Inputs**: specs/548_plan_contingency_file_scope_and_containment_drop/reports/01_contingency-file-scope-harvest-gap.md
@@ -98,34 +98,36 @@ named decisions resolve against mechanisms that shipped after this record was wr
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Author the Contingency-Path Declaration Obligation [NOT STARTED]
+### Phase 1: Author the Contingency-Path Declaration Obligation [COMPLETED]
 
 **Goal**: The obligation is live in `plan-format.md`, pointed at from `planner-agent.md` Stage 4,
 and cross-referenced from the harvester's own header, with no harvester behavior change.
 
 **Tasks**:
-- [ ] Add a `### Scope-Hypothesis contingency-path declaration obligation` subsection to
+- [x] Add a `### Scope-Hypothesis contingency-path declaration obligation` subsection to
       `plan-format.md`, immediately after `### Counts-are-hypotheses obligation` and before
       `### Scope-Hypothesis / task-list self-consistency obligation`: a `**Scope Hypothesis**:`
       line naming a specific file path MUST also list that path in the owning phase's
       `Files to modify` block, even when the file may never materialize if the hypothesis's
       triggering condition does not hold. State the measured consequence of omitting it (a
       contingency file taken at implementation time is dropped from the commit pathspec by V10,
-      forcing a revert of the split) and an `Enforcement level` paragraph.
-- [ ] In that same subsection, explicitly REAFFIRM — do not reverse — the adjacent
+      forcing a revert of the split) and an `Enforcement level` paragraph. *(completed)*
+- [x] In that same subsection, explicitly REAFFIRM — do not reverse — the adjacent
       "`**Scope Hypothesis**:` is deliberately not a harvest source for `file_scope`" sentence:
       the obligation is on the author to duplicate the path into the structured field, never on
       the harvester to parse prose. Note why a contingency PATH differs from a contingency COUNT.
-- [ ] Add Stage 4 item 17 to `planner-agent.md` ("Declare a Contingency Path Named in a Scope
+      *(completed)*
+- [x] Add Stage 4 item 17 to `planner-agent.md` ("Declare a Contingency Path Named in a Scope
       Hypothesis in the Same Phase's `Files to modify`"), with a MUST NOT clause, pointing at the
-      new subsection by name — matching items 11-16's existing shape.
-- [ ] Add a matching MUST NOT entry to `planner-agent.md`'s `**MUST NOT**:` list.
-- [ ] Add one cross-reference sentence to `plan-file-scope-harvest.sh`'s header grammar section,
+      new subsection by name — matching items 11-16's existing shape. *(completed)*
+- [x] Add a matching MUST NOT entry to `planner-agent.md`'s `**MUST NOT**:` list. *(completed)*
+- [x] Add one cross-reference sentence to `plan-file-scope-harvest.sh`'s header grammar section,
       beside its existing "deliberately never treated as a second harvest source" statement,
       naming the new authoring obligation as where the gap is closed instead. Header comment
-      only — no executable change.
-- [ ] Regenerate the coupled `line_count` for the edited context doc with the narrowed form:
+      only — no executable change. *(completed)*
+- [x] Regenerate the coupled `line_count` for the edited context doc with the narrowed form:
       `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/formats/plan-format.md`
+      *(completed: 1627 -> 1665, confirmed clean via --check)*
 
 **Timing**: 1.25 hours
 

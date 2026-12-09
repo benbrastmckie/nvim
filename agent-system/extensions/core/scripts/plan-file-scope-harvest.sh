@@ -47,7 +47,12 @@
 #     blank line NOT immediately followed by another entry line.
 #   - `**Scope Hypothesis**:` is deliberately never treated as a second harvest source (see
 #     plan-format.md's "Counts-are-hypotheses obligation" cross-reference) -- only the
-#     `Files to modify` block above is read.
+#     `Files to modify` block above is read. A Scope Hypothesis naming a specific contingency
+#     file path is NOT an exception to this: the gap that would otherwise create (a contingency
+#     path silently dropped from file_scope, then from the commit pathspec by git-commit-scoped.sh's
+#     V10 containment guard) is closed on the AUTHORING side instead -- see plan-format.md's
+#     "Scope-Hypothesis contingency-path declaration obligation" subsection, which requires the
+#     author to also list that path in `Files to modify`. No code change here.
 #
 # Never stats, resolves, or filesystem-validates a harvested path. `file_scope` is documented
 # "prospective, not filesystem-validated" (context/schemas/state-schema.json), and a path a plan
