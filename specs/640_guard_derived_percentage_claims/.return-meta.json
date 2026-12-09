@@ -1,0 +1,40 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/640_guard_derived_percentage_claims/reports/01_guard-derived-percentage-claims.md",
+      "summary": "Confirms census-methodology.md already has 4 bug classes (not 3, per a stale premise in the task description) and recommends adding the outer-span-vs-per-pair-sum ratio error as bug class 5, with verbatim proposed heading and prose text; confirms census-count.sh has no corresponding subcommand."
+    }
+  ],
+  "next_steps": "Run /orchestrate 640 to create an implementation plan (or implement directly, per the recorded route verdict).",
+  "metadata": {
+    "session_id": "sess_1796791373_ff113b_640",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 5
+  },
+  "memory_candidates": [
+    {
+      "content": "census-methodology.md's bug-class catalogue grows independently across unrelated tasks (task 511 added bug class 4 without this task's knowledge). A task description's stated catalogue size/ordinal ('a fourth such class') can go stale between recording and dispatch even for a context-standards file with few writers. Always re-read the live file's current heading/class count before adding a new entry, rather than trusting the description's ordinal.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/640_guard_derived_percentage_claims/reports/01_guard-derived-percentage-claims.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["census-methodology", "stale-premise", "bug-class", "carried-figure", "catalogue-drift"]
+    },
+    {
+      "content": "census-count.sh ships exactly three subcommands (occurrences, membership, cross-check) addressing four documented bug classes between them (bug class 4 piggybacks on occurrences --walk, not a dedicated subcommand). A fifth bug class (outer-span-vs-per-pair-sum percentage error) has no subcommand at all -- it is authoring-discipline-only, enforced by the Three-Part Rule's cross-check step, not by any script.",
+      "category": "PATTERN",
+      "source_artifact": "specs/640_guard_derived_percentage_claims/reports/01_guard-derived-percentage-claims.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["census-count.sh", "subcommand-inventory", "bug-class", "cross-check", "tool-boundaries"]
+    }
+  ],
+  "next": {
+    "verdict": "implement_direct",
+    "rationale": "Self-contained prose-only spec against a single file; the one premise claim checked (catalogue size) turned out stale but is a trivial renumbering, not a blocker; the report supplies the exact final heading rename and new bug-class text verbatim, with no code/script/hook changes and no territory contention with concurrent siblings.",
+    "evidence": ["single file, single edit site cluster (heading + one new section)", "premise claim checked: catalogue had 4 classes not 3, trivially correctable", "no unknowns remaining: verbatim proposed text supplied", "no divisibility concern: one atomic doc edit", "no territory/gate risk: siblings 789/439/764/745 touch disjoint files; no script/hook/test touched"]
+  },
+  "dispatch_seq": 26
+}

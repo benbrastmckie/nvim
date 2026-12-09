@@ -76,7 +76,7 @@
     {
       "project_number": 745,
       "project_name": "topic_boundary_ruling_and_roster_docs",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "topic": "core-agent-system",
       "title": "Rule on the agent-system / core-agent-system topic boundary and document it or fold the split",
@@ -87,8 +87,8 @@
       ],
       "dependencies": [],
       "created": "2026-11-29T22:06:25Z",
-      "last_updated": "2026-11-29T22:06:25Z",
-      "session_id": "sess_1795989896_757f61",
+      "last_updated": "2026-12-09T04:44:13Z",
+      "session_id": "sess_1796791373_ff113b_745",
       "audit_verdict": {
         "proposal": {
           "id": "topic_boundary_ruling_and_roster_docs",
@@ -1408,7 +1408,7 @@
     },
     {
       "project_name": "guard_derived_percentage_claims",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "markdown",
       "title": "Add a derived-percentage bug class to the census methodology standard",
       "description": "Observed during task 275's research phase, session sess_1791884846_4f1288; cited evidence: entry_id iss_1791885300710_wlLHuY in specs/275_refactor_repo_tooling_to_four_layer_architecture/issues.jsonl. MEASURED: task 275's seed report claimed 'docs/ci.md is 94% generated (1,372 of 1,457 lines inside GENERATED markers)'. The true figure is 7% (103 lines). The author measured the span from the first BEGIN marker to the last END marker, rather than summing the content inside each marker pair; the numerator was thereby inflated by every line lying between the generated regions, and 1,354 lines of hand-written prose were counted as generated. The false figure was load-bearing -- it was the stated justification for the program's entire recommended first wave -- and it was caught only because the research phase was instructed to re-derive rather than trust the seed. context/standards/census-methodology.md already codifies a Three-Part Rule (derive once; record the exact command; cross-check before publishing or acting) and a 'Three Bug Classes' catalogue, each class a specific previously-observed way a repo-wide count silently comes out wrong. This defect is a fourth such class and belongs in that catalogue: for a RATIO or PERCENTAGE over delimited regions, measuring the outer span between the first opening delimiter and the last closing delimiter instead of summing each delimiter pair's own interior. SCOPE DISCIPLINE -- this is deliberately the smallest and lowest-value of the three items in its batch, approved on the understanding that this instance was already caught and corrected. It must not be inflated. Add the bug class as prose, with the concrete 94%-vs-7% numbers as its worked example and both measurement methods named, plus the authoring/review instruction that a published percentage states its numerator and denominator separately and is cross-checked per part 3 of the existing Three-Part Rule. Do NOT add a new enforcement script, a new census-count.sh subcommand, a lint, or a hook. ACCEPTANCE CRITERIA: (1) census-methodology.md carries the new bug class in the same shape as the three existing ones, with the measured 94%/7% worked example and both the wrong (outer-span) and right (per-pair sum) methods named; (2) the authoring instruction for derived-percentage claims is stated explicitly and tied to the existing Three-Part Rule rather than restating it; (3) no new script, subcommand, test or hook is added by this task; (4) the file stays internally consistent with its own claim that census-count.sh is the shipped tool implementing the method -- if the new class has no corresponding subcommand, say so plainly rather than implying one exists. EDIT TARGET: the source store at /home/benjamin/.config/nvim/agent-system/extensions/core -- this repo's .claude/ is a gitignored deploy artifact and edits there are wiped by the next regeneration.\n\n== MIGRATION PROVENANCE (appended on relocation; everything above is the original record, verbatim) ==\n\nRELOCATED into this repository on 2026-11-16 from the Logos/Verification repository\n(~/Projects/Logos/Verification/specs/), where it was filed as `guard_derived_percentage_claims`. Every edit target it\nnames resolves only under this repository's source store at `agent-system/extensions/**`, and the\noriginating repository carries no `agent-system/` directory at all -- only a deployed `.claude/`\ntree plus a `.claude-extensions.json` whose `source_dir` points here. A dispatch picking this\nrecord up there could read nothing it was meant to edit and commit nothing it managed to write.\nProcedure followed: `context/patterns/cross-repo-task-migration.md`.\n\nCITATION RESOLVABILITY: every `specs/{NNN}_{slug}/issues.jsonl` path and `iss_*` entry_id cited\nabove resolves under the ORIGINATING repository, not this one. Read them repository-qualified --\n`~/Projects/Logos/Verification/specs/<task-dir>/issues.jsonl`. No evidence was copied across; that\nrepository remains the single store of record for those entries.\n\nDEPENDENCY EDGES AT MIGRATION: none in either direction, before or after the move.\n\nFILE SCOPE AT MIGRATION: the single declared path, rewritten from the originating repository's\nabsolute source-store form to this repository's relative house style. Nothing dropped, nothing\nderived.\n\nTERRITORY CONTENTION: none. No open record in this repository declares\n`context/standards/census-methodology.md`.\n",
@@ -1417,11 +1417,17 @@
       "file_scope": [
         "agent-system/extensions/core/context/standards/census-methodology.md"
       ],
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "artifacts": [
+        {
+          "path": "specs/640_guard_derived_percentage_claims/reports/01_guard-derived-percentage-claims.md",
+          "type": "report",
+          "summary": "Confirms census-methodology.md already has 4 bug classes (not 3, per a stale premise in the task description) and recommends adding the outer-span-vs-per-pair-sum ratio error as bug class 5, with verbatim proposed heading and prose text; confirms census-count.sh has no corresponding subcommand."
+        }
+      ],
+      "next_artifact_number": 2,
       "parent_task": null,
       "created": "2026-10-13T16:43:21Z",
-      "last_updated": "2026-11-16T00:00:00Z",
+      "last_updated": "2026-12-09T04:48:38Z",
       "effort": "30 minutes",
       "migrated_from": {
         "repo": "Logos/Verification",
@@ -1434,12 +1440,33 @@
         "migrated": "2026-11-16"
       },
       "project_number": 640,
-      "audit_override": "cross-repo relocation of four already-created agent-system records out of the Logos/Verification repository, whose source-store edit targets exist only on this repository's filesystem; these are not new proposals. Procedure: context/patterns/cross-repo-task-migration.md."
+      "audit_override": "cross-repo relocation of four already-created agent-system records out of the Logos/Verification repository, whose source-store edit targets exist only on this repository's filesystem; these are not new proposals. Procedure: context/patterns/cross-repo-task-migration.md.",
+      "session_id": "sess_1796791373_ff113b",
+      "route_verdict": {
+        "verdict": "implement_direct",
+        "rationale": "Self-contained prose-only spec against a single file; the one premise claim checked (catalogue size) turned out stale but is a trivial renumbering, not a blocker; the report supplies the exact final heading rename and new bug-class text verbatim, with no code/script/hook changes and no territory contention with concurrent siblings.",
+        "evidence": [
+          "single file, single edit site cluster (heading + one new section)",
+          "premise claim checked: catalogue had 4 classes not 3, trivially correctable",
+          "no unknowns remaining: verbatim proposed text supplied",
+          "no divisibility concern: one atomic doc edit",
+          "no territory/gate risk: siblings 789/439/764/745 touch disjoint files; no script/hook/test touched"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "implement_direct",
+          "phase": "research",
+          "dispatch_seq": 26,
+          "timestamp": "2026-12-09T04:48:38Z",
+          "disposition": "accepted"
+        }
+      ]
     },
     {
       "project_number": 439,
       "project_name": "audit_cross_extension_bounded_wait_duplication",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "description": "# Proposed task: audit cross-extension duplication of the bounded-wait agent contract\n\n## GOAL\n\nRule on whether the bounded-wait MUST/MUST NOT bullet pair (the agent-contract prohibition\nagainst ending a turn to await a harness completion notification for a backgrounded local\nverification/gate/build/test process) should be inherited from one canonical place instead of\nrestated as a literal copy in every carrying implementation agent file, and -- separately --\nconfirm whether any carrying agent's own surrounding prose contradicts the bullet pair the way\nthe lean extension's two implementation agents previously did.\n\n## CORRECTED FRAMING (settled by a prior task; do not re-litigate the premise)\n\nA prior task fixed the lean extension's two implementation agents\n(lean-implementation-agent.md, lean-implementation-hard-agent.md), which had instructed the\nforbidden detach-then-await-a-notification shape in direct contradiction to\ncore/agents/general-implementation-agent.md's Local Long-Running Command Discipline. That task's\nown research found the OTHER ~14 implementation agents already carry the canonical bounded-wait\nbullet pair correctly and already PASS both of lint-agent-contracts.sh's relevant checks (Check H\nfor bullet-pair presence, Check K for absence of the forbidden shape in surrounding prose). So\nthe open question for THIS task is **propagation architecture** -- one canonical source kept in\nsync by a lint versus 14+ independently-maintained literal copies -- not an unfixed defect\nrequiring per-file repair. Do not frame this task's starting point as \"~18 files may each carry a\ndivergent copy of the wait rule\"; that framing was the prior task's own starting assumption and\nwas falsified by its research.\n\n## STANDING CONSTRAINT (why literal copies exist at all)\n\nAn `@`-reference inside an agent body does NOT auto-resolve when Claude Code spawns a subagent.\nThis is why `agent-system/extensions/core/context/patterns/bounded-build-waiter.md`'s own\n\"Canonical Agent-Contract Bullet (Generated-Copy Source)\" section is a generated-copy source\nread by a human or a lint script, not an `@`-import: each in-scope agent body must carry a\nliteral copy of the bullet text, and `lint-agent-contracts.sh` Check H keeps every copy in sync\nby comparing it against that source file. Any inheritance design this task proposes must either\nwork within this constraint (e.g. a build/deploy-time text-injection step that still leaves a\nliteral copy in the file the subagent actually reads) or justify overriding it with evidence that\nsubagent spawning now resolves `@`-references (it does not, as of this writing).\n\n## TWO DECISIONS THE PRIOR TASK ALREADY MADE (binding on this task)\n\n- The two lean implementation agents now carry the canonical bullet pair verbatim and are listed\n  in lint-agent-contracts.sh's `BOUNDED_WAIT_IN_SCOPE_RELATIVE_PATHS` (Check H) like every other\n  in-scope agent. Do not propose removing them from that array.\n- `lint-agent-contracts.sh`'s `CHECK_K_EXCLUDED_RELATIVE_PATHS` array is now EMPTY (previously\n  held the two lean paths as a time-boxed, now-discharged exclusion). The\n  `is_excluded_from_await_notification` helper and the empty array remain in place so a future,\n  differently-reasoned exclusion has a home -- this task may add a new exclusion to it if it\n  finds a genuine case, but must not treat the empty array itself as unfinished work.\n\n## REPRODUCE COMMANDS (carried forward so this task never re-derives them)\n\nCheck H's own re-audit command (from its comment block (c) in lint-agent-contracts.sh):\n```\ncd agent-system/extensions && for f in $(find . -name '*implementation*agent.md' | sort); do\n  echo \"$(grep -c run_in_background \"$f\") $(grep -c bounded-build-waiter \"$f\") $f\"; done\n```\n\nCheck K's own occurrence-set command (from its comment block in lint-agent-contracts.sh):\n```\ngrep -rc 'completion notification' agent-system/extensions/*/agents/*.md\n```\n\n## WHAT THIS TASK SHOULD PRODUCE\n\n- A ruling, recorded as a decision with rationale, on whether to keep the literal-copy-plus-lint\n  model as-is, add a build/deploy-time generation step that still lands a literal copy, or some\n  other mechanism -- not a vague \"investigate\" outcome.\n- If the ruling changes the propagation mechanism: an implementation plan is a separate,\n  subsequent step; this task's own scope is the ruling plus whatever minimal demonstration proves\n  the chosen mechanism works for at least one agent file, not a full ~14-file migration in one\n  pass.\n- Confirmation (via the reproduce commands above, re-run fresh rather than trusted from this\n  description) of which agents currently carry the bullet pair and which do not, since the set\n  may have drifted since this description was written.\n\n## NON-GOALS\n\n- Re-litigating the lean extension's own fix (already completed, already verified green via\n  lint-agent-contracts.sh and the regression suite `test-lint-agent-contracts-await-notification.sh`).\n- Extending this contract to research agents -- `bounded-build-waiter.md`'s own \"Item 4 Ruling:\n  Research Agents Are Out of Scope Here, Not Dismissed\" already rules that out of THIS\n  mechanism's scope as a separate, explicitly deferred follow-up; this task may note it but\n  should not fold it in.\n\n## FILE SCOPE (expected; confirm and set precisely at plan time)\n\n- agent-system/extensions/core/context/patterns/bounded-build-waiter.md\n- agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh\n- Whichever agent file(s) are chosen for the minimal demonstration, if the ruling changes the\n  propagation mechanism.",
       "topic": "core-agent-system",
@@ -1448,12 +1475,13 @@
         515
       ],
       "created": "2026-10-17T08:02:05Z",
-      "last_updated": "2026-11-03T23:05:41Z",
+      "last_updated": "2026-12-09T04:43:56Z",
       "file_scope": [
         "agent-system/extensions/core/context/patterns/bounded-build-waiter.md",
         "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh"
       ],
-      "title": "Rule on the propagation model for the bounded-wait agent contract"
+      "title": "Rule on the propagation model for the bounded-wait agent contract",
+      "session_id": "sess_1796791373_ff113b_439"
     },
     {
       "project_number": 342,
@@ -1880,7 +1908,7 @@
     {
       "project_number": 521,
       "project_name": "check_n_completeness_net_glob_misses_implement_variant",
-      "status": "partial",
+      "status": "completed",
       "task_type": "meta",
       "description": "lint-agent-contracts.sh Check N completeness-net glob does not match the -implement-agent.md naming variant.\n\nCheck N (Net 1/Net 2) enumerates the agents its completeness net must cover with the glob '*implementation*agent.md'. That pattern does not match the '*-implement-agent.md' variant, so epi-implement-agent.md and founder-implement-agent.md fall outside the net entirely. One consequence is already observable: CHECK_G_EXCLUDED_RELATIVE_PATHS lists epi-implement-agent.md, but because the glob never reaches that file, the exclusion entry is dead code that can never fire.\n\nFound mechanically while redesigning Check J as fail-closed, and deliberately left unfixed there because it falls outside that work's declared file_scope.\n\nDeciding between widening the glob, sourcing Net 1/Net 2 from enumerate_dispatchable_agents(), and normalising the agent filename convention is the substance of this task. Prefer the enumerate_dispatchable_agents() route if it holds up: the Check J fix established that sourcing a check's universe from a filename glob is itself the trap, and Check J now iterates that function directly.\n\nCHANNEL: /orchestrate conclusion channel (c), follow-up task, session sess_1793993117_98582a.\nCITATIONS: {task 478, iss_1793993679918_nAiaZ8}, class COVERAGE_GAP, severity minor.\n\nBACKLOG RECONCILIATION: three open records name lint-agent-contracts.sh in their own file_scope (audit_cross_extension_bounded_wait_duplication, durable_record_for_gate_enforced_verbatim_fragments, rebase_bounded_wait_guidance_on_180s_ceiling), but all three concern bounded-wait prose and verbatim-fragment enforcement, not Check N's enumeration source. No intent overlap, so no dependency edge is asserted. Every duplicate-of-open verdict the audit returned for this proposal carries shared_paths null and mechanical_class none, i.e. semantic threshold noise rather than real territory overlap.",
       "effort": "low",
@@ -1895,7 +1923,7 @@
         "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh"
       ],
       "created": "2026-11-07T04:08:07Z",
-      "last_updated": "2026-12-02T23:54:14Z",
+      "last_updated": "2026-12-09T04:43:18Z",
       "artifacts": [
         {
           "path": "specs/521_check_n_completeness_net_glob_misses_implement_variant/reports/01_check-n-glob-implement-variant.md",
@@ -2028,7 +2056,7 @@
         "degradations_count": 41
       },
       "title": "Fix the agent glob to match the -implement-agent.md variant",
-      "session_id": "sess_1796198692_973fe2",
+      "session_id": "sess_1796791373_ff113b",
       "next_artifact_number": 2,
       "completion_summary": "Widened Check N's two implementation-net globs from *implementation*agent.md to *implement*agent.md behind a single named constant (CHECK_N_IMPLEMENT_GLOB) so epi-implement-agent.md and founder-implement-agent.md are now classified, added a regression fixture (rogue-widget-implement-agent.md) with two new assertions guarding the widening, and redeployed the tree to discharge gate 5's deployed-vs-source drift. All verification criteria confirmed: 73/0 test suite, 522/12/0 real-repo lint, gate 5 PASS, scoped verify-touched 11/1(expected)/0-NEW."
     },
@@ -6298,7 +6326,7 @@
     {
       "project_number": 764,
       "project_name": "landing_verify_gitignored_specs_exemption",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "topic": "agent-system-git-surface",
       "title": "Carve out the gitignored-specs case in task-landing-verify.sh's V2 attribution predicate",
@@ -6308,8 +6336,8 @@
         "agent-system/extensions/core/scripts/task-landing-verify.sh"
       ],
       "created": "2026-12-05T03:22:26-08:00",
-      "last_updated": "2026-12-05T03:22:26-08:00",
-      "session_id": "sess_1796464863_fa3f45_meta",
+      "last_updated": "2026-12-09T04:44:05Z",
+      "session_id": "sess_1796791373_ff113b_764",
       "artifacts": [],
       "audit_override": "Upstream backlog audit cleared this proposal as genuinely new, but passed its result to meta-builder-agent as a PROSE SUMMARY rather than an audit-task-proposals.sh verdict document, so no --audit-verdict object keyed on project_name \"landing_verify_gitignored_specs_exemption\" exists to record. Recorded as an explicit override rather than a fabricated verdict object; meta-builder-agent is forbidden from re-running the audit itself. Upstream result, verbatim: \"ran at /home/benjamin/.config/nvim via audit-task-proposals.sh; backlog-prompt-filter.sh returned prompt_worthy_verdicts=0, counts {corroborated: 0, weakly_corroborated: 5, uncorroborated: 46}. No prompt fired; proposal is genuinely new. No file_scope overlap: zero existing tasks declare task-landing-verify.sh or any ref-plumbing/landing-proof path.\""
     },
@@ -6447,7 +6475,7 @@
     {
       "project_name": "orchestrate_cycle_budget_and_convergence_guard",
       "title": "Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop the convergence guard from counting an aux-only remedy cycle as idle",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "priority": "high",
       "topic": "orchestrator",
@@ -6457,8 +6485,8 @@
         "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
       ],
       "created": "2026-12-09T04:11:31Z",
-      "last_updated": "2026-12-09T04:11:31Z",
-      "session_id": "sess_1796789035_b4dabb",
+      "last_updated": "2026-12-09T04:43:48Z",
+      "session_id": "sess_1796791373_ff113b_789",
       "artifacts": [],
       "next_artifact_number": 1,
       "project_number": 789,
