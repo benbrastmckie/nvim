@@ -263,7 +263,7 @@ effectively the whole battery, which is why no cheaper tier is claimable here.
 
 ---
 
-### Phase 2: State the greenness-verifiability condition at proposal time [NOT STARTED]
+### Phase 2: State the greenness-verifiability condition at proposal time [COMPLETED]
 
 **Goal**: STEP 3 and STEP 4 say, before anything is written or built, which of three
 greenness-verifiability states the current repository is in — replacing the situation where the
@@ -271,12 +271,12 @@ undeclared case surfaces only later as a post-build exit-20 skipped report.
 
 **Tasks**:
 
-- [ ] Source `verification-scope-lib.sh` in STEP 1's existing source block (which already does
+- [x] Source `verification-scope-lib.sh` in STEP 1's existing source block (which already does
       `source .claude/scripts/lib/batch-admission-lib.sh` and
       `source .claude/scripts/lib/milestone-maturity-lib.sh` at `commands/slice.md:81-82`), and
       resolve `verification_scope_closing_gate` and `verification_scope_project_gates` for the
-      project root STEP 1 already resolved.
-- [ ] Add a printed, no-question line to STEP 3, beside the existing `bar` line, rendering the
+      project root STEP 1 already resolved. *(completed)*
+- [x] Add a printed, no-question line to STEP 3, beside the existing `bar` line, rendering the
       resolved state. Three states, never a boolean:
       **neither declared** — greenness is UNVERIFIABLE in this repository: no declared gate of
       either kind, so `/slice` can neither predict nor later confirm it;
@@ -285,18 +285,22 @@ undeclared case surfaces only later as a post-build exit-20 skipped report.
       slice against the N declared project gates;
       **`closing_gate` present** — post-build confirmation WILL run at STEP 5/STEP 6 (today's
       behavior, unchanged), and STEP 4's table additionally predicts against any declared
-      `project_gates`.
-- [ ] Reuse, for the undeclared case, the exact phrase STEP 5 already uses (`no
+      `project_gates`. *(completed)*
+- [x] Reuse, for the undeclared case, the exact phrase STEP 5 already uses (`no
       verification_scope.closing_gate declared in this repository`) so the proposal-time and
       post-build surfacings read as one fact stated twice, not two different claims.
-- [ ] Extend STEP 4's existing standing sentence beneath the proposal table — the one that today
+      *(completed)*
+- [x] Extend STEP 4's existing standing sentence beneath the proposal table — the one that today
       reads "No per-slice check ran; nothing here proves slice `b` builds or passes without slice
       `c`. STEP 5 runs `slice-greenness.sh` after each build to answer that for the slice just
       built." — so it names the resolved state rather than implying a confirmation that will not
       run. Keep the sentence's existing "state explicitly, once, beneath the table" posture.
-- [ ] Change no prompt arm, no option label, no option count, and add no second
-      `AskUserQuestion` call anywhere in STEP 4.
-- [ ] Reference no task numbers and add no version/draft-history language to `commands/slice.md`.
+      *(completed)*
+- [x] Change no prompt arm, no option label, no option count, and add no second
+      `AskUserQuestion` call anywhere in STEP 4. *(completed: diff read-through confirms the
+      options array and footer arm list are untouched)*
+- [x] Reference no task numbers and add no version/draft-history language to `commands/slice.md`.
+      *(completed)*
 
 **Timing**: 1.5 hours
 

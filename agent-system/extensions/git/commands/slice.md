@@ -80,12 +80,15 @@ before any target is resolved or any proposal is shown.
 ```bash
 source .claude/scripts/lib/batch-admission-lib.sh
 source .claude/scripts/lib/milestone-maturity-lib.sh
+source .claude/scripts/lib/verification-scope-lib.sh
 declared_branch="$(batch_admission_integration_branch .)"
 current_branch="$(git symbolic-ref -q --short HEAD 2>/dev/null || true)"
 state_file="specs/state.json"
 archive_file="specs/archive/state.json"
 [ -f "$archive_file" ] || archive_file="/dev/null"
 plan_dir="$(batch_admission_slice_plan_dir .)"
+greenness_closing_gate="$(verification_scope_closing_gate .)"
+greenness_project_gates_count="$(verification_scope_project_gates . | wc -l | tr -d ' ')"
 ```
 
 **The plan directory.** `plan_dir`, resolved above, is the declared `slice_plan_dir` or the
@@ -374,6 +377,34 @@ Print:
 bar        1,500 added lines / 30 files   default
 ```
 
+**EXECUTE NOW**: print the greenness-verifiability line beside it, rendering the state STEP 1
+already resolved (`greenness_closing_gate`, `greenness_project_gates_count`) into exactly one of
+three states — never a boolean collapse of the two, since `closing_gate` alone governs whether a
+post-build confirmation runs and `project_gates` alone governs whether STEP 4 can name a
+predicted gate:
+- **Neither declared** (`greenness_closing_gate` empty and `greenness_project_gates_count` is
+  `0`):
+  ```
+  greenness  UNVERIFIABLE -- no verification_scope.closing_gate declared in this repository, and
+             no project_gates declared either: /slice can neither predict nor later confirm it
+  ```
+  This reuses, verbatim, the exact phrase STEP 5's own skipped-no-command report already prints
+  for the undeclared-`closing_gate` case, so the proposal-time and post-build surfacings read as
+  one fact stated twice, not two different claims.
+- **`project_gates` present, `closing_gate` absent** (`greenness_project_gates_count` is nonzero,
+  `greenness_closing_gate` empty):
+  ```
+  greenness  no verification_scope.closing_gate declared in this repository -- no post-build
+             whole-tree confirmation will run (STEP 5's exit-20 skipped report is still coming);
+             STEP 4 predicts per slice against the <N> declared project_gates below
+  ```
+- **`closing_gate` present** (`greenness_closing_gate` non-empty):
+  ```
+  greenness  verification_scope.closing_gate declared -- post-build confirmation WILL run at
+             STEP 5/STEP 6 (today's behavior, unchanged); STEP 4 additionally predicts per slice
+             against any declared project_gates
+  ```
+
 **IMMEDIATELY CONTINUE** to STEP 4.
 
 ---
@@ -555,9 +586,19 @@ can choose.)
 Every one of the six fixed lines (`assigned`, `not landing`, `specs excluded`, `defect`,
 `generated`, `cost`) is always printed, with zeros shown as zeros — never omitted for a zero
 count. `specs excluded` is `slice-series.sh`'s own standing `not_landing_standing=` count,
-reported here even when `<standing_hits>` is `0`. State explicitly, once, beneath the table: "No
-per-slice check ran; nothing here proves slice `b` builds or passes without slice `c`. STEP 5
-runs `slice-greenness.sh` after each build to answer that for the slice just built."
+reported here even when `<standing_hits>` is `0`. State explicitly, once, beneath the table,
+naming the resolved greenness state from STEP 3 rather than implying a confirmation that will
+not run:
+- **Neither declared**: "No per-slice check ran; nothing here proves slice `b` builds or passes
+  without slice `c`, and this repository's undeclared greenness means `/slice` could never
+  confirm it even after a build either."
+- **`project_gates` present, `closing_gate` absent**: "No per-slice check ran; nothing here
+  proves slice `b` builds or passes without slice `c`. This repository declares no
+  `verification_scope.closing_gate`, so no post-build whole-tree confirmation will run either --
+  see the per-slice predicted-gate-status report below instead."
+- **`closing_gate` present**: "No per-slice check ran; nothing here proves slice `b` builds or
+  passes without slice `c`. STEP 5 runs `slice-greenness.sh` after each build to answer that for
+  the slice just built."
 **Nothing is written before approve.**
 
 **Trigger (B): a succeeding `check` whose `defect` count is nonzero.** `defect` is exactly the
