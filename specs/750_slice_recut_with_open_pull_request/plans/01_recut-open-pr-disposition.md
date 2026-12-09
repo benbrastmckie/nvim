@@ -256,17 +256,23 @@ covers this suite-only edit; selector suites: `test-slice-greenness.sh`,
 
 ---
 
-### Phase 5: Redeploy and close [NOT STARTED]
+### Phase 5: Redeploy and close [COMPLETED]
 
 **Goal**: the deployed tree matches the source store and the verification obligation is
 discharged at the right scope.
 
 **Tasks**:
-- [ ] Redeploy under the bounded-wait idiom: `timeout 540 bash .claude/scripts/deploy-headless.sh`
+- [x] Redeploy under the bounded-wait idiom: `timeout 540 bash .claude/scripts/deploy-headless.sh`
       with the Bash tool `timeout` parameter raised to 600000 (the dispatch already reports `core`
-      stale, so this is owed regardless of this task's edits).
-- [ ] Run the scoped touched-path check over the declared path set and record its verdict, then
-      defer the complete gate set explicitly to the orchestration close.
+      stale, so this is owed regardless of this task's edits). *(completed: deploy landed,
+      RESULT=landed_verify_red — see next item)*
+- [x] Run the scoped touched-path check over the declared path set and record its verdict, then
+      defer the complete gate set explicitly to the orchestration close. *(completed: `verify-touched.sh`
+      over the three source-store paths selected 5 suites, all green, post-redeploy. The
+      redeploy's own internal fast-gate run found 1 of 43 checks failed — a context-budget
+      ceiling on `skills/skill-orchestrate/SKILL.md`, a file this task never touched — recorded
+      via `issue-record.sh` and deferred by name to the once-per-batch orchestration close, per
+      this dispatch's Batch Gate Deferral directive.)*
 
 **Timing**: 0.5 hours
 
