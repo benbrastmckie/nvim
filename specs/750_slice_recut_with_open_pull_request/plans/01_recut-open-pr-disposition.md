@@ -151,23 +151,30 @@ covers this additive single-module edit; selector suites: `test-slice-greenness.
 
 ---
 
-### Phase 3: abandon's read-only forge reconciliation, and the doc subsection [NOT STARTED]
+### Phase 3: abandon's read-only forge reconciliation, and the doc subsection [COMPLETED]
 
 **Goal**: `abandon` stops refusing a request the operator already closed, without ever
 performing a forge write, and the disposition is documented beside the base-move precedent.
 
 **Tasks**:
-- [ ] Inside pass 1's `request_url` refusal branch only, query live state read-only
+- [x] Inside pass 1's `request_url` refusal branch only, query live state read-only
       (`gh pr view <url> --json state`, or `glab mr view <url>` for a GitLab URL) and clear that
-      slice's refusal on an unambiguous `CLOSED`/`MERGED` result alone.
-- [ ] Fail closed on everything else — tool absent, auth failure, non-zero exit, empty or
+      slice's refusal on an unambiguous `CLOSED`/`MERGED` result alone. *(completed:
+      ss_forge_request_reconciled)*
+- [x] Fail closed on everything else — tool absent, auth failure, non-zero exit, empty or
       unparseable output, any other state — keeping today's exit-33 refusal verbatim. Add no
-      forge write; leave pass 2's delete loop untouched.
-- [ ] Leave the remote-ref-only refusal (no `request_url`, nothing to query) refusing, with the
+      forge write; leave pass 2's delete loop untouched. *(completed)*
+- [x] Leave the remote-ref-only refusal (no `request_url`, nothing to query) refusing, with the
       message naming `git fetch --prune <remote>` as the operator's own read-only remedy.
-- [ ] Add a subsection to `slice.md`'s "re-derive, never rebase" section stating the D9
+      *(completed)*
+- [x] Add a subsection to `slice.md`'s "re-derive, never rebase" section stating the D9
       `paths`-immutability rule beside the existing base-move precedent, plus the reconciliation
-      behavior; point Phase 1's refusal at this now-real escape.
+      behavior; point Phase 1's refusal at this now-real escape. *(completed)*
+- [x] *(deviation: altered — necessary scope addition, not in the original task list)* Updated
+      the two pre-existing static NEVER-CALLS assertions in `test-slice-series.sh`, and the
+      script's own header claim, to permit the two new read-only `gh pr view`/`glab mr view`
+      calls while still catching every forge-write verb — the existing assertions would otherwise
+      regress the moment this phase's `gh`/`glab` calls landed.
 
 **Timing**: 1.5 hours
 

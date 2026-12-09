@@ -3,8 +3,12 @@
 # document. Pure git plumbing. Never touches HEAD, the shared index, or the working tree.
 #
 # THIS SCRIPT NEVER CALLS: git push, git checkout, git switch, git merge, git rebase, git
-# replay, gh, or glab. Grepping this file for any of those strings (outside this header)
-# returns nothing; the test suite asserts it over the script's non-comment lines.
+# replay, or any gh/glab WRITE subcommand (create/close/edit/merge/update/review/comment/api).
+# Decision D9 carves out exactly two READ-ONLY exceptions, both confined to
+# ss_forge_request_reconciled, itself called only from inside ss_cmd_abandon's pass-1
+# reconciliation branch: `gh pr view` and `glab mr view`. Neither ever mutates anything on the
+# forge. Grepping this file for any of the forbidden WRITE-shaped invocations (outside this
+# header) returns nothing; the test suite asserts it over the script's non-comment lines.
 #
 # SUBCOMMANDS (exactly six; any other argument, including none, is a named refusal)
 # -------------------------------------------------------------------------------------
@@ -1187,15 +1191,68 @@ ss_cmd_next() {
   return 0
 }
 
+# ss_forge_request_reconciled <request_url> -- Decision D9's `abandon` escape: read-only
+# reconciliation only, consulted ONLY from inside ss_cmd_abandon's pass-1
+# `request_url` refusal branch below. Echoes "reconciled" when a live forge query unambiguously
+# reports the request CLOSED or MERGED; echoes "unreconciled" -- fail CLOSED -- on every other
+# outcome: the forge CLI is absent on PATH, the call exits non-zero, its output is empty or does
+# not parse, or the reported state is anything else (including still open). Performs no forge
+# write of any kind -- no `gh pr close`/`merge`/`edit`, no `glab mr close`/`merge`/`update`, no
+# `git push` -- closing the request on the forge stays the operator's job, never this script's.
+# A GitLab URL (matched by "*gitlab*", mirroring the forge dispatch already used elsewhere in
+# this extension) queries `glab mr view`; every other URL queries `gh pr view`, matching the
+# plan's own two named commands.
+ss_forge_request_reconciled() {
+  local url="$1"
+  local out="" state=""
+  case "$url" in
+    *gitlab*)
+      if ! command -v glab >/dev/null 2>&1; then
+        echo "unreconciled"
+        return 0
+      fi
+      out="$(glab mr view "$url" -F json 2>/dev/null)" || {
+        echo "unreconciled"
+        return 0
+      }
+      ;;
+    *)
+      if ! command -v gh >/dev/null 2>&1; then
+        echo "unreconciled"
+        return 0
+      fi
+      out="$(gh pr view "$url" --json state 2>/dev/null)" || {
+        echo "unreconciled"
+        return 0
+      }
+      ;;
+  esac
+  [ -n "$out" ] || {
+    echo "unreconciled"
+    return 0
+  }
+  state="$(printf '%s' "$out" | jq -r '.state // empty' 2>/dev/null)"
+  case "${state^^}" in
+    CLOSED | MERGED)
+      echo "reconciled"
+      ;;
+    *)
+      echo "unreconciled"
+      ;;
+  esac
+}
+
 # ss_cmd_abandon <document-path> -- deletes a discarded series: every local ref the document
 # records, then the document itself, printing one line per removal. Two explicit passes over
 # the same slice-id list, not one combined check-and-delete loop: pass 1 is read-only and
 # refuses on the first slice carrying an open request (a resolvable remote ref, or a recorded
-# request_url); pass 2 runs only if pass 1 completed clean, so a refusal never leaves an earlier
-# slice's ref deleted out from under a request that is still open. `-` is rejected before
-# anything is loaded -- there is no durable path to delete for a document that only ever existed
-# on stdin. Closing an open request is the operator's job; this script only refuses and names
-# the offending slice, never calls out to a forge.
+# request_url) UNLESS Decision D9's ss_forge_request_reconciled confirms a recorded request_url is
+# already closed/merged on the forge, in which case pass 1 clears that slice and moves on; pass 2
+# runs only if pass 1 completed clean, so a refusal never leaves an earlier slice's ref deleted
+# out from under a request that is still open. `-` is rejected before anything is loaded -- there
+# is no durable path to delete for a document that only ever existed on stdin. Closing an open
+# request is the operator's job; this script only refuses, reconciles read-only, and names the
+# offending slice -- it never writes to a forge.
 ss_cmd_abandon() {
   local input_path="$1"
   [ "$input_path" != "-" ] || ss_refuse 32 abandon_stdin_unsupported "abandon requires a document path on disk, not stdin"
@@ -1216,10 +1273,14 @@ ss_cmd_abandon() {
     local request_url
     request_url="$(printf '%s' "$SS_DOC" | jq -r --arg id "$id" '.slices[] | select(.id == $id) | .request_url // ""')"
     if [ -n "$request_url" ]; then
-      ss_refuse 33 abandon_open_request "slice '${id}' has a recorded request_url (${request_url}); close the request before abandoning"
+      if [ "$(ss_forge_request_reconciled "$request_url")" = "reconciled" ]; then
+        echo "ABANDON ${id} reconciled request_url=${request_url} (forge reports closed/merged; proceeding)"
+      else
+        ss_refuse 33 abandon_open_request "slice '${id}' has a recorded request_url (${request_url}); close the request before abandoning"
+      fi
     fi
     if [ -n "$remote" ] && git rev-parse -q --verify "refs/remotes/${remote}/slice/${series_id}/${id}" >/dev/null 2>&1; then
-      ss_refuse 33 abandon_open_request "slice '${id}' has a remote ref refs/remotes/${remote}/slice/${series_id}/${id}; close the request before abandoning"
+      ss_refuse 33 abandon_open_request "slice '${id}' has a remote ref refs/remotes/${remote}/slice/${series_id}/${id}; close the request before abandoning, or run 'git fetch --prune ${remote}' first if the request is already closed and this tracking ref is merely stale"
     fi
   done
 

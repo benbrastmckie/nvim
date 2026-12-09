@@ -773,11 +773,12 @@ handling reached "approve"):
    refuses with exit `33` while any of those slices still carries an open request (a recorded
    `request_url`, or a resolvable remote ref) — so simply running `abandon` next is not itself the
    escape. The escape is: close the request on the forge by hand first (merge or close it there —
-   this command never does either), then re-run `abandon`, which Phase 3's read-only
-   reconciliation now notices and clears. Direct the operator there. Write nothing; this is a pure
-   read-then-stop, never a deletion — `abandon` remains the only code path that ever deletes a
-   series document. Otherwise, write the approved candidate document to that durable path. This is
-   the first durable write of this invocation.
+   this command never does either), then re-run `abandon`, which notices via its own read-only
+   forge reconciliation (see "The visible stack and re-derive, never rebase" below) and clears.
+   Direct the operator there. Write nothing; this is a pure read-then-stop, never a deletion —
+   `abandon` remains the only code path that ever deletes a series document. Otherwise, write the
+   approved candidate document to that durable path. This is the first durable write of this
+   invocation.
 2. Ask which slice is next:
    ```bash
    bash .claude/scripts/slice-series.sh next specs/.orchestration/slices/<series_id>.json
@@ -1102,6 +1103,32 @@ no conflict resolution performed anywhere in this command. A conflict between th
 work ref is resolved once, by an ordinary merge of the target into the work branch, which this
 command waits for and never performs itself.
 
+**A `pushed`/`open`/`merged` slice's declared `paths` are immutable (Decision D9).** A re-cut
+(a fresh STEP 4 draft against a `series_id` whose durable document already exists) may freely
+redivide anything still `proposed` — nothing above locks a `proposed` slice. The moment a slice
+first reaches `pushed`, its `paths` set is frozen for the rest of this series: `check` and
+`build` both refuse (exit `29`, `locked_slice_paths`) a candidate that redeclares a different
+`paths` set for that slice, or drops its `id` entirely. The locked slice's *content* and *base*
+may still change freely — own-path drift and base-moved rebuilds (above) already handle both —
+only its declared path set is frozen. This extends the same "re-derive, never rebase" precedent
+one notch: just as this command never restacks a built commit, it never silently redraws the
+boundary of a slice a reviewer may already be looking at. The one escape is `abandon`ing the
+whole series (STEP 6), which itself refuses (exit `33`) while any slice still carries an open
+request — see STEP 5 item 1 and STEP 6 below. Closing, reopening, or pushing to that request
+remains the operator's own action; this command never performs any of the three.
+
+**`abandon`'s read-only forge reconciliation.** Once the operator has closed a blocking request
+on the forge by hand, re-running `abandon` no longer refuses on it: inside the `request_url`
+refusal branch only, `abandon` queries the live forge state read-only (`gh pr view <url> --json
+state` for a GitHub URL, `glab mr view <url>` for a GitLab URL) and clears that slice's refusal
+when the result is unambiguously `CLOSED` or `MERGED`. Every other outcome — the forge CLI
+absent from `PATH`, an auth failure, a non-zero exit, empty or unparseable output, or any other
+reported state (including still open) — fails closed to today's exit-`33` refusal, unchanged.
+This performs no forge write of any kind; a slice known only by a stale local-to-remote tracking
+ref (no `request_url` recorded at all) is not queried this way at all — its refusal names
+`git fetch --prune <remote>` as the operator's own read-only remedy for a ref that is merely
+stale.
+
 ## One invocation, one target
 
 A series never spans two targets, because the bar, the ancestry test, and the exhaustiveness
@@ -1130,10 +1157,12 @@ diff-shaped or directory-structure-shaped heuristic is reintroduced by this.
 
 This command MUST NOT be invoked by any agent, skill, or lifecycle script. It appears in no
 skill-to-agent mapping, and no automated dispatch path names it. `scripts/slice-series.sh`
-itself contains no push, checkout, merge, or forge invocation (its own suite asserts this
-statically) — every irreversible or outward-facing action in this whole mechanism (the push the
-operator types via `/please`, and the forge call in STEP 7) happens only on this command's own,
-user-typed invocation, never autonomously. STEP 4b's task-creation write is the same: it runs
+itself contains no push, checkout, merge, or forge-WRITE invocation (its own suite asserts this
+statically); its only forge calls at all are the two read-only queries inside `abandon`'s
+Decision D9 reconciliation (`gh pr view` / `glab mr view`, above), which mutate nothing — every
+irreversible or outward-facing action in this whole mechanism (the push the operator types via
+`/please`, and the forge call in STEP 7) happens only on this command's own, user-typed
+invocation, never autonomously. STEP 4b's task-creation write is the same: it runs
 only inside this command's own user-typed invocation, writes one ordinary task row via
 `state-write.sh`, and never dispatches or schedules work on the task it creates — the created
 task follows the ordinary task lifecycle like any other, started by a separate, later invocation

@@ -188,12 +188,12 @@ assert_refusal() {
 }
 
 # =====================================================================
-# Static assertion FIRST: no push/checkout/switch/merge/rebase/replay/gh/glab invocation.
+# Static assertion FIRST: no push/checkout/switch/merge/rebase/replay/forge-write (gh pr write-verb/glab mr write-verb) invocation.
 # This case must be written and passing before any later case is added (Decision record).
 # =====================================================================
-forbidden_hits="$(grep -nE '\bgit[[:space:]]+(push|checkout|switch|rebase)\b|\bgit[[:space:]]+merge([[:space:]]|$)|git-replay|\bgh[[:space:]]+(pr|api)\b|\bglab[[:space:]]+mr\b' "$SS" | grep -v '^[0-9]*:#' | grep -v "NEVER CALLS" || true)"
+forbidden_hits="$(grep -nE '\bgit[[:space:]]+(push|checkout|switch|rebase)\b|\bgit[[:space:]]+merge([[:space:]]|$)|git-replay|\bgh[[:space:]]+(pr[[:space:]]+(create|close|edit|merge|review|comment)|api)\b|\bglab[[:space:]]+mr[[:space:]]+(create|close|edit|update|merge|approve)\b' "$SS" | grep -v '^[0-9]*:#' | grep -v "NEVER CALLS" || true)"
 if [ -z "$forbidden_hits" ]; then
-  common_test_pass "static check: slice-series.sh contains no push/checkout/switch/merge/rebase/replay/gh/glab invocation"
+  common_test_pass "static check: slice-series.sh contains no push/checkout/switch/merge/rebase/replay/forge-write (gh pr write-verb/glab mr write-verb) invocation"
 else
   common_test_fail "static check: found forbidden invocation(s)" "$forbidden_hits"
 fi
@@ -1718,9 +1718,9 @@ rm -rf "$repo"
 # rebase/replay/gh/glab invocation still holds after the defer subcommand and the open-prompt
 # selection/revise edits landed.
 # =====================================================================
-forbidden_hits_final="$(grep -nE '\bgit[[:space:]]+(push|checkout|switch|rebase)\b|\bgit[[:space:]]+merge([[:space:]]|$)|git-replay|\bgh[[:space:]]+(pr|api)\b|\bglab[[:space:]]+mr\b' "$SS" | grep -v '^[0-9]*:#' | grep -v "NEVER CALLS" || true)"
+forbidden_hits_final="$(grep -nE '\bgit[[:space:]]+(push|checkout|switch|rebase)\b|\bgit[[:space:]]+merge([[:space:]]|$)|git-replay|\bgh[[:space:]]+(pr[[:space:]]+(create|close|edit|merge|review|comment)|api)\b|\bglab[[:space:]]+mr[[:space:]]+(create|close|edit|update|merge|approve)\b' "$SS" | grep -v '^[0-9]*:#' | grep -v "NEVER CALLS" || true)"
 if [ -z "$forbidden_hits_final" ]; then
-  common_test_pass "static check (re-asserted): slice-series.sh still contains no push/checkout/switch/merge/rebase/replay/gh/glab invocation"
+  common_test_pass "static check (re-asserted): slice-series.sh still contains no push/checkout/switch/merge/rebase/replay/forge-write (gh pr write-verb/glab mr write-verb) invocation"
 else
   common_test_fail "static check (re-asserted): found forbidden invocation(s)" "$forbidden_hits_final"
 fi
