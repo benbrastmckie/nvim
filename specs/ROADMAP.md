@@ -58,11 +58,11 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 439, 480, 498, 529, 530, 533, 540, 544, 546, 550, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 764, 768, 775, 789, 790, 794, 799
-2. 542, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 791, 797
-3. 552, 595, 720, 729, 769, 792, 798
-4. 561, 596, 721, 793
-5. 454, 722
+1. 342, 384, 437, 439, 480, 498, 529, 530, 533, 540, 544, 546, 550, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 764, 768, 775, 789, 794, 799
+2. 542, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 790, 797
+3. 552, 595, 720, 729, 769, 791, 798
+4. 561, 596, 721, 792
+5. 454, 722, 793
 6. 641
 7. 642
 
@@ -429,6 +429,7 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 789 PARTIAL         Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop t...
 755 blocked:754     State merging explicitly in pr-prohibition.md instead of leaving it inferable...
 769 blocked:755     Bring the orchestrator eager-load budget back under baseline, trim before bump
+790 blocked:439     The z3 extension becomes a solver extension: one capability extension for z3 ...
 791 blocked:790     Heavy solving runs on a rented CPU, with the oleans landing back in the repos...
 792 blocked:791     What a solving run will cost, said as a range it can stand behind
 793 blocked:792     The agent already solving reaches for the cloud itself, inside a budget it wa...
@@ -439,7 +440,6 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 764 ready           Carve out the gitignored-specs case in task-landing-verify.sh's V2 attributio...
 768 ready           Port the test-suite git guard into core common.sh
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...
-790 ready           The z3 extension becomes a solver extension: one capability extension for z3 ...
 794 ready           reduce_orchestrate_per_phase_overhead
 799 ready           Turn recorded conclusion channel (b) evidence into open tasks, ranked by recu...
 ```
