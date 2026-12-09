@@ -1,49 +1,44 @@
 {
-  "status": "researched",
-  "summary": "ss_cmd_next (agent-system/extensions/git/scripts/slice-series.sh:1179-1212) needs one document-level guard boolean (does any slice id equal any open roadmap_milestones id?) plus a conditional second pass over .slices[] in array order when it is false; milestone-keyed/mixed documents stay byte-identical because every existing test fixture's slice ids already match a declared milestone id. /slice STEP 5's declared=no prose (commands/slice.md:800-802) needs a narrow scoping correction, not a rewrite, since declared=no remains reachable on a mixed document. All three touched files (slice-series.sh, slice.md, test-slice-series.sh) are byte-identical .claude/ mirrors of the git extension's source_dir with no hand-authored region, confirmed via diff.",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/752_slice_next_series_order_fallback/reports/01_next-series-order-fallback.md",
-      "summary": "Research report: ss_cmd_next's current milestone-walk algorithm, the document-level fallback design, the STEP 5 text to correct, test coverage to add, and the ranking-vocabulary static-assertion hazard."
+      "type": "plan",
+      "path": "specs/752_slice_next_series_order_fallback/plans/01_next-series-order-fallback.md",
+      "summary": "Light-tier 4-phase plan: document-level series-order fallback in ss_cmd_next, narrow STEP 5 declared=no prose correction, suite coverage for both paths, redeploy and close."
     }
   ],
-  "findings_count": 5,
-  "next_steps": "Run /orchestrate 752 to create an implementation plan",
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Self-contained fix confined to one function in one script plus a scoped prose correction in one command doc, both already read in full with the exact surrounding lines and schema confirmed; no code premise is left to verify and no architecture decision is open.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report; the design decision was already ruled by the operator, every edit target was re-confirmed live, and no research, revision, or division remains.",
     "evidence": [
-      "single-function change (ss_cmd_next) plus one bullet of prose in one other file",
-      "test suite structure, helpers, and static-assertion guard rail already read and understood",
-      "deploy/mirror relationship for all three touched files confirmed byte-identical via diff",
-      "no external API, no cross-repo dependency, no open design question remaining"
+      "ss_cmd_next's live location re-confirmed at slice-series.sh:1179-1212 (description's 1103-1135 was stale)",
+      "source_dir resolved and all three touched files confirmed byte-identical to their .claude/** mirrors",
+      "suite selector run once per phase file set; measured suite names carried into each Tier Justification",
+      "zero project/** plan-authoring context entries match task_type meta"
     ]
   },
-  "dispatch_seq": 7,
+  "phase_count": 4,
+  "estimated_hours": 2.5,
+  "dependency_waves": 3,
+  "next_steps": "Run /orchestrate 752 to execute the plan",
   "metadata": {
     "session_id": "sess_1796815392_5a1f6f_752",
-    "agent_type": "general-research-agent",
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
     "mode": "orchestrator",
     "task_number": 752,
     "task_type": "meta"
   },
   "memory_candidates": [
     {
-      "content": "slice-series.sh's test suite (scripts/tests/test-slice-series.sh) enforces a static, case-insensitive grep over the whole script banning the words score|weight|rank|fan-out|topolog outside comment-only lines (Decision: the array order itself carries the only priority signal, no scoring/ranking code is permitted). Any future change to ss_cmd_next or sibling subcommands must avoid this vocabulary in both code and comments, or the suite fails on an unrelated static check.",
+      "content": "In this repository, a test suite that resolves its subject via common_test_resolve_subject with mode 'deploy-tree-first' (the default) reads the DEPLOYED .claude/** copy, not the source store. Any plan phase that runs such a suite BEFORE its own redeploy phase must set CORE_TEST_SUBJECT_MODE=source-store -- the one sanctioned environment override for the deploy-tree-first preference -- or the run silently proves nothing about the source-store edit just made. Caller-supplied 'deployed'/'source-store' modes are correctness requirements and are never overridden by that variable.",
       "category": "PATTERN",
-      "source_artifact": "specs/752_slice_next_series_order_fallback/reports/01_next-series-order-fallback.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["slice-series", "static-assertion", "ranking-prohibition", "ss_cmd_next", "test-slice-series"]
-    },
-    {
-      "content": "In the git extension's series-document schema, 'series order' has no separate persisted field -- it is always just the document's own .slices[] array order as authored. Any selection logic over a series document should read this order directly from array position, never introduce a derived ranking/sort.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/752_slice_next_series_order_fallback/reports/01_next-series-order-fallback.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["series-document-schema", "slices-array-order", "slice-series"]
+      "source_artifact": "specs/752_slice_next_series_order_fallback/plans/01_next-series-order-fallback.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["CORE_TEST_SUBJECT_MODE", "common_test_resolve_subject", "deploy-tree-first", "pre-redeploy-true-read", "plan-authoring"]
     }
   ],
+  "dispatch_seq": 8,
   "errors": []
 }

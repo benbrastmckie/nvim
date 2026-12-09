@@ -1,0 +1,28 @@
+{
+  "task_number": 752,
+  "phase": "plan",
+  "status": "planned",
+  "session_id": "sess_1796815392_5a1f6f_752",
+  "dispatch_seq": 8,
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Authored a light-tier 4-phase implementation plan for the ss_cmd_next series-order fallback: one document-level guard boolean plus a conditional array-order second pass (Phase 1), a narrow STEP 5 declared=no prose correction (Phase 2), four new suite cases covering the fallback and the unchanged milestone-keyed path including the mixed-document case that pins the rejected per-milestone reading out (Phase 3), and redeploy plus scoped close (Phase 4). Re-validated both carried-figure trigger lines: the description's ss_cmd_next line citation was stale (live 1179-1212, not 1103-1135) while the source-store edit-target claim held exactly. Ran the suite selector once per phase file set and carried the measured suite names into each non-final Tier Justification; also found that test-slice-series.sh resolves its subjects deploy-tree-first, so every pre-redeploy verification criterion now names CORE_TEST_SUBJECT_MODE=source-store as its true read.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/752_slice_next_series_order_fallback/plans/01_next-series-order-fallback.md",
+      "summary": "Light-tier 4-phase plan for the document-level series-order fallback, the STEP 5 prose correction, both-path suite coverage, and the redeploy close."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report; the design decision was already ruled by the operator, every edit target was re-confirmed live, and no research, revision, or division remains.",
+    "evidence": [
+      "ss_cmd_next's live location re-confirmed at slice-series.sh:1179-1212 (description's 1103-1135 was stale)",
+      "source_dir resolved and all three touched files confirmed byte-identical to their .claude/** mirrors",
+      "suite selector run once per phase file set; measured suite names carried into each Tier Justification",
+      "zero project/** plan-authoring context entries match task_type meta"
+    ]
+  }
+}
