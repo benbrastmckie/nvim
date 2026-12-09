@@ -8474,59 +8474,42 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796815392_5a1f6f",
-    "recorded_at": "2026-12-09T17:03:54Z",
+    "session_id": "sess_1796841279_5532a0",
+    "recorded_at": "2026-12-09T23:29:02Z",
     "tasks": [
       {
-        "number": 536,
-        "title": "Source-store-aware commit path and plan-time registration-description review",
+        "number": 795,
+        "title": "Trim skill-orchestrate SKILL.md with prose-only edits and fix its standards violations",
         "outcome": "completed",
-        "milestone": "M4"
+        "milestone": null
       },
       {
-        "number": 548,
-        "title": "Harvest a plan's declared contingency files into file_scope, and stop the containment drop from losing a legitimately-modified file",
-        "outcome": "completed",
-        "milestone": "M4"
-      },
-      {
-        "number": 553,
-        "title": "Name the typst-sync gate as the cause when git-commit-scoped.sh reports a refused commit",
-        "outcome": "completed",
-        "milestone": "M4"
-      },
-      {
-        "number": 598,
-        "title": "Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path dropped by git-commit-scoped.sh's V10 containment guard",
-        "outcome": "completed",
-        "milestone": "M4"
-      },
-      {
-        "number": 750,
-        "title": "Define re-cutting a slice that already has an open pull request",
-        "outcome": "completed",
-        "milestone": "M22"
-      },
-      {
-        "number": 752,
-        "title": "Give ss_cmd_next a series-order fallback when no slice id matches a milestone id",
-        "outcome": "completed",
-        "milestone": "M22"
-      },
-      {
-        "number": 756,
-        "title": "Report per-slice gate greenness at /slice proposal time, before any ref is built",
+        "number": 796,
+        "title": "Move skill-orchestrate's inline loop bookkeeping into tested scripts",
         "outcome": "completed",
         "milestone": null
       }
     ],
-    "milestones": [
-      "M22",
-      "M4"
-    ],
+    "milestones": [],
     "route_verdicts": [
       {
-        "task": 536,
+        "task": 795,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 795,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 796,
         "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
@@ -8534,103 +8517,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 750,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 750,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 536,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 752,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 752,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 548,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 548,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 756,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 756,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 553,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 553,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 598,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 598,
+        "task": 796,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
