@@ -1,0 +1,41 @@
+{
+  "status": "researched",
+  "dispatch_seq": 1,
+  "findings_count": 2,
+  "metadata": {
+    "session_id": "sess_1796815392_5a1f6f_536",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "task_number": 536
+  },
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/536_source_store_commit_and_registration_review/reports/01_source_store_commit_and_registration.md",
+      "summary": "Confirms commit-source-store-path.sh now exists (wired only at phase closure via git-commit-phase.sh), narrows Part 1 to two concrete gaps -- the cross-repo foreign-hunk/lease absence, and direct git-commit-scoped.sh calls bypassing source-store routing -- and confirms Part 2's registration-description accuracy check (index-entries.json summary / README row) has no mechanical or plan-time check today, recommending a plan-format.md subsection modeled on the existing coupled-generated-surface declaration obligation."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "scripts/commit-source-store-path.sh commits exactly ONE SOURCE_STORE-classified path in a SECOND repository (git add -- <relative_path> then git commit -- <relative_path>), called only from git-commit-phase.sh at phase closure. It stages the whole target file (no sub-file staging) and has no --task/lease parameter at all, so a foreign uncommitted hunk co-located in that same file in the second repository rides along uncaught -- and task 524's contended-path-lease/per-dispatch-isolation remedies for the single-repo analog of this hazard do not reach across repositories, since the lease lives in the CALLING repo's specs/.contention-manifest/. git-commit-scoped.sh itself has zero source-store-path-lib.sh awareness; only git-commit-phase.sh, validate-artifact.sh, and plan-file-scope-harvest.sh consume that classification.",
+      "category": "PATTERN",
+      "source_artifact": "specs/536_source_store_commit_and_registration_review/reports/01_source_store_commit_and_registration.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["source-store", "commit-source-store-path", "git-commit-phase", "cross-repo", "contended-path-lease"]
+    },
+    {
+      "content": "index-entries.json entries carry a hand-authored 'summary' prose field alongside the mechanically-derived 'line_count' field. check-extension-docs.sh Rule T checks only that 'summary' is present; Rule R checks only that 'line_count' matches the actual file. Nothing checks whether 'summary' text (or an extension README's descriptive row for the same note) still accurately describes the note's current content after a content rewrite -- this is inherently unmechanizable and belongs as a plan-time review obligation, directly analogous to plan-format.md's existing 'Coupled-generated-surface declaration obligation' section but for a hand-authored claim rather than a derived quantity.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/536_source_store_commit_and_registration_review/reports/01_source_store_commit_and_registration.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["index-entries.json", "registration-description", "plan-format", "check-extension-docs", "summary-staleness"]
+    }
+  ],
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Scope splits cleanly into two independent concerns (source-store commit routing; plan-time registration-description review) spanning five files total with no shared territory or ordering dependency between them, but each concern needs more than a single edit site explicitly named and verified -- phased_plan over divide because the task's own history (dependency edges from/to tasks 524 and 553) and modest total size make carrying both through one plan cheaper than spinning up child tasks.",
+    "evidence": ["two disjoint file sets (commit-path files vs. plan-format/planner-agent files)", "no shared gates or territory between the two parts", "each part still has multiple edit sites needing explicit phase-level verification", "task already carries inbound/outbound dependency edges (524, 553) that favor staying as one task"]
+  },
+  "next_steps": "Run /orchestrate 536 to create implementation plan"
+}

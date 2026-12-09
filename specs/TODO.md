@@ -13,11 +13,11 @@ next_project_number: 794
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,529,530,533,536,544,546,550,559,586,593,640,671,674,686,718,730,745,747,750,754,757,764,768,775,790 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 540,542,548,566,576,594,605,679,719,728,749,752,755,756,791 | 439,480,530,533,536,586,593,718,730,747,750,754,790 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,439,480,498,529,530,533,536,544,546,550,559,586,593,640,671,674,718,730,745,747,750,754,757,764,768,775,789,790 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 540,542,548,566,576,594,605,679,686,719,728,749,752,755,756,791 | 439,480,530,533,536,586,593,718,730,747,750,754,789,790 | core-agent-system, extensions, neovim, ... |
 | 3 | 552,553,595,720,729,769,792 | 542,548,594,719,728,755,791 | core-agent-system, extensions, neovim, ... |
 | 4 | 561,596,598,670,721,793 | 552,553,595,720,792 | neovim, orchestrator, agent-system |
-| 5 | 454,655,672,722 | 561,598,670,721 | core-agent-system, neovim, orchestrator |
+| 5 | 454,655,672,722 | 561,598,670,721,789 | core-agent-system, neovim, orchestrator |
 | 6 | 641 | 454 | agent-system |
 | 7 | 642 | 641 | agent-system |
 
@@ -43,7 +43,7 @@ next_project_number: 794
 498 [HOLD] — Replace the email preference harvest tally substrate
 747 [NOT STARTED] — Bash-to-TypeScript port pipeline: study the sf1-engine port,...
   └─ 749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
-750 [NOT STARTED] — Define re-cutting a slice that already has an open pull request
+750 [RESEARCHING] — Define re-cutting a slice that already has an open pull request
   └─ 752 [NOT STARTED] — Give ss\_cmd\_next a series-order fallback when no slice id...
   └─ 756 [NOT STARTED] — Report per-slice gate greenness at /slice proposal time,...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
@@ -65,8 +65,9 @@ next_project_number: 794
 
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
-686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-655 [NOT STARTED] — Declare generated paths so they collapse in review
+789 [PARTIAL] — Stop a rolling-dispatch call from shrinking the shared cycle...
+  └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
+  └─ 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
   └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 
@@ -76,7 +77,7 @@ next_project_number: 794
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
-536 [NOT STARTED] — Source-store-aware commit path and plan-time...
+536 [RESEARCHED] — Source-store-aware commit path and plan-time...
   └─ 540 [NOT STARTED] — Record five measured lean4 facts: the decide-synthesis...
   └─ 548 [NOT STARTED] — Harvest a plan's declared contingency files into file\_scope,...
     └─ 553 [NOT STARTED] — Name the typst-sync gate as the cause when...
@@ -155,7 +156,7 @@ next_project_number: 794
 ---
 
 ### 789. Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop the convergence guard from counting an aux-only remedy cycle as idle
-- **Status**: [COMPLETED]
+- **Status**: [PARTIAL]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
@@ -446,7 +447,7 @@ The declared dependency edge onto slice_recut_with_open_pull_request is a territ
 ---
 
 ### 750. Define re-cutting a slice that already has an open pull request
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 748
@@ -4051,10 +4052,11 @@ live in this record only.
 
 ### 536. Source-store-aware commit path and plan-time registration-description review
 - **Effort**: medium
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 524
+- **Research**: [536_source_store_commit_and_registration_review/reports/01_source_store_commit_and_registration.md]
 
 **Description**: Two gaps surfaced when a lean implementation task edited the agent-system source store (~/.config/nvim) from this repository. (1) COMMIT SCOPING: git-commit-scoped.sh (source: agent-system/extensions/core/scripts/git-commit-scoped.sh) resolves PROJECT_ROOT from its own BASH_SOURCE location (SCRIPT_DIR/common_repo_root, near line 233) and cd's there before staging, so it can only commit in the repository whose deploy tree it lives in; it also stages whole files. A task editing agent-system/extensions/lean/index-entries.json and context/project/lean4/domain/ladder-counter-observables.md in the source store hit a pre-existing uncommitted FOREIGN hunk in the same JSON file (an unrelated line_count bump), and had to hand-stage a HEAD-derived blob carrying only its own edits (git hash-object + git update-index --cacheinfo) and then run plain `git commit` with the session trailer by hand -- bypassing the whole scoped-commit contract (commit-lock mutex serialization, ephemeral-exclusion injection, the V3 degenerate-pathspec gate, the session-trailer convention). Deliverable: EITHER a source-store-aware commit path (e.g. an opt-in --repo-root parameter whose default remains today's BASH_SOURCE-derived resolution so every existing caller is byte-identical, which also forces a decision on where the commit-lock mutex and claim leases live when the committed repo is not the calling repo), OR -- if a second repository root is judged out of scope for that script -- a hunk-scoped staging procedure documented verbatim in the source-store/deploy boundary narrative (.claude/context/standards/source-store-deploy-boundary-narrative.md, source under agent-system/extensions/core/context/standards/) so an agent follows a sanctioned recipe instead of improvising git plumbing. (2) REGISTRATION-DESCRIPTION REVIEW: when the CONTENT of a registered context note is rewritten, two registration DESCRIPTIONS of that note -- the extension's source-store README.md row and the index-entries.json summary -- can still assert claims the rewrite overturns. In the observed case both carried a sentence the task's result refuted, and the plan's explicit 'no registration change required' item did not anticipate it. Deliverable: a plan-time check (planner-agent and/or the plan-format standard) that whenever a plan rewrites the content of a registered context note, that note's registration descriptions are enumerated as review targets rather than assumed stable. Originating observation: specs/775_residue_index_factorization_lemma/issues.jsonl entry iss_1791841137268_YNCuUv (class: cross-task ownership/territory, severity minor, resolution worked_around). SCOPE NOTE: all edits land in the source store under ~/.config/nvim/agent-system/, never in a deployed .claude/ tree (see .claude/rules/source-store-deploy-boundary.md).
 
