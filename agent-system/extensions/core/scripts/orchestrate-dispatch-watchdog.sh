@@ -116,11 +116,109 @@ Usage: orchestrate-dispatch-watchdog.sh --session SID --alert-file PATH \
     [--poll-interval SEC] [--outer-bound SEC] [--repo-root DIR] \
     TASK:DISPATCH_SEQ [TASK:DISPATCH_SEQ ...]
 
+   or: orchestrate-dispatch-watchdog.sh reap-before-launch --session SID [--repo-root DIR]
+   or: orchestrate-dispatch-watchdog.sh reap --session SID [--repo-root DIR]
+
 Bounded watchdog over dispatch-strand-probe.sh, launched beside a cycle's own dispatches (never
 awaited). Polls each given task until a stranded verdict is observed (writes one alert row,
 exits 1) or --outer-bound elapses (exits 0). Never ps|grep, never pgrep -f.
+
+The two subcommands (modelled on task-lock.sh's own `reap` subcommand) reap the pidfile(s) this
+script's launcher records at `specs/.orchestration/.watchdog-pid-${session_id}` and
+`.watchdog-inner-pid-${session_id}` -- see "SUBCOMMANDS" below for the full per-subcommand
+contract. Both exit 0 unconditionally (best-effort cleanup, never a hard failure) except on a
+usage error (missing --session), which exits 2.
 EOF
 }
+
+# ─── SUBCOMMANDS: reap-before-launch, reap ─────────────────────────────────────────────────────
+# Both model task-lock.sh's own `reap` subcommand (the in-repo precedent) and preserve the
+# script's existing positional-grammar default path untouched -- a bare `orchestrate-
+# dispatch-watchdog.sh --session SID --alert-file PATH TASK:DISPATCH_SEQ...` invocation (no
+# subcommand token) falls through to that unchanged path below. Folded in from
+# skill-orchestrate/SKILL.md's former Move 2 reap-before-launch block and Move 4 reap prose; see
+# docs/architecture/orchestrate-state-machine.md for the full launch/reap mechanism accounting.
+_watchdog_subcommand_repo_root() {
+  # Usage: _watchdog_subcommand_repo_root <repo_root_arg>; prints the resolved root.
+  if [ -n "${1:-}" ]; then
+    echo "$1"
+  else
+    common_repo_root "$SCRIPT_DIR" 2
+  fi
+}
+
+_watchdog_subcommand_parse() {
+  # Usage: _watchdog_subcommand_parse <subcommand_name> "$@"; sets SUB_SESSION_ID/SUB_REPO_ROOT
+  # as globals (no `local` -- deliberately readable by the calling subcommand function) or exits
+  # 2 on a usage error. Shared by both subcommands so neither re-implements flag parsing.
+  local subcommand_name="$1"; shift
+  SUB_SESSION_ID=""
+  local repo_root_arg=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --session) SUB_SESSION_ID="${2:-}"; shift 2 ;;
+      --repo-root) repo_root_arg="${2:-}"; shift 2 ;;
+      *) echo "error: ${subcommand_name}: unknown argument: $1" >&2; exit 2 ;;
+    esac
+  done
+  if [ -z "$SUB_SESSION_ID" ]; then
+    echo "error: ${subcommand_name}: --session is required" >&2
+    exit 2
+  fi
+  SUB_REPO_ROOT="$(_watchdog_subcommand_repo_root "$repo_root_arg")"
+  if [ -z "$SUB_REPO_ROOT" ] || [ ! -d "$SUB_REPO_ROOT" ]; then
+    echo "error: ${subcommand_name}: could not resolve repo root" >&2
+    exit 2
+  fi
+}
+
+# reap-before-launch: reap the PRIOR cycle's watchdog/inner pid before a fresh launch overwrites
+# the shared pidfile, or it orphans rather than merely going unawaited. One `kill -0` liveness
+# check per pid, never a wait.
+do_reap_before_launch() {
+  _watchdog_subcommand_parse "reap-before-launch" "$@"
+  local pidfile="${SUB_REPO_ROOT}/specs/.orchestration/.watchdog-pid-${SUB_SESSION_ID}"
+  local innerpidfile="${SUB_REPO_ROOT}/specs/.orchestration/.watchdog-inner-pid-${SUB_SESSION_ID}"
+  if [ -f "$pidfile" ]; then
+    local old_pid
+    old_pid=$(cat "$pidfile" 2>/dev/null)
+    [ -n "$old_pid" ] && kill -0 "$old_pid" 2>/dev/null && kill -- "-$old_pid" 2>/dev/null
+    rm -f "$pidfile"
+  fi
+  if [ -f "$innerpidfile" ]; then
+    kill "$(cat "$innerpidfile" 2>/dev/null)" 2>/dev/null
+    rm -f "$innerpidfile"
+  fi
+  exit 0
+}
+
+# reap: the group-signal below is best-effort only and MUST NOT gate the inner-pid signal --
+# that ordering guarantee is the whole point of this subcommand existing. Unconditionally
+# signal the recorded inner pid if present (the pid this script itself recorded for its real,
+# live poll-loop child, independent of whatever happened to the outer pid); separately, and
+# without being gated on that, group-signal the pidfile's pid if it names a still-live process
+# (a redundant best-effort reach for the outer `timeout` child). Then remove both files -- one
+# `kill -0` liveness check per pid, never a wait.
+do_reap() {
+  _watchdog_subcommand_parse "reap" "$@"
+  local pidfile="${SUB_REPO_ROOT}/specs/.orchestration/.watchdog-pid-${SUB_SESSION_ID}"
+  local innerpidfile="${SUB_REPO_ROOT}/specs/.orchestration/.watchdog-inner-pid-${SUB_SESSION_ID}"
+  if [ -f "$innerpidfile" ]; then
+    kill "$(cat "$innerpidfile" 2>/dev/null)" 2>/dev/null
+  fi
+  if [ -f "$pidfile" ]; then
+    local pid
+    pid=$(cat "$pidfile" 2>/dev/null)
+    [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && kill -- "-$pid" 2>/dev/null
+  fi
+  rm -f "$innerpidfile" "$pidfile"
+  exit 0
+}
+
+case "${1:-}" in
+  reap-before-launch) shift; do_reap_before_launch "$@" ;;
+  reap) shift; do_reap "$@" ;;
+esac
 
 SESSION_ID=""
 ALERT_FILE=""

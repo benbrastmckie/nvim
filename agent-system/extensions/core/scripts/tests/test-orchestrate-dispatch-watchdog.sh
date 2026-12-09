@@ -22,10 +22,10 @@
 # already alerted is never re-alerted (idempotency), including via the new outer-bound path; an
 # `outer_bound_reached` row's `.verdict` is never `stranded` (Phase 2's discrimination anchor);
 # the real script source contains neither `ps | grep` nor `pgrep -f` in executable code; a real
-# launch under the fixed SKILL.md launch snippet (`nohup setsid ...`) reaped via the fixed
-# group-signal-plus-recorded-inner-pid shape leaves both recorded pids dead (single-launch
-# reap); and two consecutive launches sharing one pidfile path leave the first launch's recorded
-# pid and inner pid both dead once the second launch's reap-before-launch logic runs
+# launch under the fixed SKILL.md launch snippet (`nohup setsid ...`) reaped via the script's
+# own `reap` subcommand leaves both recorded pids dead (single-launch reap); and two consecutive
+# launches sharing one pidfile path leave the first launch's recorded pid and inner pid both
+# dead once the second launch's own `reap-before-launch` subcommand call runs
 # (reap-before-launch).
 #
 # Exit codes: 0 -- all cases PASS; 1 -- at least one case FAILED; 2 -- environment error.
@@ -259,10 +259,10 @@ done
 if [ -z "$inner_pid" ]; then
   common_test_fail "single-launch reap: inner pid file never appeared" "$(cat "$TMPROOT/watchdog-case8.log" 2>/dev/null)"
 else
-  # The fixed reap (SKILL.md Move 4 shape): group-signal the recorded launch pid (setsid makes
-  # it also the process group id) and, independently, signal the recorded inner pid.
-  kill -- "-$launch_pid" 2>/dev/null
-  kill "$inner_pid" 2>/dev/null
+  # The reap subcommand itself (SKILL.md Move 4 now calls this, not a hand-transcribed shape):
+  # group-signals the recorded launch pid (setsid makes it also the process group id) and,
+  # independently, signals the recorded inner pid.
+  bash "$WATCHDOG" reap --session fixturesess --repo-root "$TMPROOT"
   sleep 1
   if kill -0 "$launch_pid" 2>/dev/null; then
     common_test_fail "single-launch reap: recorded launch pid $launch_pid still alive after reap"
@@ -301,20 +301,10 @@ done
 if [ -z "$first_inner_pid" ]; then
   common_test_fail "two-cycle reap-before-launch: first launch's inner pid file never appeared" "$(cat "$TMPROOT/watchdog-case9-first.log" 2>/dev/null)"
 else
-  # Second cycle's reap-before-launch (same shape as SKILL.md Move 2): reap the prior cycle's
-  # watchdog BEFORE this cycle's launch overwrites the shared pidfile path.
-  if [ -f "$PIDFILE2" ]; then
-    old_pid="$(cat "$PIDFILE2" 2>/dev/null)"
-    if [ -n "$old_pid" ] && kill -0 "$old_pid" 2>/dev/null; then
-      kill -- "-$old_pid" 2>/dev/null || true
-    fi
-    rm -f "$PIDFILE2"
-  fi
-  if [ -f "$INNERPIDFILE2" ]; then
-    old_inner_pid="$(cat "$INNERPIDFILE2" 2>/dev/null)"
-    [ -n "$old_inner_pid" ] && kill "$old_inner_pid" 2>/dev/null
-    rm -f "$INNERPIDFILE2"
-  fi
+  # Second cycle's reap-before-launch subcommand call (SKILL.md Move 2 now calls this, not a
+  # hand-transcribed shape): reap the prior cycle's watchdog BEFORE this cycle's launch
+  # overwrites the shared pidfile path.
+  bash "$WATCHDOG" reap-before-launch --session fixturesess2 --repo-root "$TMPROOT"
   # Second cycle's launch, overwriting the same pidfile path.
   STUB_VERDICT=live nohup setsid bash "$WATCHDOG" --session fixturesess2 --alert-file "$ALERT_FILE" \
     --poll-interval 2 --outer-bound 300 --repo-root "$TMPROOT" 607:2 \
@@ -333,10 +323,7 @@ else
     common_test_pass "two-cycle reap-before-launch: first launch's recorded inner pid is dead"
   fi
   # Hygiene only (not part of the assertion): reap the second cycle's own chain too.
-  if [ -f "$PIDFILE2" ]; then
-    kill -- "-$(cat "$PIDFILE2" 2>/dev/null)" 2>/dev/null
-  fi
-  [ -f "$INNERPIDFILE2" ] && kill "$(cat "$INNERPIDFILE2" 2>/dev/null)" 2>/dev/null
+  bash "$WATCHDOG" reap --session fixturesess2 --repo-root "$TMPROOT"
 fi
 rm -f "$PIDFILE2" "$INNERPIDFILE2"
 

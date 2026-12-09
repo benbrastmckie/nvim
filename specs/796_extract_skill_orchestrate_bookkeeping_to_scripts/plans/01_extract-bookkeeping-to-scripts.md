@@ -349,7 +349,7 @@ before Phase 4's redeploy and so would prove nothing about this source-store edi
 
 ---
 
-### Phase 2: Extraction B -- watchdog launch and reap as watchdog subcommands [NOT STARTED]
+### Phase 2: Extraction B -- watchdog launch and reap as watchdog subcommands [COMPLETED]
 
 **Goal**: The reap-before-launch block in Move 2 and the inner-pid/group-signal reap prose in
 Move 4 become subcommands of `scripts/orchestrate-dispatch-watchdog.sh`, with the never-awaited
@@ -357,39 +357,39 @@ and non-blocking-reap guarantees intact.
 
 **Tasks**:
 
-- [ ] Re-read `specs/state.json` for record `794` (shares `SKILL.md`). Re-derive the overlap if it
+- [x] Re-read `specs/state.json` for record `794` (shares `SKILL.md`). Re-derive the overlap if it
       has been dispatched since this plan was written.
-- [ ] Run `scripts/tests/test-orchestrate-dispatch-watchdog.sh` FIRST and record its 17/0 result as
+- [x] Run `scripts/tests/test-orchestrate-dispatch-watchdog.sh` FIRST and record its 17/0 result as
       this phase's own characterization baseline. Its existing two-consecutive-launch orphan cases
       ARE the characterization test for this move; they must pass afterwards with their assertions
       unchanged and only their invocation site changed.
-- [ ] Add a subcommand layer to `orchestrate-dispatch-watchdog.sh` that preserves its current
+- [x] Add a subcommand layer to `orchestrate-dispatch-watchdog.sh` that preserves its current
       positional grammar (`--session`, `--alert-file`, `TASK:DISPATCH_SEQ...`) as the default
       no-subcommand path, so no existing caller breaks. Model it on `task-lock.sh`'s own `reap`
       subcommand, the in-repo precedent.
-- [ ] Implement `reap-before-launch`: read the pidfile at
+- [x] Implement `reap-before-launch`: read the pidfile at
       `specs/.orchestration/.watchdog-pid-${session_id}`, group-signal a still-live pid
       (`kill -- "-$pid"`), remove it; then signal the recorded inner pid at
       `.watchdog-inner-pid-${session_id}` if present and remove it. One `kill -0` liveness check
       per pid, never a wait.
-- [ ] Implement `reap`: unconditionally signal the recorded inner pid if present; separately, and
+- [x] Implement `reap`: unconditionally signal the recorded inner pid if present; separately, and
       without being gated on that, group-signal the pidfile's pid if it names a still-live process;
       then remove both files. The group-signal stays best-effort and MUST NOT gate the inner-pid
       signal — that ordering guarantee is the whole point of the Move 4 prose being extracted.
-- [ ] Replace Move 2's reap-before-launch block in `SKILL.md` with the `reap-before-launch`
+- [x] Replace Move 2's reap-before-launch block in `SKILL.md` with the `reap-before-launch`
       subcommand call, keeping the `nohup setsid ... &` launch itself and the
       `echo "$watchdog_pid" > "$watchdog_pidfile"` record lead-side (the lead owns `$!`). Keep
       "**Never awaited**" as stated.
-- [ ] Replace Move 4's reap prose with the `reap` subcommand call. Keep the `### Move 2: Dispatch`
+- [x] Replace Move 4's reap prose with the `reap` subcommand call. Keep the `### Move 2: Dispatch`
       and `### Move 4: Branch` headings exactly.
-- [ ] Re-point `scripts/tests/test-orchestrate-dispatch-watchdog.sh`'s two hand-transcribed
+- [x] Re-point `scripts/tests/test-orchestrate-dispatch-watchdog.sh`'s two hand-transcribed
       re-implementations — the launch snippet its comment at line 25 names, and the reap shape its
       comments at lines 239-270 name — at the new subcommands, leaving every assertion's expected
       outcome untouched. Correct those comments so they no longer claim to mirror SKILL.md bash
       that has moved.
-- [ ] Update `docs/architecture/orchestrate-state-machine.md` to name the two subcommands as the
+- [x] Update `docs/architecture/orchestrate-state-machine.md` to name the two subcommands as the
       launch/reap mechanism's executable home.
-- [ ] Confirm no task-number reference and no record-versioning phrasing entered any
+- [x] Confirm no task-number reference and no record-versioning phrasing entered any
       `agent-system/**` file.
 
 **Timing**: 1 hour

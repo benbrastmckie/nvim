@@ -181,15 +181,7 @@ if [ "$(echo "$plan_json" | jq '.dispatch | length')" -gt 0 ]; then
   watchdog_innerpidfile="specs/.orchestration/.watchdog-inner-pid-${session_id}"
   # Reap-before-launch: reap the prior cycle's watchdog/inner pid before this launch overwrites
   # the shared pidfile, or it orphans rather than merely goes unawaited.
-  if [ -f "$watchdog_pidfile" ]; then
-    old_pid=$(cat "$watchdog_pidfile" 2>/dev/null)
-    [ -n "$old_pid" ] && kill -0 "$old_pid" 2>/dev/null && kill -- "-$old_pid" 2>/dev/null
-    rm -f "$watchdog_pidfile"
-  fi
-  if [ -f "$watchdog_innerpidfile" ]; then
-    kill "$(cat "$watchdog_innerpidfile" 2>/dev/null)" 2>/dev/null
-    rm -f "$watchdog_innerpidfile"
-  fi
+  bash .claude/scripts/orchestrate-dispatch-watchdog.sh reap-before-launch --session "$session_id"
   nohup setsid bash .claude/scripts/orchestrate-dispatch-watchdog.sh --session "$session_id" \
     --alert-file "$alert_file" $pairs \
     >"specs/.orchestration/.watchdog-${session_id}.log" 2>&1 &
@@ -363,14 +355,16 @@ bash .claude/scripts/orchestrate-conclusion-roadmap.sh --session "$session_id" -
 Writes `specs/ROADMAP.md`'s scoped commit (or the loud degrade) and the marker Move 5 Step 6
 deletes.
 
-**Dispatch watchdog reap** (non-blocking): the group-signal below is best-effort only and MUST
-NOT gate the inner-pid signal. Unconditionally signal the recorded
-inner pid at `specs/.orchestration/.watchdog-inner-pid-${session_id}` if present
-(`kill "$(cat ...)"` — this is the pid the script itself recorded for its real, live poll-loop
-child, independent of whatever happened to the outer pid). Separately, if the pidfile at
-`specs/.orchestration/.watchdog-pid-${session_id}` names a still-live pid, also group-signal it
-(`kill -- "-$pid"`) as a redundant best-effort reach for the `timeout` child. Then remove both
-files — one liveness check per pid, never a wait.
+**Dispatch watchdog reap** (non-blocking):
+
+```bash
+bash .claude/scripts/orchestrate-dispatch-watchdog.sh reap --session "$session_id"
+```
+
+The group-signal inside this subcommand is best-effort only and MUST NOT gate the inner-pid
+signal — see the script's own `do_reap` for the full ordering contract (unconditionally signals
+the recorded inner pid, then separately, best-effort, group-signals the pidfile's pid if still
+live, then removes both files; one liveness check per pid, never a wait).
 
 Then: render the consolidated output (read
 `context/patterns/orchestrate-batch-results-template.md` and render exactly, including this

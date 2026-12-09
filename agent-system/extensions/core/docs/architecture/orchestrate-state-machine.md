@@ -1640,6 +1640,18 @@ dispatch still open — weaker evidence, which is exactly why it contributes its
 `outer_bound` signal label (see "Routing is identical, labeling is not" above) rather than
 setting `stranded_suspected` itself.
 
+**The launch/reap mechanism's executable home: `orchestrate-dispatch-watchdog.sh`'s own
+subcommands.** The pidfile bookkeeping around this launch was folded in from
+`skill-orchestrate/SKILL.md`'s own former inline bash (Move 2's reap-before-launch block, Move
+4's reap prose) into two subcommands on the watchdog script itself, modelled on `task-lock.sh`'s
+own `reap` subcommand (the in-repo precedent): `orchestrate-dispatch-watchdog.sh
+reap-before-launch --session SID` reaps the PRIOR cycle's watchdog/inner pid before a fresh
+launch overwrites the shared pidfile, and `orchestrate-dispatch-watchdog.sh reap --session SID`
+performs Move 4's own non-blocking reap after the loop concludes. Both subcommands preserve the
+script's existing positional-grammar default path (no subcommand token) untouched, so the
+bare-launch call site in Move 2 is unaffected. See the script's own header for the full
+per-subcommand contract.
+
 ### Idle-Notice Variant
 
 A third input feeds the same Abandoned-Wrap-Up relay, mechanically distinct from both
