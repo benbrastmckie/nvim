@@ -1,7 +1,7 @@
 # Implementation Plan: Task #756
 
 - **Task**: 756 - slice_greenness_anticipated_at_proposal
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9 hours
 - **Dependencies**: Shares write territory (`commands/slice.md`, `scripts/tests/test-slice-series.sh`) with tasks 748, 750, 752 — batch-serialized, not excluded
 - **Research Inputs**: specs/756_slice_greenness_anticipated_at_proposal/reports/01_slice-greenness-at-proposal.md
@@ -175,7 +175,7 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: Promote the `coupled_generated_surfaces` reader to a shared library [NOT STARTED]
+### Phase 1: Promote the `coupled_generated_surfaces` reader to a shared library [COMPLETED]
 
 **Goal**: `scripts/lib/coupled-surface-lib.sh` exists as the single reader of
 `coupled_generated_surfaces`, sourced by `validate-artifact.sh` with byte-identical behavior, so
@@ -183,23 +183,25 @@ Phase 3 can consume it instead of copying it.
 
 **Tasks**:
 
-- [ ] Create `agent-system/extensions/core/scripts/lib/coupled-surface-lib.sh`, moving
+- [x] Create `agent-system/extensions/core/scripts/lib/coupled-surface-lib.sh`, moving
       `_cgs_find_repo_root`, `_cgs_resolve_repo_root`, `_cgs_load_entries_json` and `_cgs_entries`
       out of `validate-artifact.sh` verbatim. Give the library the sourced-never-executed posture
       `suite-selection-lib.sh` documents in its own header: set no shell options, never call
       `exit`, and keep the public names (the four reader functions) un-unset while internals stay
-      `local`.
-- [ ] Have `validate-artifact.sh` source the new library in place of the removed inline block,
+      `local`. *(completed)*
+- [x] Have `validate-artifact.sh` source the new library in place of the removed inline block,
       leaving every call site (`_cgs_repo_root`, `_cgs_declared_entries`, the per-phase
       trigger-match loop) textually unchanged. Resolve the library the same deploy-tree-first way
       the script already resolves its other sourced libraries — do not hardcode a single path.
-- [ ] Register `lib/coupled-surface-lib.sh` in `agent-system/extensions/core/manifest.json`'s
-      `provides.scripts` array, in the array's existing sort position.
-- [ ] Rewrite `repo-level-declarations.md`'s "Single-consumer inline-reader decision" paragraph
+      *(completed: `${BASH_SOURCE[0]}`-relative candidate list, exit 5 on missing, matching the
+      phase-heading-patterns.sh/plan-status-line.sh precedent)*
+- [x] Register `lib/coupled-surface-lib.sh` in `agent-system/extensions/core/manifest.json`'s
+      `provides.scripts` array, in the array's existing sort position. *(completed)*
+- [x] Rewrite `repo-level-declarations.md`'s "Single-consumer inline-reader decision" paragraph
       (lines 133-138 at `f733a6484`) to record the promotion as DONE and name both consumers,
       and correct the `## See Also` line that calls `validate-artifact.sh` "the sole current
-      reader of `coupled_generated_surfaces`".
-- [ ] **Registration-description review** (owed because this phase rewrites the CONTENT of a
+      reader of `coupled_generated_surfaces`". *(completed)*
+- [x] **Registration-description review** (owed because this phase rewrites the CONTENT of a
       registered context note): read `index-entries.json`'s `summary` for
       `standards/repo-level-declarations.md` against the new content and reach a stated
       conclusion. Measured at plan time: that summary enumerates `derived_artifact_probes`, its
@@ -210,14 +212,16 @@ Phase 3 can consume it instead of copying it.
       `coupled_generated_surfaces` and `verification_scope`. For the README half of the
       obligation: `agent-system/extensions/core/README.md` carries no per-context-file row for
       this path (grep returns nothing), so there is no row to update — record that conclusion
-      rather than leaving the half unanswered.
-- [ ] Regenerate the derived `line_count` for the edited note:
+      rather than leaving the half unanswered. *(completed: summary extended; confirmed README.md
+      has no row for this path)*
+- [x] Regenerate the derived `line_count` for the edited note:
       `bash .claude/scripts/generate-context-line-counts.sh --write`. Measured at plan time,
       `index-entries.json`'s `line_count` for this path is 893 and `wc -l` agrees, so this phase's
-      edit will move it.
-- [ ] Reference no task numbers in any file this phase touches
+      edit will move it. *(completed: 893 -> 898)*
+- [x] Reference no task numbers in any file this phase touches
       (`rules/no-task-references-in-deliverables.md`) and state the current design only, never
       this plan's own draft history (`rules/no-record-versioning-in-deliverables.md`).
+      *(completed)*
 
 **Timing**: 2 hours
 

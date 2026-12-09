@@ -1,37 +1,9 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/756_slice_greenness_anticipated_at_proposal/plans/01_slice-greenness-at-proposal.md",
-      "summary": "Six-phase plan adding proposal-time greenness reporting to /slice STEP 3/STEP 4 (three-state verifiability statement plus a per-slice predicted-gate forecast over a promoted coupled_generated_surfaces library) and, independently, making STEP 4a commit the plan file it writes."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a research report whose findings were re-derived live at the starting commit; every phase has concrete source-store file targets, measured baselines, and dischargeable criteria.",
-    "evidence": [
-      "validate-artifact.sh passes the plan with 0 warnings in both default and --strict mode",
-      "plan-file-scope-harvest.sh harvests 11 real source-store paths plus the __WHOLE_TREE__ sentinel",
-      "baselines measured at f733a6484: the three decisive suites GREEN, validate-context-budgets.sh FAIL at 10 violations, drift gates 3/5/13 already red",
-      "no research_questions remain and no user_decision is needed"
-    ]
-  },
-  "research_inputs": [
-    "specs/756_slice_greenness_anticipated_at_proposal/reports/01_slice-greenness-at-proposal.md"
-  ],
-  "phase_count": 6,
-  "estimated_hours": 9,
-  "dependency_waves": [[1, 2], [3], [4], [5], [6]],
-  "next_steps": "Run /orchestrate 756 to execute the plan",
-  "memory_candidates": [],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796815392_5a1f6f_756",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "plan_tier": "phased",
-    "complexity": "complex"
+    "session_id": "sess_1796815392_5a1f6f",
+    "agent_type": "general-implementation-agent",
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 14
+  "dispatch_seq": 16
 }

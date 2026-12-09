@@ -4211,8 +4211,8 @@
       "path": "standards/repo-level-declarations.md",
       "domain": "core",
       "subdomain": "standards",
-      "summary": "Repo-level hand-authored sibling keys in .claude-extensions.json: the derived_artifact_probes declaration, its fail-open guarantee, bounded execution, and why this is the first blocking staleness gate; also the milestone maturity predicate family (three predicates over roadmap_milestones ids), its comparison table, and the forbidden-substitution list between them",
-      "line_count": 893,
+      "summary": "Repo-level hand-authored sibling keys in .claude-extensions.json: the derived_artifact_probes declaration, its fail-open guarantee, bounded execution, and why this is the first blocking staleness gate; also the milestone maturity predicate family (three predicates over roadmap_milestones ids), its comparison table, and the forbidden-substitution list between them; also coupled_generated_surfaces (its entry schema, fail-open reader, and promotion to scripts/lib/coupled-surface-lib.sh) and verification_scope (closing_gate, project_gates, project_suite_roots)",
+      "line_count": 898,
       "keywords": [
         "derived-artifact-probes",
         "staleness",
@@ -4222,7 +4222,9 @@
         "fail-open",
         "maturity-predicate",
         "predicate-family",
-        "forbidden-substitution"
+        "forbidden-substitution",
+        "coupled-generated-surfaces",
+        "verification-scope"
       ],
       "topics": [
         "orchestration"

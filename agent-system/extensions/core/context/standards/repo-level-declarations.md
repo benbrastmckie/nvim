@@ -130,12 +130,15 @@ AUTHOR declare this derived artifact?" at plan-acceptance time, by reading the p
 Both questions are kept as two separate schemas rather than folded into one, so a future reader
 does not conflate a staleness probe with an authoring-completeness check.
 
-**Single-consumer inline-reader decision.** As of this schema's introduction,
-`coupled_generated_surfaces` has exactly one reader: an inline helper in
-`scripts/validate-artifact.sh`, modeled on `derived-artifact-probe-lib.sh`'s own
-`_derived_probe_load_entries_json` fail-open shape. It is implemented inline rather than
-promoted to a shared library file because it has exactly one consumer; a second consumer is the
-recorded trigger to promote it to `scripts/lib/`.
+**Promotion to a shared library.** `coupled_generated_surfaces` is read by
+`scripts/lib/coupled-surface-lib.sh`, modeled on `derived-artifact-probe-lib.sh`'s own
+`_derived_probe_load_entries_json` fail-open shape. It started as an inline helper in
+`scripts/validate-artifact.sh` and was promoted to this shared library once a second consumer
+existed — `scripts/slice-gate-forecast.sh`, in the `agent-system/extensions/git` extension,
+which forecasts per-slice predicted gate status by intersecting this reader's declared entries
+with `verification_scope.project_gates[].input_corpus`. Both consumers source the library and
+call the same four functions (`_cgs_find_repo_root`, `_cgs_resolve_repo_root`,
+`_cgs_load_entries_json`, `_cgs_entries`); neither copies the reader.
 
 ## The `verification_scope` Entry Schema
 
@@ -884,9 +887,11 @@ general advisory-to-blocking migration.
   `scripts/orchestrate-cycle-plan.sh`.
 - `context/standards/orchestrator-runtime-files.md`'s Class Table — the batch record admission
   writes at `specs/.orchestration/batch/{session_id}.json`.
-- `scripts/validate-artifact.sh` — the sole current reader of `coupled_generated_surfaces`, and
-  the enforcing consumer `context/formats/plan-format.md`'s "Coupled-generated-surface
-  declaration obligation" cross-references.
+- `scripts/lib/coupled-surface-lib.sh` — the shared reader for `coupled_generated_surfaces`,
+  consumed by `scripts/validate-artifact.sh` (the enforcing consumer
+  `context/formats/plan-format.md`'s "Coupled-generated-surface declaration obligation"
+  cross-references) and by `scripts/slice-gate-forecast.sh` in the
+  `agent-system/extensions/git` extension.
 - `context/standards/postflight-tool-restrictions.md`'s Exceptions section — the narrowly-scoped
   Bash exception this mechanism's `check_command` invocation requires.
 - `docs/guides/creating-extensions.md`'s Lifecycle Hooks section — why a lifecycle hook is the

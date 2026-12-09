@@ -135,6 +135,7 @@
       "lib/common.sh",
       "lib/containment-predicate-lib.sh",
       "lib/continuation-pointer-lib.sh",
+      "lib/coupled-surface-lib.sh",
       "lib/deploy-baseline-lib.sh",
       "lib/deploy-freshness-lib.sh",
       "lib/deploy-ledger-lib.sh",
