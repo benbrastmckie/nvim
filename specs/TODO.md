@@ -56,7 +56,7 @@ next_project_number: 805
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
         └─ 722 [NOT STARTED] — Port retained tests, verify, and retire the himalaya tree
   └─ 801 [NOT STARTED] — Consolidate the himalaya plugin docs tree so each document...
-804 [RESEARCHING] — Add a popup to-do checklist with hold states via...
+804 [RESEARCHED] — Add a popup to-do checklist with hold states via...
 
 ### Orchestrator
 
@@ -79,7 +79,7 @@ next_project_number: 805
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
 540 [NOT STARTED] — Record five measured lean4 facts: the decide-synthesis...
-542 [PLANNED] — Record the launch-side PID-fidelity condition on the...
+542 [IMPLEMENTING] — Record the launch-side PID-fidelity condition on the...
   └─ 552 [NOT STARTED] — Extend the bounded-waiter lint beyond Rule 2 to the...
     └─ 561 [NOT STARTED] — Record the load-sized bound and the diagnostic-preserving...
 544 [NOT STARTED] — Make a fixture-dependent Lean gate statement expressible and...
@@ -113,10 +113,11 @@ next_project_number: 805
 ## Tasks
 
 ### 804. Add popup todo checklist checkmate
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: None
+- **Research**: [804_add_popup_todo_checklist_checkmate/reports/01_popup-todo-checklist-checkmate.md]
 
 **Description**: Add a popup to-do checklist with hold states via checkmate.nvim, and clean up the autolist layer it overlaps. Investigation already settled the plugin choice: checkmate.nvim (bngarren) is the only existing plugin whose data model supports arbitrary states, so the "on hold" requirement is met by config rather than a fork; dooing is a better-looking native popup but is hard-wired to pending/in_progress/done. Scope: (1) add the lazy.nvim spec with ft = "markdown"; (2) host it in a floating window via snacks scratch, which is currently disabled at lua/neotex/plugins/tools/snacks/init.lua:146, bound to <leader>tt (already left vacant - the telescope TODO-comment picker was moved to <leader>ts in which-key.lua and docs/MAPPINGS.md); (3) declare todo_states mapping the existing hand-rolled markers so current files keep parsing: [.] -> in_progress (type incomplete), [:] -> on_hold (type inactive, excluded from completion counts). KEY DESIGN FORK for research to resolve empirically, not from docs: whether checkmate's files patterns stay scoped to todo files or widen to *.md. Widening would let the ~140-line regex checkbox cycle (toggle_checkbox and toggle_checkbox_reverse in lua/neotex/plugins/tools/autolist/util/list_operations.lua) be deleted outright, leaving a single state machine; scoping narrowly keeps two. Deciding needs facts the README does not document: whether checkmate's list_continuation handles plain "- foo" and "1. foo" items, whether it renumbers ordered lists, and whether it deletes an empty bullet on <CR>. Test these in a scratch config before choosing. Autolist is NOT a candidate for removal either way - it uniquely provides ordered-list renumbering (wired into dd, v_d, > and <), insert-mode Tab/S-Tab/C-D indent, o/O new-bullet, and bullet-marker cycling between - * + and 1., none of which checkmate offers. Conflicts to resolve: insert-mode <CR> is double-mapped (autolist enter_handler bound buffer-locally at lua/neotex/config/keymaps.lua:273 vs checkmate list_continuation, last writer wins); <C-n>/<A-n> should be rebound to checkmate cycle_next/cycle_previous inside checkmate buffers to preserve muscle memory; checkmate's default <leader>T keymaps should be disabled via keys = false since <leader>T is the tex templates group; render-markdown.nvim and checkmate both draw checkboxes, so verify whether render-markdown's checkbox module needs disabling in todo buffers. Cruft cleanup in the same pass, per the standing aim of simplifying the config: the _G._last_tab_was_indent, _G._prevent_cmp_menu, _G.IncrementCheckbox and _G.DecrementCheckbox globals violate the no-global-variables rule in .claude/rules/neovim-lua.md and should become module-local state; audit whether the blink.cmp menu-suppression deferrals in lua/neotex/plugins/tools/autolist/util/utils.lua are still needed against current blink.cmp or are stale workarounds; remove the DebugMappings user command; and assess the unreachable-looking else fallback branch in _G.set_markdown_keymaps. Update docs/MAPPINGS.md and the autolist README files to match the result.
 
@@ -3868,7 +3869,7 @@ as a number resolving to an unrelated record here.
 
 ### 542. Record the launch-side PID-fidelity condition on the bounded-waiter detach form
 - **Effort**: low
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 439, Task 538

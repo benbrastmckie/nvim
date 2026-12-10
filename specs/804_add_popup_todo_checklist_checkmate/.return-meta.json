@@ -1,0 +1,30 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/804_add_popup_todo_checklist_checkmate/reports/01_popup-todo-checklist-checkmate.md",
+      "summary": "Empirically tested checkmate.nvim (fresh clone, nvim --headless) to resolve the key design fork: scope checkmate narrowly to a dedicated popup todo file rather than widening to *.md, since list_continuation does not handle plain/ordered non-todo lines, does not renumber ordered lists, and does not delete empty bullets on <CR> -- autolist's regex checkbox cycle stays required. Confirmed the [.]/[:]  marker mapping onto todo_states round-trips losslessly, resolved the <leader>T keymap and insert-mode <CR> conflicts, and audited the four global-variable/DebugMappings/dead-branch cleanup items."
+    }
+  ],
+  "next_steps": "Run /orchestrate 804 --plan to create the implementation plan from this report.",
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "The change spans distinct, sequenceable concerns across many files -- new plugin spec, popup wiring (depends on the spec), a narrow-scope autolist <CR> guard (depends on the popup file's fixed path), four separate global-variable/dead-code cleanups, and two docs updates -- with a natural ordering (plugin/popup must land before the conflict guard can be verified) that a phased plan names explicitly.",
+    "evidence": [
+      "new plugin spec file plus which-key keymap wiring plus autolist guard plus 4 global-cleanup edits plus 2 docs files: ~8-9 files across 3 distinct concern areas",
+      "dependency order: popup file path must be fixed before the autolist narrow-scope guard can reference it, and before verification",
+      "no concurrent-sibling territory overlap on these files per the dispatch's Territory block (siblings 803/542 touch unrelated agent-system paths)",
+      "report's F8/F9 recommendations are each independently verifiable (a headless test per conflict), which a phased plan can wave rather than bundle"
+    ]
+  },
+  "dispatch_seq": 26,
+  "metadata": {
+    "session_id": "sess_1796933373_84b121_804",
+    "agent_type": "neovim-research-agent",
+    "duration_seconds": 2700,
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "neovim-research-agent"],
+    "findings_count": 10
+  }
+}
