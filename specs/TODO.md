@@ -13,7 +13,7 @@ next_project_number: 805
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,764,768,775,789,794,804 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,789,794,804 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,797,801 | 480,530,533,552,586,593,670,718,730,745,747,754,789 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798 | 561,594,719,728,755,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
@@ -100,7 +100,6 @@ next_project_number: 805
 
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
-764 [HOLD] — Carve out the gitignored-specs case in...
 
 ### Uncategorized
 
@@ -431,42 +430,6 @@ VERIFY: REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/measure-eager
 - **Dependencies**: None
 
 **Description**: Port the test-suite git guard into the core extension's shared test library (agent-system/extensions/core/scripts/lib/common.sh) so no deployed test can write a fixture identity into a real repository. Root cause, verified 2026-12-05: fixtures build a scratch repo as repo="$(mktemp -d -p "$WORKDIR")" and then run git -C "$repo" config user.email / user.name with a fixture identity; when the scratch dir is missing (e.g. the documented WORKDIR="$(common_test_workdir_init)" misuse deletes it), repo is empty and git -C "" acts on the current directory's repository. This leaked the fixture identity 'Test Suite' into the local .git/config of both ~/.config/nvim (where a test also committed a stray 'base' commit, 505fbe03f, 2026-11-28 14:21) and the sf1-engine repository, authoring every later commit there. The narrow fix in agent-system/extensions/git/scripts/tests/test-slice-greenness.sh's make_repo covers one helper only. The fix already exists in sf1-engine's own tracked copy (/home/benjamin/Projects/Sapience/sf1-engine, commit 13521526: extensions/core/scripts/lib/common.sh plus extensions/core/scripts/tests/test-common-git-guard.sh): a _common_test_git_guard function installed as git() only when the top-level sourcing script is test-*.sh, refusing (return 97, FATAL on stderr) an empty -C path and a repo-local user.name/user.email write (including --unset/--replace-all/--add) whose target git dir is outside $TMPDIR (else /tmp); reads and every other command pass through, and production scripts sourcing common.sh keep the real git. Port that function, its activation case, and its 8-case regression suite (which isolates by pointing TMPDIR inside its own WORKDIR so a broken guard can only touch scratch repos) into the source store; prove red-then-green once against the pre-change common.sh; run every suite across agent-system/extensions/*/scripts/tests that sets a fixture identity (git config user.name/user.email) and confirm zero false refusals (note: test-git-commit-scoped.sh needs more than 300s); then redeploy so each deployed .claude/scripts/lib/common.sh carries the guard (sf1-engine's deployed copy runs 215 tests and has no guard today). Landing target: agent-system/extensions/core/scripts/lib/common.sh and the new agent-system/extensions/core/scripts/tests/test-common-git-guard.sh.
-
----
-
-### 764. Carve out the gitignored-specs case in task-landing-verify.sh's V2 attribution predicate
-- **Status**: [HOLD]
-- **Held**: 2026-12-10
-- **Task Type**: meta
-- **Topic**: agent-system-git-surface
-- **Dependencies**: Task 803
-- **Research**: [764_landing_verify_gitignored_specs_exemption/reports/01_gitignored-specs-exemption.md]
-
-**Description**: Carve out the gitignored-specs case in task-landing-verify.sh's V2 attribution predicate
-
-META TASK. ONE defect, ONE record.
-
-THE DEFECT. task-landing-verify.sh's V2 attribution check requires a non-merge commit on the integration branch whose subject starts "task {N}:" or "task {N} phase ". A task whose entire attributable deliverable in a given repository lives inside that repository's own gitignored specs/ tree can never satisfy it: there is nothing committable, so no qualifying commit can ever exist, and the check refuses with exit 11 forever. The task's work is complete and correct; only the postflight completion write is blocked.
-
-REPRODUCED, NOT INFERRED. Confirmed independently by two separate implement dispatches in a consumer repository whose .gitignore carries a whole-tree /specs/ entry, each running `task-landing-verify.sh <N> --check` directly and observing exit 11. The triggering shape is a pure task-creation task: its deliverable is state.json entries plus its own specs/ artifacts, and nothing else.
-
-PRECEDENT THE FIX SHOULD FOLLOW. git-commit-scoped.sh already treats this exact condition as legitimate rather than erroneous, reporting a non-failure skip (exit 8/9) for a gitignored pathspec and naming it the repository's own configuration, not a staging failure. The landing predicate does not yet share that posture. Re-derive this claim from the script rather than trusting this note.
-
-EDIT TARGET, binding. Per rules/source-store-deploy-boundary.md a deployed .claude/ tree is a gitignored, disposable deploy artifact regenerated from a source store; a hand-authored file landing under .claude/** is silently wiped by the next regeneration -- the edit appears to succeed and has no lasting effect. The edit target is the core extension source store path mirroring the deployed .claude/scripts/task-landing-verify.sh. RE-DERIVE the store rather than trusting this note: source_dir lives PER-EXTENSION at .extensions.<name>.source_dir in <project-root>/.claude-extensions.json, never as a top-level key, so a top-level `jq -r '.source_dir'` returns null and must NOT be read as the key being absent. Re-derive with `jq -r '.extensions.core.source_dir' .claude-extensions.json`. The owning extension is core. REDEPLOY via deploy-headless.sh after the edit. No task-number references and no record-versioning language under agent-system/**.
-
-WHAT TO BUILD. A narrow carve-out, not a weakening. V2 must still demand a qualifying commit whenever one could exist. Only when every path that could carry this task's attributable work in this repository is matched by the repository's own ignore rules may the predicate report satisfied-by-exemption, and it must report that verdict distinctly from satisfied-by-commit so an operator reading the output can tell the two apart.
-
-The exemption MUST ALSO be recorded in the landing proof itself (user ruling, taken at creation time over the narrower predicate-only alternative), so a later reader of a completed state-only task can see why no commit backs it. Without that record a completed task silently carries no attribution and a future reader cannot distinguish an exempt task from a defect. See context/patterns/ref-plumbing-landing.md's "The Landing Mechanism" section for how the proof is currently built and verified, and design the added field to fit that shape rather than beside it.
-
-CONSTRAINTS. Repo-agnostic: no literal branch name and no consumer-repo-specific path in any deliverable. The carve-out must be inert in a repository that tracks specs/ normally. git push and pull-request creation stay prohibited for agents (rules/pr-prohibition.md).
-
-DONE WHEN
-- task-landing-verify.sh's V2 predicate distinguishes satisfied-by-exemption from satisfied-by-commit, and reports which applied.
-- A task whose attributable work in a repository lies entirely under that repository's own gitignored paths passes V2 instead of exiting 11.
-- The landing proof records the exemption and its reason for such a task.
-- A task that has committable work and simply has not committed it still exits 11 -- proven by a negative control that is observed to bite, never by inspection.
-- In a repository that tracks specs/ normally, behaviour is unchanged.
-- The change lands in the core extension source store and survives a redeploy.
 
 ---
 

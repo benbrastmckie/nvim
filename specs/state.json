@@ -7597,65 +7597,6 @@
       "completion_summary": "Added STEP 3/STEP 4 greenness-verifiability reporting and a per-slice predicted-gate-status forecast (new slice-gate-forecast.sh, promoted coupled-surface-lib.sh) to /slice, and made STEP 4a commit the slice plan file it writes. All six plan phases completed, verified, and redeployed; gates 3/5/13 clean and validate-context-budgets.sh unchanged at baseline."
     },
     {
-      "project_number": 764,
-      "project_name": "landing_verify_gitignored_specs_exemption",
-      "status": "hold",
-      "task_type": "meta",
-      "topic": "agent-system-git-surface",
-      "title": "Carve out the gitignored-specs case in task-landing-verify.sh's V2 attribution predicate",
-      "description": "Carve out the gitignored-specs case in task-landing-verify.sh's V2 attribution predicate\n\nMETA TASK. ONE defect, ONE record.\n\nTHE DEFECT. task-landing-verify.sh's V2 attribution check requires a non-merge commit on the integration branch whose subject starts \"task {N}:\" or \"task {N} phase \". A task whose entire attributable deliverable in a given repository lives inside that repository's own gitignored specs/ tree can never satisfy it: there is nothing committable, so no qualifying commit can ever exist, and the check refuses with exit 11 forever. The task's work is complete and correct; only the postflight completion write is blocked.\n\nREPRODUCED, NOT INFERRED. Confirmed independently by two separate implement dispatches in a consumer repository whose .gitignore carries a whole-tree /specs/ entry, each running `task-landing-verify.sh <N> --check` directly and observing exit 11. The triggering shape is a pure task-creation task: its deliverable is state.json entries plus its own specs/ artifacts, and nothing else.\n\nPRECEDENT THE FIX SHOULD FOLLOW. git-commit-scoped.sh already treats this exact condition as legitimate rather than erroneous, reporting a non-failure skip (exit 8/9) for a gitignored pathspec and naming it the repository's own configuration, not a staging failure. The landing predicate does not yet share that posture. Re-derive this claim from the script rather than trusting this note.\n\nEDIT TARGET, binding. Per rules/source-store-deploy-boundary.md a deployed .claude/ tree is a gitignored, disposable deploy artifact regenerated from a source store; a hand-authored file landing under .claude/** is silently wiped by the next regeneration -- the edit appears to succeed and has no lasting effect. The edit target is the core extension source store path mirroring the deployed .claude/scripts/task-landing-verify.sh. RE-DERIVE the store rather than trusting this note: source_dir lives PER-EXTENSION at .extensions.<name>.source_dir in <project-root>/.claude-extensions.json, never as a top-level key, so a top-level `jq -r '.source_dir'` returns null and must NOT be read as the key being absent. Re-derive with `jq -r '.extensions.core.source_dir' .claude-extensions.json`. The owning extension is core. REDEPLOY via deploy-headless.sh after the edit. No task-number references and no record-versioning language under agent-system/**.\n\nWHAT TO BUILD. A narrow carve-out, not a weakening. V2 must still demand a qualifying commit whenever one could exist. Only when every path that could carry this task's attributable work in this repository is matched by the repository's own ignore rules may the predicate report satisfied-by-exemption, and it must report that verdict distinctly from satisfied-by-commit so an operator reading the output can tell the two apart.\n\nThe exemption MUST ALSO be recorded in the landing proof itself (user ruling, taken at creation time over the narrower predicate-only alternative), so a later reader of a completed state-only task can see why no commit backs it. Without that record a completed task silently carries no attribution and a future reader cannot distinguish an exempt task from a defect. See context/patterns/ref-plumbing-landing.md's \"The Landing Mechanism\" section for how the proof is currently built and verified, and design the added field to fit that shape rather than beside it.\n\nCONSTRAINTS. Repo-agnostic: no literal branch name and no consumer-repo-specific path in any deliverable. The carve-out must be inert in a repository that tracks specs/ normally. git push and pull-request creation stay prohibited for agents (rules/pr-prohibition.md).\n\nDONE WHEN\n- task-landing-verify.sh's V2 predicate distinguishes satisfied-by-exemption from satisfied-by-commit, and reports which applied.\n- A task whose attributable work in a repository lies entirely under that repository's own gitignored paths passes V2 instead of exiting 11.\n- The landing proof records the exemption and its reason for such a task.\n- A task that has committable work and simply has not committed it still exits 11 -- proven by a negative control that is observed to bite, never by inspection.\n- In a repository that tracks specs/ normally, behaviour is unchanged.\n- The change lands in the core extension source store and survives a redeploy.",
-      "dependencies": [
-        803
-      ],
-      "file_scope": [
-        "agent-system/extensions/core/scripts/task-landing-verify.sh"
-      ],
-      "created": "2026-12-05T03:22:26-08:00",
-      "last_updated": "2026-12-10T22:08:32Z",
-      "session_id": "sess_1796933373_84b121",
-      "artifacts": [
-        {
-          "path": "specs/764_landing_verify_gitignored_specs_exemption/reports/01_gitignored-specs-exemption.md",
-          "type": "report",
-          "summary": "Confirms the V2 attribution predicate in task-landing-verify.sh refuses forever when a task's entire attributable work lies under gitignored paths (no commit can ever exist, mirroring git-commit-scoped.sh's V13 skip), and recommends a scoped exemption keyed primarily on the self-reported modified_files list (--modified-files-from), with file_scope/specs_tree_is_gitignored as fallbacks, reusing lib/specs-ignore-lib.sh's path_is_gitignored, recorded as a new attribution/exemption_reason field on the landing proof."
-        }
-      ],
-      "audit_override": "Upstream backlog audit cleared this proposal as genuinely new, but passed its result to meta-builder-agent as a PROSE SUMMARY rather than an audit-task-proposals.sh verdict document, so no --audit-verdict object keyed on project_name \"landing_verify_gitignored_specs_exemption\" exists to record. Recorded as an explicit override rather than a fabricated verdict object; meta-builder-agent is forbidden from re-running the audit itself. Upstream result, verbatim: \"ran at /home/benjamin/.config/nvim via audit-task-proposals.sh; backlog-prompt-filter.sh returned prompt_worthy_verdicts=0, counts {corroborated: 0, weakly_corroborated: 5, uncorroborated: 46}. No prompt fired; proposal is genuinely new. No file_scope overlap: zero existing tasks declare task-landing-verify.sh or any ref-plumbing/landing-proof path.\"",
-      "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Single source-store script plus its matching test file, a few independent edit sites (guarded library source, reordered meta-file parse, one new exemption branch, one new proof field), no cross-file dependency ordering or wave structure needed.",
-        "evidence": [
-          "one primary edit file (task-landing-verify.sh) plus its one sibling test file",
-          "no other consumer needs a schema change (batch_admission_append_landing_proof is schema-free; milestone-review-handoff.sh already degrades gracefully on unknown/absent fields)",
-          "precedent mechanism (specs-ignore-lib.sh + git-commit-scoped.sh's V13 guarded-source pattern) already exists and is directly reusable, eliminating most design risk",
-          "DONE WHEN's own items (exemption vs commit distinction, positive case, proof record, negative control, no-op in a normal repo, survives redeploy) map onto edit sites within one script, not a multi-wave sequence"
-        ]
-      },
-      "route_verdict_history": [
-        {
-          "verdict": "light_plan",
-          "phase": "research",
-          "dispatch_seq": 24,
-          "timestamp": "2026-12-09T04:51:28Z",
-          "disposition": "accepted"
-        }
-      ],
-      "next_artifact_number": 2,
-      "dependency_rationale": {
-        "803": {
-          "kind": "serialization"
-        }
-      },
-      "route_verdict_usage": {
-        "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 24
-      },
-      "hold_reason": "Superseded by the narrowed fresh-repo gitignore default; user decision recorded in .decisions.json is to abandon. Operator action: /task --abandon 764",
-      "held_at": "2026-12-10",
-      "prior_status": "planning"
-    },
-    {
       "project_number": 768,
       "project_name": "port_test_git_guard_to_core_common_lib",
       "status": "not_started",
