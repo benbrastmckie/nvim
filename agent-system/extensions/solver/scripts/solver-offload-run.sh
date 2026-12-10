@@ -1,0 +1,396 @@
+#!/usr/bin/env bash
+# solver-offload-run.sh - The resumable, eight-step cloud offload transport: provision, sync,
+# remote build, stage, return, unstage, destroy -- guaranteed disposal on every exit path.
+#
+# Usage:
+#   solver-offload-run.sh --repo DIR --package ROOTPKG --target TARGET
+#                          [--server-type TYPE] [--location LOC] [--ssh-key NAME]
+#                          [--run-id ID] [--dry-run]
+#
+# STEPS (each recorded via runstate_mark, each individually idempotent, re-invocation with the
+# SAME --run-id resumes at the first incomplete step):
+#   preflight -> provision -> sync -> build -> stage -> return -> unstage -> destroy
+#
+# DRY-RUN (--dry-run, or SOLVER_OFFLOAD_DRY_RUN=1): every remote operation (SSH exec, file
+# transfer) is routed through _remote_exec/_remote_copy_to/_remote_copy_from, which under
+# dry-run execute the SAME command locally (a local `bash -c` standing in for `ssh`, and `cp -a`
+# standing in for `rsync`) rather than touching a network or creating a real server --
+# the provider adapter itself is also swapped for a caller-supplied stub via
+# SOLVER_OFFLOAD_PROVIDER, exactly as the test suite does. This is how
+# tests/test-solver-offload-run-dryrun.sh exercises every step, the guard on both sides, the
+# flock around unstage, and disposal-on-failure with NO live API call and NO real machine.
+#
+# DESTROY GUARANTEE: a `trap ... EXIT` handles the ordinary-completion and in-process-error
+# cases; the Phase 3 durable run record (written BEFORE any create call) is what
+# solver-offload-reap.sh uses to recover from an outright kill (SIGKILL), where no trap fires at
+# all. On any failure, this script prints exactly what is still running and the exact reaper
+# command needed to finish disposal.
+#
+# Exit codes: 0 success; 1 a step failed (destroy was still attempted); 2 usage/environment error.
+
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/solver-offload-provider.sh"
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/solver-offload-runstate-lib.sh"
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/solver-offload-guard-lib.sh"
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/solver-offload-toolchain-lib.sh"
+
+usage() {
+  cat <<'EOF'
+Usage: solver-offload-run.sh --repo DIR --package ROOTPKG --target TARGET
+                              [--server-type TYPE] [--location LOC] [--ssh-key NAME]
+                              [--run-id ID] [--dry-run]
+EOF
+}
+
+REPO=""
+ROOT_PKG=""
+TARGET=""
+SERVER_TYPE="ccx43"
+LOCATION="hel1"
+SSH_KEY_NAME="hamsa"
+RUN_ID=""
+DRY_RUN="${SOLVER_OFFLOAD_DRY_RUN:-0}"
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --repo) REPO="$2"; shift 2 ;;
+    --package) ROOT_PKG="$2"; shift 2 ;;
+    --target) TARGET="$2"; shift 2 ;;
+    --server-type) SERVER_TYPE="$2"; shift 2 ;;
+    --location) LOCATION="$2"; shift 2 ;;
+    --ssh-key) SSH_KEY_NAME="$2"; shift 2 ;;
+    --run-id) RUN_ID="$2"; shift 2 ;;
+    --dry-run) DRY_RUN=1; shift ;;
+    --help|-h) usage; exit 0 ;;
+    *) echo "Error: unknown option: $1" >&2; usage >&2; exit 2 ;;
+  esac
+done
+
+if [ -z "$REPO" ] || [ -z "$ROOT_PKG" ] || [ -z "$TARGET" ]; then
+  echo "Error: --repo, --package, and --target are all required" >&2
+  usage >&2
+  exit 2
+fi
+REPO="$(cd "$REPO" 2>/dev/null && pwd)" || { echo "Error: --repo does not exist: ${REPO}" >&2; exit 2; }
+
+if [ -z "$RUN_ID" ]; then
+  RUN_ID="run-$(date -u +%Y%m%dT%H%M%SZ)-$$"
+fi
+RUN_LABEL="$RUN_ID"
+
+solver_offload_provider_load "${SCRIPT_DIR}/lib" || exit 2
+
+# =====================================================================
+# Remote-operation seam: the ONLY three functions that touch SSH/network/transfer. Dry-run
+# redirects all three to local stand-ins; real mode uses ssh/rsync against the real server IP.
+# =====================================================================
+
+# _remote_exec <host> <cmd...> -- runs a command on the remote host (or, under dry-run, locally
+# via bash -- the host argument is accepted but unused in that branch).
+_remote_exec() {
+  local host="$1"; shift
+  if [ "$DRY_RUN" -eq 1 ]; then
+    bash -c "$*"
+  else
+    ssh -o StrictHostKeyChecking=accept-new -o BatchMode=yes "root@${host}" "$@"
+  fi
+}
+
+# _remote_copy_to <host> <local_path> <remote_path> -- copies local->remote (or, under dry-run,
+# a local-to-local `cp -a`, treating <remote_path> as just another local path).
+_remote_copy_to() {
+  local host="$1" local_path="$2" remote_path="$3"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    mkdir -p "$(dirname "$remote_path")"
+    cp -a "$local_path" "$remote_path"
+  else
+    scp -o StrictHostKeyChecking=accept-new -q "$local_path" "root@${host}:${remote_path}"
+  fi
+}
+
+# _remote_copy_from <host> <remote_path> <local_path> -- copies remote->local with checksum
+# verification (or, under dry-run, a local `rsync -a --checksum`).
+_remote_copy_from() {
+  local host="$1" remote_path="$2" local_path="$3"
+  mkdir -p "$local_path"
+  if [ "$DRY_RUN" -eq 1 ]; then
+    rsync -a --checksum "${remote_path}/" "${local_path}/"
+  else
+    rsync -a --checksum -e "ssh -o StrictHostKeyChecking=accept-new" "root@${host}:${remote_path}/" "${local_path}/"
+  fi
+}
+
+# =====================================================================
+# Disposal: the one step that MUST run on every exit path.
+# =====================================================================
+SERVER_ID=""
+STILL_RUNNING_MSG=""
+DESTROY_ALREADY_RAN=0
+
+do_destroy() {
+  if [ "$DESTROY_ALREADY_RAN" -eq 1 ]; then
+    return 0
+  fi
+  DESTROY_ALREADY_RAN=1
+  # A resumed invocation of an already-closed run must not re-attempt a destroy against a
+  # resource the provider may no longer recognize -- check the durable record first.
+  local already_closed
+  already_closed="$(runstate_get_field "$RUN_ID" "closed_at" 2>/dev/null || true)"
+  if [ -n "$already_closed" ] && [ "$already_closed" != "null" ]; then
+    return 0
+  fi
+  if [ -z "$SERVER_ID" ]; then
+    # Never provisioned (or provision failed before an id was known) -- nothing to destroy, but
+    # still close the record if it exists and is fully clear.
+    local owned
+    owned="$(provider_list_owned "$RUN_LABEL" 2>/dev/null || true)"
+    if [ -z "$owned" ]; then
+      runstate_close "$RUN_ID" 2>/dev/null || true
+    fi
+    return 0
+  fi
+  if provider_destroy "$SERVER_ID" "server"; then
+    runstate_mark "$RUN_ID" "destroy" 2>/dev/null || true
+    runstate_close "$RUN_ID" 2>/dev/null || true
+    echo "[DESTROYED] server ${SERVER_ID} (run ${RUN_ID})"
+  else
+    STILL_RUNNING_MSG="server id ${SERVER_ID} (run label ${RUN_LABEL}) may still be running -- finish disposal with: bash ${SCRIPT_DIR}/solver-offload-reap.sh ${RUN_ID}"
+    echo "[ERROR] failed to destroy server ${SERVER_ID} -- ${STILL_RUNNING_MSG}" >&2
+    return 1
+  fi
+}
+
+trap 'do_destroy' EXIT
+
+# =====================================================================
+# Step dispatch: resume at the first incomplete step.
+# =====================================================================
+RESUME_FROM="opened"
+EXISTING_RUN_FILE="$(_runstate_file "$RUN_ID")"
+if [ -f "$EXISTING_RUN_FILE" ]; then
+  existing_phase="$(runstate_get_field "$RUN_ID" "phase_reached" 2>/dev/null || true)"
+  [ -n "$existing_phase" ] && RESUME_FROM="$existing_phase"
+else
+  runstate_open "$RUN_ID" "$RUN_LABEL" "${SOLVER_OFFLOAD_RESOLVED_PROVIDER}" "$SERVER_TYPE" "$LOCATION" "$REPO" "$TARGET" || exit 2
+fi
+# If resuming, recover any already-known server id from the record.
+if [ "$RESUME_FROM" != "opened" ] && [ "$RESUME_FROM" != "preflight" ]; then
+  _rf="$(_runstate_file "$RUN_ID")"
+  SERVER_ID="$(jq -r '.resources[] | select(.type=="server" and (.id_known // false)==true) | .value' "$_rf" 2>/dev/null | head -1)"
+fi
+
+SCRATCH_ROOT="${WORKDIR:-$(mktemp -d)}/solver-offload-${RUN_ID}"
+STAGING_LOCAL="${SCRATCH_ROOT}/staging"
+REMOTE_CACHE_DIR=""
+if [ "$DRY_RUN" -eq 1 ]; then
+  # Dry-run has no real remote root login -- its "remote" IS this machine, so remote paths must
+  # be an ordinary writable scratch directory, never /root.
+  REMOTE_REPO_DIR="${SCRATCH_ROOT}/remote-repo"
+  REMOTE_STAGING_DIR="${SCRATCH_ROOT}/remote-staging"
+  REMOTE_CACHE_DIR="${SCRATCH_ROOT}/remote-lake-cache"
+else
+  REMOTE_REPO_DIR="/root/offload-repo"
+  REMOTE_STAGING_DIR="/root/offload-staging"
+fi
+mkdir -p "$SCRATCH_ROOT"
+
+STEPS=(preflight provision sync build stage return unstage destroy)
+step_index() {
+  local s i=0
+  for s in "${STEPS[@]}"; do
+    [ "$s" = "$1" ] && { echo "$i"; return 0; }
+    i=$((i + 1))
+  done
+  echo "-1"
+}
+START_INDEX=$(( $(step_index "$RESUME_FROM") + 1 ))
+[ "$START_INDEX" -lt 0 ] && START_INDEX=0
+
+RUN_FAILED=0
+HOST_IP=""
+
+for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
+  step="${STEPS[$idx]}"
+  echo "=== step: ${step} (run ${RUN_ID}) ==="
+  case "$step" in
+    preflight)
+      if ! toolchain_assert_staging_support "$REPO"; then
+        echo "[FAIL] preflight: toolchain staging-subcommand assertion failed" >&2
+        RUN_FAILED=1; break
+      fi
+      if ! provider_preflight; then
+        echo "[FAIL] preflight: provider_preflight failed" >&2
+        RUN_FAILED=1; break
+      fi
+      runstate_mark "$RUN_ID" "preflight"
+      ;;
+
+    provision)
+      # DRY-RUN STILL CALLS provider_create/provider_wait_ready (against whatever adapter is
+      # loaded -- a stub under test) so an injected provision-step failure is actually
+      # observable. DRY_RUN only ever changes the REMOTE-operation seam
+      # (_remote_exec/_remote_copy_to/_remote_copy_from), never which provider_* functions get
+      # called.
+      runstate_record_resource "$RUN_ID" "server" "$RUN_LABEL" 0
+      local_name="solver-offload-${RUN_ID}"
+      SERVER_ID="$(provider_create "$RUN_LABEL" "$SERVER_TYPE" "$LOCATION" "$local_name" "$SSH_KEY_NAME")"
+      if [ -z "$SERVER_ID" ]; then
+        echo "[FAIL] provision: provider_create returned no id" >&2
+        RUN_FAILED=1; break
+      fi
+      runstate_record_resource "$RUN_ID" "server" "$SERVER_ID" 1
+      HOST_IP="$(provider_wait_ready "$SERVER_ID" 300)"
+      if [ -z "$HOST_IP" ]; then
+        echo "[FAIL] provision: server never became reachable" >&2
+        RUN_FAILED=1; break
+      fi
+      runstate_mark "$RUN_ID" "provision"
+      ;;
+
+    sync)
+      BUNDLE="${WORKDIR:-/tmp}/solver-offload-${RUN_ID}.bundle"
+      BRANCH="$(git -C "$REPO" rev-parse --abbrev-ref HEAD)"
+      if ! git -C "$REPO" bundle create "$BUNDLE" "$BRANCH" >/dev/null 2>&1; then
+        echo "[FAIL] sync: git bundle create failed" >&2
+        RUN_FAILED=1; break
+      fi
+      if [ "$DRY_RUN" -eq 1 ]; then
+        rm -rf "$REMOTE_REPO_DIR"
+        mkdir -p "$(dirname "$REMOTE_REPO_DIR")"
+        git clone -q -b "$BRANCH" "$BUNDLE" "$REMOTE_REPO_DIR" >/dev/null 2>&1
+      else
+        _remote_exec "$HOST_IP" "mkdir -p $(dirname "$REMOTE_REPO_DIR")"
+        _remote_copy_to "$HOST_IP" "$BUNDLE" "/root/$(basename "$BUNDLE")"
+        _remote_exec "$HOST_IP" "git clone -q -b ${BRANCH} /root/$(basename "$BUNDLE") ${REMOTE_REPO_DIR}"
+      fi
+      runstate_mark "$RUN_ID" "sync"
+      ;;
+
+    build)
+      # --package is ALWAYS passed explicitly (never the default root) -- see Phase 4's own
+      # plan task list.
+      BUILD_CMD="cd ${REMOTE_REPO_DIR} && LAKE_ARTIFACT_CACHE=true elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
+      REMOTE_LOG="/root/offload-build.log"
+      REMOTE_SENTINEL="/root/offload-build.done"
+      if [ "$DRY_RUN" -eq 1 ]; then
+        # No real remote and no real lake build under dry-run: seed a SYNTHETIC remote staging
+        # directory and a matching SYNTHETIC remote lake-cache bookkeeping tree, so the "stage"
+        # step's guard check (run through the SAME _remote_exec seam real mode uses) has real
+        # content to evaluate rather than an empty directory. This proves the guard is actually
+        # INVOKED and can PASS on good content, not merely that it is unreachable.
+        mkdir -p "$REMOTE_STAGING_DIR" "${REMOTE_CACHE_DIR}/outputs/${ROOT_PKG}"
+        FAKE_HASH="dryrunfakehash01"
+        echo '{}' > "${REMOTE_CACHE_DIR}/outputs/${ROOT_PKG}/${FAKE_HASH}.json"
+        {
+          echo '"2026-03-17"'
+          echo "[\"${FAKE_HASH}\",\"dryrun-fake-artifact.ltar\"]"
+        } > "${REMOTE_STAGING_DIR}/outputs.jsonl"
+      else
+        _remote_exec "$HOST_IP" "setsid nohup bash -c '${BUILD_CMD}; echo \$? > ${REMOTE_SENTINEL}' > ${REMOTE_LOG} 2>&1 < /dev/null &"
+        # Bounded local poll for the remote sentinel -- survives a dropped SSH connection
+        # because each poll is its own fresh connection, never a long-held one.
+        deadline=$(( $(date +%s) + 7200 ))
+        while [ "$(date +%s)" -lt "$deadline" ]; do
+          if _remote_exec "$HOST_IP" "test -f ${REMOTE_SENTINEL} && cat ${REMOTE_SENTINEL}" 2>/dev/null | grep -q '^0$'; then
+            break
+          fi
+          if _remote_exec "$HOST_IP" "test -f ${REMOTE_SENTINEL} && cat ${REMOTE_SENTINEL}" 2>/dev/null | grep -qE '^[1-9]'; then
+            echo "[FAIL] build: remote build exited non-zero -- see ${REMOTE_LOG} on the remote" >&2
+            RUN_FAILED=1; break 2
+          fi
+          sleep 15
+        done
+      fi
+      runstate_mark "$RUN_ID" "build"
+      ;;
+
+    stage)
+      # The guard MUST run on the REMOTE side itself (not a local inspection of a path that, in
+      # real mode, does not exist on this machine) -- routed through the SAME _remote_exec seam
+      # as every other remote operation, so dry-run (bash -c locally) and real mode (ssh) share
+      # one code path. The guard library is copied to the remote once, alongside the repo.
+      if [ "$DRY_RUN" -eq 1 ]; then
+        REMOTE_GUARD_LIB="${SCRIPT_DIR}/lib/solver-offload-guard-lib.sh"
+      else
+        _remote_copy_to "$HOST_IP" "${SCRIPT_DIR}/lib/solver-offload-guard-lib.sh" "/root/solver-offload-guard-lib.sh"
+        REMOTE_GUARD_LIB="/root/solver-offload-guard-lib.sh"
+        REMOTE_CACHE_DIR="$(_remote_exec "$HOST_IP" "cd ${REMOTE_REPO_DIR} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake env printenv LAKE_CACHE_DIR")"
+      fi
+      STAGE_CHECK_CMD="source '${REMOTE_GUARD_LIB}' && guard_check_staging_dir '${REMOTE_STAGING_DIR}' '${ROOT_PKG}' '${REMOTE_CACHE_DIR}'"
+      if ! _remote_exec "$HOST_IP" "$STAGE_CHECK_CMD"; then
+        echo "[FAIL] stage: guard refused the REMOTE staging directory -- aborting before transfer" >&2
+        RUN_FAILED=1; break
+      fi
+      runstate_mark "$RUN_ID" "stage"
+      ;;
+
+    return)
+      _remote_copy_from "$HOST_IP" "$REMOTE_STAGING_DIR" "$STAGING_LOCAL"
+      if [ "$DRY_RUN" -eq 1 ]; then
+        # Dry-run's "remote" and "local" are the same machine, so the local-side check must
+        # read the SAME synthetic cache-bookkeeping tree the (also-synthetic) remote-side check
+        # used -- the REAL local toolchain cache has no entry for the dry-run's fake hash, by
+        # construction, and checking against it would always refuse for a reason that has
+        # nothing to do with whether the LOCAL-side check itself is wired correctly.
+        CACHE_DIR="$REMOTE_CACHE_DIR"
+      else
+        CACHE_DIR="$(toolchain_cache_dir "$REPO")"
+      fi
+      if ! guard_check_staging_dir "$STAGING_LOCAL" "$ROOT_PKG" "$CACHE_DIR"; then
+        echo "[FAIL] return: guard refused the LOCAL copy after transfer -- aborting before unstage" >&2
+        RUN_FAILED=1; break
+      fi
+      runstate_mark "$RUN_ID" "return"
+      ;;
+
+    unstage)
+      if [ "$DRY_RUN" -eq 1 ]; then
+        # Never run a real `lake cache unstage` against this machine's REAL toolchain cache
+        # under dry-run -- the staged content is synthetic (no real .ltar archives exist), and
+        # writing it into the real cache would pollute it with a fake entry for nothing. The
+        # flock is still exercised, against a scratch lock file, so the locking behavior itself
+        # is still under test.
+        CACHE_DIR="${SCRATCH_ROOT}/fake-unstage-lock-dir"
+        mkdir -p "$CACHE_DIR"
+        LOCK_FILE="${CACHE_DIR}/.solver-offload-unstage.lock"
+        (
+          flock -w 300 9 || { echo "[FAIL] unstage: could not acquire lock within 300s" >&2; exit 1; }
+          echo "[DRY-RUN] would run: lake cache unstage ${STAGING_LOCAL}"
+        ) 9>"$LOCK_FILE"
+        unstage_rc=$?
+      else
+        CACHE_DIR="$(toolchain_cache_dir "$REPO")"
+        LOCK_FILE="${CACHE_DIR}/.solver-offload-unstage.lock"
+        mkdir -p "$(dirname "$LOCK_FILE")" 2>/dev/null || true
+        (
+          flock -w 300 9 || { echo "[FAIL] unstage: could not acquire lock within 300s" >&2; exit 1; }
+          toolchain_lake "$REPO" cache unstage "$STAGING_LOCAL"
+        ) 9>"$LOCK_FILE"
+        unstage_rc=$?
+      fi
+      if [ "$unstage_rc" -ne 0 ]; then
+        echo "[FAIL] unstage: lake cache unstage failed" >&2
+        RUN_FAILED=1; break
+      fi
+      runstate_mark "$RUN_ID" "unstage"
+      ;;
+
+    destroy)
+      # Handled by the EXIT trap (do_destroy) so it ALSO fires on any earlier break/failure --
+      # calling it explicitly here too makes the ordinary-success path's destroy visible in the
+      # step loop's own output rather than only in the trap's.
+      do_destroy
+      ;;
+  esac
+done
+
+if [ "$RUN_FAILED" -eq 1 ]; then
+  exit 1
+fi
+exit 0

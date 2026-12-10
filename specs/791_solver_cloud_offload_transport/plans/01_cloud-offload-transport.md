@@ -426,49 +426,49 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 4: The Run Script — Sync, Remote Build, Stage, Return [NOT STARTED]
+### Phase 4: The Run Script — Sync, Remote Build, Stage, Return [COMPLETED]
 
 - **Goal:** One command takes a target repository and a Lake target, builds that target on a
   rented machine, brings the root package's outputs home into the local Lake cache, and destroys
   the machine on every exit path.
 - **Tasks:**
-  - [ ] Write `lib/solver-offload-toolchain-lib.sh`: resolve `lake` through the TARGET
+  - [x] Write `lib/solver-offload-toolchain-lib.sh`: resolve `lake` through the TARGET
         repository's own `lean-toolchain` pin (run from inside the repository, or
         `elan run <pin> lake`), never the first `lake` on `PATH`; assert `lake cache --help`
         lists both `stage` and `unstage` and refuse loudly if not, naming the resolved Lake
         version. Record in the header that this machine's default elan toolchain fails that
         assertion, so the failure reads as a resolution bug and not as a missing feature.
-  - [ ] Write `solver-offload-run.sh` with resumable, named steps, each recorded via
+  - [x] Write `solver-offload-run.sh` with resumable, named steps, each recorded via
         `runstate_mark`: `preflight` -> `provision` -> `sync` -> `build` -> `stage` -> `return`
         -> `unstage` -> `destroy`. Re-invoking with the same run id resumes at the first
         incomplete step; each step is individually idempotent.
-  - [ ] `sync`: transport by `git bundle` of the target repository's current work ref plus `scp`,
+  - [x] `sync`: transport by `git bundle` of the target repository's current work ref plus `scp`,
         then `git clone -b <branch> <bundle>` remotely — adopted from the prior art because a
         plain remote clone cannot serve a branch ahead of `origin`, which is the solving
         repository's normal state.
-  - [ ] `build`: launch the remote build under `setsid nohup` ON THE REMOTE SIDE, writing to a
+  - [x] `build`: launch the remote build under `setsid nohup` ON THE REMOTE SIDE, writing to a
         remote log and a remote sentinel file; poll from the local side with a bounded waiter, so
         a dropped SSH connection cannot orphan the local view of a build that is still running.
         The remote command is
         `LAKE_ARTIFACT_CACHE=true lake build -o outputs.jsonl --package <RootPkg> <Target>`
         followed by `lake cache stage outputs.jsonl <staging-dir>`, with `--package` always
         passed explicitly rather than relying on the default root.
-  - [ ] `stage` and `return`: call `guard_check_staging_dir` on the REMOTE staging directory
+  - [x] `stage` and `return`: call `guard_check_staging_dir` on the REMOTE staging directory
         before transfer and again on the LOCAL copy after transfer, and abort the run on either
         refusal without touching the local cache. Transfer by `rsync` with checksum verification.
-  - [ ] `unstage`: run `lake cache unstage <dir>` under an exclusive `flock` keyed on the
+  - [x] `unstage`: run `lake cache unstage <dir>` under an exclusive `flock` keyed on the
         resolved toolchain's own cache directory, so two runs on one machine never restore
         concurrently (lean4 #16924). Record `lake pack`/`lake unpack` in the header as the stated
         whole-`buildDir` fallback when the staging path cannot be used.
-  - [ ] `destroy`: make it the one step that runs on every exit path — a `trap ... EXIT` for the
+  - [x] `destroy`: make it the one step that runs on every exit path — a `trap ... EXIT` for the
         ordinary and error cases, and the Phase 3 durable record for the kill case. On any
         failure, print what is still running and the exact reaper command to finish the job.
-  - [ ] Write `tests/test-solver-offload-run-dryrun.sh`: a `--dry-run` mode drives every step
+  - [x] Write `tests/test-solver-offload-run-dryrun.sh`: a `--dry-run` mode drives every step
         against a stubbed adapter and a stubbed remote (local `bash` standing in for `ssh`),
         asserting step ordering, resume-from-each-step, the guard being called on both sides, the
         `flock` being taken around `unstage`, `--package` always present in the build command,
         and `destroy` running after an injected failure at each step in turn.
-  - [ ] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` and commit the resulting
+  - [x] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` and commit the resulting
         `provides.scripts` change with this phase's files.
 - **Timing:** 2 hours
 - **Depends on:** 2, 3
