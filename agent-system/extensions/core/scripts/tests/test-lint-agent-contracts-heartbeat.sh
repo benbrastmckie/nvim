@@ -73,10 +73,10 @@ OWNERSHIP_PATHS=(
   "nvim/agents/neovim-implementation-agent.md"
   "python/agents/python-implementation-agent.md"
   "rust/agents/rust-implementation-agent.md"
+  "solver/agents/solver-implementation-agent.md"
   "typescript/agents/typescript-implementation-agent.md"
   "typst/agents/typst-implementation-agent.md"
   "web/agents/web-implementation-agent.md"
-  "z3/agents/z3-implementation-agent.md"
 )
 
 build_fixture_tree() {
@@ -182,25 +182,25 @@ common_test_info "=== Case 2: non-inventoried offender FAILs Check I, propagates
 PATCH_DIR="$(mktemp -d)"
 PATCHED_LINT="$PATCH_DIR/lint-agent-contracts-patched.sh"
 cp "$LINT_SRC" "$PATCHED_LINT"
-# Remove the z3 entry from the HEARTBEAT_ADOPTION_MIGRATION_INVENTORY_DATED_20261008 array ONLY
-# (z3 also appears, correctly, in OWNERSHIP_IN_SCOPE_RELATIVE_PATHS and
+# Remove the solver entry from the HEARTBEAT_ADOPTION_MIGRATION_INVENTORY_DATED_20261008 array ONLY
+# (solver also appears, correctly, in OWNERSHIP_IN_SCOPE_RELATIVE_PATHS and
 # BOUNDED_WAIT_IN_SCOPE_RELATIVE_PATHS -- a line-anchored sed across the WHOLE file would delete
-# it from all three, which would remove z3 from Check I's loop entirely rather than simulating
+# it from all three, which would remove solver from Check I's loop entirely rather than simulating
 # "present in OWNERSHIP, absent from the inventory"). awk scopes the deletion to the single
 # array block between its own opening and closing lines.
 awk '
   /^HEARTBEAT_ADOPTION_MIGRATION_INVENTORY_DATED_20261008=\(/ { in_block = 1 }
-  in_block && /"z3\/agents\/z3-implementation-agent\.md"/ { next }
+  in_block && /"solver\/agents\/solver-implementation-agent\.md"/ { next }
   in_block && /^\)/ { in_block = 0 }
   { print }
 ' "$LINT_SRC" > "$PATCHED_LINT"
 
-if ! grep -q '"z3/agents/z3-implementation-agent.md"' "$PATCHED_LINT"; then
-  echo "ERROR: awk patch removed z3 everywhere, expected it to remain in OWNERSHIP_IN_SCOPE_RELATIVE_PATHS" >&2
+if ! grep -q '"solver/agents/solver-implementation-agent.md"' "$PATCHED_LINT"; then
+  echo "ERROR: awk patch removed solver everywhere, expected it to remain in OWNERSHIP_IN_SCOPE_RELATIVE_PATHS" >&2
   exit 1
 fi
-if sed -n '/^HEARTBEAT_ADOPTION_MIGRATION_INVENTORY_DATED_20261008=(/,/^)/p' "$PATCHED_LINT" | grep -q "z3-implementation-agent"; then
-  echo "ERROR: awk patch did not remove the z3 entry from the migration-inventory array as expected" >&2
+if sed -n '/^HEARTBEAT_ADOPTION_MIGRATION_INVENTORY_DATED_20261008=(/,/^)/p' "$PATCHED_LINT" | grep -q "solver-implementation-agent"; then
+  echo "ERROR: awk patch did not remove the solver entry from the migration-inventory array as expected" >&2
   exit 1
 fi
 
@@ -217,17 +217,17 @@ fi
 
 check_i_section2=$(echo "$out2" | sed -n '/--- Check I:/,/^$/p')
 
-if echo "$check_i_section2" | grep -qF "z3/agents/z3-implementation-agent.md: missing update-phase-status.sh invocation and NOT on the recorded migration inventory"; then
-  common_test_pass "(2b) z3-implementation-agent.md FAILs Check I by name with the regression-specific message"
+if echo "$check_i_section2" | grep -qF "solver/agents/solver-implementation-agent.md: missing update-phase-status.sh invocation and NOT on the recorded migration inventory"; then
+  common_test_pass "(2b) solver-implementation-agent.md FAILs Check I by name with the regression-specific message"
 else
-  common_test_fail "(2b) expected a named Check I FAIL for z3-implementation-agent.md, not found in output"
+  common_test_fail "(2b) expected a named Check I FAIL for solver-implementation-agent.md, not found in output"
 fi
 
 # Every other (still-inventoried) offender must still WARN, not FAIL -- proves the patch is
 # scoped to exactly the one removed entry.
 warn_count2=$(echo "$check_i_section2" | grep -c '\[WARN\].*does not invoke update-phase-status.sh')
 if [ "$warn_count2" -eq 11 ]; then
-  common_test_pass "(2c) the remaining 11 still-inventoried offenders still WARN (patch scoped to z3 only)"
+  common_test_pass "(2c) the remaining 11 still-inventoried offenders still WARN (patch scoped to solver only)"
 else
   common_test_fail "(2c) expected 11 WARN lines for the remaining inventoried offenders, got $warn_count2"
 fi

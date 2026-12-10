@@ -682,7 +682,7 @@ the record governs and this count is wrong.
 
 ---
 
-### Phase 6: Agent-Contract Lint Triad and the Collapsed-Blocks Rename [NOT STARTED]
+### Phase 6: Agent-Contract Lint Triad and the Collapsed-Blocks Rename [COMPLETED]
 
 **Goal**: the six curated in-scope arrays, the two fixture test files that assert against them in
 lockstep, and the three-part collapsed-blocks rename all carry the new paths — a value-only edit
@@ -690,30 +690,30 @@ that does not restructure territory other open records own.
 
 **Tasks**:
 
-- [ ] RE-READ `agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh` LIVE immediately
+- [x] RE-READ `agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh` LIVE immediately
       before editing. Two other open records edit this file on its contract-BULLET content; this
       phase changes only the path VALUES inside the six curated arrays and must not restructure
       what they own. Locate each occurrence by STRING, not by the plan-time line numbers (341,
       716, 785, 869, 1265 for `z3/agents/z3-implementation-agent.md`; 1525 for
       `z3/agents/z3-research-agent.md`) — those drift on every edit.
-- [ ] Edit each of the six array entries to the renamed agent path.
-- [ ] `test-lint-agent-contracts.sh`, every site: the fixture-creation `mkdir -p
+- [x] Edit each of the six array entries to the renamed agent path.
+- [x] `test-lint-agent-contracts.sh`, every site: the fixture-creation `mkdir -p
       "$WORKDIR/agent-system/extensions/z3/agents"`, the heredoc that WRITES a fixture file at
       that path, the fixture's own `name:`/`description:` frontmatter, the array near line 1556,
       and every `grep -qF` assertion and `common_test_pass`/`common_test_fail` message naming the
       literal path.
-- [ ] `test-lint-agent-contracts-heartbeat.sh`, every site: the array entry near line 79, the awk
+- [x] `test-lint-agent-contracts-heartbeat.sh`, every site: the array entry near line 79, the awk
       patch regex keyed on the literal path near line 193, the two post-patch guard `grep`s, and
       every assertion message. Note the array is
       `HEARTBEAT_ADOPTION_MIGRATION_INVENTORY_DATED_20261008`: despite the dated name, its entries
       are LIVE path keys Check I loops over, not a frozen record of file content — so the path must
       track the rename or Check I silently stops covering the file.
-- [ ] Three-part atomic rename, treated as one unit: `git mv` the fixture
+- [x] Three-part atomic rename, treated as one unit: `git mv` the fixture
       `row7-z3-skills-skill-z3-implementation-SKILL.txt` to its solver-named counterpart; update
       `registry.tsv`'s row (BOTH column 3, the source path, AND column 4, the fixture filename);
       and update `extensions/core/manifest.json`'s `provides` entry naming the fixture. The
       fixture's BODY is generic boilerplate and needs no content change — confirmed by reading it.
-- [ ] Confirm no dangling reference remains:
+- [x] Confirm no dangling reference remains:
       `grep -rn 'row7-z3' agent-system/` returns nothing, and every path named in `registry.tsv`
       exists on disk.
 

@@ -335,10 +335,10 @@ IN_SCOPE_RELATIVE_PATHS=(
   "nvim/agents/neovim-implementation-agent.md"
   "python/agents/python-implementation-agent.md"
   "rust/agents/rust-implementation-agent.md"
+  "solver/agents/solver-implementation-agent.md"
   "typescript/agents/typescript-implementation-agent.md"
   "typst/agents/typst-implementation-agent.md"
   "web/agents/web-implementation-agent.md"
-  "z3/agents/z3-implementation-agent.md"
   "core/agents/planner-agent.md"
   "core/agents/reviser-agent.md"
   "core/agents/meta-builder-agent.md"
@@ -710,10 +710,10 @@ OWNERSHIP_IN_SCOPE_RELATIVE_PATHS=(
   "nvim/agents/neovim-implementation-agent.md"
   "python/agents/python-implementation-agent.md"
   "rust/agents/rust-implementation-agent.md"
+  "solver/agents/solver-implementation-agent.md"
   "typescript/agents/typescript-implementation-agent.md"
   "typst/agents/typst-implementation-agent.md"
   "web/agents/web-implementation-agent.md"
-  "z3/agents/z3-implementation-agent.md"
 )
 
 check_g_plan_status_ownership_bullet() {
@@ -779,10 +779,10 @@ BOUNDED_WAIT_IN_SCOPE_RELATIVE_PATHS=(
   "nvim/agents/neovim-implementation-agent.md"
   "python/agents/python-implementation-agent.md"
   "rust/agents/rust-implementation-agent.md"
+  "solver/agents/solver-implementation-agent.md"
   "typescript/agents/typescript-implementation-agent.md"
   "typst/agents/typst-implementation-agent.md"
   "web/agents/web-implementation-agent.md"
-  "z3/agents/z3-implementation-agent.md"
 )
 
 check_h_bounded_wait_contract_bullet() {
@@ -864,9 +864,9 @@ HEARTBEAT_ADOPTION_MIGRATION_INVENTORY_DATED_20261008=(
   "nvim/agents/neovim-implementation-agent.md"
   "python/agents/python-implementation-agent.md"
   "rust/agents/rust-implementation-agent.md"
+  "solver/agents/solver-implementation-agent.md"
   "typst/agents/typst-implementation-agent.md"
   "web/agents/web-implementation-agent.md"
-  "z3/agents/z3-implementation-agent.md"
   "books/agents/books-implementation-agent.md"
 )
 
@@ -1259,10 +1259,10 @@ MODIFIED_FILES_IN_SCOPE_RELATIVE_PATHS=(
   "lean/agents/lean-implementation-agent.md"
   "python/agents/python-implementation-agent.md"
   "rust/agents/rust-implementation-agent.md"
+  "solver/agents/solver-implementation-agent.md"
   "typescript/agents/typescript-implementation-agent.md"
   "typst/agents/typst-implementation-agent.md"
   "web/agents/web-implementation-agent.md"
-  "z3/agents/z3-implementation-agent.md"
 )
 
 check_l_modified_files_bullet() {
@@ -1521,8 +1521,8 @@ BOUNDED_WAIT_RESEARCH_IN_SCOPE_RELATIVE_PATHS=(
   "nvim/agents/neovim-research-agent.md"
   "python/agents/python-research-agent.md"
   "rust/agents/rust-research-agent.md"
+  "solver/agents/solver-research-agent.md"
   "web/agents/web-research-agent.md"
-  "z3/agents/z3-research-agent.md"
 )
 
 check_m_bounded_wait_research_contract_bullet() {

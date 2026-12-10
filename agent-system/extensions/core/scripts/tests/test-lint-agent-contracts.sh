@@ -18,7 +18,7 @@
 # moment Check E lands) rather than the bare fragment it carried before this task.
 #
 # Check L fixtures (added alongside Check L's implementation): 1 missing-copy positive FAIL
-# (z3-implementation-agent.md, a real Check L in-scope path carrying neither canonical line nor
+# (solver-implementation-agent.md, a real Check L in-scope path carrying neither canonical line nor
 # a "modified_files" key), 1 near-miss paraphrase positive FAIL (lean-implementation-agent.md,
 # proving the match is verbatim rather than loose), 1 no-FAIL/explicit-PASS negative pair
 # (cslib-implementation-agent.md), and 1 fragment-missing assertion against the bare FRAGDIR
@@ -353,7 +353,7 @@ EOF
 # BOUNDED_WAIT_IN_SCOPE_RELATIVE_PATHS entries.
 # =====================================================================
 mkdir -p "$WORKDIR/agent-system/extensions/nvim/agents"
-mkdir -p "$WORKDIR/agent-system/extensions/z3/agents"
+mkdir -p "$WORKDIR/agent-system/extensions/solver/agents"
 
 cat > "$WORKDIR/agent-system/extensions/nvim/agents/neovim-implementation-agent.md" <<EOF
 ---
@@ -376,14 +376,14 @@ $ARTIFACTS_TEMPLATE_BLOCK
 3. $OWNERSHIP_BULLET_LINE
 EOF
 
-cat > "$WORKDIR/agent-system/extensions/z3/agents/z3-implementation-agent.md" <<EOF
+cat > "$WORKDIR/agent-system/extensions/solver/agents/solver-implementation-agent.md" <<EOF
 ---
-name: z3-implementation-agent
-description: fixture standing in for the real z3-implementation-agent, carrying a near-miss paraphrase instead of the verbatim bounded-wait bullet pair
+name: solver-implementation-agent
+description: fixture standing in for the real solver-implementation-agent, carrying a near-miss paraphrase instead of the verbatim bounded-wait bullet pair
 model: sonnet
 ---
 
-# Z3 Implementation Agent
+# Solver Implementation Agent
 
 ## Write Metadata
 
@@ -1466,13 +1466,13 @@ else
   common_test_fail "(b) positive: expected Check H failure for neovim-implementation-agent.md, not found in output"
 fi
 
-# (c) Positive: z3-implementation-agent.md fixture (near-miss paraphrase, not the verbatim
+# (c) Positive: solver-implementation-agent.md fixture (near-miss paraphrase, not the verbatim
 # bullet pair) still FAILs -- proves Check H compares against the fragment text, not a loose
 # pattern.
-if grep -qF "z3/agents/z3-implementation-agent.md: missing the bounded-wait MUST/MUST-NOT bullet pair" <<<"$out"; then
-  common_test_pass "(c) positive: z3-implementation-agent.md near-miss paraphrase fixture fails Check H"
+if grep -qF "solver/agents/solver-implementation-agent.md: missing the bounded-wait MUST/MUST-NOT bullet pair" <<<"$out"; then
+  common_test_pass "(c) positive: solver-implementation-agent.md near-miss paraphrase fixture fails Check H"
 else
-  common_test_fail "(c) positive: expected Check H failure for z3-implementation-agent.md near-miss fixture, not found in output"
+  common_test_fail "(c) positive: expected Check H failure for solver-implementation-agent.md near-miss fixture, not found in output"
 fi
 
 # (d) In-scope assertion: lean-implementation-agent.md fixture (a real
@@ -1489,12 +1489,12 @@ fi
 # Check L assertions (modified_files MUST-DO bullet pair presence)
 # =====================================================================
 
-# (a) Positive: z3-implementation-agent.md fixture (a real Check L in-scope path carrying
+# (a) Positive: solver-implementation-agent.md fixture (a real Check L in-scope path carrying
 # neither canonical line nor a "modified_files" key at all) fails Check L by name.
-if grep -qF "z3/agents/z3-implementation-agent.md: missing the modified_files MUST-DO bullet pair" <<<"$out"; then
-  common_test_pass "(a) positive: z3-implementation-agent.md fixture fails Check L (missing bullet pair)"
+if grep -qF "solver/agents/solver-implementation-agent.md: missing the modified_files MUST-DO bullet pair" <<<"$out"; then
+  common_test_pass "(a) positive: solver-implementation-agent.md fixture fails Check L (missing bullet pair)"
 else
-  common_test_fail "(a) positive: expected Check L failure for z3-implementation-agent.md, not found in output"
+  common_test_fail "(a) positive: expected Check L failure for solver-implementation-agent.md, not found in output"
 fi
 
 # (b) Positive: lean-implementation-agent.md fixture (a real Check L in-scope path carrying a
@@ -1552,8 +1552,8 @@ for rel in \
   "cslib/agents/cslib-research-agent.md" \
   "nvim/agents/neovim-research-agent.md" \
   "python/agents/python-research-agent.md" \
-  "web/agents/web-research-agent.md" \
-  "z3/agents/z3-research-agent.md"; do
+  "solver/agents/solver-research-agent.md" \
+  "web/agents/web-research-agent.md"; do
   if grep -qF "$rel: in-scope research agent file not found" <<<"$out"; then
     common_test_pass "(c) not-found: $rel accounted for by an explicit Check M not-found line"
   else

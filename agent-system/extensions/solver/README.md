@@ -42,12 +42,12 @@ No dedicated commands. Use the core research, plan, and implement phases (dispat
 
 | File | Registration description | Review conclusion |
 |------|---------------------------|--------------------|
-| `context/project/solver/README.md` | Context index covering both backends and every file below | Updated: previously single-backend ("Z3 Context"); now indexes both backends |
-| `context/project/solver/domain/solver-apis.md` | z3 and cvc5 Python API reference and examples | Updated: previously `domain/z3-api.md`, "Z3 Python API reference and examples" (single-backend); now covers both backends plus SMT-LIB2 as the shared exchange target |
-| `context/project/solver/domain/smt-patterns.md` | SMT-LIB patterns and tactics for both backends, with cvc5 equivalents given where they exist | Updated: previously "SMT-LIB patterns and Z3 tactics" (single-backend); now states explicitly which z3 tactics have no cvc5 equivalent rather than implying full parity |
-| `context/project/solver/domain/backend-selection.md` | How to choose a backend when the host admits a choice, and the non-transferability of benchmark figures across backends | New file; no prior registration description |
-| `context/project/solver/patterns/constraint-generation.md` | Constraint building patterns, applicable to either backend | Updated: previously "Constraint building patterns for Z3" (single-backend); encoding patterns kept and generalised, no content removed |
-| `context/project/solver/patterns/bitvector-operations.md` | BitVec state manipulation patterns, applicable to either backend | Updated: previously "BitVec state manipulation patterns" (single-backend); encoding patterns kept and generalised, no content removed |
+| `context/project/solver/README.md` | Context index covering both backends and every file below | Updated to index both backends rather than a single one |
+| `context/project/solver/domain/solver-apis.md` | z3 and cvc5 Python API reference and examples | Updated to cover both backends plus SMT-LIB2 as the shared exchange target, keeping the full z3 API content |
+| `context/project/solver/domain/smt-patterns.md` | SMT-LIB patterns and tactics for both backends, with cvc5 equivalents given where they exist | Updated to state explicitly which z3 tactics have no cvc5 equivalent rather than implying full parity |
+| `context/project/solver/domain/backend-selection.md` | How to choose a backend when the host admits a choice, and the non-transferability of benchmark figures across backends | New file; no existing registration description to review |
+| `context/project/solver/patterns/constraint-generation.md` | Constraint building patterns, applicable to either backend | Updated to generalise across both backends; every encoding pattern kept, none removed |
+| `context/project/solver/patterns/bitvector-operations.md` | BitVec state manipulation patterns, applicable to either backend | Updated to generalise across both backends; every encoding pattern kept, none removed |
 | `context/project/solver/patterns/quantifier-instantiation.md` | E-matching, MBQI, CEGQI, enumerative instantiation, and finite model finding: what each strategy is for | New file; no prior registration description |
 | `context/project/solver/patterns/resource-limits.md` | Resource-unit measurement (z3 `rlimit`; cvc5 `rlimit`/`tlimit` and their `-per` forms) preferred over wall time, with explicit cross-backend non-comparability | New file; no prior registration description |
 
