@@ -1,44 +1,40 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1796860871_bc3736_793",
-  "dispatch_seq": 34,
-  "findings_count": 6,
-  "next_steps": "Run /orchestrate 793 to create implementation plan",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/793_solver_cloud_implicit_routing_authorization/reports/01_solver_cloud_implicit_routing_authorization.md",
-      "summary": "Confirms the implicit solver-cloud offload routing/authorization design is feasible with existing primitives (Stage 3.5 injection seam, routing_lookup_flat, manifest hooks object, user_decision/pending_ask_user relay); identifies genuinely new surface (policy file, ledger candidate-recording, manifest declarations, decision record) and one unverified leg (decisions.json-based authorization replay) to spot-check during planning."
-    }
-  ],
-  "memory_candidates": [
-    {
-      "content": "orchestrate-build-dispatch.sh's Stage 3.5 actually emits EIGHT named injection outputs today (memory_context, sapience_notes_instruction, deploy_ordering_instruction, lit_context, effort_note, hard_contracts_block, deploy_freshness_context, lean_readiness_context), not six -- deploy_freshness_context and lean_readiness_context are live outputs beyond the commonly-cited first six. lean_readiness_context is deliberately UNCONDITIONAL (not task_type-gated) because Lean-project detection must reach across extension-ownership boundaries (a lakefile can exist under a task_type owned by a different extension); a new per-extension injection should default to task_type-gating via routing_lookup_flat unless it has the same cross-ownership problem.",
-      "category": "PATTERN",
-      "source_artifact": "specs/793_solver_cloud_implicit_routing_authorization/reports/01_solver_cloud_implicit_routing_authorization.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["orchestrate-build-dispatch", "stage 3.5", "injection", "lean_readiness_context", "routing_lookup_flat"]
-    },
-    {
-      "content": "push-consent-relay.md's single-use-grant-token design (rather than trusting .decisions.json) is specifically because rules/pr-prohibition.md imposes a blanket, no-exceptions ban on agent-initiated pushes -- the replay hazard it guards against only matters because NO recorded consent may ever stand in for that ban. For a different external-cost class with no equivalent blanket prohibition (e.g. an agent spending money via a cloud-offload transport), the ordinary orchestrate-record-decision.sh -> .decisions.json -> '## Prior Decisions' rendering path is a plausible, simpler authorization leg for a user's turn-boundary consent answer -- but this should be confirmed with a dedicated two-cycle test (mirroring test-orchestrate-build-dispatch.sh's Phase 12 push test) before being relied on, since it has no existing precedent test of its own.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/793_solver_cloud_implicit_routing_authorization/reports/01_solver_cloud_implicit_routing_authorization.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["user_decision", "push-consent-relay", "decisions.json", "authorization", "replay hazard"]
-    },
-    {
-      "content": "solver-offload-ledger.sh's record-cost/record-load/view triad only annotates EXISTING, already-closed runs (read-and-annotate over runstate's own run.json records) -- it has no concept of a 'candidate' (a build that could have been offloaded but wasn't, flagged for later review). A verification hook that wants to record an offload candidate without provisioning anything needs a new ledger primitive (e.g. record-candidate), not a repurposing of record-cost/record-load.",
-      "category": "PATTERN",
-      "source_artifact": "specs/793_solver_cloud_implicit_routing_authorization/reports/01_solver_cloud_implicit_routing_authorization.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["solver-offload-ledger", "candidate recording", "verification hook", "cloud offload"]
+      "type": "plan",
+      "path": "specs/793_solver_cloud_implicit_routing_authorization/plans/01_solver-cloud-offload-authorization.md",
+      "summary": "Six-phase light-tier plan for the additive Stage 3.5 solver_cloud_context injection, the --offload-ceiling per-invocation override, the absent-safe policy file, the record-only verification hook, and the obligation-scoped authorization ladder with its decision record."
     }
   ],
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Design is largely confirmed feasible by reusing existing primitives (Stage 3.5 seam, routing_lookup_flat, manifest hooks object, user_decision relay); remaining work is additive (new block declarations, new ledger subcommand, new policy file, new hook script, new flag) with one leg (decisions.json-based authorization) flagged for a spot-check test during planning rather than requiring further research.",
-    "evidence": ["every mechanism named in the task description was located and read live except the money-specific policy/ledger-candidate pieces, which are confirmed absent (net new, not rediscovery)", "no contradicting evidence found against the implicit-routing premise", "one leg (decisions.json replay safety for money vs. push) is an analytical conclusion from reading push-consent-relay.md, not an independently executed test — appropriate for planning to schedule as a verification step, not for another research round"]
-  }
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research, and the report's one flagged analytical leg was spot-checked live this dispatch and resolved into an amended design with a pinning test rather than left open.",
+    "evidence": [
+      "The over-ceiling authorization leg was checked against four live reads (orchestrate-record-decision.sh append-only header, orchestrate-build-dispatch.sh:1369-1395 render, :683-713 fingerprint-only supersession, Group 16 of test-orchestrate-build-dispatch.sh) and the report's recommendation amended in plan Decisions D1",
+      "No core widening beyond the task's permitted injection output plus flag is required under the amended design (plan Decisions D2)",
+      "Tier Justification selector calls were run once per phase over each whole declared Files-to-modify set; validate-artifact.sh passes with one size WARN and no fabricated-claim warnings",
+      "plan-file-scope-harvest.sh extracts all 19 declared paths including the __WHOLE_TREE__ sentinel"
+    ]
+  },
+  "next_steps": "Run /orchestrate 793 to execute the plan",
+  "phase_count": 6,
+  "estimated_hours": 7.5,
+  "dependency_waves": 4,
+  "memory_candidates": [
+    {
+      "content": "A user's turn-boundary answer recorded in a task's .decisions.json is NOT a safe carrier for a one-time authorization to spend money or take any other consumable action. The file is append-only (orchestrate-record-decision.sh never prunes or consumes an entry), orchestrate-build-dispatch.sh renders every entry into every later dispatch for that task under the instruction 'Treat these as settled', and supersession marking fires only when the task DESCRIPTION's sha256 fingerprint changes -- never when the amount, target, or estimate changes. The push-consent precedent is safe only because an independent gate (guard-git-push.sh) reads specs/.push-grant/ and never reads .decisions.json at all; test-orchestrate-build-dispatch.sh Group 16 asserts exactly that the inherited text 'authorizes nothing'. When no independent gate is available, the mitigation that does exist is orchestrate-record-decision.sh's optional --obligation field: the dispatch composer renders a verify-discharge-against-this-phase's-own-artifacts instruction for any entry carrying it, directing the agent to raise a NEW blocking user_decision rather than replay the old answer.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/793_solver_cloud_implicit_routing_authorization/plans/01_solver-cloud-offload-authorization.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["decisions-json", "replay-hazard", "user-decision", "obligation-field", "turn-boundary-authorization", "consumable-grant"]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1796860871_bc3736_793",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 35
 }
