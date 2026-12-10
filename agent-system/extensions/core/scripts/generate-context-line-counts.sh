@@ -41,10 +41,9 @@
 # `wc -l`. A missing source file is always reported as a problem, never silently skipped and
 # never written as null.
 #
-# NOTE on the "null" class: for five extensions (cslib, latex, lean, python, typst) the
-# `line_count` KEY is entirely absent from every entry, not merely set to a JSON `null` value --
-# `jq -r '.line_count'` reports the text "null" for both cases indistinguishably, and this
-# script's --check-mode census (and the research it is grounded in) reports both under the same
+# NOTE on the "null" class: an entry's `line_count` KEY can be entirely absent rather than
+# merely set to a JSON `null` value -- `jq -r '.line_count'` reports the text "null" for both
+# cases indistinguishably, and this script's --check-mode census reports both under the same
 # "null" count for that reason. --write mode distinguishes the two internally: a present-but-
 # wrong value is corrected by replacing that line; an absent key is corrected by INSERTING a new
 # `"line_count": N,` line immediately after the entry's `"path"` line (which is always present
