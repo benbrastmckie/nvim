@@ -1,7 +1,7 @@
 # Implementation Plan: Task #804
 
 - **Task**: 804 - Add a popup to-do checklist with hold states via checkmate.nvim
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/804_add_popup_todo_checklist_checkmate/reports/01_popup-todo-checklist-checkmate.md
@@ -216,32 +216,32 @@ autolist layer plus `keymaps.lua`).
 
 ---
 
-### Phase 1: Add and Register the checkmate.nvim Spec [NOT STARTED]
+### Phase 1: Add and Register the checkmate.nvim Spec [COMPLETED]
 
 **Goal**: checkmate.nvim is installed, loaded on markdown filetype, configured with the four
 todo states, and verifiably present in the plugin list — with its default `<leader>T*` keymaps
 disabled and its `files` patterns left at their narrow stock defaults.
 
 **Tasks**:
-- [ ] Create `lua/neotex/plugins/tools/checkmate.lua` returning a lazy.nvim spec for
+- [x] Create `lua/neotex/plugins/tools/checkmate.lua` returning a lazy.nvim spec for
   `bngarren/checkmate.nvim`: `ft = "markdown"` (the real lazy key, not `filetype`), `keys = false`
   to suppress the stock `<leader>T*` group, and `opts`/`config` carrying the `todo_states` table.
-- [ ] Declare `todo_states` exactly as the research phase verified round-trip-safe:
+- [x] Declare `todo_states` exactly as the research phase verified round-trip-safe:
   `unchecked = { marker = "□", order = 1 }`, `checked = { marker = "✔", order = 2 }`,
   `in_progress = { marker = "◐", markdown = ".", type = "incomplete", order = 3 }`,
   `on_hold = { marker = "⏸", markdown = ":", type = "inactive", order = 4 }`.
-- [ ] Leave `files` unset so checkmate's stock narrow defaults (`todo`, `TODO`, `todo.md`,
+- [x] Leave `files` unset so checkmate's stock narrow defaults (`todo`, `TODO`, `todo.md`,
   `TODO.md`, `*.todo`, `*.todo.md`) govern, and add an inline comment at that key stating that
   widening to `*.md` is deliberately rejected, citing the research report's F2–F4 findings by
   section name (durable anchor; no task number, per
   `.claude/rules/no-task-references-in-deliverables.md`).
-- [ ] Follow the file-header and style conventions of `lua/neotex/plugins/tools/todo-comments.lua`
+- [x] Follow the file-header and style conventions of `lua/neotex/plugins/tools/todo-comments.lua`
   (banner comment block, 2-space indent, `~100`-char lines) per `.claude/rules/neovim-lua.md`.
-- [ ] Register the spec in `lua/neotex/plugins/tools/init.lua`: add a
+- [x] Register the spec in `lua/neotex/plugins/tools/init.lua`: add a
   `local checkmate_module = safe_require("neotex.plugins.tools.checkmate")` line beside the other
   `safe_require` calls and a matching `add_if_valid(checkmate_module)` call. Add `checkmate.lua`
   to that file's header comment inventory.
-- [ ] Let lazy.nvim install the plugin and write its pinned commit into `lazy-lock.json`; commit
+- [x] Let lazy.nvim install the plugin and write its pinned commit into `lazy-lock.json`; commit
   the resulting lockfile entry rather than reverting it.
 
 **Timing**: 1 hour

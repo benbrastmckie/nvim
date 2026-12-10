@@ -1,44 +1,21 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/804_add_popup_todo_checklist_checkmate/plans/01_popup-todo-checklist-checkmate.md",
-      "summary": "Five-phase plan adding checkmate.nvim narrowly scoped to a snacks.scratch popup todo file on <leader>tt, resolving the three autolist overlaps deterministically, and retiring four globals plus two dead-code items, with the five documentation surfaces synchronized last."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable empirical research; the one question the report left open (the set_markdown_keymaps else branch) is decided in the plan's Decisions section, and gate baselines are measured, so no further research, revision, or division is needed.",
-    "evidence": [
-      "research report resolved the key design fork empirically (F2-F4): checkmate files stays narrow, autolist checkbox cycle and renumbering stay required",
-      "plan validates clean: validate-artifact.sh PASS with 0 warnings; plan-file-scope-harvest.sh harvests 17 real paths with no refusal",
-      "every non-final phase's Tier Justification measured by a single suite_selection_select call over that phase's whole declared Files to modify set",
-      "two gate baselines measured at the starting commit 6b5cc65a0: check-task-references.sh GREEN (exit 0); verify-touched.sh NOT GREEN with a three-suite failing set recorded, so phase criteria are phrased baseline-relative",
-      "two facts the report missed are now carried by the plan: tools/ auto-import is disabled so a new spec needs explicit registration in tools/init.lua, and autolist/init.lua:3 uses the non-lazy key 'filetype =' instead of 'ft ='"
-    ]
+  "status": "in_progress",
+  "started_at": "2026-12-10T20:44:07Z",
+  "artifacts": [],
+  "partial_progress": {
+    "stage": "initializing",
+    "details": "Agent started, loaded plan, resuming from Phase 1",
+    "phases_completed": 0,
+    "phases_total": 5
   },
-  "research_inputs": [
-    "specs/804_add_popup_todo_checklist_checkmate/reports/01_popup-todo-checklist-checkmate.md"
-  ],
-  "phase_count": 5,
-  "estimated_hours": 6,
-  "dependency_waves": [[1, 2], [3], [4], [5]],
-  "memory_candidates": [
-    {
-      "content": "When a plan's edit surface is a repository's own application code (here a Neovim config's lua/** and docs/**) rather than the agent-system source store, suite_selection_select resolves suites by FILENAME BASENAME, so ordinary names like init.lua and README.md collide with unrelated agent-system suites while the config paths themselves resolve to nothing and are classified OWED (cost-class free). verify-touched.sh then runs the colliding suites AND escalates to a second, far broader free-cost battery -- a ~45-minute measurement whose result is almost entirely independent of the edit. The planning consequence is twofold: name verify-touched.sh as the covering command anyway (the contract requires it and the selector output must be matched honestly, naming the real suites and never the sentinel on a mixed result), but measure the baseline at plan time and phrase every phase criterion as a subset assertion against the measured failing set, because an unrelated red suite would otherwise block a phase that cannot possibly have caused it.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/804_add_popup_todo_checklist_checkmate/plans/01_popup-todo-checklist-checkmate.md",
-      "confidence": 0.82,
-      "suggested_keywords": ["verify-touched", "suite-selection", "basename-collision", "baseline-relative", "tier-justification", "non-source-store-repo"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 804 to execute the plan",
   "metadata": {
-    "session_id": "sess_1796933373_84b121_804",
-    "agent_type": "planner-agent",
+    "session_id": "sess_1796933373_84b121",
+    "agent_type": "neovim-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 31
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "neovim-implementation-agent"
+    ]
+  }
 }

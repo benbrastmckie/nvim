@@ -13,8 +13,8 @@ next_project_number: 805
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,789,794,803,804 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,764,797,799,801 | 480,530,533,552,586,593,670,718,730,745,747,754,789,803 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,764,768,775,789,794,799,804 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,797,801 | 480,530,533,552,586,593,670,718,730,745,747,754,789 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798 | 561,594,719,728,755,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -68,8 +68,7 @@ next_project_number: 805
   └─ 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
   └─ 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
     └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
-803 [IMPLEMENTING] — Rule on which surface yields where the default...
-  └─ 799 [NOT STARTED] — Turn recorded conclusion channel (b) evidence into open...
+799 [NOT STARTED] — Turn recorded conclusion channel (b) evidence into open...
 
 ### Agent System
 
@@ -123,7 +122,7 @@ next_project_number: 805
 ---
 
 ### 803. Landing verify v2 vs specs ignore posture
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None

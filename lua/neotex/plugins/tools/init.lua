@@ -8,6 +8,7 @@
 -- - lean.lua: Lean theorem prover integration
 -- - markdown-preview.lua: Markdown preview
 -- - autolist.lua: Smart list handling for markdown
+-- - checkmate.lua: Markdown todo-list state machine (popup todo checklist)
 -- - mini.lua: Mini plugins collection (pairs, comments, etc.)
 -- - surround.lua: Text surrounding functionality
 -- - todo-comments.lua: Highlight and search TODO comments
@@ -75,6 +76,7 @@ local gitsigns_module = safe_require("neotex.plugins.tools.gitsigns")
 local firenvim_module = safe_require("neotex.plugins.tools.firenvim")
 local snacks_module = safe_require("neotex.plugins.tools.snacks")
 local autolist_module = safe_require("neotex.plugins.tools.autolist")
+local checkmate_module = safe_require("neotex.plugins.tools.checkmate")
 local mini_module = safe_require("neotex.plugins.tools.mini")
 local autopairs_module = safe_require("neotex.plugins.tools.autopairs")
 local surround_module = safe_require("neotex.plugins.tools.surround")
@@ -102,6 +104,7 @@ add_if_valid(gitsigns_module)
 add_if_valid(firenvim_module)
 add_if_valid(snacks_module)
 add_if_valid(autolist_module)
+add_if_valid(checkmate_module)
 add_if_valid(mini_module)
 add_if_valid(autopairs_module)
 add_if_valid(surround_module)
