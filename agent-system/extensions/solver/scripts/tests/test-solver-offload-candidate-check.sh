@@ -5,8 +5,8 @@
 # scratch XDG_STATE_HOME (ledger), SOLVER_OFFLOAD_PRICING_TABLE (price table), and
 # SOLVER_OFFLOAD_POLICY_FILE (policy), plus scratch task directories carrying a synthetic
 # .return-meta.json -- no real ledger run, price table, policy file, or task directory on this
-# machine is touched. Runs DIRECTLY: the solver extension is not loaded in this repository, so
-# run-all.sh never reaches this suite.
+# machine is touched. Self-contained: it spawns no heavyweight build or verification tool, so
+# it runs the same way standalone or under the shared suite runner.
 #
 # Exit codes: 0 all cases PASS; 1 at least one case FAILED; 2 environment error.
 

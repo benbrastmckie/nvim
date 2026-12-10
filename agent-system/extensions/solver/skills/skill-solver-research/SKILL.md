@@ -72,6 +72,23 @@ Read the metadata file from `specs/{N}_{SLUG}/.return-meta.json`, including `mem
 Follow `@.claude/context/patterns/skill-postflight-flow.md` in full: `field_name=**Research**`,
 `next_field=**Plan**`.
 
+## MUST NOT (Postflight Boundary)
+
+After the agent returns, this skill MUST NOT:
+
+1. **Re-run solver searches** - All backend and API research is done by agent
+2. **Run the solver** - Encoding checks and verification are done by agent
+3. **Analyze or grep source** - Analysis is agent work
+4. **Write or edit research reports** - Artifact creation is agent work
+
+See `context/standards/postflight-tool-restrictions.md` § "MUST NOT Section Template"
+for the full PROHIBITION clause (the lead skill must not continue, complete, or "fill in" a
+partial/failed subagent's work; report the status and let the user re-run the research-phase
+dispatch) and the postflight-phase allowed-operations list (read metadata, state.json/TODO.md
+updates, artifact linking, git commit, cleanup).
+
+---
+
 ## Error Handling
 
 ### Input Validation Errors

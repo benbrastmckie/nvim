@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # test-solver-offload-policy.sh - Regression suite for solver-offload-policy-lib.sh. Builds its
 # own scratch policy files under WORKDIR (via SOLVER_OFFLOAD_POLICY_FILE), so the real tracked
-# offload-policy.json is never touched. Runs DIRECTLY: the solver extension is not loaded in
-# this repository, so run-all.sh never reaches this suite.
+# offload-policy.json is never touched. Self-contained: it spawns no heavyweight build or
+# verification tool, so it runs the same way standalone or under the shared suite runner.
 #
 # Covers: present (valid ceiling + shape), absent (no file), malformed (unparseable JSON), and
 # ceiling-missing (valid JSON, no numeric ceiling_usd) -- every case must behave identically

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# test-solver-offload-cost.sh - Regression suite for lib/solver-offload-cost-lib.sh. Runs
-# directly (the solver extension is not loaded in this repository, so run-all.sh never reaches
-# this suite -- see the task record's own WORK note on this).
+# test-solver-offload-cost.sh - Regression suite for lib/solver-offload-cost-lib.sh. Self-contained:
+# it spawns no heavyweight build or verification tool, so it runs the same way standalone or
+# under the shared suite runner.
 #
 # The fixture table (fixtures/offload/pricing-fixture.json) carries date PLACEHOLDERS
 # (__TODAY__, __STALE__) rather than literal dates, because a staleness test pinned to a literal

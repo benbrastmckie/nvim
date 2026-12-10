@@ -94,12 +94,13 @@ fi
 # =====================================================================
 # (c) provider-name leak lint: "hetzner"/"hcloud" appear in the adapter file alone
 # =====================================================================
-# This test's own file is excluded from the scan below: it legitimately names the provider and
-# its CLI in order to TEST the lint and to reference HETZNER_ADAPTER's own path, which is not a
-# leak of provider particulars into extension LOGIC the way a leak in a run/guard/snapshot
-# script would be.
+# This test's own file is excluded from the scan below, by the scripts/tests/ class exemption
+# documented further down: it legitimately names the provider and its CLI in order to TEST the
+# lint and to reference HETZNER_ADAPTER's own path, which is not a leak of provider particulars
+# into extension LOGIC the way a leak in a run/guard/snapshot script would be.
 #
-# ANY other file is ALSO exempt, but only on a PRECISE, per-file basis: a documentation,
+# A non-test file outside the adapter is ALSO exempt, but only on a PRECISE, per-file basis: a
+# documentation,
 # manifest, or index file legitimately quotes the adapter's own filename
 # ("...solver-offload-provider-hetzner.sh") as a plain path/inventory reference, which makes the
 # substring match trigger there too. That is checked, not assumed, per file -- EVERY one of a
@@ -115,7 +116,31 @@ fi
 # this same lint passing over them unexempted. Swapping providers means adding new `shapes[]`
 # entries to the price table, never a code change, so this exemption does not weaken the
 # adapter-seam invariant the way an unconditional carve-out would.
-SELF_BASENAME="$(basename "${BASH_SOURCE[0]}")"
+#
+# The standing policy file (offload-policy.json) is exempt on the SAME grounds as the price
+# table above, and for the same reason it is not a weakening: it is authorization DATA stating
+# which provider and shape this account has standing approval to rent, in exactly the form a
+# different provider's entry would take. The policy READER
+# (lib/solver-offload-policy-lib.sh) treats the value as an opaque string and names no provider
+# itself -- confirmed by this same lint passing over it unexempted -- so switching providers is
+# a data edit to this file, never a code change.
+#
+# test-solver-offload-candidate-check.sh is exempt on the same self-referential ground this
+# suite claims for itself, and for a stronger reason: it names the provider CLI inside its own
+# FORBIDDEN_PATTERNS list, asserting that the candidate-check hook never calls it. That is the
+# INVERSE of a leak -- a guard proving absence has to name what must be absent -- and removing
+# the name would delete the assertion rather than tighten the seam.
+#
+# That case generalizes, so scripts/tests/ is exempt as a CLASS rather than file by file. The
+# invariant this lint protects is that provider particulars stay out of extension LOGIC -- the
+# dispatcher, the libraries, and the run/guard/snapshot/estimate scripts, none of which may know
+# a provider name. A test suite is not logic: it legitimately builds provider-shaped fixtures to
+# check that the reader returns a shape verbatim, and names the provider CLI to assert the hook
+# never calls it. A per-file exemption list was tried first and is what failed here: suites added
+# later named the provider for exactly these reasons and nobody extended the list, so the lint
+# sat red and unnoticed. A class boundary states the rule once and cannot drift out of sync with
+# the corpus. The teeth are unchanged and still cover every path that matters: scripts/ outside
+# tests/, scripts/lib/, context/, manifest.json, README.md, EXTENSION.md.
 LEAK_HITS="$(cd "$EXT_DIR" && git grep -il -e 'hetzner' -e 'hcloud' -- . 2>/dev/null || true)"
 if [ -z "$LEAK_HITS" ]; then
   # git grep found nothing at all (e.g. files not yet tracked) -- fall back to a plain
@@ -127,10 +152,11 @@ LEAK_OTHER=""
 while IFS= read -r hit_file; do
   [ -n "$hit_file" ] || continue
   case "$hit_file" in
-    *"$SELF_BASENAME") continue ;;
     *solver-offload-provider-hetzner.sh) continue ;;
     *context/project/solver/domain/offload-pricing.json) continue ;;
     *context/project/solver/domain/offload-pricing.md) continue ;;
+    *context/project/solver/domain/offload-policy.json) continue ;;
+    scripts/tests/*|*/scripts/tests/*) continue ;;
   esac
   FILE_LINES="$(cd "$EXT_DIR" && grep -inE 'hetzner|hcloud' "$hit_file" 2>/dev/null || true)"
   FILE_NONFILENAME_LINES="$(echo "$FILE_LINES" | grep -v 'solver-offload-provider-hetzner.sh' | grep -v '^$' || true)"

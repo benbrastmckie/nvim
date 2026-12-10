@@ -3,8 +3,8 @@
 # own scratch XDG_STATE_HOME ledger and its own scratch price table (patched from the shared
 # pricing-fixture.json, same __TODAY__/__STALE__ placeholder convention as
 # test-solver-offload-cost.sh/-ledger.sh), so no real run record or real price table on this
-# machine is touched. Runs DIRECTLY: the solver extension is not loaded in this repository, so
-# run-all.sh never reaches this suite.
+# machine is touched. Self-contained: it spawns no heavyweight build or verification tool, so
+# it runs the same way standalone or under the shared suite runner.
 #
 # Exit codes: 0 all cases PASS; 1 at least one case FAILED; 2 environment error.
 

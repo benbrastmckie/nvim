@@ -238,6 +238,16 @@ test-skill-base-lifecycle.sh	integration	invokes:deploy-headless.sh
 test-slice-gate-forecast.sh	unit	-
 test-slice-greenness.sh	unit	-
 test-slice-series.sh	integration	references:verify-deploy.sh (asserted literal in a generated body, not a spawn)
+test-solver-offload-candidate-check.sh	unit	-
+test-solver-offload-cost.sh	unit	-
+test-solver-offload-estimate.sh	unit	-
+test-solver-offload-fingerprint.sh	unit	-
+test-solver-offload-guard.sh	unit	-
+test-solver-offload-ledger.sh	unit	-
+test-solver-offload-policy.sh	unit	-
+test-solver-offload-provider-seam.sh	unit	-
+test-solver-offload-run-dryrun.sh	unit	-
+test-solver-offload-runstate.sh	unit	-
 test-source-store-path-lib.sh	unit	-
 test-specs-artifact-corpus.sh	unit	-
 test-specs-ignore-lib.sh	unit	-

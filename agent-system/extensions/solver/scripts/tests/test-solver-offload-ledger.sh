@@ -2,8 +2,8 @@
 # test-solver-offload-ledger.sh - Regression suite for solver-offload-ledger.sh. Builds its own
 # scratch XDG_STATE_HOME with synthetic run.json records (via runstate_open/runstate_mark/
 # runstate_close) and its own scratch price table (via SOLVER_OFFLOAD_PRICING_TABLE), so no real
-# run record on this machine is touched by this suite. Runs DIRECTLY: the solver extension is
-# not loaded in this repository, so run-all.sh never reaches this suite.
+# run record on this machine is touched by this suite. Self-contained: it spawns no heavyweight
+# build or verification tool, so it runs the same way standalone or under the shared runner.
 #
 # Exit codes: 0 all cases PASS; 1 at least one case FAILED; 2 environment error.
 

@@ -1,109 +1,8 @@
 {
+  "integration_branch": "master",
+  "version": "1.0.0",
   "extensions": {
-    "nix": {
-      "merged_sections": {
-        "settings": {
-          "permissions": {
-            "type": "merged",
-            "children": {
-              "allow": {
-                "type": "appended",
-                "items": [
-                  "mcp__nixos__nix",
-                  "mcp__nixos__nix_versions"
-                ]
-              }
-            }
-          }
-        },
-        "index": {
-          "paths": [
-            "project/nix/README.md",
-            "project/nix/domain/nix-language.md",
-            "project/nix/domain/flakes.md",
-            "project/nix/domain/nixos-modules.md",
-            "project/nix/domain/home-manager.md",
-            "project/nix/patterns/module-patterns.md",
-            "project/nix/patterns/overlay-patterns.md",
-            "project/nix/patterns/derivation-patterns.md",
-            "project/nix/standards/nix-style-guide.md",
-            "project/nix/tools/nixos-rebuild-guide.md",
-            "project/nix/tools/home-manager-guide.md",
-            "project/nix/tools/mcp-nixos-integration.md"
-          ]
-        }
-      },
-      "installed_dirs": [],
-      "source_content_digest": "v1:eccbe4bb559e96ff497b7b120ddb5238c67cc595795c35d0226c6647298bc7fd",
-      "source_git_head": "ff9d2e978ccfb22ebbce197b5a5ee6bdfca0bb71",
-      "status": "active",
-      "version": "1.0.0",
-      "installed_files": [
-        ".claude/agents/nix-research-agent.md",
-        ".claude/agents/nix-implementation-agent.md",
-        ".claude/rules/nix.md",
-        ".claude/skills/skill-nix-research/SKILL.md",
-        ".claude/skills/skill-nix-implementation/SKILL.md",
-        ".claude/context/project/nix/README.md",
-        ".claude/context/project/nix/domain/flakes.md",
-        ".claude/context/project/nix/domain/home-manager.md",
-        ".claude/context/project/nix/domain/nix-language.md",
-        ".claude/context/project/nix/domain/nixos-modules.md",
-        ".claude/context/project/nix/patterns/derivation-patterns.md",
-        ".claude/context/project/nix/patterns/module-patterns.md",
-        ".claude/context/project/nix/patterns/overlay-patterns.md",
-        ".claude/context/project/nix/standards/nix-style-guide.md",
-        ".claude/context/project/nix/tools/home-manager-guide.md",
-        ".claude/context/project/nix/tools/mcp-nixos-integration.md",
-        ".claude/context/project/nix/tools/nixos-rebuild-guide.md",
-        ".claude/scripts/nix-preflight.sh",
-        ".claude/scripts/nix-context.sh",
-        ".claude/extensions/nix/manifest.json"
-      ],
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nix",
-      "loaded_at": "2026-12-10T14:46:13Z",
-      "data_skeleton_files": []
-    },
     "literature": {
-      "merged_sections": {
-        "index": {
-          "paths": [
-            "project/literature/domain/literature-index.md",
-            "project/literature/patterns/agent-exploration.md",
-            "project/literature/patterns/adhoc-navigation-directive.md",
-            "project/literature/patterns/zotero-pdf-resolution.md",
-            "project/literature/domain/format-decision.md",
-            "project/literature/patterns/zotero-item-creation.md",
-            "project/literature/domain/extension-dependencies.md",
-            "project/literature/domain/sparse-coverage.md",
-            "project/literature/domain/zotero-integration.md",
-            "project/literature/patterns/literature-command-modes.md",
-            "project/literature/patterns/cite-workflow.md",
-            "project/literature/tools/literature-dir-config.md",
-            "project/literature/tools/zotero-scripts.md",
-            "guides/literature-organization.md",
-            "project/literature/patterns/chunk-file-conventions.md",
-            "project/literature/domain/pymupdf4llm-fragmentation.md",
-            "project/literature/domain/corpus-directory-conventions.md",
-            "project/literature/patterns/shared-module-extraction-for-gate-checks.md",
-            "project/literature/patterns/provenance-fidelity.md",
-            "project/literature/domain/fts5-query-semantics.md",
-            "project/literature/domain/tier3-provider-fallback.md",
-            "project/literature/patterns/literature-rebuild-mode.md",
-            "project/literature/patterns/literature-import-pipeline-mode.md",
-            "project/literature/patterns/literature-search-mode.md",
-            "project/literature/patterns/literature-index-mode.md",
-            "project/literature/patterns/literature-convert-mode.md",
-            "project/literature/patterns/literature-validate-mode.md",
-            "project/literature/patterns/literature-ingest-mode.md"
-          ]
-        }
-      },
-      "installed_dirs": [],
-      "source_content_digest": "v1:81a73b350d3ff8bb1bc68b6f7fb7780f9cf279fddd00b9eeb0954283fa991e98",
-      "source_git_head": "3ffa840fbeb2867d37c60e978e1ea48e22131bbc",
-      "status": "active",
-      "version": "2.0.0",
       "installed_files": [
         ".claude/agents/literature-agent.md",
         ".claude/commands/literature.md",
@@ -197,11 +96,91 @@
         ".claude/extensions/literature/manifest.json"
       ],
       "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/literature",
-      "loaded_at": "2026-12-10T14:46:13Z",
-      "data_skeleton_files": []
-    },
-    "sapience": {
+      "version": "2.0.0",
+      "data_skeleton_files": [],
       "merged_sections": {
+        "index": {
+          "paths": [
+            "project/literature/domain/literature-index.md",
+            "project/literature/patterns/agent-exploration.md",
+            "project/literature/patterns/adhoc-navigation-directive.md",
+            "project/literature/patterns/zotero-pdf-resolution.md",
+            "project/literature/domain/format-decision.md",
+            "project/literature/patterns/zotero-item-creation.md",
+            "project/literature/domain/extension-dependencies.md",
+            "project/literature/domain/sparse-coverage.md",
+            "project/literature/domain/zotero-integration.md",
+            "project/literature/patterns/literature-command-modes.md",
+            "project/literature/patterns/cite-workflow.md",
+            "project/literature/tools/literature-dir-config.md",
+            "project/literature/tools/zotero-scripts.md",
+            "guides/literature-organization.md",
+            "project/literature/patterns/chunk-file-conventions.md",
+            "project/literature/domain/pymupdf4llm-fragmentation.md",
+            "project/literature/domain/corpus-directory-conventions.md",
+            "project/literature/patterns/shared-module-extraction-for-gate-checks.md",
+            "project/literature/patterns/provenance-fidelity.md",
+            "project/literature/domain/fts5-query-semantics.md",
+            "project/literature/domain/tier3-provider-fallback.md",
+            "project/literature/patterns/literature-rebuild-mode.md",
+            "project/literature/patterns/literature-import-pipeline-mode.md",
+            "project/literature/patterns/literature-search-mode.md",
+            "project/literature/patterns/literature-index-mode.md",
+            "project/literature/patterns/literature-convert-mode.md",
+            "project/literature/patterns/literature-validate-mode.md",
+            "project/literature/patterns/literature-ingest-mode.md"
+          ]
+        }
+      },
+      "installed_dirs": [],
+      "source_content_digest": "v1:81a73b350d3ff8bb1bc68b6f7fb7780f9cf279fddd00b9eeb0954283fa991e98",
+      "status": "active",
+      "loaded_at": "2026-12-10T15:11:57Z",
+      "source_git_head": "3ffa840fbeb2867d37c60e978e1ea48e22131bbc"
+    },
+    "nix": {
+      "installed_files": [
+        ".claude/agents/nix-research-agent.md",
+        ".claude/agents/nix-implementation-agent.md",
+        ".claude/rules/nix.md",
+        ".claude/skills/skill-nix-research/SKILL.md",
+        ".claude/skills/skill-nix-implementation/SKILL.md",
+        ".claude/context/project/nix/README.md",
+        ".claude/context/project/nix/domain/flakes.md",
+        ".claude/context/project/nix/domain/home-manager.md",
+        ".claude/context/project/nix/domain/nix-language.md",
+        ".claude/context/project/nix/domain/nixos-modules.md",
+        ".claude/context/project/nix/patterns/derivation-patterns.md",
+        ".claude/context/project/nix/patterns/module-patterns.md",
+        ".claude/context/project/nix/patterns/overlay-patterns.md",
+        ".claude/context/project/nix/standards/nix-style-guide.md",
+        ".claude/context/project/nix/tools/home-manager-guide.md",
+        ".claude/context/project/nix/tools/mcp-nixos-integration.md",
+        ".claude/context/project/nix/tools/nixos-rebuild-guide.md",
+        ".claude/scripts/nix-preflight.sh",
+        ".claude/scripts/nix-context.sh",
+        ".claude/extensions/nix/manifest.json"
+      ],
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nix",
+      "version": "1.0.0",
+      "data_skeleton_files": [],
+      "merged_sections": {
+        "index": {
+          "paths": [
+            "project/nix/README.md",
+            "project/nix/domain/nix-language.md",
+            "project/nix/domain/flakes.md",
+            "project/nix/domain/nixos-modules.md",
+            "project/nix/domain/home-manager.md",
+            "project/nix/patterns/module-patterns.md",
+            "project/nix/patterns/overlay-patterns.md",
+            "project/nix/patterns/derivation-patterns.md",
+            "project/nix/standards/nix-style-guide.md",
+            "project/nix/tools/nixos-rebuild-guide.md",
+            "project/nix/tools/home-manager-guide.md",
+            "project/nix/tools/mcp-nixos-integration.md"
+          ]
+        },
         "settings": {
           "permissions": {
             "type": "merged",
@@ -209,102 +188,21 @@
               "allow": {
                 "type": "appended",
                 "items": [
-                  "mcp__sapience__sapience",
-                  "mcp__sapience__sapience_search",
-                  "mcp__sapience__sapience_briefing",
-                  "mcp__sapience__sapience_context",
-                  "mcp__sapience__sapience_ask",
-                  "mcp__sapience__sapience_outstanding",
-                  "mcp__sapience__sapience_papers"
-                ]
-              }
-            }
-          },
-          "hooks": {
-            "type": "merged",
-            "children": {
-              "SessionStart": {
-                "type": "appended",
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --briefing-text 2>/dev/null || true"
-                      }
-                    ]
-                  }
-                ]
-              },
-              "SessionEnd": {
-                "type": "appended",
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "async": true,
-                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --receipt 2>/dev/null || true"
-                      }
-                    ]
-                  }
-                ]
-              },
-              "PreToolUse": {
-                "type": "hook_merged",
-                "hook_items": [],
-                "items": []
-              },
-              "UserPromptSubmit": {
-                "type": "appended",
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "[ -f \"$HOME/.sapience/sapience_cli.py\" ] && python3 \"$HOME/.sapience/sapience_cli.py\" hook prompt 2>/dev/null || true",
-                        "timeout": 3
-                      }
-                    ]
-                  }
-                ]
-              },
-              "Stop": {
-                "type": "appended",
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && OUT=$(timeout 8 python3 \"$HOME/.sapience/mcp.py\" --effect-line 2>/dev/null) && { printf '%s' \"$OUT\" | jq -e . >/dev/null 2>&1 && printf '%s\\n' \"$OUT\"; }; true",
-                        "timeout": 10
-                      }
-                    ]
-                  }
+                  "mcp__nixos__nix",
+                  "mcp__nixos__nix_versions"
                 ]
               }
             }
           }
-        },
-        "index": {
-          "paths": [
-            "project/sapience/README.md",
-            "project/sapience/domain/vault-model.md",
-            "project/sapience/domain/review-gate-boundary.md",
-            "project/sapience/domain/per-repo-scoping.md",
-            "project/sapience/domain/injection-site-scoping.md",
-            "project/sapience/domain/transcript-filter-ceiling.md",
-            "project/sapience/domain/command-draft-and-picker.md",
-            "project/sapience/domain/subagent-orientation.md",
-            "project/sapience/domain/linked-repo-write-policy.md"
-          ]
         }
       },
       "installed_dirs": [],
-      "source_content_digest": "v1:b8b27acec79af9f08a57886067cc3f7d5db721bb480943a6e043780547391fba",
-      "source_git_head": "3ffeaaecd43a37d959c8954db2fd4a7df254c17e",
+      "source_content_digest": "v1:eccbe4bb559e96ff497b7b120ddb5238c67cc595795c35d0226c6647298bc7fd",
       "status": "active",
-      "version": "1.0.0",
+      "loaded_at": "2026-12-10T15:11:57Z",
+      "source_git_head": "ff9d2e978ccfb22ebbce197b5a5ee6bdfca0bb71"
+    },
+    "sapience": {
       "installed_files": [
         ".claude/commands/sapience.md",
         ".claude/rules/sapience-write-path.md",
@@ -343,25 +241,36 @@
         ".claude/extensions/sapience/manifest.json"
       ],
       "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/sapience",
-      "loaded_at": "2026-12-10T14:46:13Z",
-      "data_skeleton_files": []
-    },
-    "email": {
+      "version": "1.0.0",
+      "data_skeleton_files": [],
       "merged_sections": {
+        "index": {
+          "paths": [
+            "project/sapience/README.md",
+            "project/sapience/domain/vault-model.md",
+            "project/sapience/domain/review-gate-boundary.md",
+            "project/sapience/domain/per-repo-scoping.md",
+            "project/sapience/domain/injection-site-scoping.md",
+            "project/sapience/domain/transcript-filter-ceiling.md",
+            "project/sapience/domain/command-draft-and-picker.md",
+            "project/sapience/domain/subagent-orientation.md",
+            "project/sapience/domain/linked-repo-write-policy.md"
+          ]
+        },
         "settings": {
           "permissions": {
             "type": "merged",
             "children": {
-              "deny": {
+              "allow": {
                 "type": "appended",
                 "items": [
-                  "Bash(himalaya message delete*)",
-                  "Bash(himalaya message move*)",
-                  "Bash(himalaya * send*)",
-                  "Bash(himalaya folder expunge*)",
-                  "Bash(msmtp*)",
-                  "Bash(secret-tool*)",
-                  "Bash(rm *Mail*)"
+                  "mcp__sapience__sapience",
+                  "mcp__sapience__sapience_search",
+                  "mcp__sapience__sapience_briefing",
+                  "mcp__sapience__sapience_context",
+                  "mcp__sapience__sapience_ask",
+                  "mcp__sapience__sapience_outstanding",
+                  "mcp__sapience__sapience_papers"
                 ]
               }
             }
@@ -369,45 +278,154 @@
           "hooks": {
             "type": "merged",
             "children": {
-              "PreToolUse": {
-                "type": "hook_merged",
-                "hook_items": [],
+              "UserPromptSubmit": {
+                "type": "appended",
                 "items": [
                   {
                     "hooks": [
                       {
                         "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/mail-guard.sh 2>/dev/null || echo '{}'"
+                        "command": "[ -f \"$HOME/.sapience/sapience_cli.py\" ] && python3 \"$HOME/.sapience/sapience_cli.py\" hook prompt 2>/dev/null || true",
+                        "timeout": 3
                       }
-                    ],
-                    "matcher": "Bash"
+                    ]
+                  }
+                ]
+              },
+              "SessionStart": {
+                "type": "appended",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --briefing-text 2>/dev/null || true"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "SessionEnd": {
+                "type": "appended",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --receipt 2>/dev/null || true",
+                        "async": true
+                      }
+                    ]
+                  }
+                ]
+              },
+              "PreToolUse": {
+                "items": [],
+                "hook_items": [],
+                "type": "hook_merged"
+              },
+              "Stop": {
+                "type": "appended",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && OUT=$(timeout 8 python3 \"$HOME/.sapience/mcp.py\" --effect-line 2>/dev/null) && { printf '%s' \"$OUT\" | jq -e . >/dev/null 2>&1 && printf '%s\\n' \"$OUT\"; }; true",
+                        "timeout": 10
+                      }
+                    ]
                   }
                 ]
               }
             }
           }
-        },
+        }
+      },
+      "installed_dirs": [],
+      "source_content_digest": "v1:b8b27acec79af9f08a57886067cc3f7d5db721bb480943a6e043780547391fba",
+      "status": "active",
+      "loaded_at": "2026-12-10T15:11:57Z",
+      "source_git_head": "6a2990f944ef6651fc85dde5adcc9c7f9f40914d"
+    },
+    "solver": {
+      "installed_files": [
+        ".claude/agents/solver-research-agent.md",
+        ".claude/agents/solver-implementation-agent.md",
+        ".claude/skills/skill-solver-research/SKILL.md",
+        ".claude/skills/skill-solver-implementation/SKILL.md",
+        ".claude/context/project/solver/README.md",
+        ".claude/context/project/solver/domain/backend-selection.md",
+        ".claude/context/project/solver/domain/cloud-offload.md",
+        ".claude/context/project/solver/domain/no-offload-command-decision.md",
+        ".claude/context/project/solver/domain/offload-authorization.md",
+        ".claude/context/project/solver/domain/offload-policy.json",
+        ".claude/context/project/solver/domain/offload-pricing.json",
+        ".claude/context/project/solver/domain/offload-pricing.md",
+        ".claude/context/project/solver/domain/smt-patterns.md",
+        ".claude/context/project/solver/domain/solver-apis.md",
+        ".claude/context/project/solver/patterns/bitvector-operations.md",
+        ".claude/context/project/solver/patterns/constraint-generation.md",
+        ".claude/context/project/solver/patterns/quantifier-instantiation.md",
+        ".claude/context/project/solver/patterns/resource-limits.md",
+        ".claude/scripts/lib/solver-offload-cost-lib.sh",
+        ".claude/scripts/lib/solver-offload-fingerprint-lib.sh",
+        ".claude/scripts/lib/solver-offload-guard-lib.sh",
+        ".claude/scripts/lib/solver-offload-policy-lib.sh",
+        ".claude/scripts/lib/solver-offload-provider-hetzner.sh",
+        ".claude/scripts/lib/solver-offload-provider.sh",
+        ".claude/scripts/lib/solver-offload-runstate-lib.sh",
+        ".claude/scripts/lib/solver-offload-toolchain-lib.sh",
+        ".claude/scripts/solver-offload-candidate-check.sh",
+        ".claude/scripts/solver-offload-estimate.sh",
+        ".claude/scripts/solver-offload-ledger.sh",
+        ".claude/scripts/solver-offload-preflight.sh",
+        ".claude/scripts/solver-offload-reap.sh",
+        ".claude/scripts/solver-offload-run.sh",
+        ".claude/scripts/solver-offload-snapshot.sh",
+        ".claude/scripts/tests/fixtures/offload/map-dependency-artifact.jsonl",
+        ".claude/scripts/tests/fixtures/offload/map-root-only.jsonl",
+        ".claude/scripts/tests/fixtures/offload/pricing-fixture.json",
+        ".claude/scripts/tests/test-solver-offload-candidate-check.sh",
+        ".claude/scripts/tests/test-solver-offload-cost.sh",
+        ".claude/scripts/tests/test-solver-offload-estimate.sh",
+        ".claude/scripts/tests/test-solver-offload-fingerprint.sh",
+        ".claude/scripts/tests/test-solver-offload-guard.sh",
+        ".claude/scripts/tests/test-solver-offload-ledger.sh",
+        ".claude/scripts/tests/test-solver-offload-policy.sh",
+        ".claude/scripts/tests/test-solver-offload-provider-seam.sh",
+        ".claude/scripts/tests/test-solver-offload-run-dryrun.sh",
+        ".claude/scripts/tests/test-solver-offload-runstate.sh",
+        ".claude/extensions/solver/manifest.json"
+      ],
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/solver",
+      "version": "1.0.0",
+      "data_skeleton_files": [],
+      "merged_sections": {
         "index": {
           "paths": [
-            "project/email/email-preferences.md",
-            "project/email/domain/wrapper-contracts.md",
-            "project/email/domain/safety-invariants.md",
-            "project/email/domain/index-architecture.md",
-            "project/email/domain/staleness-detection.md",
-            "project/email/domain/archive-mode-risk.md",
-            "project/email/patterns/bulk-bucket-review.md",
-            "project/email/patterns/propose-review-confirm-execute.md",
-            "project/email/standards/recall-on-keep-bias.md",
-            "project/email/design/email-to-memory-preferences.md",
-            "project/email/patterns/email-cleanup-all-mode.md"
+            "project/solver/domain/solver-apis.md",
+            "project/solver/domain/smt-patterns.md",
+            "project/solver/domain/backend-selection.md",
+            "project/solver/patterns/constraint-generation.md",
+            "project/solver/patterns/bitvector-operations.md",
+            "project/solver/patterns/quantifier-instantiation.md",
+            "project/solver/patterns/resource-limits.md",
+            "project/solver/domain/cloud-offload.md",
+            "project/solver/domain/offload-pricing.md",
+            "project/solver/domain/offload-authorization.md",
+            "project/solver/domain/no-offload-command-decision.md",
+            "project/solver/README.md"
           ]
         }
       },
       "installed_dirs": [],
-      "source_content_digest": "v1:91d4ce8c4095080c757be95f60016dbf85d70aefb22728e168cd37a930711fd7",
-      "source_git_head": "bbee588d09d601ec148d084d77c35cd79654931d",
+      "source_content_digest": "v1:958dd843b4a7ddc1df16f6b4e59e4c6f27c073834afdcc65008360749b902d65",
       "status": "active",
-      "version": "1.0.0",
+      "loaded_at": "2026-12-10T15:11:57Z",
+      "source_git_head": "8b210b89834ba6b9bb65278c90b470b0155f3634"
+    },
+    "email": {
       "installed_files": [
         ".claude/agents/email-implementation-agent.md",
         ".claude/commands/email.md",
@@ -430,426 +448,235 @@
         ".claude/extensions/email/manifest.json"
       ],
       "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/email",
-      "loaded_at": "2026-12-10T14:46:13Z",
-      "data_skeleton_files": []
-    },
-    "core": {
+      "version": "1.0.0",
+      "data_skeleton_files": [],
       "merged_sections": {
+        "index": {
+          "paths": [
+            "project/email/email-preferences.md",
+            "project/email/domain/wrapper-contracts.md",
+            "project/email/domain/safety-invariants.md",
+            "project/email/domain/index-architecture.md",
+            "project/email/domain/staleness-detection.md",
+            "project/email/domain/archive-mode-risk.md",
+            "project/email/patterns/bulk-bucket-review.md",
+            "project/email/patterns/propose-review-confirm-execute.md",
+            "project/email/standards/recall-on-keep-bias.md",
+            "project/email/design/email-to-memory-preferences.md",
+            "project/email/patterns/email-cleanup-all-mode.md"
+          ]
+        },
         "settings": {
           "hooks": {
             "type": "merged",
             "children": {
-              "SessionStart": {
-                "type": "hook_merged",
-                "hook_items": [],
+              "PreToolUse": {
                 "items": [
                   {
                     "hooks": [
                       {
                         "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-clear-task-number.sh 2>/dev/null || echo '{}'"
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/mail-guard.sh 2>/dev/null || echo '{}'"
                       }
                     ],
-                    "matcher": "*"
-                  },
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/log-session.sh 2>/dev/null || echo '{}'"
-                      }
-                    ],
-                    "matcher": "startup"
+                    "matcher": "Bash"
                   }
-                ]
-              },
-              "SubagentStop": {
-                "type": "hook_merged",
+                ],
                 "hook_items": [],
+                "type": "hook_merged"
+              }
+            }
+          },
+          "permissions": {
+            "type": "merged",
+            "children": {
+              "deny": {
+                "type": "appended",
                 "items": [
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/subagent-postflight.sh 2>/dev/null || echo '{}'",
-                        "timeout": 30000
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null || echo '{}'"
-                      }
-                    ],
-                    "matcher": "*"
-                  }
+                  "Bash(himalaya message delete*)",
+                  "Bash(himalaya message move*)",
+                  "Bash(himalaya * send*)",
+                  "Bash(himalaya folder expunge*)",
+                  "Bash(msmtp*)",
+                  "Bash(secret-tool*)",
+                  "Bash(rm *Mail*)"
                 ]
-              },
+              }
+            }
+          }
+        }
+      },
+      "installed_dirs": [],
+      "source_content_digest": "v1:91d4ce8c4095080c757be95f60016dbf85d70aefb22728e168cd37a930711fd7",
+      "status": "active",
+      "loaded_at": "2026-12-10T15:11:57Z",
+      "source_git_head": "bbee588d09d601ec148d084d77c35cd79654931d"
+    },
+    "git": {
+      "installed_files": [
+        ".claude/commands/slice.md",
+        ".claude/commands/please.md",
+        ".claude/commands/tag.md",
+        ".claude/skills/skill-tag/SKILL.md",
+        ".claude/context/contracts/slice-greenness-check.md",
+        ".claude/scripts/slice-series.sh",
+        ".claude/scripts/slice-greenness.sh",
+        ".claude/scripts/slice-gate-forecast.sh",
+        ".claude/scripts/tests/test-slice-series.sh",
+        ".claude/scripts/tests/test-slice-greenness.sh",
+        ".claude/scripts/tests/test-slice-gate-forecast.sh",
+        ".claude/scripts/tests/test-please-grant.sh",
+        ".claude/hooks/please-grant.sh",
+        ".claude/extensions/git/manifest.json"
+      ],
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/git",
+      "version": "1.0.0",
+      "data_skeleton_files": [],
+      "merged_sections": {
+        "index": {
+          "paths": [
+            "contracts/slice-greenness-check.md"
+          ]
+        },
+        "settings": {
+          "hooks": {
+            "type": "merged",
+            "children": {
               "UserPromptSubmit": {
-                "type": "hook_merged",
+                "items": [],
                 "hook_items": [
                   {
                     "matcher": "*",
                     "hook": {
                       "type": "command",
-                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-task-number.sh 2>/dev/null || echo '{}'"
-                    }
-                  },
-                  {
-                    "matcher": "*",
-                    "hook": {
-                      "type": "command",
-                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-preflight-status.sh 2>/dev/null || echo '{}'"
+                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/please-grant.sh"
                     }
                   }
                 ],
-                "items": []
-              },
-              "PostToolUse": {
-                "type": "hook_merged",
-                "hook_items": [],
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash -c 'FILE=$(echo \"$CLAUDE_TOOL_INPUT\" | jq -r \".file_path // empty\" 2>/dev/null); if [[ \"$FILE\" == *\"specs/state.json\"* ]]; then bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-state-sync.sh 2>/dev/null || echo \"{}\"; else echo \"{}\"; fi'"
-                      }
-                    ],
-                    "matcher": "Write"
-                  },
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-handoff-location.sh"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-meta-write.sh 2>/dev/null || echo '{}'"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-plan-write.sh 2>/dev/null || echo '{}'"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-artifact.sh 2>/dev/null || echo '{}'"
-                      }
-                    ],
-                    "matcher": "Write|Edit"
-                  },
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/detect-noop-bash.sh 2>/dev/null || echo '{}'"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/record-stash-provenance.sh 2>/dev/null || echo '{}'"
-                      }
-                    ],
-                    "matcher": "Bash"
-                  }
-                ]
-              },
-              "PreToolUse": {
-                "type": "hook_merged",
-                "hook_items": [],
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-task-references.sh"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-record-versioning.sh"
-                      }
-                    ],
-                    "matcher": "Write|Edit"
-                  },
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-destructive-git.sh"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-bounded-waiter.sh"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-task-creation-audit.sh"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-python-state-write.sh"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-gh-write.sh"
-                      }
-                    ],
-                    "matcher": "Bash"
-                  },
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-git-push.sh"
-                      }
-                    ],
-                    "matcher": "Bash|Write|Edit"
-                  }
-                ]
-              },
-              "Notification": {
-                "type": "hook_merged",
-                "hook_items": [],
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/tts-notify.sh 2>/dev/null || echo '{}'"
-                      }
-                    ],
-                    "matcher": "permission_prompt|idle_prompt|elicitation_dialog"
-                  }
-                ]
-              },
-              "Stop": {
-                "type": "hook_merged",
-                "hook_items": [],
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post-command.sh 2>/dev/null || echo '{}'"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/claude-stop-notify.sh 2>/dev/null || echo '{}'"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null || echo '{}'"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/orchestrate-conclusion-backstop.sh 2>/dev/null || echo '{}'",
-                        "timeout": 30000
-                      }
-                    ],
-                    "matcher": "*"
-                  }
-                ]
+                "type": "hook_merged"
               }
             }
           }
-        },
+        }
+      },
+      "installed_dirs": [],
+      "source_content_digest": "v1:9c173d03c21572dea9775516e704b3e1bef6133b47fe7c52c72a26229c4b6641",
+      "status": "active",
+      "loaded_at": "2026-12-10T15:11:57Z",
+      "source_git_head": "81d6ed542232b013565c2be5fe470c8ff6a31812"
+    },
+    "approvals": {
+      "installed_files": [
+        ".claude/commands/approve.md",
+        ".claude/skills/skill-approve/SKILL.md",
+        ".claude/context/project/approvals/README.md",
+        ".claude/context/project/approvals/patterns/approve-interaction-design.md",
+        ".claude/context/project/approvals/standards/approval-artifact-convention.md",
+        ".claude/context/project/approvals/standards/confidence-vocabulary.md",
+        ".claude/scripts/approve-classify.sh",
+        ".claude/scripts/approve-guard.sh",
+        ".claude/scripts/approve-paths.sh",
+        ".claude/scripts/tests/test-approve-classify.sh",
+        ".claude/scripts/tests/test-approve-paths.sh",
+        ".claude/scripts/tests/test-approve-refusals.sh",
+        ".claude/scripts/tests/test-approve-structural.sh",
+        ".claude/extensions/approvals/manifest.json"
+      ],
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/approvals",
+      "version": "1.0.0",
+      "data_skeleton_files": [],
+      "merged_sections": {
         "index": {
           "paths": [
-            "architecture/component-checklist.md",
-            "architecture/context-layers.md",
-            "architecture/generation-guidelines.md",
-            "architecture/system-overview.md",
-            "checkpoints/checkpoint-commit.md",
-            "checkpoints/checkpoint-gate-in.md",
-            "checkpoints/checkpoint-gate-out.md",
-            "checkpoints/README.md",
-            "formats/command-output.md",
-            "formats/command-structure.md",
-            "formats/events-format.md",
-            "formats/frontmatter.md",
-            "formats/handoff-artifact.md",
-            "formats/plan-format.md",
-            "formats/progress-file.md",
-            "formats/report-format.md",
-            "formats/return-metadata-file.md",
-            "formats/roadmap-entry-template.md",
-            "formats/roadmap-format.md",
-            "formats/subagent-return.md",
-            "formats/summary-format.md",
-            "formats/task-order-format.md",
-            "guides/extension-development.md",
-            "guides/loader-reference.md",
-            "meta/context-revision-guide.md",
-            "meta/domain-patterns.md",
-            "meta/meta-guide.md",
-            "orchestration/architecture.md",
-            "orchestration/delegation.md",
-            "orchestration/orchestration-core.md",
-            "orchestration/orchestration-reference.md",
-            "orchestration/orchestrator.md",
-            "orchestration/postflight-pattern.md",
-            "orchestration/preflight-pattern.md",
-            "orchestration/sessions.md",
-            "orchestration/state-management.md",
-            "orchestration/validation.md",
-            "patterns/anti-stop-patterns.md",
-            "patterns/artifact-linking-todo.md",
-            "patterns/background-agent-dispatch.md",
-            "patterns/checkpoint-execution.md",
-            "patterns/context-discovery.md",
-            "patterns/early-metadata-pattern.md",
-            "patterns/external-process-wait.md",
-            "patterns/bounded-build-waiter.md",
-            "patterns/file-metadata-exchange.md",
-            "patterns/inline-status-update.md",
-            "patterns/jq-escaping-workarounds.md",
-            "patterns/bounded-block-edit.md",
-            "patterns/infra-failure-discrimination.md",
-            "patterns/system-defect-discrimination.md",
-            "patterns/mcp-tool-recovery.md",
-            "patterns/mcp-server-ownership.md",
-            "patterns/metadata-file-return.md",
-            "patterns/multi-task-operations.md",
-            "patterns/postflight-control.md",
-            "patterns/roadmap-update.md",
-            "patterns/skill-lifecycle.md",
-            "patterns/thin-wrapper-skill.md",
-            "processes/implementation-workflow.md",
-            "processes/planning-workflow.md",
-            "processes/research-workflow.md",
-            "README.md",
-            "reference/artifact-numbering-and-versioning.md",
-            "reference/artifact-templates.md",
-            "reference/README.md",
-            "reference/skill-agent-mapping.md",
-            "reference/state-management-schema.md",
-            "reference/workflow-diagrams.md",
-            "repo/project-overview.md",
-            "repo/update-project.md",
-            "routing.md",
-            "schemas/events-schema.json",
-            "schemas/state-schema.json",
-            "schemas/frontmatter-schema.json",
-            "schemas/subagent-frontmatter.yaml",
-            "standards/analysis-framework.md",
-            "standards/census-methodology.md",
-            "standards/ci-workflow.md",
-            "standards/code-patterns.md",
-            "standards/command-flag-declaration-conventions.md",
-            "standards/documentation-standards.md",
-            "standards/error-handling.md",
-            "standards/git-integration.md",
-            "standards/git-safety.md",
-            "standards/interactive-selection.md",
-            "standards/anchor-pointer-convention.md",
-            "standards/postflight-tool-restrictions.md",
-            "standards/shell-script-testing.md",
-            "standards/shell-strict-mode.md",
-            "standards/status-markers.md",
-            "standards/task-creation-standard.md",
-            "standards/task-management.md",
-            "standards/testing.md",
-            "standards/xml-structure.md",
-            "templates/agent-template.md",
-            "templates/command-template.md",
-            "templates/delegation-context.md",
-            "templates/orchestrator-template.md",
-            "templates/subagent-template.md",
-            "templates/thin-wrapper-skill.md",
-            "troubleshooting/workflow-interruptions.md",
-            "validation.md",
-            "workflows/command-lifecycle.md",
-            "workflows/preflight-postflight.md",
-            "workflows/review-process.md",
-            "workflows/task-breakdown.md",
-            "workflows/meta-interview.md",
-            "index.schema.json",
-            "contracts/adversarial-verification.md",
-            "contracts/anti-analysis.md",
-            "contracts/convergence.md",
-            "contracts/orchestrator-discipline.md",
-            "contracts/recovery.md",
-            "contracts/reference-grounding.md",
-            "contracts/territory.md",
-            "contracts/phase-closure.md",
-            "contracts/pre-edit-gate.md",
-            "contracts/conclusion-stage.md",
-            "contracts/batch-gate-stage.md",
-            "contracts/wrap-up.md",
-            "contracts/plan-status-ownership.md",
-            "contracts/no-task-references-bullet.md",
-            "contracts/handoff-blockers-admission.md",
-            "contracts/modified-files-bullet.md",
-            "contracts/deliverable-file-mandate.md",
-            "patterns/regeneration-is-manual-only.md",
-            "patterns/batch-orchestration-guardrails.md",
-            "patterns/file-footprint-overlap.md",
-            "patterns/dependency-edge-rationale.md",
-            "reference/orchestrator-critical-paths.json",
-            "reference/shared-record-paths.json",
-            "guides/hard-mode-routing.md",
-            "guides/manifest-routing-schema.md",
-            "patterns/batch-drain-loop.md",
-            "patterns/checkpoint-before-overflow.md",
-            "patterns/dispatch-report-not-termination.md",
-            "patterns/context-exhaustion-detection.md",
-            "patterns/context-protective-lead.md",
-            "patterns/lit-stage4a-flow.md",
-            "patterns/skill-preflight-flow.md",
-            "patterns/skill-postflight-flow.md",
-            "patterns/skill-self-execution-fallback.md",
-            "patterns/subagent-continuation-loop.md",
-            "patterns/task-lock.md",
-            "patterns/topic-assignment-pattern.md",
-            "standards/git-staging-scope.md",
-            "standards/absent-specs-git-history.md",
-            "standards/orchestrator-runtime-files.md",
-            "standards/user-decision-contract.md",
-            "standards/push-consent-relay.md",
-            "standards/context-tier-semantics.md",
-            "standards/task-reference-exemptions.md",
-            "standards/record-version-exemptions.md",
-            "standards/git-workflow-narrative.md",
-            "standards/source-store-deploy-boundary-narrative.md",
-            "standards/error-recovery-strategies.md",
-            "patterns/todo-archival-reference.md",
-            "patterns/orchestrate-batch-results-template.md",
-            "patterns/deploy-orphan-detection.md",
-            "contracts/return-meta-artifacts-template.md",
-            "contracts/dispatch-freshness-precheck.md",
-            "contracts/route-verdict.md",
-            "patterns/hold-until-evaluation.md",
-            "contracts/research-route-rubric.md",
-            "patterns/ci-deploy-tree-bootstrap.md",
-            "patterns/adoption-lint-conventions.md",
-            "patterns/mode-gated-section-loading.md",
-            "standards/grep-word-boundary-portability.md",
-            "patterns/task-recover-mode.md",
-            "patterns/task-expand-mode.md",
-            "patterns/task-sync-mode.md",
-            "patterns/task-review-mode.md",
-            "patterns/task-abandon-mode.md",
-            "patterns/task-description-transformation-examples.md",
-            "formats/issue-log.md",
-            "formats/dispatch-metrics.md",
-            "standards/post-incident-verification-checklist.md",
-            "standards/shared-worktree-discipline.md",
-            "patterns/plan-revision-notification.md",
-            "standards/repo-level-declarations.md",
-            "patterns/backlog-reconciliation.md",
-            "patterns/cross-repo-task-migration.md",
-            "standards/telemetry-guardrails.md",
-            "patterns/telemetry-meta-submode.md",
-            "patterns/telemetry-review-submode.md",
-            "patterns/telemetry-dream-submode.md",
-            "patterns/ref-plumbing-landing.md",
-            "standards/working-tree-residue-disposition.md"
+            "project/approvals/README.md",
+            "project/approvals/standards/approval-artifact-convention.md",
+            "project/approvals/standards/confidence-vocabulary.md",
+            "project/approvals/patterns/approve-interaction-design.md"
           ]
         }
       },
       "installed_dirs": [],
-      "source_content_digest": "v1:175d032c80fedc5cc0acd49926aa49bb840db55db2ac5a5ced6e51f5301f45f3",
-      "source_git_head": "f1aa47634d456cc1b7c6895727dd14fa194fb9d3",
+      "source_content_digest": "v1:238639cc8b29a264d5c9512935c258ceff89f26dcdd4c551ed401f76d2436f97",
       "status": "active",
+      "loaded_at": "2026-12-10T15:11:56Z",
+      "source_git_head": "b037359c699758af60819e5f5b30af81ccbe5ab3"
+    },
+    "nvim": {
+      "installed_files": [
+        ".claude/agents/neovim-research-agent.md",
+        ".claude/agents/neovim-implementation-agent.md",
+        ".claude/rules/neovim-lua.md",
+        ".claude/skills/skill-neovim-research/SKILL.md",
+        ".claude/skills/skill-neovim-implementation/SKILL.md",
+        ".claude/context/project/neovim/README.md",
+        ".claude/context/project/neovim/domain/extension-deploy-modes.md",
+        ".claude/context/project/neovim/domain/lsp-overview.md",
+        ".claude/context/project/neovim/domain/lua-patterns.md",
+        ".claude/context/project/neovim/domain/neovim-api.md",
+        ".claude/context/project/neovim/domain/plugin-ecosystem.md",
+        ".claude/context/project/neovim/guides/neovim-integration.md",
+        ".claude/context/project/neovim/guides/tts-stt-integration.md",
+        ".claude/context/project/neovim/hooks/wezterm-integration.md",
+        ".claude/context/project/neovim/patterns/autocommand-patterns.md",
+        ".claude/context/project/neovim/patterns/ftplugin-patterns.md",
+        ".claude/context/project/neovim/patterns/keymap-patterns.md",
+        ".claude/context/project/neovim/patterns/merge-tracking-contract.md",
+        ".claude/context/project/neovim/patterns/plugin-spec.md",
+        ".claude/context/project/neovim/standards/box-drawing-guide.md",
+        ".claude/context/project/neovim/standards/documentation-policy.md",
+        ".claude/context/project/neovim/standards/emoji-policy.md",
+        ".claude/context/project/neovim/standards/lua-assertion-patterns.md",
+        ".claude/context/project/neovim/standards/lua-style-guide.md",
+        ".claude/context/project/neovim/standards/testing-patterns.md",
+        ".claude/context/project/neovim/templates/ftplugin-template.md",
+        ".claude/context/project/neovim/templates/plugin-template.md",
+        ".claude/context/project/neovim/tools/lazy-nvim-guide.md",
+        ".claude/context/project/neovim/tools/telescope-guide.md",
+        ".claude/context/project/neovim/tools/treesitter-guide.md",
+        ".claude/scripts/nvim-context.sh",
+        ".claude/extensions/nvim/manifest.json"
+      ],
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nvim",
       "version": "1.0.0",
+      "data_skeleton_files": [],
+      "merged_sections": {
+        "index": {
+          "paths": [
+            "project/neovim/README.md",
+            "project/neovim/domain/lua-patterns.md",
+            "project/neovim/domain/neovim-api.md",
+            "project/neovim/domain/plugin-ecosystem.md",
+            "project/neovim/domain/lsp-overview.md",
+            "project/neovim/patterns/autocommand-patterns.md",
+            "project/neovim/patterns/ftplugin-patterns.md",
+            "project/neovim/patterns/keymap-patterns.md",
+            "project/neovim/patterns/plugin-spec.md",
+            "project/neovim/patterns/merge-tracking-contract.md",
+            "project/neovim/standards/lua-style-guide.md",
+            "project/neovim/standards/testing-patterns.md",
+            "project/neovim/templates/ftplugin-template.md",
+            "project/neovim/templates/plugin-template.md",
+            "project/neovim/tools/lazy-nvim-guide.md",
+            "project/neovim/tools/telescope-guide.md",
+            "project/neovim/tools/treesitter-guide.md",
+            "project/neovim/standards/box-drawing-guide.md",
+            "project/neovim/standards/documentation-policy.md",
+            "project/neovim/standards/emoji-policy.md",
+            "project/neovim/standards/lua-assertion-patterns.md",
+            "project/neovim/hooks/wezterm-integration.md",
+            "project/neovim/guides/neovim-integration.md",
+            "project/neovim/guides/tts-stt-integration.md",
+            "project/neovim/domain/extension-deploy-modes.md"
+          ]
+        }
+      },
+      "installed_dirs": [],
+      "source_content_digest": "v1:50f0139a5780da2993be932b684bc345f1173c98ea3661e53b20f39fbd882a3c",
+      "status": "active",
+      "loaded_at": "2026-12-10T15:11:57Z",
+      "source_git_head": "bbe956175790423797ecf9133c54a3d55012e442"
+    },
+    "core": {
       "installed_files": [
         ".claude/agents/code-reviewer-agent.md",
         ".claude/agents/general-implementation-agent.md",
@@ -1655,208 +1482,426 @@
         ".claude/extensions/core/manifest.json"
       ],
       "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/core",
-      "loaded_at": "2026-12-10T14:46:12Z",
-      "data_skeleton_files": []
-    },
-    "git": {
+      "version": "1.0.0",
+      "data_skeleton_files": [],
       "merged_sections": {
+        "index": {
+          "paths": [
+            "architecture/component-checklist.md",
+            "architecture/context-layers.md",
+            "architecture/generation-guidelines.md",
+            "architecture/system-overview.md",
+            "checkpoints/checkpoint-commit.md",
+            "checkpoints/checkpoint-gate-in.md",
+            "checkpoints/checkpoint-gate-out.md",
+            "checkpoints/README.md",
+            "formats/command-output.md",
+            "formats/command-structure.md",
+            "formats/events-format.md",
+            "formats/frontmatter.md",
+            "formats/handoff-artifact.md",
+            "formats/plan-format.md",
+            "formats/progress-file.md",
+            "formats/report-format.md",
+            "formats/return-metadata-file.md",
+            "formats/roadmap-entry-template.md",
+            "formats/roadmap-format.md",
+            "formats/subagent-return.md",
+            "formats/summary-format.md",
+            "formats/task-order-format.md",
+            "guides/extension-development.md",
+            "guides/loader-reference.md",
+            "meta/context-revision-guide.md",
+            "meta/domain-patterns.md",
+            "meta/meta-guide.md",
+            "orchestration/architecture.md",
+            "orchestration/delegation.md",
+            "orchestration/orchestration-core.md",
+            "orchestration/orchestration-reference.md",
+            "orchestration/orchestrator.md",
+            "orchestration/postflight-pattern.md",
+            "orchestration/preflight-pattern.md",
+            "orchestration/sessions.md",
+            "orchestration/state-management.md",
+            "orchestration/validation.md",
+            "patterns/anti-stop-patterns.md",
+            "patterns/artifact-linking-todo.md",
+            "patterns/background-agent-dispatch.md",
+            "patterns/checkpoint-execution.md",
+            "patterns/context-discovery.md",
+            "patterns/early-metadata-pattern.md",
+            "patterns/external-process-wait.md",
+            "patterns/bounded-build-waiter.md",
+            "patterns/file-metadata-exchange.md",
+            "patterns/inline-status-update.md",
+            "patterns/jq-escaping-workarounds.md",
+            "patterns/bounded-block-edit.md",
+            "patterns/infra-failure-discrimination.md",
+            "patterns/system-defect-discrimination.md",
+            "patterns/mcp-tool-recovery.md",
+            "patterns/mcp-server-ownership.md",
+            "patterns/metadata-file-return.md",
+            "patterns/multi-task-operations.md",
+            "patterns/postflight-control.md",
+            "patterns/roadmap-update.md",
+            "patterns/skill-lifecycle.md",
+            "patterns/thin-wrapper-skill.md",
+            "processes/implementation-workflow.md",
+            "processes/planning-workflow.md",
+            "processes/research-workflow.md",
+            "README.md",
+            "reference/artifact-numbering-and-versioning.md",
+            "reference/artifact-templates.md",
+            "reference/README.md",
+            "reference/skill-agent-mapping.md",
+            "reference/state-management-schema.md",
+            "reference/workflow-diagrams.md",
+            "repo/project-overview.md",
+            "repo/update-project.md",
+            "routing.md",
+            "schemas/events-schema.json",
+            "schemas/state-schema.json",
+            "schemas/frontmatter-schema.json",
+            "schemas/subagent-frontmatter.yaml",
+            "standards/analysis-framework.md",
+            "standards/census-methodology.md",
+            "standards/ci-workflow.md",
+            "standards/code-patterns.md",
+            "standards/command-flag-declaration-conventions.md",
+            "standards/documentation-standards.md",
+            "standards/error-handling.md",
+            "standards/git-integration.md",
+            "standards/git-safety.md",
+            "standards/interactive-selection.md",
+            "standards/anchor-pointer-convention.md",
+            "standards/postflight-tool-restrictions.md",
+            "standards/shell-script-testing.md",
+            "standards/shell-strict-mode.md",
+            "standards/status-markers.md",
+            "standards/task-creation-standard.md",
+            "standards/task-management.md",
+            "standards/testing.md",
+            "standards/xml-structure.md",
+            "templates/agent-template.md",
+            "templates/command-template.md",
+            "templates/delegation-context.md",
+            "templates/orchestrator-template.md",
+            "templates/subagent-template.md",
+            "templates/thin-wrapper-skill.md",
+            "troubleshooting/workflow-interruptions.md",
+            "validation.md",
+            "workflows/command-lifecycle.md",
+            "workflows/preflight-postflight.md",
+            "workflows/review-process.md",
+            "workflows/task-breakdown.md",
+            "workflows/meta-interview.md",
+            "index.schema.json",
+            "contracts/adversarial-verification.md",
+            "contracts/anti-analysis.md",
+            "contracts/convergence.md",
+            "contracts/orchestrator-discipline.md",
+            "contracts/recovery.md",
+            "contracts/reference-grounding.md",
+            "contracts/territory.md",
+            "contracts/phase-closure.md",
+            "contracts/pre-edit-gate.md",
+            "contracts/conclusion-stage.md",
+            "contracts/batch-gate-stage.md",
+            "contracts/wrap-up.md",
+            "contracts/plan-status-ownership.md",
+            "contracts/no-task-references-bullet.md",
+            "contracts/handoff-blockers-admission.md",
+            "contracts/modified-files-bullet.md",
+            "contracts/deliverable-file-mandate.md",
+            "patterns/regeneration-is-manual-only.md",
+            "patterns/batch-orchestration-guardrails.md",
+            "patterns/file-footprint-overlap.md",
+            "patterns/dependency-edge-rationale.md",
+            "reference/orchestrator-critical-paths.json",
+            "reference/shared-record-paths.json",
+            "guides/hard-mode-routing.md",
+            "guides/manifest-routing-schema.md",
+            "patterns/batch-drain-loop.md",
+            "patterns/checkpoint-before-overflow.md",
+            "patterns/dispatch-report-not-termination.md",
+            "patterns/context-exhaustion-detection.md",
+            "patterns/context-protective-lead.md",
+            "patterns/lit-stage4a-flow.md",
+            "patterns/skill-preflight-flow.md",
+            "patterns/skill-postflight-flow.md",
+            "patterns/skill-self-execution-fallback.md",
+            "patterns/subagent-continuation-loop.md",
+            "patterns/task-lock.md",
+            "patterns/topic-assignment-pattern.md",
+            "standards/git-staging-scope.md",
+            "standards/absent-specs-git-history.md",
+            "standards/orchestrator-runtime-files.md",
+            "standards/user-decision-contract.md",
+            "standards/push-consent-relay.md",
+            "standards/context-tier-semantics.md",
+            "standards/task-reference-exemptions.md",
+            "standards/record-version-exemptions.md",
+            "standards/git-workflow-narrative.md",
+            "standards/source-store-deploy-boundary-narrative.md",
+            "standards/error-recovery-strategies.md",
+            "patterns/todo-archival-reference.md",
+            "patterns/orchestrate-batch-results-template.md",
+            "patterns/deploy-orphan-detection.md",
+            "contracts/return-meta-artifacts-template.md",
+            "contracts/dispatch-freshness-precheck.md",
+            "contracts/route-verdict.md",
+            "patterns/hold-until-evaluation.md",
+            "contracts/research-route-rubric.md",
+            "patterns/ci-deploy-tree-bootstrap.md",
+            "patterns/adoption-lint-conventions.md",
+            "patterns/mode-gated-section-loading.md",
+            "standards/grep-word-boundary-portability.md",
+            "patterns/task-recover-mode.md",
+            "patterns/task-expand-mode.md",
+            "patterns/task-sync-mode.md",
+            "patterns/task-review-mode.md",
+            "patterns/task-abandon-mode.md",
+            "patterns/task-description-transformation-examples.md",
+            "formats/issue-log.md",
+            "formats/dispatch-metrics.md",
+            "standards/post-incident-verification-checklist.md",
+            "standards/shared-worktree-discipline.md",
+            "patterns/plan-revision-notification.md",
+            "standards/repo-level-declarations.md",
+            "patterns/backlog-reconciliation.md",
+            "patterns/cross-repo-task-migration.md",
+            "standards/telemetry-guardrails.md",
+            "patterns/telemetry-meta-submode.md",
+            "patterns/telemetry-review-submode.md",
+            "patterns/telemetry-dream-submode.md",
+            "patterns/ref-plumbing-landing.md",
+            "standards/working-tree-residue-disposition.md"
+          ]
+        },
         "settings": {
           "hooks": {
             "type": "merged",
             "children": {
+              "SubagentStop": {
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/subagent-postflight.sh 2>/dev/null || echo '{}'",
+                        "timeout": 30000
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null || echo '{}'"
+                      }
+                    ],
+                    "matcher": "*"
+                  }
+                ],
+                "hook_items": [],
+                "type": "hook_merged"
+              },
               "UserPromptSubmit": {
-                "type": "hook_merged",
+                "items": [],
                 "hook_items": [
                   {
                     "hook": {
                       "type": "command",
-                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/please-grant.sh"
+                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-task-number.sh 2>/dev/null || echo '{}'"
+                    },
+                    "matcher": "*"
+                  },
+                  {
+                    "hook": {
+                      "type": "command",
+                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-preflight-status.sh 2>/dev/null || echo '{}'"
                     },
                     "matcher": "*"
                   }
                 ],
-                "items": []
+                "type": "hook_merged"
+              },
+              "SessionStart": {
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-clear-task-number.sh 2>/dev/null || echo '{}'"
+                      }
+                    ],
+                    "matcher": "*"
+                  },
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/log-session.sh 2>/dev/null || echo '{}'"
+                      }
+                    ],
+                    "matcher": "startup"
+                  }
+                ],
+                "hook_items": [],
+                "type": "hook_merged"
+              },
+              "Notification": {
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/tts-notify.sh 2>/dev/null || echo '{}'"
+                      }
+                    ],
+                    "matcher": "permission_prompt|idle_prompt|elicitation_dialog"
+                  }
+                ],
+                "hook_items": [],
+                "type": "hook_merged"
+              },
+              "PreToolUse": {
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-task-references.sh"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-record-versioning.sh"
+                      }
+                    ],
+                    "matcher": "Write|Edit"
+                  },
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-destructive-git.sh"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-bounded-waiter.sh"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-task-creation-audit.sh"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-no-python-state-write.sh"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-gh-write.sh"
+                      }
+                    ],
+                    "matcher": "Bash"
+                  },
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/guard-git-push.sh"
+                      }
+                    ],
+                    "matcher": "Bash|Write|Edit"
+                  }
+                ],
+                "hook_items": [],
+                "type": "hook_merged"
+              },
+              "PostToolUse": {
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash -c 'FILE=$(echo \"$CLAUDE_TOOL_INPUT\" | jq -r \".file_path // empty\" 2>/dev/null); if [[ \"$FILE\" == *\"specs/state.json\"* ]]; then bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-state-sync.sh 2>/dev/null || echo \"{}\"; else echo \"{}\"; fi'"
+                      }
+                    ],
+                    "matcher": "Write"
+                  },
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-handoff-location.sh"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-meta-write.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-plan-write.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-artifact.sh 2>/dev/null || echo '{}'"
+                      }
+                    ],
+                    "matcher": "Write|Edit"
+                  },
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/detect-noop-bash.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/record-stash-provenance.sh 2>/dev/null || echo '{}'"
+                      }
+                    ],
+                    "matcher": "Bash"
+                  }
+                ],
+                "hook_items": [],
+                "type": "hook_merged"
+              },
+              "Stop": {
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post-command.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/claude-stop-notify.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/orchestrate-conclusion-backstop.sh 2>/dev/null || echo '{}'",
+                        "timeout": 30000
+                      }
+                    ],
+                    "matcher": "*"
+                  }
+                ],
+                "hook_items": [],
+                "type": "hook_merged"
               }
             }
           }
-        },
-        "index": {
-          "paths": [
-            "contracts/slice-greenness-check.md"
-          ]
         }
       },
       "installed_dirs": [],
-      "source_content_digest": "v1:9c173d03c21572dea9775516e704b3e1bef6133b47fe7c52c72a26229c4b6641",
-      "source_git_head": "81d6ed542232b013565c2be5fe470c8ff6a31812",
+      "source_content_digest": "v1:dc438afc8aeb9afe80be0f761672adb142d3be1a5c82cb7762303d8f5923dfed",
       "status": "active",
-      "version": "1.0.0",
-      "installed_files": [
-        ".claude/commands/slice.md",
-        ".claude/commands/please.md",
-        ".claude/commands/tag.md",
-        ".claude/skills/skill-tag/SKILL.md",
-        ".claude/context/contracts/slice-greenness-check.md",
-        ".claude/scripts/slice-series.sh",
-        ".claude/scripts/slice-greenness.sh",
-        ".claude/scripts/slice-gate-forecast.sh",
-        ".claude/scripts/tests/test-slice-series.sh",
-        ".claude/scripts/tests/test-slice-greenness.sh",
-        ".claude/scripts/tests/test-slice-gate-forecast.sh",
-        ".claude/scripts/tests/test-please-grant.sh",
-        ".claude/hooks/please-grant.sh",
-        ".claude/extensions/git/manifest.json"
-      ],
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/git",
-      "loaded_at": "2026-12-10T14:46:13Z",
-      "data_skeleton_files": []
-    },
-    "nvim": {
-      "merged_sections": {
-        "index": {
-          "paths": [
-            "project/neovim/README.md",
-            "project/neovim/domain/lua-patterns.md",
-            "project/neovim/domain/neovim-api.md",
-            "project/neovim/domain/plugin-ecosystem.md",
-            "project/neovim/domain/lsp-overview.md",
-            "project/neovim/patterns/autocommand-patterns.md",
-            "project/neovim/patterns/ftplugin-patterns.md",
-            "project/neovim/patterns/keymap-patterns.md",
-            "project/neovim/patterns/plugin-spec.md",
-            "project/neovim/patterns/merge-tracking-contract.md",
-            "project/neovim/standards/lua-style-guide.md",
-            "project/neovim/standards/testing-patterns.md",
-            "project/neovim/templates/ftplugin-template.md",
-            "project/neovim/templates/plugin-template.md",
-            "project/neovim/tools/lazy-nvim-guide.md",
-            "project/neovim/tools/telescope-guide.md",
-            "project/neovim/tools/treesitter-guide.md",
-            "project/neovim/standards/box-drawing-guide.md",
-            "project/neovim/standards/documentation-policy.md",
-            "project/neovim/standards/emoji-policy.md",
-            "project/neovim/standards/lua-assertion-patterns.md",
-            "project/neovim/hooks/wezterm-integration.md",
-            "project/neovim/guides/neovim-integration.md",
-            "project/neovim/guides/tts-stt-integration.md",
-            "project/neovim/domain/extension-deploy-modes.md"
-          ]
-        }
-      },
-      "installed_dirs": [],
-      "source_content_digest": "v1:50f0139a5780da2993be932b684bc345f1173c98ea3661e53b20f39fbd882a3c",
-      "source_git_head": "bbe956175790423797ecf9133c54a3d55012e442",
-      "status": "active",
-      "version": "1.0.0",
-      "installed_files": [
-        ".claude/agents/neovim-research-agent.md",
-        ".claude/agents/neovim-implementation-agent.md",
-        ".claude/rules/neovim-lua.md",
-        ".claude/skills/skill-neovim-research/SKILL.md",
-        ".claude/skills/skill-neovim-implementation/SKILL.md",
-        ".claude/context/project/neovim/README.md",
-        ".claude/context/project/neovim/domain/extension-deploy-modes.md",
-        ".claude/context/project/neovim/domain/lsp-overview.md",
-        ".claude/context/project/neovim/domain/lua-patterns.md",
-        ".claude/context/project/neovim/domain/neovim-api.md",
-        ".claude/context/project/neovim/domain/plugin-ecosystem.md",
-        ".claude/context/project/neovim/guides/neovim-integration.md",
-        ".claude/context/project/neovim/guides/tts-stt-integration.md",
-        ".claude/context/project/neovim/hooks/wezterm-integration.md",
-        ".claude/context/project/neovim/patterns/autocommand-patterns.md",
-        ".claude/context/project/neovim/patterns/ftplugin-patterns.md",
-        ".claude/context/project/neovim/patterns/keymap-patterns.md",
-        ".claude/context/project/neovim/patterns/merge-tracking-contract.md",
-        ".claude/context/project/neovim/patterns/plugin-spec.md",
-        ".claude/context/project/neovim/standards/box-drawing-guide.md",
-        ".claude/context/project/neovim/standards/documentation-policy.md",
-        ".claude/context/project/neovim/standards/emoji-policy.md",
-        ".claude/context/project/neovim/standards/lua-assertion-patterns.md",
-        ".claude/context/project/neovim/standards/lua-style-guide.md",
-        ".claude/context/project/neovim/standards/testing-patterns.md",
-        ".claude/context/project/neovim/templates/ftplugin-template.md",
-        ".claude/context/project/neovim/templates/plugin-template.md",
-        ".claude/context/project/neovim/tools/lazy-nvim-guide.md",
-        ".claude/context/project/neovim/tools/telescope-guide.md",
-        ".claude/context/project/neovim/tools/treesitter-guide.md",
-        ".claude/scripts/nvim-context.sh",
-        ".claude/extensions/nvim/manifest.json"
-      ],
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nvim",
-      "loaded_at": "2026-12-10T14:46:13Z",
-      "data_skeleton_files": []
+      "loaded_at": "2026-12-10T15:11:56Z",
+      "source_git_head": "7bcb04a4b4ed8444f78d54921e15b6ddfb11e9d2"
     },
     "lean": {
-      "merged_sections": {
-        "settings": {
-          "permissions": {
-            "type": "merged",
-            "children": {
-              "allow": {
-                "type": "appended",
-                "items": [
-                  "mcp__lean-lsp__*"
-                ]
-              }
-            }
-          }
-        },
-        "index": {
-          "paths": [
-            "project/lean4/domain/mathlib-overview.md",
-            "project/lean4/domain/dependent-types.md",
-            "project/lean4/domain/key-mathematical-concepts.md",
-            "project/lean4/domain/lean4-syntax.md",
-            "project/lean4/patterns/tactic-patterns.md",
-            "project/lean4/patterns/dependency-tracing.md",
-            "project/lean4/patterns/external-library-dependency-assessment.md",
-            "project/lean4/patterns/measurement-harness-strictness.md",
-            "project/lean4/patterns/plan-authoring-gate-collisions.md",
-            "project/lean4/patterns/half-line-test.md",
-            "project/lean4/standards/lean4-style-guide.md",
-            "project/lean4/standards/proof-conventions-lean.md",
-            "project/lean4/standards/proof-debt-policy.md",
-            "project/lean4/standards/proof-readability-criteria.md",
-            "project/lean4/standards/literature-fidelity-policy.md",
-            "project/lean4/tools/mcp-tools-guide.md",
-            "project/lean4/tools/aesop-integration.md",
-            "project/lean4/tools/leansearch-api.md",
-            "project/lean4/tools/loogle-api.md",
-            "project/lean4/tools/lsp-integration.md",
-            "project/lean4/agents/lean-implementation-flow.md",
-            "project/lean4/agents/lean-research-flow.md",
-            "project/lean4/operations/multi-instance-optimization.md",
-            "project/lean4/operations/long-builds.md",
-            "project/lean4/processes/end-to-end-proof-workflow.md",
-            "project/lean4/processes/project-structure-best-practices.md",
-            "project/lean4/templates/definition-template.md",
-            "project/lean4/templates/new-file-template.md",
-            "project/lean4/templates/proof-structure-templates.md",
-            "project/lean4/README.md",
-            "project/lean4/standards/proof-conventions.md",
-            "project/lean4/tools/blocked-mcp-tools.md",
-            "project/lean4/patterns/mcp-fallback-table.md",
-            "contracts/lean4-reference-grounding.md",
-            "contracts/lean4-anti-analysis.md",
-            "contracts/lean4-adversarial-verification.md",
-            "contracts/lean4-context-hygiene.md",
-            "contracts/lean4-sorry-discipline.md",
-            "project/lean4/domain/hard-mode.md",
-            "project/lean4/domain/comparator-integration.md",
-            "project/lean4/tools/comparator-guide.md",
-            "project/lean4/domain/decidability-provenance.md",
-            "project/lean4/domain/metadata-trust-surfaces.md",
-            "project/lean4/domain/challenge-snapshot.md",
-            "project/lean4/domain/sentence-translation-contract.md",
-            "project/lean4/domain/ladder-counter-observables.md"
-          ]
-        }
-      },
-      "installed_dirs": [],
-      "source_content_digest": "v1:ce0adddc614a929d2d9e6ccb80e7a340809b56b7817143f4d2dada4c818a5a28",
-      "source_git_head": "091b8570f9c6d18083363f74d05f7c33a2f6ba75",
-      "status": "active",
-      "version": "1.0.0",
       "installed_files": [
         ".claude/agents/lean-research-agent.md",
         ".claude/agents/lean-implementation-agent.md",
@@ -1974,46 +2019,78 @@
         ".claude/extensions/lean/manifest.json"
       ],
       "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/lean",
-      "loaded_at": "2026-12-10T14:46:13Z",
-      "data_skeleton_files": []
-    },
-    "approvals": {
+      "version": "1.0.0",
+      "data_skeleton_files": [],
       "merged_sections": {
         "index": {
           "paths": [
-            "project/approvals/README.md",
-            "project/approvals/standards/approval-artifact-convention.md",
-            "project/approvals/standards/confidence-vocabulary.md",
-            "project/approvals/patterns/approve-interaction-design.md"
+            "project/lean4/domain/mathlib-overview.md",
+            "project/lean4/domain/dependent-types.md",
+            "project/lean4/domain/key-mathematical-concepts.md",
+            "project/lean4/domain/lean4-syntax.md",
+            "project/lean4/patterns/tactic-patterns.md",
+            "project/lean4/patterns/dependency-tracing.md",
+            "project/lean4/patterns/external-library-dependency-assessment.md",
+            "project/lean4/patterns/measurement-harness-strictness.md",
+            "project/lean4/patterns/plan-authoring-gate-collisions.md",
+            "project/lean4/patterns/half-line-test.md",
+            "project/lean4/standards/lean4-style-guide.md",
+            "project/lean4/standards/proof-conventions-lean.md",
+            "project/lean4/standards/proof-debt-policy.md",
+            "project/lean4/standards/proof-readability-criteria.md",
+            "project/lean4/standards/literature-fidelity-policy.md",
+            "project/lean4/tools/mcp-tools-guide.md",
+            "project/lean4/tools/aesop-integration.md",
+            "project/lean4/tools/leansearch-api.md",
+            "project/lean4/tools/loogle-api.md",
+            "project/lean4/tools/lsp-integration.md",
+            "project/lean4/agents/lean-implementation-flow.md",
+            "project/lean4/agents/lean-research-flow.md",
+            "project/lean4/operations/multi-instance-optimization.md",
+            "project/lean4/operations/long-builds.md",
+            "project/lean4/processes/end-to-end-proof-workflow.md",
+            "project/lean4/processes/project-structure-best-practices.md",
+            "project/lean4/templates/definition-template.md",
+            "project/lean4/templates/new-file-template.md",
+            "project/lean4/templates/proof-structure-templates.md",
+            "project/lean4/README.md",
+            "project/lean4/standards/proof-conventions.md",
+            "project/lean4/tools/blocked-mcp-tools.md",
+            "project/lean4/patterns/mcp-fallback-table.md",
+            "contracts/lean4-reference-grounding.md",
+            "contracts/lean4-anti-analysis.md",
+            "contracts/lean4-adversarial-verification.md",
+            "contracts/lean4-context-hygiene.md",
+            "contracts/lean4-sorry-discipline.md",
+            "project/lean4/domain/hard-mode.md",
+            "project/lean4/domain/comparator-integration.md",
+            "project/lean4/tools/comparator-guide.md",
+            "project/lean4/domain/decidability-provenance.md",
+            "project/lean4/domain/metadata-trust-surfaces.md",
+            "project/lean4/domain/challenge-snapshot.md",
+            "project/lean4/domain/sentence-translation-contract.md",
+            "project/lean4/domain/ladder-counter-observables.md"
           ]
+        },
+        "settings": {
+          "permissions": {
+            "type": "merged",
+            "children": {
+              "allow": {
+                "type": "appended",
+                "items": [
+                  "mcp__lean-lsp__*"
+                ]
+              }
+            }
+          }
         }
       },
       "installed_dirs": [],
-      "source_content_digest": "v1:238639cc8b29a264d5c9512935c258ceff89f26dcdd4c551ed401f76d2436f97",
-      "source_git_head": "b037359c699758af60819e5f5b30af81ccbe5ab3",
+      "source_content_digest": "v1:ce0adddc614a929d2d9e6ccb80e7a340809b56b7817143f4d2dada4c818a5a28",
       "status": "active",
-      "version": "1.0.0",
-      "installed_files": [
-        ".claude/commands/approve.md",
-        ".claude/skills/skill-approve/SKILL.md",
-        ".claude/context/project/approvals/README.md",
-        ".claude/context/project/approvals/patterns/approve-interaction-design.md",
-        ".claude/context/project/approvals/standards/approval-artifact-convention.md",
-        ".claude/context/project/approvals/standards/confidence-vocabulary.md",
-        ".claude/scripts/approve-classify.sh",
-        ".claude/scripts/approve-guard.sh",
-        ".claude/scripts/approve-paths.sh",
-        ".claude/scripts/tests/test-approve-classify.sh",
-        ".claude/scripts/tests/test-approve-paths.sh",
-        ".claude/scripts/tests/test-approve-refusals.sh",
-        ".claude/scripts/tests/test-approve-structural.sh",
-        ".claude/extensions/approvals/manifest.json"
-      ],
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/approvals",
-      "loaded_at": "2026-12-10T14:46:12Z",
-      "data_skeleton_files": []
+      "loaded_at": "2026-12-10T15:11:58Z",
+      "source_git_head": "091b8570f9c6d18083363f74d05f7c33a2f6ba75"
     }
-  },
-  "version": "1.0.0",
-  "integration_branch": "master"
+  }
 }
