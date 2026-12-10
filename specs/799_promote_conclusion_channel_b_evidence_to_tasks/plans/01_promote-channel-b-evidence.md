@@ -1,7 +1,7 @@
 # Implementation Plan: Turn recorded conclusion channel (b) evidence into open tasks, ranked by recurrence
 
 - **Task**: 799 - Promote conclusion channel (b) evidence to tasks
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9 hours
 - **Dependencies**: None (a serialization dependency on any other in-flight task editing
   `orchestrate-conclusion-aggregate.sh` or `index-entries.json` is an admission-gate concern,
@@ -190,7 +190,7 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: One Shared jq Home for the Class Fold and Alias Table [NOT STARTED]
+### Phase 1: One Shared jq Home for the Class Fold and Alias Table [COMPLETED]
 
 **Goal**: Move `fold_class`, `canon_class`, `most_frequent_raw` and the curated alias table out of
 `orchestrate-conclusion-aggregate.sh`'s inline jq filter into a single sourced jq module, so the
@@ -199,32 +199,34 @@ copy. Output is byte-identical.
 
 **Tasks**:
 
-- [ ] Create `agent-system/extensions/core/scripts/lib/class-fold.jq`, modelled structurally on
+- [x] Create `agent-system/extensions/core/scripts/lib/class-fold.jq`, modelled structurally on
       the existing `scripts/lib/option-render.jq` module (same load-contract header comment shape,
       same "single definition of" framing). Define: `fold_class`, `class_aliases` (the curated
       table, carrying forward the existing explanatory comment about why no automatic semantic
       merge is applied), `canon_class` (zero-argument, consulting the module's own
       `class_aliases`), the parameterized `canon_class($aliases)` form the aggregator currently
-      uses, and `most_frequent_raw($raws)`.
-- [ ] Rewrite the aggregator's jq invocation to load the module with
+      uses, and `most_frequent_raw($raws)`. *(completed)*
+- [x] Rewrite the aggregator's jq invocation to load the module with
       `jq -L "$SCRIPT_DIR/lib" 'import "class-fold" as cf; ...'`, following
       `scripts/tier-selection.sh:44-56` as the precedent — including its module-load probe that
       refuses loudly rather than emitting an unrendered result if the module cannot be loaded.
-- [ ] Delete the now-duplicated inline `fold_class`/`canon_class`/`most_frequent_raw` defs and the
+      *(completed)*
+- [x] Delete the now-duplicated inline `fold_class`/`canon_class`/`most_frequent_raw` defs and the
       `CLASS_ALIASES_JSON` bash variable plus its `--argjson class_aliases` pass-through from
       `orchestrate-conclusion-aggregate.sh`. Leave `SEED_CLASSES_JSON` where it is — the seed enum
-      is aggregator-specific and out of this module's scope.
-- [ ] Update the SHARED FRAGILITY header comment at `orchestrate-conclusion-aggregate.sh:318-323`
-      so it names the module as the jq-side home rather than the removed inline def.
-- [ ] Update the reciprocal note at `scripts/issue-record.sh:428-429`, which currently names
+      is aggregator-specific and out of this module's scope. *(completed)*
+- [x] Update the SHARED FRAGILITY header comment at `orchestrate-conclusion-aggregate.sh:318-323`
+      so it names the module as the jq-side home rather than the removed inline def. *(completed)*
+- [x] Update the reciprocal note at `scripts/issue-record.sh:428-429`, which currently names
       `orchestrate-conclusion-aggregate.sh`'s jq `fold_class()` and goes stale the moment the def
       moves. Point it at `scripts/lib/class-fold.jq` instead. Comment text only — no change to
-      `issue_fold_class()`'s own behaviour.
-- [ ] Register `lib/class-fold.jq` in `agent-system/extensions/core/manifest.json`'s
-      `provides.scripts` array.
-- [ ] Add a case to `scripts/tests/test-orchestrate-conclusion-aggregate.sh` asserting the module
+      `issue_fold_class()`'s own behaviour. *(completed)*
+- [x] Register `lib/class-fold.jq` in `agent-system/extensions/core/manifest.json`'s
+      `provides.scripts` array. *(completed)*
+- [x] Add a case to `scripts/tests/test-orchestrate-conclusion-aggregate.sh` asserting the module
       loads and that `canon_class` folds case and separators identically to the behaviour the
-      removed inline def had.
+      removed inline def had. *(completed: case (u); build_scratch now also copies class-fold.jq
+      so every pre-existing case keeps passing against the imported module)*
 
 **Timing**: 2 hours
 

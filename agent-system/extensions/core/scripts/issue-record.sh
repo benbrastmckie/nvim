@@ -425,8 +425,8 @@ ISSUE_SEED_CLASSES=(
   "knowledge-capture gap"
   "scope excursion"
 )
-# issue_fold_class() is the bash twin of orchestrate-conclusion-aggregate.sh's jq fold_class()
-# def (SHARED FRAGILITY: a change to either requires a matching change to the other).
+# issue_fold_class() is the bash twin of scripts/lib/class-fold.jq's jq fold_class() def
+# (SHARED FRAGILITY: a change to either requires a matching change to the other).
 # Grouping/comparison-time normalization only -- lowercase, collapse hyphen/underscore/
 # whitespace runs to a single space, trim leading/trailing space. This NEVER mutates what gets
 # appended: the line this script writes below always carries the raw --class value the caller

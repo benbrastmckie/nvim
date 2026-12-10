@@ -38,6 +38,10 @@ TASK_LOOKUP_SCRIPT="$(common_test_resolve_subject "lib/task-lookup-lib.sh" "depl
   "$REPO_ROOT/.claude/scripts/lib/task-lookup-lib.sh" \
   "$SCRIPT_DIR/../lib/task-lookup-lib.sh")" || exit 2
 common_test_declare_subject "$TASK_LOOKUP_SCRIPT"
+CLASS_FOLD_SCRIPT="$(common_test_resolve_subject "lib/class-fold.jq" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/scripts/lib/class-fold.jq" \
+  "$SCRIPT_DIR/../lib/class-fold.jq")" || exit 2
+common_test_declare_subject "$CLASS_FOLD_SCRIPT"
 # Phase 9 cross-cutting fixtures (case i, commit-scope) additionally need git-commit-scoped.sh
 # and its own runtime dependency task-lock.sh -- resolved the same mode=deploy-tree-first way as
 # every other candidate above. Absence is tolerated here (guarded later, near case i) rather
@@ -71,6 +75,7 @@ build_scratch() {
   cp "$GUARD_SCRIPT" "$scratch/.claude/scripts/deploy-root-guard.sh"
   cp "$COMMON_SCRIPT" "$scratch/.claude/scripts/lib/common.sh"
   cp "$TASK_LOOKUP_SCRIPT" "$scratch/.claude/scripts/lib/task-lookup-lib.sh"
+  cp "$CLASS_FOLD_SCRIPT" "$scratch/.claude/scripts/lib/class-fold.jq"
   chmod +x "$scratch/.claude/scripts/orchestrate-conclusion-aggregate.sh"
   cat > "$scratch/specs/state.json" <<'EOF'
 {
@@ -701,6 +706,30 @@ SID="sess_test_$$_aggregate"
     common_test_pass "(t) no-over-merge: scope excursion and scope omission remain two separate proposals"
   else
     common_test_fail "(t) no-over-merge: excursion_count=$excursion_count omission_count=$omission_count total_count=$total_count -- $out"
+  fi
+}
+
+# =====================================================================================
+# Case (u) [Phase 1]: the class-fold.jq module loads from this script's own lib/ directory, and
+# canon_class folds case and separators identically to the removed inline def's behaviour --
+# COVERAGE_GAP and coverage-gap still group into one proposal after the extraction.
+# =====================================================================================
+{
+  CLASS_FOLD_LIB_DIR_FOR_PROBE="$(dirname "$CLASS_FOLD_SCRIPT")"
+  module_load_ok=1
+  jq -n -L "$CLASS_FOLD_LIB_DIR_FOR_PROBE" 'import "class-fold" as cf; "probe-ok"' >/dev/null 2>&1
+  module_load_ok=$?
+
+  scratch="$(build_scratch)"
+  write_entry "$scratch/specs/001_task_a/issues.jsonl" issue "COVERAGE_GAP" minor open null fix_now "task 1"
+  write_entry "$scratch/specs/002_task_b/issues.jsonl" issue "coverage-gap" minor open null fix_now "task 2"
+  out="$(run_agg "$scratch" --aggregate --session "$SID" --tasks "1 2")"
+  prop_count=$(echo "$out" | jq '[.proposals[] | select(.class_variants // [] | any(. == "COVERAGE_GAP"))] | length')
+  cite_count=$(echo "$out" | jq '[.proposals[] | select(.class_variants // [] | any(. == "COVERAGE_GAP")) | .citations[]] | length')
+  if [ "$module_load_ok" -eq 0 ] && [ "$prop_count" = "1" ] && [ "$cite_count" = "2" ]; then
+    common_test_pass "(u) class-fold.jq module loads from lib/, and canon_class folds COVERAGE_GAP/coverage-gap into one proposal (fold equivalence to the removed inline def)"
+  else
+    common_test_fail "(u) class-fold.jq module: module_load_ok=$module_load_ok prop_count=$prop_count cite_count=$cite_count -- $out"
   fi
 }
 

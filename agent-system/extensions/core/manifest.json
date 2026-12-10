@@ -131,6 +131,7 @@
       "lib/batch-admission-lib.sh",
       "lib/batch-gate-marker-lib.sh",
       "lib/central-log-lib.sh",
+      "lib/class-fold.jq",
       "lib/commit-attribution-lib.sh",
       "lib/common.sh",
       "lib/containment-predicate-lib.sh",

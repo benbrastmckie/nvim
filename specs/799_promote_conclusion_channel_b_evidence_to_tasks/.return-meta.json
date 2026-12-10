@@ -1,33 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/799_promote_conclusion_channel_b_evidence_to_tasks/plans/01_promote-channel-b-evidence.md",
-      "summary": "Six-phase plan extending /telemetry --meta with a cross-invocation channel (b) discovery source ranked by recurrence, a shared class-fold jq module, evidenced alias seeding, reused backlog de-duplication, and a redeploy close."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research with every design decision settled, baselines measured at the starting commit, and per-phase tiers measured rather than asserted; no further research, revision, or division is needed.",
-    "evidence": [
-      "validate-artifact.sh: PASS, 0 warnings",
-      "gates 3 and 4 measured green at starting commit 8554e3fbd, so absolute criteria are correct",
-      "suite_selection_select run once per non-final phase over its whole declared file set",
-      "all five carried figures from the research report re-derived live and confirmed unchanged",
-      "plan-file-scope-harvest.sh harvests all 14 declared paths including the __WHOLE_TREE__ sentinel"
-    ]
-  },
-  "next_steps": "Run /orchestrate 799 to execute the plan",
-  "phase_count": 6,
-  "estimated_hours": 9,
-  "dependency_waves": 4,
-  "memory_candidates": [],
+  "status": "in_progress",
+  "dispatch_seq": 37,
   "metadata": {
-    "session_id": "sess_1796933373_84b121_799",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 36
+    "session_id": "sess_1796933373_84b121",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
