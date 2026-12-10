@@ -21,9 +21,13 @@
       "project/solver"
     ],
     "scripts": [
+      "lib/solver-offload-guard-lib.sh",
       "lib/solver-offload-provider-hetzner.sh",
       "lib/solver-offload-provider.sh",
       "solver-offload-preflight.sh",
+      "tests/fixtures/offload/map-dependency-artifact.jsonl",
+      "tests/fixtures/offload/map-root-only.jsonl",
+      "tests/test-solver-offload-guard.sh",
       "tests/test-solver-offload-provider-seam.sh"
     ],
     "hooks": []

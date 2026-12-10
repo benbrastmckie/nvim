@@ -291,35 +291,35 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 2: The Root-Package Guard [NOT STARTED]
+### Phase 2: The Root-Package Guard [COMPLETED]
 
 - **Goal:** A staging set containing a dependency artifact is refused by code, on a structural
   package-ownership test, before `lake cache unstage` is ever called.
 - **Tasks:**
-  - [ ] Write `lib/solver-offload-guard-lib.sh` exposing `guard_check_staging_dir <dir>
+  - [x] Write `lib/solver-offload-guard-lib.sh` exposing `guard_check_staging_dir <dir>
         <root_pkg>` and `guard_check_mappings <file> <root_pkg>`. The check reads the mappings at
         the fixed filename `outputs.jsonl` inside the staging directory — the name
         `lake cache unstage` itself reads — and asserts of every recorded output path that it
         lies under the root package's own build-output prefix and NOT under any
         `.lake/packages/` segment. Refuse on the first offending path, naming the path and why.
-  - [ ] Make the guard fail CLOSED on every one of its own uncertainties: an unreadable or
+  - [x] Make the guard fail CLOSED on every one of its own uncertainties: an unreadable or
         missing `outputs.jsonl`, a line that does not parse, a mappings record whose output-path
         field is absent, an absolute path, or a path containing `..`. A guard that cannot read its
         input refuses; it never passes by default.
-  - [ ] Record in the library's header, where a reader meets it: the Lake cache is documented as
+  - [x] Record in the library's header, where a reader meets it: the Lake cache is documented as
         experimental; both ends need `LAKE_ARTIFACT_CACHE`; a tool reading the build directory
         needs `LAKE_RESTORE_ARTIFACTS`; lean4 #15958 (an `extern_lib`/custom-target job's
         artifacts are filed under whichever root fetched them first, and the dependency's own
         `enableArtifactCache` is ignored) is the upstream mechanism this guard exists for, not a
         platform-mismatch argument; lean4 #16924 (non-atomic restore, no hash check on read) is
         why Phase 4 serialises `unstage`.
-  - [ ] Write two fixtures: a root-only mappings file (every output under the root package's
+  - [x] Write two fixtures: a root-only mappings file (every output under the root package's
         build prefix) and one containing a dependency artifact (a `.lake/packages/cvc5/...`
         native output path).
-  - [ ] Write `tests/test-solver-offload-guard.sh`: the root-only fixture passes; the
+  - [x] Write `tests/test-solver-offload-guard.sh`: the root-only fixture passes; the
         dependency-artifact fixture is REFUSED with a non-zero exit and the offending path named;
         each fail-closed case above refuses; a staging directory with no `outputs.jsonl` refuses.
-  - [ ] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` and commit the resulting
+  - [x] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` and commit the resulting
         `provides.scripts` change with this phase's files.
 - **Timing:** 1.5 hours
 - **Depends on:** none
