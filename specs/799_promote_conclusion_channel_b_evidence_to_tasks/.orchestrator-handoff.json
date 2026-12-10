@@ -1,0 +1,27 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Authored a six-phase plan for promoting conclusion channel (b) evidence into open tasks. The consumer is /telemetry --meta extended with a second discovery source, not a new command; the two genuinely new pieces are a shared class-fold jq module and a cross-invocation reader script, with de-duplication and the operator gate reused verbatim from existing machinery. All five carried figures from the research report were re-derived live and confirmed unchanged, gates 3 and 4 were measured green at starting commit 8554e3fbd so absolute criteria are used, and suite_selection_select was run once per non-final phase over its whole declared file set. Plan validates clean with zero warnings.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/799_promote_conclusion_channel_b_evidence_to_tasks/plans/01_promote-channel-b-evidence.md",
+      "summary": "Six-phase plan extending /telemetry --meta with a cross-invocation channel (b) discovery source ranked by recurrence, a shared class-fold jq module, evidenced alias seeding, reused backlog de-duplication, and a redeploy close."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research with every design decision settled, baselines measured at the starting commit, and per-phase tiers measured rather than asserted; no further research, revision, or division is needed.",
+    "evidence": [
+      "validate-artifact.sh: PASS, 0 warnings",
+      "gates 3 and 4 measured green at starting commit 8554e3fbd, so absolute criteria are correct",
+      "suite_selection_select run once per non-final phase over its whole declared file set",
+      "all five carried figures from the research report re-derived live and confirmed unchanged",
+      "plan-file-scope-harvest.sh harvests all 14 declared paths including the __WHOLE_TREE__ sentinel"
+    ]
+  },
+  "dispatch_seq": 36
+}

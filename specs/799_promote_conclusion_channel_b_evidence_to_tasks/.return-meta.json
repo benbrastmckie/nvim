@@ -1,46 +1,33 @@
 {
-  "status": "researched",
-  "metadata": {
-    "session_id": "sess_1796933373_84b121_799",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  },
-  "dispatch_seq": 34,
-  "findings_count": 9,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/799_promote_conclusion_channel_b_evidence_to_tasks/reports/01_promote-channel-b-evidence.md",
-      "summary": "Design research for promoting conclusion-stage channel (b) evidence into open tasks: recommends extending /telemetry --meta's discovery step rather than a new review step, counting conclusion_proposal_recorded events per canonical class as the cross-invocation recurrence signal, reusing audit-task-proposals.sh/backlog-prompt-filter.sh for de-duplication with zero new code, and leaving CLASS_ALIASES_JSON a human-curated data edit based on measured fragmentation (711 channel-b events, 427 raw classes, 390 after fold)."
-    }
-  ],
-  "memory_candidates": [
-    {
-      "content": "This codebase's audit-task-proposals.sh backlog-reconciliation matcher is standalone and callable in a 'proposal-time, over a set' mode with only title/description/file_scope -- no project_number, no task directory required. Any new task-promotion-style feature (turning recorded evidence into a candidate task) should run candidates through this matcher before presenting them to the operator, rather than building a bespoke duplicate check -- it already implements the full open+closed+archived corpus comparison, the mechanical+semantic two-pass design, and the render convention (named existing record, never auto-applied) that every other task-creation surface in this codebase uses.",
-      "category": "PATTERN",
-      "source_artifact": "specs/799_promote_conclusion_channel_b_evidence_to_tasks/reports/01_promote-channel-b-evidence.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["audit-task-proposals.sh", "backlog-reconciliation", "de-duplication", "task-creation", "meta-builder-agent"]
-    },
-    {
-      "content": "orchestrate-conclusion-aggregate.sh's per-invocation class grouping means each conclusion_proposal_recorded event in events.jsonl already represents one invocation's worth of a recurring class. Counting how many such events share a canonical class, across the full event history, directly gives cross-invocation recurrence -- no per-session dedup bookkeeping is needed on top.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/799_promote_conclusion_channel_b_evidence_to_tasks/reports/01_promote-channel-b-evidence.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["conclusion-stage", "events.jsonl", "recurrence", "cross-invocation", "class grouping"]
-    },
-    {
-      "content": "Measured live in this repo's specs/events.jsonl: of 711 channel-(b) conclusion-stage proposal events, 427 had distinct raw `class` strings and case/separator folding reduced that to only 390 -- the fold barely helps. The classes that actually recur (count>=2, the signal that matters for ranking) are almost all already-seed-enum classes recorded with near-exact spelling; the fragmented long tail is almost entirely genuine singletons describing different situations, not spelling noise. This supports keeping free-text class normalization as a human-curated, deliberately-empty alias table rather than building automatic semantic merging.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/799_promote_conclusion_channel_b_evidence_to_tasks/reports/01_promote-channel-b-evidence.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["class fragmentation", "issue-log", "CLASS_ALIASES_JSON", "fold_class", "seed enum"]
+      "type": "plan",
+      "path": "specs/799_promote_conclusion_channel_b_evidence_to_tasks/plans/01_promote-channel-b-evidence.md",
+      "summary": "Six-phase plan extending /telemetry --meta with a cross-invocation channel (b) discovery source ranked by recurrence, a shared class-fold jq module, evidenced alias seeding, reused backlog de-duplication, and a redeploy close."
     }
   ],
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "Design decisions are settled (consumer, recurrence signal, normalization posture, de-dup reuse) with concrete reuse points identified by path, but the actual edits span several files (telemetry-meta-submode.md, orchestrate-conclusion-aggregate.sh refactor, meta-builder-agent.md payload extension) that need phased sequencing -- a light-plan or direct-implement skip is not warranted.",
-      "evidence": ["multi-file coordinated change across telemetry-meta-submode.md, orchestrate-conclusion-aggregate.sh, meta-builder-agent.md", "new shared fold/alias library factoring is itself a sub-decision needing phase ordering", "one adjacent gap found (backlog_audit_result delegation) needs explicit scoping in the plan rather than silent inclusion"]
-  }
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research with every design decision settled, baselines measured at the starting commit, and per-phase tiers measured rather than asserted; no further research, revision, or division is needed.",
+    "evidence": [
+      "validate-artifact.sh: PASS, 0 warnings",
+      "gates 3 and 4 measured green at starting commit 8554e3fbd, so absolute criteria are correct",
+      "suite_selection_select run once per non-final phase over its whole declared file set",
+      "all five carried figures from the research report re-derived live and confirmed unchanged",
+      "plan-file-scope-harvest.sh harvests all 14 declared paths including the __WHOLE_TREE__ sentinel"
+    ]
+  },
+  "next_steps": "Run /orchestrate 799 to execute the plan",
+  "phase_count": 6,
+  "estimated_hours": 9,
+  "dependency_waves": 4,
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1796933373_84b121_799",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 36
 }
