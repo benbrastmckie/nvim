@@ -8685,7 +8685,8 @@
         "note": "The capability landed outside any batch; both members are residue of that landing -- a rented server left up, and a copy nothing checks."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-10"
       },
       "batches": [
         {
