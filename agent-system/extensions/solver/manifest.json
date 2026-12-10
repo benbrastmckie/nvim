@@ -20,7 +20,12 @@
     "context": [
       "project/solver"
     ],
-    "scripts": [],
+    "scripts": [
+      "lib/solver-offload-provider-hetzner.sh",
+      "lib/solver-offload-provider.sh",
+      "solver-offload-preflight.sh",
+      "tests/test-solver-offload-provider-seam.sh"
+    ],
     "hooks": []
   },
   "routing_agents": {

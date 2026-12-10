@@ -1,41 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/791_solver_cloud_offload_transport/plans/01_cloud-offload-transport.md",
-      "summary": "Ten-phase, eight-wave plan for the solver extension's cloud-offload transport: provider adapter seam and preconditions, mechanical root-package guard, durable run state and reaper, the resumable provision/sync/build/stage/return/destroy script, a fingerprinted warm image, a real interrupted-run disposal proof, the real control build-land-replay proof, a clean-checkout rehearsal, context note plus extension registration, and a closing redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a stable research report plus live re-verification of every checkable premise; no further research, revision, or division is needed.",
-    "evidence": [
-      "Every trigger-class claim in the dispatch description was checked this round against the report and against live state, with three corrections recorded in the plan (hcloud 1.64.1-dev not 1.70.0; datacenter describe removed from the live API; lake cache staging subcommands present only under the target repo's own pin)",
-      "Gate baselines measured at plan time against starting commit 9f5e66c41: check-extension-docs.sh exit 0 (all 18 extensions PASS) and verify-deploy.sh --only-gate 3,5,13 exit 0 (4 checks, 0 failures)",
-      "suite_selection_select run once per non-final phase over each phase's whole declared Files to modify set; validate-artifact.sh now reports 0 warnings on the plan",
-      "A new plan-time finding was mechanically grounded and designed around: solver/EXTENSION.md is exactly 60 lines, on check-extension-docs.sh Rule U's ceiling, so Phase 9 carries a same-phase trim obligation",
-      "No divisible child boundary exists: the guard lives inside the run script, the warm image depends on the run script, and every proof criterion depends on all of the above"
-    ]
-  },
-  "next_steps": "Run /orchestrate 791 to execute the plan",
-  "phase_count": 10,
-  "estimated_hours": 17,
-  "dependency_waves": [[1, 2], [3], [4], [5, 6], [7], [8], [9], [10]],
-  "memory_candidates": [
-    {
-      "content": "validate-artifact.sh's Tier Justification measurement check captures the justification BLOCK by reading from the '**Tier Justification**:' field line until the FIRST BLANK LINE. A plan that renders per-phase fields as consecutive list items with no blank line between them therefore has its Tier Justification absorb the whole rest of the phase block, including the Verification section -- so every 'test-*.sh' name in Verification is misread as a suite claim in the justification, producing simultaneous 'fabricates coverage' and 'under-verifies' warnings that point at text the author never wrote as a claim. Two authoring consequences: (1) put a blank line immediately after each Tier Justification field; (2) a non-final 'full' phase's justification must name NEITHER a suite basename NOR the __FULL_SWEEP__ sentinel, because the check is deliberately bounded to selector-grounded claims and passes over a pure cross-cutting-surface justification silently -- which is the only usable shape when manifest.json is in the declared set and the selector returns 44-60 suites.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/791_solver_cloud_offload_transport/plans/01_cloud-offload-transport.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["tier-justification", "validate-artifact", "plan-authoring", "suite-selection", "blank-line-capture", "full-tier"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796860871_bc3736_791",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1796860871_bc3736",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 29
+  "dispatch_seq": 30
 }

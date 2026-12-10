@@ -105,7 +105,7 @@ next_project_number: 800
 
 ### Solver Extension
 
-791 [PLANNED] — Heavy solving runs on a rented CPU, with the oleans landing...
+791 [IMPLEMENTING] — Heavy solving runs on a rented CPU, with the oleans landing...
   └─ 792 [NOT STARTED] — What a solving run will cost, said as a range it can stand behind
     └─ 793 [NOT STARTED] — The agent already solving reaches for the cloud itself,...
 
@@ -226,7 +226,7 @@ DONE WHEN: each investigation target above has a stated disposition backed by ev
 ---
 
 ### 791. Heavy solving runs on a rented CPU, with the oleans landing back in the repository
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: solver-extension
 - **Dependencies**: Task 790

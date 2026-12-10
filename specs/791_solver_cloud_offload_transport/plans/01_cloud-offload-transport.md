@@ -1,7 +1,7 @@
 # Implementation Plan: Task #791
 
 - **Task**: 791 - Heavy solving runs on a rented CPU, with the oleans landing back in the repository
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 17 hours
 - **Dependencies**: None open (790, the `solver` extension rename, is `[COMPLETED]`)
 - **Research Inputs**: specs/791_solver_cloud_offload_transport/reports/01_cloud-offload-transport.md
@@ -211,12 +211,12 @@ consultation applies.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Provider Adapter Seam and Provisioning Preconditions [NOT STARTED]
+### Phase 1: Provider Adapter Seam and Provisioning Preconditions [COMPLETED]
 
 - **Goal:** One file holds every provider particular behind a named function contract, and a
   preflight script checks — never assumes — each precondition the provisioning path needs.
 - **Tasks:**
-  - [ ] Write `lib/solver-offload-provider.sh`: the provider-agnostic dispatcher. It resolves the
+  - [x] Write `lib/solver-offload-provider.sh`: the provider-agnostic dispatcher. It resolves the
         adapter from `SOLVER_OFFLOAD_PROVIDER` (default read from a config file, no hardcoded
         provider name), sources `lib/solver-offload-provider-<name>.sh`, and asserts the adapter
         defines every function in the contract: `provider_preflight`, `provider_server_types`,
@@ -224,7 +224,7 @@ Phases within the same wave can execute in parallel.
         `provider_destroy`, `provider_snapshot_create`, `provider_snapshot_find`,
         `provider_snapshot_delete`, `provider_quota_report`. A missing function is a loud refusal
         naming the function and the adapter, never a silent no-op.
-  - [ ] Write `lib/solver-offload-provider-hetzner.sh`: the one adapter. It is the only file in
+  - [x] Write `lib/solver-offload-provider-hetzner.sh`: the one adapter. It is the only file in
         the extension permitted to name the provider, its CLI, or its token. It reads the token
         from `/run/secrets/hcloud_token` itself rather than inheriting `HCLOUD_TOKEN`, because
         that variable is exported from `interactiveShellInit` and is absent in any
@@ -232,7 +232,7 @@ Phases within the same wave can execute in parallel.
         is unreadable. It uses `location list` / `server-type list` for reachability and
         availability, and MUST NOT use `datacenter describe`, which the live API has removed —
         record that refutation in the function's own comment.
-  - [ ] Write `solver-offload-preflight.sh`: checks, each as a named pass/fail line, (a) the
+  - [x] Write `solver-offload-preflight.sh`: checks, each as a named pass/fail line, (a) the
         adapter resolves and satisfies the contract; (b) the provider answers; (c) the chosen
         server type is available in the chosen location; (d) an SSH key is registered on the
         project and its private half is present locally; (e) `ssh`, `rsync` and `git` are on
@@ -240,14 +240,14 @@ Phases within the same wave can execute in parallel.
         (g) the live inventory of machines and snapshots NOT carrying this task's label, printed
         as a warning so a shared account is visible before anything is created. Exit non-zero on
         any failure, with the failing check named.
-  - [ ] Write `tests/test-solver-offload-provider-seam.sh`: asserts (a) the dispatcher refuses an
+  - [x] Write `tests/test-solver-offload-provider-seam.sh`: asserts (a) the dispatcher refuses an
         adapter missing any contract function; (b) the dispatcher refuses an unknown provider name
         loudly; (c) a provider-name leak lint — `git grep -il` for the provider's name and CLI
         across the whole extension — finds hits in the adapter file alone, and in no other file,
         including this plan's later phases' scripts; (d) `provider_preflight` reads the secret
         file when `HCLOUD_TOKEN` is unset. Stub the CLI with a fixture on `PATH`; no live API call
         in the suite.
-  - [ ] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` and commit the resulting
+  - [x] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` and commit the resulting
         `provides.scripts` change with this phase's files.
 - **Timing:** 2 hours
 - **Depends on:** none

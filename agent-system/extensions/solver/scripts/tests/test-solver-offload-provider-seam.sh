@@ -1,0 +1,183 @@
+#!/usr/bin/env bash
+# test-solver-offload-provider-seam.sh - Regression suite for lib/solver-offload-provider.sh
+# (the dispatcher) and the provider-name leak lint that keeps every provider particular confined
+# to lib/solver-offload-provider-<name>.sh.
+#
+# No live API call: cases (a)/(b)/(d) use a hand-written stub adapter under a scratch directory,
+# never the real hetzner adapter or a live hcloud call. Case (c) is a static grep lint and
+# touches no network.
+#
+# Exit codes: 0 all cases PASS; 1 at least one case FAILED; 2 environment error.
+
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+EXT_DIR="$(cd "${SCRIPT_DIR}/../.." && pwd)"          # agent-system/extensions/solver
+LIB_DIR="${SCRIPT_DIR}/../lib"
+
+# Bootstrap note: this suite lives under the solver extension but needs core's shared
+# lib/common.sh for its test helpers. Post-deploy, every extension's scripts/lib/ is flattened
+# into .claude/scripts/lib/; pre-deploy, in a source-store-only checkout, it falls back to
+# core's own copy directly -- same two-candidate shape as test-please-grant.sh (git extension).
+if [ -f "${LIB_DIR}/common.sh" ]; then
+  COMMON_SH="${LIB_DIR}/common.sh"
+elif [ -f "${EXT_DIR}/../core/scripts/lib/common.sh" ]; then
+  COMMON_SH="${EXT_DIR}/../core/scripts/lib/common.sh"
+else
+  echo "ERROR: test-solver-offload-provider-seam.sh cannot locate lib/common.sh at any candidate path" >&2
+  exit 2
+fi
+# shellcheck source=/dev/null
+source "$COMMON_SH"
+
+PASSED=0
+FAILED=0
+
+DISPATCHER="${LIB_DIR}/solver-offload-provider.sh"
+HETZNER_ADAPTER="${LIB_DIR}/solver-offload-provider-hetzner.sh"
+[ -f "$DISPATCHER" ] || { echo "ERROR: expected file at $DISPATCHER" >&2; exit 2; }
+[ -f "$HETZNER_ADAPTER" ] || { echo "ERROR: expected file at $HETZNER_ADAPTER" >&2; exit 2; }
+
+common_test_workdir_init
+
+# =====================================================================
+# (a) the dispatcher refuses an adapter missing any contract function
+# =====================================================================
+STUBDIR_INCOMPLETE="${WORKDIR}/stub-incomplete"
+mkdir -p "$STUBDIR_INCOMPLETE"
+cat > "${STUBDIR_INCOMPLETE}/solver-offload-provider-stub.sh" <<'EOF'
+# Deliberately incomplete stub: missing provider_destroy and everything after it.
+provider_preflight() { return 0; }
+provider_server_types() { :; }
+provider_locations() { :; }
+provider_create() { :; }
+provider_wait_ready() { :; }
+provider_list_owned() { :; }
+EOF
+
+out="$(
+  SOLVER_OFFLOAD_PROVIDER=stub bash -c '
+    source "'"$DISPATCHER"'"
+    solver_offload_provider_load "'"$STUBDIR_INCOMPLETE"'"
+  ' 2>&1
+)"
+code=$?
+if [ "$code" -eq 2 ] && echo "$out" | grep -q "provider_destroy"; then
+  common_test_pass "(a) dispatcher refuses an incomplete adapter, naming a missing function (provider_destroy)"
+else
+  common_test_fail "(a) dispatcher refuses an incomplete adapter, naming a missing function" "exit=$code output=$out"
+fi
+
+# Every missing function is named, not just the first.
+if echo "$out" | grep -q "provider_snapshot_delete" && echo "$out" | grep -q "provider_list_all"; then
+  common_test_pass "(a) ALL missing functions are named in one refusal, not just the first"
+else
+  common_test_fail "(a) ALL missing functions are named in one refusal, not just the first" "$out"
+fi
+
+# =====================================================================
+# (b) the dispatcher refuses an unknown provider name loudly
+# =====================================================================
+out="$(
+  SOLVER_OFFLOAD_PROVIDER=totally-unknown-provider-xyz bash -c '
+    source "'"$DISPATCHER"'"
+    solver_offload_provider_load "'"$LIB_DIR"'"
+  ' 2>&1
+)"
+code=$?
+if [ "$code" -eq 2 ] && echo "$out" | grep -qi "unknown provider"; then
+  common_test_pass "(b) dispatcher refuses an unknown provider name loudly"
+else
+  common_test_fail "(b) dispatcher refuses an unknown provider name loudly" "exit=$code output=$out"
+fi
+
+# =====================================================================
+# (c) provider-name leak lint: "hetzner"/"hcloud" appear in the adapter file alone
+# =====================================================================
+# This test's own file is excluded from the scan below: it legitimately names the provider and
+# its CLI in order to TEST the lint and to reference HETZNER_ADAPTER's own path, which is not a
+# leak of provider particulars into extension LOGIC the way a leak in a run/guard/snapshot
+# script would be.
+SELF_BASENAME="$(basename "${BASH_SOURCE[0]}")"
+LEAK_HITS="$(cd "$EXT_DIR" && git grep -il -e 'hetzner' -e 'hcloud' -- . 2>/dev/null || true)"
+if [ -z "$LEAK_HITS" ]; then
+  # git grep found nothing at all (e.g. files not yet tracked) -- fall back to a plain
+  # recursive grep over the extension's own tree so the lint still has teeth pre-commit.
+  LEAK_HITS="$(cd "$EXT_DIR" && grep -ril -e 'hetzner' -e 'hcloud' . 2>/dev/null | grep -v '/\.git/' || true)"
+fi
+LEAK_OTHER="$(echo "$LEAK_HITS" | grep -v 'solver-offload-provider-hetzner.sh' | grep -v "$SELF_BASENAME" | grep -v '^$' || true)"
+if [ -z "$LEAK_OTHER" ] && echo "$LEAK_HITS" | grep -q 'solver-offload-provider-hetzner.sh'; then
+  common_test_pass "(c) provider-name leak lint: 'hetzner'/'hcloud' found ONLY in the adapter file"
+else
+  common_test_fail "(c) provider-name leak lint: 'hetzner'/'hcloud' found ONLY in the adapter file" "hits outside adapter: $LEAK_OTHER"
+fi
+
+# =====================================================================
+# (d) provider_preflight reads the secret file when HCLOUD_TOKEN is unset
+# =====================================================================
+FAKE_SECRET="${WORKDIR}/fake-hcloud-token"
+printf 'fake-token-value-for-test-only' > "$FAKE_SECRET"
+chmod 400 "$FAKE_SECRET"
+
+STUB_HCLOUD_BIN="${WORKDIR}/bin"
+mkdir -p "$STUB_HCLOUD_BIN"
+cat > "${STUB_HCLOUD_BIN}/hcloud" <<'EOF'
+#!/usr/bin/env bash
+# Stub hcloud: records the token it was invoked with and succeeds for any subcommand so
+# provider_preflight's own checks all read PASS without a real network call.
+echo "HCLOUD_TOKEN=${HCLOUD_TOKEN:-<unset>}" >> "${STUB_HCLOUD_LOG:-/dev/null}"
+exit 0
+EOF
+chmod +x "${STUB_HCLOUD_BIN}/hcloud"
+
+STUB_LOG="${WORKDIR}/hcloud-calls.log"
+rm -f "$STUB_LOG"
+
+# Patch the adapter's secret-file path via a copy with the real path overridden -- the adapter
+# hardcodes /run/secrets/hcloud_token by contract (the dispatch's own design constraint: a
+# non-interactive context must read that exact path), so this test substitutes a fake file at a
+# DIFFERENT path and overrides the adapter's own reference to it via sed on a throwaway copy,
+# rather than writing to /run/secrets itself.
+ADAPTER_COPY="${WORKDIR}/solver-offload-provider-hetzner.sh"
+sed "s#/run/secrets/hcloud_token#${FAKE_SECRET}#" "$HETZNER_ADAPTER" > "$ADAPTER_COPY"
+
+out="$(
+  env -u HCLOUD_TOKEN PATH="${STUB_HCLOUD_BIN}:${PATH}" STUB_HCLOUD_LOG="$STUB_LOG" bash -c '
+    source "'"$ADAPTER_COPY"'"
+    provider_preflight
+  ' 2>&1
+)"
+if [ -f "$STUB_LOG" ] && grep -q "HCLOUD_TOKEN=fake-token-value-for-test-only" "$STUB_LOG"; then
+  common_test_pass "(d) provider_preflight reads the secret file and exports its content as HCLOUD_TOKEN when the environment variable is unset"
+else
+  common_test_fail "(d) provider_preflight reads the secret file when HCLOUD_TOKEN is unset" "log=$(cat "$STUB_LOG" 2>/dev/null) output=$out"
+fi
+
+# Fallback direction: an already-exported HCLOUD_TOKEN is used when the secret file is
+# unreadable (e.g. a developer machine with no /run/secrets at all).
+UNREADABLE_SECRET="${WORKDIR}/nonexistent-secret-$$"
+ADAPTER_COPY2="${WORKDIR}/solver-offload-provider-hetzner-2.sh"
+sed "s#/run/secrets/hcloud_token#${UNREADABLE_SECRET}#" "$HETZNER_ADAPTER" > "$ADAPTER_COPY2"
+rm -f "$STUB_LOG"
+out="$(
+  env PATH="${STUB_HCLOUD_BIN}:${PATH}" STUB_HCLOUD_LOG="$STUB_LOG" HCLOUD_TOKEN="env-fallback-token" bash -c '
+    source "'"$ADAPTER_COPY2"'"
+    provider_preflight
+  ' 2>&1
+)"
+if [ -f "$STUB_LOG" ] && grep -q "HCLOUD_TOKEN=env-fallback-token" "$STUB_LOG"; then
+  common_test_pass "(d) provider_preflight falls back to an already-exported HCLOUD_TOKEN when the secret file is unreadable"
+else
+  common_test_fail "(d) provider_preflight falls back to an already-exported HCLOUD_TOKEN when the secret file is unreadable" "log=$(cat "$STUB_LOG" 2>/dev/null) output=$out"
+fi
+
+# =====================================================================
+# Summary
+# =====================================================================
+echo ""
+echo "Results: ${PASSED} passed, ${FAILED} failed"
+
+if [ "$FAILED" -gt 0 ]; then
+  exit 1
+fi
+exit 0
