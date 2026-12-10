@@ -39,6 +39,8 @@ source "${SCRIPT_DIR}/lib/solver-offload-runstate-lib.sh"
 source "${SCRIPT_DIR}/lib/solver-offload-guard-lib.sh"
 # shellcheck source=/dev/null
 source "${SCRIPT_DIR}/lib/solver-offload-toolchain-lib.sh"
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/solver-offload-fingerprint-lib.sh"
 
 usage() {
   cat <<'EOF'
@@ -98,7 +100,7 @@ _remote_exec() {
   if [ "$DRY_RUN" -eq 1 ]; then
     bash -c "$*"
   else
-    ssh -o StrictHostKeyChecking=accept-new -o BatchMode=yes "root@${host}" "$@"
+    ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o BatchMode=yes "root@${host}" "$@"
   fi
 }
 
@@ -110,7 +112,7 @@ _remote_copy_to() {
     mkdir -p "$(dirname "$remote_path")"
     cp -a "$local_path" "$remote_path"
   else
-    scp -o StrictHostKeyChecking=accept-new -q "$local_path" "root@${host}:${remote_path}"
+    scp -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -q "$local_path" "root@${host}:${remote_path}"
   fi
 }
 
@@ -122,7 +124,7 @@ _remote_copy_from() {
   if [ "$DRY_RUN" -eq 1 ]; then
     rsync -a --checksum "${remote_path}/" "${local_path}/"
   else
-    rsync -a --checksum -e "ssh -o StrictHostKeyChecking=accept-new" "root@${host}:${remote_path}/" "${local_path}/"
+    rsync -a --checksum -e "ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR" "root@${host}:${remote_path}/" "${local_path}/"
   fi
 }
 
@@ -146,11 +148,28 @@ do_destroy() {
     return 0
   fi
   if [ -z "$SERVER_ID" ]; then
-    # Never provisioned (or provision failed before an id was known) -- nothing to destroy, but
-    # still close the record if it exists and is fully clear.
-    local owned
+    # SERVER_ID being empty does NOT mean nothing was created -- a provider_create call can
+    # exit 0 (the resource genuinely created) while still failing to return a parseable id (a
+    # real incident during this task's own Phase 5: a provider CLI advisory line ahead of its JSON
+    # output broke the id parse while the server was created anyway). The label-scoped query is
+    # the actual safety net, and it MUST be acted on, not merely consulted -- destroy everything
+    # it finds, by id and type, exactly as the reaper does.
+    local owned line id rtype any_left=0
     owned="$(provider_list_owned "$RUN_LABEL" 2>/dev/null || true)"
-    if [ -z "$owned" ]; then
+    if [ -n "$owned" ]; then
+      while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        id="$(echo "$line" | awk '{print $1}')"
+        rtype="$(echo "$line" | awk '{print $NF}')"
+        if provider_destroy "$id" "$rtype"; then
+          echo "[DESTROYED] ${rtype} ${id} (recovered via label query, run ${RUN_ID})"
+        else
+          echo "[ERROR] failed to destroy ${rtype} ${id} recovered via label query -- finish with: bash ${SCRIPT_DIR}/solver-offload-reap.sh ${RUN_ID}" >&2
+          any_left=1
+        fi
+      done <<< "$owned"
+    fi
+    if [ "$any_left" -eq 0 ]; then
       runstate_close "$RUN_ID" 2>/dev/null || true
     fi
     return 0
@@ -239,7 +258,20 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       # called.
       runstate_record_resource "$RUN_ID" "server" "$RUN_LABEL" 0
       local_name="solver-offload-${RUN_ID}"
-      SERVER_ID="$(provider_create "$RUN_LABEL" "$SERVER_TYPE" "$LOCATION" "$local_name" "$SSH_KEY_NAME")"
+      # Prefer a fingerprint-matching snapshot; fall back to a cold image. A fingerprint
+      # mismatch is a refusal to reuse (print why, fall back), never a warning that still reuses.
+      SNAPSHOT_ID=""
+      FP_TOKEN_FOR_PROVISION="$(fingerprint_stamp "$REPO" 2>/dev/null || true)"
+      if [ -n "$FP_TOKEN_FOR_PROVISION" ]; then
+        SNAPSHOT_ID="$(provider_snapshot_find "$FP_TOKEN_FOR_PROVISION" 2>/dev/null || true)"
+      fi
+      if [ -n "$SNAPSHOT_ID" ]; then
+        echo "[INFO] provision: using fingerprint-matching snapshot ${SNAPSHOT_ID} (${FP_TOKEN_FOR_PROVISION})"
+        SERVER_ID="$(provider_create_from_snapshot "$RUN_LABEL" "$SERVER_TYPE" "$LOCATION" "$local_name" "$SSH_KEY_NAME" "$SNAPSHOT_ID")"
+      else
+        echo "[INFO] provision: no fingerprint-matching snapshot found -- using a cold image (fingerprint: ${FP_TOKEN_FOR_PROVISION:-<undeterminable>})"
+        SERVER_ID="$(provider_create "$RUN_LABEL" "$SERVER_TYPE" "$LOCATION" "$local_name" "$SSH_KEY_NAME")"
+      fi
       if [ -z "$SERVER_ID" ]; then
         echo "[FAIL] provision: provider_create returned no id" >&2
         RUN_FAILED=1; break
@@ -275,7 +307,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
     build)
       # --package is ALWAYS passed explicitly (never the default root) -- see Phase 4's own
       # plan task list.
-      BUILD_CMD="cd ${REMOTE_REPO_DIR} && LAKE_ARTIFACT_CACHE=true elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
+      BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && cd ${REMOTE_REPO_DIR} && LAKE_ARTIFACT_CACHE=true elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
       REMOTE_LOG="/root/offload-build.log"
       REMOTE_SENTINEL="/root/offload-build.done"
       if [ "$DRY_RUN" -eq 1 ]; then
@@ -320,7 +352,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       else
         _remote_copy_to "$HOST_IP" "${SCRIPT_DIR}/lib/solver-offload-guard-lib.sh" "/root/solver-offload-guard-lib.sh"
         REMOTE_GUARD_LIB="/root/solver-offload-guard-lib.sh"
-        REMOTE_CACHE_DIR="$(_remote_exec "$HOST_IP" "cd ${REMOTE_REPO_DIR} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake env printenv LAKE_CACHE_DIR")"
+        REMOTE_CACHE_DIR="$(_remote_exec "$HOST_IP" "export PATH=\$HOME/.elan/bin:\$PATH && cd ${REMOTE_REPO_DIR} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake env printenv LAKE_CACHE_DIR")"
       fi
       STAGE_CHECK_CMD="source '${REMOTE_GUARD_LIB}' && guard_check_staging_dir '${REMOTE_STAGING_DIR}' '${ROOT_PKG}' '${REMOTE_CACHE_DIR}'"
       if ! _remote_exec "$HOST_IP" "$STAGE_CHECK_CMD"; then

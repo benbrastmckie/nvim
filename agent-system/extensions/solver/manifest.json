@@ -21,6 +21,7 @@
       "project/solver"
     ],
     "scripts": [
+      "lib/solver-offload-fingerprint-lib.sh",
       "lib/solver-offload-guard-lib.sh",
       "lib/solver-offload-provider-hetzner.sh",
       "lib/solver-offload-provider.sh",
@@ -29,8 +30,10 @@
       "solver-offload-preflight.sh",
       "solver-offload-reap.sh",
       "solver-offload-run.sh",
+      "solver-offload-snapshot.sh",
       "tests/fixtures/offload/map-dependency-artifact.jsonl",
       "tests/fixtures/offload/map-root-only.jsonl",
+      "tests/test-solver-offload-fingerprint.sh",
       "tests/test-solver-offload-guard.sh",
       "tests/test-solver-offload-provider-seam.sh",
       "tests/test-solver-offload-run-dryrun.sh",

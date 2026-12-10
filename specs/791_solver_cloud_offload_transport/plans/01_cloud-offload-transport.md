@@ -505,36 +505,36 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 5: The Warm Image — Fingerprint and Reuse [NOT STARTED]
+### Phase 5: The Warm Image — Fingerprint and Reuse [COMPLETED]
 
 - **Goal:** The cold dependency build is paid once and snapshotted, and the snapshot is reused
   only when the inputs that actually invalidate it are unchanged.
 - **Tasks:**
-  - [ ] Write `lib/solver-offload-fingerprint-lib.sh`: compute a digest over exactly the inputs
+  - [x] Write `lib/solver-offload-fingerprint-lib.sh`: compute a digest over exactly the inputs
         that invalidate a built dependency tree — the `lean-toolchain` file's content, plus the
         pinned revision of every dependency that builds a NATIVE artifact (cvc5 above all), read
         from `lakefile.toml`/`lake-manifest.json`. A changed Lean-only dependency pin does NOT
         invalidate the snapshot; a changed native-building pin or toolchain does. Expose
         `fingerprint_compute <repo>` and `fingerprint_matches <repo> <snapshot_description>`.
-  - [ ] Make the native-building dependency set DERIVED, not hardcoded: identify it from the
+  - [x] Make the native-building dependency set DERIVED, not hardcoded: identify it from the
         manifest's own entries plus the presence of a native target, and refuse with a named
         error if it cannot be determined, rather than silently fingerprinting over a short list.
-  - [ ] Write `solver-offload-snapshot.sh`: `--create` provisions, builds the dependency set
+  - [x] Write `solver-offload-snapshot.sh`: `--create` provisions, builds the dependency set
         cold, snapshots with the fingerprint stamped into the snapshot description, destroys the
         machine, and records the measured cold-build wall time and snapshot size; `--find` prints
         a reusable snapshot id for the target repository or nothing; `--prune` deletes this
         task's own stale snapshots (label-scoped, never unfiltered).
-  - [ ] Wire `solver-offload-run.sh`'s `provision` step to prefer a matching snapshot and fall
+  - [x] Wire `solver-offload-run.sh`'s `provision` step to prefer a matching snapshot and fall
         back to a cold image, printing which it chose and why. A fingerprint mismatch is a
         refusal to reuse, not a warning.
-  - [ ] Write `tests/test-solver-offload-fingerprint.sh`: the digest is stable across runs;
+  - [x] Write `tests/test-solver-offload-fingerprint.sh`: the digest is stable across runs;
         changing `lean-toolchain` changes it; changing a native-building dependency's pin changes
         it; changing a Lean-only dependency's pin does NOT change it; an undeterminable native
         set refuses; `fingerprint_matches` rejects a snapshot description with a different digest.
-  - [ ] Run the real `--create` once against the live account, recording the measured cold-build
+  - [x] Run the real `--create` once against the live account, recording the measured cold-build
         wall time, the snapshot id, the `image_size`, and the fingerprint. Verify the machine is
         destroyed afterwards via `provider_list_owned`.
-  - [ ] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` and commit the resulting
+  - [x] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` and commit the resulting
         `provides.scripts` change with this phase's files.
 - **Timing:** 1.5 hours agent time; the real cold build adds roughly 15-20 minutes of rented
   machine time (prior art measured 935 s for the same twelve packages).
