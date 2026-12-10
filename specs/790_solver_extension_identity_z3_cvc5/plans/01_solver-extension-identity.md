@@ -472,7 +472,7 @@ agree exactly.
 
 ---
 
-### Phase 4: EXTENSION.md Capability Shape, README, and the Migration Note [NOT STARTED]
+### Phase 4: EXTENSION.md Capability Shape, README, and the Migration Note [COMPLETED]
 
 **Goal**: `EXTENSION.md` states, as merged `CLAUDE.md` text, how a task of another type reaches the
 solver context without routing, which work is genuinely solver-subject and which is capability
@@ -480,22 +480,22 @@ consumption, and what a repository holding the old extension key must do.
 
 **Tasks**:
 
-- [ ] `EXTENSION.md`: write a `## Solver Extension` section carrying a Task-Type Routing table
+- [x] `EXTENSION.md`: write a `## Solver Extension` section carrying a Task-Type Routing table
       (`solver` → `solver-research-agent` / `planner-agent` / `solver-implementation-agent`),
       introduced explicitly as the route for work whose SUBJECT is a solver.
-- [ ] `EXTENSION.md`: add a `### Context Pointers` subsection listing every
+- [x] `EXTENSION.md`: add a `### Context Pointers` subsection listing every
       `context/project/solver/**` path in plain backticks (the read-on-demand convention every
       other extension's own Context Pointers section already uses). State explicitly that this
       route touches neither `task_type` nor routing, and that a task of ANY type — the motivating
       case being `lean4` — reaches the context through it by `Read`ing the paths directly.
-- [ ] `EXTENSION.md`: say which is which, concretely. A `lean4` task that needs an SMT encoding
+- [x] `EXTENSION.md`: say which is which, concretely. A `lean4` task that needs an SMT encoding
       consumes the pointers. A task whose deliverable IS the solver interaction gets
       `task_type: solver` and the two agents.
-- [ ] `EXTENSION.md`: state the shape against the `git`/`sapience` model — what this extension
+- [x] `EXTENSION.md`: state the shape against the `git`/`sapience` model — what this extension
       provides (agents, skills, context, a merged `CLAUDE.md` section) and what it deliberately
       does not (no commands, no hooks, no scripts, no settings fragment) — and that it is a hybrid
       rather than a pure capability extension precisely because it keeps routing, unlike those two.
-- [ ] `EXTENSION.md`: state the migration. A repository holding a `z3` key in
+- [x] `EXTENSION.md`: state the migration. A repository holding a `z3` key in
       `.claude-extensions.json` has an ORPHANED key once the source directory is named `solver`;
       `scripts/check-consumer-freshness.sh` detects digest staleness for a still-registered
       extension and cannot repair a key that resolves nowhere. Give the one-time per-repository
@@ -504,17 +504,17 @@ consumption, and what a repository holding the old extension key must do.
       `task_type: "z3"` stays dispatchable through the manifest's duplicate `z3` routing key, and a
       new description mentioning the old name still resolves through
       `keyword_overrides.solver.aliases`.
-- [ ] `README.md`: carry the same migration instruction in the Installation section, where a reader
+- [x] `README.md`: carry the same migration instruction in the Installation section, where a reader
       regenerating an old deploy will actually meet it, and bring the extension's own doc rows in
       line with Phase 3's final file set.
-- [ ] PHRASING CONSTRAINT, both files: write the migration in present/imperative terms. Do NOT
+- [x] PHRASING CONSTRAINT, both files: write the migration in present/imperative terms. Do NOT
       write `previously`, `formerly`, `no longer`, `used to`, `renamed from`, or `supersedes` —
       `.claude/rules/no-record-versioning-in-deliverables.md` applies to these files and
       `check-record-versioning.sh` flags that phrasing. Name the old key as a condition to check
       for (`a repository whose .claude-extensions.json carries a z3 key`), not as a past state.
-- [ ] PHRASING CONSTRAINT, both files: no task-number references, per
+- [x] PHRASING CONSTRAINT, both files: no task-number references, per
       `.claude/rules/no-task-references-in-deliverables.md`. Cite durable anchors only.
-- [ ] Re-read `agent-system/extensions/solver/README.md` as Phase 3 left it before editing, so the
+- [x] Re-read `agent-system/extensions/solver/README.md` as Phase 3 left it before editing, so the
       registration-description conclusions Phase 3 recorded are preserved rather than overwritten.
 
 **Timing**: 1.25 hours

@@ -17,8 +17,16 @@ naming `z3` resolves through `keyword_overrides.solver.aliases`.
 ## Installation
 
 Loaded via the extension picker. Once loaded, `solver` becomes a recognized task type; `z3`
-remains a recognized alias of it (see `EXTENSION.md` for the full migration instruction for a
-repository that already holds the `z3` extension key).
+remains a recognized alias of it.
+
+**A repository whose `.claude-extensions.json` carries a `z3` key** has an orphaned key once the
+source directory is named `solver` -- `scripts/check-consumer-freshness.sh` detects digest
+staleness for a still-registered extension, and it has no repair path for a key that resolves
+nowhere. The one-time action: uninstall the `z3` entry, then load `solver` through the extension
+picker (or `bash .claude/scripts/deploy-headless.sh`). A task record that already carries
+`task_type: "z3"` stays dispatchable through the manifest's duplicate `z3` routing key regardless
+of when this action happens; a new task description naming `z3` resolves through
+`keyword_overrides.solver.aliases` either way.
 
 ## Commands
 
