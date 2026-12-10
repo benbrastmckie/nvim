@@ -1,0 +1,49 @@
+{
+  "currency": "USD",
+  "vat_rate": 0.0,
+  "read_at": "__TODAY__",
+  "source": "test fixture, not a real price table",
+  "shapes": [
+    {
+      "provider": "hetzner",
+      "server_type": "testx",
+      "location": "testloc1",
+      "hourly_usd": 1.5,
+      "currency": "USD",
+      "vat_rate": 0.0,
+      "read_at": "__TODAY__",
+      "source": "test fixture, not a real price table"
+    },
+    {
+      "provider": "hetzner",
+      "server_type": "testx",
+      "location": "staleloc",
+      "hourly_usd": 2.0,
+      "currency": "USD",
+      "vat_rate": 0.0,
+      "read_at": "__STALE__",
+      "source": "test fixture, not a real price table"
+    }
+  ],
+  "account_level": {
+    "snapshot_price_per_gb_month_usd": 0.02,
+    "primary_ipv4_monthly_usd": 0.60,
+    "primary_ipv4_hourly_usd": 0.0010,
+    "currency": "USD",
+    "vat_rate": 0.0,
+    "read_at": "__TODAY__",
+    "source": "test fixture, not a real price table"
+  },
+  "traffic_by_location_class": {
+    "testclass": {
+      "location_examples": ["testloc1"],
+      "included_traffic_tb": 1,
+      "egress_price_per_tb_usd": 2.0,
+      "currency": "USD",
+      "vat_rate": 0.0,
+      "read_at": "__TODAY__",
+      "source": "test fixture, not a real price table"
+    }
+  },
+  "not_wanted": {}
+}

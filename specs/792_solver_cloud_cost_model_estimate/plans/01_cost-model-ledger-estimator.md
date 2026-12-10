@@ -114,25 +114,28 @@ sub-case `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4
 
 ---
 
-### Phase 2: Cost Library [NOT STARTED]
+### Phase 2: Cost Library [COMPLETED]
 
 **Goal**: one place for price lookup, staleness and cost arithmetic, with a miss reported as a
 miss rather than resolved into a fabricated rate.
 
 **Tasks**:
-- [ ] `scripts/lib/solver-offload-cost-lib.sh`, sourced-only, following the sibling libs exactly
+- [x] `scripts/lib/solver-offload-cost-lib.sh`, sourced-only, following the sibling libs exactly
       (no `set -e`/`-u`/pipefail, never calls `exit`, `_cost_`-prefixed internals unset before
-      return, public `cost_*` names as the contract).
-- [ ] API: `cost_table_path`; `cost_lookup_shape <provider> <server_type> <location>` (entry JSON
+      return, public `cost_*` names as the contract). *(completed: no `_cost_`-prefixed globals
+      defined at all -- every internal is a `local` inside a public `cost_*` function, so the
+      set-u leak check passes trivially)*
+- [x] API: `cost_table_path`; `cost_lookup_shape <provider> <server_type> <location>` (entry JSON
       out; nonzero and empty on a miss); `cost_entry_is_stale <entry_json> [<days>]` with the
       threshold as the named constant `COST_STALENESS_THRESHOLD_DAYS=30`, not an inline literal;
       `cost_billed_hours <wall_seconds>` rounding UP (hourly postpaid);
       `cost_snapshot_amortized_usd <gb> <days_held>`; `cost_egress_usd <gb> <location_class>`
       (zero below the included allowance); `cost_rental_total_usd <hourly> <billed_hours>
       <snapshot_share> <egress>`. Every return carries the entry's `currency` and `vat_rate`.
-- [ ] Fixture table plus suite: lookup hit; miss (empty, nonzero); a fresh and a stale entry
+      *(completed)*
+- [x] Fixture table plus suite: lookup hit; miss (empty, nonzero); a fresh and a stale entry
       across the threshold; the ceil boundary 3599 s -> 1 h and 3601 s -> 2 h; amortization;
-      egress below and above the allowance.
+      egress below and above the allowance. *(completed: 10/10 PASS)*
 
 **Timing**: 1.5 hours
 
