@@ -25,14 +25,26 @@
       "category": "PATTERN",
       "source_artifact": "specs/803_landing_verify_v2_vs_specs_ignore_posture/summaries/01_narrow-fresh-repo-specs-ignore-default-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["deploy-tree-first", "test-resolution", "redeploy", "runtime-file-patterns", "true-read"]
+      "suggested_keywords": [
+        "deploy-tree-first",
+        "test-resolution",
+        "redeploy",
+        "runtime-file-patterns",
+        "true-read"
+      ]
     },
     {
       "content": "scripts/git-commit-phase.sh's Containment Self-Check + proposed_file_scope deposit, paired with update-task-status.sh preflight's --file-scope-add and a scoped follow-up commit via git-commit-scoped.sh, is the correct and working remedy when an implementation phase discovers mid-flight that a file outside the plan's declared file_scope must be edited (e.g. a test asserting retired behavior). The two-step sequence: (1) widen file_scope via the no-status-transition preflight call, (2) land the file via a scoped follow-up commit (or a second git-commit-phase.sh call once scope is widened). Confirmed working end-to-end in this task.",
       "category": "WORKFLOW",
       "source_artifact": "specs/803_landing_verify_v2_vs_specs_ignore_posture/summaries/01_narrow-fresh-repo-specs-ignore-default-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["file_scope", "scope-excursion", "git-commit-phase", "preflight", "proposed_file_scope"]
+      "suggested_keywords": [
+        "file_scope",
+        "scope-excursion",
+        "git-commit-phase",
+        "preflight",
+        "proposed_file_scope"
+      ]
     }
   ],
   "sapience_notes": [
@@ -81,7 +93,11 @@
     "session_id": "sess_1796933373_84b121",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 3,
     "phases_total": 3
   }

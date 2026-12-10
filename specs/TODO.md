@@ -128,6 +128,7 @@ next_project_number: 805
 - **Dependencies**: None
 - **Research**: [803_landing_verify_v2_vs_specs_ignore_posture/reports/01_v2-attribution-ignore-posture-ruling.md]
 - **Plan**: [803_landing_verify_v2_vs_specs_ignore_posture/plans/01_narrow-fresh-repo-specs-ignore-default.md]
+- **Summary**: [803_landing_verify_v2_vs_specs_ignore_posture/summaries/01_narrow-fresh-repo-specs-ignore-default-summary.md]
 
 **Description**: Rule on which surface yields where the default specs-tree-ignore posture meets task-landing-verify.sh's V2 attribution check, so that a whole class of task stops being structurally unable to reach completed. THIS TASK PRODUCES THE RULING AND ITS SUPPORTING POSTURE/DOC CHANGES ONLY -- it does not itself edit task-landing-verify.sh.
 

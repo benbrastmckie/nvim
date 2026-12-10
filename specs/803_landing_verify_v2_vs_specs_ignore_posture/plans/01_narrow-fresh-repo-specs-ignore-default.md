@@ -1,7 +1,7 @@
 # Implementation Plan: Task #803
 
 - **Task**: 803 - Rule on which surface yields where the default specs-tree-ignore posture meets task-landing-verify.sh's V2 attribution check
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/803_landing_verify_v2_vs_specs_ignore_posture/reports/01_v2-attribution-ignore-posture-ruling.md
