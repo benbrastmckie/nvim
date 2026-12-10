@@ -181,7 +181,7 @@
     },
     {
       "path": "project/solver/domain/cloud-offload.md",
-      "line_count": 181,
+      "line_count": 187,
       "load_when": {
         "agents": [
           "solver-research-agent",
@@ -229,6 +229,60 @@
         "pricing",
         "cost-model",
         "rate-card"
+      ],
+      "topics": [
+        "solver-cloud-offload"
+      ]
+    },
+    {
+      "path": "project/solver/domain/offload-authorization.md",
+      "line_count": 83,
+      "load_when": {
+        "agents": [
+          "solver-research-agent",
+          "solver-implementation-agent"
+        ],
+        "task_types": [
+          "solver",
+          "z3"
+        ]
+      },
+      "domain": "project",
+      "subdomain": "solver",
+      "summary": "The cloud offload authorization ladder: the policy file (standing ceiling, default shape), the --offload-ceiling per-invocation override, under-ceiling vs. over-ceiling behavior, and D1's obligation-scoped .decisions.json amendment that keeps a one-time authorization from reading as a standing blank cheque",
+      "keywords": [
+        "cloud-offload",
+        "authorization",
+        "ceiling",
+        "offload-ceiling",
+        "obligation",
+        "user-decision"
+      ],
+      "topics": [
+        "solver-cloud-offload"
+      ]
+    },
+    {
+      "path": "project/solver/domain/no-offload-command-decision.md",
+      "line_count": 58,
+      "load_when": {
+        "agents": [
+          "solver-research-agent",
+          "solver-implementation-agent"
+        ],
+        "task_types": [
+          "solver",
+          "z3"
+        ]
+      },
+      "domain": "project",
+      "subdomain": "solver",
+      "summary": "Decision record: why cloud offload is reached implicitly (via the Stage 3.5 injection and the agent's own judgment) rather than through a dedicated command, and the ground established for that choice",
+      "keywords": [
+        "cloud-offload",
+        "decision-record",
+        "no-command",
+        "implicit-routing"
       ],
       "topics": [
         "solver-cloud-offload"

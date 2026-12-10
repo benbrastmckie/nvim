@@ -24,10 +24,12 @@
       "lib/solver-offload-cost-lib.sh",
       "lib/solver-offload-fingerprint-lib.sh",
       "lib/solver-offload-guard-lib.sh",
+      "lib/solver-offload-policy-lib.sh",
       "lib/solver-offload-provider-hetzner.sh",
       "lib/solver-offload-provider.sh",
       "lib/solver-offload-runstate-lib.sh",
       "lib/solver-offload-toolchain-lib.sh",
+      "solver-offload-candidate-check.sh",
       "solver-offload-estimate.sh",
       "solver-offload-ledger.sh",
       "solver-offload-preflight.sh",
@@ -37,16 +39,24 @@
       "tests/fixtures/offload/map-dependency-artifact.jsonl",
       "tests/fixtures/offload/map-root-only.jsonl",
       "tests/fixtures/offload/pricing-fixture.json",
+      "tests/test-solver-offload-candidate-check.sh",
       "tests/test-solver-offload-cost.sh",
       "tests/test-solver-offload-estimate.sh",
       "tests/test-solver-offload-fingerprint.sh",
       "tests/test-solver-offload-guard.sh",
       "tests/test-solver-offload-ledger.sh",
+      "tests/test-solver-offload-policy.sh",
       "tests/test-solver-offload-provider-seam.sh",
       "tests/test-solver-offload-run-dryrun.sh",
       "tests/test-solver-offload-runstate.sh"
     ],
     "hooks": []
+  },
+  "hooks": {
+    "verification": "scripts/solver-offload-candidate-check.sh"
+  },
+  "solver_cloud": {
+    "solver": ["enabled"]
   },
   "routing_agents": {
     "research": {

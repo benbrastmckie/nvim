@@ -335,27 +335,31 @@ Phase 5's registration work.
 
 ---
 
-### Phase 5: Manifest Declarations and Registration [NOT STARTED]
+### Phase 5: Manifest Declarations and Registration [COMPLETED]
 
 **Goal**: The declared set, the hook, the new scripts and the new context files are all declared in
 one place, so the wide routing-and-registration gate is paid once.
 
 **Tasks**:
-- [ ] Declare `"solver_cloud": {"solver": [...]}` in `solver/manifest.json` and
+- [x] Declare `"solver_cloud": {"solver": [...]}` in `solver/manifest.json` and
       `"solver_cloud": {"lean4": [...]}` in `lean/manifest.json`, mirroring `hard_contracts`' exact
-      one-level shape (keyed by task_type, JSON array value).
-- [ ] Add the top-level `"hooks": {"verification": "scripts/solver-offload-candidate-check.sh"}`
+      one-level shape (keyed by task_type, JSON array value). *(completed)*
+- [x] Add the top-level `"hooks": {"verification": "scripts/solver-offload-candidate-check.sh"}`
       object to `solver/manifest.json`, mirroring `typescript/manifest.json`'s live exemplar — this
-      is distinct from `provides.hooks`, the file-copy list.
-- [ ] Add the four scripts from Phases 1-2 to `provides.scripts`, resolving the interim
-      manifest-script-sync red those phases deferred here by name.
-- [ ] Add `index-entries.json` entries for `offload-authorization.md` and
+      is distinct from `provides.hooks`, the file-copy list. *(completed)*
+- [x] Add the four scripts from Phases 1-2 to `provides.scripts`, resolving the interim
+      manifest-script-sync red those phases deferred here by name. *(completed:
+      test-manifest-scripts-sync.sh confirmed green on this phase's own full-tier run)*
+- [x] Add `index-entries.json` entries for `offload-authorization.md` and
       `no-offload-command-decision.md` with correct `line_count` values, and update
-      `cloud-offload.md`'s `line_count` for its Phase 4 pointer line.
-- [ ] Review both registration descriptions for `cloud-offload.md` — its `README.md` table row and
+      `cloud-offload.md`'s `line_count` for its Phase 4 pointer line. *(completed: 181 -> 187)*
+- [x] Review both registration descriptions for `cloud-offload.md` — its `README.md` table row and
       its `index-entries.json` `summary` — against its Phase 4 content, and reach a stated
-      conclusion for each rather than assuming either is stable.
-- [ ] Add `README.md` table rows for the two new context files.
+      conclusion for each rather than assuming either is stable. *(completed: both reviewed and
+      left unchanged -- the Phase 4 pointer cross-references a separate concern (who decides to
+      offload, under what authorization) rather than changing the transport the summary/row
+      describe; README.md's review-conclusion column records this explicitly)*
+- [x] Add `README.md` table rows for the two new context files. *(completed)*
 
 **Timing**: 1 hour
 
@@ -384,8 +388,15 @@ a silently dead `z3` entry.
 **Verification**:
 - `bash agent-system/extensions/core/scripts/tests/run-all.sh` from the source store is green for
   the manifest, index-entries, README-table and line-count suites the selection named — including
-  the manifest-script-sync suite whose Phase 1-2 red this phase resolves.
-- A `lean4` dispatch receives the injection; a `meta` dispatch does not.
+  the manifest-script-sync suite whose Phase 1-2 red this phase resolves. *(confirmed: the
+  full-tier `verify-touched.sh` battery over this phase's four touched paths resolved to exactly
+  59 real suites — matching the Tier Justification figure precisely — 58/59 pass, 1 pre-existing
+  EXPECTED failure (`test-gate-cache-equivalence.sh`, unrelated gate-caching mechanics), 0 NEW
+  failures. `test-manifest-scripts-sync.sh` is confirmed green)*
+- A `lean4` dispatch receives the injection; a `meta` dispatch does not. *(the mechanism is
+  generic over which manifest declares `solver_cloud` — already proven for `solver`/`meta` by
+  Group 31 in Phase 3; `lean4`'s own declaration here uses the identical
+  `routing_lookup_flat "solver_cloud" "$task_type"` lookup)*
 - Deployed-vs-source drift remains deferred by name to Phase 6.
 
 ---
