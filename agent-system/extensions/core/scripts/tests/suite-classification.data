@@ -147,6 +147,7 @@ test-lint-roadmap-batch-proposals.sh	unit	-
 test-lint-scoped-commit-boundary.sh	unit	-
 test-lint-shellcheck-parallel.sh	integration	invokes:verify-deploy.sh,run-all.sh
 test-lint-shellcheck.sh	unit	-
+test-lint-source-store-suite-roster.sh	integration	references:run-all.sh (writes and greps a fixture run-all.sh in a scratch tree, not a spawn of the repo's own)
 test-lint-state-writer-boundary.sh	unit	-
 test-lint-subject-resolution-declaration.sh	unit	-
 test-lint-task-lookup-adoption.sh	integration	invokes:verify-deploy.sh
@@ -178,7 +179,7 @@ test-orchestrate-churn.sh	unit	-
 test-orchestrate-close-status-bind.sh	unit	-
 test-orchestrate-conclusion-aggregate.sh	unit	-
 test-orchestrate-conclusion-backstop.sh	unit	-
-test-orchestrate-conclusion-finalize.sh	unit	-
+test-orchestrate-conclusion-finalize.sh	integration	references:verify-deploy.sh (JSON fixture string literal in a verify_deploy_baseline_notices record, not a spawn)
 test-orchestrate-conclusion-roadmap.sh	unit	-
 test-orchestrate-context-growth.sh	unit	-
 test-orchestrate-cycle-plan.sh	integration	invokes:deploy-headless.sh,verify-deploy.sh
@@ -190,6 +191,7 @@ test-orchestrate-record-decision.sh	unit	-
 test-orchestrate-recover-message-findings.sh	unit	-
 test-orchestrate-recover-outcome.sh	unit	-
 test-orchestrate-retract-blocked-phase.sh	unit	-
+test-orchestrate-route-verdict-census.sh	unit	-
 test-orchestrate-suggest-next-batch.sh	unit	-
 test-orchestrate-triage-classify.sh	unit	-
 test-orchestrate-unwind-dispatch.sh	unit	-
@@ -233,6 +235,7 @@ test-sapience-vault-read.sh	unit	-
 test-scope-excursion-record-lib.sh	unit	-
 test-script-inventory.sh	unit	-
 test-skill-base-lifecycle.sh	integration	invokes:deploy-headless.sh
+test-slice-gate-forecast.sh	unit	-
 test-slice-greenness.sh	unit	-
 test-slice-series.sh	integration	references:verify-deploy.sh (asserted literal in a generated body, not a spawn)
 test-source-store-path-lib.sh	unit	-
