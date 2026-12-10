@@ -1,37 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/803_landing_verify_v2_vs_specs_ignore_posture/plans/01_narrow-fresh-repo-specs-ignore-default.md",
-      "summary": "Light-tier 3-phase plan implementing disposition (c): retire the whole-tree specs/ ignore generator and its init-specs.sh call site, rewrite the standards section plus its coupled Case 7 doc-sync pin and derived line_count, then redeploy and discharge the gates."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The ruling is settled by the research round and every plan-phase decision it deferred is now resolved; three sequential phases with concrete source-store file targets and measured suite selections, no further research, revision, or division needed.",
-    "evidence": [
-      "research round returned route_verdict light_plan; plan authored to the light tier accordingly",
-      "the one decision the report deferred (init-specs.sh call-site tension, Recommendation 5) is settled as shape (ii) with the file_scope amendment carried by Phase 1's Files to modify declaration",
-      "plan-file-scope-harvest.sh dry run returns all five source-store paths plus the __WHOLE_TREE__ sentinel",
-      "validate-artifact.sh: PASS with one WARN (light-tier size target), no errors"
-    ]
-  },
-  "next_steps": "Run /orchestrate 803 to execute the plan",
-  "phase_count": 3,
-  "estimated_hours": 2.5,
-  "dependency_waves": 3,
-  "memory_candidates": [],
-  "user_decision": {
-    "blocking": false,
-    "question": "The ruling states the dependent task-landing-verify.sh V2 implementation task (764, currently [researched]) is ABANDONED. This plan deliberately does not perform that state write (a cross-task state.json mutation while sibling dispatches are live). Abandon 764 via /task --abandon 764 when convenient.",
-    "context": "DONE WHEN requires only that the ruling STATE the dependent task's disposition, which it does. 764's research artifact remains correctly documented and is not wasted: it settles the witness-substitution vs. exemption-declaration divergence for the record should disposition (a) ever be reopened."
-  },
+  "status": "in_progress",
+  "dispatch_seq": 32,
   "metadata": {
-    "session_id": "sess_1796933373_84b121_803",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 29
+    "session_id": "sess_1796933373_84b121",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

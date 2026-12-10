@@ -55,7 +55,7 @@ next_project_number: 805
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
         └─ 722 [NOT STARTED] — Port retained tests, verify, and retire the himalaya tree
   └─ 801 [NOT STARTED] — Consolidate the himalaya plugin docs tree so each document...
-804 [PLANNED] — Add a popup to-do checklist with hold states via...
+804 [IMPLEMENTING] — Add a popup to-do checklist with hold states via...
 
 ### Orchestrator
 
@@ -111,7 +111,7 @@ next_project_number: 805
 ## Tasks
 
 ### 804. Add popup todo checklist checkmate
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: None

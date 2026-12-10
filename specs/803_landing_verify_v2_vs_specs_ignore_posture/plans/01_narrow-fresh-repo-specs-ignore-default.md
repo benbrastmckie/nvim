@@ -1,7 +1,7 @@
 # Implementation Plan: Task #803
 
 - **Task**: 803 - Rule on which surface yields where the default specs-tree-ignore posture meets task-landing-verify.sh's V2 attribution check
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/803_landing_verify_v2_vs_specs_ignore_posture/reports/01_v2-attribution-ignore-posture-ruling.md
@@ -85,24 +85,28 @@ performing the abandonment state-write on the dependent task (Decision 3).
 Phase 3 (blocked by 2). No phases run in parallel — the Case 7 pin must match whatever Phase 1
 decides the lib emits, and Phase 3 must observe both.
 
-### Phase 1: Retire the Whole-Tree Default in the Lib and Its Call Site [NOT STARTED]
+### Phase 1: Retire the Whole-Tree Default in the Lib and Its Call Site [COMPLETED]
 
 **Goal**: a fresh repository's `init-specs.sh` run writes nothing to the repo-root `.gitignore`.
 
 **Tasks**:
-- [ ] Remove `specs_tree_ignore_block()` (lines 434-448 region, including its 9-line header) from
-      `scripts/lib/runtime-file-patterns.sh`.
-- [ ] Remove `init-specs.sh`'s Step 5b block entirely (the `# ── Step 5b:` comment through the
+- [x] Remove `specs_tree_ignore_block()` (lines 434-448 region, including its 9-line header) from
+      `scripts/lib/runtime-file-patterns.sh`. *(completed)*
+- [x] Remove `init-specs.sh`'s Step 5b block entirely (the `# ── Step 5b:` comment through the
       closing `fi` of its work-tree guard, beginning at line 184), plus the now-unused
       `SPECS_TREE_GITIGNORE_BEGIN`/`_END` assignments (lines 98-99) and the header references at
-      lines 30-35 and 187.
-- [ ] Confirm no other caller remains:
+      lines 30-35 and 187. *(completed: also rewrote the header's list-item 5/5b prose and the
+      Non-Destructive/Idempotent paragraphs that described the two-posture split, since those
+      referenced the removed step by name)*
+- [x] Confirm no other caller remains:
       `grep -rn 'specs_tree_ignore_block\|SPECS_TREE_GITIGNORE'` over the source store should
       leave only `scripts/tests/test-runtime-file-tracking.sh` and
-      `context/standards/orchestrator-runtime-files.md`, both handled in Phase 2.
-- [ ] Leave `scripts/lib/specs-ignore-lib.sh`'s `specs_tree_is_gitignored()` and
+      `context/standards/orchestrator-runtime-files.md`, both handled in Phase 2. *(completed:
+      confirmed exactly those two files remain)*
+- [x] Leave `scripts/lib/specs-ignore-lib.sh`'s `specs_tree_is_gitignored()` and
       `git-commit-scoped.sh`'s V13 posture-aware skip untouched — the posture stays supported as a
-      hand-applied opt-in, so both predicates keep their jobs.
+      hand-applied opt-in, so both predicates keep their jobs. *(completed: confirmed neither
+      references the removed function)*
 
 **Timing**: 45 minutes
 
