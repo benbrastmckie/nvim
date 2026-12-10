@@ -45,7 +45,7 @@ task_dir="${3:-}"
 session_id="${4:-}"
 operation="${5:-}"
 
-echo "[solver-offload-candidate-check] task=${task_number} type=${task_type} op=${operation}"
+echo "[solver-offload-candidate-check] task=${task_number} type=${task_type} op=${operation} session=${session_id}"
 
 if [ -z "$task_dir" ] || [ ! -d "$task_dir" ]; then
   echo "[solver-offload-candidate-check] SKIP: no task_dir given or it does not exist -- nothing to compare"

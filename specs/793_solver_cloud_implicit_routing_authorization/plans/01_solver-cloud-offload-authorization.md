@@ -401,17 +401,27 @@ a silently dead `z3` entry.
 
 ---
 
-### Phase 6: Redeploy and Close [NOT STARTED]
+### Phase 6: Redeploy and Close [COMPLETED]
 
 **Goal**: The deployed tree matches the source store and the whole change is observed together.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
-      source store.
-- [ ] Check for deployed-tree orphans from anything renamed or removed in Phases 1-5 (the default
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from the
+      source store. *(completed: first run landed with RESULT=landed_verify_red, surfacing a
+      genuine gate22 shellcheck finding (SC2034, session_id appears unused) in
+      solver-offload-candidate-check.sh; fixed, then re-ran deploy-headless.sh a SECOND time per
+      the Deploy Ordering rule, landing RESULT=landed_verify_clean)*
+- [x] Check for deployed-tree orphans from anything renamed or removed in Phases 1-5 (the default
       resync mode is additive-only and never deletes) and remove any stale deployed copy directly.
-- [ ] Confirm every gate the earlier phases deferred here by name is now green, the
-      deployed-vs-source drift gate in particular.
+      *(completed: `verify-deploy.sh --only-gate 13` PASS -- no deployed-but-undeclared files or
+      ghost index rows; nothing was renamed or removed in Phases 1-5, so no orphan was expected)*
+- [x] Confirm every gate the earlier phases deferred here by name is now green, the
+      deployed-vs-source drift gate in particular. *(completed: `verify-deploy.sh --skip-slow`
+      PASS 43/43 on the second deploy run; `verify-touched.sh` over the full union of Phases
+      1-5's touched paths resolved 199 passed, 1 pre-existing EXPECTED failure
+      (test-gate-cache-equivalence.sh, unrelated flaky gate-caching mechanics), 0 NEW -- the
+      manifest-script-sync and deployed-vs-source drift gates deferred since Phase 1 are both
+      confirmed green)*
 
 **Timing**: 0.5 hours
 
