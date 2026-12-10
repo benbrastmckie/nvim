@@ -1,7 +1,7 @@
 # Implementation Plan: Task #542
 
 - **Task**: 542 - Record the launch-side PID-fidelity condition on the bounded-waiter detach form
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.5 hours
 - **Dependencies**: 439 (completed), 538 (implemented) — both confirmed satisfied by the research round
 - **Research Inputs**: specs/542_bounded_waiter_detach_form_pid_fidelity/reports/01_detach-form-pid-fidelity-guidance.md
@@ -78,36 +78,41 @@ landed file.
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Author both guidance passages and reconcile the derived line count [NOT STARTED]
+### Phase 1: Author both guidance passages and reconcile the derived line count [COMPLETED]
 
 **Goal**: Both passages land in the source store, and `index-entries.json` agrees with the file
 as landed.
 
 **Tasks**:
-- [ ] Re-read `## Required Rules` and `### Sizing a Wait Near the Per-Call Ceiling` at HEAD to
-      confirm the anchors and the current rule text before writing.
-- [ ] Add Passage A as an indented continuation paragraph belonging to Rule 2, after Rule 2's
+- [x] Re-read `## Required Rules` and `### Sizing a Wait Near the Per-Call Ceiling` at HEAD to
+      confirm the anchors and the current rule text before writing. *(completed)*
+- [x] Add Passage A as an indented continuation paragraph belonging to Rule 2, after Rule 2's
       existing body and before Rule 3, so a reader arriving at Rule 2 meets it without a jump.
       State it as a positive property with a test — the detach form must be one whose `$!` is the
       writer itself, and any wrapper that forks rather than `exec`s violates it — then name
       `setsid` (forks to lead a new process group) and `nohup` (`exec`s, PID-transparent), then
-      the observable signature.
-- [ ] Add Passage B to `### Sizing a Wait Near the Per-Call Ceiling`, after the paragraph that
+      the observable signature. *(completed)*
+- [x] Add Passage B to `### Sizing a Wait Near the Per-Call Ceiling`, after the paragraph that
       prescribes the sequence: stdout to a log, `$!` written to a PID file in the same launching
       command, the PID re-read from that file before each following call's `kill -0` loop, with
       the reason (Bash-tool shell state does not survive a call boundary, so an in-shell `pid`
       variable is unavailable to the next call). Cite `skills/skill-orchestrate/SKILL.md` Move 1
       as the in-tree precedent. State once that the PID written must be the writer's own, since a
-      forking wrapper makes a wrong PID durable across every subsequent call.
-- [ ] Read both passages against the deliverable-hygiene rules: no task numbers, no entry ids, no
+      forking wrapper makes a wrong PID durable across every subsequent call. *(completed)*
+- [x] Read both passages against the deliverable-hygiene rules: no task numbers, no entry ids, no
       record-versioning language, no measured PID values and no probe count from any past run.
-      State the condition as what a caller does and what the shell does.
-- [ ] Read `index-entries.json`'s `summary` for `patterns/bounded-build-waiter.md` against the
+      State the condition as what a caller does and what the shell does. *(completed: grep for
+      forbidden tokens over both passages returned no hits)*
+- [x] Read `index-entries.json`'s `summary` for `patterns/bounded-build-waiter.md` against the
       landed content and record an explicit conclusion — whether it still describes the note now
       that a launch-side condition and a PID-persistence mechanism are in it, or needs amending.
-      Do not record "no change required" without having read it against the new text.
-- [ ] Regenerate the derived field:
+      Do not record "no change required" without having read it against the new text. *(completed:
+      summary "Bounded, PID-liveness, one-waiter-per-log idiom for blocking on a detached local
+      command" still accurately covers the file; no amendment required)*
+- [x] Regenerate the derived field:
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/patterns/bounded-build-waiter.md`
+      *(completed: ran via the deployed `.claude/scripts/` copy since the source-store script
+      requires a deployed tree; `line_count` updated 516 -> 541, matching `wc -l`)*
 
 **Timing**: 1 hour
 

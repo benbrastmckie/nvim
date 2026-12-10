@@ -1,32 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/542_bounded_waiter_detach_form_pid_fidelity/plans/01_detach-form-pid-fidelity-guidance.md",
-      "summary": "Light-tier 2-phase plan: two additive guidance passages in bounded-build-waiter.md (launch-side PID-fidelity condition under Rule 2; PID-persistence step in the sizing subsection) plus derived line_count reconciliation, then protected-surface byte-identity verification and redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a research report that confirmed every edit site, both protected passages, and the sanctioned mechanisms; no further research, revision, or division needed.",
-    "evidence": [
-      "route_verdict light_plan read from specs/state.json; Plan Tier set to light accordingly",
-      "validate-artifact.sh reports PASS with one non-blocking light-tier size WARN",
-      "plan-file-scope-harvest.sh yields the two declared source-store paths plus the __WHOLE_TREE__ sentinel for the redeploy phase",
-      "suite_selection_select run once over phase 1's whole declared path set returned 15 real suite basenames, no __FULL_SWEEP__ sentinel"
-    ]
-  },
-  "phase_count": 2,
-  "estimated_hours": 1.5,
-  "dependency_waves": 2,
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 542 to execute the plan",
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796933373_84b121_542",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1796933373_84b121",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 28
+  "dispatch_seq": 30
 }

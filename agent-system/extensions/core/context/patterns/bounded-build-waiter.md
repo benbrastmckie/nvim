@@ -62,6 +62,19 @@ here; this file states only the waiter model both symptoms are missing.
    process-name-matching test — the polling shell's own argv can contain the same text as the
    command it is searching for, producing a self-match that never resolves (symptom 3 above).
    Never poll a sentinel file alone, with no liveness check backing it (symptom 1 above).
+
+   This rule governs how liveness is *tested*; it assumes, without stating, a condition on how
+   the writer is *launched*: the detach form must be one whose `$!` is the writer process
+   itself. A wrapper that forks between the shell and the writer satisfies the test above to the
+   letter and still produces a waiter that resolves against a live writer. `setsid` is the
+   concrete breaking instance: it forks a child to become a new process-group leader, interposing
+   a process between the shell and the writer, so the `$!` captured after it names that
+   interposed process rather than the writer. `nohup` is the known-safe contrast: it `exec`s into
+   the command rather than forking, so `$!` captured after it is PID-transparent and names the
+   writer itself. The failure this produces is a silent degradation of the idiom, not a loud one:
+   the `kill -0` loop reports the writer dead and the wait ends almost immediately while the
+   writer keeps running, so whatever reads the log next sees a truncated or empty result and
+   treats it as a real, successful outcome.
 3. **A dead writer ends the wait immediately.** The instant `kill -0 "$pid"` fails, the wait is
    over — read the log or exit status at that point. Treat a missing sentinel as "the writer
    died," never as "keep waiting."
@@ -128,6 +141,18 @@ separate bounded calls, each gated on `kill -0 "$pid"` and sized safely under th
 re-checking liveness between calls and reading the log or exit status once liveness ends — the
 same repeated-bounded-iteration shape `external-process-wait.md` already prescribes for the
 remote case, generalized to a local liveness check.
+
+Each call in this sequence is a separate Bash invocation, and Bash-tool shell state does not
+survive a call boundary — a `pid` variable captured by the launching call is simply gone by the
+next one. The sequence is executable only if the PID persists across that boundary: redirect the
+writer's stdout to a log and write `$!` to a PID file in the same launching command, then re-read
+the PID from that file at the start of each following call, before that call's own `kill -0`
+loop. `skills/skill-orchestrate/SKILL.md`'s Move 1 already implements this persistence step
+(`nohup bash ... >"$cycle_log" & echo $! > "$cycle_log.pid"`, then `pid=$(cat "$cycle_log.pid")`
+in the following call) and names it a reusable nohup/pid-capture/bounded-kill-0 idiom. The PID
+written to the file must be the writer's own: a forking detach wrapper, per Rule 2's launch-side
+condition above, poisons the file exactly as it poisons an in-shell `pid` variable, except that
+the file makes the wrong value durable and re-read on every subsequent call.
 
 This sizing rule is consistent with, and does not re-open, the settled ruling on whether a local
 verification/gate/build/test process may be backgrounded at all; it answers only how to size the
