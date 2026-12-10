@@ -60,12 +60,12 @@
     {
       "project_number": 802,
       "project_name": "opencode_z3_divergence_ruling",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "description": "Rule on the diverged .opencode/extensions/z3 copy and land the ruling as either its removal or its coverage. The directory holds 14 files and is git-tracked, unlike the gitignored .claude/ deploy tree, and a recursive diff against what was then agent-system/extensions/z3 showed 8 of the 14 differing: it is an independently diverged copy rather than a deploy mirror. No live writer reaches it, and no verification gate names it in its own input_corpus, so nothing detects further drift and nothing would have caught the drift already there. The source store it diverged from has since been renamed to agent-system/extensions/solver, which leaves this copy pointing at an identity that no longer exists anywhere else in the repository. Establish whether the OpenCode deploy path is still used at all, and whether any of the 8 differing files carries a change worth keeping rather than merely being stale. Land the outcome as one of: deletion of the directory, with the decision and the disposition of anything salvaged recorded; or regeneration from the current source store together with the addition of this path to a gate's input_corpus so future drift is detected. A ruling recorded with neither of those applied is not a complete outcome for this task. Decide also whether sibling diverged .opencode copies exist and whether the same ruling should extend to them or be scoped out explicitly.",
       "topic": "opencode",
       "created": "2026-12-10T16:43:41Z",
-      "last_updated": "2026-12-10T17:09:50Z",
+      "last_updated": "2026-12-10T17:50:09Z",
       "audit_verdict": {
         "proposal": {
           "id": "opencode_z3_divergence_ruling",
@@ -83,7 +83,34 @@
         },
         "degradations_count": 46
       },
-      "session_id": "sess_1796922560_42f7e3_802"
+      "session_id": "sess_1796922560_42f7e3",
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "The recommended action (delete one directory, .opencode/extensions/z3, plus optionally a short README addendum) is a single-area, low-file-count change with no dependency ordering; a short plan naming the exact deletion and verification step adds value without needing phases.",
+        "evidence": [
+          "single directory deletion (14 files)",
+          "no shared territory with concurrent siblings",
+          "no multi-step dependency ordering",
+          "a pending user_decision to relay, not an open research unknown"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 2,
+          "timestamp": "2026-12-10T17:50:09Z",
+          "disposition": "accepted"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "specs/802_opencode_z3_divergence_ruling/reports/01_opencode-z3-divergence-ruling.md",
+          "type": "report",
+          "summary": "Rules that .opencode/extensions/ is a deliberately frozen, pervasively diverged mirror (not just z3); none of the 8 differing z3 files are salvageable; recommends scoped deletion of .opencode/extensions/z3 only, flagged as a user_decision because it conflicts with the frozen-tree 'nothing is deleted' default."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 801,
