@@ -383,7 +383,7 @@ Ordinary markdown gets the global `document` group instead.
 
 | Key | Action | Description |
 |-----|--------|-------------|
-| `<leader>tt` | Todo telescope | Find all TODOs in project |
+| `<leader>ts` | Search todos (telescope) | Find all TODO comments in project |
 | `<leader>tn` | Next todo | Jump to next TODO comment |
 | `<leader>tp` | Previous todo | Jump to previous TODO comment |
 | `<leader>tl` | Todo location list | Show TODOs in location list |

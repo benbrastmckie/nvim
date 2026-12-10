@@ -808,7 +808,7 @@ return {
       { "<leader>tn", function() require("todo-comments").jump_next() end, desc = "next todo", icon = "󰮰" },
       { "<leader>tp", function() require("todo-comments").jump_prev() end, desc = "previous todo", icon = "󰮲" },
       { "<leader>tq", "<cmd>TodoQuickFix<CR>", desc = "todo quickfix", icon = "󰁨" },
-      { "<leader>tt", "<cmd>TodoTelescope<CR>", desc = "todo telescope", icon = "󰄬" },
+      { "<leader>ts", "<cmd>TodoTelescope<CR>", desc = "search todos (telescope)", icon = "󰄬" },
     })
 
     -- ============================================================================

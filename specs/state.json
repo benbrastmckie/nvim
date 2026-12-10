@@ -1,7 +1,33 @@
 {
   "version": "1.1.0",
-  "next_project_number": 804,
+  "next_project_number": 805,
   "active_projects": [
+    {
+      "project_number": 804,
+      "project_name": "add_popup_todo_checklist_checkmate",
+      "status": "not_started",
+      "task_type": "neovim",
+      "description": "Add a popup to-do checklist with hold states via checkmate.nvim, and clean up the autolist layer it overlaps. Investigation already settled the plugin choice: checkmate.nvim (bngarren) is the only existing plugin whose data model supports arbitrary states, so the \"on hold\" requirement is met by config rather than a fork; dooing is a better-looking native popup but is hard-wired to pending/in_progress/done. Scope: (1) add the lazy.nvim spec with ft = \"markdown\"; (2) host it in a floating window via snacks scratch, which is currently disabled at lua/neotex/plugins/tools/snacks/init.lua:146, bound to <leader>tt (already left vacant - the telescope TODO-comment picker was moved to <leader>ts in which-key.lua and docs/MAPPINGS.md); (3) declare todo_states mapping the existing hand-rolled markers so current files keep parsing: [.] -> in_progress (type incomplete), [:] -> on_hold (type inactive, excluded from completion counts). KEY DESIGN FORK for research to resolve empirically, not from docs: whether checkmate's files patterns stay scoped to todo files or widen to *.md. Widening would let the ~140-line regex checkbox cycle (toggle_checkbox and toggle_checkbox_reverse in lua/neotex/plugins/tools/autolist/util/list_operations.lua) be deleted outright, leaving a single state machine; scoping narrowly keeps two. Deciding needs facts the README does not document: whether checkmate's list_continuation handles plain \"- foo\" and \"1. foo\" items, whether it renumbers ordered lists, and whether it deletes an empty bullet on <CR>. Test these in a scratch config before choosing. Autolist is NOT a candidate for removal either way - it uniquely provides ordered-list renumbering (wired into dd, v_d, > and <), insert-mode Tab/S-Tab/C-D indent, o/O new-bullet, and bullet-marker cycling between - * + and 1., none of which checkmate offers. Conflicts to resolve: insert-mode <CR> is double-mapped (autolist enter_handler bound buffer-locally at lua/neotex/config/keymaps.lua:273 vs checkmate list_continuation, last writer wins); <C-n>/<A-n> should be rebound to checkmate cycle_next/cycle_previous inside checkmate buffers to preserve muscle memory; checkmate's default <leader>T keymaps should be disabled via keys = false since <leader>T is the tex templates group; render-markdown.nvim and checkmate both draw checkboxes, so verify whether render-markdown's checkbox module needs disabling in todo buffers. Cruft cleanup in the same pass, per the standing aim of simplifying the config: the _G._last_tab_was_indent, _G._prevent_cmp_menu, _G.IncrementCheckbox and _G.DecrementCheckbox globals violate the no-global-variables rule in .claude/rules/neovim-lua.md and should become module-local state; audit whether the blink.cmp menu-suppression deferrals in lua/neotex/plugins/tools/autolist/util/utils.lua are still needed against current blink.cmp or are stale workarounds; remove the DebugMappings user command; and assess the unreachable-looking else fallback branch in _G.set_markdown_keymaps. Update docs/MAPPINGS.md and the autolist README files to match the result.",
+      "topic": "neovim",
+      "created": "2026-12-10T18:13:29Z",
+      "last_updated": "2026-12-10T18:13:29Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "add_popup_todo_checklist_checkmate",
+          "project_number": null,
+          "title": "Add a popup to-do checklist with hold states: install checkmate.nvim, host it in a snacks scratch float on <leader>tt, migrate the hand-rolled autolist checkbox cycle onto checkmate's todo_states, and clean up the autolist layer's accumulated cruft"
+        },
+        "verdict_counts": {
+          "scope-blind": 48
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 48
+      }
+    },
     {
       "project_number": 803,
       "project_name": "landing_verify_v2_vs_specs_ignore_posture",
@@ -60,12 +86,12 @@
     {
       "project_number": 802,
       "project_name": "opencode_z3_divergence_ruling",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "description": "Rule on the diverged .opencode/extensions/z3 copy and land the ruling as either its removal or its coverage. The directory holds 14 files and is git-tracked, unlike the gitignored .claude/ deploy tree, and a recursive diff against what was then agent-system/extensions/z3 showed 8 of the 14 differing: it is an independently diverged copy rather than a deploy mirror. No live writer reaches it, and no verification gate names it in its own input_corpus, so nothing detects further drift and nothing would have caught the drift already there. The source store it diverged from has since been renamed to agent-system/extensions/solver, which leaves this copy pointing at an identity that no longer exists anywhere else in the repository. Establish whether the OpenCode deploy path is still used at all, and whether any of the 8 differing files carries a change worth keeping rather than merely being stale. Land the outcome as one of: deletion of the directory, with the decision and the disposition of anything salvaged recorded; or regeneration from the current source store together with the addition of this path to a gate's input_corpus so future drift is detected. A ruling recorded with neither of those applied is not a complete outcome for this task. Decide also whether sibling diverged .opencode copies exist and whether the same ruling should extend to them or be scoped out explicitly.",
       "topic": "opencode",
       "created": "2026-12-10T16:43:41Z",
-      "last_updated": "2026-12-10T18:04:54Z",
+      "last_updated": "2026-12-10T18:05:22Z",
       "audit_verdict": {
         "proposal": {
           "id": "opencode_z3_divergence_ruling",
@@ -125,8 +151,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 2
+        "overrides": 2,
+        "consumed_seq": 5
       },
       "file_scope": [
         ".opencode/README.md",
@@ -207,12 +233,12 @@
     {
       "project_number": 800,
       "project_name": "solver_offload_disposal_guard",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "description": "Drive solver offload teardown from the owned-resource listing rather than from a resource identifier alone. During the cloud offload transport's real provisioning proofs, provider_create captured stdout and stderr merged, so an advisory line emitted ahead of the JSON body broke the jq parse and left SERVER_ID empty while the provider exit code stayed 0. Both do_destroy in solver-offload-run.sh and cleanup_on_exit in solver-offload-snapshot.sh then read that empty value as \"nothing was ever created\" and skipped teardown, even though each separately calls provider_list_owned as a fallback and that fallback only ever decided whether to close a run record. Two real servers were left running and were found and destroyed by hand. The specific parse and fallback bugs were already fixed in place, so this is not that repair: it is the general guard. Land it as changes to the solver extension's own scripts and libraries plus a new or extended test suite: no exit path may conclude there is nothing to destroy from an empty or unparsed identifier, the label-scoped owned-resource listing becomes the authority for teardown rather than only for record-keeping, and a test fails if a future edit reintroduces the identifier-only decision. Decide as part of the work whether the reaper should run unconditionally at exit rather than conditionally, and whether a discovered leak should be reported loudly rather than silently reaped. Provision no cloud infrastructure to do this.",
       "topic": "solver-extension",
       "created": "2026-12-10T16:41:40Z",
-      "last_updated": "2026-12-10T18:04:41Z",
+      "last_updated": "2026-12-10T18:05:14Z",
       "audit_verdict": {
         "proposal": {
           "id": "solver_offload_disposal_guard",
@@ -272,8 +298,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 1
+        "overrides": 2,
+        "consumed_seq": 4
       },
       "file_scope": [
         "__WHOLE_TREE__",
