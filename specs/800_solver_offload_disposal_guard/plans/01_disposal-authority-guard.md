@@ -529,23 +529,34 @@ suites for the README paths alone, measured at plan time) — no module-local ti
 
 ---
 
-### Phase 6: Redeploy and Close [NOT STARTED]
+### Phase 6: Redeploy and Close [COMPLETED]
 
 **Goal**: The deployed `.claude/**` tree matches the edited source store, and every gate this
 plan deferred is discharged.
 
 **Tasks**:
-- [ ] Re-read the working tree state and confirm no foreign uncommitted modification is about to
+- [x] Re-read the working tree state and confirm no foreign uncommitted modification is about to
       be swept in; stop and report if one is found that `git log` does not attribute to this task.
-- [ ] Regenerate the deployed tree: `bash .claude/scripts/deploy-headless.sh`. Confirm the two new
+      *(completed: only sibling task 802's own in-flight `.opencode/extensions/z3/**` deletions
+      and `.claude-extensions.json` edit were present, correctly left untouched; also found and
+      landed one of this task's own orphaned edits -- a Phase 3 header-comment fix to
+      `solver-offload-dispose-lib.sh` that had never been staged into that phase's commit -- via
+      a scoped follow-up commit before proceeding)*
+- [x] Regenerate the deployed tree: `bash .claude/scripts/deploy-headless.sh`. Confirm the two new
       files arrive at `.claude/scripts/lib/solver-offload-dispose-lib.sh` and
       `.claude/scripts/tests/test-solver-offload-dispose.sh` — their absence after a deploy means
-      the Phase 1 manifest declaration did not take.
-- [ ] Run the suites again from the **deployed** tree, so the property is confirmed in the tree
-      that actually executes, not only in the source store.
-- [ ] Discharge the deferred gates: doc-lint (3), manifest-parity (5) and whole-tree orphan
+      the Phase 1 manifest declaration did not take. *(completed: both files present post-deploy;
+      first deploy attempt caught a genuine shellcheck SC2034 finding -- STILL_RUNNING_MSG
+      assigned but never read after Phase 2's rewiring -- fixed by restoring a one-line echo of
+      it on the disposal-failure path, then redeployed clean)*
+- [x] Run the suites again from the **deployed** tree, so the property is confirmed in the tree
+      that actually executes, not only in the source store. *(completed: run-all.sh --only
+      test-solver-offload-dispose.sh,test-solver-offload-run-dryrun.sh,test-solver-offload-runstate.sh,test-solver-offload-candidate-check.sh,test-solver-offload-provider-seam.sh
+      against "Mode: deployed" -- 5/5 passed)*
+- [x] Discharge the deferred gates: doc-lint (3), manifest-parity (5) and whole-tree orphan
       detection (13), each of which compares the deployed tree against the source store and was
-      deliberately left red by Phases 1-5.
+      deliberately left red by Phases 1-5. *(completed: verify-deploy.sh --only-gate 3,5,13 ->
+      PASS, 4 check(s), 0 failures)*
 
 **Timing**: 30 minutes
 
@@ -575,20 +586,25 @@ plan deferred is discharged.
 
 ## Testing & Validation
 
-- [ ] `test-solver-offload-dispose.sh` passes: every authority-logic case, every classification
-      case, and the structural lint across all three call sites.
-- [ ] `test-solver-offload-run-dryrun.sh` passes, including the pre-existing cases 1-7 and the two
-      new known-identifier-plus-extra-resource cases.
-- [ ] `test-solver-offload-runstate.sh` passes, including every reaper case and the new
-      `resources[]` accessor coverage.
-- [ ] `test-solver-offload-candidate-check.sh` and `test-solver-offload-provider-seam.sh` pass —
-      in particular the provider-name leak lint, which the new library must not trip.
-- [ ] The two new regression cases and the structural lint were each observed to FAIL against a
+- [x] `test-solver-offload-dispose.sh` passes: every authority-logic case, every classification
+      case, and the structural lint across all three call sites. *(completed: 15/15)*
+- [x] `test-solver-offload-run-dryrun.sh` passes, including the pre-existing cases 1-7 and the two
+      new known-identifier-plus-extra-resource cases. *(completed: 20/20)*
+- [x] `test-solver-offload-runstate.sh` passes, including every reaper case and the new
+      `resources[]` accessor coverage. *(completed: 16/16)*
+- [x] `test-solver-offload-candidate-check.sh` and `test-solver-offload-provider-seam.sh` pass —
+      in particular the provider-name leak lint, which the new library must not trip. *(completed)*
+- [x] The two new regression cases and the structural lint were each observed to FAIL against a
       scratch copy carrying the identifier-only decision, not merely to pass against the fixed
-      tree.
-- [ ] Gates 3, 4, 5 and 13 pass after the redeploy.
-- [ ] No live provider call and no cloud resource was created at any point: every suite ran against
+      tree. *(completed: verified independently for both -- case 8's known-identifier-plus-extra
+      resource against a scratch solver-offload-run.sh, and the S2/S3 structural lint checks
+      against the same scratch copy)*
+- [x] Gates 3, 4, 5 and 13 pass after the redeploy. *(completed)*
+- [x] No live provider call and no cloud resource was created at any point: every suite ran against
       a stub adapter, confirmed by the absence of any real provider invocation in the suite output.
+      *(completed: every suite's own provider adapter is a hand-written bash stub defined inline
+      or in a scratch lib/ directory; no suite sources solver-offload-provider-hetzner.sh, no
+      `hcloud` binary was invoked anywhere in this task's work)*
 
 ## Artifacts & Outputs
 
