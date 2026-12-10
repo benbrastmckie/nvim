@@ -183,7 +183,7 @@
 #   orchestrate-cycle-plan.sh --session SID --state-file F [--invocation-count N]
 #     [--force-phases "research,plan,implement"] [--clean] [--lit] [--compare] [--gate] [--hard]
 #     [--fast]
-#     [--model M] [--allow-self-modifying] [--allow-scope-collision]
+#     [--model M] [--offload-ceiling N] [--allow-self-modifying] [--allow-scope-collision]
 #     [--dry-run] <task_number> [<task_number> ...]
 #   --state-file is always required. --session is required EXCEPT under --dry-run, where it is
 #   optional: an internal, never-persisted identity is synthesized when omitted (mt_save() is
@@ -401,7 +401,8 @@ usage() {
   cat <<'USAGE'
 Usage: orchestrate-cycle-plan.sh --session SID --state-file F [--invocation-count N]
          [--force-phases "research,plan,implement"] [--focus "<text>"] [--clean] [--lit]
-         [--compare] [--gate] [--hard] [--fast] [--model M] [--allow-self-modifying]
+         [--compare] [--gate] [--hard] [--fast] [--model M] [--offload-ceiling N]
+         [--allow-self-modifying]
          [--allow-scope-collision] [--dry-run] [--no-plan-cache] [--in-flight-tasks CSV]
          <task_number> [<task_number> ...]
 
@@ -440,6 +441,7 @@ gate_flag="false"
 hard_mode="false"
 effort_flag=""
 model_flag=""
+offload_ceiling_flag=""
 allow_self_modifying="false"
 allow_scope_collision="false"
 dry_run="false"
@@ -461,6 +463,7 @@ while [ "$#" -gt 0 ]; do
     --hard) hard_mode="true"; effort_flag="hard"; shift ;;
     --fast) effort_flag="fast"; shift ;;
     --model) model_flag="${2:-}"; shift 2 ;;
+    --offload-ceiling) offload_ceiling_flag="${2:-}"; shift 2 ;;
     --allow-self-modifying) allow_self_modifying="true"; shift ;;
     --allow-scope-collision) allow_scope_collision="true"; shift ;;
     --dry-run) dry_run="true"; shift ;;
@@ -4162,6 +4165,7 @@ for t in "${probed_dispatch_post_h1[@]}"; do
   [ "$hard_mode" = "true" ] && build_args+=(--hard)
   [ "${effort_flag:-}" = "fast" ] && build_args+=(--fast)
   [ -n "$model_flag" ] && build_args+=(--model "$model_flag")
+  [ -n "$offload_ceiling_flag" ] && build_args+=(--offload-ceiling "$offload_ceiling_flag")
   # Route-verdict policy forwarding (Phase 4): empty-value-skips-flag, the same convention as
   # every other flag in this block. route_spec_from_report[$t]/route_plan_tier[$t] are set by
   # apply_route_verdict_policy's accept path above, only for an accepted implement_direct /
