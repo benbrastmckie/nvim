@@ -54,7 +54,8 @@
       "file_scope": [
         "agent-system/extensions/core/scripts/lib/runtime-file-patterns.sh",
         "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md"
-      ]
+      ],
+      "dependencies": []
     },
     {
       "project_number": 802,
