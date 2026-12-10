@@ -147,9 +147,12 @@ over the user's own prompt history). None of these three touches the memory vaul
   </argument_errors>
 
   <execution_errors>
-    - `--meta`: zero deviation/blocker/reflection signal at target_root -> "No agent-system
-      improvement signal found in this repo's specs/events.jsonl or reflections. Nothing to
-      propose this run."
+    - `--meta`: BOTH discovery sources empty at target_root (zero deviation/blocker/reflection
+      signal, AND zero channel (b) promotion candidates) -> "No agent-system improvement signal
+      found in this repo's specs/events.jsonl or reflections (deviation/blocker/reflection
+      signal), and no channel (b) promotion candidates recorded. Nothing to propose this run."
+      -- either source alone being empty is not the early-return condition (see
+      `context/patterns/telemetry-meta-submode.md`'s Edge Case Checks).
     - `--dream`: zero prompts for this repo -> "No prompt history found for this repo in
       history.jsonl. Nothing to dream over yet."
     - `--review`: a tier is unavailable -> display that tier's own stated degraded-path message

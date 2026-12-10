@@ -462,23 +462,24 @@ already exists on disk).
 
 ---
 
-### Phase 5: Wire Discovery, De-Duplication and the Delegation Payload Into `--meta` [NOT STARTED]
+### Phase 5: Wire Discovery, De-Duplication and the Delegation Payload Into `--meta` [COMPLETED]
 
 **Goal**: Make the promotion path reachable, operator-gated, de-duplicated, and capable of
 actually creating a task. This is the phase that satisfies every remaining DONE WHEN clause.
 
 **Tasks**:
 
-- [ ] In `context/patterns/telemetry-meta-submode.md`'s `## Candidate Identification: Discovery`,
+- [x] In `context/patterns/telemetry-meta-submode.md`'s `## Candidate Identification: Discovery`,
       add a **second** discovery source alongside the existing three-strikes deviation/blocker
       source: run `conclusion-promotion-candidates.sh` through the sub-mode's own mandatory
       chained-relative form (`cd "$target_root" && bash .claude/scripts/... ` in a single Bash
       call, per the existing Cross-repo invocation discipline section) and present its ranked
       groups as candidates. State that recurrence count orders them and that a count-1 group is
-      ranked lower, never dropped.
-- [ ] Update the `## Edge Case Checks` early-return text so "zero signal" accounts for both
+      ranked lower, never dropped. *(completed)*
+- [x] Update the `## Edge Case Checks` early-return text so "zero signal" accounts for both
       sources, rather than claiming nothing was found when only the deviation source was empty.
-- [ ] Insert a **BacklogReconciliation** step BEFORE `## Interactive Selection`, mirroring
+      *(completed)*
+- [x] Insert a **BacklogReconciliation** step BEFORE `## Interactive Selection`, mirroring
       `context/workflows/meta-interview.md`'s Interview Stage 4.6 shape rather than inventing a
       parallel one. It must: synthesize one proposal object per candidate group, with `title`
       naming the recurring class and `description` composed from the cited entries' own
@@ -489,42 +490,50 @@ actually creating a task. This is the phase that satisfies every remaining DONE 
       `state-write.sh`'s audit-evidence gate finds a covering entry; pipe the array to
       `audit-task-proposals.sh --proposals-file -`; capture the NDJSON unchanged as
       `backlog_audit_result`; and route a copy through `backlog-prompt-filter.sh` for rendering.
-- [ ] Extend the `## Interactive Selection` presentation with a **Backlog Check** cell per the
+      *(completed)*
+- [x] Extend the `## Interactive Selection` presentation with a **Backlog Check** cell per the
       Multi-Task Creation Standard's Component 4b / Component 7 convention: `covered-by-closed`
       names the discharging artifact's path; `duplicate-of-open` / `subset-of-open` /
       `superset-of-open` / `narrow-open` name the open record and are **never auto-applied** — the
       row is shown and the operator decides. Weakly-corroborated verdicts collapse to a compact
-      count, with the full verdict data retained in `backlog_audit_result`.
-- [ ] Extend the `## Execution: Delegation Contract to meta-builder-agent` payload with two
+      count, with the full verdict data retained in `backlog_audit_result`. *(completed)*
+- [x] Extend the `## Execution: Delegation Contract to meta-builder-agent` payload with two
       fields: `backlog_audit_result` (the unchanged NDJSON, closing the gap that would otherwise
       make every `--meta` task creation fail `state-write.sh`'s audit-evidence gate with exit 5)
       and `evidence_issue_citations` (the `{task, entry_id}` array, alongside the existing
-      `evidence_event_ids[]`, never merged into it).
-- [ ] State explicitly that the reconciliation step and the extended payload apply to BOTH
+      `evidence_event_ids[]`, never merged into it). *(completed)*
+- [x] State explicitly that the reconciliation step and the extended payload apply to BOTH
       candidate sources, so the pre-existing deviation candidates also start carrying real audit
-      evidence rather than inheriting an unpopulated field.
-- [ ] State explicitly that nothing in this step changes the conclusion stage: promotion runs only
+      evidence rather than inheriting an unpopulated field. *(completed)*
+- [x] State explicitly that nothing in this step changes the conclusion stage: promotion runs only
       inside this user-invoked foreground command, after its own `AskUserQuestion` selection and
-      confirmation gate, and is never a fourth channel firing inside the stage.
-- [ ] Review the `summary` field for `patterns/telemetry-meta-submode.md` in
+      confirmation gate, and is never a fourth channel firing inside the stage. *(completed: new
+      "## Relationship to the Conclusion Stage" section)*
+- [x] Review the `summary` field for `patterns/telemetry-meta-submode.md` in
       `index-entries.json`. It currently reads "candidate discovery from recurring
       deviations/blockers and reflection phrases", which no longer describes the note's content
       once a third source exists — update it to name the channel (b) promotion source too.
-- [ ] Regenerate the coupled `line_count` for that entry in the same phase:
+      *(completed)*
+- [x] Regenerate the coupled `line_count` for that entry in the same phase:
       `bash .claude/scripts/generate-context-line-counts.sh --write`. The current recorded value
       is 196 and this phase's edit moves it. Gate 3's `line_count` accuracy rule is
       commit-blocking, and this generator writes to the source store needing only an
       already-deployed `scripts/` tree, so it is fixable here rather than deferred to Phase 6.
-- [ ] Review `agent-system/extensions/core/README.md` for a registration row describing this
+      *(completed: 196 -> 320)*
+- [x] Review `agent-system/extensions/core/README.md` for a registration row describing this
       context note, and record the conclusion. Measured at plan time: zero occurrences of
       `telemetry-meta-submode` and no per-pattern table rows exist, so the
       "extension README row where one exists" half of the registration-description obligation has
-      no target — confirm this still holds and record it, rather than assuming it.
-- [ ] Review `commands/telemetry.md` and `skills/skill-telemetry/SKILL.md` and record a stated
+      no target — confirm this still holds and record it, rather than assuming it. *(completed:
+      re-confirmed live, grep -c still returns 0; no edit made)*
+- [x] Review `commands/telemetry.md` and `skills/skill-telemetry/SKILL.md` and record a stated
       conclusion for each. Measured at plan time: the command doc describes `--meta` generically
       ("cross-repo agent-system improvement proposals, delegated to `meta-builder-agent`") and the
       SKILL.md section is a bare pointer, so both read as accurate unedited. Edit either only if
-      the review finds otherwise.
+      the review finds otherwise. *(completed, review found otherwise for one spot: SKILL.md's
+      bare pointer needed no change, but commands/telemetry.md's `<execution_errors>` zero-signal
+      message text had gone stale against this phase's own Edge Case Checks rewrite -- updated to
+      match the two-source early-return condition)*
 
 **Timing**: 2 hours
 

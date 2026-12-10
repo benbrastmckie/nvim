@@ -12,10 +12,15 @@ rather than reimplementing the `/task` primitive inline. Follows the Shared Sub-
 
 ```
 1. Resolve target_root (see Target Resolution below)
-2. If zero deviation/blocker/reflection signal is available at target_root:
+2. If BOTH discovery sources are empty at target_root -- zero deviation/blocker/reflection
+   signal from Source 1, AND conclusion-promotion-candidates.sh returns [] from Source 2:
    Display: "No agent-system improvement signal found in this repo's specs/events.jsonl or
-   reflections. Nothing to propose this run."
+   reflections (deviation/blocker/reflection signal), and no channel (b) promotion candidates
+   recorded. Nothing to propose this run."
    Return early.
+   -- Either source alone being empty is NOT the early-return condition; a repo with zero
+   deviation/blocker signal but a nonempty channel (b) history still proposes candidates, and
+   vice versa.
 ```
 
 ## Target Resolution (Consumes, Does Not Invent)
@@ -46,7 +51,11 @@ this gap. Cross-repo aggregation is an explicit out-of-scope follow-up (see
 
 ## Candidate Identification: Discovery
 
-A proposal candidate is surfaced when either:
+Two independent discovery sources feed the candidate list below. Both are run every invocation;
+neither replaces the other.
+
+**Source 1: Deviation/Blocker and Reflection Signal.** A proposal candidate is surfaced when
+either:
 - A recurring (three-strikes, per `context/contracts/convergence.md`'s `## Three-Strikes Rule`
   -- `target_churn_count[target]` reaching 3) deviation/blocker event points at a named skill,
   hook, rule, or lifecycle stage/checkpoint, or
@@ -55,6 +64,25 @@ A proposal candidate is surfaced when either:
   historical record in this repo and no live producer -- see `context/formats/events-format.md`
   -- so this signal must not be presented as a live input; it is limited to historical rows
   written before that retirement).
+
+**Source 2: Conclusion-Stage Channel (b) Promotion Candidates.** The orchestration conclusion
+stage (`context/contracts/conclusion-stage.md`) records every channel (b) ("agent-system
+change") proposal as a `conclusion_proposal_recorded` event, once per invocation, and nothing
+reads back across invocations by default -- a reproducible defect recorded as channel (b)
+evidence in two separate sessions is two separate, un-linked events, and recurrence (the whole
+reason the evidence is worth keeping) is otherwise invisible. `--meta` closes that gap by running
+the cross-invocation reader, using the mandatory chained-relative form:
+```bash
+cd "$target_root" && bash .claude/scripts/conclusion-promotion-candidates.sh
+```
+Each element of the returned JSON array (one per canonical class, ranked by recurrence count
+descending, ties broken by `severity_max` descending then canonical class ascending) is a
+candidate. **Recurrence count is the ranking signal** -- a class recorded across two or more
+invocations surfaces ahead of a one-off. **No suppression**: a count-1 (non-recurring) group is
+still a candidate, ranked lowest, never dropped from the list -- matching
+`audit-task-proposals.sh`'s own stated no-suppression posture. This source is read-only and
+foreground: it never fires anything of its own accord, and it is never invoked from inside the
+conclusion stage itself (see "Relationship to the Conclusion Stage" below).
 
 **Extension targeting**: `meta-builder-agent` is expected to decide which of this system's
 extension directories (`agent-system/extensions/{core,cslib,email,epidemiology,filetypes,formal,
@@ -81,6 +109,61 @@ when `meta-builder-agent` could not resolve one) and perform **zero task creatio
 No tasks created.
 ```
 
+## BacklogReconciliation (Component 4b)
+
+Mirrors `context/workflows/meta-interview.md`'s Interview Stage 4.6 shape exactly, rather than
+inventing a parallel one -- this is the SAME shared matcher, the SAME Corroboration Bar filter,
+and the SAME non-silence posture that stage already implements; only the proposal-synthesis step
+below is specific to `--meta`. This step applies to the candidates from **both** discovery
+sources above -- the pre-existing deviation/blocker candidates (Source 1) start carrying real
+audit evidence here for the first time, rather than inheriting an unpopulated
+`backlog_audit_result` field, exactly as Source 2's (channel (b)) candidates do.
+
+**Synthesize one proposal object per candidate** (from either source), foreground, before any
+`AskUserQuestion`:
+- `title`: names the recurring class (Source 2) or the recurring target (Source 1).
+- `description`: composed from the CITED ENTRIES' OWN `what_happened` text -- read each citation's
+  `{task, entry_id}` pair back from that task's own `issues.jsonl`, and concatenate the distinct
+  `what_happened` strings -- plus the citation list itself, rendered as `{task N, entry_id}`
+  pairs. The bare class label alone is never a sufficient description; it tells the operator
+  nothing a title did not already say, and it is also what makes the created task useful as a
+  standalone record once a task exists.
+- `file_scope`: **omitted** for a Source 2 (channel (b)) candidate -- that evidence does not
+  reliably name a file footprint, and declaring one anyway would mislead the matcher's own
+  specificity test. A Source 1 candidate keeps whatever `file_scope` it already carries.
+- `id`: the slug `meta-builder-agent.md`'s own Create-slug-from-title step computes
+  (`agents/meta-builder-agent.md:328-331`'s derivation) from this same `title`, following
+  `context/workflows/meta-interview.md`'s `project_name_candidate` convention verbatim -- computed
+  here, before any task number is allocated, so the verdict's `proposal.id` matches the
+  `project_name` `state-write.sh`'s audit-evidence gate will look for.
+
+**Run the shared matcher over the whole batch**, foreground (this skill's own execution, never
+inside the dispatched `meta-builder-agent`):
+```bash
+echo "$proposals_json" | bash .claude/scripts/audit-task-proposals.sh --proposals-file - \
+  > "$WORKDIR/backlog-audit-${SESSION_ID}.json"
+```
+Capture the resulting NDJSON as `backlog_audit_result` (one line per proposed task) unchanged --
+this is the exact document the Execution section below forwards to `meta-builder-agent` as
+`backlog_audit_result`, and `meta-builder-agent`'s own `state-write.sh --audit-verdict` call
+(never re-run or re-judged by `meta-builder-agent`) is what actually checks coverage. Without this
+step, EVERY `--meta` task creation -- old Source 1 candidates included -- fails
+`state-write.sh`'s audit-evidence gate with exit 5, since that gate refuses a write introducing a
+new `active_projects` entry with no covering `--audit-verdict` entry and no `--audit-override`.
+
+**Route through the shared filter** before rendering, exactly as Interview Stage 4.6 does:
+```bash
+backlog_filtered=$(jq -c --argjson props "$proposals_json" '
+  . as $line |
+  ($props[] | select(.id == $line.proposal.id) | .file_scope // []) as $fs |
+  ($line | .proposal.file_scope = $fs)
+' "$WORKDIR/backlog-audit-${SESSION_ID}.json" | bash .claude/scripts/backlog-prompt-filter.sh)
+```
+
+**This runs automatically (no separate `AskUserQuestion` gate of its own)** -- the rendered
+Backlog Check cell (see Interactive Selection below) is what the EXISTING confirmation question
+covers; this step does not invent a second interactive gate.
+
 ## Interactive Selection (MANDATORY STOP)
 
 **Presentation**: `AskUserQuestion` `multiSelect`, one row per candidate:
@@ -99,6 +182,18 @@ No tasks created.
 }
 ```
 
+**Backlog Check cell**: each option's description additionally carries the Backlog Check cell
+BacklogReconciliation (above) derived for that candidate, per the Multi-Task Creation
+Standard's Component 4b/Component 7 convention:
+- `genuinely-new` -- no corroborated match in the backlog corpus.
+- `covered-by-closed` -- names the discharging artifact's path.
+- `duplicate-of-open` / `subset-of-open` / `superset-of-open` / `narrow-open` -- names the open
+  record. **Never auto-applied**: the row is shown and the operator decides at this same
+  selection step, exactly as every other verdict here.
+- Every weakly-corroborated or uncorroborated verdict (not promoted past the Corroboration Bar)
+  collapses to a compact count rather than an expanded row -- the full verdict data is still
+  present in `backlog_audit_result`, never dropped, only the row is narrowed.
+
 For each selected candidate, a second `AskUserQuestion` (or a combined per-row selector) offers:
 - **Create as task** -- delegated to `meta-builder-agent` (see Execution below)
 - **Note in report only** -- recorded in the meta-log but no task created
@@ -106,7 +201,10 @@ For each selected candidate, a second `AskUserQuestion` (or a combined per-row s
 
 **MANDATORY STOP (Shared Sub-Mode Skeleton, Interactive Selection step). Do NOT delegate task
 creation for any candidate without explicit user selection at this step.** This is the
-evaluator-outside-the-loop rule from `context/standards/telemetry-guardrails.md`.
+evaluator-outside-the-loop rule from `context/standards/telemetry-guardrails.md`. This stop
+applies identically to a Source 2 (channel (b)) candidate: promotion from recorded evidence to an
+open task is deliberate and operator-gated, never automatic, matching the conclusion stage's own
+load-bearing invariant that only channel (a) executes and only on its own explicit approval.
 
 **Confirmation gate**: before any task is actually created, show the full list of confirmed
 "Create as task" candidates and require an explicit "Yes, create tasks" confirmation (Multi-Task
@@ -119,27 +217,39 @@ created.
 **Task creation delegates to `meta-builder-agent` via the Agent tool. Do not reimplement the
 `/task` primitive inline.**
 
-**What is passed**:
+**What is passed** -- every confirmed proposal (from either discovery source) now also carries
+the two fields BacklogReconciliation (above) produced, alongside the pre-existing fields:
 ```json
 {
   "proposal_set": [
     {
       "summary": "{candidate.summary}",
       "evidence_event_ids": ["evt_..."],
+      "evidence_issue_citations": [{"task": 0, "entry_id": "iss_..."}],
       "checkpoint": "{checkpoint}",
       "affected_area_hint": "{meta-builder-agent-resolved area, or null}"
     }
   ],
+  "backlog_audit_result": "{the unchanged NDJSON from BacklogReconciliation, one line per proposal}",
   "target_root": "{resolved target_root}",
   "orchestrator_mode": false
 }
 ```
+`evidence_issue_citations` (`agents/meta-builder-agent.md`'s own documented field; see that
+file's "Evidence Issue Citations" subsection) is present on a Source 2 (channel (b)) proposal --
+the `{task, entry_id}` array the candidate's own `citations[]` carried -- and absent on a Source
+1 (deviation/blocker) proposal, which continues to supply only `evidence_event_ids[]`; never
+merged into that field, never coerced into one shape. `backlog_audit_result` is the SAME NDJSON
+document BacklogReconciliation captured, forwarded unchanged -- closing the gap that would
+otherwise make every `--meta` task creation (both sources) fail `state-write.sh`'s
+audit-evidence gate with exit 5.
 
 **What comes back**: one created (or user-modified/declined) `task_type: "meta"` task entry per
 confirmed proposal, each with its own task number, `file_scope` (seeded by `meta-builder-agent`
-from the paths the triggering events implicate), and TODO.md/state.json entries -- all via
-`meta-builder-agent`'s own existing Stage 0-N pipeline (interactive review, component selection,
-multi-task creation standard compliance), not reinvented here.
+from the paths the triggering events implicate, or omitted for a Source 2 proposal per
+BacklogReconciliation above), and TODO.md/state.json entries -- all via `meta-builder-agent`'s own
+existing Stage 0-N pipeline (interactive review, component selection, multi-task creation
+standard compliance), not reinvented here.
 
 **What `--meta` does with it**: records the returned task numbers in the meta-log (below) and
 reports them to the user; performs no further mutation of `specs/state.json` or `TODO.md` itself
@@ -155,6 +265,20 @@ sub-mode makes uses the mandatory chained relative form --
 invocation is prohibited; a `cd` from an earlier, separate tool call must never be assumed to
 persist. See `context/standards/telemetry-guardrails.md`'s cross-repo invocation discipline --
 not restated further here.
+
+## Relationship to the Conclusion Stage
+
+Nothing in Source 2's discovery, BacklogReconciliation, or this Execution step changes the
+conclusion stage (`context/contracts/conclusion-stage.md`) in any way: its recording shape, its
+three channels' existing semantics, and the load-bearing invariant that **only channel (a)
+executes, and only on its own explicit approval**, are all unchanged. This promotion path is a
+LATER, SEPARATE, user-invoked foreground command (`--meta`), reachable only after its own
+`AskUserQuestion` selection (Interactive Selection, above) and its own confirmation gate -- it is
+never a fourth channel firing inside the stage, and the stage itself never calls into this path.
+A task created through this promotion path still carries its citations as durable anchors
+(`evidence_issue_citations`, above), never as an assertion that the conclusion stage itself filed
+the work -- the existing prohibition against a task description naming the conclusion stage as
+the filer of channel (b) or (c) work is unaffected by this path existing.
 
 ## Batch Index Regeneration
 
