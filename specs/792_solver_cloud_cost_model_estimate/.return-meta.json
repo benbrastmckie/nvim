@@ -1,32 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/792_solver_cloud_cost_model_estimate/plans/01_cost-model-ledger-estimator.md",
-      "summary": "Light-tier, 5-phase single-chain plan: price table with per-figure provenance, cost library with staleness check, ledger annotating the transport's existing run records with cost and load, range estimator with break-even, then the unit statement and registration."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a research report whose codebase findings re-checked clean this dispatch; the one gap found (index-entries.json's generated line_count) is resolved inside the plan, and no further research, revision, or division is needed.",
-    "evidence": [
-      "validate-artifact.sh PASS with one non-blocking light-tier size WARN",
-      "plan-file-scope-harvest.sh harvests all 17 declared paths cleanly",
-      "suite_selection_select measured once per non-final phase; every non-final phase carries a sentinel-grounded Tier Justification",
-      "every DONE WHEN clause from the task record maps to a named phase task and a Testing & Validation line"
-    ]
-  },
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796860871_bc3736_792",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 5,
-    "estimated_hours": 7,
-    "dependency_waves": [[1], [2], [3], [4], [5]]
+    "session_id": "sess_1796860871_bc3736",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 792 to execute the plan",
-  "dispatch_seq": 32
+  "dispatch_seq": 33
 }

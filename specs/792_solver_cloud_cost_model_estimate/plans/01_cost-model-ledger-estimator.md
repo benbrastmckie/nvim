@@ -1,7 +1,7 @@
 # Implementation Plan: Task #792
 
 - **Task**: 792 - Give the solver cloud offload a cost model, a ledger, and a range estimate
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7 hours
 - **Dependencies**: 791 (cloud offload transport) - [COMPLETED]
 - **Research Inputs**: specs/792_solver_cloud_cost_model_estimate/reports/01_cost-model-ledger-design.md
@@ -65,29 +65,31 @@ One chain: the table's schema before the library reading it, the library before 
 computing cost with it, the ledger before the estimator reading its spread, all four before
 registration closes.
 
-### Phase 1: Price Table and Its Schema Note [NOT STARTED]
+### Phase 1: Price Table and Its Schema Note [COMPLETED]
 
 **Goal**: a price table in which a stale price is visible as stale rather than quietly wrong.
 
 **Tasks**:
-- [ ] `offload-pricing.json`: a `shapes` array keyed `(provider, server_type, location)` with
+- [x] `offload-pricing.json`: a `shapes` array keyed `(provider, server_type, location)` with
       `hourly_usd`, `currency`, `vat_rate`, `read_at`, `source` on every entry, plus account-level
       `snapshot_price_per_gb_month_usd`, `primary_ipv4_monthly_usd`, `primary_ipv4_hourly_usd`,
       and per-location-class `included_traffic_tb` / `egress_price_per_tb_usd`. Currency and VAT
-      rate are fields everywhere, never an assumption anywhere downstream.
-- [ ] Seed from the task record, each with `read_at: "2026-12-09"` and `source: "GET /v1/pricing,
+      rate are fields everywhere, never an assumption anywhere downstream. *(completed)*
+- [x] Seed from the task record, each with `read_at: "2026-12-09"` and `source: "GET /v1/pricing,
       account-authenticated"`: CCX53 (32 vCPU / 128 GB) 0.8574 hel1, 1.0088 fsn1 and nbg1, 1.2332
       sin; CCX43 (16 vCPU / 64 GB) 0.4431 hel1; snapshot 0.0199/GB/month; primary IPv4 0.60/month
       and 0.0010/hour; included traffic ~55 TB EU class vs ~6.6 TB US class; extra egress 1.20/TB,
-      8.30/TB sin.
-- [ ] If a Hetzner token is present, re-read `GET /v1/pricing` and overwrite with a fresh
+      8.30/TB sin. *(completed)*
+- [x] If a Hetzner token is present, re-read `GET /v1/pricing` and overwrite with a fresh
       `read_at`. If not (expected), carry the dated figures and say in the note that they are
-      carried, not re-read.
-- [ ] `offload-pricing.md`: the schema field by field; the read-the-API-not-the-page rule and why
+      carried, not re-read. *(completed: no active hcloud token this round -- "no active context
+      or token" -- figures carried as dated, stated explicitly in offload-pricing.md)*
+- [x] `offload-pricing.md`: the schema field by field; the read-the-API-not-the-page rule and why
       (currency, VAT rate and per-location split all came out wrong from a transcribed page); the
       non-wants with grounds (`server_backup` a flat 20% surcharge; a volume at 0.0767/GB/month,
       nearly four times snapshot storage); and that `GET /v1/invoices` and `/v1/billing` both
       404, which is what makes the ledger the only machine-readable record of actual spend.
+      *(completed)*
 
 **Timing**: 45 minutes
 

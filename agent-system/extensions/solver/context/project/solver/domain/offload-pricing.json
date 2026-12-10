@@ -1,0 +1,116 @@
+{
+  "currency": "USD",
+  "vat_rate": 0.0,
+  "read_at": "2026-12-09",
+  "source": "GET /v1/pricing, account-authenticated (api.hetzner.cloud) -- carried, not re-read this round: no active hcloud token in this environment (`hcloud server list` -> \"no active context or token\")",
+  "shapes": [
+    {
+      "provider": "hetzner",
+      "server_type": "ccx53",
+      "location": "hel1",
+      "vcpu": 32,
+      "memory_gb": 128,
+      "hourly_usd": 0.8574,
+      "currency": "USD",
+      "vat_rate": 0.0,
+      "read_at": "2026-12-09",
+      "source": "GET /v1/pricing, account-authenticated"
+    },
+    {
+      "provider": "hetzner",
+      "server_type": "ccx53",
+      "location": "fsn1",
+      "vcpu": 32,
+      "memory_gb": 128,
+      "hourly_usd": 1.0088,
+      "currency": "USD",
+      "vat_rate": 0.0,
+      "read_at": "2026-12-09",
+      "source": "GET /v1/pricing, account-authenticated"
+    },
+    {
+      "provider": "hetzner",
+      "server_type": "ccx53",
+      "location": "nbg1",
+      "vcpu": 32,
+      "memory_gb": 128,
+      "hourly_usd": 1.0088,
+      "currency": "USD",
+      "vat_rate": 0.0,
+      "read_at": "2026-12-09",
+      "source": "GET /v1/pricing, account-authenticated"
+    },
+    {
+      "provider": "hetzner",
+      "server_type": "ccx53",
+      "location": "sin",
+      "vcpu": 32,
+      "memory_gb": 128,
+      "hourly_usd": 1.2332,
+      "currency": "USD",
+      "vat_rate": 0.0,
+      "read_at": "2026-12-09",
+      "source": "GET /v1/pricing, account-authenticated"
+    },
+    {
+      "provider": "hetzner",
+      "server_type": "ccx43",
+      "location": "hel1",
+      "vcpu": 16,
+      "memory_gb": 64,
+      "hourly_usd": 0.4431,
+      "currency": "USD",
+      "vat_rate": 0.0,
+      "read_at": "2026-12-09",
+      "source": "GET /v1/pricing, account-authenticated"
+    }
+  ],
+  "account_level": {
+    "snapshot_price_per_gb_month_usd": 0.0199,
+    "primary_ipv4_monthly_usd": 0.60,
+    "primary_ipv4_hourly_usd": 0.0010,
+    "currency": "USD",
+    "vat_rate": 0.0,
+    "read_at": "2026-12-09",
+    "source": "GET /v1/pricing, account-authenticated"
+  },
+  "traffic_by_location_class": {
+    "eu": {
+      "location_examples": ["hel1", "fsn1", "nbg1"],
+      "included_traffic_tb": 55,
+      "egress_price_per_tb_usd": 1.20,
+      "currency": "USD",
+      "vat_rate": 0.0,
+      "read_at": "2026-12-09",
+      "source": "GET /v1/pricing, account-authenticated"
+    },
+    "us": {
+      "location_examples": ["ash", "hil"],
+      "included_traffic_tb": 6.6,
+      "egress_price_per_tb_usd": 1.20,
+      "currency": "USD",
+      "vat_rate": 0.0,
+      "read_at": "2026-12-09",
+      "source": "GET /v1/pricing, account-authenticated"
+    },
+    "sin": {
+      "location_examples": ["sin"],
+      "included_traffic_tb": 6.6,
+      "egress_price_per_tb_usd": 8.30,
+      "currency": "USD",
+      "vat_rate": 0.0,
+      "read_at": "2026-12-09",
+      "source": "GET /v1/pricing, account-authenticated"
+    }
+  },
+  "not_wanted": {
+    "server_backup": {
+      "reason": "flat 20 percent surcharge on the server price",
+      "surcharge_fraction": 0.20
+    },
+    "volume": {
+      "reason": "USD 0.0767 per GB per month, nearly four times snapshot storage",
+      "price_per_gb_month_usd": 0.0767
+    }
+  }
+}

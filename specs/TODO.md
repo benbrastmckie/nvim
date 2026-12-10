@@ -105,7 +105,7 @@ next_project_number: 800
 
 ### Solver Extension
 
-792 [PLANNED] — What a solving run will cost, said as a range it can stand behind
+792 [IMPLEMENTING] — What a solving run will cost, said as a range it can stand behind
   └─ 793 [NOT STARTED] — The agent already solving reaches for the cloud itself,...
 
 ### Uncategorized
@@ -215,7 +215,7 @@ DONE WHEN: each investigation target above has a stated disposition backed by ev
 ---
 
 ### 792. What a solving run will cost, said as a range it can stand behind
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: solver-extension
 - **Dependencies**: Task 791
