@@ -6,3 +6,4 @@
 {"path":"lua/neotex/plugins/tools/autolist/util/commands.lua","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-10T21:51:30Z","discharged_ts":null}
 {"path":"lua/neotex/config/keymaps.lua","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-10T21:51:30Z","discharged_ts":null}
 {"path":"lua/neotex/plugins/editor/which-key.lua","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-10T22:02:58Z","discharged_ts":null}
+{"path":"lua/neotex/plugins/text/render-markdown.lua","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-10T22:13:52Z","discharged_ts":null}

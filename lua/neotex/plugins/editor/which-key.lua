@@ -814,9 +814,12 @@ return {
         function()
           -- Fixed path (not snacks' internal filename hashing) ending in a name
           -- checkmate's stock `files` defaults already match, so checkmate attaches
-          -- without any `files` widening. Create the parent directory on first use
-          -- since Snacks.scratch does not create it for an explicit `file` path.
-          local path = vim.fn.stdpath("data") .. "/neotex-todo/todo.md"
+          -- without any `files` widening. Sourced from checkmate.lua -- the single
+          -- place this value is defined -- rather than duplicated here; keymaps.lua's
+          -- set_markdown_keymaps guard reads the same field. Create the parent
+          -- directory on first use since Snacks.scratch does not create it for an
+          -- explicit `file` path.
+          local path = require("neotex.plugins.tools.checkmate").popup_path
           vim.fn.mkdir(vim.fn.fnamemodify(path, ":h"), "p")
 
           -- Snacks' own `autowrite` writes synchronously from inside its BufHidden

@@ -258,6 +258,21 @@ function M.setup()
 
   -- Markdown-specific keybindings (called by markdown filetype autocmd)
   function _G.set_markdown_keymaps()
+    -- The todo popup is a checkmate-owned buffer (see checkmate.lua's config function
+    -- for its own buffer-local <C-n>/<A-n> and render-markdown handling): never install
+    -- autolist's buffer-local maps there, so the two state machines never contend for
+    -- the same keys in the same buffer. Resolve both sides with ":p" so a symlinked or
+    -- relative-opened path still matches. The path is sourced from checkmate.lua -- the
+    -- single place that value is defined -- rather than duplicated here.
+    local checkmate_ok, checkmate_spec = pcall(require, "neotex.plugins.tools.checkmate")
+    if checkmate_ok and checkmate_spec.popup_path then
+      local current = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(0), ":p")
+      local popup = vim.fn.fnamemodify(checkmate_spec.popup_path, ":p")
+      if current == popup then
+        return
+      end
+    end
+
     -- Attempt to load autolist module for intelligent list management
     local ok, autolist = pcall(require, "neotex.plugins.tools.autolist.util")
 

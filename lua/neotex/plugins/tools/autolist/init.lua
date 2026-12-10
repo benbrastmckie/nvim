@@ -1,6 +1,6 @@
 return {
   "gaoDean/autolist.nvim",
-  filetype = {
+  ft = {
     "markdown",
     "norg",
   },

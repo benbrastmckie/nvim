@@ -68,7 +68,7 @@ next_project_number: 805
   └─ 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
   └─ 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
     └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
-799 [RESEARCHED] — Turn recorded conclusion channel (b) evidence into open...
+799 [PLANNING] — Turn recorded conclusion channel (b) evidence into open...
 
 ### Agent System
 
@@ -201,7 +201,7 @@ DONE WHEN
 ---
 
 ### 799. Turn recorded conclusion channel (b) evidence into open tasks, ranked by recurrence
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 803

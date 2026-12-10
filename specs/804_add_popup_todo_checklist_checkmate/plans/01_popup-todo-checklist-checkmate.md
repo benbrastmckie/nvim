@@ -410,33 +410,55 @@ exactly that case.
 
 ---
 
-### Phase 4: Resolve the Three Overlaps Deterministically [NOT STARTED]
+### Phase 4: Resolve the Three Overlaps Deterministically [COMPLETED]
 
 **Goal**: the insert-mode `<CR>`, the `<C-n>`/`<A-n>` cycling pair, and render-markdown's
 checkbox module each behave by explicit declaration inside the popup buffer and unchanged outside
 it — with no dependence on which `FileType` autocmd happens to register last.
 
 **Tasks**:
-- [ ] Add a guard at the top of `_G.set_markdown_keymaps`
+- [x] Add a guard at the top of `_G.set_markdown_keymaps`
   (`lua/neotex/config/keymaps.lua:260`) that returns early when the current buffer's name equals
   the popup path settled in Phase 3, so autolist never installs its
   `<CR>`/`<Tab>`/`<S-Tab>`/`<C-D>`/`<C-n>`/`<A-n>`/`o`/`O`/`>`/`<`/`dd`/`v_d` buffer-local maps
   there. Resolve both sides with `vim.fn.fnamemodify(..., ":p")` so a symlinked or
   relative-opened path still matches.
-- [ ] Source the popup path from one place rather than duplicating the literal in two files:
+- [x] Source the popup path from one place rather than duplicating the literal in two files:
   expose it from the checkmate spec module (or a small shared module) and have both the which-key
-  entry and the guard read it.
-- [ ] Rebind `<C-n>` and `<A-n>` buffer-locally inside checkmate buffers to
+  entry and the guard read it. *(exposed as `M.popup_path` on the table `checkmate.lua` already
+  returns as its lazy spec)*
+- [x] Rebind `<C-n>` and `<A-n>` buffer-locally inside checkmate buffers to
   `require("checkmate").cycle()` and `require("checkmate").cycle({ backward = true })`, in the
-  checkmate spec's own config, preserving the existing muscle memory.
-- [ ] Disable `render_markdown`'s `checkbox` module for the popup buffer — a buffer-local
+  checkmate spec's own config, preserving the existing muscle memory. *(deviation: altered —
+  switched the spec from `opts` alone to a `config` function that calls
+  `require("checkmate").setup(opts)` itself, since the rebind needs code to run after setup.
+  Empirically, lazy's own `ft = "markdown"` trigger only invokes `config` in reaction to the
+  very FileType event that caused the plugin to load, so a FileType autocmd registered inside
+  `config` never re-fires for that triggering buffer -- `config` also applies the same setup
+  directly to any buffer that is already `markdown` at the time it runs, not only to future
+  ones. Also hit and fixed a real Lua scoping bug while wiring this: a closure defined inside a
+  single `local M = { ..., config = function() ... M.popup_path ... end }` statement captures
+  the enclosing (global, nil) `M`, not the table being built, because the local isn't in scope
+  until that statement completes -- fixed by forward-declaring `local M` on its own line before
+  assigning the table to it.)*
+- [x] Disable `render_markdown`'s `checkbox` module for the popup buffer — a buffer-local
   `render-markdown` toggle or a `file_types`/buffer-level exclusion, whichever the installed
   version supports. This is the tidiness call recorded in `## Decisions`, not a bug fix.
-- [ ] Change `filetype = { "markdown", "norg" }` to `ft = { "markdown", "norg" }` at
+  *(the installed version's only buffer-level knob is whole-buffer `buf_disable`/`buf_enable`,
+  not a checkbox-only toggle, so the popup buffer has render-markdown's rendering off entirely
+  rather than just its checkbox module -- acceptable for a single-file todo list with no
+  headings/code blocks, and `render_markdown.lua` itself needed no edit. Deferred one event-loop
+  tick via `vim.schedule` since render-markdown's own attach may not have run yet when this
+  fires, and its toggle is a no-op on an unattached buffer.)*
+- [x] Change `filetype = { "markdown", "norg" }` to `ft = { "markdown", "norg" }` at
   `lua/neotex/plugins/tools/autolist/init.lua:3`, so the spec uses the real lazy.nvim key and
   autolist actually lazy-loads on filetype. The guard above has already removed the ordering
-  dependence this would otherwise perturb; land the two together in one commit.
-- [ ] Confirm empirically, after the guard, that the popup buffer's insert-mode `<CR>` resolves to
+  dependence this would otherwise perturb; land the two together in one commit. *(verified by a
+  controlled before/after comparison on the working tree -- temporarily reverting to
+  `filetype =` and re-running the same headless regression probe -- that a pre-existing
+  `dd`-triggered ordered-list renumbering quirk reproduces identically either way, so it is not
+  a regression introduced by this key correction)*
+- [x] Confirm empirically, after the guard, that the popup buffer's insert-mode `<CR>` resolves to
   checkmate's `list_continuation` handler and a non-popup markdown buffer's resolves to
   autolist's `enter_handler`.
 
@@ -461,7 +483,7 @@ guard must cover it too and this phase's declared set extends accordingly.
 - `lua/neotex/plugins/tools/checkmate.lua` - the `<C-n>`/`<A-n>` buffer-local rebinds, the exported popup path, and the render-markdown buffer-local toggle hook
 - `lua/neotex/plugins/text/render-markdown.lua` - the checkbox-module exclusion for the popup buffer, if the installed version requires a change here rather than a buffer-local toggle
 - `lua/neotex/plugins/tools/autolist/init.lua` - `filetype =` corrected to the real lazy.nvim `ft =` key
-- `lua/neotex/plugins/editor/which-key.lua` - CONTINGENCY, taken only if sourcing the popup path from one place requires changing how the `<leader>tt` entry obtains it
+- `lua/neotex/plugins/editor/which-key.lua` - CONTINGENCY, taken only if sourcing the popup path from one place requires changing how the `<leader>tt` entry obtains it. *(taken: the rhs now reads `require("neotex.plugins.tools.checkmate").popup_path` instead of its own literal)*
 
 **Verification**:
 - Headless, in the popup buffer: `vim.fn.maparg("<CR>", "i")` / `maparg("<Tab>", "i")` show no autolist handler, and `<CR>` at the end of `- [ ] a` produces a second checkbox line (checkmate's continuation), not an autolist bullet.
