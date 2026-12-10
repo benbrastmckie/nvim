@@ -4171,7 +4171,7 @@
           "rust-implementation-agent",
           "typst-implementation-agent",
           "web-implementation-agent",
-          "z3-implementation-agent"
+          "solver-implementation-agent"
         ],
         "commands": [
           "/orchestrate"

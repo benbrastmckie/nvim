@@ -724,7 +724,7 @@ event rows into this task's commit, the opposite of the excursion guard's purpos
 **Scope of the `git-commit-phase.sh` migration.** A source-store-wide sweep for the same
 hand-typed `stage_paths=("${task_dir}/" "specs/TODO.md" "specs/state.json" ...)` shape found it
 repeated across most per-extension implementation agents (lean, nix, rust, typst, books, latex,
-web, python, z3, cslib, epidemiology, founder, nvim and others), each with its own Phase
+web, python, solver, cslib, epidemiology, founder, nvim and others), each with its own Phase
 Checkpoint Protocol copied from the same original template `general-implementation-agent.md`'s
 two sites were migrated from. Migrating every one of those is a real, separately-scoped
 follow-up, not folded in here: this cross-reference records the finding so a future task can

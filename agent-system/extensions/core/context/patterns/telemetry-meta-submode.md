@@ -58,7 +58,7 @@ A proposal candidate is surfaced when either:
 
 **Extension targeting**: `meta-builder-agent` is expected to decide which of this system's
 extension directories (`agent-system/extensions/{core,cslib,email,epidemiology,filetypes,formal,
-founder,latex,lean,literature,memory,nix,nvim,present,python,slidev,typst,web,z3}/`) a proposal
+founder,latex,lean,literature,memory,nix,nvim,present,python,slidev,solver,typst,web}/`) a proposal
 should contribute to. **Do not write new detection logic here.** Delegate entirely to
 `meta-builder-agent` (see `meta-builder-agent.md`) and rely on the delegation contract's own
 `AskUserQuestion` selection/modification step (below) for a human to correct a mistargeted

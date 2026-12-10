@@ -137,7 +137,7 @@ drift to be flattened.
 ### Collapsed shape (domain/extension research and implementation thin wrappers)
 
 `skill-{domain}-research` and `skill-{domain}-implementation` skills (neovim, nix, latex, typst,
-z3, python, web, email, epidemiology, founder, present, etc.) fold Stages 7/7a/8/8a/9 into a
+solver, python, web, email, epidemiology, founder, present, etc.) fold Stages 7/7a/8/8a/9 into a
 single `@`-import of `skill-postflight-flow.md`, where that block's own Stage 9 is **Cleanup**
 (`skill_cleanup()`) — there is no inline git-commit stage in the skill body at all. These skills
 rely entirely on a batch commit further up the call chain to persist their changes. The skill's

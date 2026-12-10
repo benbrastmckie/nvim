@@ -53,7 +53,7 @@ This directory contains the documentation for the `.claude/` agent system. The s
 The `.claude/` directory implements a three-layer architecture: Commands, Skills, and Agents, with checkpoint-based execution and task-type-specific routing. All system details, including the task lifecycle, state management, and git integration patterns, are documented in [architecture/system-overview.md](architecture/system-overview.md).
 
 The core agent system is itself packaged as an extension (`core`) alongside domain extensions
-(lean, latex, typst, python, nix, web, z3, epidemiology, formal, and others) that add
+(lean, latex, typst, python, nix, web, solver, epidemiology, formal, and others) that add
 task-type-specific routing. See [Extension System Architecture](architecture/extension-system.md)
 for how the loader, merger, and per-extension `manifest.json` work, and `../README.md` for the
 current command/agent inventory.

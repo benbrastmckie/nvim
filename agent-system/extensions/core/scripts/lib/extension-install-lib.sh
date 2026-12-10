@@ -47,7 +47,7 @@ extlib_log_error() {
 extlib_usage_and_exit() {
   local script_name="$1"
   echo "Usage: $script_name <extension-directory>"
-  echo "Example: $script_name .claude/extensions/z3"
+  echo "Example: $script_name .claude/extensions/solver"
   exit 1
 }
 

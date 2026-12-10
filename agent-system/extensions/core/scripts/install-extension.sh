@@ -10,7 +10,7 @@
 # 4. Validates the result
 #
 # Example:
-#   bash .claude/scripts/install-extension.sh .claude/extensions/z3
+#   bash .claude/scripts/install-extension.sh .claude/extensions/solver
 
 set -euo pipefail
 
@@ -80,7 +80,7 @@ merge_index_entries() {
       })) | .generated = (now | strftime("%Y-%m-%dT%H:%M:%SZ"))
     ' "$main_index" > specs/tmp/merged-index.json
   else
-    # Object with entries array format (z3, python, formal)
+    # Object with entries array format (solver, python, formal)
     jq --slurpfile ext "$index_file" --arg ext_name "$EXT_NAME" '
       .entries += ($ext[0].entries | map({
         path: .path,

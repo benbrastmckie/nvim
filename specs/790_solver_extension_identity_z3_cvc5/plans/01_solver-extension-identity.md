@@ -551,7 +551,7 @@ sentinel at all, and both files are prose with no executable surface.
 
 ---
 
-### Phase 5: Cross-Extension Identity References [NOT STARTED]
+### Phase 5: Cross-Extension Identity References [COMPLETED]
 
 **Goal**: every identity reference to this extension outside its own directory — routing-table
 rows, catalog rows, curated path arrays, index `load_when.agents`, prose enumerations, and script
@@ -560,53 +560,53 @@ untouched.
 
 **Tasks**:
 
-- [ ] Work from the Phase 1 verdict record, file by file. Never run a global substitution across
+- [x] Work from the Phase 1 verdict record, file by file. Never run a global substitution across
       the tree: two files in the census use `Z3` as a test-case label and four describe the Z3
       library.
-- [ ] `extensions/README.md`: the catalog row (`| z3 | z3 | Z3 SMT solver | ... |`) becomes the
+- [x] `extensions/README.md`: the catalog row (`| z3 | z3 | Z3 SMT solver | ... |`) becomes the
       solver row, with the description naming both backends and the link pointing at
       `solver/README.md`.
-- [ ] `extensions/core/context/routing.md`: the routing-table row
+- [x] `extensions/core/context/routing.md`: the routing-table row
       (`z3 | skill-z3-research | skill-z3-implementation`).
-- [ ] `extensions/core/scripts/lib/task-type-detect.sh`: the weak-signal table row
+- [x] `extensions/core/scripts/lib/task-type-detect.sh`: the weak-signal table row
       `"z3|z3,smt,solver,constraint"`. Note the row already lists `solver` among its own detection
       keywords, so the keyword list needs reconsidering alongside the key, not just the key.
-- [ ] `extensions/core/index-entries.json`: the `z3-implementation-agent` entry in a
+- [x] `extensions/core/index-entries.json`: the `z3-implementation-agent` entry in a
       `load_when.agents` array.
-- [ ] `extensions/core/merge-sources/claudemd.md`: the Extension Task Types prose enumeration.
-- [ ] `extensions/core/docs/docs-README.md`, `extensions/core/docs/guides/creating-extensions.md`
+- [x] `extensions/core/merge-sources/claudemd.md`: the Extension Task Types prose enumeration.
+- [x] `extensions/core/docs/docs-README.md`, `extensions/core/docs/guides/creating-extensions.md`
       (two sites: the "specialized tool" example list and the README-template simple-extension
       classification), and `extensions/core/templates/extension-readme-template.md`.
-- [ ] `extensions/core/agents/roadmap-agent.md` and
+- [x] `extensions/core/agents/roadmap-agent.md` and
       `extensions/core/context/guides/hard-mode-routing.md`: the `(lean4, z3)`
       formal-verification-type lists.
-- [ ] `extensions/core/context/contracts/anti-analysis.md` and `.../wrap-up.md`: the `z3:`
+- [x] `extensions/core/context/contracts/anti-analysis.md` and `.../wrap-up.md`: the `z3:`
       domain-specialization bullets.
-- [ ] `extensions/core/context/contracts/modified-files-bullet.md` and
+- [x] `extensions/core/context/contracts/modified-files-bullet.md` and
       `.../plan-status-ownership.md`: the literal agent paths.
-- [ ] `extensions/core/context/contracts/no-task-references-bullet.md`,
+- [x] `extensions/core/context/contracts/no-task-references-bullet.md`,
       `extensions/core/context/patterns/skill-lifecycle.md`,
       `extensions/core/context/patterns/telemetry-meta-submode.md`, and
       `extensions/core/context/standards/git-staging-scope.md`: the prose enumerations.
-- [ ] `extensions/core/scripts/install-extension.sh`,
+- [x] `extensions/core/scripts/install-extension.sh`,
       `extensions/core/scripts/uninstall-extension.sh`, and
       `extensions/core/scripts/lib/extension-install-lib.sh`: the `.claude/extensions/z3` usage
       examples.
-- [ ] `extensions/core/scripts/lib/engine-written-state-paths-lib.sh`: the
+- [x] `extensions/core/scripts/lib/engine-written-state-paths-lib.sh`: the
       `agent-system/extensions/z3/index-entries.json` path literal.
-- [ ] `extensions/core/scripts/assess-repo-health.sh`: the `Z3` entry in the domain enumeration
+- [x] `extensions/core/scripts/assess-repo-health.sh`: the `Z3` entry in the domain enumeration
       comment at line 20 — the file the case-sensitive census missed.
-- [ ] `extensions/core/scripts/generate-context-line-counts.sh`: the header comment claims the
+- [x] `extensions/core/scripts/generate-context-line-counts.sh`: the header comment claims the
       `line_count` KEY is entirely absent from every entry for six extensions including this one.
       Measured false — `project/z3/domain/z3-api.md` carries `line_count: 107`. DROP the stale
       member and adjust the stated count rather than renaming a demonstrably wrong claim through.
-- [ ] `extensions/approvals/README.md`: rename the identifier in the "minimal shape" sentence.
+- [x] `extensions/approvals/README.md`: rename the identifier in the "minimal shape" sentence.
       Do NOT correct the underlying claim (the shape it describes is already inaccurate); the
       Phase 1 record carries it as a follow-up.
-- [ ] Reconcile the derived `line_count` field from the SOURCE STORE, never the deployed mirror:
+- [x] Reconcile the derived `line_count` field from the SOURCE STORE, never the deployed mirror:
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --check`, then
       `--write` if it reports drift for any `extensions/core/context/**` file this phase edited.
-- [ ] Do NOT touch `extensions/core/context/patterns/bounded-build-waiter.md`,
+- [x] Do NOT touch `extensions/core/context/patterns/bounded-build-waiter.md`,
       `extensions/core/scripts/tests/test-git-commit-scoped.sh`,
       `extensions/lean/scripts/tests/test-lean-challenge-snapshot.sh`, or any file under
       `extensions/python/`.

@@ -133,7 +133,7 @@ Use `--hard` when one or more of the following apply:
 
 1. **2+ plan versions exist** for the same task without convergence
 2. **Previous dispatches produced analysis-only output** with no file writes (analysis-paralysis signal)
-3. **Task involves formal verification** (lean4, z3) requiring faithful transcription of mathematical sources
+3. **Task involves formal verification** (lean4, solver) requiring faithful transcription of mathematical sources
 4. **Task involves literature-based implementation** (paper to code, spec to implementation)
 5. **Task has been in [IMPLEMENTING] for 3+ dispatch cycles** without phase completion
 6. **Task description contains "deflection" or "stuck"** indicators recorded in `specs/central-errors.jsonl`

@@ -108,7 +108,7 @@ This prevents "re-opening" settled decisions during implementation.
 This is the domain-agnostic baseline. Extensions may override with stricter versions:
 
 - **lean4**: H2 applies with a formal proof line bar (first sorry-free lemma within 20 tool calls)
-- **z3**: H2 applies with a satisfying-assignment bar (first passing assert within 20 tool calls)
+- **solver**: H2 applies with a satisfying-assignment bar (first passing assert within 20 tool calls)
 - An extension override deploys to a flat, domain-prefixed basename directly under the shared
   `context/contracts/` directory (e.g. `context/contracts/lean4-anti-analysis.md`), declared by
   that extension's own `provides.context` entry and reached via its manifest's `hard_contracts`

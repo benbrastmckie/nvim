@@ -200,7 +200,7 @@ measurement, not assumption:
   `/orchestrate` line. Set `--hard` when EITHER of these two STATE-CHECKABLE facts holds for the
   batch, reusing `context/guides/hard-mode-routing.md`'s own "When to Use `--hard`" list by
   reference rather than restating it: (3) any member's `task_type` is a formal-verification type
-  (`lean4`, `z3`), or (4) the batch is literature-based implementation (a paper-to-code or
+  (`lean4`, `solver`), or (4) the batch is literature-based implementation (a paper-to-code or
   spec-to-implementation task, typically dispatched with `--lit`). That list's other items (2+
   plan versions without convergence, analysis-only dispatches, 3+ cycles stuck in
   `[IMPLEMENTING]`, a recorded "deflection"/"stuck" indicator) are per-task RUN-HISTORY facts the

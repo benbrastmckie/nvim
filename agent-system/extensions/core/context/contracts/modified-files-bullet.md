@@ -54,9 +54,9 @@ separate agent body):
 - `agent-system/extensions/lean/agents/lean-implementation-agent.md`
 - `agent-system/extensions/python/agents/python-implementation-agent.md`
 - `agent-system/extensions/rust/agents/rust-implementation-agent.md`
+- `agent-system/extensions/solver/agents/solver-implementation-agent.md`
 - `agent-system/extensions/typst/agents/typst-implementation-agent.md`
 - `agent-system/extensions/web/agents/web-implementation-agent.md`
-- `agent-system/extensions/z3/agents/z3-implementation-agent.md`
 
 **Explicitly excluded** (already compliant, not edited, not in Check L's in-scope array):
 - `agent-system/extensions/core/agents/general-implementation-agent.md`

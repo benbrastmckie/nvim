@@ -12,7 +12,7 @@ Extensions are self-contained packages that add domain-specific support (agents,
 
 **When to Create an Extension**:
 - Adding support for a new language/framework (Rust, React, Go)
-- Adding support for a specialized tool (Lean, Z3, Typst)
+- Adding support for a specialized tool (Lean, Solver, Typst)
 - Creating portable domain knowledge that can be shared across projects
 
 ---
@@ -193,7 +193,7 @@ Every extension must provide a `README.md` file in its root directory. This is t
 
 Start from the canonical template: `.claude/templates/extension-readme-template.md`.
 
-The template includes a **section-applicability matrix** that distinguishes simple extensions (latex, python, typst, z3) from complex extensions (filetypes, lean, formal, nix, web, epidemiology). Simple extensions omit sections they do not need (MCP Setup, Workflow diagram, Output Artifacts) and produce README files under ~120 lines. Complex extensions use the full structure.
+The template includes a **section-applicability matrix** that distinguishes simple extensions (latex, python, typst, solver) from complex extensions (filetypes, lean, formal, nix, web, epidemiology). Simple extensions omit sections they do not need (MCP Setup, Workflow diagram, Output Artifacts) and produce README files under ~120 lines. Complex extensions use the full structure.
 
 **Required sections for all extensions**:
 - Overview (with a task type / command table)

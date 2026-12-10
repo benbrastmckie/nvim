@@ -40,7 +40,7 @@ here, not assumed:
 - **Name**: `approvals`, after the mechanism's own vocabulary (`approvals.yaml`, `approve.sh`,
   `check-approvals.sh`) — not `certify`, which `books` already owns for a different artifact.
 - **Shape precedent**: the nearest working model for an opt-in, narrowly-scoped, no-task-type
-  utility extension with a command but no routing is `z3`/`formal`'s minimal shape, and for a
+  utility extension with a command but no routing is `solver`/`formal`'s minimal shape, and for a
   no-task-routed command living beside `research`/`plan`/`implement`, `core`'s own `/tag`,
   `/please`, `/slice` (each listed in `manifest.json` with no `routing_agents` entry).
 

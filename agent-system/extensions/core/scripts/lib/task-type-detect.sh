@@ -66,7 +66,7 @@ DTD_WEAK_SIGNAL_TABLE=(
   "latex|latex,tex,typeset"
   "typst|typst"
   "python|python,pytest,pip"
-  "z3|z3,smt,solver,constraint"
+  "solver|z3,cvc5,smt,solver,constraint"
   "nix|nix,nixos,home-manager,flake"
   "web|web,astro,tailwind,cloudflare"
   "epi:study|epidemiology,epi,cohort,case-control,strobe"

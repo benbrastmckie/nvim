@@ -9,7 +9,7 @@
 # 3. Removes index entries from .claude/context/index.json
 #
 # Example:
-#   bash .claude/scripts/uninstall-extension.sh .claude/extensions/z3
+#   bash .claude/scripts/uninstall-extension.sh .claude/extensions/solver
 
 set -euo pipefail
 

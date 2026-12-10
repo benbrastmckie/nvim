@@ -17,7 +17,7 @@
 # structurally sound" (parseable/syntax-valid), NOT "does this project's own build/lint/test
 # command pass". A project-specific check (make/npm/lake/nix/pytest/...) has no single portable
 # command across the heterogeneous set of trees this agent-system deploys into (Lua, Python,
-# Lean, Nix, LaTeX, Z3, web), and several of those checks are too slow to run on every /todo
+# Lean, Nix, LaTeX, Solver, web), and several of those checks are too slow to run on every /todo
 # invocation. Structural soundness is checked instead, cheaply and portably, using tooling this
 # agent-system already hard-depends on everywhere: `bash -n` (syntax-check only, never executes
 # the file) on every tracked `*.sh`, and `jq empty` (parse-only) on every tracked `*.json`.

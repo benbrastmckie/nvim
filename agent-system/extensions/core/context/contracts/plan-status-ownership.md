@@ -94,9 +94,9 @@ nix/agents/nix-implementation-agent.md
 nvim/agents/neovim-implementation-agent.md
 python/agents/python-implementation-agent.md
 rust/agents/rust-implementation-agent.md
+solver/agents/solver-implementation-agent.md
 typst/agents/typst-implementation-agent.md
 web/agents/web-implementation-agent.md
-z3/agents/z3-implementation-agent.md
 ```
 
 (The two `-hard`-suffixed counterparts previously listed here, `books/agents/

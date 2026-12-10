@@ -290,4 +290,4 @@ Violating the build-green invariant is a critical defect. Do not commit broken w
   `--hard`, a sorry additionally counted as a strategic skeleton division point requires
   `strategic: true` and a non-null `follow_up_task` in its `sorry_inventory` entry (see the
   canonical entry schema above and the five-condition test in `anti-analysis.md`).
-- **z3**: handoff JSON includes `assertion_inventory` with any un-verified assertions
+- **solver**: handoff JSON includes `assertion_inventory` with any un-verified assertions

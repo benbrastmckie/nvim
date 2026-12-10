@@ -13,7 +13,7 @@ Token budget: ~200 tokens
 | nix | skill-nix-research | skill-nix-implementation |
 | web | skill-web-research | skill-web-implementation |
 | epi, epi:study | skill-epi-research | skill-epi-implement |
-| z3 | skill-z3-research | skill-z3-implementation |
+| solver | skill-solver-research | skill-solver-implementation |
 | formal, logic, math, physics | skill-formal-research (or subtype-specific) | general-implementation-agent (direct, no skill layer) |
 | general | general-research-agent (direct, no skill layer) | general-implementation-agent (direct, no skill layer) |
 | meta | general-research-agent (direct, no skill layer) | general-implementation-agent (direct, no skill layer) |

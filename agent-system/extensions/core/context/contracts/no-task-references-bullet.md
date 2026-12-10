@@ -38,7 +38,7 @@ An agent MUST carry this bullet **if and only if it authors deliverable files ou
 
 **In scope** (authors deliverable files outside `specs/**`):
 - Every dispatchable implementation agent (core and every extension: books, general, cslib,
-  pr-review, email, epi, founder, latex, lean, nix, neovim, python, typst, web, z3, and any
+  pr-review, email, epi, founder, latex, lean, nix, neovim, python, solver, typst, web, and any
   future addition) — these write source files, configuration, and other deliverables directly.
 - The planning agents — `planner-agent`, `reviser-agent` — because plan
   files, while they live under `specs/**`, are frequently copied, quoted, or referenced into

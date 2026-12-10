@@ -85,7 +85,7 @@ These task types route directly to agents via `skill-orchestrate`'s dispatch
 
 **Extension Task Types** (available when extensions are loaded via the extension picker):
 
-Extensions provide additional task type support (lean4, latex, typst, python, nix, web, z3, epi, formal, founder, present, etc.). See `.claude/extensions/*/manifest.json` for available extensions and their capabilities.
+Extensions provide additional task type support (lean4, latex, typst, python, nix, web, solver, epi, formal, founder, present, etc.). See `.claude/extensions/*/manifest.json` for available extensions and their capabilities.
 
 When an extension is loaded, its routing entries are merged into the command tables and context index.
 
