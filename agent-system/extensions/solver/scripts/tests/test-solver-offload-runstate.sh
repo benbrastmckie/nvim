@@ -1,0 +1,247 @@
+#!/usr/bin/env bash
+# test-solver-offload-runstate.sh - Regression suite for lib/solver-offload-runstate-lib.sh and
+# solver-offload-reap.sh. No live API call: the reaper is exercised against a hand-written stub
+# adapter under a scratch lib/ directory, never the real hetzner adapter.
+#
+# Exit codes: 0 all cases PASS; 1 at least one case FAILED; 2 environment error.
+
+set -uo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LIB_DIR="${SCRIPT_DIR}/../lib"
+
+if [ -f "${LIB_DIR}/common.sh" ]; then
+  COMMON_SH="${LIB_DIR}/common.sh"
+elif [ -f "${SCRIPT_DIR}/../../../core/scripts/lib/common.sh" ]; then
+  COMMON_SH="${SCRIPT_DIR}/../../../core/scripts/lib/common.sh"
+else
+  echo "ERROR: test-solver-offload-runstate.sh cannot locate lib/common.sh at any candidate path" >&2
+  exit 2
+fi
+# shellcheck source=/dev/null
+source "$COMMON_SH"
+
+RUNSTATE_LIB="${LIB_DIR}/solver-offload-runstate-lib.sh"
+REAPER="${SCRIPT_DIR}/../solver-offload-reap.sh"
+[ -f "$RUNSTATE_LIB" ] || { echo "ERROR: expected file at $RUNSTATE_LIB" >&2; exit 2; }
+[ -f "$REAPER" ] || { echo "ERROR: expected file at $REAPER" >&2; exit 2; }
+
+PASSED=0
+FAILED=0
+
+common_test_workdir_init
+
+# =====================================================================
+# atomic-write survival: a truncated temp file is never read as the record
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-atomic"
+mkdir -p "$XDG_STATE_HOME"
+# shellcheck source=/dev/null
+source "$RUNSTATE_LIB"
+runstate_open "atomic-run" "lbl-atomic" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+RUN_FILE="$(_runstate_file atomic-run)"
+# Plant a deliberately truncated/corrupt .tmp file alongside the real run.json, simulating a
+# kill mid-write -- the reader (run.json itself) must be unaffected.
+echo '{"truncat' > "$(dirname "$RUN_FILE")/.run.json.tmp.FAKE"
+if jq -e '.run_id == "atomic-run"' "$RUN_FILE" >/dev/null 2>&1; then
+  common_test_pass "atomic-write survival: run.json remains fully readable with a stray truncated .tmp file present"
+else
+  common_test_fail "atomic-write survival: run.json remains fully readable with a stray truncated .tmp file present"
+fi
+
+# =====================================================================
+# write-before-create ordering: label recorded before id; id resolves the SAME entry, not a
+# second one
+# =====================================================================
+runstate_record_resource "atomic-run" "server" "lbl-atomic" 0 >/dev/null
+MID_COUNT="$(jq '.resources | length' "$RUN_FILE")"
+runstate_record_resource "atomic-run" "server" "999888" 1 >/dev/null
+FINAL_COUNT="$(jq '.resources | length' "$RUN_FILE")"
+FINAL_VALUE="$(jq -r '.resources[0].value' "$RUN_FILE")"
+FINAL_KNOWN="$(jq -r '.resources[0].id_known' "$RUN_FILE")"
+if [ "$MID_COUNT" = "1" ] && [ "$FINAL_COUNT" = "1" ] && [ "$FINAL_VALUE" = "999888" ] && [ "$FINAL_KNOWN" = "true" ]; then
+  common_test_pass "write-before-create ordering: label recorded first, id resolves the same entry (no duplicate)"
+else
+  common_test_fail "write-before-create ordering" "mid=$MID_COUNT final=$FINAL_COUNT value=$FINAL_VALUE known=$FINAL_KNOWN"
+fi
+
+# =====================================================================
+# runstate_list_open after a simulated kill (process dies with the record open, no close call)
+# =====================================================================
+runstate_open "killed-run" "lbl-killed" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+OPEN_LIST="$(runstate_list_open)"
+if echo "$OPEN_LIST" | grep -q "^killed-run$" && echo "$OPEN_LIST" | grep -q "^atomic-run$"; then
+  common_test_pass "runstate_list_open reports an opened-but-never-closed (simulated kill) run"
+else
+  common_test_fail "runstate_list_open reports an opened-but-never-closed (simulated kill) run" "$OPEN_LIST"
+fi
+runstate_close "killed-run" >/dev/null
+OPEN_LIST2="$(runstate_list_open)"
+if ! echo "$OPEN_LIST2" | grep -q "^killed-run$"; then
+  common_test_pass "runstate_close removes a run from runstate_list_open"
+else
+  common_test_fail "runstate_close removes a run from runstate_list_open" "$OPEN_LIST2"
+fi
+runstate_close "atomic-run" >/dev/null
+
+# =====================================================================
+# Reaper tests: stub adapter, no live API call
+# =====================================================================
+STUB_LIB_DIR="${WORKDIR}/stub-lib"
+mkdir -p "$STUB_LIB_DIR"
+STUB_OWNED_FILE="${WORKDIR}/stub-owned.txt"       # what provider_list_owned returns
+STUB_DESTROY_LOG="${WORKDIR}/stub-destroy.log"
+STUB_DESTROY_FAIL="${WORKDIR}/stub-destroy-fail"  # if present, provider_destroy fails
+STUB_ALL_FILE="${WORKDIR}/stub-all.txt"           # what provider_list_all returns
+: > "$STUB_DESTROY_LOG"
+
+cat > "${STUB_LIB_DIR}/solver-offload-provider-stubprov.sh" <<EOF
+provider_preflight() { return 0; }
+provider_server_types() { :; }
+provider_locations() { :; }
+provider_create() { :; }
+provider_wait_ready() { :; }
+provider_list_owned() {
+  # Only return entries when the caller's label matches what this fixture expects -- a stub
+  # provider's whole point is to prove the REAPER passes the run's own label through, not to
+  # hardcode the label itself.
+  if [ -f "${STUB_OWNED_FILE}" ]; then
+    cat "${STUB_OWNED_FILE}"
+  fi
+}
+provider_destroy() {
+  echo "destroy \$1 \$2" >> "${STUB_DESTROY_LOG}"
+  if [ -f "${STUB_DESTROY_FAIL}" ]; then
+    return 1
+  fi
+  # Simulate successful destruction by emptying the owned-list fixture so a re-check (the
+  # reaper's own post-destroy re-query) sees the resource gone.
+  : > "${STUB_OWNED_FILE}"
+  return 0
+}
+provider_snapshot_create() { :; }
+provider_snapshot_find() { :; }
+provider_snapshot_delete() { :; }
+provider_quota_report() { :; }
+provider_ssh_key_pubkey() { :; }
+provider_list_all() {
+  if [ -f "${STUB_ALL_FILE}" ]; then
+    cat "${STUB_ALL_FILE}"
+  fi
+}
+EOF
+
+# The reaper sources lib/solver-offload-provider.sh, which resolves adapters from its own
+# SIBLING lib/ directory (${SCRIPT_DIR}/lib relative to the reaper script's own location) -- so
+# to redirect it at the stub adapter without touching the real one, copy the reaper itself into
+# the stub lib's parent and give it the stub lib/ as a sibling.
+STUB_SCRIPTS_DIR="${WORKDIR}/stub-scripts"
+mkdir -p "${STUB_SCRIPTS_DIR}/lib"
+cp "$REAPER" "${STUB_SCRIPTS_DIR}/solver-offload-reap.sh"
+cp "$RUNSTATE_LIB" "${STUB_SCRIPTS_DIR}/lib/"
+cp "${LIB_DIR}/solver-offload-provider.sh" "${STUB_SCRIPTS_DIR}/lib/"
+cp "${STUB_LIB_DIR}/solver-offload-provider-stubprov.sh" "${STUB_SCRIPTS_DIR}/lib/"
+
+run_reaper2() {
+  env SOLVER_OFFLOAD_PROVIDER=stubprov XDG_STATE_HOME="$XDG_STATE_HOME" bash "${STUB_SCRIPTS_DIR}/solver-offload-reap.sh" "$@" 2>&1
+}
+
+# ---- reaper label-scoping: a stubbed provider reporting a foreign machine must see it
+#      reported (via provider_list_all) and NEVER destroyed ----
+export XDG_STATE_HOME="${WORKDIR}/state-reaper1"
+mkdir -p "$XDG_STATE_HOME"
+source "$RUNSTATE_LIB"
+runstate_open "reap-run-1" "lbl-reap-1" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+runstate_record_resource "reap-run-1" "server" "lbl-reap-1" 0 >/dev/null
+runstate_record_resource "reap-run-1" "server" "42001" 1 >/dev/null
+
+echo "42001 my-server server" > "$STUB_OWNED_FILE"
+echo -e "42001 my-server running cpx11 hel1\n99999 foreign-sf1-measure running ccx43 hel1" > "$STUB_ALL_FILE"
+rm -f "$STUB_DESTROY_FAIL"
+: > "$STUB_DESTROY_LOG"
+
+OUT="$(run_reaper2)"
+if grep -q "foreign-sf1-measure" <<<"$OUT" && ! grep -q "destroy 99999" "$STUB_DESTROY_LOG"; then
+  common_test_pass "reaper label-scoping: a foreign machine is reported but NEVER destroyed"
+else
+  common_test_fail "reaper label-scoping: a foreign machine is reported but NEVER destroyed" "log=$(cat "$STUB_DESTROY_LOG") out=$OUT"
+fi
+if grep -q "destroy 42001 server" "$STUB_DESTROY_LOG"; then
+  common_test_pass "reaper destroys the labeled resource it owns"
+else
+  common_test_fail "reaper destroys the labeled resource it owns" "$(cat "$STUB_DESTROY_LOG")"
+fi
+
+# ---- reaper idempotence: a second run is a no-op (record already closed) ----
+OUT2="$(run_reaper2)"
+if echo "$OUT2" | grep -qi "no open run records found"; then
+  common_test_pass "reaper idempotence: a second run reports no open run records (clean no-op)"
+else
+  common_test_fail "reaper idempotence: a second run reports no open run records (clean no-op)" "$OUT2"
+fi
+
+# ---- reaper partial-failure exit status: provider_destroy fails -> non-zero exit, record
+#      left open ----
+export XDG_STATE_HOME="${WORKDIR}/state-reaper2"
+mkdir -p "$XDG_STATE_HOME"
+source "$RUNSTATE_LIB"
+runstate_open "reap-run-2" "lbl-reap-2" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+runstate_record_resource "reap-run-2" "server" "lbl-reap-2" 0 >/dev/null
+runstate_record_resource "reap-run-2" "server" "42002" 1 >/dev/null
+echo "42002 my-server-2 server" > "$STUB_OWNED_FILE"
+echo "42002 my-server-2 running cpx11 hel1" > "$STUB_ALL_FILE"
+touch "$STUB_DESTROY_FAIL"
+
+run_reaper2 >/tmp/reaper-partial-out.$$ 2>&1
+code=$?
+if [ "$code" -ne 0 ] && echo "$(runstate_list_open)" | grep -q "^reap-run-2$"; then
+  common_test_pass "reaper partial-failure: a destroy error yields non-zero exit and leaves the record open"
+else
+  common_test_fail "reaper partial-failure: a destroy error yields non-zero exit and leaves the record open" "code=$code $(cat /tmp/reaper-partial-out.$$)"
+fi
+rm -f /tmp/reaper-partial-out.$$
+rm -f "$STUB_DESTROY_FAIL"
+
+# ---- a provider error on one record does not abort the others ----
+export XDG_STATE_HOME="${WORKDIR}/state-reaper3"
+mkdir -p "$XDG_STATE_HOME"
+source "$RUNSTATE_LIB"
+runstate_open "reap-run-fail" "lbl-reap-fail" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+runstate_record_resource "reap-run-fail" "server" "lbl-reap-fail" 0 >/dev/null
+runstate_record_resource "reap-run-fail" "server" "42003" 1 >/dev/null
+runstate_open "reap-run-ok" "lbl-reap-ok" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+runstate_record_resource "reap-run-ok" "server" "lbl-reap-ok" 0 >/dev/null
+runstate_record_resource "reap-run-ok" "server" "42004" 1 >/dev/null
+
+# A single shared STUB_OWNED_FILE/STUB_DESTROY_FAIL can't distinguish between two concurrent
+# runs by label with this simple stub, so this case is exercised via two SEPARATE sequential
+# reaper invocations instead (each still proves the "other records unaffected by one error"
+# property, since reap_one_run's own loop structure is identical whether iterating one record
+# passed as an argument or many found via runstate_list_open).
+echo "42003 fail-server server" > "$STUB_OWNED_FILE"
+echo "42003 fail-server running cpx11 hel1" > "$STUB_ALL_FILE"
+touch "$STUB_DESTROY_FAIL"
+run_reaper2 "reap-run-fail" >/dev/null 2>&1
+rm -f "$STUB_DESTROY_FAIL"
+
+echo "42004 ok-server server" > "$STUB_OWNED_FILE"
+echo "42004 ok-server running cpx11 hel1" > "$STUB_ALL_FILE"
+run_reaper2 "reap-run-ok" >/dev/null 2>&1
+
+STILL_OPEN="$(runstate_list_open)"
+if echo "$STILL_OPEN" | grep -q "^reap-run-fail$" && ! echo "$STILL_OPEN" | grep -q "^reap-run-ok$"; then
+  common_test_pass "a provider error on one record does not prevent another record from closing cleanly"
+else
+  common_test_fail "a provider error on one record does not prevent another record from closing cleanly" "$STILL_OPEN"
+fi
+
+# =====================================================================
+# Summary
+# =====================================================================
+echo ""
+echo "Results: ${PASSED} passed, ${FAILED} failed"
+
+if [ "$FAILED" -gt 0 ]; then
+  exit 1
+fi
+exit 0

@@ -1,0 +1,189 @@
+#!/usr/bin/env bash
+# solver-offload-runstate-lib.sh - Durable, atomically-written run records for the solver
+# extension's cloud offload transport. Every resource this transport creates is recorded on
+# disk BEFORE it exists remotely, so a kill at any point -- including the window between
+# "intent to create" and "the provider returned an id" -- leaves a record the reaper can act on.
+#
+# Run directory: ${XDG_STATE_HOME:-$HOME/.local/state}/solver-offload/runs/<run_id>/run.json
+#
+# WRITE-BEFORE-CREATE: callers MUST call runstate_record_resource with the resource's
+# label/type BEFORE issuing the adapter's create call, then call it again (or
+# runstate_set_resource_id) with the resulting id immediately after the provider returns one.
+# A kill between those two calls leaves a record naming the LABEL (not yet an id) -- this is
+# exactly why disposal cannot depend on the id alone: the reaper resolves by querying the
+# provider for resources carrying the run's label (provider_list_owned), never by reading an id
+# out of a record that may never have received one.
+#
+# ATOMIC WRITES: every write goes to a temp file in the SAME directory as run.json, then `mv`
+# (same-filesystem rename is atomic on every POSIX filesystem) -- a kill mid-write never leaves
+# a truncated run.json; readers either see the old complete content or the new complete content,
+# never a partial one.
+#
+# Sourced only, never executed directly.
+
+# _runstate_root -- echoes the root directory holding every run's subdirectory.
+_runstate_root() {
+  echo "${XDG_STATE_HOME:-$HOME/.local/state}/solver-offload/runs"
+}
+
+# _runstate_dir <run_id> -- echoes the directory for one run.
+_runstate_dir() {
+  echo "$(_runstate_root)/$1"
+}
+
+# _runstate_file <run_id> -- echoes the run.json path for one run.
+_runstate_file() {
+  echo "$(_runstate_dir "$1")/run.json"
+}
+
+# _runstate_write_atomic <run_id> <json_content> -- writes <json_content> to run.json for
+# <run_id> via a same-directory temp file plus `mv`. Returns 1 if the run directory does not
+# exist (callers create it in runstate_open; this never silently creates it).
+_runstate_write_atomic() {
+  local run_id="$1" content="$2"
+  local dir file tmp
+  dir="$(_runstate_dir "$run_id")"
+  file="$(_runstate_file "$run_id")"
+  if [ ! -d "$dir" ]; then
+    echo "ERROR: _runstate_write_atomic: run directory does not exist for run '${run_id}': ${dir}" >&2
+    return 1
+  fi
+  tmp="$(mktemp "${dir}/.run.json.tmp.XXXXXX")" || return 1
+  printf '%s' "$content" > "$tmp" || { rm -f "$tmp"; return 1; }
+  mv -f "$tmp" "$file" || { rm -f "$tmp"; return 1; }
+  return 0
+}
+
+# runstate_open <run_id> <label> <provider> <server_type> <location> <target_repo> <target> --
+# creates the run directory and the initial run.json. Called BEFORE any provider create call.
+# phase_reached starts at "opened"; resources starts as an empty array.
+runstate_open() {
+  local run_id="$1" label="$2" provider="$3" server_type="$4" location="$5" target_repo="$6" target="$7"
+  local dir
+  dir="$(_runstate_dir "$run_id")"
+  mkdir -p "$dir" || { echo "ERROR: runstate_open: could not create run directory: ${dir}" >&2; return 1; }
+
+  local now
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  local content
+  content="$(jq -n \
+    --arg run_id "$run_id" --arg label "$label" --arg provider "$provider" \
+    --arg server_type "$server_type" --arg location "$location" \
+    --arg target_repo "$target_repo" --arg target "$target" --arg now "$now" \
+    '{run_id: $run_id, label: $label, provider: $provider, server_type: $server_type,
+      location: $location, target_repo: $target_repo, target: $target,
+      opened_at: $now, last_updated: $now, phase_reached: "opened",
+      closed_at: null, resources: []}')"
+
+  _runstate_write_atomic "$run_id" "$content"
+}
+
+# runstate_record_resource <run_id> <resource_type> <resource_label_or_id> [<id_known:0|1>] --
+# appends (or updates, if a resource of the same type with no id yet exists) a resource entry.
+# Called with id_known=0 (or omitted) BEFORE the provider create call (recording intent), and
+# again with id_known=1 once the provider returns the real id -- this is the write-before-create
+# ordering the whole reaper design depends on.
+runstate_record_resource() {
+  local run_id="$1" resource_type="$2" value="$3" id_known="${4:-0}"
+  local file content
+  file="$(_runstate_file "$run_id")"
+  if [ ! -f "$file" ]; then
+    echo "ERROR: runstate_record_resource: no run.json for run '${run_id}'" >&2
+    return 1
+  fi
+
+  local now
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  content="$(jq \
+    --arg type "$resource_type" --arg value "$value" --argjson id_known "$id_known" --arg now "$now" \
+    '
+    .last_updated = $now
+    | .resources = (
+        if ((.resources // []) | map(select(.type == $type and (.id_known // false) == false)) | length) > 0
+          and $id_known == 1
+        then
+          # Resolve the matching pending (label-only) entry to the real id.
+          [ .resources[] | if (.type == $type and (.id_known // false) == false)
+                           then . + {value: $value, id_known: true}
+                           else . end ]
+        else
+          (.resources // []) + [{type: $type, value: $value, id_known: ($id_known == 1)}]
+        end
+      )
+    ' "$file")" || { echo "ERROR: runstate_record_resource: jq transform failed" >&2; return 1; }
+
+  _runstate_write_atomic "$run_id" "$content"
+}
+
+# runstate_mark <run_id> <phase> -- records the step reached (preflight, provision, sync, build,
+# stage, return, unstage, destroy, ...). Updates last_updated.
+runstate_mark() {
+  local run_id="$1" phase="$2"
+  local file content now
+  file="$(_runstate_file "$run_id")"
+  if [ ! -f "$file" ]; then
+    echo "ERROR: runstate_mark: no run.json for run '${run_id}'" >&2
+    return 1
+  fi
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  content="$(jq --arg phase "$phase" --arg now "$now" '.phase_reached = $phase | .last_updated = $now' "$file")" \
+    || { echo "ERROR: runstate_mark: jq transform failed" >&2; return 1; }
+  _runstate_write_atomic "$run_id" "$content"
+}
+
+# runstate_close <run_id> -- marks a run closed (its resources are destroyed / never created).
+# Idempotent: closing an already-closed run is a no-op success.
+runstate_close() {
+  local run_id="$1"
+  local file content now
+  file="$(_runstate_file "$run_id")"
+  if [ ! -f "$file" ]; then
+    echo "ERROR: runstate_close: no run.json for run '${run_id}'" >&2
+    return 1
+  fi
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  content="$(jq --arg now "$now" '.closed_at = (.closed_at // $now) | .last_updated = $now' "$file")" \
+    || { echo "ERROR: runstate_close: jq transform failed" >&2; return 1; }
+  _runstate_write_atomic "$run_id" "$content"
+}
+
+# runstate_list_open -- prints one run_id per line for every run whose run.json has
+# closed_at == null. A run directory whose run.json is missing or unreadable is reported to
+# stderr and skipped (fail-closed in the sense of never silently treating unreadable as closed,
+# but non-fatal to the listing as a whole).
+runstate_list_open() {
+  local root dir run_id file closed
+  root="$(_runstate_root)"
+  [ -d "$root" ] || return 0
+  for dir in "$root"/*/; do
+    [ -d "$dir" ] || continue
+    run_id="$(basename "$dir")"
+    file="${dir}run.json"
+    if [ ! -f "$file" ]; then
+      echo "WARNING: runstate_list_open: run directory '${run_id}' has no run.json -- skipping" >&2
+      continue
+    fi
+    closed="$(jq -r '.closed_at // "null"' "$file" 2>/dev/null)"
+    if [ "$closed" = "null" ]; then
+      echo "$run_id"
+    fi
+  done
+}
+
+# runstate_get_label <run_id> -- echoes the run's label (used by the reaper to query the
+# provider), or nothing if unreadable.
+runstate_get_label() {
+  local file
+  file="$(_runstate_file "$1")"
+  [ -f "$file" ] || return 1
+  jq -r '.label // empty' "$file" 2>/dev/null
+}
+
+# runstate_get_field <run_id> <field> -- generic single-field read helper (e.g. "phase_reached",
+# "provider"), for callers (the run script's own resume logic) that need more than the label.
+runstate_get_field() {
+  local file
+  file="$(_runstate_file "$1")"
+  [ -f "$file" ] || return 1
+  jq -r --arg f "$2" '.[$f] // empty' "$file" 2>/dev/null
+}

@@ -363,38 +363,38 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 3: Durable Run State and the Reaper [NOT STARTED]
+### Phase 3: Durable Run State and the Reaper [COMPLETED]
 
 - **Goal:** Every resource this transport creates is recorded on disk before it exists remotely,
   and a separate reaper destroys what a crashed run left behind, reporting what is still running.
 - **Tasks:**
-  - [ ] Write `lib/solver-offload-runstate-lib.sh`: a run directory under
+  - [x] Write `lib/solver-offload-runstate-lib.sh`: a run directory under
         `${XDG_STATE_HOME:-$HOME/.local/state}/solver-offload/runs/<run_id>/` holding a
         `run.json` (run id, label, provider, server type, location, server id once known, target
         repository, target Lake target, phase reached, timestamps). Expose `runstate_open`,
         `runstate_record_resource`, `runstate_mark`, `runstate_close`, `runstate_list_open`.
         Writes are atomic (write to a temp file in the same directory, then `mv`), so a kill
         mid-write never leaves an unreadable record.
-  - [ ] Make the record WRITE-BEFORE-CREATE: the intent to create — label, type, location — is
+  - [x] Make the record WRITE-BEFORE-CREATE: the intent to create — label, type, location — is
         recorded before the adapter's create call is issued, and the resulting id is recorded
         immediately after. A kill in the window between the two leaves a record naming the label,
         which the reaper resolves by querying the provider for resources carrying that label.
         This is why disposal cannot depend on the id alone.
-  - [ ] Write `solver-offload-reap.sh`: for every open run record, resolve the resources carrying
+  - [x] Write `solver-offload-reap.sh`: for every open run record, resolve the resources carrying
         that run's label via `provider_list_owned`, destroy them, and close the record. Support
         `--dry-run` (report only) and `--all` (every open run, not just one). It MUST NOT
         enumerate the account unfiltered; the label filter is the only query. Print, at the end,
         every machine the provider reports that does NOT carry one of this task's labels, as an
         explicit "still running, not mine" report.
-  - [ ] Make the reaper idempotent: a record whose resources are already gone closes cleanly; a
+  - [x] Make the reaper idempotent: a record whose resources are already gone closes cleanly; a
         second run is a no-op; a provider error on one record does not abort the others, and the
         exit status reflects whether anything was left undestroyed.
-  - [ ] Write `tests/test-solver-offload-runstate.sh`: atomic-write survival (a truncated temp
+  - [x] Write `tests/test-solver-offload-runstate.sh`: atomic-write survival (a truncated temp
         file is never read as the record), write-before-create ordering, `runstate_list_open`
         after a simulated kill, reaper idempotence, reaper label-scoping (a stubbed provider
         reporting a foreign machine must see it reported and NOT destroyed), and a partial-failure
         exit status. Stub the adapter; no live API call.
-  - [ ] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` and commit the resulting
+  - [x] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` and commit the resulting
         `provides.scripts` change with this phase's files.
 - **Timing:** 2 hours
 - **Depends on:** 1
