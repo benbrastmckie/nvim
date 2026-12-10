@@ -327,28 +327,29 @@ directly by the command in this phase's verification criteria.
 
 ---
 
-### Phase 3: Rewire `cleanup_on_exit` and `reap_one_run` [IN PROGRESS]
+### Phase 3: Rewire `cleanup_on_exit` and `reap_one_run` [COMPLETED]
 
 **Goal**: The remaining two disposal call sites delegate to the same shared function, leaving one
 implementation of the authority in the extension.
 
 **Tasks**:
-- [ ] Re-read both scripts at HEAD, then source the dispose library in
+- [x] Re-read both scripts at HEAD, then source the dispose library in
       `agent-system/extensions/solver/scripts/solver-offload-snapshot.sh` and
-      `agent-system/extensions/solver/scripts/solver-offload-reap.sh`.
-- [ ] Replace `cleanup_on_exit`'s two-branch body (inside the `create)` case) with one
+      `agent-system/extensions/solver/scripts/solver-offload-reap.sh`. *(completed)*
+- [x] Replace `cleanup_on_exit`'s two-branch body (inside the `create)` case) with one
       unconditional `dispose_owned_by_label` call, keeping the trailing `runstate_close` exactly
-      as it is today.
-- [ ] Replace `reap_one_run`'s per-resource destroy loop with the same call, keeping intact: the
+      as it is today. *(completed)*
+- [x] Replace `reap_one_run`'s per-resource destroy loop with the same call, keeping intact: the
       missing-label warning and `UNDESTROYED` increment, the `=== run '<id>' (label: <label>) ===`
       banner, the "nothing found carrying this run's label" message, `--dry-run` reporting, the
       post-destroy re-query before closing the record, the `PROVIDER_ERROR`/`UNDESTROYED`
       accounting, and the unfiltered `provider_list_all` visibility report that must never feed a
-      destroy decision.
-- [ ] Adjust `agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh` only
+      destroy decision. *(completed)*
+- [x] Adjust `agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh` only
       where a message string it asserts on genuinely moved; prefer preserving the script's output
-      over editing the assertion.
-- [ ] Commit each verified-green sub-step as it lands.
+      over editing the assertion. *(completed: no assertion needed editing -- only the dispose-lib
+      copy into the scratch STUB_SCRIPTS_DIR was added, per this file's own Scope Hypothesis)*
+- [x] Commit each verified-green sub-step as it lands. *(completed)*
 
 **Timing**: 1 hour
 

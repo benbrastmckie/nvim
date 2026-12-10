@@ -32,6 +32,8 @@ source "${SCRIPT_DIR}/lib/solver-offload-fingerprint-lib.sh"
 # shellcheck source=/dev/null
 source "${SCRIPT_DIR}/lib/solver-offload-runstate-lib.sh"
 # shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/solver-offload-dispose-lib.sh"
+# shellcheck source=/dev/null
 source "${SCRIPT_DIR}/lib/solver-offload-toolchain-lib.sh"
 
 usage() {
@@ -104,28 +106,11 @@ case "$MODE" in
 
     SERVER_ID=""
     cleanup_on_exit() {
-      if [ -n "$SERVER_ID" ]; then
-        provider_destroy "$SERVER_ID" "server" && echo "[DESTROYED] server ${SERVER_ID}" \
-          || echo "[ERROR] failed to destroy server ${SERVER_ID} -- finish with: bash ${SCRIPT_DIR}/solver-offload-reap.sh ${RUN_ID}" >&2
-      else
-        # SERVER_ID empty does NOT mean nothing was created (see solver-offload-run.sh's
-        # do_destroy for the real incident this guards against) -- the label-scoped query is
-        # the actual safety net and must be ACTED ON, not merely consulted.
-        local owned line id rtype
-        owned="$(provider_list_owned "$RUN_LABEL" 2>/dev/null || true)"
-        if [ -n "$owned" ]; then
-          while IFS= read -r line; do
-            [ -n "$line" ] || continue
-            id="$(echo "$line" | awk '{print $1}')"
-            rtype="$(echo "$line" | awk '{print $NF}')"
-            if provider_destroy "$id" "$rtype"; then
-              echo "[DESTROYED] ${rtype} ${id} (recovered via label query, run ${RUN_ID})"
-            else
-              echo "[ERROR] failed to destroy ${rtype} ${id} recovered via label query -- finish with: bash ${SCRIPT_DIR}/solver-offload-reap.sh ${RUN_ID}" >&2
-            fi
-          done <<< "$owned"
-        fi
-      fi
+      # The label-scoped query is the teardown AUTHORITY on every exit path, unconditionally --
+      # never a fallback reached only when SERVER_ID is empty. See
+      # lib/solver-offload-dispose-lib.sh's header for the full guard and classification
+      # contract (same function solver-offload-run.sh's do_destroy delegates to).
+      dispose_owned_by_label "$RUN_ID" "$RUN_LABEL" "$SERVER_ID" "server" "${SCRIPT_DIR}/solver-offload-reap.sh ${RUN_ID}" || true
       runstate_close "$RUN_ID" 2>/dev/null || true
     }
     trap cleanup_on_exit EXIT

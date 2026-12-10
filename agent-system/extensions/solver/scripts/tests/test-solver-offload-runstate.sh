@@ -213,6 +213,7 @@ STUB_SCRIPTS_DIR="${WORKDIR}/stub-scripts"
 mkdir -p "${STUB_SCRIPTS_DIR}/lib"
 cp "$REAPER" "${STUB_SCRIPTS_DIR}/solver-offload-reap.sh"
 cp "$RUNSTATE_LIB" "${STUB_SCRIPTS_DIR}/lib/"
+cp "${LIB_DIR}/solver-offload-dispose-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-provider.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${STUB_LIB_DIR}/solver-offload-provider-stubprov.sh" "${STUB_SCRIPTS_DIR}/lib/"
 

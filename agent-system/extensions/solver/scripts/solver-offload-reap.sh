@@ -30,6 +30,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/lib/solver-offload-provider.sh"
 # shellcheck source=/dev/null
 source "${SCRIPT_DIR}/lib/solver-offload-runstate-lib.sh"
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/solver-offload-dispose-lib.sh"
 
 usage() {
   cat <<'EOF'
@@ -65,9 +67,24 @@ reap_one_run() {
   fi
 
   echo "=== run '${run_id}' (label: ${label}) ==="
-  local owned
-  owned="$(provider_list_owned "$label")"
-  if [ -z "$owned" ]; then
+
+  # The reaper never caches a single identifier for a run -- it has always resolved purely by
+  # the label-scoped query, exactly the template dispose_owned_by_label now generalizes (see
+  # that library's own header). known_id/known_type are passed empty here for exactly that
+  # reason; every resource this run owns is classified against its own run record's
+  # resources[] entries, same rule as solver-offload-run.sh's do_destroy and
+  # solver-offload-snapshot.sh's cleanup_on_exit.
+  # stderr is merged into the captured output here (never done by the OTHER two call sites,
+  # which let dispose_owned_by_label's [ERROR]/[LEAK DETECTED] lines pass straight through to
+  # the script's own stderr): this capture doubles as the "was anything found at all" signal
+  # below, and an all-failed-destroy outcome would otherwise look identical to "nothing found"
+  # -- every success message goes to stdout, but every [ERROR] line goes to stderr, so a run
+  # where EVERYTHING found failed to destroy would print nothing to stdout alone.
+  local dispose_out dispose_rc
+  dispose_out="$(dispose_owned_by_label "$run_id" "$label" "" "" "${SCRIPT_DIR}/solver-offload-reap.sh ${run_id}" "$DRY_RUN" 2>&1)"
+  dispose_rc=$?
+
+  if [ -z "$dispose_out" ]; then
     echo "  nothing found carrying this run's label -- already clear"
     if [ "$DRY_RUN" -eq 0 ]; then
       runstate_close "$run_id"
@@ -76,37 +93,28 @@ reap_one_run() {
     return
   fi
 
-  local line id name rtype
-  while IFS= read -r line; do
-    [ -n "$line" ] || continue
-    id="$(echo "$line" | awk '{print $1}')"
-    name="$(echo "$line" | awk '{print $2}')"
-    rtype="$(echo "$line" | awk '{print $NF}')"
-    if [ "$DRY_RUN" -eq 1 ]; then
-      echo "  [DRY-RUN] would destroy: id=${id} name=${name} type=${rtype}"
-      UNDESTROYED=$((UNDESTROYED + 1))
-      continue
-    fi
-    if provider_destroy "$id" "$rtype"; then
-      echo "  [DESTROYED] id=${id} name=${name} type=${rtype}"
-    else
-      echo "  [ERROR] failed to destroy id=${id} name=${name} type=${rtype}"
-      PROVIDER_ERROR=1
-      UNDESTROYED=$((UNDESTROYED + 1))
-    fi
-  done <<< "$owned"
+  echo "$dispose_out" | sed 's/^/  /'
 
-  if [ "$DRY_RUN" -eq 0 ]; then
-    # Re-check after destruction attempts -- close only if truly clear now.
-    local still_owned
-    still_owned="$(provider_list_owned "$label")"
-    if [ -z "$still_owned" ]; then
-      runstate_close "$run_id"
-      echo "  [CLOSED] run record closed"
-    else
-      echo "  [WARN] run '${run_id}' still has resources after destroy attempt -- record left open"
-      UNDESTROYED=$((UNDESTROYED + 1))
-    fi
+  if [ "$DRY_RUN" -eq 1 ]; then
+    local dry_run_lines
+    dry_run_lines="$(echo "$dispose_out" | grep -c '^\[DRY-RUN\]' || true)"
+    UNDESTROYED=$((UNDESTROYED + dry_run_lines))
+    return
+  fi
+
+  if [ "$dispose_rc" -ne 0 ]; then
+    PROVIDER_ERROR=1
+  fi
+
+  # Re-check after destruction attempts -- close only if truly clear now.
+  local still_owned
+  still_owned="$(provider_list_owned "$label")"
+  if [ -z "$still_owned" ]; then
+    runstate_close "$run_id"
+    echo "  [CLOSED] run record closed"
+  else
+    echo "  [WARN] run '${run_id}' still has resources after destroy attempt -- record left open"
+    UNDESTROYED=$((UNDESTROYED + 1))
   fi
 }
 
