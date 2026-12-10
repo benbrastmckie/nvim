@@ -770,7 +770,7 @@ green only together.
 
 ---
 
-### Phase 7: Install/Uninstall Rehearsal, Redeploy, and Closing Verification [NOT STARTED]
+### Phase 7: Install/Uninstall Rehearsal, Redeploy, and Closing Verification [COMPLETED]
 
 **Goal**: the renamed extension installs and uninstalls cleanly, the deployed tree is regenerated
 so the drift gates Phases 5 and 6 deferred discharge absolutely, the census is confirmed fully
@@ -778,38 +778,38 @@ spent, and the complete gate set is handed to the orchestration close.
 
 **Tasks**:
 
-- [ ] Confirm the census is discharged, using an INDEPENDENT enumeration rather than the Phase 1
+- [x] Confirm the census is discharged, using an INDEPENDENT enumeration rather than the Phase 1
       record's own list (so the sweep cannot confirm itself):
       `git grep -li 'z3' -- 'agent-system/'`. Every remaining hit must fall in exactly one of four
       buckets, each identified by reading the hit: the 4 library files; the 2 unrelated
       test-case-label files; `bounded-build-waiter.md`; or a legitimate reference to the Z3 SOLVER
       LIBRARY inside `agent-system/extensions/solver/**` (its Python API, options, or tactics). Any
       other hit is an unfinished rename and is fixed before this phase closes.
-- [ ] `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-install-uninstall-extension.sh`,
+- [x] `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-install-uninstall-extension.sh`,
       exit status checked. Confirmed z3-free and fixture-based at plan time (`grep -c 'z3'` → 0),
       so it exercises install/uninstall mechanics without the solver extension needing to be
       loaded anywhere.
-- [ ] Rehearse the REAL extension as well, since the harness above runs on a synthetic fixture
+- [x] Rehearse the REAL extension as well, since the harness above runs on a synthetic fixture
       tree: install `solver` into a fresh scratch git repository under the scratchpad with
       `bash agent-system/extensions/core/scripts/install-extension.sh`, confirm the declared
       artifacts (both agents, both skills, the context tree, the merged `CLAUDE.md` section, the
       merged index entries) appear, then uninstall and confirm the tree is clean. Record what was
       observed, including anything that did not round-trip.
-- [ ] **REDEPLOY, AND DO IT BEFORE ANY STEP BELOW THAT RESOLVES FROM `.claude/**`**:
+- [x] **REDEPLOY, AND DO IT BEFORE ANY STEP BELOW THAT RESOLVES FROM `.claude/**`**:
       `bash agent-system/extensions/core/scripts/deploy-headless.sh "$(pwd)"`. Every task above
       this line uses the source-store form of each script deliberately — Phase 5 edits
       `generate-context-line-counts.sh`'s source, so a deployed-tree invocation before this point
       would resolve stale logic and overwrite the edit silently. Every task and criterion below
       this line may legitimately resolve the deployed tree.
-- [ ] Reconcile the derived `line_count` field against the regenerated tree:
+- [x] Reconcile the derived `line_count` field against the regenerated tree:
       `bash .claude/scripts/generate-context-line-counts.sh --check`, and `--write` if it reports
       drift for any `agent-system/extensions/solver/**` or `agent-system/extensions/core/**` entry.
-- [ ] Confirm `.opencode/extensions/z3/` receives no mirrored change, and record the conclusion
+- [x] Confirm `.opencode/extensions/z3/` receives no mirrored change, and record the conclusion
       with its grounds (tracked, 14 files, 8 of 14 differing from the source store under
       `diff -rq`, reached by no live writer, covered by no gate's `input_corpus`) in the summary.
       The task description does not ask about it, so the conclusion is stated rather than left as
       a silent omission.
-- [ ] Confirm the two deliberate carry-forwards are recorded, not silently absorbed, in the
+- [x] Confirm the two deliberate carry-forwards are recorded, not silently absorbed, in the
       summary: `extensions/approvals/README.md`'s inaccurate shape characterization, and
       `bounded-build-waiter.md`'s now-stale identity row left to the record that owns the file.
 
@@ -869,33 +869,33 @@ as contingency paths even though neither may change.
 
 ## Testing & Validation
 
-- [ ] The live census is re-derived case-insensitively and every file carries an explicit recorded
+- [x] The live census is re-derived case-insensitively and every file carries an explicit recorded
       verdict in one of the four categories.
-- [ ] `agent-system/extensions/solver/` exists with both agents, both skills, and
+- [x] `agent-system/extensions/solver/` exists with both agents, both skills, and
       `context/project/solver/`; `agent-system/extensions/z3/` no longer exists.
-- [ ] `manifest.json` declares `task_type: "solver"` and carries BOTH a `solver` and a `z3` key
+- [x] `manifest.json` declares `task_type: "solver"` and carries BOTH a `solver` and a `z3` key
       under each of `routing_agents.research`, `.plan`, and `.implement`, every value naming an
       existing agent file.
-- [ ] `keyword_overrides.solver` carries multi-word phrases and `aliases: ["z3"]`.
-- [ ] The context tree covers backend selection, all five quantifier-instantiation strategies with
+- [x] `keyword_overrides.solver` carries multi-word phrases and `aliases: ["z3"]`.
+- [x] The context tree covers backend selection, all five quantifier-instantiation strategies with
       what each is for, resource-unit measurement in preference to wall time with the
       non-comparability of the two solvers' units stated explicitly, and the existing encoding
       patterns kept and generalised.
-- [ ] `EXTENSION.md` states a route by which a `lean4`-typed task reaches the solver context
+- [x] `EXTENSION.md` states a route by which a `lean4`-typed task reaches the solver context
       without touching `task_type` or routing, and says which work is solver-subject and which is
       capability consumption.
-- [ ] Both `EXTENSION.md` and `README.md` carry the migration instruction, in present/imperative
+- [x] Both `EXTENSION.md` and `README.md` carry the migration instruction, in present/imperative
       phrasing, naming the orphaned-key problem and the uninstall-then-load action.
-- [ ] Every rewritten context note has a recorded registration-description conclusion covering both
+- [x] Every rewritten context note has a recorded registration-description conclusion covering both
       its `index-entries.json` `summary` and its `README.md` row.
-- [ ] `verify-deploy.sh --only-gate 3,5,6,7,13,26` PASSES absolutely after the redeploy.
-- [ ] `check-task-references.sh` PASSES absolutely.
-- [ ] `check-record-versioning.sh` is baseline-unchanged at 3 BLOCKING with no advisory
+- [x] `verify-deploy.sh --only-gate 3,5,6,7,13,26` PASSES absolutely after the redeploy.
+- [x] `check-task-references.sh` PASSES absolutely.
+- [x] `check-record-versioning.sh` is baseline-unchanged at 3 BLOCKING with no advisory
       attributable to a file this task declared.
-- [ ] `lint-agent-contracts.sh` exits 0 with `Failed: 0`.
-- [ ] `test-install-uninstall-extension.sh` passes, and the real extension round-trips through a
+- [x] `lint-agent-contracts.sh` exits 0 with `Failed: 0`.
+- [x] `test-install-uninstall-extension.sh` passes, and the real extension round-trips through a
       scratch-repository install and uninstall.
-- [ ] No file under `extensions/python/`, `bounded-build-waiter.md`,
+- [x] No file under `extensions/python/`, `bounded-build-waiter.md`,
       `test-git-commit-scoped.sh`, or `test-lean-challenge-snapshot.sh` is modified.
 - [ ] **Operator-run, deferred by necessity**: a live end-to-end `/orchestrate` run of a
       `task_type: solver` record, and of an already-persisted `task_type: z3` record, to confirm
