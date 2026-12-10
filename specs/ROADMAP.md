@@ -5,7 +5,7 @@
   - **Maturity**: 4/5 milestones closed, 10/11 tasks done
   - **Gate**: Every route from a work branch to review except /slice is deleted, the containment and commit-layer chain the open backlog waits behind is closed, and the residue deletion left -- skill-email-cleanup's Stage 7 harvest still reading a substrate the memory extension owned -- is gone.
 - **/orchestrate is the only lifecycle entry point, and token-cheap**: `/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.
-  - **Maturity**: 2/3 milestones closed, 1/8 tasks done
+  - **Maturity**: 2/3 milestones closed, 2/8 tasks done
   - **Gate**: No lifecycle entry point except /orchestrate remains; a cycle delegates, reads back compact verdicts, and asks the user only when a decision is genuinely the user's; no dispatch strands or is paid for and returns nothing; and MAX_TASKS stays bounded at 8, enforced in commands/orchestrate.md.
 - **Counts and rosters are generated, never transcribed**: Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.
   - **Maturity**: 0/1 milestones closed, 6/6 tasks done
@@ -15,7 +15,7 @@
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 10/11 | none |
-| [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 1/8 | none |
+| [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 2/8 | none |
 | [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 5/7 | none |
 | [M23: The living model: goal maturity computed, checked, and shown in Neovim](#milestone-m23) | planned | 6/6 | prepared |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 4/14 | none |
@@ -42,11 +42,14 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-09T23:29:02Z -- session sess_1796841279_5532a0
+Recorded 2026-12-10T10:19:40Z -- session sess_1796860871_bc3736
 
 ```
-795 completed       Trim skill-orchestrate SKILL.md with prose-only edits and fix its standards v...
-796 completed       Move skill-orchestrate's inline loop bookkeeping into tested scripts
+439 completed       Rule on the propagation model for the bounded-wait agent contract
+790 completed       The z3 extension becomes a solver extension: one capability extension for z3 ...
+791 completed       Heavy solving runs on a rented CPU, with the oleans landing back in the repos...
+792 completed       What a solving run will cost, said as a range it can stand behind
+793 completed       The agent already solving reaches for the cloud itself, inside a budget it wa...
 ```
 
 ### Dispatch order
@@ -58,13 +61,12 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 439, 480, 498, 529, 530, 533, 540, 544, 546, 550, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 764, 768, 775, 789, 794, 799
-2. 542, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 790, 797
-3. 552, 595, 720, 729, 769, 791, 798
-4. 561, 596, 721, 792
-5. 454, 722, 793
-6. 641
-7. 642
+1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 542, 544, 546, 550, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 764, 768, 775, 789, 794, 799
+2. 552, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 797
+3. 561, 595, 720, 729, 769, 798
+4. 454, 596, 721
+5. 641, 722
+6. 642
 
 See also: [Rules, conventions and repo context](#roadmap-context)
 
@@ -98,21 +100,21 @@ No command until 789 lands -- blocked by an out-of-batch predecessor not in this
 
 Make a bounded wait survive: stop the hook refusing a write that documents the anti-pattern it enforces, extend the lint past Rule 2 to the shape that stranded two dispatches, and propagate the amended contract to every agent that carries it.
 
-- **Progress**: active -- 0/1 batches, 1/8 tasks done -- 506 carries a plan and leads with 439; 454 follows 561 so the four bounded-build-waiter.md writers run as one sequence.
+- **Progress**: active -- 0/1 batches, 2/8 tasks done -- 506 carries a plan and leads with 439; 454 follows 561 so the four bounded-build-waiter.md writers run as one sequence.
 - **Review**: none
 - **Gate**: The bounded-waiter hook admits its own contract prose; the lint covers the backgrounded-and-blocked shape as well as Rule 2; the detach form launch-side PID-fidelity condition, the load-sized bound and the diagnostic-preserving capture are recorded; and the amended contract bullets reach every carrying agent with the lint checks reconciled.
 
-**Batch 1** -- The whole bounded-wait chain in one dispatch: the hook, the lint, then the propagation (1/8 done)
+**Batch 1** -- The whole bounded-wait chain in one dispatch: the hook, the lint, then the propagation (2/8 done)
 
 ```
-/orchestrate 542, 439, 552, 561, 454, 641, 642
-454 blocked:439,561 State the result-needed-this-turn criterion for choosing the foreground form,...
-542 blocked:439     Record the launch-side PID-fidelity condition on the bounded-waiter detach form
+/orchestrate 542, 552, 561, 454, 641, 642
+454 blocked:561     State the result-needed-this-turn criterion for choosing the foreground form,...
 552 blocked:542     Extend the bounded-waiter lint beyond Rule 2 to the backgrounded-and-blocked ...
 561 blocked:552     Record the load-sized bound and the diagnostic-preserving output capture on t...
 641 blocked:454,561 Re-ground the documented foreground-wait cap and make the bounded-waiter idio...
 642 blocked:641     Re-propagate the amended bounded-wait contract bullets to the carrying agent ...
-439 ready           Rule on the propagation model for the bounded-wait agent contract
+542 ready           Record the launch-side PID-fidelity condition on the bounded-waiter detach form
+439 done            Rule on the propagation model for the bounded-wait agent contract
 506 done            Stop the bounded-waiter hook refusing a write whose prose documents the anti-...
 ```
 
@@ -429,10 +431,6 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 789 PARTIAL         Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop t...
 755 blocked:754     State merging explicitly in pr-prohibition.md instead of leaving it inferable...
 769 blocked:755     Bring the orchestrator eager-load budget back under baseline, trim before bump
-790 blocked:439     The z3 extension becomes a solver extension: one capability extension for z3 ...
-791 blocked:790     Heavy solving runs on a rented CPU, with the oleans landing back in the repos...
-792 blocked:791     What a solving run will cost, said as a range it can stand behind
-793 blocked:792     The agent already solving reaches for the cloud itself, inside a budget it wa...
 797 blocked:745,789 A command that answers which batch to run next, scoped to a goal and ranked b...
 798 blocked:797     A task can name a prerequisite in another repository, surfaced but never gating
 754 ready           Extend the /please grant mechanism to authorize pull-request merges and four ...
