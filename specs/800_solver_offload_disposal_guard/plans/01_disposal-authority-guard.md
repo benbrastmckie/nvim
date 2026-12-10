@@ -444,14 +444,14 @@ re-measure at HEAD before relying on the sentinel reading.
 
 ---
 
-### Phase 5: Correct the Disposal Documentation and Its Registration Descriptions [NOT STARTED]
+### Phase 5: Correct the Disposal Documentation and Its Registration Descriptions [COMPLETED]
 
 **Goal**: The prose that describes disposal states the unconditional-authority behavior and the
 single shared implementation, and every description that registers that note is reviewed against
 its new content.
 
 **Tasks**:
-- [ ] Rewrite the "Disposal" paragraph of
+- [x] Rewrite the "Disposal" paragraph of
       `agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md`. Its current
       wording describes the empty-identifier fallback as the whole picture ("still found and
       destroyed via the label-scoped `provider_list_owned` query -- never merely consulted and
@@ -460,7 +460,8 @@ its new content.
       identifier rule; the one shared implementation behind all three call sites; the loud
       `[LEAK DETECTED]` report for an unrecorded resource; and the reaper script's remaining
       out-of-process role. This is a hand edit — the file is prose, not a generated surface.
-- [ ] Reach and record a conclusion on each of this note's three registration descriptions,
+      *(completed)*
+- [x] Reach and record a conclusion on each of this note's three registration descriptions,
       having read each against the rewritten content rather than assuming stability: the
       `agent-system/extensions/solver/README.md` table row for
       `context/project/solver/domain/cloud-offload.md`, the one-line entry in
@@ -470,15 +471,21 @@ its new content.
       root-package guard, ... resumable run script, warm image, the cost model ..."), so the
       question to answer is whether the disposal authority is now a component the enumeration
       must name. Update each where the answer is yes; where it is no, say so explicitly in the
-      commit message.
-- [ ] Reconcile the derived `line_count` for the edited note:
+      commit message. *(completed: answer is NO for all three -- disposal/teardown was never
+      named as its own enumerated component even before this change (it lived implicitly inside
+      "resumable run script"), and this task changes WHO has authority over an existing teardown
+      decision, not whether the transport disposes of resources at all; none of the three needed
+      editing -- recorded in the closing commit message)*
+- [x] Reconcile the derived `line_count` for the edited note:
       `bash .claude/scripts/generate-context-line-counts.sh --write`, then confirm the entry's
       `line_count` matches the file's actual length. This script writes to the source store and
       needs only the already-deployed `scripts/` tree, so it runs correctly before Phase 6's
       redeploy; it is not one of this task's own edited scripts, so no stale-logic read applies.
-- [ ] Reference no task numbers in any of these files — they are deliverables outside `specs/**`.
-      Cite durable anchors (filenames, function names, section headings) instead.
-- [ ] Commit each verified-green sub-step as it lands.
+      *(completed: 187 -> 200)*
+- [x] Reference no task numbers in any of these files — they are deliverables outside `specs/**`.
+      Cite durable anchors (filenames, function names, section headings) instead. *(completed:
+      confirmed via check-task-references.sh --quiet, 0 occurrences)*
+- [x] Commit each verified-green sub-step as it lands. *(completed)*
 
 **Timing**: 45 minutes
 

@@ -108,13 +108,26 @@ toolchain's own cache directory, guarding against lean4 #16924 (non-atomic concu
 no hash check on read). `lake pack`/`lake unpack` is the stated fallback for a staging path that
 cannot be used -- heavier, no per-module dedup, but moves the same outputs.
 
-**Disposal**: an `EXIT` trap drives the ordinary-completion and in-process-error cases; the
-durable run record (written before any create call) is what `solver-offload-reap.sh` uses to
-recover from an outright kill. A resource that the provider created, even when
-`provider_create`'s own id-parsing fails -- an advisory line from the provider's CLI ahead of
-its JSON output can silently break the parse while the server is genuinely created -- is still
-found and destroyed via the label-scoped `provider_list_owned` query -- never merely consulted
-and left running.
+**Disposal**: one shared function, `dispose_owned_by_label`
+(`lib/solver-offload-dispose-lib.sh`), is the disposal AUTHORITY behind all three places this
+transport tears a resource down -- `solver-offload-run.sh`'s `EXIT` trap,
+`solver-offload-snapshot.sh`'s `EXIT` trap, and `solver-offload-reap.sh`'s own per-run loop.
+The label-scoped `provider_list_owned` query runs UNCONDITIONALLY on every call, never gated on
+whether the caller's own cached identifier is empty -- an empty or unparseable identifier (a
+real failure mode: an advisory line from the provider's CLI ahead of its JSON output can
+silently break `provider_create`'s id parse while the server is genuinely created) must never be
+read as "nothing to destroy". The destroy target is the de-duplicated UNION of the caller's own
+known identifier (when non-empty) and everything the label query returns -- the known identifier
+informs the destroy, it never alone decides there is nothing to do, and the listing's own
+findings are never discarded either. Each resource in that union is matched one-to-one against
+the run's own recorded `resources[]` entries: a match against an already-known id is ordinary
+teardown; a match against an unresolved intent entry is the understood empty-identifier recovery
+case; a resource with no match at all is a genuine, unanticipated leak, reported loudly
+(`[LEAK DETECTED]`, stderr) and recorded durably before the destroy attempt -- every kind is
+still destroyed regardless of classification, only the reporting differs. The standalone
+`solver-offload-reap.sh` keeps its distinct role as the OUT-OF-PROCESS recovery path for a kill
+that prevents any `EXIT` trap from firing at all; it is not wired to run automatically from
+either of the other two scripts.
 
 **SSH on an ephemeral fleet**: every ssh/scp/rsync call uses `StrictHostKeyChecking=no` plus
 `UserKnownHostsFile=/dev/null`, deliberately: this account's small IPv4 pool reassigns the same
