@@ -1,0 +1,32 @@
+{
+  "agent": {
+    "solver-research": {
+      "description": "Research SMT solvers (z3, cvc5) and constraint programming",
+      "mode": "subagent",
+      "prompt": "{file:.claude/agents/solver-research-agent.md}",
+      "tools": {
+        "read": true,
+        "write": true,
+        "edit": true,
+        "glob": true,
+        "grep": true,
+        "bash": true,
+        "webfetch": true,
+        "websearch": true
+      }
+    },
+    "solver-implementation": {
+      "description": "Implement SMT constraints and formulas (z3, cvc5)",
+      "mode": "subagent",
+      "prompt": "{file:.claude/agents/solver-implementation-agent.md}",
+      "tools": {
+        "read": true,
+        "write": true,
+        "edit": true,
+        "glob": true,
+        "grep": true,
+        "bash": true
+      }
+    }
+  }
+}

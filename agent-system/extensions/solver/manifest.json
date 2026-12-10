@@ -1,0 +1,70 @@
+{
+  "name": "solver",
+  "version": "1.0.0",
+  "description": "SMT solver development (z3 and cvc5) with constraint pattern support",
+  "task_type": "solver",
+  "dependencies": [
+    "core"
+  ],
+  "provides": {
+    "agents": [
+      "solver-research-agent.md",
+      "solver-implementation-agent.md"
+    ],
+    "skills": [
+      "skill-solver-research",
+      "skill-solver-implementation"
+    ],
+    "commands": [],
+    "rules": [],
+    "context": [
+      "project/solver"
+    ],
+    "scripts": [],
+    "hooks": []
+  },
+  "routing_agents": {
+    "research": {
+      "solver": "solver-research-agent",
+      "z3": "solver-research-agent"
+    },
+    "plan": {
+      "solver": "planner-agent",
+      "z3": "planner-agent"
+    },
+    "implement": {
+      "solver": "solver-implementation-agent",
+      "z3": "solver-implementation-agent"
+    }
+  },
+  "keyword_overrides": {
+    "solver": {
+      "keywords": [
+        "smt solver",
+        "z3 constraint",
+        "cvc5 proof",
+        "smt encoding",
+        "quantifier instantiation",
+        "bitvector constraint"
+      ],
+      "aliases": [
+        "z3"
+      ]
+    }
+  },
+  "merge_targets": {
+    "claudemd": {
+      "source": "EXTENSION.md",
+      "target": ".claude/CLAUDE.md",
+      "section_id": "extension_solver"
+    },
+    "index": {
+      "source": "index-entries.json",
+      "target": ".claude/context/index.json"
+    },
+    "opencode_json": {
+      "source": "opencode-agents.json",
+      "target": "opencode.json"
+    }
+  }
+}

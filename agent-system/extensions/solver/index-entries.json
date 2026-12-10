@@ -1,0 +1,209 @@
+{
+  "entries": [
+    {
+      "path": "project/solver/domain/solver-apis.md",
+      "line_count": 224,
+      "load_when": {
+        "agents": [
+          "solver-research-agent",
+          "solver-implementation-agent"
+        ],
+        "task_types": [
+          "solver",
+          "z3"
+        ]
+      },
+      "domain": "project",
+      "subdomain": "solver",
+      "summary": "z3 and cvc5 Python API reference, with SMT-LIB2 as the shared backend-neutral exchange target",
+      "keywords": [
+        "z3",
+        "cvc5",
+        "api",
+        "python"
+      ],
+      "topics": [
+        "smt-solver-api"
+      ]
+    },
+    {
+      "path": "project/solver/domain/smt-patterns.md",
+      "line_count": 449,
+      "load_when": {
+        "agents": [
+          "solver-research-agent",
+          "solver-implementation-agent"
+        ],
+        "task_types": [
+          "solver",
+          "z3"
+        ]
+      },
+      "domain": "project",
+      "subdomain": "solver",
+      "summary": "SMT-LIB patterns and tactics for both backends, with cvc5 equivalents given where they exist",
+      "keywords": [
+        "z3",
+        "cvc5",
+        "smt",
+        "tactics"
+      ],
+      "topics": [
+        "smt-tactics"
+      ]
+    },
+    {
+      "path": "project/solver/domain/backend-selection.md",
+      "line_count": 50,
+      "load_when": {
+        "agents": [
+          "solver-research-agent",
+          "solver-implementation-agent"
+        ],
+        "task_types": [
+          "solver",
+          "z3"
+        ]
+      },
+      "domain": "project",
+      "subdomain": "solver",
+      "summary": "How to choose between z3 and cvc5 when the host admits a choice, and why a benchmark figure from one does not transfer to the other",
+      "keywords": [
+        "z3",
+        "cvc5",
+        "backend-selection"
+      ],
+      "topics": [
+        "smt-backend-selection"
+      ]
+    },
+    {
+      "path": "project/solver/patterns/constraint-generation.md",
+      "line_count": 147,
+      "load_when": {
+        "agents": [
+          "solver-implementation-agent"
+        ],
+        "task_types": [
+          "solver",
+          "z3"
+        ]
+      },
+      "domain": "project",
+      "subdomain": "solver",
+      "summary": "Constraint building patterns, applicable to either backend",
+      "keywords": [
+        "z3",
+        "cvc5",
+        "constraints",
+        "patterns"
+      ],
+      "topics": [
+        "smt-constraint-patterns"
+      ]
+    },
+    {
+      "path": "project/solver/patterns/bitvector-operations.md",
+      "line_count": 343,
+      "load_when": {
+        "agents": [
+          "solver-implementation-agent"
+        ],
+        "task_types": [
+          "solver",
+          "z3"
+        ]
+      },
+      "domain": "project",
+      "subdomain": "solver",
+      "summary": "BitVec state manipulation patterns, applicable to either backend",
+      "keywords": [
+        "z3",
+        "cvc5",
+        "bitvector",
+        "state"
+      ],
+      "topics": [
+        "smt-bitvector-patterns"
+      ]
+    },
+    {
+      "path": "project/solver/patterns/quantifier-instantiation.md",
+      "line_count": 101,
+      "load_when": {
+        "agents": [
+          "solver-research-agent",
+          "solver-implementation-agent"
+        ],
+        "task_types": [
+          "solver",
+          "z3"
+        ]
+      },
+      "domain": "project",
+      "subdomain": "solver",
+      "summary": "E-matching, MBQI, CEGQI, enumerative instantiation, and finite model finding: what each quantifier-instantiation strategy is for",
+      "keywords": [
+        "z3",
+        "cvc5",
+        "quantifier",
+        "instantiation"
+      ],
+      "topics": [
+        "smt-quantifier-instantiation"
+      ]
+    },
+    {
+      "path": "project/solver/patterns/resource-limits.md",
+      "line_count": 75,
+      "load_when": {
+        "agents": [
+          "solver-research-agent",
+          "solver-implementation-agent"
+        ],
+        "task_types": [
+          "solver",
+          "z3"
+        ]
+      },
+      "domain": "project",
+      "subdomain": "solver",
+      "summary": "Resource-unit measurement (z3 rlimit; cvc5 rlimit/tlimit and their -per forms) preferred over wall time, with the two backends' units stated as non-comparable",
+      "keywords": [
+        "z3",
+        "cvc5",
+        "rlimit",
+        "resource-limits"
+      ],
+      "topics": [
+        "smt-resource-limits"
+      ]
+    },
+    {
+      "path": "project/solver/README.md",
+      "line_count": 76,
+      "load_when": {
+        "agents": [
+          "solver-implementation-agent",
+          "solver-research-agent"
+        ],
+        "task_types": [
+          "solver",
+          "z3"
+        ]
+      },
+      "domain": "project",
+      "subdomain": "solver",
+      "summary": "Solver extension context overview and navigation, covering both backends",
+      "keywords": [
+        "z3",
+        "cvc5",
+        "overview",
+        "navigation"
+      ],
+      "topics": [
+        "smt-solver-overview"
+      ]
+    }
+  ]
+}

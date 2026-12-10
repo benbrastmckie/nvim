@@ -276,7 +276,7 @@ live count and names each added or removed file rather than silently adopting th
 
 ---
 
-### Phase 2: Rename the Extension in Place and Rewire Its Manifest [NOT STARTED]
+### Phase 2: Rename the Extension in Place and Rewire Its Manifest [COMPLETED]
 
 **Goal**: `agent-system/extensions/z3/` becomes `agent-system/extensions/solver/` with renamed
 agents, skills, and context root; `task_type: "solver"` is declared alongside a working `z3`
@@ -284,36 +284,36 @@ routing alias; and `keyword_overrides` detects the type from a description.
 
 **Tasks**:
 
-- [ ] `git mv agent-system/extensions/z3 agent-system/extensions/solver`.
-- [ ] `git mv` the two agent files to `agents/solver-research-agent.md` and
+- [x] `git mv agent-system/extensions/z3 agent-system/extensions/solver`.
+- [x] `git mv` the two agent files to `agents/solver-research-agent.md` and
       `agents/solver-implementation-agent.md`; the two skill directories to
       `skills/skill-solver-research/` and `skills/skill-solver-implementation/`; and
       `context/project/z3/` to `context/project/solver/`.
-- [ ] `manifest.json`: set `name`, `task_type` to `solver`; rewrite `description` to name both
+- [x] `manifest.json`: set `name`, `task_type` to `solver`; rewrite `description` to name both
       backends; update `provides.agents`, `provides.skills`, and `provides.context`
       (`project/solver`).
-- [ ] `manifest.json` `routing_agents`: declare a `solver` key under each of `research`, `plan`,
+- [x] `manifest.json` `routing_agents`: declare a `solver` key under each of `research`, `plan`,
       and `implement`, AND a duplicate `z3` key under each of the same three ops, every value
       naming the renamed agent files (`solver-research-agent`, `planner-agent`,
       `solver-implementation-agent`). Both constraints are enforced: `lint-routing-wiring.sh`
       Check A FAILs a `research` key with no `plan`/`implement` counterpart, and Check B FAILs any
       value naming an agent file that does not exist in the source store.
-- [ ] `manifest.json` `merge_targets.claudemd.section_id`: `extension_z3` becomes
+- [x] `manifest.json` `merge_targets.claudemd.section_id`: `extension_z3` becomes
       `extension_solver`.
-- [ ] `manifest.json`: add a `keyword_overrides.solver` block with MULTI-WORD phrases only — e.g.
+- [x] `manifest.json`: add a `keyword_overrides.solver` block with MULTI-WORD phrases only — e.g.
       `"smt solver"`, `"z3 constraint"`, `"cvc5 proof"`, `"smt encoding"`, `"quantifier
       instantiation"`, `"bitvector constraint"` — and `aliases: ["z3"]`. Single bare words are the
       false-positive risk `extension-development.md` warns about explicitly.
-- [ ] `index-entries.json`: rewrite every `path` from `project/z3/**` to `project/solver/**`,
+- [x] `index-entries.json`: rewrite every `path` from `project/z3/**` to `project/solver/**`,
       every `load_when.agents` entry to the renamed agents, and `load_when.task_types` to
       `["solver", "z3"]` so an already-persisted record of the old type still loads the context.
-- [ ] `opencode-agents.json`: rename the agent keys/values.
-- [ ] Inside the renamed agent and skill bodies, rename every IDENTITY string (the agent's own
+- [x] `opencode-agents.json`: rename the agent keys/values.
+- [x] Inside the renamed agent and skill bodies, rename every IDENTITY string (the agent's own
       `name:` frontmatter, skill names, routing references, `task_type` values, and
       `context/project/z3/` paths). Leave every reference to the Z3 SOLVER LIBRARY itself (its
       Python API, its options, its tactics) exactly as written — those are legitimate subject
       matter, and the Phase 1 record is the authority for which is which.
-- [ ] Re-read the Phase 1 record before starting, and tick off each identity row it assigns to
+- [x] Re-read the Phase 1 record before starting, and tick off each identity row it assigns to
       this phase.
 
 **Timing**: 1.5 hours
@@ -367,7 +367,7 @@ than being swept along by the directory rename.
 
 ---
 
-### Phase 3: Widen the Context Tree So cvc5 Stands Beside z3 [NOT STARTED]
+### Phase 3: Widen the Context Tree So cvc5 Stands Beside z3 [COMPLETED]
 
 **Goal**: the five existing context files are generalised to both backends, three new files cover
 backend selection, quantifier instantiation, and resource-unit measurement, and every rewritten
@@ -375,20 +375,20 @@ note's registration descriptions are reviewed against the new content.
 
 **Tasks**:
 
-- [ ] `context/project/solver/README.md`: index both backends and every file below; state that the
+- [x] `context/project/solver/README.md`: index both backends and every file below; state that the
       tree is backend-neutral where it can be and names the backend explicitly where it cannot.
-- [ ] `git mv` `domain/z3-api.md` to `domain/solver-apis.md`. KEEP the existing z3 Python API
+- [x] `git mv` `domain/z3-api.md` to `domain/solver-apis.md`. KEEP the existing z3 Python API
       content — it is legitimate subject matter — and add the cvc5 counterpart alongside it, with
       SMT-LIB2 named as the backend-neutral target both accept.
-- [ ] `domain/smt-patterns.md`: keep the existing z3 tactics content and generalise, adding the
+- [x] `domain/smt-patterns.md`: keep the existing z3 tactics content and generalise, adding the
       cvc5 equivalents where they exist and saying so where they do not.
-- [ ] `patterns/constraint-generation.md` and `patterns/bitvector-operations.md`: keep the encoding
+- [x] `patterns/constraint-generation.md` and `patterns/bitvector-operations.md`: keep the encoding
       patterns the files already carry and generalise them to both backends. These are the patterns
       the task description asks to be "kept and generalised", not replaced.
-- [ ] New `domain/backend-selection.md`: how to choose when the host admits a choice, what each
+- [x] New `domain/backend-selection.md`: how to choose when the host admits a choice, what each
       backend is stronger at, and the fact that a benchmark figure from one does not transfer to
       the other.
-- [ ] New `patterns/quantifier-instantiation.md`: E-matching (trigger/pattern-driven, the oldest
+- [x] New `patterns/quantifier-instantiation.md`: E-matching (trigger/pattern-driven, the oldest
       and most common, shared by both; user-supplied triggers sharpen precision); MBQI, including
       cvc5's MBQI-Enum and the documented caveat that MBQI combined with higher-order E-matching
       can cause early solver give-up on some problem classes; CEGQI for the restricted
@@ -396,7 +396,7 @@ note's registration descriptions are reviewed against the new content.
       finding, both completeness-oriented, both impractical as the domain grows, both usually
       pruned to the smallest sufficient instance set and combined with E-matching. Say what each is
       FOR, not merely what it is.
-- [ ] New `patterns/resource-limits.md`: prefer resource-unit measurement to wall time. z3's
+- [x] New `patterns/resource-limits.md`: prefer resource-unit measurement to wall time. z3's
       `rlimit` counts internal operations and is deterministic for a fixed binary but only loosely
       correlated with wall time (a reported case consumed almost no rlimit over 60+ minutes, which
       is why rlimit and a timeout are used together in practice). cvc5 exposes
@@ -405,18 +405,18 @@ note's registration descriptions are reviewed against the new content.
       when the correlation drifts. State plainly that the two solvers' units are
       internally-consistent-per-binary proxies for work and are **not comparable to each other** —
       do not imply a shared metric.
-- [ ] REGISTRATION-DESCRIPTION REVIEW, per rewritten note, reaching a stated conclusion for each
+- [x] REGISTRATION-DESCRIPTION REVIEW, per rewritten note, reaching a stated conclusion for each
       rather than assuming either is stable: read that note's `index-entries.json` `summary`
       against the new content, and read its row in `agent-system/extensions/solver/README.md`
       against the new content. Record "updated" or "no change required, because ..." for every
       note. Note that `domain/z3-api.md`'s existing summary ("Z3 Python API reference and
       examples") and `domain/smt-patterns.md`'s ("SMT-LIB patterns and Z3 tactics") are both
       single-backend by construction and will not survive the widening unchanged.
-- [ ] `index-entries.json`: add entries for the three new files; keep
+- [x] `index-entries.json`: add entries for the three new files; keep
       `load_when.task_types: ["solver", "z3"]`; add `topics` to every solver context entry so a
       keyword/topic query from a task of another type finds them. Do NOT add `on_demand: true` —
       see Decisions.
-- [ ] Reconcile the derived `line_count` field from the SOURCE STORE, never the deployed mirror:
+- [x] Reconcile the derived `line_count` field from the SOURCE STORE, never the deployed mirror:
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --check` and then
       `--write` if it reports drift.
 
