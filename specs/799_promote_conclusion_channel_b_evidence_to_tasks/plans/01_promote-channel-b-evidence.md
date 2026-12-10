@@ -581,7 +581,7 @@ generator compute the new `line_count` rather than writing a predicted number.
 
 ---
 
-### Phase 6: Redeploy and Close the Complete Gate Set [NOT STARTED]
+### Phase 6: Redeploy and Close the Complete Gate Set [COMPLETED]
 
 **Goal**: Deploy the source-store changes into `.claude/`, resolve the deployed-vs-source drift
 every earlier phase deferred here by name, and demonstrate the DONE WHEN bar end to end against
@@ -589,25 +589,36 @@ the deployed tree.
 
 **Tasks**:
 
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/` tree
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/` tree
       from the source store. This is the first point at which any `.claude/**` path reflects this
       task's work, and the first point at which a deployed-tree read of the edited files is a true
-      read.
-- [ ] Confirm the deployed tree carries all four new or changed executable artifacts:
+      read. *(completed: RESULT=landed_verify_clean, 43 checks, 0 failures)*
+- [x] Confirm the deployed tree carries all four new or changed executable artifacts:
       `.claude/scripts/lib/class-fold.jq`, `.claude/scripts/conclusion-promotion-candidates.sh`,
       `.claude/scripts/tests/test-conclusion-promotion-candidates.sh`, and the rewritten
-      `.claude/scripts/orchestrate-conclusion-aggregate.sh`.
-- [ ] Demonstrate the DONE WHEN bar against the deployed tree: run the reader and show (a) a class
+      `.claude/scripts/orchestrate-conclusion-aggregate.sh`. *(completed: all four present,
+      diff-confirmed byte-identical to their source-store copies)*
+- [x] Demonstrate the DONE WHEN bar against the deployed tree: run the reader and show (a) a class
       recurring across two or more invocations ranked ahead of a single occurrence, and (b) the
-      gate-collision family grouping as one candidate rather than three.
-- [ ] Demonstrate the de-duplication refusal: take one ranked candidate's synthesized
+      gate-collision family grouping as one candidate rather than three. *(completed: deployed
+      `.claude/scripts/conclusion-promotion-candidates.sh` run live -- gate collision group
+      count=46 with all 6 raw spellings in class_variants, ranked first, non-increasing order
+      confirmed, 310 count-1 groups present/not suppressed)*
+- [x] Demonstrate the de-duplication refusal: take one ranked candidate's synthesized
       title/description through `audit-task-proposals.sh --proposals-file -` and show a verdict
       naming an existing open or closed record, with the record (or the discharging artifact's
-      path) named in the rendered output.
-- [ ] Confirm the conclusion stage still fires nothing of its own accord: diff
+      path) named in the rendered output. *(completed: a synthesized gate-collision proposal with
+      this task's own file_scope path produced a subset-of-open verdict naming project 799 -- this
+      task itself, still open -- plus 12 covered-by-closed verdicts each naming a real
+      discharging-artifact path, e.g. project 477's class-vocabulary-normalization summary)*
+- [x] Confirm the conclusion stage still fires nothing of its own accord: diff
       `context/contracts/conclusion-stage.md` and the aggregator's Steps 4b/4c against the
       starting commit and show the recording shape and channel semantics unchanged, and show that
-      no promotion step is reachable from inside the stage.
+      no promotion step is reachable from inside the stage. *(completed: conclusion-stage.md diffs
+      to EMPTY against the starting commit; the aggregator's only diff near the --record-approval/
+      --check-approval channel-gating code is the one SHARED FRAGILITY header-comment line already
+      reviewed in Phase 1; grep confirms the aggregator and conclusion-stage.md never reference
+      conclusion-promotion-candidates.sh or audit-task-proposals.sh)*
 
 **Timing**: 1 hour
 
