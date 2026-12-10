@@ -154,11 +154,11 @@ case "$MODE" in
       || { echo "[FAIL] --create: remote clone failed" >&2; exit 1; }
     runstate_mark "$RUN_ID" "sync"
 
-    # Base image bootstrap: a fresh ubuntu-24.04 Hetzner image has neither a C toolchain nor
+    # Base image bootstrap: a fresh ubuntu-24.04 image has neither a C toolchain nor
     # elan. This is paid ONCE here (the whole point of a warm snapshot) -- confirmed live this
     # round that a bare `elan run ...` on the stock image fails with "elan: command not found".
     ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o BatchMode=yes "root@${HOST_IP}" \
-      "export DEBIAN_FRONTEND=noninteractive && apt-get update -qq && apt-get install -y -qq build-essential curl git ca-certificates unzip >/dev/null && curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none >/dev/null" \
+      "export DEBIAN_FRONTEND=noninteractive && apt-get update -qq && apt-get install -y -qq build-essential curl git ca-certificates unzip jq >/dev/null && curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y --default-toolchain none >/dev/null" \
       || { echo "[FAIL] --create: base-image bootstrap (apt packages + elan install) failed on the remote" >&2; exit 1; }
     runstate_mark "$RUN_ID" "bootstrap"
 

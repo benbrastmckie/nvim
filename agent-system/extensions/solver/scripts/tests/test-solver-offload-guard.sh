@@ -159,6 +159,48 @@ else
 fi
 
 # =====================================================================
+# guard_write_verified_marker / guard_check_verified_marker (the LOCAL-side mechanism, a
+# content-identity check against the REMOTE's already-passed verdict -- added after a live
+# Phase 7 incident proved guard_check_mappings/guard_check_staging_dir cannot work on the local
+# side for genuinely new content; see this library's own header)
+# =====================================================================
+MARKER_DIR="${WORKDIR}/marker-staging"
+mkdir -p "$MARKER_DIR"
+cp "$MAP_ROOT_ONLY" "${MARKER_DIR}/outputs.jsonl"
+
+if ! guard_check_verified_marker "$MARKER_DIR" >/dev/null 2>&1; then
+  common_test_pass "guard_check_verified_marker refuses when no marker file exists yet"
+else
+  common_test_fail "guard_check_verified_marker refuses when no marker file exists yet"
+fi
+
+if guard_write_verified_marker "$MARKER_DIR" >/dev/null 2>&1 && guard_check_verified_marker "$MARKER_DIR" >/dev/null 2>&1; then
+  common_test_pass "guard_check_verified_marker accepts a freshly-written marker matching the current outputs.jsonl"
+else
+  common_test_fail "guard_check_verified_marker accepts a freshly-written marker matching the current outputs.jsonl"
+fi
+
+# Tamper with outputs.jsonl AFTER the marker was stamped (simulating transfer corruption or a
+# staging directory reassembled after validation) -- must refuse.
+echo '["tampered9999999","tampered.ltar"]' >> "${MARKER_DIR}/outputs.jsonl"
+if ! guard_check_verified_marker "$MARKER_DIR" >/dev/null 2>&1; then
+  common_test_pass "guard_check_verified_marker refuses when outputs.jsonl changed after the marker was stamped"
+else
+  common_test_fail "guard_check_verified_marker refuses when outputs.jsonl changed after the marker was stamped"
+fi
+
+# A marker file present but corrupted/empty must also refuse, not pass by default.
+MARKER_DIR2="${WORKDIR}/marker-staging-corrupt"
+mkdir -p "$MARKER_DIR2"
+cp "$MAP_ROOT_ONLY" "${MARKER_DIR2}/outputs.jsonl"
+: > "${MARKER_DIR2}/outputs.jsonl.guard-verified"
+if ! guard_check_verified_marker "$MARKER_DIR2" >/dev/null 2>&1; then
+  common_test_pass "guard_check_verified_marker refuses an empty/corrupted marker file"
+else
+  common_test_fail "guard_check_verified_marker refuses an empty/corrupted marker file"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

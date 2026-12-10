@@ -636,32 +636,32 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 7: The Real Proof — a Control Built Remotely, Landed, and Replayed [NOT STARTED]
+### Phase 7: The Real Proof — a Control Built Remotely, Landed, and Replayed [COMPLETED]
 
 - **Goal:** One real control's trace is built on the rented machine, lands locally, and a local
   build replays it without re-solving, with before and after timings recorded.
 - **Tasks:**
-  - [ ] Re-check live account state first — machines, snapshots, and dedicated-vCPU headroom —
+  - [x] Re-check live account state first — machines, snapshots, and dedicated-vCPU headroom —
         because the account is shared with a concurrently-running task whose machine was
         confirmed running at plan time. Do not provision into insufficient headroom; wait or use
         a location with capacity.
-  - [ ] Record the BEFORE timing: a local build of the chosen control from a cold local Lake
+  - [x] Record the BEFORE timing: a local build of the chosen control from a cold local Lake
         cache for that module, measured, so the "without re-solving" claim has a comparison
         point. Choose a control whose local build is long enough to make the difference legible
         and short enough to measure twice.
-  - [ ] Run `solver-offload-run.sh` end to end against the fingerprint-matching snapshot from
+  - [x] Run `solver-offload-run.sh` end to end against the fingerprint-matching snapshot from
         Phase 5, for that one control's Lake target. Capture the remote build's wall time, the
         staging set's size and module count, and the transfer time.
-  - [ ] Confirm the guard ran and passed on BOTH sides, from the run's own output — not from the
+  - [x] Confirm the guard ran and passed on BOTH sides, from the run's own output — not from the
         test suite. Confirm the staged set contains only root-package outputs by inspecting the
         landed `outputs.jsonl` directly.
-  - [ ] Record the AFTER timing: the local build of the same control after `unstage`, which must
+  - [x] Record the AFTER timing: the local build of the same control after `unstage`, which must
         replay the recorded output rather than re-solve. Confirm replay rather than rebuild from
         the build's own output (a cache hit, not a solver invocation), and record both wall times
         side by side.
-  - [ ] Confirm the machine was destroyed by the run itself, and that
+  - [x] Confirm the machine was destroyed by the run itself, and that
         `provider_list_owned` reports zero resources carrying this task's label.
-  - [ ] Record everything in `records/offload-proof.md` with the measured figures in
+  - [x] Record everything in `records/offload-proof.md` with the measured figures in
         `records/offload-timings.tsv`: control name, target, before/after wall times, remote build
         time, staging size, module count, transfer time, server id, server type, location, and
         total rented minutes.

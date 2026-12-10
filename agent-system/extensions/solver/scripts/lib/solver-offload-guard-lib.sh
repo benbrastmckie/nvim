@@ -14,26 +14,43 @@
 #   where <hash> is the content-addressed cache key Lake itself assigns, with NO repo path
 #   anywhere in the record.
 #
-#   Lake's own per-toolchain cache ALREADY answers "which package does this hash belong to",
-#   confirmed live this round: `$LAKE_CACHE_DIR/outputs/<packageName>/<hash>.json` exists for
-#   EVERY package (root and every dependency alike) that this machine's toolchain has ever built
-#   a module for, filed under that package's own declared name. This is the toolchain-wide
-#   bookkeeping Lake itself maintains for incremental-build decisions -- not something this
-#   guard invents -- and it is present and populated identically on:
-#     - the REMOTE side, right after a fresh build (every built package gets its own directory)
-#     - the LOCAL side, even against a brand-new "clean checkout" of the TARGET REPOSITORY,
-#       because this bookkeeping is keyed by TOOLCHAIN, not by project checkout: a laptop that
-#       has ever locally built these same pinned dependencies (true for ordinary local
-#       development, and true after the Phase 8 clean-checkout rehearsal's own remote build
-#       populates the SAME toolchain cache this guard reads) already has their hashes recorded.
-#   This is what makes the guard's local-side check possible WITHOUT requiring the local repo's
-#   own `.lake/build/` tree to already contain the newly-built module (which it structurally
-#   cannot, pre-`unstage` -- that is the entire point of the transport).
+#   Lake's own per-toolchain cache ALREADY answers "which package does this hash belong to" FOR
+#   A HASH THAT HAS ALREADY BEEN BUILT under this cache: `$LAKE_CACHE_DIR/outputs/<pkg>/<hash>.json`
+#   exists once that package's module has been built, filed under its own declared package name.
+#   This is the toolchain-wide bookkeeping Lake itself maintains for incremental-build decisions,
+#   not something this guard invents, and `guard_check_mappings` below uses it.
 #
-#   The check: for every record's hash, find which package directory under
-#   `<lake_cache_dir>/outputs/` holds a file named `<hash>.json`. Exactly ROOT_PKG -> pass.
-#   Any OTHER package name, or NO package at all (unknown hash) -> refuse, naming the hash and
-#   (if found) the offending package.
+#   THIS ONLY WORKS ON ONE SIDE OF THE TRANSPORT, and an earlier revision of this header (and of
+#   this guard's intended use) wrongly claimed it worked on both -- corrected after a live Phase
+#   7 run refused its OWN fresh remote build's outputs after they were copied home, confirming
+#   the asymmetry the untested claim had missed:
+#     - the REMOTE side, right after a fresh build, has JUST POPULATED its own bookkeeping for
+#       every module it built, including the root package's BRAND NEW content -- `guard_check_mappings`
+#       / `guard_check_staging_dir` correctly attribute every hash there.
+#     - the LOCAL side, before `unstage` ever runs, has NEVER built this run's new root-package
+#       content -- by construction, that is the entire point of the transport. A hash-bookkeeping
+#       lookup for genuinely new content therefore ALWAYS reports "unknown provenance" there,
+#       which is a FALSE REFUSAL of exactly the legitimate case the transport exists to serve,
+#       not a safety property. `guard_check_mappings` must never be used on the LOCAL side for
+#       this reason; use `guard_write_verified_marker` (remote) and `guard_check_verified_marker`
+#       (local) instead -- see their own headers below.
+#
+#   The check (REMOTE side only, via `guard_check_mappings`/`guard_check_staging_dir`): for every
+#   record's hash, find which package directory under `<lake_cache_dir>/outputs/` holds a file
+#   named `<hash>.json`. Exactly ROOT_PKG -> pass. Any OTHER package name, or NO package at all
+#   (unknown hash) -> refuse, naming the hash and (if found) the offending package.
+#
+#   The LOCAL-side check instead trusts the REMOTE verdict over a content-identity guarantee:
+#   once the remote check passes, `guard_write_verified_marker` stamps a sha256 of the exact
+#   validated `outputs.jsonl` into the staging directory; `guard_check_verified_marker` (local,
+#   post-transfer) refuses unless that marker is present AND its stamped hash matches the
+#   transferred file's actual current hash. This is sound, not merely convenient: `rsync
+#   --checksum` already guarantees transfer fidelity for every byte of the staging directory
+#   (including the marker itself), so a hash mismatch here means either a tampered/corrupted
+#   transfer (rsync's own job to prevent) or a staging directory that was never validated on the
+#   remote at all (a caller skipped the "stage" step's own check) -- both real refusal reasons,
+#   neither requiring the LOCAL side to re-derive package ownership it structurally cannot yet
+#   derive.
 #
 # FAIL CLOSED on every uncertainty: an unreadable/missing mappings file, a line that is not a
 # syntactically valid 2-element [string, string] array (after the schema-version first line), a
@@ -165,4 +182,65 @@ guard_check_staging_dir() {
   fi
 
   guard_check_mappings "$mappings_file" "$root_pkg" "$cache_dir"
+}
+
+# guard_write_verified_marker <staging_dir> -- REMOTE-side only. Call this immediately after
+# `guard_check_staging_dir` returns 0 on the remote. Stamps a sha256 of the staging directory's
+# `outputs.jsonl` into a sibling file, `outputs.jsonl.guard-verified`, inside the SAME staging
+# directory, so it travels home with the rest of the transfer.
+guard_write_verified_marker() {
+  local staging_dir="$1"
+  local mappings_file="${staging_dir}/outputs.jsonl"
+  if [ ! -f "$mappings_file" ]; then
+    echo "ERROR: guard_write_verified_marker: no outputs.jsonl inside staging directory: ${staging_dir}" >&2
+    return 1
+  fi
+  local digest
+  if command -v sha256sum >/dev/null 2>&1; then
+    digest="$(sha256sum "$mappings_file" | awk '{print $1}')"
+  elif command -v shasum >/dev/null 2>&1; then
+    digest="$(shasum -a 256 "$mappings_file" | awk '{print $1}')"
+  else
+    echo "ERROR: guard_write_verified_marker: neither sha256sum nor shasum is available" >&2
+    return 1
+  fi
+  echo "$digest" > "${staging_dir}/outputs.jsonl.guard-verified"
+}
+
+# guard_check_verified_marker <staging_dir> -- LOCAL-side only, after transfer, before
+# `unstage`. Refuses (fail closed) unless `outputs.jsonl.guard-verified` is present AND its
+# stamped sha256 matches `outputs.jsonl`'s actual current content. Never re-derives package
+# ownership itself -- see this file's own header for why that is structurally impossible on
+# this side of the transport for genuinely new content.
+guard_check_verified_marker() {
+  local staging_dir="$1"
+  local mappings_file="${staging_dir}/outputs.jsonl"
+  local marker_file="${staging_dir}/outputs.jsonl.guard-verified"
+
+  if [ ! -f "$mappings_file" ]; then
+    echo "ERROR: guard_check_verified_marker: no outputs.jsonl inside staging directory: ${staging_dir} -- refusing" >&2
+    return 1
+  fi
+  if [ ! -f "$marker_file" ]; then
+    echo "ERROR: guard_check_verified_marker: no outputs.jsonl.guard-verified marker inside staging directory: ${staging_dir} -- this staging directory was never validated on the remote side (or the marker did not survive transfer); refusing" >&2
+    return 1
+  fi
+
+  local stamped current
+  stamped="$(tr -d '[:space:]' < "$marker_file")"
+  if command -v sha256sum >/dev/null 2>&1; then
+    current="$(sha256sum "$mappings_file" | awk '{print $1}')"
+  elif command -v shasum >/dev/null 2>&1; then
+    current="$(shasum -a 256 "$mappings_file" | awk '{print $1}')"
+  else
+    echo "ERROR: guard_check_verified_marker: neither sha256sum nor shasum is available" >&2
+    return 1
+  fi
+
+  if [ -z "$stamped" ] || [ "$stamped" != "$current" ]; then
+    echo "ERROR: guard_check_verified_marker: marker hash (${stamped:-<empty>}) does not match outputs.jsonl's actual current content hash (${current}) -- transfer corruption, tampering, or a staging directory assembled after the fact; refusing" >&2
+    return 1
+  fi
+
+  return 0
 }

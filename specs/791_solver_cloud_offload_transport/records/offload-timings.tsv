@@ -1,0 +1,11 @@
+metric	value	note
+control_target	ControlsExpect	root-package lean_lib, used identically by the prior art's own offload cost exercise
+root_package	LogosAgentSystems
+before_wall_seconds	1.28	local build from a cold local Lake build-dir entry for this module, lean output: Built (not Unpacked)
+after_wall_seconds	0.89	local build after unstage, lean output: Unpacked (cache hit, not re-solved)
+staging_set_size_bytes	78387	du -sb on the landed staging directory
+staging_module_count	1	exactly one outputs.jsonl record, one .ltar artifact
+server_type	ccx43
+location	hel1
+server_id	179865625	destroyed by the run script's own EXIT trap at phase=destroy
+total_rented_minutes	under_3	observed wall-clock between provision and confirmed destroy in this run's own log; no sub-second provider-side billing timestamp was queried

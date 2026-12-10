@@ -325,7 +325,19 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         mkdir -p "$(dirname "$REMOTE_REPO_DIR")"
         git clone -q -b "$BRANCH" "$BUNDLE" "$REMOTE_REPO_DIR" >/dev/null 2>&1
       else
-        _remote_exec "$HOST_IP" "mkdir -p $(dirname "$REMOTE_REPO_DIR")"
+        # A warm-snapshot boot already has a stale /root/offload-repo baked in from the
+        # snapshot's OWN sync step (Phase 5's cold build) -- confirmed live this round: a bare
+        # `git clone` into it fails with "destination path ... already exists and is not an
+        # empty directory". Remove it first so every run lands THIS run's current work ref,
+        # never a stale snapshot-time clone.
+        _remote_exec "$HOST_IP" "rm -rf ${REMOTE_REPO_DIR} && mkdir -p $(dirname "$REMOTE_REPO_DIR")"
+        # jq is required by the guard library, which runs ON THE REMOTE in the "stage" step
+        # below -- confirmed live this round that its absence on the base image produces a
+        # SILENT false-refusal (every guard_check_mappings jq call fails command-not-found with
+        # stderr suppressed, read back as an empty match, logged as "not a recognized record"
+        # for every single line, never as a missing-jq error). Idempotent and near-instant when
+        # already present (true on a snapshot boot once Phase 5's own bootstrap installs it).
+        _remote_exec "$HOST_IP" "command -v jq >/dev/null 2>&1 || (export DEBIAN_FRONTEND=noninteractive && apt-get update -qq && apt-get install -y -qq jq >/dev/null)"
         _remote_copy_to "$HOST_IP" "$BUNDLE" "/root/$(basename "$BUNDLE")"
         _remote_exec "$HOST_IP" "git clone -q -b ${BRANCH} /root/$(basename "$BUNDLE") ${REMOTE_REPO_DIR}"
       fi
@@ -382,7 +394,14 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         REMOTE_GUARD_LIB="/root/solver-offload-guard-lib.sh"
         REMOTE_CACHE_DIR="$(_remote_exec "$HOST_IP" "export PATH=\$HOME/.elan/bin:\$PATH && cd ${REMOTE_REPO_DIR} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake env printenv LAKE_CACHE_DIR")"
       fi
-      STAGE_CHECK_CMD="source '${REMOTE_GUARD_LIB}' && guard_check_staging_dir '${REMOTE_STAGING_DIR}' '${ROOT_PKG}' '${REMOTE_CACHE_DIR}'"
+      # guard_check_staging_dir derives package ownership from the REMOTE's own
+      # just-populated cache bookkeeping -- this is the ONLY side of the transport where that
+      # derivation is valid (see lib/solver-offload-guard-lib.sh's header for the live incident
+      # that proved the local side cannot do the same for brand-new content). On success,
+      # guard_write_verified_marker stamps a sha256 of the validated outputs.jsonl into the
+      # staging directory so the "return" step's local check can verify CONTENT IDENTITY
+      # (never re-derive ownership) after transfer.
+      STAGE_CHECK_CMD="source '${REMOTE_GUARD_LIB}' && guard_check_staging_dir '${REMOTE_STAGING_DIR}' '${ROOT_PKG}' '${REMOTE_CACHE_DIR}' && guard_write_verified_marker '${REMOTE_STAGING_DIR}'"
       if ! _remote_exec "$HOST_IP" "$STAGE_CHECK_CMD"; then
         echo "[FAIL] stage: guard refused the REMOTE staging directory -- aborting before transfer" >&2
         RUN_FAILED=1; break
@@ -392,17 +411,12 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
 
     return)
       _remote_copy_from "$HOST_IP" "$REMOTE_STAGING_DIR" "$STAGING_LOCAL"
-      if [ "$DRY_RUN" -eq 1 ]; then
-        # Dry-run's "remote" and "local" are the same machine, so the local-side check must
-        # read the SAME synthetic cache-bookkeeping tree the (also-synthetic) remote-side check
-        # used -- the REAL local toolchain cache has no entry for the dry-run's fake hash, by
-        # construction, and checking against it would always refuse for a reason that has
-        # nothing to do with whether the LOCAL-side check itself is wired correctly.
-        CACHE_DIR="$REMOTE_CACHE_DIR"
-      else
-        CACHE_DIR="$(toolchain_cache_dir "$REPO")"
-      fi
-      if ! guard_check_staging_dir "$STAGING_LOCAL" "$ROOT_PKG" "$CACHE_DIR"; then
+      # The LOCAL side verifies CONTENT IDENTITY against the remote's already-passed check
+      # (guard_check_verified_marker), never re-derives package ownership -- see
+      # lib/solver-offload-guard-lib.sh's header for why that check cannot work here for
+      # genuinely new content (confirmed live: it previously false-refused every single record
+      # of a real, fully-legitimate root-package build).
+      if ! guard_check_verified_marker "$STAGING_LOCAL"; then
         echo "[FAIL] return: guard refused the LOCAL copy after transfer -- aborting before unstage" >&2
         RUN_FAILED=1; break
       fi
