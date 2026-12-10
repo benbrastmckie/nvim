@@ -46,7 +46,12 @@ usage() {
   cat <<'EOF'
 Usage: solver-offload-run.sh --repo DIR --package ROOTPKG --target TARGET
                               [--server-type TYPE] [--location LOC] [--ssh-key NAME]
-                              [--run-id ID] [--dry-run]
+                              [--run-id ID] [--dry-run] [--force-cold]
+
+--force-cold skips the snapshot-preference check entirely and always boots a cold base image --
+needed whenever <SERVER_TYPE>'s disk is smaller than the snapshot's origin server's disk
+(confirmed live: the provider refuses "image disk is bigger than server type disk" outright, so a
+small cheap type can never boot a snapshot taken from a larger type).
 EOF
 }
 
@@ -58,6 +63,7 @@ LOCATION="hel1"
 SSH_KEY_NAME="hamsa"
 RUN_ID=""
 DRY_RUN="${SOLVER_OFFLOAD_DRY_RUN:-0}"
+FORCE_COLD=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -69,6 +75,7 @@ while [ $# -gt 0 ]; do
     --ssh-key) SSH_KEY_NAME="$2"; shift 2 ;;
     --run-id) RUN_ID="$2"; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
+    --force-cold) FORCE_COLD=1; shift ;;
     --help|-h) usage; exit 0 ;;
     *) echo "Error: unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -198,10 +205,28 @@ if [ -f "$EXISTING_RUN_FILE" ]; then
 else
   runstate_open "$RUN_ID" "$RUN_LABEL" "${SOLVER_OFFLOAD_RESOLVED_PROVIDER}" "$SERVER_TYPE" "$LOCATION" "$REPO" "$TARGET" || exit 2
 fi
-# If resuming, recover any already-known server id from the record.
-if [ "$RESUME_FROM" != "opened" ] && [ "$RESUME_FROM" != "preflight" ]; then
+HOST_IP=""
+# If resuming past "provision", recover both the already-known server id AND its current IP --
+# HOST_IP is normally set only inside the "provision" step's own body, which a resumed
+# invocation SKIPS entirely (confirmed live: an earlier version of this script resumed straight
+# into "build" with HOST_IP still empty, producing "ssh: Could not resolve hostname : Name or
+# service not known" on the very first remote call). provider_wait_ready is reused here rather
+# than adding a new contract function -- it both re-confirms the server is still reachable AND
+# returns its IP, which is exactly what a resumed run needs.
+if [ "$RESUME_FROM" != "opened" ] && [ "$RESUME_FROM" != "preflight" ] && [ "$RESUME_FROM" != "provision" ]; then
   _rf="$(_runstate_file "$RUN_ID")"
   SERVER_ID="$(jq -r '.resources[] | select(.type=="server" and (.id_known // false)==true) | .value' "$_rf" 2>/dev/null | head -1)"
+  if [ -n "$SERVER_ID" ]; then
+    if [ "$DRY_RUN" -eq 1 ]; then
+      HOST_IP="127.0.0.1"
+    else
+      HOST_IP="$(provider_wait_ready "$SERVER_ID" 60)"
+      if [ -z "$HOST_IP" ]; then
+        echo "ERROR: resume: could not re-resolve a reachable IP for recovered server id ${SERVER_ID} -- it may no longer exist. Run 'bash ${SCRIPT_DIR}/solver-offload-reap.sh ${RUN_ID}' to clear the stale record, then start a fresh run." >&2
+        exit 1
+      fi
+    fi
+  fi
 fi
 
 SCRATCH_ROOT="${WORKDIR:-$(mktemp -d)}/solver-offload-${RUN_ID}"
@@ -232,7 +257,6 @@ START_INDEX=$(( $(step_index "$RESUME_FROM") + 1 ))
 [ "$START_INDEX" -lt 0 ] && START_INDEX=0
 
 RUN_FAILED=0
-HOST_IP=""
 
 for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
   step="${STEPS[$idx]}"
@@ -261,9 +285,13 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       # Prefer a fingerprint-matching snapshot; fall back to a cold image. A fingerprint
       # mismatch is a refusal to reuse (print why, fall back), never a warning that still reuses.
       SNAPSHOT_ID=""
-      FP_TOKEN_FOR_PROVISION="$(fingerprint_stamp "$REPO" 2>/dev/null || true)"
-      if [ -n "$FP_TOKEN_FOR_PROVISION" ]; then
-        SNAPSHOT_ID="$(provider_snapshot_find "$FP_TOKEN_FOR_PROVISION" 2>/dev/null || true)"
+      if [ "$FORCE_COLD" -eq 1 ]; then
+        echo "[INFO] provision: --force-cold given -- skipping the snapshot-preference check entirely"
+      else
+        FP_TOKEN_FOR_PROVISION="$(fingerprint_stamp "$REPO" 2>/dev/null || true)"
+        if [ -n "$FP_TOKEN_FOR_PROVISION" ]; then
+          SNAPSHOT_ID="$(provider_snapshot_find "$FP_TOKEN_FOR_PROVISION" 2>/dev/null || true)"
+        fi
       fi
       if [ -n "$SNAPSHOT_ID" ]; then
         echo "[INFO] provision: using fingerprint-matching snapshot ${SNAPSHOT_ID} (${FP_TOKEN_FOR_PROVISION})"

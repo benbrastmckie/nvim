@@ -579,27 +579,27 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 6: Disposal Proof — a Real Interrupted Run [NOT STARTED]
+### Phase 6: Disposal Proof — a Real Interrupted Run [COMPLETED]
 
 - **Goal:** Prove on a real machine, cheaply, that an interrupted run leaves nothing running: the
   durable record survives the kill, the reaper destroys from it, and the account is verifiably
   clear of this task's resources.
 - **Tasks:**
-  - [ ] Start a real run against the live account on the CHEAPEST available server type (not the
+  - [x] Start a real run against the live account on the CHEAPEST available server type (not the
         build-class machine — the provisioning path is what is under test, not the build), and
         kill the local process outright with `SIGKILL` once the machine exists, so no `trap` can
         fire. Record the server id and the kill timestamp.
-  - [ ] Confirm the machine is still running and still billing via the provider, and that the
+  - [x] Confirm the machine is still running and still billing via the provider, and that the
         durable run record is present and readable.
-  - [ ] Run `solver-offload-reap.sh --dry-run` and confirm it names exactly that machine and
+  - [x] Run `solver-offload-reap.sh --dry-run` and confirm it names exactly that machine and
         reports the foreign machine as "not mine". Then run it for real and confirm the machine is
         destroyed and the run record closed.
-  - [ ] Run the reaper a second time and confirm it is a clean no-op.
-  - [ ] Repeat the kill at a second step boundary (after `sync`, before `build`) and confirm
+  - [x] Run the reaper a second time and confirm it is a clean no-op.
+  - [x] Repeat the kill at a second step boundary (after `sync`, before `build`) and confirm
         resume-from-step works on re-invocation with the same run id, as an alternative to
         reaping — the task asks for both idempotent resumption and guaranteed disposal, and these
         are different outcomes from the same interrupted state.
-  - [ ] Record the whole sequence — server ids, timestamps, the two reaper outputs, the second
+  - [x] Record the whole sequence — server ids, timestamps, the two reaper outputs, the second
         no-op, the resume — in `records/disposal-proof.md`, with the provider's own output
         quoted, not paraphrased.
 - **Timing:** 1.5 hours including rented machine time (cent-scale on the cheapest type).
