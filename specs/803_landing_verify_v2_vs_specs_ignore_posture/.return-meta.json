@@ -1,44 +1,37 @@
 {
-  "status": "researched",
-  "dispatch_seq": 25,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/803_landing_verify_v2_vs_specs_ignore_posture/reports/01_v2-attribution-ignore-posture-ruling.md",
-      "summary": "Rules for disposition (c): narrow the fresh-repo gitignore default so durable task provenance stays tracked while only the 32-member ephemeral runtime-file class is ignored; rejects checker-side exemption (a)/(b) and permanent non-completion (d) as primary dispositions, abandons dependent task 764, and states the already-documented zero-code remedy for a consumer already stuck in the all-ignored posture (sf1-engine's task 179)."
-    }
-  ],
-  "next_steps": "Run /orchestrate 803 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1796933373_84b121_803",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  },
-  "memory_candidates": [
-    {
-      "content": "runtime-file-patterns.sh's runtime_specs_ignore_block() (the 32-member ephemeral-only class, specs/-relative) is already written unconditionally by init-specs.sh into specs/.gitignore in BOTH the tracked and whole-tree-ignored postures. Under the whole-tree-ignored posture it is merely shadowed by the repo-root /specs/ rule, not absent. Narrowing a whole-tree-ignore default back to an ephemeral-only default therefore does not require building a new mechanism -- only retargeting the shadowing generator (specs_tree_ignore_block()) so it stops emitting the wider rule.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/803_landing_verify_v2_vs_specs_ignore_posture/reports/01_v2-attribution-ignore-posture-ruling.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["gitignore", "specs-tree-ignore", "runtime-file-patterns", "fresh-repo-default", "posture"]
-    },
-    {
-      "content": "When a standards document already names a durability/risk trade-off explicitly (here: orchestrator-runtime-files.md's 'Durability of an ignored specs tree' warning, recommending tracking specs/ when durability matters), a later checker-side workaround that makes the discouraged posture permanently pain-free is in tension with that same document's own stated position -- the workaround removes the only pressure nudging a consumer back toward the recommended posture. This is a reusable argument shape for choosing between a 'fix the symptom at the checker' vs. 'fix the cause at the default' disposition when the codebase has already recorded a position on which side is preferred.",
-      "category": "PATTERN",
-      "source_artifact": "specs/803_landing_verify_v2_vs_specs_ignore_posture/reports/01_v2-attribution-ignore-posture-ruling.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["disposition-argument", "checker-vs-default", "durability-tradeoff", "ruling-pattern"]
+      "type": "plan",
+      "path": "specs/803_landing_verify_v2_vs_specs_ignore_posture/plans/01_narrow-fresh-repo-specs-ignore-default.md",
+      "summary": "Light-tier 3-phase plan implementing disposition (c): retire the whole-tree specs/ ignore generator and its init-specs.sh call site, rewrite the standards section plus its coupled Case 7 doc-sync pin and derived line_count, then redeploy and discharge the gates."
     }
   ],
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Two source-store files (one lib, one doc) with a small, named set of edit sites and one coupled test-pin to re-verify; no cross-file dependency ordering or wave structure needed, but the init-specs.sh call-site tension and the doc-sync pin update are worth naming explicitly before implementation.",
+    "verdict": "implement",
+    "rationale": "The ruling is settled by the research round and every plan-phase decision it deferred is now resolved; three sequential phases with concrete source-store file targets and measured suite selections, no further research, revision, or division needed.",
     "evidence": [
-      "two primary edit files (runtime-file-patterns.sh, orchestrator-runtime-files.md) with concretely named edit sites",
-      "one coupled test-pin (test-runtime-file-tracking.sh's gitignore-specs-tree-ignore fence) that must be updated in lockstep, named explicitly in Recommendations",
-      "one scope tension (scripts/init-specs.sh outside declared file_scope) that the plan phase should resolve explicitly rather than the research phase deciding unilaterally",
-      "dependent task 764 disposition (abandon) is already settled, removing any cross-task ordering question"
+      "research round returned route_verdict light_plan; plan authored to the light tier accordingly",
+      "the one decision the report deferred (init-specs.sh call-site tension, Recommendation 5) is settled as shape (ii) with the file_scope amendment carried by Phase 1's Files to modify declaration",
+      "plan-file-scope-harvest.sh dry run returns all five source-store paths plus the __WHOLE_TREE__ sentinel",
+      "validate-artifact.sh: PASS with one WARN (light-tier size target), no errors"
     ]
-  }
+  },
+  "next_steps": "Run /orchestrate 803 to execute the plan",
+  "phase_count": 3,
+  "estimated_hours": 2.5,
+  "dependency_waves": 3,
+  "memory_candidates": [],
+  "user_decision": {
+    "blocking": false,
+    "question": "The ruling states the dependent task-landing-verify.sh V2 implementation task (764, currently [researched]) is ABANDONED. This plan deliberately does not perform that state write (a cross-task state.json mutation while sibling dispatches are live). Abandon 764 via /task --abandon 764 when convenient.",
+    "context": "DONE WHEN requires only that the ruling STATE the dependent task's disposition, which it does. 764's research artifact remains correctly documented and is not wasted: it settles the witness-substitution vs. exemption-declaration divergence for the record should disposition (a) ever be reopened."
+  },
+  "metadata": {
+    "session_id": "sess_1796933373_84b121_803",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 29
 }

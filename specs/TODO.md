@@ -56,7 +56,7 @@ next_project_number: 805
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
         └─ 722 [NOT STARTED] — Port retained tests, verify, and retire the himalaya tree
   └─ 801 [NOT STARTED] — Consolidate the himalaya plugin docs tree so each document...
-804 [RESEARCHED] — Add a popup to-do checklist with hold states via...
+804 [PLANNING] — Add a popup to-do checklist with hold states via...
 
 ### Orchestrator
 
@@ -69,7 +69,7 @@ next_project_number: 805
   └─ 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
   └─ 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
     └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
-803 [PLANNING] — Rule on which surface yields where the default...
+803 [PLANNED] — Rule on which surface yields where the default...
   └─ 799 [NOT STARTED] — Turn recorded conclusion channel (b) evidence into open...
 
 ### Agent System
@@ -113,7 +113,7 @@ next_project_number: 805
 ## Tasks
 
 ### 804. Add popup todo checklist checkmate
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: None
@@ -124,11 +124,12 @@ next_project_number: 805
 ---
 
 ### 803. Landing verify v2 vs specs ignore posture
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [803_landing_verify_v2_vs_specs_ignore_posture/reports/01_v2-attribution-ignore-posture-ruling.md]
+- **Plan**: [803_landing_verify_v2_vs_specs_ignore_posture/plans/01_narrow-fresh-repo-specs-ignore-default.md]
 
 **Description**: Rule on which surface yields where the default specs-tree-ignore posture meets task-landing-verify.sh's V2 attribution check, so that a whole class of task stops being structurally unable to reach completed. THIS TASK PRODUCES THE RULING AND ITS SUPPORTING POSTURE/DOC CHANGES ONLY -- it does not itself edit task-landing-verify.sh.
 

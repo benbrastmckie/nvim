@@ -5,12 +5,12 @@
     {
       "project_number": 804,
       "project_name": "add_popup_todo_checklist_checkmate",
-      "status": "researched",
+      "status": "planning",
       "task_type": "neovim",
       "description": "Add a popup to-do checklist with hold states via checkmate.nvim, and clean up the autolist layer it overlaps. Investigation already settled the plugin choice: checkmate.nvim (bngarren) is the only existing plugin whose data model supports arbitrary states, so the \"on hold\" requirement is met by config rather than a fork; dooing is a better-looking native popup but is hard-wired to pending/in_progress/done. Scope: (1) add the lazy.nvim spec with ft = \"markdown\"; (2) host it in a floating window via snacks scratch, which is currently disabled at lua/neotex/plugins/tools/snacks/init.lua:146, bound to <leader>tt (already left vacant - the telescope TODO-comment picker was moved to <leader>ts in which-key.lua and docs/MAPPINGS.md); (3) declare todo_states mapping the existing hand-rolled markers so current files keep parsing: [.] -> in_progress (type incomplete), [:] -> on_hold (type inactive, excluded from completion counts). KEY DESIGN FORK for research to resolve empirically, not from docs: whether checkmate's files patterns stay scoped to todo files or widen to *.md. Widening would let the ~140-line regex checkbox cycle (toggle_checkbox and toggle_checkbox_reverse in lua/neotex/plugins/tools/autolist/util/list_operations.lua) be deleted outright, leaving a single state machine; scoping narrowly keeps two. Deciding needs facts the README does not document: whether checkmate's list_continuation handles plain \"- foo\" and \"1. foo\" items, whether it renumbers ordered lists, and whether it deletes an empty bullet on <CR>. Test these in a scratch config before choosing. Autolist is NOT a candidate for removal either way - it uniquely provides ordered-list renumbering (wired into dd, v_d, > and <), insert-mode Tab/S-Tab/C-D indent, o/O new-bullet, and bullet-marker cycling between - * + and 1., none of which checkmate offers. Conflicts to resolve: insert-mode <CR> is double-mapped (autolist enter_handler bound buffer-locally at lua/neotex/config/keymaps.lua:273 vs checkmate list_continuation, last writer wins); <C-n>/<A-n> should be rebound to checkmate cycle_next/cycle_previous inside checkmate buffers to preserve muscle memory; checkmate's default <leader>T keymaps should be disabled via keys = false since <leader>T is the tex templates group; render-markdown.nvim and checkmate both draw checkboxes, so verify whether render-markdown's checkbox module needs disabling in todo buffers. Cruft cleanup in the same pass, per the standing aim of simplifying the config: the _G._last_tab_was_indent, _G._prevent_cmp_menu, _G.IncrementCheckbox and _G.DecrementCheckbox globals violate the no-global-variables rule in .claude/rules/neovim-lua.md and should become module-local state; audit whether the blink.cmp menu-suppression deferrals in lua/neotex/plugins/tools/autolist/util/utils.lua are still needed against current blink.cmp or are stale workarounds; remove the DebugMappings user command; and assess the unreachable-looking else fallback branch in _G.set_markdown_keymaps. Update docs/MAPPINGS.md and the autolist README files to match the result.",
       "topic": "neovim",
       "created": "2026-12-10T18:13:29Z",
-      "last_updated": "2026-12-10T20:23:47Z",
+      "last_updated": "2026-12-10T20:24:08Z",
       "audit_verdict": {
         "proposal": {
           "id": "add_popup_todo_checklist_checkmate",
@@ -27,7 +27,7 @@
         },
         "degradations_count": 48
       },
-      "session_id": "sess_1796933373_84b121",
+      "session_id": "sess_1796933373_84b121_804",
       "route_verdict": {
         "verdict": "phased_plan",
         "rationale": "The change spans distinct, sequenceable concerns across many files -- new plugin spec, popup wiring (depends on the spec), a narrow-scope autolist <CR> guard (depends on the popup file's fixed path), four separate global-variable/dead-code cleanups, and two docs updates -- with a natural ordering (plugin/popup must land before the conflict guard can be verified) that a phased plan names explicitly.",
@@ -54,17 +54,22 @@
           "summary": "Empirically tested checkmate.nvim (fresh clone, nvim --headless) to resolve the key design fork: scope checkmate narrowly to a dedicated popup todo file rather than widening to *.md, since list_continuation does not handle plain/ordered non-todo lines, does not renumber ordered lists, and does not delete empty bullets on <CR> -- autolist's regex checkbox cycle stays required. Confirmed the [.]/[:]  marker mapping onto todo_states round-trips losslessly, resolved the <leader>T keymap and insert-mode <CR> conflicts, and audited the four global-variable/DebugMappings/dead-branch cleanup items."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 26
+      }
     },
     {
       "project_number": 803,
       "project_name": "landing_verify_v2_vs_specs_ignore_posture",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "description": "Rule on which surface yields where the default specs-tree-ignore posture meets task-landing-verify.sh's V2 attribution check, so that a whole class of task stops being structurally unable to reach completed. THIS TASK PRODUCES THE RULING AND ITS SUPPORTING POSTURE/DOC CHANGES ONLY -- it does not itself edit task-landing-verify.sh.\n\nTHE CONTRADICTION: in a consumer repository running the default posture (the managed /specs/ block that scripts/init-specs.sh writes from runtime-file-patterns.sh's specs_tree_ignore_block on any repository tracking nothing under specs/ at init), a task whose only deliverables are specs/** entries can never land. task-landing-verify.sh's V2 attribution check refuses (exit 11, surfaced as exit 7 through update-task-status.sh) unless a non-merge commit on the integration branch carries a subject starting \"task N:\" or \"task N phase \", and a wholly-ignored specs/ tree makes such a commit impossible to produce. The remedy V2 itself prints -- commit the work under the task's subject convention -- cannot be followed.\n\nMEASURED, not hypothesised, in the sf1-engine consumer at HEAD 6ab76f94: its .gitignore carries the managed block, `git ls-files specs/` returns 0, and its formal-model task-creation task (project_number 179) rests at [blocked] with its own issue log classifying this a blocking orchestration defect -- all five plan phases complete and its follow-on task set correctly filed in the Verification repository (309-313), yet the completion write refused with no state written. Four further consequences were observed in one sf1-engine session on 2026-12-10: every per-cycle orchestration commit exited 8 reporting \"every positive pathspec was gitignored\"; the conclusion stage's channel (b) and (c) specs/events.jsonl commits likewise; a completed research task's 43 KB report and its probe stayed untracked and so could not be cited from the tracked document they fed, which that task recorded as a design-record defect; and the task ledger (state.json, TODO.md) sits one `git clean` from loss.\n\nINDEPENDENTLY REPRODUCED a second time in the sapience-app consumer on 2026-12-10 (issue entries iss_1796923323121_m1q4PG and iss_1796923248169_EzZAGX): a specs-only task completed its work and passed every artifact and state validation, yet postflight refused the completion write and the orchestration engine re-planned the identical implement dispatch on each successive cycle rather than converging. That re-dispatch loop is a second-order consequence worth naming in the ruling: a refusal the engine cannot distinguish from unfinished work costs a dispatch per cycle.\n\nTHE ASYMMETRY THAT HID IT: this source-store repository tracks specs/ (10483 files), so V2 passes here and the defect is invisible from the repository owning the checking script.\n\nSCOPE -- THE RULING. Decide which surface yields. Candidate dispositions, to be argued from the two documents rather than assumed: (a) V2 gains a documented exemption when a task's declared deliverables lie wholly within an ignored tree, falling back to another attribution witness such as the artifact set or the events ledger instead of refusing; (b) landing verification is skipped for such a task, loudly and recorded, never silently; (c) the ignore posture narrows so durable task provenance (state.json, TODO.md, reports, plans, summaries) stays tracked while genuinely ephemeral runtime files do not; (d) the posture stands as written and a task of this class is defined to rest at some status other than completed, with that terminus documented so it stops reading as a defect.\n\nTHE DISPOSITIONS ARE NOT EQUIVALENT IN COVERAGE, and the ruling must say so explicitly rather than choosing on the status write alone. Only (c) addresses the non-status consequences recorded above -- the ledger one `git clean` from loss, and the untracked report that could not be cited from the document it fed. Dispositions (a), (b) and (d) leave both standing. A ruling that selects a checker-side disposition is thereby accepting those two costs, and must state that it is doing so.\n\nA DIVERGENCE INTERNAL TO (a) THAT THE RULING MUST SETTLE: (a) as worded above substitutes a different attribution witness (the artifact set or the events ledger). The separate, already-researched implementation task scoped to this file instead declares the check inapplicable -- reporting satisfied-by-exemption distinctly from satisfied-by-commit and recording the exemption and its reason in the landing proof. Those are two different designs, not one. Ruling \"(a)\" without choosing between witness-substitution and exemption-declaration leaves the implementer building a design this ruling did not authorise.\n\nWhichever disposition is chosen must state what a consumer already in the ignored posture does about tasks already stuck in it, sf1-engine's 179 included.\n\nIMPLEMENTATION BOUNDARY. If the ruling selects (a) or (b), the task-landing-verify.sh edit is carried out by the separate implementation task that depends on this one (dependency edge already recorded) and whose research is already complete with a light_plan verdict and an edit-site map; this task MUST NOT make that edit itself, and its file_scope deliberately excludes that script so the two cannot collide. If the ruling selects (c) or (d), this task carries the posture and documentation change within its own file_scope, and the dependent implementation task is abandoned or revised to match the ruling -- the ruling must say which.\n\nOUT OF SCOPE: removing any consumer repository's managed ignore block, which is that repository's own documented posture and its owner's decision; context/standards/orchestrator-runtime-files.md's existing manual opt-in runbook already covers the reverse direction and is not revoked here. Also out of scope: editing task-landing-verify.sh, per the implementation boundary above.\n\nEDIT TARGETS, every one a source-store path, which is why this task is filed in this repository rather than in a consumer per the source-store task-siting rule: scripts/lib/runtime-file-patterns.sh, context/standards/orchestrator-runtime-files.md.\n\nDONE WHEN\n- One disposition is chosen and the ruling records, for each of the other three, why it was not chosen.\n- The ruling states which non-status consequences the chosen disposition does and does not address, naming the ledger-loss and uncitable-artifact costs explicitly.\n- For a ruling of (a): the choice between witness-substitution and exemption-declaration is settled and stated, so the dependent implementation task has an unambiguous target.\n- The ruling states what a consumer already in the ignored posture does about tasks already stuck, naming sf1-engine's 179.\n- The ruling states the disposition of the dependent implementation task (proceeds as researched / revised / abandoned).\n- No edit was made to task-landing-verify.sh by this task.",
       "topic": "orchestrator",
       "created": "2026-12-10T17:09:28Z",
-      "last_updated": "2026-12-10T20:18:30Z",
+      "last_updated": "2026-12-10T20:26:33Z",
       "audit_verdict": {
         "proposal": {
           "id": "landing_verify_v2_vs_specs_ignore_posture",
@@ -106,19 +111,23 @@
         "degradations_count": 48
       },
       "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/init-specs.sh",
         "agent-system/extensions/core/scripts/lib/runtime-file-patterns.sh",
-        "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md"
+        "agent-system/extensions/core/scripts/tests/test-runtime-file-tracking.sh"
       ],
       "dependencies": [],
-      "session_id": "sess_1796933373_84b121_803",
+      "session_id": "sess_1796933373_84b121",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Two source-store files (one lib, one doc) with a small, named set of edit sites and one coupled test-pin to re-verify; no cross-file dependency ordering or wave structure needed, but the init-specs.sh call-site tension and the doc-sync pin update are worth naming explicitly before implementation.",
+        "verdict": "implement",
+        "rationale": "The ruling is settled by the research round and every plan-phase decision it deferred is now resolved; three sequential phases with concrete source-store file targets and measured suite selections, no further research, revision, or division needed.",
         "evidence": [
-          "two primary edit files (runtime-file-patterns.sh, orchestrator-runtime-files.md) with concretely named edit sites",
-          "one coupled test-pin (test-runtime-file-tracking.sh's gitignore-specs-tree-ignore fence) that must be updated in lockstep, named explicitly in Recommendations",
-          "one scope tension (scripts/init-specs.sh outside declared file_scope) that the plan phase should resolve explicitly rather than the research phase deciding unilaterally",
-          "dependent task 764 disposition (abandon) is already settled, removing any cross-task ordering question"
+          "research round returned route_verdict light_plan; plan authored to the light tier accordingly",
+          "the one decision the report deferred (init-specs.sh call-site tension, Recommendation 5) is settled as shape (ii) with the file_scope amendment carried by Phase 1's Files to modify declaration",
+          "plan-file-scope-harvest.sh dry run returns all five source-store paths plus the __WHOLE_TREE__ sentinel",
+          "validate-artifact.sh: PASS with one WARN (light-tier size target), no errors"
         ]
       },
       "route_verdict_history": [
@@ -128,6 +137,13 @@
           "dispatch_seq": 25,
           "timestamp": "2026-12-10T20:18:07Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 29,
+          "timestamp": "2026-12-10T20:26:33Z",
+          "disposition": "accepted"
         }
       ],
       "artifacts": [
@@ -135,6 +151,11 @@
           "path": "specs/803_landing_verify_v2_vs_specs_ignore_posture/reports/01_v2-attribution-ignore-posture-ruling.md",
           "type": "report",
           "summary": "Rules for disposition (c): narrow the fresh-repo gitignore default so durable task provenance stays tracked while only the 32-member ephemeral runtime-file class is ignored; rejects checker-side exemption (a)/(b) and permanent non-completion (d) as primary dispositions, abandons dependent task 764, and states the already-documented zero-code remedy for a consumer already stuck in the all-ignored posture (sf1-engine's task 179)."
+        },
+        {
+          "path": "specs/803_landing_verify_v2_vs_specs_ignore_posture/plans/01_narrow-fresh-repo-specs-ignore-default.md",
+          "type": "plan",
+          "summary": "Light-tier 3-phase plan: retire the whole-tree generator and its call site, rewrite the standards section plus coupled pin and line_count, redeploy and discharge the gates."
         }
       ],
       "next_artifact_number": 2,
