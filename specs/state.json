@@ -1800,11 +1800,11 @@
         641
       ],
       "file_scope": [
-        "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
         "agent-system/extensions/books/agents/books-implementation-agent.md",
         "agent-system/extensions/books/agents/books-research-agent.md",
         "agent-system/extensions/core/agents/general-implementation-agent.md",
         "agent-system/extensions/core/agents/general-research-agent.md",
+        "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
         "agent-system/extensions/cslib/agents/cslib-implementation-agent.md",
         "agent-system/extensions/cslib/agents/cslib-research-agent.md",
         "agent-system/extensions/cslib/agents/pr-review-implementation-agent.md",
@@ -1819,13 +1819,13 @@
         "agent-system/extensions/python/agents/python-research-agent.md",
         "agent-system/extensions/rust/agents/rust-implementation-agent.md",
         "agent-system/extensions/rust/agents/rust-research-agent.md",
+        "agent-system/extensions/solver/agents/solver-implementation-agent.md",
+        "agent-system/extensions/solver/agents/solver-research-agent.md",
         "agent-system/extensions/typescript/agents/typescript-implementation-agent.md",
         "agent-system/extensions/typescript/agents/typescript-research-agent.md",
         "agent-system/extensions/typst/agents/typst-implementation-agent.md",
         "agent-system/extensions/web/agents/web-implementation-agent.md",
-        "agent-system/extensions/web/agents/web-research-agent.md",
-        "agent-system/extensions/z3/agents/z3-implementation-agent.md",
-        "agent-system/extensions/z3/agents/z3-research-agent.md"
+        "agent-system/extensions/web/agents/web-research-agent.md"
       ],
       "artifacts": [],
       "next_artifact_number": 1,
