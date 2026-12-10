@@ -1,46 +1,48 @@
 {
-  "status": "tasks_created",
+  "status": "researched",
+  "dispatch_seq": 27,
   "artifacts": [
     {
-      "type": "task_entry",
-      "path": "/home/benjamin/Projects/BimodalLogic/specs/state.json",
-      "summary": "Record 822 created (bounded-waiter detach-form PID fidelity) and record 785 amended with a third gate-collision fact"
-    },
-    {
-      "type": "task_entry",
-      "path": "/home/benjamin/Projects/BimodalLogic/specs/TODO.md",
-      "summary": "Regenerated; 822 renders in the 772 -> 783 -> 822 dependency chain and 785's title updated to three facts"
+      "type": "report",
+      "path": "specs/542_bounded_waiter_detach_form_pid_fidelity/reports/01_detach-form-pid-fidelity-guidance.md",
+      "summary": "Confirms both dependencies (439, 538) are already satisfied, verifies every premise claim in the dispatch against live file content, flags a stale '27 agent files' figure (live count 24) and a dependency-chain naming mismatch (neither blocking), and recommends generate-context-line-counts.sh --write --only for the index-entries.json update."
     }
   ],
-  "next_steps": "Record 822 is gated behind 783 (shared index-entries.json territory); record 785 is unblocked and runnable now",
-  "metadata": {
-    "session_id": "sess_1792333740_591ffa",
-    "agent_type": "meta-builder-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrate", "conclusion-channel-b", "meta-builder-agent"],
-    "mode": "prompt",
-    "mode_target": "local",
-    "target_root": "/home/benjamin/Projects/BimodalLogic",
-    "tasks_created": 1,
-    "tasks_amended": 1,
-    "created_task_numbers": [822],
-    "amended_task_numbers": [785],
-    "declined_items_not_reintroduced": 1
+  "next_steps": "Run /orchestrate 542 to create the implementation plan for the two guidance additions (detach-form condition near Rule 2; PID-persistence step in the Sizing subsection) plus the index-entries.json line_count update.",
+  "landing_target": {
+    "resolved": true,
+    "kind": "document-or-manual-section",
+    "target": "agent-system/extensions/core/context/patterns/bounded-build-waiter.md#Required-Rules (Rule 2) and #Sizing-a-Wait-Near-the-Per-Call-Ceiling",
+    "obstruction": null
   },
-  "flagged_for_lead": [
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Self-contained spec with explicit acceptance criteria and exact wording boundaries; touches two files (one prose file at two named insertion points, one mechanically-regenerated index entry) with no phase-ordering dependency between them -- a short plan naming the two edit sites and the verification sequence adds value without needing waves.",
+    "evidence": ["two files touched", "both declared dependencies already completed", "edit sites and do-not-touch passages already pinpointed by line/section", "no shared territory with concurrent siblings on these two files"]
+  },
+  "proposed_file_scope": [],
+  "memory_candidates": [
     {
-      "finding": "validate-bounded-waiter.sh false-positives on documentation about the shape it guards: a heredoc whose payload described the forbidden waiter shape supplied all three legs of the hook's conjunction and was BLOCKED, because the hook matches raw command text including heredoc bodies.",
-      "measured_during": "creation of record 822, writing its own description via cat <<'EOF'",
-      "workaround_used": "wrote the file with a non-Bash file-writing tool",
-      "scope_decision": "NOT folded into 822 (channel approval covered two items only); recorded inside 822 as evidence and an implementer warning, reported here for separate triage"
+      "content": "generate-context-line-counts.sh --write --only <full-repo-root-relative-path> is the sanctioned narrow-write tool for correcting a single index-entries.json line_count entry: it recomputes from wc -l and writes only the named entry, leaving every other entry (including other entries in the same extension's index-entries.json) untouched. It requires the full path agent-system/extensions/<ext>/context/<entry.path>, not the bare entry.path stored in the JSON -- the bare form is refused with exit 2. Preferred over a hand JSON edit or a bulk jq rewrite (which reflows unrelated formatting across the whole file).",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/542_bounded_waiter_detach_form_pid_fidelity/reports/01_detach-form-pid-fidelity-guidance.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["generate-context-line-counts", "index-entries.json", "line_count", "narrow-write", "jq-avoidance"]
     },
     {
-      "finding": "The change request's premise that external-process-wait.md 'states the same idiom' is inaccurate: that file contains zero detach-launch forms and only cross-references the bounded-waiter file. Scope there reduced to nothing, or at most one pointer sentence.",
-      "scope_decision": "recorded in 822 as a measured correction with the single-home ruling that forbids restating it there"
-    },
-    {
-      "finding": "The change request's framing that 'setsid/nohup-wrapped forms break PID capture' is wrong for nohup. Measured: nohup execs and is PID-transparent; setsid forks and breaks capture. Writing the rule as anti-nohup would have forced edits to two currently-correct passages in the guidance file.",
-      "scope_decision": "corrected in 822's description, with the four-form measurement and an explicit do-not-edit list"
+      "content": "A documentation task whose own prose must describe a forbidden shell shape (e.g. a forking-detach waiter pattern) can trip validate-bounded-waiter.sh's PreToolUse hook when written via a Bash heredoc (cat <<'EOF'), because the hook matches raw command text including heredoc payloads and the description's own words can supply all three legs of its blocking conjunction. Use a non-Bash file-writing tool (Write/Edit) for this family of edits instead of a heredoc.",
+      "category": "PATTERN",
+      "source_artifact": "specs/542_bounded_waiter_detach_form_pid_fidelity/reports/01_detach-form-pid-fidelity-guidance.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["validate-bounded-waiter.sh", "heredoc", "false-positive", "PreToolUse", "write-tool-choice"]
     }
-  ]
+  ],
+  "metadata": {
+    "session_id": "sess_1796933373_84b121_542",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 9,
+    "issue_log_contribution": 3
+  }
 }

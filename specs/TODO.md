@@ -56,7 +56,7 @@ next_project_number: 805
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
         └─ 722 [NOT STARTED] — Port retained tests, verify, and retire the himalaya tree
   └─ 801 [NOT STARTED] — Consolidate the himalaya plugin docs tree so each document...
-804 [NOT STARTED] — Add a popup to-do checklist with hold states via...
+804 [RESEARCHING] — Add a popup to-do checklist with hold states via...
 
 ### Orchestrator
 
@@ -69,7 +69,7 @@ next_project_number: 805
   └─ 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
   └─ 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
     └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
-803 [NOT STARTED] — Rule on which surface yields where the default...
+803 [RESEARCHING] — Rule on which surface yields where the default...
   └─ 799 [NOT STARTED] — Turn recorded conclusion channel (b) evidence into open...
 
 ### Agent System
@@ -79,7 +79,7 @@ next_project_number: 805
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
 540 [NOT STARTED] — Record five measured lean4 facts: the decide-synthesis...
-542 [NOT STARTED] — Record the launch-side PID-fidelity condition on the...
+542 [RESEARCHED] — Record the launch-side PID-fidelity condition on the...
   └─ 552 [NOT STARTED] — Extend the bounded-waiter lint beyond Rule 2 to the...
     └─ 561 [NOT STARTED] — Record the load-sized bound and the diagnostic-preserving...
 544 [NOT STARTED] — Make a fixture-dependent Lean gate statement expressible and...
@@ -113,7 +113,7 @@ next_project_number: 805
 ## Tasks
 
 ### 804. Add popup todo checklist checkmate
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: None
@@ -123,7 +123,7 @@ next_project_number: 805
 ---
 
 ### 803. Landing verify v2 vs specs ignore posture
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
@@ -3867,10 +3867,11 @@ as a number resolving to an unrelated record here.
 
 ### 542. Record the launch-side PID-fidelity condition on the bounded-waiter detach form
 - **Effort**: low
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 439, Task 538
+- **Research**: [542_bounded_waiter_detach_form_pid_fidelity/reports/01_detach-form-pid-fidelity-guidance.md]
 
 **Description**: Record, in the core extension's bounded-waiter guidance, the launch-side condition that Rule 2 currently assumes but never states: the detach form must be one whose `$!` is the writer process itself. Rule 2 ("Writer liveness by captured PID, never by name") governs how liveness is TESTED and is explicit that a name-matching test is forbidden; it says nothing about how the writer is LAUNCHED, and therefore nothing about whether the PID it tells the caller to capture is in fact the writer's. A wrapper that forks between the shell and the writer satisfies Rule 2 to the letter and still produces a waiter that resolves immediately against a live writer.
 
