@@ -134,7 +134,7 @@ entry with no executable surface.
 
 ---
 
-### Phase 2: Delete `.opencode/extensions/z3` and close the ruling [NOT STARTED]
+### Phase 2: Delete `.opencode/extensions/z3` and close the ruling [IN PROGRESS]
 
 **Goal**: The directory is gone from git with the ruling's grounds in the commit message, and no
 dangling reference into it survives anywhere in the repository.
