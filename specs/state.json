@@ -8789,42 +8789,54 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796841279_5532a0",
-    "recorded_at": "2026-12-09T23:29:02Z",
+    "session_id": "sess_1796860871_bc3736",
+    "recorded_at": "2026-12-10T10:19:40Z",
     "tasks": [
       {
-        "number": 795,
-        "title": "Trim skill-orchestrate SKILL.md with prose-only edits and fix its standards violations",
+        "number": 439,
+        "title": "Rule on the propagation model for the bounded-wait agent contract",
+        "outcome": "completed",
+        "milestone": "M17"
+      },
+      {
+        "number": 790,
+        "title": "The z3 extension becomes a solver extension: one capability extension for z3 and cvc5",
         "outcome": "completed",
         "milestone": null
       },
       {
-        "number": 796,
-        "title": "Move skill-orchestrate's inline loop bookkeeping into tested scripts",
+        "number": 791,
+        "title": "Heavy solving runs on a rented CPU, with the oleans landing back in the repository",
+        "outcome": "completed",
+        "milestone": null
+      },
+      {
+        "number": 792,
+        "title": "What a solving run will cost, said as a range it can stand behind",
+        "outcome": "completed",
+        "milestone": null
+      },
+      {
+        "number": 793,
+        "title": "The agent already solving reaches for the cloud itself, inside a budget it was given",
         "outcome": "completed",
         "milestone": null
       }
     ],
-    "milestones": [],
+    "milestones": [
+      "M17"
+    ],
     "route_verdicts": [
       {
-        "task": 795,
-        "verdict": "light_plan",
+        "task": 439,
+        "verdict": "implement_direct",
         "phase": "research",
         "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 795,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
         "to_group": "implement",
         "disposition": "accepted"
       },
       {
-        "task": 796,
+        "task": 790,
         "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
@@ -8832,7 +8844,55 @@
         "disposition": "accepted"
       },
       {
-        "task": 796,
+        "task": 790,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 791,
+        "verdict": "phased_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 791,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 792,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 792,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 793,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 793,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
