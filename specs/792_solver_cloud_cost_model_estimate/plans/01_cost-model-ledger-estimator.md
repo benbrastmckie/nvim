@@ -158,32 +158,39 @@ miss rather than resolved into a fabricated rate.
 
 ---
 
-### Phase 3: The Ledger [NOT STARTED]
+### Phase 3: The Ledger [COMPLETED]
 
 **Goal**: cost and machine load on the transport's existing durable records, one view across
 them, and at least one REAL offloaded run carrying both.
 
 **Tasks**:
-- [ ] Two helpers in `solver-offload-runstate-lib.sh`, through `_runstate_write_atomic` as the
+- [x] Two helpers in `solver-offload-runstate-lib.sh`, through `_runstate_write_atomic` as the
       existing ones do and strictly ADDITIVE in field shape (no rename, no removal, so every
       existing reader is unaffected): `runstate_record_cost <run_id> <cost_usd> <price_read_at>
       [<stale:0|1>]` writing `cost_usd`/`price_read_at`/`price_stale`, and
       `runstate_record_load <run_id> <bytes_available> [<source>]` writing `local_load_signal`.
-- [ ] Capture the load signal ONCE, at provision time, from `/proc/meminfo`'s `MemAvailable` (or
+      *(completed)*
+- [x] Capture the load signal ONCE, at provision time, from `/proc/meminfo`'s `MemAvailable` (or
       `free -b`). One call site in `solver-offload-run.sh`'s provision step, with a code comment
       stating that this is deliberately one snapshot at the moment work started, NOT a continuous
-      trace -- the fact it exists to explain is memory pressure at run start.
-- [ ] `scripts/solver-offload-ledger.sh`: `record-cost <run_id>` (reads the run's own
+      trace -- the fact it exists to explain is memory pressure at run start. *(completed)*
+- [x] `scripts/solver-offload-ledger.sh`: `record-cost <run_id>` (reads the run's own
       `server_type`/`location`/`opened_at`/`closed_at`, looks the shape up, writes back the cost
       plus the price entry's `read_at` and staleness), `record-load <run_id> [<bytes>]`, and
       `view [--target X]` -- one row per run: run_id, target, server_type/location, wall seconds,
       cost, load signal, and `STALE` wherever the price entry behind the cost is stale.
-- [ ] Run both `record-` subcommands against at least one real CLOSED run left on this machine by
+      *(completed)*
+- [x] Run both `record-` subcommands against at least one real CLOSED run left on this machine by
       the transport task's own real proofs, so the ledger holds a real offloaded run rather than a
-      fixture. Name the run_id in the phase's commit message.
-- [ ] Extend `test-solver-offload-runstate.sh` for the two helpers (additive round-trip,
+      fixture. Name the run_id in the phase's commit message. *(completed: real-proof-1 and
+      clean-checkout-1 both annotated with cost_usd and local_load_signal)*
+- [x] Extend `test-solver-offload-runstate.sh` for the two helpers (additive round-trip,
       atomicity preserved); add `test-solver-offload-ledger.sh` for `view`, `--target`, and the
-      `STALE` flag.
+      `STALE` flag. *(completed: 12/12 and 7/7 PASS respectively. Deviation: the full suite
+      re-run surfaced a real regression -- the new price-table/fixture files tripped
+      test-solver-offload-provider-seam.sh's provider-name leak lint -- fixed by renaming the
+      fixture/test provider to "stubprov" and adding a precise, documented exemption for the two
+      real pricing data files; all 7 solver offload suites now green)*
 
 **Timing**: 2 hours
 

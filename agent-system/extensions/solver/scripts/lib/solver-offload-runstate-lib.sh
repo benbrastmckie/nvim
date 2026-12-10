@@ -147,6 +147,51 @@ runstate_close() {
   _runstate_write_atomic "$run_id" "$content"
 }
 
+# runstate_record_cost <run_id> <cost_usd> <price_read_at> [<stale:0|1>] -- writes the computed
+# rental cost (cost_usd), the price-table entry's own read_at used to compute it
+# (price_read_at), and whether that entry was stale at computation time (price_stale, default
+# 0) into the run's run.json. ADDITIVE ONLY: no existing field is renamed or removed, so every
+# existing reader of run.json is unaffected. Called by solver-offload-ledger.sh's
+# `record-cost` subcommand.
+runstate_record_cost() {
+  local run_id="$1" cost_usd="$2" price_read_at="$3" stale="${4:-0}"
+  local file content now
+  file="$(_runstate_file "$run_id")"
+  if [ ! -f "$file" ]; then
+    echo "ERROR: runstate_record_cost: no run.json for run '${run_id}'" >&2
+    return 1
+  fi
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  content="$(jq \
+    --argjson cost "$cost_usd" --arg price_read_at "$price_read_at" --argjson stale "$([ "$stale" = "1" ] && echo true || echo false)" \
+    --arg now "$now" \
+    '.cost_usd = $cost | .price_read_at = $price_read_at | .price_stale = $stale | .last_updated = $now' \
+    "$file")" || { echo "ERROR: runstate_record_cost: jq transform failed" >&2; return 1; }
+  _runstate_write_atomic "$run_id" "$content"
+}
+
+# runstate_record_load <run_id> <bytes_available> [<source>] -- writes a ONE-SHOT machine-load
+# signal (local_load_signal: {bytes_available, source, captured_at}) into the run's run.json.
+# Deliberately a single snapshot at the moment of capture (normally provision time), NOT a
+# continuous trace -- the fact it exists to explain is memory pressure at run start, not an
+# ongoing monitor this extension does not otherwise build. ADDITIVE ONLY, same guarantee as
+# runstate_record_cost above.
+runstate_record_load() {
+  local run_id="$1" bytes_available="$2" source="${3:-/proc/meminfo MemAvailable}"
+  local file content now
+  file="$(_runstate_file "$run_id")"
+  if [ ! -f "$file" ]; then
+    echo "ERROR: runstate_record_load: no run.json for run '${run_id}'" >&2
+    return 1
+  fi
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  content="$(jq \
+    --argjson bytes "$bytes_available" --arg src "$source" --arg now "$now" \
+    '.local_load_signal = {bytes_available: $bytes, source: $src, captured_at: $now} | .last_updated = $now' \
+    "$file")" || { echo "ERROR: runstate_record_load: jq transform failed" >&2; return 1; }
+  _runstate_write_atomic "$run_id" "$content"
+}
+
 # runstate_list_open -- prints one run_id per line for every run whose run.json has
 # closed_at == null. A run directory whose run.json is missing or unreadable is reported to
 # stderr and skipped (fail-closed in the sense of never silently treating unreadable as closed,

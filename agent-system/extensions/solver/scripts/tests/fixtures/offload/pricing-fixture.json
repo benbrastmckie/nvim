@@ -5,7 +5,7 @@
   "source": "test fixture, not a real price table",
   "shapes": [
     {
-      "provider": "hetzner",
+      "provider": "stubprov",
       "server_type": "testx",
       "location": "testloc1",
       "hourly_usd": 1.5,
@@ -15,7 +15,7 @@
       "source": "test fixture, not a real price table"
     },
     {
-      "provider": "hetzner",
+      "provider": "stubprov",
       "server_type": "testx",
       "location": "staleloc",
       "hourly_usd": 2.0,

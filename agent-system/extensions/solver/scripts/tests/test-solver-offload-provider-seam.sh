@@ -106,6 +106,15 @@ fi
 # candidate file's own matching LINES must itself contain the adapter's filename for that file's
 # exemption to apply; a file mentioning the provider's name any other way (a bare keyword, a
 # prose sentence not quoting the filename) still fails this check.
+#
+# The price table and its schema note (offload-pricing.json / offload-pricing.md) are a THIRD,
+# named exemption, distinct from the two above: they are public rate-card DATA describing which
+# real provider this account's real prices come from (Hetzner's own GET /v1/pricing), never
+# extension LOGIC. Nothing in the cost library, the ledger, or the estimator (all provider-
+# agnostic, taking <provider> as a plain parameter) names "hetzner"/"hcloud" -- confirmed by
+# this same lint passing over them unexempted. Swapping providers means adding new `shapes[]`
+# entries to the price table, never a code change, so this exemption does not weaken the
+# adapter-seam invariant the way an unconditional carve-out would.
 SELF_BASENAME="$(basename "${BASH_SOURCE[0]}")"
 LEAK_HITS="$(cd "$EXT_DIR" && git grep -il -e 'hetzner' -e 'hcloud' -- . 2>/dev/null || true)"
 if [ -z "$LEAK_HITS" ]; then
@@ -120,6 +129,8 @@ while IFS= read -r hit_file; do
   case "$hit_file" in
     *"$SELF_BASENAME") continue ;;
     *solver-offload-provider-hetzner.sh) continue ;;
+    *context/project/solver/domain/offload-pricing.json) continue ;;
+    *context/project/solver/domain/offload-pricing.md) continue ;;
   esac
   FILE_LINES="$(cd "$EXT_DIR" && grep -inE 'hetzner|hcloud' "$hit_file" 2>/dev/null || true)"
   FILE_NONFILENAME_LINES="$(echo "$FILE_LINES" | grep -v 'solver-offload-provider-hetzner.sh' | grep -v '^$' || true)"

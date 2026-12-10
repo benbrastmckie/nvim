@@ -281,6 +281,18 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       # (_remote_exec/_remote_copy_to/_remote_copy_from), never which provider_* functions get
       # called.
       runstate_record_resource "$RUN_ID" "server" "$RUN_LABEL" 0
+      # Capture the machine-load signal ONCE, here, at the moment work starts -- deliberately a
+      # single snapshot, NOT a continuous trace (this extension builds no monitoring
+      # subsystem). This exists to explain memory pressure at run start: the measured fact
+      # motivating it is that the same batches ran 20-60% slower purely because memory was
+      # already under pressure when the run began, so a later wall-time outlier can be
+      # attributed to load rather than silently blamed on the target itself.
+      _load_bytes_available="$(awk '/^MemAvailable:/ { print $2 * 1024; found=1 } END { if (!found) print "" }' /proc/meminfo 2>/dev/null)"
+      if [ -n "$_load_bytes_available" ]; then
+        runstate_record_load "$RUN_ID" "$_load_bytes_available" "/proc/meminfo MemAvailable" || true
+      else
+        echo "[WARN] provision: could not read /proc/meminfo MemAvailable -- load signal not captured for this run" >&2
+      fi
       local_name="solver-offload-${RUN_ID}"
       # Prefer a fingerprint-matching snapshot; fall back to a cold image. A fingerprint
       # mismatch is a refusal to reuse (print why, fall back), never a warning that still reuses.

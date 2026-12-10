@@ -50,6 +50,40 @@ else
 fi
 
 # =====================================================================
+# runstate_record_cost / runstate_record_load: additive fields, atomicity preserved, no existing
+# field renamed or removed
+# =====================================================================
+PRE_FIELDS="$(jq -c '{run_id, label, provider, server_type, location, target_repo, target, opened_at, phase_reached, closed_at, resources}' "$RUN_FILE")"
+runstate_record_cost "atomic-run" "1.234500" "2026-12-09" 1 >/dev/null
+POST_COST_FIELDS="$(jq -c '{run_id, label, provider, server_type, location, target_repo, target, opened_at, phase_reached, closed_at, resources}' "$RUN_FILE")"
+COST_VAL="$(jq -r '.cost_usd' "$RUN_FILE")"
+PRICE_READ_AT="$(jq -r '.price_read_at' "$RUN_FILE")"
+PRICE_STALE="$(jq -r '.price_stale' "$RUN_FILE")"
+if [ "$PRE_FIELDS" = "$POST_COST_FIELDS" ] && awk -v v="$COST_VAL" 'BEGIN { exit !(v > 1.2344 && v < 1.2346) }' && [ "$PRICE_READ_AT" = "2026-12-09" ] && [ "$PRICE_STALE" = "true" ]; then
+  common_test_pass "runstate_record_cost adds cost_usd/price_read_at/price_stale without altering any existing field"
+else
+  common_test_fail "runstate_record_cost adds cost_usd/price_read_at/price_stale without altering any existing field" "cost=$COST_VAL read_at=$PRICE_READ_AT stale=$PRICE_STALE"
+fi
+
+runstate_record_load "atomic-run" "123456789" "test-source" >/dev/null
+LOAD_BYTES="$(jq -r '.local_load_signal.bytes_available' "$RUN_FILE")"
+LOAD_SRC="$(jq -r '.local_load_signal.source' "$RUN_FILE")"
+POST_LOAD_FIELDS="$(jq -c '{run_id, label, provider, server_type, location, target_repo, target, opened_at, phase_reached, closed_at, resources}' "$RUN_FILE")"
+if [ "$LOAD_BYTES" = "123456789" ] && [ "$LOAD_SRC" = "test-source" ] && [ "$PRE_FIELDS" = "$POST_LOAD_FIELDS" ]; then
+  common_test_pass "runstate_record_load adds local_load_signal without altering any existing field"
+else
+  common_test_fail "runstate_record_load adds local_load_signal without altering any existing field" "bytes=$LOAD_BYTES src=$LOAD_SRC"
+fi
+
+# Atomicity: run.json must remain fully readable after both additive writes (same guarantee as
+# the atomic-write survival case above, re-checked after the new helpers' own writes).
+if jq -e '.run_id == "atomic-run" and .cost_usd == 1.2345' "$RUN_FILE" >/dev/null 2>&1; then
+  common_test_pass "run.json remains fully readable after runstate_record_cost/runstate_record_load's atomic writes"
+else
+  common_test_fail "run.json remains fully readable after runstate_record_cost/runstate_record_load's atomic writes"
+fi
+
+# =====================================================================
 # write-before-create ordering: label recorded before id; id resolves the SAME entry, not a
 # second one
 # =====================================================================

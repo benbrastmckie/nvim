@@ -58,7 +58,7 @@ fi
 # =====================================================================
 # cost_lookup_shape: hit
 # =====================================================================
-HIT="$(cost_lookup_shape hetzner testx testloc1)"
+HIT="$(cost_lookup_shape stubprov testx testloc1)"
 HIT_RC=$?
 if [ "$HIT_RC" -eq 0 ] && [ "$(echo "$HIT" | jq -r '.hourly_usd')" = "1.5" ]; then
   common_test_pass "cost_lookup_shape returns the matching entry on a hit"
@@ -69,7 +69,7 @@ fi
 # =====================================================================
 # cost_lookup_shape: miss -- nonzero, empty
 # =====================================================================
-MISS="$(cost_lookup_shape hetzner testx nowhere 2>/dev/null)"
+MISS="$(cost_lookup_shape stubprov testx nowhere 2>/dev/null)"
 MISS_RC=$?
 if [ "$MISS_RC" -ne 0 ] && [ -z "$MISS" ]; then
   common_test_pass "cost_lookup_shape reports a miss as nonzero exit with no output"
@@ -89,7 +89,7 @@ fi
 # =====================================================================
 # cost_entry_is_stale: an entry 35 days old (past the default 30-day threshold) IS stale
 # =====================================================================
-STALE_ENTRY="$(cost_lookup_shape hetzner testx staleloc)"
+STALE_ENTRY="$(cost_lookup_shape stubprov testx staleloc)"
 if cost_entry_is_stale "$STALE_ENTRY"; then
   common_test_pass "cost_entry_is_stale reports a 35-day-old entry as stale (default 30-day threshold)"
 else
