@@ -1,5 +1,5 @@
 ---
-next_project_number: 806
+next_project_number: 807
 ---
 
 # TODO
@@ -14,7 +14,7 @@ next_project_number: 806
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
 | 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,789,794,804,805 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,797,801 | 480,530,533,552,586,593,670,718,730,745,747,754,789 | core-agent-system, extensions, neovim, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,797,801,806 | 480,530,533,552,586,593,670,718,730,745,747,754,789,805 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798 | 561,594,719,728,755,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -105,8 +105,28 @@ next_project_number: 806
 
 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
 805 [NOT STARTED] — Make an offloaded solve replay locally instead of re-solving,...
+  └─ 806 [NOT STARTED] — Make the cloud the default solving site, with local solving...
 
 ## Tasks
+
+### 806. Make the cloud the default solving site, with local solving asked for explicitly
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Dependencies**: Task 805
+
+**Description**: Make the cloud the default site for solving, not an agent's discretion, and give local solving an explicit way to be asked for. The owner's ruling of 2026-12-10 is that solving happens on the cloud; local solving is the exception, taken only when it is asked for; and a run that solves in both places is a failure.
+
+WHAT THE SURFACES SAY TODAY, read at the revision this task was created. The standing policy, context/project/solver/domain/offload-policy.json, expresses exactly two things: ceiling_usd, a spending limit for one run, and default_shape, the machine to rent. It says nothing about WHERE solving happens, so there is no field a dispatch could read to learn that the cloud is the default site. The dispatch context assembled by agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh is correspondingly permissive, and its wording is the whole of what a dispatched agent is told: "Cloud offload exists for this build: a rented machine can run it instead of this one", then "Under this ceiling: offload (solver-offload-run.sh) and report what it cost in your own artifact/summary -- an ordinary agent decision, no user_decision needed." An agent reading that may offload; nothing tells it that it should, and nothing records that solving locally is now the exception. The two arms are also keyed to the ceiling alone: under it, offload is permitted; over it, record a candidate and return a blocking user_decision. A ceiling of 0 therefore reads as "never offload" rather than "do not solve anywhere until this is settled".
+
+WHAT TO BUILD. (1) A field in offload-policy.json naming the default solving site, with the absent-safe reader beside ceiling_usd and default_shape in scripts/lib/solver-offload-policy-lib.sh, and the same degrade posture the existing readers have: an absent or malformed value must leave behaviour exactly as it is today rather than silently mandating a rent. (2) The corresponding change to the solver_cloud_context block in orchestrate-build-dispatch.sh, so a dispatch is told where solving belongs rather than that it may choose. Keep every existing degrade path byte-identical for an undeclared task type, an absent policy file, and a routing miss -- that absent-safe posture is the reason this block is safe to extend. (3) An explicit way to ask for local solving for one invocation, as --offload-ceiling already overrides the ceiling for one invocation without sticky state; the asked-for case must be distinguishable in the artifact from a silent fallback. (4) The ruling and its three surfaces recorded in context/project/solver/domain/offload-authorization.md, which today documents the ceiling ladder and the absent-file posture but has no concept of a default site.
+
+DEPENDS ON the transport task. Until an offloaded solve replays locally instead of being solved again on arrival, a mandate to offload produces exactly the outcome the owner ruled against: both machines solve, and the rent buys nothing. The ceiling is held at 0 until then, which is what currently prevents that outcome; this task must not raise it, and the restoration of the standing 5.00 belongs to whichever round observes a replay.
+
+NOT IN SCOPE. The transport itself, the preflight default shape, and the swallowed provider diagnostic all belong to the transport task. This task changes only what a dispatch is told and what the policy can express.
+
+SHARED FILE TERRITORY, stated so a batch can order it rather than discover it: agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh is also in the declared scope of the phase-overhead task and of the two-root contract task, the latter on hold. The dependency recorded here is the semantic one on the transport task only; the serializing edges for this shared file belong to whichever invocation batches these together, and the admission pass adds them itself on an unordered overlap.
+
+---
 
 ### 805. Make an offloaded solve replay locally instead of re-solving, without poisoning the local .lake
 - **Status**: [NOT STARTED]
@@ -131,6 +151,7 @@ WORK: (a) decide and implement how a replay is obtained without poisoning the lo
 
 ALREADY FIXED, not part of this task: ~/.config/solver-offload/provider.conf was absent, so solver_offload_provider_load resolved no provider and every offload script exited 2 before its first check; the file now names hetzner, and preflight passes end to end against ccx43/hel1 (adapter, provider, server type, SSH key hamsa with its private half, ssh/rsync/git on PATH). Authorization is in place: a $5.00 standing ceiling per run, default shape hetzner ccx43/hel1, and the lean extension's own manifest already declares solver_cloud for task_type lean4, so a lean4 dispatch is told the offload exists and what it may spend.
 (e) Make a missing provider.conf diagnose itself. solver_offload_provider_load in lib/solver-offload-provider.sh calls `exit 2` on an unresolved provider, an unknown provider and an adapter that fails to source. solver-offload-preflight.sh calls it as `if solver_offload_provider_load ... 2>/tmp/solver-offload-preflight-adapter-err.$$; then`, so the function's own ERROR line lands in that temp file and the `exit 2` kills the script before the else-branch can cat it: the run prints its header and nothing else, and the temp file is left behind. Measured by removing provider.conf and re-running: exit 2, header only, diagnostic recoverable only from the orphaned /tmp file, of which three had accumulated. Have the function `return 1` and let each caller report, or have it write to stderr directly; either way a missing provider must say so on the terminal. Audit the other offload entry points for the same swallowing.
+OWNER'S RULING, 2026-12-10: solving happens on the cloud. Local solving is the exception, taken only when it is asked for, and a run that solves in both places is a failure of this task, not an acceptable intermediate. This tightens the acceptance criteria above: it is not enough that a replay is OBTAINABLE: the local side must not invoke a solver at all on a target the cloud has already solved. Prove it the way the measurement above was proved, by sampling for `lean` and `cvc5` processes for the whole of a local run, and seed the negative control in (c) so a silent return to local solving fails a gate instead of merely costing time. The policy semantics that make the cloud the DEFAULT site rather than an agent's discretion are a separate task, which depends on this one: a mandate to offload is harmful while an offload re-solves on arrival.
 
 ---
 
