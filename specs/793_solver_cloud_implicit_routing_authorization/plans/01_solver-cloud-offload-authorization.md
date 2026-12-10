@@ -151,23 +151,26 @@ entry into Phase 5's registration work.
 
 ---
 
-### Phase 2: The Verification Hook That Records and Never Provisions [NOT STARTED]
+### Phase 2: The Verification Hook That Records and Never Provisions [COMPLETED]
 
 **Goal**: A verification-stage hook sees a build that cost more than expected and records an
 offload candidate. Recording is not acting.
 
 **Tasks**:
-- [ ] Write `solver-offload-candidate-check.sh` on the fixed five-argument lifecycle signature
+- [x] Write `solver-offload-candidate-check.sh` on the fixed five-argument lifecycle signature
       (`task_number task_type task_dir session_id operation`). The hook receives no cost figure, so
       it derives the actual from `task_dir/.return-meta.json` and the expected from the estimator /
-      the ledger's named-target history itself.
-- [ ] Over-cost: call Phase 1's `record-candidate`, exit 0. Either figure unavailable: record
-      nothing, exit 0 — a hook that cannot compare is not a failure.
-- [ ] Keep "records, never provisions" structurally checkable: no provider call, no
-      `solver-offload-run.sh` invocation, no network call anywhere in the script.
-- [ ] Write its suite: over-cost records; at-or-under records nothing; missing figures record
+      the ledger's named-target history itself. *(completed: actual from metadata.duration_seconds,
+      falling back to metadata.started_at; expected from solver-offload-estimate.sh's own
+      "Compute cost" range for the policy's default_shape)*
+- [x] Over-cost: call Phase 1's `record-candidate`, exit 0. Either figure unavailable: record
+      nothing, exit 0 — a hook that cannot compare is not a failure. *(completed)*
+- [x] Keep "records, never provisions" structurally checkable: no provider call, no
+      `solver-offload-run.sh` invocation, no network call anywhere in the script. *(completed:
+      pinned by a static grep assertion in the suite)*
+- [x] Write its suite: over-cost records; at-or-under records nothing; missing figures record
       nothing and exit 0; plus a static assertion that the script text holds no provisioning entry
-      point.
+      point. *(completed: 8/8 cases pass)*
 
 **Timing**: 1.5 hours
 
