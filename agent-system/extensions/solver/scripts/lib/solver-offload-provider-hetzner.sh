@@ -117,7 +117,8 @@ provider_locations() {
 # caller capturing this function's stdout must see nothing else).
 provider_create() {
   local run_label="$1" server_type="$2" location="$3" name="$4" ssh_key_name="$5"
-  local out
+  local out err rc id
+  err="$(mktemp)"
   out="$(_hetzner_hcloud server create \
     --name "$name" \
     --type "$server_type" \
@@ -125,8 +126,20 @@ provider_create() {
     --image "ubuntu-24.04" \
     --ssh-key "$ssh_key_name" \
     --label "${SOLVER_OFFLOAD_HETZNER_LABEL_KEY}=${run_label}" \
-    -o json 2>&1)" || { echo "ERROR: provider_create: hcloud server create failed: $out" >&2; return 1; }
-  echo "$out" | jq -r '.server.id // empty' 2>/dev/null
+    -o json 2>"$err")"
+  rc=$?
+  if [ "$rc" -ne 0 ]; then
+    echo "ERROR: provider_create: hcloud server create failed: $(cat "$err")" >&2
+    rm -f "$err"
+    return 1
+  fi
+  rm -f "$err"
+  id="$(echo "$out" | jq -r '.server.id // empty' 2>/dev/null)"
+  if [ -z "$id" ]; then
+    echo "ERROR: provider_create: hcloud exited 0 but no server id could be parsed from its JSON output -- A SERVER MAY HAVE BEEN CREATED ANYWAY. Check immediately: hcloud server list --selector ${SOLVER_OFFLOAD_HETZNER_LABEL_KEY}=${run_label}. Raw stdout: ${out}" >&2
+    return 1
+  fi
+  echo "$id"
 }
 
 # provider_create_from_snapshot <run_label> <server_type> <location> <name> <ssh_key_name>
@@ -135,7 +148,8 @@ provider_create() {
 # never has to pass an empty placeholder for the common cold-image case.
 provider_create_from_snapshot() {
   local run_label="$1" server_type="$2" location="$3" name="$4" ssh_key_name="$5" snapshot_id="$6"
-  local out
+  local out err rc id
+  err="$(mktemp)"
   out="$(_hetzner_hcloud server create \
     --name "$name" \
     --type "$server_type" \
@@ -143,8 +157,20 @@ provider_create_from_snapshot() {
     --image "$snapshot_id" \
     --ssh-key "$ssh_key_name" \
     --label "${SOLVER_OFFLOAD_HETZNER_LABEL_KEY}=${run_label}" \
-    -o json 2>&1)" || { echo "ERROR: provider_create_from_snapshot: hcloud server create failed: $out" >&2; return 1; }
-  echo "$out" | jq -r '.server.id // empty' 2>/dev/null
+    -o json 2>"$err")"
+  rc=$?
+  if [ "$rc" -ne 0 ]; then
+    echo "ERROR: provider_create_from_snapshot: hcloud server create failed: $(cat "$err")" >&2
+    rm -f "$err"
+    return 1
+  fi
+  rm -f "$err"
+  id="$(echo "$out" | jq -r '.server.id // empty' 2>/dev/null)"
+  if [ -z "$id" ]; then
+    echo "ERROR: provider_create_from_snapshot: hcloud exited 0 but no server id could be parsed from its JSON output -- A SERVER MAY HAVE BEEN CREATED ANYWAY. Check immediately: hcloud server list --selector ${SOLVER_OFFLOAD_HETZNER_LABEL_KEY}=${run_label}. Raw stdout: ${out}" >&2
+    return 1
+  fi
+  echo "$id"
 }
 
 # provider_wait_ready <server_id> <timeout_seconds> -- blocks until the server's status is
@@ -159,13 +185,32 @@ provider_wait_ready() {
     if [ "$status" = "running" ]; then
       ip="$(_hetzner_hcloud server describe "$server_id" -o json 2>/dev/null | jq -r '.public_net.ipv4.ip // empty')"
       if [ -n "$ip" ] && timeout 5 bash -c "exec 3<>/dev/tcp/${ip}/22" 2>/dev/null; then
-        echo "$ip"
-        return 0
+        # A bare TCP connect is NOT sufficient: confirmed live this round that sshd can accept
+        # the TCP connection before it is actually ready to complete key-based auth (cloud-init
+        # SSH-key provisioning lags the port opening by a few seconds), producing an immediate
+        # "scp: Connection closed" on the very next real command. Require a REAL authenticated
+        # no-op command to succeed before declaring readiness.
+        #
+        # StrictHostKeyChecking=no + UserKnownHostsFile=/dev/null (here and on every other
+        # ssh/scp/rsync call this transport makes) is deliberate, not a laxness oversight: this
+        # account's own small, frequently-rotated IPv4 pool reassigns the SAME address to a
+        # DIFFERENT server (and therefore a different host key) across runs -- confirmed live
+        # this round as the actual cause of a run that otherwise looked fine but hung for a full
+        # 300s with "accept-new" (that mode accepts a genuinely NEW host but still bounces a
+        # CHANGED key at a previously-seen address, which an ephemeral fleet hits on nearly
+        # every second run). Host-key pinning protects against a host answering under a
+        # DIFFERENT identity than the one you previously trusted; it protects nothing here, since
+        # every connection target is a server THIS SAME run just created and will destroy within
+        # the hour.
+        if ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o BatchMode=yes -o ConnectTimeout=5 "root@${ip}" true 2>/dev/null; then
+          echo "$ip"
+          return 0
+        fi
       fi
     fi
     sleep 5
   done
-  echo "ERROR: provider_wait_ready: server ${server_id} not reachable on port 22 within ${timeout_s}s" >&2
+  echo "ERROR: provider_wait_ready: server ${server_id} not reachable (authenticated SSH) within ${timeout_s}s" >&2
   return 1
 }
 
@@ -201,16 +246,50 @@ provider_destroy() {
   esac
 }
 
-# provider_snapshot_create <server_id> <description> -- snapshots a (shut down or running)
-# server, stamping <description> (expected to carry the fingerprint -- see
+# provider_snapshot_create <server_id> <description> [<run_label>] -- snapshots a (shut down or
+# running) server, stamping <description> (expected to carry the fingerprint -- see
 # lib/solver-offload-fingerprint-lib.sh) into the image's description field. Prints the
-# resulting image id.
+# resulting image id. ALWAYS carries the extension-wide managed-resource label key
+# (solver-offload-run), with its value set to <run_label> when given, or "unlabeled-snapshot"
+# when omitted -- never label-less, so a snapshot is always findable via the same label-scoped
+# query path every other resource in this transport uses, and never silently exempt from
+# provider_list_owned's/the reaper's label-scoped visibility.
 provider_snapshot_create() {
-  local server_id="$1" description="$2"
-  local out
-  out="$(_hetzner_hcloud server create-image --type snapshot --description "$description" "$server_id" -o json 2>&1)" \
-    || { echo "ERROR: provider_snapshot_create: hcloud server create-image failed: $out" >&2; return 1; }
-  echo "$out" | jq -r '.image.id // empty' 2>/dev/null
+  local server_id="$1" description="$2" run_label="${3:-unlabeled-snapshot}"
+  local out err rc id tries
+  # Unlike every other hcloud create subcommand, `server create-image` has NO -o/--output flag
+  # at all (confirmed live this round via its own --help: Flags lists only --description,
+  # --label, --type -- no -o). Passing -o anyway is rejected outright ("unknown shorthand flag:
+  # 'o' in -o"), which is exactly the failure this task hit on its first real snapshot attempt,
+  # discarding a completed 1329-job cold build along with the now-destroyed server that held it.
+  # The fix does not attempt to parse this command's plain-text success message: it relies on
+  # the label this call ALWAYS stamps (see this function's own header) and looks the resulting
+  # image up afterward via the SAME label-scoped, -o-json-capable query provider_list_owned
+  # already uses -- the general, provider-agnostic "find by label" path, not a
+  # provider-specific text-output parse.
+  err="$(mktemp)"
+  _hetzner_hcloud server create-image --type snapshot --description "$description" \
+    --label "${SOLVER_OFFLOAD_HETZNER_LABEL_KEY}=${run_label}" "$server_id" >/dev/null 2>"$err"
+  rc=$?
+  if [ "$rc" -ne 0 ]; then
+    echo "ERROR: provider_snapshot_create: hcloud server create-image failed: $(cat "$err")" >&2
+    rm -f "$err"
+    return 1
+  fi
+  rm -f "$err"
+
+  # shellcheck disable=SC2034  # loop counter only; the loop body never reads $tries
+  for tries in 1 2 3 4 5; do
+    out="$(_hetzner_hcloud image list --type snapshot --selector "${SOLVER_OFFLOAD_HETZNER_LABEL_KEY}=${run_label}" -o json 2>/dev/null)"
+    id="$(echo "$out" | jq -r --arg d "$description" '[.[] | select(.description == $d)] | sort_by(.created) | reverse | .[0].id // empty' 2>/dev/null)"
+    [ -n "$id" ] && break
+    sleep 2
+  done
+  if [ -z "$id" ]; then
+    echo "ERROR: provider_snapshot_create: hcloud create-image exited 0 but no matching labeled snapshot was found within 5 retries -- A SNAPSHOT MAY STILL BE PENDING. Check: hcloud image list --type snapshot --selector ${SOLVER_OFFLOAD_HETZNER_LABEL_KEY}=${run_label}" >&2
+    return 1
+  fi
+  echo "$id"
 }
 
 # provider_snapshot_delete <snapshot_id> -- deletes a snapshot image by id. A thin, separately-

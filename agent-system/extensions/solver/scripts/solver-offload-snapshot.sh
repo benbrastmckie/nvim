@@ -198,8 +198,6 @@ case "$MODE" in
       REPO="$(cd "$REPO" 2>/dev/null && pwd)" || { echo "Error: --repo does not exist" >&2; exit 2; }
       FP_TOKEN="$(fingerprint_stamp "$REPO" 2>/dev/null || true)"
     fi
-    PRUNED=0
-    provider_snapshot_find "$SNAPSHOT_DESC_PREFIX" >/dev/null 2>&1 || true
     # provider_snapshot_find only returns the single newest match -- pruning needs the FULL
     # list, which stays provider-specific (left to the adapter's own list command via
     # provider_list_all filtered here, never an unfiltered destroy). This mode is intentionally

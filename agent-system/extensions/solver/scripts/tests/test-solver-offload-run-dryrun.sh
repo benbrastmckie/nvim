@@ -10,8 +10,6 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LIB_DIR="${SCRIPT_DIR}/../lib"
 RUN_SCRIPT="${SCRIPT_DIR}/../solver-offload-run.sh"
-GUARD_SUITE="${SCRIPT_DIR}/test-solver-offload-guard.sh"
-RUNSTATE_SUITE="${SCRIPT_DIR}/test-solver-offload-runstate.sh"
 
 if [ -f "${LIB_DIR}/common.sh" ]; then
   COMMON_SH="${LIB_DIR}/common.sh"
@@ -73,7 +71,18 @@ provider_create() {
   if [ "${SOLVER_OFFLOAD_TEST_FAIL_AT:-}" = "provision" ]; then
     return 1
   fi
+  if [ "${SOLVER_OFFLOAD_TEST_FAIL_AT:-}" = "provision-id-parse-failure" ]; then
+    # Simulates the real Phase 5 incident: the provider CLI exits 0 and the resource IS created (recorded
+    # here so provider_list_owned can find it), but no id can be parsed from its output.
+    echo "created-but-unparsed:$1" >> "${STUB_OWNED_FILE:-/dev/null}"
+    echo ""
+    return 0
+  fi
   echo "stub-server-id-001"
+}
+provider_create_from_snapshot() {
+  echo "create-from-snapshot" >> "${STUB_CREATE_LOG:-/dev/null}"
+  echo "stub-server-id-from-snap-001"
 }
 provider_wait_ready() {
   if [ "${SOLVER_OFFLOAD_TEST_FAIL_AT:-}" = "provision-unreachable" ]; then
@@ -81,7 +90,11 @@ provider_wait_ready() {
   fi
   echo "127.0.0.1"
 }
-provider_list_owned() { :; }
+provider_list_owned() {
+  if [ -f "${STUB_OWNED_FILE:-/dev/null}" ] && grep -q "created-but-unparsed:$1" "${STUB_OWNED_FILE}" 2>/dev/null; then
+    echo "recovered-id-999 recovered-server server"
+  fi
+}
 provider_destroy() {
   echo "destroy $1 $2" >> "${STUB_DESTROY_LOG:-/dev/null}"
   return 0
@@ -109,6 +122,7 @@ run_dryrun() {
       XDG_STATE_HOME="$XDG_STATE_HOME" \
       STUB_DESTROY_LOG="$STUB_DESTROY_LOG" \
       STUB_CREATE_LOG="$STUB_CREATE_LOG" \
+      STUB_OWNED_FILE="${STUB_OWNED_FILE:-${WORKDIR}/owned.txt}" \
       SOLVER_OFFLOAD_TEST_FAIL_AT="${SOLVER_OFFLOAD_TEST_FAIL_AT:-}" \
       bash "${STUB_SCRIPTS_DIR}/solver-offload-run.sh" \
         --repo "$TEST_REPO" --package LogosAgentSystems --target LogosAgentSystems \
@@ -172,6 +186,35 @@ else
 fi
 
 # =====================================================================
+# (5b) REGRESSION: resuming from a step AFTER "provision" (here, "sync") must re-resolve
+#      HOST_IP, not leave it empty. A real-world incident (Phase 6's disposal proof, where
+#      resuming from "sync" produced "ssh: Could not resolve hostname : Name or service not
+#      known" on the very next remote call) showed HOST_IP was never recovered on resume --
+#      only SERVER_ID was. --dry-run's own HOST_IP="127.0.0.1" recovery branch (added by the
+#      same fix) is exercised here; the real ssh-resolution failure itself is NOT reproducible
+#      under dry-run (its _remote_exec branch ignores the host argument entirely), so this is a
+#      control that the RECOVERY CODE PATH runs and completes cleanly, not a reproduction of the
+#      original symptom.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-resume-hostip"; mkdir -p "$XDG_STATE_HOME"
+RESUME_RUN_ID="resume-hostip-run"
+RESUME_RUN_DIR="${XDG_STATE_HOME}/solver-offload/runs/${RESUME_RUN_ID}"
+mkdir -p "$RESUME_RUN_DIR"
+jq -n --arg rid "$RESUME_RUN_ID" '
+  {run_id: $rid, label: $rid, provider: "stubrun", server_type: "cpx12", location: "hel1",
+   target_repo: "placeholder", target: "LogosAgentSystems", opened_at: "2026-01-01T00:00:00Z",
+   last_updated: "2026-01-01T00:00:00Z", phase_reached: "sync", closed_at: null,
+   resources: [{type: "server", value: "resumed-server-id-001", id_known: true}]}
+' > "${RESUME_RUN_DIR}/run.json"
+OUT5B="$(run_dryrun "$RESUME_RUN_ID")"
+CODE5B=$?
+if [ "$CODE5B" -eq 0 ] && echo "$OUT5B" | grep -q "=== step: build " && ! echo "$OUT5B" | grep -qi "could not resolve hostname"; then
+  common_test_pass "resume from 'sync' re-resolves HOST_IP and completes the remaining steps cleanly"
+else
+  common_test_fail "resume from 'sync' re-resolves HOST_IP and completes the remaining steps cleanly" "code=$CODE5B out=$OUT5B"
+fi
+
+# =====================================================================
 # (6) destroy running after an injected failure at EACH step in turn
 # =====================================================================
 check_destroy_after_failure() {
@@ -212,6 +255,31 @@ check_destroy_after_failure "provision" 0
 # "provision-unreachable" (provider_create succeeds, provider_wait_ready fails) -- a resource
 # WAS created and must be destroyed.
 check_destroy_after_failure "provision-unreachable" 1
+
+# =====================================================================
+# (7) REGRESSION: provider_create succeeds (the resource is genuinely created, discoverable via
+#     provider_list_owned) but returns an unparseable/empty id -- the real Phase 5 incident.
+#     do_destroy's "SERVER_ID empty" branch must still find and destroy it via the label-scoped
+#     query, not merely decide whether to close the record.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-parse-fail"; mkdir -p "$XDG_STATE_HOME"
+export STUB_OWNED_FILE="${WORKDIR}/owned-parse-fail.txt"
+: > "$STUB_OWNED_FILE"
+: > "$STUB_DESTROY_LOG"
+SOLVER_OFFLOAD_TEST_FAIL_AT="provision-id-parse-failure"
+OUT7="$(run_dryrun "fail-run-id-parse-failure")"
+CODE7=$?
+unset SOLVER_OFFLOAD_TEST_FAIL_AT
+if [ "$CODE7" -ne 0 ]; then
+  common_test_pass "id-parse-failure: yields non-zero exit (provider_create returned no id)"
+else
+  common_test_fail "id-parse-failure: yields non-zero exit" "$OUT7"
+fi
+if grep -q "destroy recovered-id-999 server" "$STUB_DESTROY_LOG" 2>/dev/null; then
+  common_test_pass "id-parse-failure: the resource provider_list_owned finds IS actually destroyed, not merely reported"
+else
+  common_test_fail "id-parse-failure: the resource provider_list_owned finds IS actually destroyed, not merely reported" "destroy log: $(cat "$STUB_DESTROY_LOG" 2>/dev/null) out=$OUT7"
+fi
 
 # =====================================================================
 # Summary

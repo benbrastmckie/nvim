@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # test-solver-offload-runstate.sh - Regression suite for lib/solver-offload-runstate-lib.sh and
 # solver-offload-reap.sh. No live API call: the reaper is exercised against a hand-written stub
-# adapter under a scratch lib/ directory, never the real hetzner adapter.
+# adapter under a scratch lib/ directory, never the real provider adapter.
 #
 # Exit codes: 0 all cases PASS; 1 at least one case FAILED; 2 environment error.
 
@@ -100,6 +100,7 @@ provider_preflight() { return 0; }
 provider_server_types() { :; }
 provider_locations() { :; }
 provider_create() { :; }
+provider_create_from_snapshot() { :; }
 provider_wait_ready() { :; }
 provider_list_owned() {
   # Only return entries when the caller's label matches what this fixture expects -- a stub
@@ -150,6 +151,7 @@ run_reaper2() {
 #      reported (via provider_list_all) and NEVER destroyed ----
 export XDG_STATE_HOME="${WORKDIR}/state-reaper1"
 mkdir -p "$XDG_STATE_HOME"
+# shellcheck source=/dev/null
 source "$RUNSTATE_LIB"
 runstate_open "reap-run-1" "lbl-reap-1" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
 runstate_record_resource "reap-run-1" "server" "lbl-reap-1" 0 >/dev/null
@@ -184,6 +186,7 @@ fi
 #      left open ----
 export XDG_STATE_HOME="${WORKDIR}/state-reaper2"
 mkdir -p "$XDG_STATE_HOME"
+# shellcheck source=/dev/null
 source "$RUNSTATE_LIB"
 runstate_open "reap-run-2" "lbl-reap-2" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
 runstate_record_resource "reap-run-2" "server" "lbl-reap-2" 0 >/dev/null
@@ -205,6 +208,7 @@ rm -f "$STUB_DESTROY_FAIL"
 # ---- a provider error on one record does not abort the others ----
 export XDG_STATE_HOME="${WORKDIR}/state-reaper3"
 mkdir -p "$XDG_STATE_HOME"
+# shellcheck source=/dev/null
 source "$RUNSTATE_LIB"
 runstate_open "reap-run-fail" "lbl-reap-fail" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
 runstate_record_resource "reap-run-fail" "server" "lbl-reap-fail" 0 >/dev/null

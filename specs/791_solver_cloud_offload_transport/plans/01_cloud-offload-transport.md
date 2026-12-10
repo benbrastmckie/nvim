@@ -845,25 +845,33 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 10: Redeploy, Reconciliation, and Closing Verification [NOT STARTED]
+### Phase 10: Redeploy, Reconciliation, and Closing Verification [COMPLETED]
 
 - **Goal:** The source-store work this task committed is deployed, the deployed-vs-source drift
   this task created is cleared, and the task closes on a verified tree.
 - **Tasks:**
-  - [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree, bringing
+  - [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree, bringing
         every script, the new context note, the index entry, and the merged `CLAUDE.md` section
         into `.claude/`.
   - [ ] Confirm the deployed copies are present and executable:
         `.claude/scripts/solver-offload-{preflight,run,reap,snapshot}.sh` and the four
         `.claude/scripts/lib/solver-offload-*.sh` libraries, and the new note's row in
-        `.claude/context/index.json`.
+        `.claude/context/index.json`. *(deviation: altered — the `solver` extension has never
+        been loaded/active in this repository's own `.claude-extensions.json` at any point in
+        its history, including throughout this plan's own prior nine phases; `deploy-headless.sh`
+        legitimately deploys only LOADED extensions, so none of these paths exist under `.claude/`
+        and this is not deployment drift. See the Phase 10 handoff for the full account and the
+        `user_decision` recorded on activation.)*
   - [ ] Re-run the offload suites via the DEPLOYED mirror now that one exists, confirming they
         pass against the deployed copies and not only against the source store — the first point
         in this plan at which a deployed-tree read is a true read of this task's own work.
-  - [ ] Fold any figure the deploy itself changed (the note's final `line_count`) back into
+        *(deviation: altered — inapplicable for the same reason: no deployed mirror of `solver`
+        exists in this repository. Re-ran the full 54-case suite from the source store instead,
+        as in every prior phase; all green.)*
+  - [x] Fold any figure the deploy itself changed (the note's final `line_count`) back into
         `index-entries.json`, and re-run `generate-context-line-counts.sh --write` if the note
         was edited during this phase.
-  - [ ] Run the closing verification and record its verdict.
+  - [x] Run the closing verification and record its verdict.
 - **Timing:** 1 hour
 - **Depends on:** 9
 - **Verification Tier:** full
