@@ -1,5 +1,5 @@
 ---
-next_project_number: 805
+next_project_number: 806
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 805
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,789,794,804 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,789,794,804,805 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,797,801 | 480,530,533,552,586,593,670,718,730,745,747,754,789 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798 | 561,594,719,728,755,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
@@ -104,8 +104,35 @@ next_project_number: 805
 ### Uncategorized
 
 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
+805 [NOT STARTED] — Make an offloaded solve replay locally instead of re-solving,...
 
 ## Tasks
+
+### 805. Make an offloaded solve replay locally instead of re-solving, without poisoning the local .lake
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Dependencies**: None
+
+**Description**: Make a remote solve replay locally instead of re-solving, and reconcile the preflight default shape with the authorized one. The offload transport provisions, builds and returns correctly today, but the final link does not replay: the carried outputs are re-solved on arrival, so a run pays for the remote solve and then solves again locally.
+
+MEASURED GROUND (a live Hetzner CCX43 in hel1, ~42 min, read off the round-trip research report in the sapience-hackathon repository, specs/025_prove_one_control_round_trips_from_a_rented_machine/reports/01_rented_machine_round_trip.md; every attempt below used `--package LogosAgentSystems` scoping and was judged by direct `ps` observation of a live `lean`/`cvc5` process, never by log text, because Lake replays a prior run's diagnostic output on a cache hit and `✅ Satisfying trace found` therefore prints either way).
+
+(1) `lake cache stage`/`unstage` with LAKE_ARTIFACT_CACHE=true and LAKE_RESTORE_ARTIFACTS -- what solver-offload-run.sh implements today, in its `stage`, `return` and `unstage` steps -- RE-SOLVED the control. A 3.3 MB staging directory (outputs.jsonl plus two .ltar bundles) unstaged cleanly into a local copy whose dependency tree was confirmed reused, and `lake build --package LogosAgentSystems ControlsReach` then re-invoked `lean` on Controls/Reach.lean. Confirmed twice.
+
+(2) `lake pack`/`lake unpack` of the root package only (29.8 MB) ALSO re-solved, even though the restored Reach.olean and its .trace/.hash/.ir siblings diffed byte-identical against the remote's own copies.
+
+(3) `lake pack`/`lake unpack` carrying the COMPLETE dependency tree (.lake/packages/*/.lake/build, 1.9 GB; 592 MB compressed) from the SAME solving run REPLAYED: 6.6 s, 1313 jobs, with a second monitored run showing no `lean` process on Reach.lean and no `cvc5` process at all, against the 658 s cold solve it replaced. The replay target was a scratch directory at a path different from both the remote's and the repository's own.
+
+DIAGNOSIS: Lake's freshness check for a root-package module depends on the exact identity of the dependency build the module was solved against, not merely its pinned revision -- a pure content and revision match was insufficient, so a dependency's compiled artifacts plausibly encode something build-instance-specific such as an absolute build path. A same-machine, same-directory rebuild immediately after the original IS instant (1.2 s, confirmed on the rented machine), so the mechanism works in the ordinary case; it is specifically the cross-machine transplant that needs the dependency tree carried too.
+
+THE CONSTRAINT THE FIX MUST RESPECT, which is why this is design work and not a substitution of one Lake verb for another: the dependency tree that makes the replay work is exactly what the `--package` scoping exists to exclude. Measured on both sides, the rented Ubuntu machine resolves libc.so.6 to /lib/x86_64-linux-gnu/libc.so.6 for both the Lean binary and libcvc5_cvc5.so, while the local NixOS machine resolves the same lookup through nix-ld to a /nix/store glibc; neither path exists on the other machine. Carrying the whole dependency tree into the repository's own .lake would therefore place Ubuntu-linked native libraries where a later build that genuinely needs cvc5 would load them. The measured replay avoided this only because it ran in a scratch directory and needed no solver. A fix that unpacks the Ubuntu tree over a live .lake trades a re-solve for a broken toolchain.
+
+WORK: (a) decide and implement how a replay is obtained without poisoning the local .lake -- candidates include a scratch replay root whose results are then harvested, carrying the dependency tree while excluding native .so files if that still replays (untested; attempt (3) carried everything), or a different freshness anchor -- and record the decision with its measurement in context/project/solver/domain/cloud-offload.md. (b) Keep lib/solver-offload-guard-lib.sh's content-identity check meaningful under whichever transport is chosen; its header currently names `lake cache stage`/`unstage` as the verbs it reads and writes, and lib/solver-offload-toolchain-lib.sh's toolchain_assert_staging_support probes `lake cache --help`. (c) Prove the replay with process observation, not log text, and seed a negative control that fails when a re-solve happens, so a future regression is caught rather than paid for. (d) Reconcile solver-offload-preflight.sh's default server type, ccx13, with the authorized default_shape in context/project/solver/domain/offload-policy.json, ccx43 -- the two disagree, so a preflight that passes does not establish that the shape an automatic run would rent is available.
+
+ALREADY FIXED, not part of this task: ~/.config/solver-offload/provider.conf was absent, so solver_offload_provider_load resolved no provider and every offload script exited 2 before its first check; the file now names hetzner, and preflight passes end to end against ccx43/hel1 (adapter, provider, server type, SSH key hamsa with its private half, ssh/rsync/git on PATH). Authorization is in place: a $5.00 standing ceiling per run, default shape hetzner ccx43/hel1, and the lean extension's own manifest already declares solver_cloud for task_type lean4, so a lean4 dispatch is told the offload exists and what it may spend.
+(e) Make a missing provider.conf diagnose itself. solver_offload_provider_load in lib/solver-offload-provider.sh calls `exit 2` on an unresolved provider, an unknown provider and an adapter that fails to source. solver-offload-preflight.sh calls it as `if solver_offload_provider_load ... 2>/tmp/solver-offload-preflight-adapter-err.$$; then`, so the function's own ERROR line lands in that temp file and the `exit 2` kills the script before the else-branch can cat it: the run prints its header and nothing else, and the temp file is left behind. Measured by removing provider.conf and re-running: exit 2, header only, diagnostic recoverable only from the orphaned /tmp file, of which three had accumulated. Have the function `return 1` and let each caller report, or have it write to stderr directly; either way a missing provider must say so on the terminal. Audit the other offload entry points for the same swallowing.
+
+---
 
 ### 804. Add popup todo checklist checkmate
 - **Status**: [IMPLEMENTING]
