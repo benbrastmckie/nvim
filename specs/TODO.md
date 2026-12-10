@@ -1,5 +1,5 @@
 ---
-next_project_number: 803
+next_project_number: 804
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 803
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,542,544,546,550,559,586,593,640,670,671,674,718,730,745,747,754,757,764,768,775,789,794,799,800,802 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,542,544,546,550,559,586,593,640,670,671,674,718,730,745,747,754,757,764,768,775,789,794,799,800,802,803 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 552,566,576,594,605,655,672,679,686,719,728,749,755,797,801 | 480,530,533,542,586,593,670,718,730,745,747,754,789 | core-agent-system, extensions, neovim, ... |
 | 3 | 561,595,720,729,769,798 | 552,594,719,728,755,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 454,596,721 | 561,595,720 | core-agent-system, neovim, agent-system |
@@ -73,6 +73,7 @@ next_project_number: 803
   └─ 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
     └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
 799 [NOT STARTED] — Turn recorded conclusion channel (b) evidence into open...
+803 [NOT STARTED] — Resolve the contradiction between the default...
 
 ### Agent System
 
@@ -117,6 +118,16 @@ next_project_number: 803
 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
 
 ## Tasks
+
+### 803. Landing verify v2 vs specs ignore posture
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: None
+
+**Description**: Resolve the contradiction between the default specs-tree-ignore posture and task-landing-verify.sh's V2 attribution check, which together make a whole class of task structurally unable to reach completed. THE CONTRADICTION: in a consumer repository running the default posture (the managed /specs/ block that scripts/init-specs.sh writes from runtime-file-patterns.sh's specs_tree_ignore_block on any repository tracking nothing under specs/ at init), a task whose only deliverables are specs/** entries can never land. task-landing-verify.sh's V2 attribution check refuses (exit 11, surfaced as exit 7 through update-task-status.sh) unless a non-merge commit on the integration branch carries a subject starting "task N:" or "task N phase ", and a wholly-ignored specs/ tree makes such a commit impossible to produce. The remedy V2 itself prints -- commit the work under the task's subject convention -- cannot be followed. MEASURED, not hypothesised, in the sf1-engine consumer at HEAD 6ab76f94: its .gitignore carries the managed block, `git ls-files specs/` returns 0, and its formal-model task-creation task (project_number 179) rests at [blocked] with its own issue log classifying this a blocking orchestration defect -- all five plan phases complete and its follow-on task set correctly filed in the Verification repository (309-313), yet the completion write refused with no state written. Four further consequences were observed in one sf1-engine session on 2026-12-10: every per-cycle orchestration commit exited 8 reporting "every positive pathspec was gitignored"; the conclusion stage's channel (b) and (c) specs/events.jsonl commits likewise; a completed research task's 43 KB report and its probe stayed untracked and so could not be cited from the tracked document they fed, which that task recorded as a design-record defect; and the task ledger (state.json, TODO.md) sits one `git clean` from loss. THE ASYMMETRY THAT HID IT: this source-store repository tracks specs/ (10483 files), so V2 passes here and the defect is invisible from the repository owning the checking script. SCOPE, a ruling and then its implementation: decide which surface yields. Candidate dispositions, to be argued from the two documents rather than assumed -- (a) V2 gains a documented exemption when a task's declared deliverables lie wholly within an ignored tree, falling back to another attribution witness such as the artifact set or the events ledger instead of refusing; (b) landing verification is skipped for such a task, loudly and recorded, never silently; (c) the ignore posture narrows so durable task provenance (state.json, TODO.md, reports, plans, summaries) stays tracked while genuinely ephemeral runtime files do not; (d) the posture stands as written and a task of this class is defined to rest at some status other than completed, with that terminus documented so it stops reading as a defect. Whichever is chosen must state what a consumer already in the ignored posture does about tasks already stuck in it, sf1-engine's 179 included. OUT OF SCOPE: removing any consumer repository's managed ignore block, which is that repository's own documented posture and its owner's decision; context/standards/orchestrator-runtime-files.md's existing manual opt-in runbook already covers the reverse direction and is not revoked here. EDIT TARGETS, every one a source-store path, which is why this task is filed in this repository rather than in sf1-engine per the source-store task-siting rule: scripts/task-landing-verify.sh, scripts/lib/runtime-file-patterns.sh, context/standards/orchestrator-runtime-files.md.
+
+---
 
 ### 802. Opencode z3 divergence ruling
 - **Status**: [NOT STARTED]
