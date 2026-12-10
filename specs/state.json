@@ -7829,6 +7829,7 @@
         "__WHOLE_TREE__",
         "agent-system/extensions/core/commands/orchestrate.md",
         "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
         "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
         "agent-system/extensions/lean/manifest.json",

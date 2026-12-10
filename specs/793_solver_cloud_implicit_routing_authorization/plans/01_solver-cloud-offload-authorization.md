@@ -274,31 +274,35 @@ by reading the stage at HEAD before editing and diffing that the other eight are
 
 ---
 
-### Phase 4: The Authorization Ladder, Its Decision Record, and the Two-Cycle Non-Replay Test [NOT STARTED]
+### Phase 4: The Authorization Ladder, Its Decision Record, and the Two-Cycle Non-Replay Test [COMPLETED]
 
 **Goal**: The ladder is written down, the no-command choice is recorded durably, and D1's replay
 mitigation is pinned by a test rather than asserted.
 
 **Tasks**:
-- [ ] Write `offload-authorization.md`: the policy schema; absent file means nothing is offloaded;
+- [x] Write `offload-authorization.md`: the policy schema; absent file means nothing is offloaded;
       the `--offload-ceiling` override; and the ladder — under the ceiling the agent offloads and
       reports its spend; over it the agent does NOT offload, it records the candidate (Phase 1) and
       returns a blocking `user_decision` naming the exact target and estimate, with self-describing
       `options[]` strings and no `description` field, which parks and surfaces at the next turn
-      boundary through the existing `pending_ask_user[]` relay.
-- [ ] Record D1's amendment there: the turn-boundary answer is recorded with `--obligation` naming
+      boundary through the existing `pending_ask_user[]` relay. *(completed)*
+- [x] Record D1's amendment there: the turn-boundary answer is recorded with `--obligation` naming
       the exact target and estimate, and a later cycle verifies discharge rather than replaying.
       State the residual honestly — instruction-anchored, not an unforgeable gate, with D2's reason
-      none is built.
-- [ ] Write `no-offload-command-decision.md` following `format-decision.md`'s precedent: why
+      none is built. *(completed)*
+- [x] Write `no-offload-command-decision.md` following `format-decision.md`'s precedent: why
       offload is reached implicitly rather than by command, and the ground research established
       (no authorization or ceiling mechanism existed; no agent prompt in the solver or lean
-      extension mentioned offload at all).
-- [ ] Add a pointer line in `cloud-offload.md` to the new authorization doc.
-- [ ] Add a two-cycle group modelled on Group 16: cycle N records an obligation-carrying
+      extension mentioned offload at all). *(completed; rewrote two backtick-wrapped `/offload`
+      references after gate24's dead-command-recommendation lint correctly flagged them -- see
+      Phase 3's verification notes)*
+- [x] Add a pointer line in `cloud-offload.md` to the new authorization doc. *(completed)*
+- [x] Add a two-cycle group modelled on Group 16: cycle N records an obligation-carrying
       authorization; cycle N+1's dispatch for the same task renders it under `## Prior Decisions`
       with its `Obligation:` line AND the verify-discharge instruction, and the rendered text
       carries the exact target and estimate so it cannot read as a standing blank cheque.
+      *(completed: Group 32, authored and landed in Phase 3's commit -- see that phase's
+      deviation note)*
 
 **Timing**: 1.5 hours
 

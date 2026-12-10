@@ -4,6 +4,12 @@ Sends a Lake target to a rented machine, builds it there, and brings the root pa
 outputs home into the local Lake cache. The unit of offload is a Lake target: cvc5 is linked
 into the Lean process, so no separate solver process exists to intercept at the query level.
 
+**Who decides to use this transport, and under what authorization**: see
+`offload-authorization.md` for the standing ceiling, the per-invocation `--offload-ceiling`
+override, and the authorization ladder; `no-offload-command-decision.md` for why that ladder is
+reached implicitly by the agent already doing the solving rather than through a dedicated
+command.
+
 ## The Adapter Seam
 
 `lib/solver-offload-provider.sh` is the provider-agnostic dispatcher: it resolves
