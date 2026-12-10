@@ -441,17 +441,24 @@ a silently dead `z3` entry.
 
 ## Testing & Validation
 
-- [ ] A declared task type (`lean4`, `solver`) receives `solver_cloud_context`; an undeclared one
+- [x] A declared task type (`lean4`, `solver`) receives `solver_cloud_context`; an undeclared one
       (`meta`) does not, and its Stage 3.5 region is byte-identical to a pre-change build.
-- [ ] The injection degrades to the empty string on lookup miss, absent policy file and unreadable
-      reader — the same posture as its eight neighbours.
-- [ ] An absent policy file offloads nothing, asserted at the reader and again at the injection.
-- [ ] The hook records a candidate for an over-cost build, records nothing when either figure is
-      unavailable, and contains no provisioning entry point (static assertion).
-- [ ] `--offload-ceiling N` overrides the policy ceiling for one invocation and leaves no state.
-- [ ] The two-cycle test shows cycle N+1 rendering the obligation-carrying authorization with its
+      *(verified: Group 31 Cases 1-3)*
+- [x] The injection degrades to the empty string on lookup miss, absent policy file and unreadable
+      reader — the same posture as its eight neighbours. *(verified: Group 31 Case 3)*
+- [x] An absent policy file offloads nothing, asserted at the reader and again at the injection.
+      *(verified: test-solver-offload-policy.sh's absent case + Group 31 Case 3)*
+- [x] The hook records a candidate for an over-cost build, records nothing when either figure is
+      unavailable, and contains no provisioning entry point (static assertion). *(verified:
+      test-solver-offload-candidate-check.sh, 8/8)*
+- [x] `--offload-ceiling N` overrides the policy ceiling for one invocation and leaves no state.
+      *(verified: Group 31 Case 4)*
+- [x] The two-cycle test shows cycle N+1 rendering the obligation-carrying authorization with its
       `Obligation:` line, its verify-discharge instruction, and its exact target and estimate.
-- [ ] Both new solver suites and the extended ledger suite pass when run directly.
+      *(verified: Group 32, 5/5)*
+- [x] Both new solver suites and the extended ledger suite pass when run directly. *(verified:
+      test-solver-offload-policy.sh 7/7, test-solver-offload-candidate-check.sh 8/8,
+      test-solver-offload-ledger.sh 12/12)*
 
 ## Rollback/Contingency
 
