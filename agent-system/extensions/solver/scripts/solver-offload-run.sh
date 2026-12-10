@@ -169,6 +169,7 @@ do_destroy() {
     return 0
   fi
   STILL_RUNNING_MSG="one or more resources under run label ${RUN_LABEL} (run ${RUN_ID}) may still be running -- finish disposal with: bash ${SCRIPT_DIR}/solver-offload-reap.sh ${RUN_ID}"
+  echo "${STILL_RUNNING_MSG}" >&2
   return 1
 }
 
