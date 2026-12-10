@@ -1,7 +1,7 @@
 # Implementation Plan: Task #793
 
 - **Task**: 793 - Solver cloud implicit routing authorization
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7.5 hours
 - **Dependencies**: None (no edge to task 670 — see D4)
 - **Research Inputs**: specs/793_solver_cloud_implicit_routing_authorization/reports/01_solver_cloud_implicit_routing_authorization.md

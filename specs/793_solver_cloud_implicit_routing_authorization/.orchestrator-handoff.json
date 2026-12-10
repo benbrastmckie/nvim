@@ -1,26 +1,16 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Authored a six-phase light-tier plan for the implicit solver-cloud offload route: an additive ninth Stage 3.5 solver_cloud_context output gated by routing_lookup_flat, the --offload-ceiling per-invocation override threaded at four points (the research report's three-point account was corrected after finding skill-orchestrate/SKILL.md:79 also carries the --lit passthrough), an absent-safe policy file, a record-only verification hook with a new ledger record-candidate subcommand, and the authorization ladder plus its no-command decision record. The report's one flagged analytical leg was spot-checked live rather than carried forward: carrying the over-ceiling authorization in .decisions.json would turn one turn-boundary answer into a permanently-rendered standing authorization, so the plan amends the design to obligation-scoped recording pinned by a two-cycle test, and takes no new core gate (plan Decisions D1/D2).",
+  "dispatch_seq": 36,
+  "summary": "Implemented the implicit solver-cloud offload authorization design across six phases: an absent-safe policy file/reader, a record-only verification hook, an additive ninth Stage 3.5 solver_cloud_context injection plus --offload-ceiling threaded through the full /orchestrate chain (a necessary fifth touch point at orchestrate-cycle-plan.sh was added beyond the plan's stated four), the authorization ladder's decision records pinned by a two-cycle non-replay test, manifest declarations/registration, and a clean redeploy. deploy-headless.sh's final run landed RESULT=landed_verify_clean; verify-deploy.sh --skip-slow passed 43/43; every phase-level full-tier verify-touched.sh battery showed zero NEW test failures.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/793_solver_cloud_implicit_routing_authorization/plans/01_solver-cloud-offload-authorization.md",
-      "summary": "Six-phase light-tier plan for the Stage 3.5 injection, the ceiling override, the policy file, the record-only hook, and the obligation-scoped authorization ladder."
+      "type": "summary",
+      "path": "specs/793_solver_cloud_implicit_routing_authorization/summaries/01_solver-cloud-offload-authorization-summary.md",
+      "summary": "Six-phase implementation summary covering all files changed, decisions, plan deviations, and verification results."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research, and the report's one flagged analytical leg was spot-checked live this dispatch and resolved into an amended design with a pinning test rather than left open.",
-    "evidence": [
-      "The over-ceiling authorization leg was checked against four live reads (orchestrate-record-decision.sh append-only header, orchestrate-build-dispatch.sh:1369-1395 render, :683-713 fingerprint-only supersession, Group 16 of test-orchestrate-build-dispatch.sh) and the report's recommendation amended in plan Decisions D1",
-      "No core widening beyond the task's permitted injection output plus flag is required under the amended design (plan Decisions D2)",
-      "Tier Justification selector calls were run once per phase over each whole declared Files-to-modify set; validate-artifact.sh passes with one size WARN and no fabricated-claim warnings",
-      "plan-file-scope-harvest.sh extracts all 19 declared paths including the __WHOLE_TREE__ sentinel"
-    ]
-  },
-  "dispatch_seq": 35
+  ]
 }

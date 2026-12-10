@@ -1,5 +1,121 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 36,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/793_solver_cloud_implicit_routing_authorization/summaries/01_solver-cloud-offload-authorization-summary.md",
+      "summary": "Six-phase implementation of the implicit solver-cloud offload route: the policy file and reader, the record-only verification hook, the ninth Stage 3.5 solver_cloud_context injection with --offload-ceiling threaded through the full /orchestrate chain, the authorization ladder's decision records pinned by a two-cycle non-replay test, manifest/registration, and a clean redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented the implicit solver-cloud offload authorization design across six phases: an absent-safe policy file/reader, a record-only verification hook, an additive ninth Stage 3.5 solver_cloud_context injection plus --offload-ceiling threaded through the full /orchestrate chain (including a necessary fifth touch point at orchestrate-cycle-plan.sh beyond the plan's stated four), the authorization ladder's decision records pinned by a two-cycle non-replay test, manifest declarations/registration, and a clean redeploy (RESULT=landed_verify_clean). All DONE WHEN criteria verified; zero new test regressions across 344+199+... suite runs."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/commands/orchestrate.md",
+    "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+    "agent-system/extensions/lean/manifest.json",
+    "agent-system/extensions/solver/README.md",
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/context/project/solver/domain/no-offload-command-decision.md",
+    "agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md",
+    "agent-system/extensions/solver/context/project/solver/domain/offload-policy.json",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/solver/manifest.json",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-policy-lib.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-candidate-check.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-ledger.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-candidate-check.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-ledger.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-policy.sh",
+    "specs/793_solver_cloud_implicit_routing_authorization/plans/01_solver-cloud-offload-authorization.md",
+    "specs/793_solver_cloud_implicit_routing_authorization/summaries/01_solver-cloud-offload-authorization-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Threading a new per-invocation flag through /orchestrate (the --lit pattern) requires FIVE touch points, not the four documented for --lit at the time of writing: commands/orchestrate.md's flag table, skill-orchestrate/SKILL.md's Move 1 passthrough, orchestrate-cycle-plan.sh's OWN parse arm plus build_args forward (SKILL.md's call targets cycle-plan.sh, which re-parses and re-forwards --lit/--model itself before ever reaching orchestrate-build-dispatch.sh), orchestrate-build-dispatch.sh's parse arm, and the one conditional read. Omitting the cycle-plan.sh step silently drops the flag before it ever reaches the composer.",
+      "category": "PATTERN",
+      "source_artifact": "specs/793_solver_cloud_implicit_routing_authorization/summaries/01_solver-cloud-offload-authorization-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "orchestrate-cycle-plan",
+        "flag-threading",
+        "per-invocation-override",
+        "orchestrate-build-dispatch",
+        "stage-3.5"
+      ]
+    },
+    {
+      "content": "verify-deploy.sh gate20's (orchestrator context budget lock) real default is ORCHESTRATOR_BUDGET_GATE_MODE=hard (confirmed at the script's own flag-default line), NOT 'warn' -- a sibling test suite's (test-verify-deploy-context-budget.sh) own baseline-establishment step exports warn for ITS OWN fixture purposes, and captured console output from that step can read misleadingly as if warn were the live default. Any edit to commands/orchestrate.md or skills/skill-orchestrate/SKILL.md that grows the file past its configured ceiling (orchestrator-context-budget.json) is a HARD FAIL in production, not an advisory warning.",
+      "category": "CONFIG",
+      "source_artifact": "specs/793_solver_cloud_implicit_routing_authorization/summaries/01_solver-cloud-offload-authorization-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "gate20",
+        "context-budget",
+        "orchestrator-budget-gate-mode",
+        "verify-deploy",
+        "ceiling"
+      ]
+    },
+    {
+      "content": "lint-dead-command-recommendations.sh's Layer 2b flags ANY backtick-wrapped slash-command reference lacking a commands/*.md definition file, regardless of surrounding prose intent -- including a decision-record document that deliberately NAMES a rejected/nonexistent command (e.g. '`/offload`-style command is added') to explain why it was NOT built. No exemption marker exists for this case (only builtin-cmd-ok, for Claude Code built-ins). The fix is textual: drop the backtick-wrapped slash-command shape from the prose entirely rather than trying to find a disable mechanism.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/793_solver_cloud_implicit_routing_authorization/summaries/01_solver-cloud-offload-authorization-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "lint-dead-command-recommendations",
+        "decision-record",
+        "gate24",
+        "backtick-command-reference"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-cycle-plan.sh flag forwarding",
+      "value": "A per-invocation flag passed to /orchestrate's SKILL.md Move 1 call does NOT reach orchestrate-build-dispatch.sh automatically -- SKILL.md calls orchestrate-cycle-plan.sh, which has its OWN independent flag parse-loop and must explicitly forward each flag into its own build_args array before orchestrate-build-dispatch.sh ever sees it. The documented three-or-four-point --lit threading pattern omits this intermediate hop.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+    },
+    {
+      "subject": "verify-deploy.sh gate20 default mode",
+      "value": "ORCHESTRATOR_BUDGET_GATE_MODE's real production default is 'hard' (per-file context-budget ceiling violations are a hard FAIL), not 'warn' as a sibling test fixture's own captured baseline-check output can misleadingly suggest when that fixture deliberately exports warn for its own isolated test cases.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/verify-deploy.sh:745"
+    },
+    {
+      "subject": "lint-dead-command-recommendations.sh scope",
+      "value": "This lint flags a backtick-wrapped slash-command reference with no definition file EVEN when the surrounding prose is a decision record explaining why that command was deliberately NOT built. There is no exemption marker for 'intentionally rejected command name' (only builtin-cmd-ok for Claude Code built-ins) -- a decision record discussing a rejected command name must avoid the backtick-wrapped slash form entirely.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-dead-command-recommendations.sh"
+    },
+    {
+      "subject": "solver extension cloud offload authorization design",
+      "value": "Decided to carry a one-time over-ceiling offload authorization in .decisions.json ONLY with an --obligation field naming the exact target and estimate, never as a bare recorded answer -- because .decisions.json is append-only and rendered into EVERY later dispatch for a task under 'treat these as settled', so a bare answer would silently become a standing blank-cheque authorization for a later cycle's different, larger estimate. The obligation field triggers an existing verify-discharge instruction in orchestrate-build-dispatch.sh rather than requiring new plumbing.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md"
+    },
+    {
+      "subject": "skill_get_extension_dir hook resolution",
+      "value": "A manifest's top-level hooks.verification entry only fires for a dispatch whose task_type EXACTLY matches that manifest's own single task_type string (skill_get_extension_dir does an exact string match, never a membership check against a declared array) -- so declaring a routing block like solver_cloud for multiple task_types (e.g. both 'solver' and 'z3') does NOT make the owning extension's hook fire for all of them; only the manifest's own task_type value ever resolves its hook.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/skill-base.sh:167"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796860871_bc3736",
     "agent_type": "general-implementation-agent",
@@ -8,9 +124,10 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
   },
-  "dispatch_seq": 36,
   "proposed_file_scope": [
     "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
   ]

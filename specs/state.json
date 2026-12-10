@@ -7817,7 +7817,7 @@
     {
       "project_name": "solver_cloud_implicit_routing_authorization",
       "title": "The agent already solving reaches for the cloud itself, inside a budget it was given",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "topic": "solver-extension",
       "description": "Make the offload something whichever agent is already doing the solving reaches for when it is warranted, with no new command, and with money never spent unless it was authorised. GROUND (measured 2026-12-08): agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh already performs Stage 3.5 with six numbered injection outputs -- memory_context, sapience_notes_instruction, deploy_ordering_instruction, lit_context, effort_note, hard_contracts_block (resolved through routing_lookup_flat \"hard_contracts\" \"$task_type\"), deploy_freshness_context and lean_readiness_context -- and that last one is ALREADY a per-extension injection owned by the lean extension, with the file stating a shared failure-degrades-to-empty precedent for memory_context, lit_context and deploy_freshness_context. So the seam this needs exists and has a working exemplar: a solver_cloud_context injection is additive at a proven point, not a refactor of the core. Extensions already declare lifecycle hooks in manifest.json, and extensions/typescript/manifest.json carries a verification hook as the live exemplar; the lean extension's manifest declares no hooks object today. THE ONE GENUINE CONSTRAINT: a dispatched subagent cannot ask the user anything -- AskUserQuestion is withheld from every Agent-tool dispatch of a named subagent_type -- so asking mid-dispatch whether to spend money is not available, and the design must put the authorisation somewhere else. WORK: (1) THE INJECTION. A solver_cloud_context block, following the existing six outputs' shape and their failure-degrades-to-empty posture, that tells any dispatch of a declared task type -- at least lean4 and the solver type -- that offload exists, what it would cost, and what it is already allowed to spend. Resolve the declared set through the routing lookup the hard-mode contracts already use rather than hard-coding a list. (2) THE NOTICE. A verification-stage hook that sees a build cost more than its expected cost and RECORDS an offload candidate in the ledger. Recording is not acting: the hook never provisions anything. (3) THE POLICY. A durable file carrying the standing ceiling, the default machine shape and the provider, with a per-invocation override threaded through /orchestrate the way --lit already is -- per-invocation only, no sticky state. (4) THE AUTHORISATION LADDER, which is the heart of this task. Under the standing ceiling the agent offloads and reports what it spent. Over the ceiling it does NOT offload: it records the request with its estimate and parks, and the request surfaces at the next turn boundary, where the user is at a keyboard and can be asked. Money is spent only against a standing authorisation or a turn boundary, never against an agent's own judgment in the middle of a dispatch. State what happens when the policy file is absent, which must be that nothing is offloaded. (5) THE DECISION RECORD. Write down why there is no command for this, so the question is not reopened. Research is free to REFUTE the design above; if the implicit route turns out to be infeasible or to cost more than it saves, add the command instead and record what made it necessary. TERRITORY ALREADY CLAIMED, checked 2026-12-08: open task 670 (on hold, behind five dependencies) builds the two-root contract in this same agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh. No dependency edge is taken, by decision: the injection added here is an additive seventh output and 670 s work is the two-root contract, a different region of one file. Re-read the file live before editing, add the output beside its six neighbours without restructuring the stage, and say in the summary what the file looked like when the edit landed. LEFT OUT: the transport and the provider adapters; the estimator's own internals; and any widening of the core beyond the one additive injection output and the flag that feeds it -- if the design turns out to need more of the core than that, stop and say so rather than taking it. DONE WHEN: a dispatch of a declared task type receives the injection and a dispatch of an undeclared one does not; the injection degrades to empty on failure like its neighbours; the hook records a candidate for an over-cost build and provisions nothing; a run under the ceiling offloads and reports its spend; a run over the ceiling parks with its estimate and surfaces at the next turn; an absent policy file offloads nothing; and the decision record states the choice and its ground",
@@ -7850,7 +7850,7 @@
         "agent-system/extensions/solver/scripts/tests/test-solver-offload-policy.sh"
       ],
       "created": "2026-12-09T05:40:50Z",
-      "last_updated": "2026-12-10T08:53:12Z",
+      "last_updated": "2026-12-10T10:16:15Z",
       "session_id": "sess_1796860871_bc3736",
       "artifacts": [
         {
@@ -7862,6 +7862,11 @@
           "path": "specs/793_solver_cloud_implicit_routing_authorization/plans/01_solver-cloud-offload-authorization.md",
           "type": "plan",
           "summary": "Six-phase light-tier plan for the Stage 3.5 injection, the ceiling override, the policy file, the record-only hook, and the obligation-scoped authorization ladder."
+        },
+        {
+          "path": "specs/793_solver_cloud_implicit_routing_authorization/summaries/01_solver-cloud-offload-authorization-summary.md",
+          "type": "summary",
+          "summary": "Six-phase implementation summary covering all files changed, decisions, plan deviations, and verification results."
         }
       ],
       "next_artifact_number": 2,
@@ -7934,7 +7939,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 35
-      }
+      },
+      "completion_summary": "Implemented the implicit solver-cloud offload authorization design across six phases: an absent-safe policy file/reader, a record-only verification hook, an additive ninth Stage 3.5 solver_cloud_context injection plus --offload-ceiling threaded through the full /orchestrate chain (including a necessary fifth touch point at orchestrate-cycle-plan.sh beyond the plan's stated four), the authorization ladder's decision records pinned by a two-cycle non-replay test, manifest declarations/registration, and a clean redeploy (RESULT=landed_verify_clean). All DONE WHEN criteria verified; zero new test regressions across 344+199+... suite runs."
     },
     {
       "project_number": 797,
