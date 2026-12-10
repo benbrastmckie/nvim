@@ -100,6 +100,28 @@ if ! command -v git >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
   exit 2
 fi
 
+# Structural precondition, checked against COMMITTED history because that is exactly what the
+# `git worktree add --detach "$WT" HEAD` fixture below will contain. Every $WT path this suite
+# uses is under agent-system/extensions/core, so a repository whose HEAD does not carry that
+# tree -- any consumer repository the system deploys into -- cannot build the fixture at all.
+# Without this check the suite proceeded anyway and emitted fifteen cascading rc=127 failures
+# whose first line was an unexplained `cp: cannot stat`, which reads as a defect in the gate
+# cache rather than an unbuildable fixture. Fail fast with the real reason instead.
+#
+# This deliberately stays a FAILURE and is NOT softened to `exit 0`: run-all.sh has no in-suite
+# skip channel (its only SKIP accounting is the exec-bit branch), so a zero exit would be
+# counted as a PASS -- a vacuous green on a suite that never ran a single assertion. The
+# condition is classified where that mechanism belongs: a known-failures.txt row, which marks
+# this suite EXPECTED rather than NEW.
+if ! git -C "$REPO_ROOT" cat-file -e \
+     HEAD:agent-system/extensions/core/scripts/tests/run-all.sh 2>/dev/null; then
+  echo "ERROR: this suite needs a repository whose COMMITTED HEAD carries the" \
+       "agent-system/extensions/core source store; '$REPO_ROOT' does not (it is a deploy" \
+       "consumer, so its worktree fixture would be empty of every path this suite drives)." \
+       "Run it from the repository that owns the source store." >&2
+  exit 2
+fi
+
 # shellcheck source=/dev/null
 source "$REGISTRY_LIB"
 # shellcheck source=/dev/null
