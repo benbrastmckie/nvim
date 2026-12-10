@@ -144,28 +144,34 @@ of the working tree.
 
 ---
 
-### Phase 2: Verify the protected surfaces and redeploy [NOT STARTED]
+### Phase 2: Verify the protected surfaces and redeploy [COMPLETED]
 
 **Goal**: Nothing outside the two intended passages moved, and the deployed tree matches the
 source store.
 
 **Tasks**:
-- [ ] Diff the landed file against its pre-edit text and confirm the only changed hunks are
+- [x] Diff the landed file against its pre-edit text and confirm the only changed hunks are
       Passages A and B. In particular confirm byte-identity of symptom 3's quoted incident command
       in `## The Defect`, the generic gate-script entry in `## Conforming Examples`, the whole
       `## Canonical Agent-Contract Bullet (Generated-Copy Source)` section, and
-      `## The Canonical Idiom`'s code block.
-- [ ] Confirm every live carrier of the contract bullet is unmodified in this task's diff, and run
+      `## The Canonical Idiom`'s code block. *(completed: `git diff HEAD~1 HEAD` shows exactly
+      two additive hunks, Passage A and Passage B; every other line byte-identical)*
+- [x] Confirm every live carrier of the contract bullet is unmodified in this task's diff, and run
       `bash agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh` to confirm Check H
-      still passes.
-- [ ] Confirm `external-process-wait.md` is unmodified.
-- [ ] Re-read both passages for task-number references, entry ids, record-versioning language, and
+      still passes. *(completed: 25 live carriers found via grep, none touched by this task's
+      diff; lint run reports 541 passed, 0 failed, Check H section all PASS)*
+- [x] Confirm `external-process-wait.md` is unmodified. *(completed: `git diff HEAD~1 HEAD --stat`
+      for that path is empty)*
+- [x] Re-read both passages for task-number references, entry ids, record-versioning language, and
       any fixed auto-background figure in seconds — in particular that no `180s` threshold appears.
-- [ ] `bash .claude/scripts/deploy-headless.sh` and confirm `RESULT=landed_verify_clean`.
-- [ ] Decide and record, for the completion summary, whether a `validate-bounded-waiter.sh` leg for
+      *(completed: targeted grep over both passages returns no hits)*
+- [x] `bash .claude/scripts/deploy-headless.sh` and confirm `RESULT=landed_verify_clean`.
+      *(completed: RESULT=landed_verify_clean)*
+- [x] Decide and record, for the completion summary, whether a `validate-bounded-waiter.sh` leg for
       the forking-wrapper shape is worth proposing as a follow-up, with the safe-conjunction
       problem stated (a bare `setsid` is legitimate elsewhere, so a one-leg match would generate
-      false positives).
+      false positives). *(completed: judgment recorded in the implementation summary — not
+      proposed, for lack of a safe discriminating conjunction)*
 
 **Timing**: 0.5 hours
 
