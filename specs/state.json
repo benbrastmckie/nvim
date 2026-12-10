@@ -9114,54 +9114,28 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796860871_bc3736",
-    "recorded_at": "2026-12-10T10:19:40Z",
+    "session_id": "sess_1796922560_42f7e3",
+    "recorded_at": "2026-12-10T19:54:33Z",
     "tasks": [
       {
-        "number": 439,
-        "title": "Rule on the propagation model for the bounded-wait agent contract",
+        "number": 800,
+        "title": "solver_offload_disposal_guard",
         "outcome": "completed",
-        "milestone": "M17"
+        "milestone": "M24"
       },
       {
-        "number": 790,
-        "title": "The z3 extension becomes a solver extension: one capability extension for z3 and cvc5",
+        "number": 802,
+        "title": "opencode_z3_divergence_ruling",
         "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 791,
-        "title": "Heavy solving runs on a rented CPU, with the oleans landing back in the repository",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 792,
-        "title": "What a solving run will cost, said as a range it can stand behind",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 793,
-        "title": "The agent already solving reaches for the cloud itself, inside a budget it was given",
-        "outcome": "completed",
-        "milestone": null
+        "milestone": "M24"
       }
     ],
     "milestones": [
-      "M17"
+      "M24"
     ],
     "route_verdicts": [
       {
-        "task": 439,
-        "verdict": "implement_direct",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 790,
+        "task": 800,
         "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
@@ -9169,31 +9143,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 790,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 791,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 791,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 792,
+        "task": 802,
         "verdict": "light_plan",
         "phase": "research",
         "from_group": "plan",
@@ -9201,7 +9151,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 792,
+        "task": 800,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -9209,15 +9159,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 793,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 793,
+        "task": 802,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
