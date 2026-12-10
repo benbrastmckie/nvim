@@ -15,7 +15,7 @@
 |---|---|---|---|
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 0/1 | none |
 | [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 0/6 | none |
-| [M24: The solver extension disposes what it rents, and owns no diverged copy](#milestone-m24) | planned | 0/2 | none |
+| [M24: The solver extension disposes what it rents, and owns no diverged copy](#milestone-m24) | planned | 2/2 | none |
 | [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 0/3 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 0/10 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 0/2 | none |
@@ -42,14 +42,11 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-10T10:19:40Z -- session sess_1796860871_bc3736
+Recorded 2026-12-10T19:54:33Z -- session sess_1796922560_42f7e3
 
 ```
-439 completed       Rule on the propagation model for the bounded-wait agent contract
-790 completed       The z3 extension becomes a solver extension: one capability extension for z3 ...
-791 completed       Heavy solving runs on a rented CPU, with the oleans landing back in the repos...
-792 completed       What a solving run will cost, said as a range it can stand behind
-793 completed       The agent already solving reaches for the cloud itself, inside a budget it wa...
+800 completed       solver_offload_disposal_guard
+802 completed       opencode_z3_divergence_ruling
 ```
 
 ### Dispatch order
@@ -61,8 +58,8 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 542, 544, 546, 550, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 764, 768, 775, 789, 794, 799, 800, 802
-2. 552, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 797, 801
+1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 542, 544, 546, 550, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 768, 775, 789, 794, 803, 804
+2. 552, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 764, 797, 799, 801
 3. 561, 595, 720, 729, 769, 798
 4. 454, 596, 721
 5. 641, 722
@@ -113,17 +110,11 @@ Make a bounded wait survive: stop the hook refusing a write that documents the a
 
 The solver capability extension landed with cloud offload, a cost model and implicit routing, and is loaded here. What remains before review: a teardown that trusted an identifier it can lose and left two rented servers up, and a git-tracked .opencode copy diverged from a renamed source store.
 
-- **Progress**: planned -- 0/1 batches, 0/2 tasks done -- The capability landed outside any batch; both members are residue of that landing -- a rented server left up, and a copy nothing checks.
+- **Progress**: planned -- 1/1 batches, 2/2 tasks done -- The capability landed outside any batch; both members are residue of that landing -- a rented server left up, and a copy nothing checks.
 - **Review**: none
 - **Gate**: Offload teardown is driven by the owned-resource listing, so no run leaves a rented server up when provisioning returns an empty identifier; and the diverged git-tracked .opencode z3 copy carries a landed ruling, either its removal or its coverage by a gate that names it.
 
-**Batch 1** -- The two residues of the z3-to-solver landing: dispose rented servers, rule the diverged copy
-
-```
-/orchestrate 800, 802
-800 ready           solver_offload_disposal_guard
-802 ready           opencode_z3_divergence_ruling
-```
+**Batch 1** (done) -- The two residues of the z3-to-solver landing: dispose rented servers, rule the diverged copy
 
 <a id="milestone-m12"></a>
 ## M12: The verification battery means what it says, and narrows to what an edit touched
@@ -416,12 +407,14 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 674 HOLD            Build batch worktree cleanup, retention on partial batches, and orphan report...
 686 HOLD            Create the per-batch worktree and batch branch when isolation is declared on
 789 PARTIAL         Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop t...
+764 blocked:803     Carve out the gitignored-specs case in task-landing-verify.sh's V2 attributio...
 769 blocked:755     Bring the orchestrator eager-load budget back under baseline, trim before bump
 797 blocked:745,789 A command that answers which batch to run next, scoped to a goal and ranked b...
 798 blocked:797     A task can name a prerequisite in another repository, surfaced but never gating
+799 blocked:803     Turn recorded conclusion channel (b) evidence into open tasks, ranked by recu...
 757 ready           fix_backlog_prompt_filter_arg_strlen
-764 ready           Carve out the gitignored-specs case in task-landing-verify.sh's V2 attributio...
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...
 794 ready           reduce_orchestrate_per_phase_overhead
-799 ready           Turn recorded conclusion channel (b) evidence into open tasks, ranked by recu...
+803 ready           landing_verify_v2_vs_specs_ignore_posture
+804 ready           add_popup_todo_checklist_checkmate
 ```
