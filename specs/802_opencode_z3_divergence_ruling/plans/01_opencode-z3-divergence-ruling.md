@@ -134,27 +134,31 @@ entry with no executable surface.
 
 ---
 
-### Phase 2: Delete `.opencode/extensions/z3` and close the ruling [IN PROGRESS]
+### Phase 2: Delete `.opencode/extensions/z3` and close the ruling [COMPLETED]
 
 **Goal**: The directory is gone from git with the ruling's grounds in the commit message, and no
 dangling reference into it survives anywhere in the repository.
 
 **Tasks**:
-- [ ] Confirm the tracked file set with `git ls-files .opencode/extensions/z3` immediately before
+- [x] Confirm the tracked file set with `git ls-files .opencode/extensions/z3` immediately before
       deleting; if it is not the 14 paths declared below, delete what is actually tracked and
-      record the difference.
-- [ ] Delete the directory with `git rm -r .opencode/extensions/z3` (this stages the removal
-      directly -- do not reach for a directory-pathspec `git add` afterward).
-- [ ] Run `git grep -n "extensions/z3"` repo-wide. If it reports a dangling link outside the two
+      record the difference. *(completed: matched the 14 declared paths exactly)*
+- [x] Delete the directory with `git rm -r .opencode/extensions/z3` (this stages the removal
+      directly -- do not reach for a directory-pathspec `git add` afterward). *(completed)*
+- [x] Run `git grep -n "extensions/z3"` repo-wide. If it reports a dangling link outside the two
       files Phase 1 already handled, stop and report it rather than editing an undeclared path.
-- [ ] Commit with `task 802: delete the diverged .opencode/extensions/z3 copy`, and state in the
+      *(completed: every remaining repo-wide hit is inside specs/** (archived task records,
+      exempt) or a pre-existing install/uninstall-extension.sh usage-example comment naming
+      `.claude/extensions/z3`, not `.opencode/`; no dangling link survives)*
+- [x] Commit with `task 802: delete the diverged .opencode/extensions/z3 copy`, and state in the
       body: the directory's name corresponds to no extension directory in
       `agent-system/extensions/`; nothing in the copy was salvaged, because every difference from
       the source store is explained by the source store's own schema evolution past the copy's
       last touch; and the remaining `.opencode/extensions/` siblings are explicitly out of scope.
-- [ ] In the task summary artifact, record the ruling, the nothing-salvaged disposition, the
+      *(completed)*
+- [x] In the task summary artifact, record the ruling, the nothing-salvaged disposition, the
       sibling scope-out, and the research report's sibling census as the starting point for a
-      separate follow-up task.
+      separate follow-up task. *(completed)*
 
 **Timing**: 0.75 hours
 
@@ -183,11 +187,24 @@ are deleted. Confirm with `git ls-files .opencode/extensions/z3 | wc -l` at HEAD
 
 **Verification**:
 - `git ls-files .opencode/extensions/z3` returns nothing and the directory is absent from disk.
-- `git grep -n "extensions/z3"` reports no dangling link into the deleted directory.
+  Confirmed clean.
+- `git grep -n "extensions/z3"` reports no dangling link into the deleted directory. Confirmed:
+  every remaining repo-wide hit lies under `specs/**` (archived task records, exempt) or in a
+  pre-existing `install-extension.sh`/`uninstall-extension.sh` usage-example comment naming
+  `.claude/extensions/z3` (a different, illustrative path, untouched by this task).
 - Scoped touched-path check over this phase's own deleted paths
-  (`bash .claude/scripts/verify-touched.sh <the 14 paths>`), with the complete gate set
+  (`bash .claude/scripts/verify-touched.sh --task-dir ... <the 14 paths>`), with the complete gate set
   (`bash .claude/scripts/verify-deploy.sh`) deferred by name to the orchestration close rather
-  than invoked independently as this phase's own criterion.
+  than invoked independently as this phase's own criterion. Ran per the dispatch's Batch Gate
+  Deferral directive: 83 mapped suites (1 expected failure, `test-gate-cache-equivalence.sh`,
+  same baseline as Phase 1) plus 102 OWED-fallback suites (0 failed) all green or baseline. One
+  NEW failure, `test-verify-deploy-context-budget.sh`, surfaced -- its findings are exclusively
+  gate3 deployed-vs-source drift on `agent-system/extensions/solver/**` and an
+  `index-entries.json` line-count mismatch for `project/solver/domain/cloud-offload.md`, both
+  inside sibling task 800's declared, concurrently uncommitted file_scope at the time of this
+  run (confirmed via `git status`). No finding touches `.opencode/**` or any path this phase
+  declared; recorded as a sibling in-flight artifact via `issue-record.sh`, not a regression
+  from this deletion. The complete gate set stays deferred to the once-per-batch close.
 
 ## Testing & Validation
 
