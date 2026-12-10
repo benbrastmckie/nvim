@@ -406,7 +406,7 @@ plus the three suites named above); re-run it once the file exists.
 
 ---
 
-### Phase 4: Accept Issue-Log Citations as a Distinct Delegation Field [NOT STARTED]
+### Phase 4: Accept Issue-Log Citations as a Distinct Delegation Field [COMPLETED]
 
 **Goal**: Teach `meta-builder-agent` to accept and render `{task, entry_id}` issue-log citations
 as a field structurally separate from its existing `evidence_event_ids[]`, so a promoted task
@@ -414,23 +414,27 @@ carries the issue-log entries it came from as durable anchors.
 
 **Tasks**:
 
-- [ ] Extend `agents/meta-builder-agent.md`'s documented delegation-context fields with
+- [x] Extend `agents/meta-builder-agent.md`'s documented delegation-context fields with
       `evidence_issue_citations`: an array of `{task, entry_id}` objects pointing at
       `issues.jsonl` entries. Keep it explicitly separate from `evidence_event_ids[]`, which
       points at `events.jsonl` event ids — the two evidence shapes are structurally different and
-      must not be coerced into one field or one code path.
-- [ ] Add a rendering instruction stating how the citations appear in the created task's own
+      must not be coerced into one field or one code path. *(completed: new subsection added
+      after Stage 1's `target_root` precedence paragraph)*
+- [x] Add a rendering instruction stating how the citations appear in the created task's own
       description: as `{task N, entry_id}` pairs. Record, in that instruction, why this is
       permitted: the created task lives under `specs/{NNN}_{SLUG}/`, the stated exemption in both
       `.claude/rules/no-task-references-in-deliverables.md` and
       `.claude/rules/no-record-versioning-in-deliverables.md`. The instruction itself, living in
       `agent-system/**`, must carry no task-number reference of its own — describe the shape,
-      never cite a real number.
-- [ ] State that the field is optional and absent-tolerant, so the pre-existing three-strikes
+      never cite a real number. *(completed; check-task-references.sh confirms 0 occurrences)*
+- [x] State that the field is optional and absent-tolerant, so the pre-existing three-strikes
       deviation candidate path, which supplies only `evidence_event_ids[]`, is unaffected.
-- [ ] Confirm no change is needed to `skills/skill-meta/SKILL.md`: its field table documents
+      *(completed)*
+- [x] Confirm no change is needed to `skills/skill-meta/SKILL.md`: its field table documents
       `backlog_audit_result` for `skill-meta`'s own interview, a separate caller from
-      `--meta`. Record that conclusion rather than editing it speculatively.
+      `--meta`. Record that conclusion rather than editing it speculatively. *(completed: confirmed
+      live — skill-meta/SKILL.md:143 documents backlog_audit_result only, no mention of
+      evidence_issue_citations/evidence_event_ids; no edit made)*
 
 **Timing**: 1 hour
 

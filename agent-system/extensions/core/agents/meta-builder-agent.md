@@ -157,6 +157,33 @@ refusal is strictly preferable to a silent best-guess that mis-files a record.
 absence of the `target_root` key, never on a present-but-local value. `--local` semantics are
 unaffected by this refusal.
 
+**Evidence Issue Citations (`evidence_issue_citations`)**: a candidate-level delegation-context
+caller (e.g. `--meta`'s telemetry submode) MAY attach an `evidence_issue_citations` array —
+`[{"task": <task number>, "entry_id": "<issues.jsonl entry_id>"}, ...]` — to a proposal before it
+is folded into `task_list[]`. This is a field STRUCTURALLY SEPARATE from `evidence_event_ids[]`
+(which points at `specs/events.jsonl` event ids and belongs to the caller's own candidate-evidence
+bookkeeping): `evidence_issue_citations` points at `issues.jsonl` entries instead, and the two
+evidence shapes are never coerced into one field or one code path. Whichever stage populates
+`task_list[].description` (Stage 3A for `interactive`, Stage 3B for `prompt`) appends the
+citations, rendered as `{task N, <entry_id>}` pairs joined by commas (e.g. the literal shape
+`Citations: {task N, <entry_id>}, {task M, <entry_id>}.` with the real numbers and ids of the
+CREATED task's own cited entries substituted in place of the placeholders shown here), to that
+task's description text before Stage 6 (CreateTasks) ever writes it — this agent performs no
+further citation parsing or validation of its own at the write site, exactly as it already
+forwards `backlog_audit_result` unchanged. Rendering the substituted, real `{task N, entry_id}`
+text into a CREATED task's own description is permitted because that description lives under
+`specs/{NNN}_{SLUG}/` — the stated `specs/**` exemption in both
+`.claude/rules/no-task-references-in-deliverables.md` and
+`.claude/rules/no-record-versioning-in-deliverables.md`. This instruction itself, living under
+`agent-system/**`, names no real task number or entry id — only the shape, using the bare
+placeholder letters `N`/`M` and the generic token `<entry_id>`, never a digit sequence a lint
+could mistake for a real citation.
+
+**Absent-tolerant**: `evidence_issue_citations` is optional. A candidate that supplies only
+`evidence_event_ids[]` (the pre-existing three-strikes deviation candidate path) is unaffected —
+no citations line is appended, and nothing about the existing `evidence_event_ids[]` path or the
+`--audit-verdict` forwarding block (Stage 6, below) changes.
+
 **Path Qualification Convention (binding for the rest of this file)**:
 - **Default: absolute, `${TARGET_ROOT}`-qualified paths** for every Write/Edit tool call and every
   script invocation (`bash "${TARGET_ROOT}/.claude/scripts/..."`). Write/Edit tool path resolution
