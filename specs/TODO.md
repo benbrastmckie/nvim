@@ -59,7 +59,7 @@ next_project_number: 804
 
 ### Opencode
 
-802 [RESEARCHED] — Rule on the diverged .opencode/extensions/z3 copy and land...
+802 [PLANNING] — Rule on the diverged .opencode/extensions/z3 copy and land...
 
 ### Orchestrator
 
@@ -111,7 +111,7 @@ next_project_number: 804
 
 ### Solver Extension
 
-800 [RESEARCHED] — Drive solver offload teardown from the owned-resource listing...
+800 [PLANNED] — Drive solver offload teardown from the owned-resource listing...
 
 ### Uncategorized
 
@@ -160,7 +160,7 @@ DONE WHEN
 ---
 
 ### 802. Opencode z3 divergence ruling
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: opencode
 - **Dependencies**: None
@@ -181,11 +181,12 @@ DONE WHEN
 ---
 
 ### 800. Solver offload disposal guard
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: solver-extension
 - **Dependencies**: None
 - **Research**: [800_solver_offload_disposal_guard/reports/01_disposal-guard-general-research.md]
+- **Plan**: [800_solver_offload_disposal_guard/plans/01_disposal-authority-guard.md]
 
 **Description**: Drive solver offload teardown from the owned-resource listing rather than from a resource identifier alone. During the cloud offload transport's real provisioning proofs, provider_create captured stdout and stderr merged, so an advisory line emitted ahead of the JSON body broke the jq parse and left SERVER_ID empty while the provider exit code stayed 0. Both do_destroy in solver-offload-run.sh and cleanup_on_exit in solver-offload-snapshot.sh then read that empty value as "nothing was ever created" and skipped teardown, even though each separately calls provider_list_owned as a fallback and that fallback only ever decided whether to close a run record. Two real servers were left running and were found and destroyed by hand. The specific parse and fallback bugs were already fixed in place, so this is not that repair: it is the general guard. Land it as changes to the solver extension's own scripts and libraries plus a new or extended test suite: no exit path may conclude there is nothing to destroy from an empty or unparsed identifier, the label-scoped owned-resource listing becomes the authority for teardown rather than only for record-keeping, and a test fails if a future edit reintroduces the identifier-only decision. Decide as part of the work whether the reaper should run unconditionally at exit rather than conditionally, and whether a discovered leak should be reported loudly rather than silently reaped. Provision no cloud infrastructure to do this.
 
@@ -195,7 +196,7 @@ DONE WHEN
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: None
+- **Dependencies**: Task 803
 
 **Description**: Give the conclusion stage's channel (b) evidence a route into open work, because today it has none and a reproducible defect can be recorded repeatedly and fixed never. GROUND (measured 2026-12-09): the conclusion stage classifies every open issue-log entry into one of three channels and records channels (b) and (c) as `conclusion_proposal_recorded` lines in specs/events.jsonl, for later batched consumption by /telemetry --meta. Only channel (a) executes anything. An existing record in this store states the gap in its own words: "There is no mechanism that turns a channel (b) record into an open task, which is why a reproducible defect was logged twice and fixed zero times" -- written after the same orchestrate-cycle-plan.sh defect pair was observed live on two separate sessions roughly twenty-five minutes apart, recorded both times as channel (b) evidence, and fixed neither time. A third instance landed the same day: a /orchestrate run in the dotfiles consumer repository recorded five channel (b) proposals, one of them a measured false-blocking batch-gate verdict attributed to this store's own orchestrate-batch-gate.sh, whose narrowed tier selects a gate that is unconditionally skipped in a deploy-consumer tree, so verify-deploy.sh exits 2 having run zero checks while an unnarrowed run in the same tree passes clean at 12 checks and 0 failures. That proposal is now evidence in a store nobody reads on a schedule. A COMPOUNDING DEFECT, measured in the same evidence: the aggregator groups proposals by the `class` string, and one real defect was recorded under three different class names in a single invocation -- so the grouping that is supposed to make a recurring class visible across a batch instead splits one defect into three proposals, and the Cross-Task Grouping Rule the stage rests on is defeated by free-text class values. WORK: (1) A PROMOTION PATH from recorded channel (b) evidence to an open task, consumed deliberately rather than automatically. Research decides the consumer: an existing /telemetry --meta surface extended, or its own review step. It MUST remain operator-gated -- the stage's own load-bearing invariant is that only channel (a) executes and only on its own explicit approval, so promotion may not become a fourth channel that fires inside the stage. Honour the existing prohibition that a task description naming the conclusion stage as the filer of channel (b) or (c) work is malformed. (2) RECURRENCE AS THE RANKING SIGNAL, since recurrence is the whole reason the evidence is worth keeping: the same class recorded across two or more invocations is what should reach the operator first, and that requires reading across invocations, which nothing does today. (3) THE CLASS-STRING PROBLEM, which must be addressed for (2) to mean anything: either normalise class values at write time against the seed enum issue-record.sh already warns against departing from, or group on a key that survives free text. Research must measure how badly the current store is fragmented before choosing, and must not break the deliberately open and extensible nature of the field. (4) DE-DUPLICATION against tasks that already exist, so promotion cannot file a second record for a defect already open or already closed -- the backlog-audit machinery this store already runs at task creation is the precedent to reuse rather than reimplement. CONSTRAINTS: channels (a), (b) and (c) keep their existing semantics and their existing recording shape; no channel may fire on another's approval; the citation requirement stands, so a promoted task carries the issue-log entries it came from as durable anchors. No task-number references and no record-versioning language in any file landing under agent-system/**. SOURCE STORE IS THE EDIT TARGET; redeploy via deploy-headless.sh afterward. LEFT OUT: channel (c) promotion, which is the same shape but a different decision and is deliberately not bundled here; any change to what the three channels mean; and fixing any individual defect the evidence happens to name, including the batch-gate verdict above, which is measured here only as the motivating instance. DONE WHEN: a recorded channel (b) proposal can be turned into an open task through an operator-gated step, carrying its citations; a class recurring across two invocations is shown ranking ahead of a single occurrence; one real defect recorded under several class names is shown grouping as one proposal rather than several; a promotion attempt against an already-open or already-closed defect is refused with the existing record named; and the stage itself is shown still firing nothing of its own accord
 

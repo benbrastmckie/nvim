@@ -60,12 +60,12 @@
     {
       "project_number": 802,
       "project_name": "opencode_z3_divergence_ruling",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "description": "Rule on the diverged .opencode/extensions/z3 copy and land the ruling as either its removal or its coverage. The directory holds 14 files and is git-tracked, unlike the gitignored .claude/ deploy tree, and a recursive diff against what was then agent-system/extensions/z3 showed 8 of the 14 differing: it is an independently diverged copy rather than a deploy mirror. No live writer reaches it, and no verification gate names it in its own input_corpus, so nothing detects further drift and nothing would have caught the drift already there. The source store it diverged from has since been renamed to agent-system/extensions/solver, which leaves this copy pointing at an identity that no longer exists anywhere else in the repository. Establish whether the OpenCode deploy path is still used at all, and whether any of the 8 differing files carries a change worth keeping rather than merely being stale. Land the outcome as one of: deletion of the directory, with the decision and the disposition of anything salvaged recorded; or regeneration from the current source store together with the addition of this path to a gate's input_corpus so future drift is detected. A ruling recorded with neither of those applied is not a complete outcome for this task. Decide also whether sibling diverged .opencode copies exist and whether the same ruling should extend to them or be scoped out explicitly.",
       "topic": "opencode",
       "created": "2026-12-10T16:43:41Z",
-      "last_updated": "2026-12-10T17:50:09Z",
+      "last_updated": "2026-12-10T17:53:36Z",
       "audit_verdict": {
         "proposal": {
           "id": "opencode_z3_divergence_ruling",
@@ -83,7 +83,7 @@
         },
         "degradations_count": 46
       },
-      "session_id": "sess_1796922560_42f7e3",
+      "session_id": "sess_1796922560_42f7e3_802",
       "route_verdict": {
         "verdict": "light_plan",
         "rationale": "The recommended action (delete one directory, .opencode/extensions/z3, plus optionally a short README addendum) is a single-area, low-file-count change with no dependency ordering; a short plan naming the exact deletion and verification step adds value without needing phases.",
@@ -110,7 +110,12 @@
           "summary": "Rules that .opencode/extensions/ is a deliberately frozen, pervasively diverged mirror (not just z3); none of the 8 differing z3 files are salvageable; recommends scoped deletion of .opencode/extensions/z3 only, flagged as a user_decision because it conflicts with the frozen-tree 'nothing is deleted' default."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 2
+      }
     },
     {
       "project_number": 801,
@@ -172,12 +177,12 @@
     {
       "project_number": 800,
       "project_name": "solver_offload_disposal_guard",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "description": "Drive solver offload teardown from the owned-resource listing rather than from a resource identifier alone. During the cloud offload transport's real provisioning proofs, provider_create captured stdout and stderr merged, so an advisory line emitted ahead of the JSON body broke the jq parse and left SERVER_ID empty while the provider exit code stayed 0. Both do_destroy in solver-offload-run.sh and cleanup_on_exit in solver-offload-snapshot.sh then read that empty value as \"nothing was ever created\" and skipped teardown, even though each separately calls provider_list_owned as a fallback and that fallback only ever decided whether to close a run record. Two real servers were left running and were found and destroyed by hand. The specific parse and fallback bugs were already fixed in place, so this is not that repair: it is the general guard. Land it as changes to the solver extension's own scripts and libraries plus a new or extended test suite: no exit path may conclude there is nothing to destroy from an empty or unparsed identifier, the label-scoped owned-resource listing becomes the authority for teardown rather than only for record-keeping, and a test fails if a future edit reintroduces the identifier-only decision. Decide as part of the work whether the reaper should run unconditionally at exit rather than conditionally, and whether a discovered leak should be reported loudly rather than silently reaped. Provision no cloud infrastructure to do this.",
       "topic": "solver-extension",
       "created": "2026-12-10T16:41:40Z",
-      "last_updated": "2026-12-10T17:49:55Z",
+      "last_updated": "2026-12-10T18:04:41Z",
       "audit_verdict": {
         "proposal": {
           "id": "solver_offload_disposal_guard",
@@ -197,13 +202,13 @@
       },
       "session_id": "sess_1796922560_42f7e3",
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "The change spans three scripts (solver-offload-run.sh, solver-offload-snapshot.sh, solver-offload-reap.sh) plus a new/extended shared library function, new regression test coverage, and a doc update, with a clear dependency order (the shared disposal-authority function must exist before all three callers can be rewired to it, and tests/docs follow that).",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research with every design question the task left open settled in its Decisions section; no further research, revision, or division needed.",
         "evidence": [
-          "three call sites to collapse onto one shared function",
-          "new regression case needed in test-solver-offload-run-dryrun.sh plus possibly a new snapshot.sh dry-run test file",
-          "doc update to cloud-offload.md's Disposal paragraph depends on the code shape landing first",
-          "no premise claims in the task description were found stale -- both named bugs confirmed already fixed, narrowing scope to the one remaining gap"
+          "research report confirmed both specific incident bugs already fixed and located the one remaining gap precisely (provider_list_owned gated behind the empty-SERVER_ID branch in both in-process exit paths)",
+          "all four solver offload suites plus verify-deploy gates 3 and 4 measured green at starting commit a96614744, so every phase criterion is phrased absolutely",
+          "the stub-fidelity constraint that would have broken the provision-unreachable case under sole-authority semantics was found at plan time and settled as union semantics",
+          "plan validates clean (0 warnings) under validate-artifact.sh in both default and --strict modes; plan-file-scope-harvest.sh harvests all 14 declared paths including the __WHOLE_TREE__ sentinel"
         ]
       },
       "route_verdict_history": [
@@ -213,6 +218,13 @@
           "dispatch_seq": 1,
           "timestamp": "2026-12-10T17:49:55Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 4,
+          "timestamp": "2026-12-10T18:04:41Z",
+          "disposition": "accepted"
         }
       ],
       "artifacts": [
@@ -220,9 +232,35 @@
           "path": "specs/800_solver_offload_disposal_guard/reports/01_disposal-guard-general-research.md",
           "type": "report",
           "summary": "Confirms the two named incident bugs are already fixed; identifies the remaining gap as provider_list_owned being gated behind an empty-SERVER_ID branch in do_destroy/cleanup_on_exit instead of being the unconditional teardown authority, and recommends collapsing the three duplicate implementations (do_destroy, cleanup_on_exit, reap_one_run) into one shared function plus a new regression case covering a non-empty id with an additional owned resource."
+        },
+        {
+          "path": "specs/800_solver_offload_disposal_guard/plans/01_disposal-authority-guard.md",
+          "type": "plan",
+          "summary": "Six-phase plan for the disposal-authority guard: shared library plus unit suite, three call-site rewirings, a structural anti-regression lint, doc and registration correction, and redeploy."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 1
+      },
+      "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/solver/README.md",
+        "agent-system/extensions/solver/context/project/solver/README.md",
+        "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+        "agent-system/extensions/solver/index-entries.json",
+        "agent-system/extensions/solver/manifest.json",
+        "agent-system/extensions/solver/scripts/lib/solver-offload-dispose-lib.sh",
+        "agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh",
+        "agent-system/extensions/solver/scripts/solver-offload-reap.sh",
+        "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+        "agent-system/extensions/solver/scripts/solver-offload-snapshot.sh",
+        "agent-system/extensions/solver/scripts/tests/test-solver-offload-dispose.sh",
+        "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
+        "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh"
+      ]
     },
     {
       "project_number": 796,
@@ -8365,7 +8403,9 @@
       "description": "Give the conclusion stage's channel (b) evidence a route into open work, because today it has none and a reproducible defect can be recorded repeatedly and fixed never. GROUND (measured 2026-12-09): the conclusion stage classifies every open issue-log entry into one of three channels and records channels (b) and (c) as `conclusion_proposal_recorded` lines in specs/events.jsonl, for later batched consumption by /telemetry --meta. Only channel (a) executes anything. An existing record in this store states the gap in its own words: \"There is no mechanism that turns a channel (b) record into an open task, which is why a reproducible defect was logged twice and fixed zero times\" -- written after the same orchestrate-cycle-plan.sh defect pair was observed live on two separate sessions roughly twenty-five minutes apart, recorded both times as channel (b) evidence, and fixed neither time. A third instance landed the same day: a /orchestrate run in the dotfiles consumer repository recorded five channel (b) proposals, one of them a measured false-blocking batch-gate verdict attributed to this store's own orchestrate-batch-gate.sh, whose narrowed tier selects a gate that is unconditionally skipped in a deploy-consumer tree, so verify-deploy.sh exits 2 having run zero checks while an unnarrowed run in the same tree passes clean at 12 checks and 0 failures. That proposal is now evidence in a store nobody reads on a schedule. A COMPOUNDING DEFECT, measured in the same evidence: the aggregator groups proposals by the `class` string, and one real defect was recorded under three different class names in a single invocation -- so the grouping that is supposed to make a recurring class visible across a batch instead splits one defect into three proposals, and the Cross-Task Grouping Rule the stage rests on is defeated by free-text class values. WORK: (1) A PROMOTION PATH from recorded channel (b) evidence to an open task, consumed deliberately rather than automatically. Research decides the consumer: an existing /telemetry --meta surface extended, or its own review step. It MUST remain operator-gated -- the stage's own load-bearing invariant is that only channel (a) executes and only on its own explicit approval, so promotion may not become a fourth channel that fires inside the stage. Honour the existing prohibition that a task description naming the conclusion stage as the filer of channel (b) or (c) work is malformed. (2) RECURRENCE AS THE RANKING SIGNAL, since recurrence is the whole reason the evidence is worth keeping: the same class recorded across two or more invocations is what should reach the operator first, and that requires reading across invocations, which nothing does today. (3) THE CLASS-STRING PROBLEM, which must be addressed for (2) to mean anything: either normalise class values at write time against the seed enum issue-record.sh already warns against departing from, or group on a key that survives free text. Research must measure how badly the current store is fragmented before choosing, and must not break the deliberately open and extensible nature of the field. (4) DE-DUPLICATION against tasks that already exist, so promotion cannot file a second record for a defect already open or already closed -- the backlog-audit machinery this store already runs at task creation is the precedent to reuse rather than reimplement. CONSTRAINTS: channels (a), (b) and (c) keep their existing semantics and their existing recording shape; no channel may fire on another's approval; the citation requirement stands, so a promoted task carries the issue-log entries it came from as durable anchors. No task-number references and no record-versioning language in any file landing under agent-system/**. SOURCE STORE IS THE EDIT TARGET; redeploy via deploy-headless.sh afterward. LEFT OUT: channel (c) promotion, which is the same shape but a different decision and is deliberately not bundled here; any change to what the three channels mean; and fixing any individual defect the evidence happens to name, including the batch-gate verdict above, which is measured here only as the motivating instance. DONE WHEN: a recorded channel (b) proposal can be turned into an open task through an operator-gated step, carrying its citations; a class recurring across two invocations is shown ranking ahead of a single occurrence; one real defect recorded under several class names is shown grouping as one proposal rather than several; a promotion attempt against an already-open or already-closed defect is refused with the existing record named; and the stage itself is shown still firing nothing of its own accord",
       "topic": "orchestrator",
       "priority": "medium",
-      "dependencies": [],
+      "dependencies": [
+        803
+      ],
       "file_scope": [
         "agent-system/extensions/core/scripts/orchestrate-conclusion-aggregate.sh",
         "agent-system/extensions/core/context/contracts/conclusion-stage.md",
@@ -8390,6 +8430,11 @@
           "semantic": true
         },
         "degradations_count": 45
+      },
+      "dependency_rationale": {
+        "803": {
+          "kind": "serialization"
+        }
       }
     }
   ],

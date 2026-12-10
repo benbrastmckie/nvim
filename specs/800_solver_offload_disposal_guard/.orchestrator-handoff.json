@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "dispatch_seq": 4,
+  "summary": "Authored a six-phase plan making the label-scoped owned-resource listing the unconditional teardown authority on every solver-offload exit path, behind one shared library function that replaces three independently-maintained copies. Settled all four design questions the task left open (union-with-known-identifier semantics; reaper logic unconditional at exit while the reaper script keeps its out-of-process role; loud [LEAK DETECTED] reporting with record-before-destroy; no new snapshot dry-run harness) plus a fifth found at plan time: a sole-authority rewiring would have broken the existing provision-unreachable case, because the test stub's label query does not report a normally-created server. All four solver suites and verify-deploy gates 3 and 4 were measured green at starting commit a96614744, so every phase criterion is phrased absolutely; gates 3, 5 and 13 are deferred by name to the Phase 6 redeploy.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/800_solver_offload_disposal_guard/plans/01_disposal-authority-guard.md",
+      "summary": "Six-phase plan for the disposal-authority guard: shared library plus unit suite, three call-site rewirings, a structural anti-regression lint, doc and registration correction, and redeploy."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 6,
+  "blockers": [],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research with every design question the task left open settled in its Decisions section; no further research, revision, or division needed.",
+    "evidence": [
+      "research report confirmed both specific incident bugs already fixed and located the one remaining gap precisely",
+      "all four solver offload suites plus verify-deploy gates 3 and 4 measured green at starting commit a96614744",
+      "plan validates clean (0 warnings) under validate-artifact.sh in both default and --strict modes"
+    ]
+  }
+}

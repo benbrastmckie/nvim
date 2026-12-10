@@ -1,39 +1,43 @@
 {
-  "status": "researched",
-  "dispatch_seq": 1,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/800_solver_offload_disposal_guard/reports/01_disposal-guard-general-research.md",
-      "summary": "Confirms the two named incident bugs are already fixed; identifies the remaining gap as provider_list_owned being gated behind an empty-SERVER_ID branch in do_destroy/cleanup_on_exit instead of being the unconditional teardown authority, and recommends collapsing the three duplicate implementations (do_destroy, cleanup_on_exit, reap_one_run) into one shared function plus a new regression case covering a non-empty id with an additional owned resource."
-    }
-  ],
-  "next_steps": "Run /orchestrate 800 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1796922560_42f7e3_800",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  },
-  "memory_candidates": [
-    {
-      "content": "In a disposal/teardown exit path, a 'query the authoritative owned-resource listing' fallback that only fires when a cached identifier is empty is NOT the same guarantee as making that listing the unconditional authority: a non-empty-but-incomplete identifier (e.g. a retried create that produced two resources, only one of which was captured) bypasses the fallback branch entirely and leaks the second resource. The fix is to always consult the label-scoped owned listing on every exit, using the cached identifier only as a cross-check/optimization, never as the sole gate on whether the listing is queried at all.",
-      "category": "PATTERN",
-      "source_artifact": "specs/800_solver_offload_disposal_guard/reports/01_disposal-guard-general-research.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["disposal-guard", "teardown-authority", "owned-resource-listing", "fallback-vs-authority", "leak-detection"]
-    },
-    {
-      "content": "When the same 'query by label, destroy everything found' invariant is implemented independently in multiple places (an in-process exit trap in two separate scripts, plus a standalone reaper script), a fix landed in one copy has no mechanical guarantee of reaching the others. Collapsing all call sites onto one shared library function is the durable fix, not re-auditing each copy by hand after every future change.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/800_solver_offload_disposal_guard/reports/01_disposal-guard-general-research.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["duplicate-logic", "shared-function", "disposal", "maintainability", "reaper"]
+      "type": "plan",
+      "path": "specs/800_solver_offload_disposal_guard/plans/01_disposal-authority-guard.md",
+      "summary": "Six-phase plan making the label-scoped owned-resource listing the unconditional teardown authority behind one shared library function, with behavioral and structural regression coverage pinning it."
     }
   ],
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "The change spans three scripts (solver-offload-run.sh, solver-offload-snapshot.sh, solver-offload-reap.sh) plus a new/extended shared library function, new regression test coverage, and a doc update, with a clear dependency order (the shared disposal-authority function must exist before all three callers can be rewired to it, and tests/docs follow that).",
-    "evidence": ["three call sites to collapse onto one shared function", "new regression case needed in test-solver-offload-run-dryrun.sh plus possibly a new snapshot.sh dry-run test file", "doc update to cloud-offload.md's Disposal paragraph depends on the code shape landing first", "no premise claims in the task description were found stale -- both named bugs confirmed already fixed, narrowing scope to the one remaining gap"]
-  }
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research with every design question the task left open settled in its Decisions section; no further research, revision, or division needed.",
+    "evidence": [
+      "research report confirmed both specific incident bugs already fixed and located the one remaining gap precisely (provider_list_owned gated behind the empty-SERVER_ID branch in both in-process exit paths)",
+      "all four solver offload suites plus verify-deploy gates 3 and 4 measured green at starting commit a96614744, so every phase criterion is phrased absolutely",
+      "the stub-fidelity constraint that would have broken the provision-unreachable case under sole-authority semantics was found at plan time and settled as union semantics",
+      "plan validates clean (0 warnings) under validate-artifact.sh in both default and --strict modes; plan-file-scope-harvest.sh harvests all 14 declared paths including the __WHOLE_TREE__ sentinel"
+    ]
+  },
+  "research_inputs": [
+    "specs/800_solver_offload_disposal_guard/reports/01_disposal-guard-general-research.md"
+  ],
+  "phase_count": 6,
+  "estimated_hours": 5.5,
+  "dependency_waves": [[1], [2, 3], [4, 5], [6]],
+  "memory_candidates": [
+    {
+      "content": "When a plan collapses several near-duplicate teardown/cleanup implementations onto one shared authority function, check the TEST STUBS before declaring the authority the sole input. A stub (or a real provider whose listing lags its own create call) that does not report a just-created resource through the label-scoped listing will make a sole-authority rewiring destroy NOTHING on a path that previously correctly destroyed one resource -- turning a safety hardening into a new leak. The correct shape is union semantics: destroy the de-duplicated union of the caller's known identifier and everything the authority listing returns. The known identifier INFORMS the destroy; it never decides it alone. The guard being asked for is almost always 'an empty identifier may never CONCLUDE there is nothing to destroy', which union semantics satisfy without discarding information the caller already holds.",
+      "category": "PATTERN",
+      "source_artifact": "specs/800_solver_offload_disposal_guard/plans/01_disposal-authority-guard.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["teardown", "disposal-authority", "shared-function-collapse", "test-stub-fidelity", "union-semantics", "resource-leak"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 800 to execute the plan",
+  "metadata": {
+    "session_id": "sess_1796922560_42f7e3_800",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 4
 }
