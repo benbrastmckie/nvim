@@ -1,10 +1,88 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 32,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/803_landing_verify_v2_vs_specs_ignore_posture/summaries/01_narrow-fresh-repo-specs-ignore-default-summary.md",
+      "summary": "Implemented disposition (c): a fresh repo's init-specs.sh no longer auto-writes a whole-tree /specs/ ignore rule; whole-tree ignore survives only as a documented, hand-applied opt-in. task-landing-verify.sh left byte-unchanged."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Retired the automatic repo-root whole-tree specs/ ignore default (removed specs_tree_ignore_block() and init-specs.sh's Step 5b), rewrote the standards doc's ignore-posture section with a residual-terminus and rejected-disposition paragraph, removed the now-obsolete doc-sync test pin, and redeployed clean (43/43 checks). A plan-gap in test-init-specs.sh's Case 9/10 (testing the retired auto-write) was corrected in-scope, with file_scope widened and the deploy re-run. task-landing-verify.sh was not touched, per the task's implementation boundary."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/lib/runtime-file-patterns.sh",
+    "agent-system/extensions/core/scripts/init-specs.sh",
+    "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md",
+    "agent-system/extensions/core/scripts/tests/test-runtime-file-tracking.sh",
+    "agent-system/extensions/core/scripts/tests/test-init-specs.sh",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "In this repo's agent-system/core extension, scripts/tests/test-runtime-file-tracking.sh and test-init-specs.sh resolve the lib/doc/script under test deploy-tree-first ($REPO_ROOT/.claude before the source store), regardless of which copy (source-store or deployed) of the TEST SCRIPT ITSELF is invoked. A plan step that expects such a suite to go RED before a redeploy phase will not see that red: the suite tests stale deployed content and passes. The true read only happens after the redeploy phase actually runs. Plan authors writing a phased plan for a source-store edit with a deferred redeploy phase should not assert an expected-red verification outcome for a deploy-tree-first-resolving suite pre-redeploy.",
+      "category": "PATTERN",
+      "source_artifact": "specs/803_landing_verify_v2_vs_specs_ignore_posture/summaries/01_narrow-fresh-repo-specs-ignore-default-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["deploy-tree-first", "test-resolution", "redeploy", "runtime-file-patterns", "true-read"]
+    },
+    {
+      "content": "scripts/git-commit-phase.sh's Containment Self-Check + proposed_file_scope deposit, paired with update-task-status.sh preflight's --file-scope-add and a scoped follow-up commit via git-commit-scoped.sh, is the correct and working remedy when an implementation phase discovers mid-flight that a file outside the plan's declared file_scope must be edited (e.g. a test asserting retired behavior). The two-step sequence: (1) widen file_scope via the no-status-transition preflight call, (2) land the file via a scoped follow-up commit (or a second git-commit-phase.sh call once scope is widened). Confirmed working end-to-end in this task.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/803_landing_verify_v2_vs_specs_ignore_posture/summaries/01_narrow-fresh-repo-specs-ignore-default-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["file_scope", "scope-excursion", "git-commit-phase", "preflight", "proposed_file_scope"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "test-runtime-file-tracking.sh / test-init-specs.sh deploy-tree-first resolution",
+      "predicate": "finding is",
+      "value": "Both suites resolve the lib/doc/script under test by searching $REPO_ROOT/.claude before the source store, regardless of which copy of the test SCRIPT is invoked. A pre-redeploy run of either suite therefore tests stale deployed content and can silently PASS against retired behavior, masking a plan's own expected-red assertion until the actual redeploy phase runs.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-init-specs.sh"
+    },
+    {
+      "subject": "Disposition choice for the specs-ignore / V2-attribution contradiction",
+      "predicate": "decision is",
+      "value": "Chose to narrow the ignore posture (retire the automatic whole-tree default) rather than teach task-landing-verify.sh's V2 check a checker-side exemption, because only narrowing the posture addresses two non-status costs a checker-side exemption would leave standing: a task ledger one git clean away from unrecoverable loss, and an artifact that stays uncitable from any tracked document depending on it.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "specs/803_landing_verify_v2_vs_specs_ignore_posture/reports/01_v2-attribution-ignore-posture-ruling.md"
+    },
+    {
+      "subject": "Task 803's premise claim about a recorded dependency edge to task 764",
+      "predicate": "correction is",
+      "value": "The task description asserted a dependency edge was already recorded between this task and its dependent task (764). Live specs/state.json showed depends_on: null on both tasks -- the claim was false. Dependency-edge claims in a task description should always be re-verified against live state.json rather than trusted.",
+      "ko_type": "correction",
+      "confidence": 0.9,
+      "source_loc": "specs/state.json"
+    },
+    {
+      "subject": "A plan's declared file_scope/Files-to-modify list can be incomplete",
+      "predicate": "finding is",
+      "value": "A phase's own stated Goal (e.g. 'a fresh repository's init-specs.sh run writes nothing to the repo-root .gitignore') is a more reliable test-coverage check than trusting the plan's enumerated Files-to-modify list alone. In this task, test-init-specs.sh's Case 9/10 directly tested behavior the plan's Phase 1 retired, but the plan never listed that test file for editing -- the gap only surfaced when the suite was run against the truly-redeployed tree in Phase 3.",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-init-specs.sh"
+    },
+    {
+      "subject": "Whole-tree specs/ ignore opt-in runbook after this task",
+      "predicate": "finding is",
+      "value": "Whole-tree specs/ ignore is no longer anything scripts/init-specs.sh can trigger automatically; applying it now requires a literal hand-written .gitignore append at the repo root (shown in context/standards/orchestrator-runtime-files.md's opt-in runbook). Reversing it (to let a specs/-only task land under scripts/task-landing-verify.sh's V2 check) uses the same untrack-then-commit procedure, with no checker-side exemption of any kind.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/standards/orchestrator-runtime-files.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796933373_84b121",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }

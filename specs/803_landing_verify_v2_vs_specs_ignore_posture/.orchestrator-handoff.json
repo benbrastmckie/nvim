@@ -1,28 +1,20 @@
 {
-  "task_number": 803,
-  "phase": "plan",
-  "status": "planned",
-  "session_id": "sess_1796933373_84b121_803",
-  "dispatch_seq": 29,
-  "phases_completed": 0,
-  "phases_total": 3,
-  "summary": "Authored a light-tier 3-phase plan implementing the research round's ruling (disposition (c)): retire specs_tree_ignore_block() and init-specs.sh's Step 5b so a fresh repository's whole specs/ tree is no longer auto-ignored, rewrite orchestrator-runtime-files.md's fresh-repo-default section with the residual terminus and the rejected checker-side disposition, update the coupled Case 7 doc-sync pin and index-entries.json line_count, then redeploy. Settled the one decision the report deferred (init-specs.sh call-site tension) as shape (ii), extending file_scope to the call site via Phase 1's Files to modify declaration. Premise re-validation found two divergences: the claimed 764<->803 dependency edge does not exist in state.json (both depends_on null), and the specs/ tracked count drifted 10483 -> 10516; sf1-engine is not present locally so its claims could not be re-verified.",
+  "status": "implemented",
+  "dispatch_seq": 32,
+  "summary": "Implemented disposition (c) of the V2-attribution/specs-ignore ruling: a fresh repository's init-specs.sh no longer auto-writes a whole-tree /specs/ ignore rule to the repo root; the posture survives only as a documented, hand-applied opt-in with its durability and landing-verification consequences stated. A plan-gap in test-init-specs.sh (testing the retired auto-write) was found and corrected in-scope mid-Phase-3, with file_scope widened accordingly and deploy-headless.sh re-run clean (43/43) as the new final step. scripts/task-landing-verify.sh was left byte-unchanged per the task's explicit implementation boundary. All three plan phases are COMPLETED.",
   "blockers": [],
+  "phases_completed": 3,
+  "phases_total": 3,
   "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/803_landing_verify_v2_vs_specs_ignore_posture/summaries/01_narrow-fresh-repo-specs-ignore-default-summary.md",
+      "summary": "Implementation summary covering all three phases, the mid-phase plan-gap correction, verification results, and the two user follow-ups (abandon task 764; sf1-engine's task 179 remedy)."
+    },
     {
       "type": "plan",
       "path": "specs/803_landing_verify_v2_vs_specs_ignore_posture/plans/01_narrow-fresh-repo-specs-ignore-default.md",
-      "summary": "Light-tier 3-phase plan: retire the whole-tree generator and its call site, rewrite the standards section plus coupled pin and line_count, redeploy and discharge the gates."
+      "summary": "Three-phase implementation plan, all phases COMPLETED with checklist items annotated."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The ruling is settled and every plan-phase decision it deferred is now resolved; three sequential phases with concrete source-store file targets and measured suite selections.",
-    "evidence": [
-      "research round returned route_verdict light_plan; plan authored to the light tier",
-      "init-specs.sh call-site tension settled as shape (ii)",
-      "plan-file-scope-harvest.sh returns all five source-store paths plus __WHOLE_TREE__",
-      "validate-artifact.sh: PASS, one WARN (light-tier size target), no errors"
-    ]
-  }
+  ]
 }
