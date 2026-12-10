@@ -343,7 +343,7 @@ over the same set at implement time and treat its actual output as authoritative
 
 ---
 
-### Phase 3: Seed the Curated Alias Table From Measured Evidence [NOT STARTED]
+### Phase 3: Seed the Curated Alias Table From Measured Evidence [COMPLETED]
 
 **Goal**: Make the grouping DONE WHEN clause demonstrable. Add the one alias family the research
 measured and named, so one real defect recorded under several post-fold-distinct spellings groups
@@ -351,23 +351,27 @@ as a single candidate. A hand-written data edit, not a merge algorithm.
 
 **Tasks**:
 
-- [ ] Re-measure the `gate collision` family live before writing anything:
+- [x] Re-measure the `gate collision` family live before writing anything:
       `jq -r 'select(.event_type=="conclusion_proposal_recorded" and .detail.channel=="b") | .detail.class' specs/events.jsonl | grep -iE "gate|verification" | sort | uniq -c | sort -rn`,
-      then apply the fold to see which variants remain distinct after it.
-- [ ] Add alias entries to `class_aliases` in `scripts/lib/class-fold.jq` mapping the post-fold
+      then apply the fold to see which variants remain distinct after it. *(completed: re-measured
+      live, confirmed 37 / 6 / 3 post-fold, unchanged from the plan's figures)*
+- [x] Add alias entries to `class_aliases` in `scripts/lib/class-fold.jq` mapping the post-fold
       spellings `verification/gate collision` and `verification gate collision` to the seed class
       `gate collision`. Both keys and values are the FOLDED forms, since `canon_class` consults
       the table after the mechanical fold. Note that the mechanical fold already collapses
       `gate-collision` and `gate_collision` into `gate collision` with no alias entry needed — the
-      `/` separator is what it does not touch.
-- [ ] Add a one-line evidence comment beside each entry naming the measured occurrence count that
+      `/` separator is what it does not touch. *(completed)*
+- [x] Add a one-line evidence comment beside each entry naming the measured occurrence count that
       justifies it, per `context/formats/issue-log.md`'s "Promoting a Class" convention.
-- [ ] Leave the seed enum in `orchestrate-conclusion-aggregate.sh` untouched. Promoting a class
+      *(completed)*
+- [x] Leave the seed enum in `orchestrate-conclusion-aggregate.sh` untouched. Promoting a class
       into the seed enum is a separate action from aliasing a spelling into an existing one.
-- [ ] Add a test case to `scripts/tests/test-orchestrate-conclusion-aggregate.sh` asserting that
+      *(completed: SEED_CLASSES_JSON untouched)*
+- [x] Add a test case to `scripts/tests/test-orchestrate-conclusion-aggregate.sh` asserting that
       the three post-fold spellings of the gate-collision family group as ONE class, and a
       negative case asserting that two genuinely distinct `scope` variants (e.g. `scope widened`
       and `scope hypothesis miss`) stay SEPARATE — the family is aliased, the tail is not.
+      *(completed: cases (v) and (w))*
 
 **Timing**: 1 hour
 

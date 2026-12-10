@@ -733,6 +733,48 @@ SID="sess_test_$$_aggregate"
   fi
 }
 
+# =====================================================================================
+# Case (v) [Phase 3, positive]: the curated gate-collision alias family -- "gate collision",
+# "verification/gate collision", and "verification gate collision" -- groups as ONE proposal
+# carrying all three citations, via class-fold.jq's class_aliases table (not a merge algorithm).
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  write_entry "$scratch/specs/001_task_a/issues.jsonl" issue "gate collision" minor open null fix_now "task 1"
+  write_entry "$scratch/specs/002_task_b/issues.jsonl" issue "verification/gate collision" minor open null fix_now "task 2"
+  write_entry "$scratch/specs/003_task_c/issues.jsonl" issue "verification gate collision" minor open null fix_now "task 3"
+  out="$(run_agg "$scratch" --aggregate --session "$SID" --tasks "1 2 3")"
+  prop_count=$(echo "$out" | jq '[.proposals[] | select(.class_variants // [] | any(. == "gate collision"))] | length')
+  cite_count=$(echo "$out" | jq '[.proposals[] | select(.class_variants // [] | any(. == "gate collision")) | .citations[]] | length')
+  variants=$(echo "$out" | jq -c '[.proposals[] | select(.class_variants // [] | any(. == "gate collision"))][0].class_variants | sort')
+  if [ "$prop_count" = "1" ] && [ "$cite_count" = "3" ] \
+    && [ "$variants" = '["gate collision","verification gate collision","verification/gate collision"]' ]; then
+    common_test_pass "(v) [Phase 3] curated-alias-family: gate collision / verification/gate collision / verification gate collision group as ONE proposal with three citations"
+  else
+    common_test_fail "(v) curated-alias-family: prop_count=$prop_count cite_count=$cite_count variants=$variants -- $out"
+  fi
+}
+
+# =====================================================================================
+# Case (w) [Phase 3, negative]: two genuinely distinct `scope` variants -- "scope widened" and
+# "scope hypothesis miss" -- are NOT aliased together; the curated table only touches the
+# gate-collision family, so the tail stays untouched.
+# =====================================================================================
+{
+  scratch="$(build_scratch)"
+  write_entry "$scratch/specs/001_task_a/issues.jsonl" issue "scope widened" minor open null fix_now "task 1"
+  write_entry "$scratch/specs/001_task_a/issues.jsonl" issue "scope hypothesis miss" minor open null fix_now "task 1 again"
+  out="$(run_agg "$scratch" --aggregate --session "$SID" --tasks "1")"
+  widened_count=$(echo "$out" | jq '[.proposals[] | select(.class=="scope widened")] | length')
+  miss_count=$(echo "$out" | jq '[.proposals[] | select(.class=="scope hypothesis miss")] | length')
+  total_count=$(echo "$out" | jq '[.proposals[] | select(.class=="scope widened" or .class=="scope hypothesis miss")] | length')
+  if [ "$widened_count" = "1" ] && [ "$miss_count" = "1" ] && [ "$total_count" = "2" ]; then
+    common_test_pass "(w) [Phase 3, negative] no-over-merge: scope widened and scope hypothesis miss remain two separate proposals (the curated table is family-scoped, not a tail merge)"
+  else
+    common_test_fail "(w) no-over-merge: widened_count=$widened_count miss_count=$miss_count total_count=$total_count -- $out"
+  fi
+}
+
 echo ""
 echo "=== Results: $PASSED passed, $FAILED failed ==="
 if [ "$FAILED" -gt 0 ]; then

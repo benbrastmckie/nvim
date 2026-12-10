@@ -37,11 +37,21 @@ def fold_class: ascii_downcase | gsub("[-_\\s]+"; " ") | gsub("^ +| +$"; "");
 # fold above and BEFORE grouping. Both keys and values are FOLDED forms. Adding an entry here is
 # a one-line, evidenced data edit per context/formats/issue-log.md's "Promoting a Class"
 # subsection -- never an automatic semantic merge (e.g. collapsing every "scope" variant, or
-# "design-gap" into "design-ambiguity"). Shipped empty here (this module is a byte-identical
-# extraction of the previously-inline table, which itself shipped empty); each entry a future
-# pass adds carries a one-line evidence comment naming the measured occurrence count that
-# justified it.
-def class_aliases: {};
+# "design-gap" into "design-ambiguity"). The mechanical fold above already collapses
+# "gate-collision" and "gate_collision" into "gate collision" with no alias entry needed -- the
+# "/" separator is what fold_class does not touch, which is why the two entries below exist.
+def class_aliases:
+  {
+    # Measured live against specs/events.jsonl's channel (b) conclusion_proposal_recorded
+    # entries, post-mechanical-fold: "verification/gate collision" (6 occurrences, folding
+    # together the raw "verification/gate collision" and "verification/gate-collision"
+    # spellings) -- one family, aliased to the seed class "gate collision" (37 occurrences of
+    # its own post-fold spellings).
+    "verification/gate collision": "gate collision",
+    # Measured live against the same store, post-mechanical-fold: "verification gate collision"
+    # (3 occurrences) -- the same family, missing only the "/" separator.
+    "verification gate collision": "gate collision"
+  };
 
 # canon_class($aliases): fold, then consult a CALLER-SUPPLIED alias table. This is the
 # parameterized form orchestrate-conclusion-aggregate.sh uses today.
