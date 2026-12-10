@@ -1,7 +1,7 @@
 # Implementation Plan: Task #542
 
 - **Task**: 542 - Record the launch-side PID-fidelity condition on the bounded-waiter detach form
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.5 hours
 - **Dependencies**: 439 (completed), 538 (implemented) — both confirmed satisfied by the research round
 - **Research Inputs**: specs/542_bounded_waiter_detach_form_pid_fidelity/reports/01_detach-form-pid-fidelity-guidance.md

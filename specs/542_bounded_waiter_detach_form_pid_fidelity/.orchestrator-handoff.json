@@ -1,26 +1,22 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 30,
+  "phases_completed": 2,
   "phases_total": 2,
-  "summary": "Authored a light-tier 2-phase plan for the bounded-waiter launch-side PID-fidelity guidance. Phase 1 adds two additive passages to the source-store bounded-build-waiter.md (the detach-form condition as a positive property under Rule 2, and the PID-file persistence step in the sizing subsection) and regenerates the derived index line_count with the sanctioned narrow-write tool. Phase 2 (final, Verification Tier full, declaring __WHOLE_TREE__) diffs every protected surface for byte-identity, runs the agent-contract lint, and redeploys. The plan explicitly declines any edit to the generated-copy contract bullet and to external-process-wait.md, and declines the optional pointer sentence.",
+  "summary": "Added the launch-side PID-fidelity condition to bounded-build-waiter.md's Rule 2 (setsid forks and breaks $! capture; nohup execs and is PID-transparent; silent-early-resolve failure signature) and the PID-file persistence step for the multi-call wait sequence in its sizing subsection, citing skill-orchestrate's Move 1 as precedent. Reconciled the derived line_count (516 -> 541), verified both protected nohup-bearing passages and the generated-copy contract bullet byte-identical, confirmed external-process-wait.md untouched, and redeployed clean (RESULT=landed_verify_clean). Named-suite subset, lint-agent-contracts.sh Check H, and scoped verify-touched.sh all passed.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/542_bounded_waiter_detach_form_pid_fidelity/plans/01_detach-form-pid-fidelity-guidance.md",
-      "summary": "Light-tier 2-phase plan for the detach-form PID-fidelity guidance addition plus derived-surface reconciliation and redeploy."
+      "type": "summary",
+      "path": "specs/542_bounded_waiter_detach_form_pid_fidelity/summaries/01_detach-form-pid-fidelity-guidance-summary.md",
+      "summary": "Implementation summary for the detach-form PID-fidelity guidance addition."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a research report that confirmed every edit site, both protected passages, and the sanctioned mechanisms; no further research, revision, or division needed.",
-    "evidence": [
-      "route_verdict light_plan read from specs/state.json; Plan Tier set to light accordingly",
-      "validate-artifact.sh reports PASS with one non-blocking light-tier size WARN",
-      "plan-file-scope-harvest.sh yields the two declared source-store paths plus the __WHOLE_TREE__ sentinel for the redeploy phase",
-      "suite_selection_select run once over phase 1's whole declared path set returned 15 real suite basenames, no __FULL_SWEEP__ sentinel"
-    ]
-  },
-  "dispatch_seq": 28
+  "metadata": {
+    "session_id": "sess_1796933373_84b121",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

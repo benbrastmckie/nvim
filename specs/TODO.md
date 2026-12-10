@@ -13,12 +13,11 @@ next_project_number: 805
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,542,544,546,550,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,789,794,803,804 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 552,566,576,594,605,655,672,679,686,719,728,749,755,764,797,799,801 | 480,530,533,542,586,593,670,718,730,745,747,754,789,803 | core-agent-system, extensions, neovim, ... |
-| 3 | 561,595,720,729,769,798 | 552,594,719,728,755,797 | core-agent-system, extensions, neovim, ... |
-| 4 | 454,596,721 | 561,595,720 | core-agent-system, neovim, agent-system |
-| 5 | 641,722 | 454,721 | neovim, agent-system |
-| 6 | 642 | 641 | agent-system |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,789,794,803,804 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,764,797,799,801 | 480,530,533,552,586,593,670,718,730,745,747,754,789,803 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,769,798 | 561,594,719,728,755,797 | core-agent-system, extensions, neovim, ... |
+| 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
+| 5 | 642,722 | 641,721 | neovim, agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -79,12 +78,11 @@ next_project_number: 805
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
 540 [NOT STARTED] — Record five measured lean4 facts: the decide-synthesis...
-542 [IMPLEMENTING] — Record the launch-side PID-fidelity condition on the...
-  └─ 552 [NOT STARTED] — Extend the bounded-waiter lint beyond Rule 2 to the...
-    └─ 561 [NOT STARTED] — Record the load-sized bound and the diagnostic-preserving...
 544 [NOT STARTED] — Make a fixture-dependent Lean gate statement expressible and...
 546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
 550 [NOT STARTED] — Probe the Lean LSP index state at dispatch start and...
+552 [NOT STARTED] — Extend the bounded-waiter lint beyond Rule 2 to the...
+  └─ 561 [NOT STARTED] — Record the load-sized bound and the diagnostic-preserving...
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
@@ -3870,12 +3868,13 @@ as a number resolving to an unrelated record here.
 
 ### 542. Record the launch-side PID-fidelity condition on the bounded-waiter detach form
 - **Effort**: low
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 439, Task 538
 - **Research**: [542_bounded_waiter_detach_form_pid_fidelity/reports/01_detach-form-pid-fidelity-guidance.md]
 - **Plan**: [542_bounded_waiter_detach_form_pid_fidelity/plans/01_detach-form-pid-fidelity-guidance.md]
+- **Summary**: [542_bounded_waiter_detach_form_pid_fidelity/summaries/01_detach-form-pid-fidelity-guidance-summary.md]
 
 **Description**: Record, in the core extension's bounded-waiter guidance, the launch-side condition that Rule 2 currently assumes but never states: the detach form must be one whose `$!` is the writer process itself. Rule 2 ("Writer liveness by captured PID, never by name") governs how liveness is TESTED and is explicit that a name-matching test is forbidden; it says nothing about how the writer is LAUNCHED, and therefore nothing about whether the PID it tells the caller to capture is in fact the writer's. A wrapper that forks between the shell and the writer satisfies Rule 2 to the letter and still produces a waiter that resolves immediately against a live writer.
 

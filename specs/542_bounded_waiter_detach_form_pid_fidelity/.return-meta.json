@@ -1,10 +1,74 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 30,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/542_bounded_waiter_detach_form_pid_fidelity/summaries/01_detach-form-pid-fidelity-guidance-summary.md",
+      "summary": "Both guidance passages landed (launch-side PID-fidelity condition under Rule 2; PID-persistence step in the sizing subsection), derived line_count reconciled, protected surfaces verified byte-identical, redeploy clean."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added the launch-side PID-fidelity condition (setsid forks and breaks it, nohup execs and is safe) under Rule 2, and the PID-file persistence step for the multi-call wait sequence, to the core extension's bounded-build-waiter.md. Reconciled the derived line_count, verified every protected passage and the generated-copy contract bullet byte-identical, and redeployed clean."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/patterns/bounded-build-waiter.md",
+    "agent-system/extensions/core/index-entries.json",
+    "specs/542_bounded_waiter_detach_form_pid_fidelity/summaries/01_detach-form-pid-fidelity-guidance-summary.md"
+  ],
+  "memory_candidates": [],
+  "sapience_notes": [
+    {
+      "subject": "setsid vs nohup PID transparency",
+      "value": "setsid forks a child to become a new process-group leader, so $! captured after it names the interposed wrapper, not the launched command; nohup execs into the command instead of forking, so $! captured after it is PID-transparent and names the command itself. Measured across four detach forms: bash cmd &, nohup bash cmd &, setsid nohup bash cmd &, and setsid bash cmd & -- only the two setsid-bearing forms broke PID capture.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/patterns/bounded-build-waiter.md"
+    },
+    {
+      "subject": "generate-context-line-counts.sh source-store invocation",
+      "value": "The source-store copy of generate-context-line-counts.sh refuses to run (exit 1) when invoked from agent-system/extensions/**, because its relative path resolution assumes a deployed scripts/ tree. The already-deployed .claude/scripts/ copy must be used instead to regenerate a derived index-entries.json field for a source-store edit that has not yet been redeployed.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/generate-context-line-counts.sh"
+    },
+    {
+      "subject": "Bash-tool shell state across call boundaries",
+      "value": "Bash-tool shell state does not survive a call boundary, so a pid=$! variable captured in one Bash call is unavailable in the next. A multi-call bounded-wait sequence therefore requires writing $! to a PID file in the launching command and re-reading it from that file in each following call before its own kill -0 loop. skills/skill-orchestrate/SKILL.md's Move 1 already implements this (nohup bash ... >log & echo $! > log.pid; pid=$(cat log.pid) in the next call).",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/patterns/bounded-build-waiter.md"
+    },
+    {
+      "subject": "validate-bounded-waiter.sh hook coverage gap",
+      "value": "validate-bounded-waiter.sh blocks only a three-leg conjunction (loop keyword + sleep call + process-name-matching liveness test) and structurally cannot detect the forking-detach-wrapper PID-fidelity failure, since that shape has no name-matching leg. No safe discriminating conjunction for the forking-wrapper shape was found during this task -- a bare setsid is legitimate in other contexts, so a one-leg match on it alone would be a false-positive machine of the kind the hook's own design already forbids. Judged not worth proposing without a better discriminator.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/hooks/validate-bounded-waiter.sh"
+    },
+    {
+      "subject": "Bash tool auto-backgrounding at default timeout",
+      "value": "Observed firsthand: a foreground Bash call left at the harness's 120000ms default timeout parameter was auto-backgrounded mid-run (verify-touched.sh over 15 suites), producing a task-notification output-file path rather than returning control. Recovery was a single bounded foreground kill -0 loop against the captured PID (visible via pgrep -af), not a second invocation of the same command and not an armed Monitor/background wait.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "context/patterns/bounded-build-waiter.md Shape Taxonomy"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796933373_84b121",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 30
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
+  }
 }
