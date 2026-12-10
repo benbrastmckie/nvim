@@ -57,6 +57,9 @@ local Lake cache -- see `context/project/solver/domain/cloud-offload.md` for the
 | `scripts/solver-offload-run.sh` | The resumable 8-step transport with guaranteed disposal |
 | `scripts/solver-offload-reap.sh` | Label-scoped disposal from the durable run record |
 | `scripts/solver-offload-snapshot.sh` | Creates, finds, and prunes the warm dependency image |
+| `scripts/solver-offload-ledger.sh` | Annotates a run's own record with cost/load, and renders the ledger view |
+| `scripts/solver-offload-estimate.sh` | Labelled range estimate and break-even, never a fabricated number |
+| `scripts/lib/solver-offload-cost-lib.sh` | Price-table lookup, staleness check, and cost arithmetic |
 | `scripts/lib/solver-offload-provider.sh` | Provider-agnostic dispatcher and contract assertion |
 | `scripts/lib/solver-offload-provider-hetzner.sh` | The one adapter naming any provider particular |
 | `scripts/lib/solver-offload-guard-lib.sh` | The root-package guard (remote derivation, local content-identity check) |
@@ -69,7 +72,8 @@ local Lake cache -- see `context/project/solver/domain/cloud-offload.md` for the
 | File | Registration description | Review conclusion |
 |------|---------------------------|--------------------|
 | `context/project/solver/README.md` | Context index covering both backends and every file below | Reviewed again for the Cloud Offload note: "every file below" still holds generically (the note is now indexed below it); the row needed no change |
-| `context/project/solver/domain/cloud-offload.md` | The cloud offload transport: provider adapter seam, two-sided root-package guard, native-building-set fingerprint, resumable run script, warm image, and the toolchain's own caveats | New file; no existing registration description to review |
+| `context/project/solver/domain/cloud-offload.md` | The cloud offload transport: provider adapter seam, two-sided root-package guard, native-building-set fingerprint, resumable run script, warm image, the cost model (price table, cost library, ledger, estimator), and the toolchain's own caveats | Reviewed for the new Cost Model section: the existing summary described the transport but not the cost model this task adds; updated to name it rather than leaving the row incomplete |
+| `context/project/solver/domain/offload-pricing.md` | The cloud offload price table's schema: provenance fields on every entry, the read-the-API-not-the-page rule, the non-wants, and why the ledger is the only machine-readable spend record | New file; no existing registration description to review |
 | `context/project/solver/domain/solver-apis.md` | z3 and cvc5 Python API reference and examples | Updated to cover both backends plus SMT-LIB2 as the shared exchange target, keeping the full z3 API content |
 | `context/project/solver/domain/smt-patterns.md` | SMT-LIB patterns and tactics for both backends, with cvc5 equivalents given where they exist | Updated to state explicitly which z3 tactics have no cvc5 equivalent rather than implying full parity |
 | `context/project/solver/domain/backend-selection.md` | How to choose a backend when the host admits a choice, and the non-transferability of benchmark figures across backends | New file; no existing registration description to review |

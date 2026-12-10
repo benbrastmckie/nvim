@@ -181,7 +181,7 @@
     },
     {
       "path": "project/solver/domain/cloud-offload.md",
-      "line_count": 141,
+      "line_count": 181,
       "load_when": {
         "agents": [
           "solver-research-agent",
@@ -194,14 +194,41 @@
       },
       "domain": "project",
       "subdomain": "solver",
-      "summary": "The cloud offload transport: provider adapter seam, two-sided root-package guard, native-building-set fingerprint, resumable run script, warm image, and the toolchain's own caveats",
+      "summary": "The cloud offload transport: provider adapter seam, two-sided root-package guard, native-building-set fingerprint, resumable run script, warm image, the cost model (price table, cost library, ledger, estimator), and the toolchain's own caveats",
       "keywords": [
         "cloud-offload",
         "lake",
         "artifact-cache",
         "provider-adapter",
         "guard",
-        "fingerprint"
+        "fingerprint",
+        "cost-model"
+      ],
+      "topics": [
+        "solver-cloud-offload"
+      ]
+    },
+    {
+      "path": "project/solver/domain/offload-pricing.md",
+      "line_count": 67,
+      "load_when": {
+        "agents": [
+          "solver-research-agent",
+          "solver-implementation-agent"
+        ],
+        "task_types": [
+          "solver",
+          "z3"
+        ]
+      },
+      "domain": "project",
+      "subdomain": "solver",
+      "summary": "The cloud offload price table's schema: provenance fields on every entry, the read-the-API-not-the-page rule, the non-wants, and why the ledger is the only machine-readable spend record",
+      "keywords": [
+        "cloud-offload",
+        "pricing",
+        "cost-model",
+        "rate-card"
       ],
       "topics": [
         "solver-cloud-offload"

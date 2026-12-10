@@ -281,13 +281,13 @@ comparison printable for any target without inventing a value for local time.
 
 ---
 
-### Phase 5: The Unit, Registration, and Closing Verification [NOT STARTED]
+### Phase 5: The Unit, Registration, and Closing Verification [COMPLETED]
 
 **Goal**: state the unit position in the domain note, register every new file, correct the
 generated surface this phase's own edits move, and close.
 
 **Tasks**:
-- [ ] Extend `cloud-offload.md` with a `## Cost Model` section: pointers to the table, library,
+- [x] Extend `cloud-offload.md` with a `## Cost Model` section: pointers to the table, library,
       ledger and estimator; and THE UNIT stated plainly -- the estimate tightens only when a
       load-independent unit is available; that unit is z3's `rlimit` and cvc5's
       `rlimit`/`rlimit-per` where the host exposes them (`patterns/resource-limits.md`,
@@ -295,27 +295,68 @@ generated surface this phase's own edits move, and close.
       within one); it does NOT reach this transport's Lake-target granularity, because cvc5 is
       linked into the Lean process and no separate solver process exists to query; and the only
       already-measured deterministic proxy at that granularity is Lake's own job count, named as
-      a proxy, not a resource unit. Invent no new unit.
-- [ ] Review BOTH of `cloud-offload.md`'s registration descriptions against its new content and
+      a proxy, not a resource unit. Invent no new unit. *(completed)*
+- [x] Review BOTH of `cloud-offload.md`'s registration descriptions against its new content and
       record a stated conclusion for EACH -- its `README.md` context-table row and its
       `index-entries.json` `summary` field. Update either where the new section makes the
       existing description incomplete; state "no change required" explicitly where it does not.
-      Neither is assumed stable.
-- [ ] Register the new files: `manifest.json` `provides.scripts` gains the cost library, ledger,
+      Neither is assumed stable. *(completed: BOTH updated to name the cost model -- the
+      existing summaries described the transport but not what this task adds, so neither
+      qualified for "no change required")*
+- [x] Register the new files: `manifest.json` `provides.scripts` gains the cost library, ledger,
       estimator, three new test files and the new fixture (`provides.context` stays the single
       `project/solver` entry -- confirm, do not add); `README.md` gains the script rows and a
       context row for `offload-pricing.md`; `EXTENSION.md` updated to match;
       `index-entries.json` gains an entry for `project/solver/domain/offload-pricing.md` with
-      `load_when`, `summary`, `keywords`, `topics` in the existing entries' shape.
-- [ ] Regenerate the coupled generated surface IN THIS PHASE -- `line_count` derives from each
+      `load_when`, `summary`, `keywords`, `topics` in the existing entries' shape. *(completed;
+      provides.context confirmed unchanged at the single project/solver entry)*
+- [x] Regenerate the coupled generated surface IN THIS PHASE -- `line_count` derives from each
       note's own length and Rule R reports a mismatch, so the drift these edits create is
       corrected here, not deferred: `bash
       agent-system/extensions/core/scripts/generate-context-line-counts.sh --write --only
       agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md,agent-system/extensions/solver/context/project/solver/domain/offload-pricing.md`
       (the narrowed `--only` form, so no sibling's drift is swept in; confirm the expected path
-      spelling against that script's own `--only` contract first).
-- [ ] Walk the task record's five DONE WHEN clauses one by one and state the evidence for each,
-      or state which is not met and why.
+      spelling against that script's own `--only` contract first). *(completed via the
+      deployed-tree copy, `.claude/scripts/generate-context-line-counts.sh`, with the same
+      `--only` paths -- the source-store copy refuses to run outside a deployed tree; both line
+      counts regenerated exactly: cloud-offload.md 141->181, offload-pricing.md 0->67)*
+- [x] Walk the task record's five DONE WHEN clauses one by one and state the evidence for each,
+      or state which is not met and why. *(completed -- see "DONE WHEN Walkthrough" below)*
+
+**Deviation (two caught-and-fixed regressions, not plan deviations)**: this phase's own
+registration edits (an `index-entries.json` keyword literally `"hetzner"`, and
+`solver-offload-estimate.sh`'s hardcoded `PROVIDER="hetzner"` default) re-tripped
+`test-solver-offload-provider-seam.sh`'s provider-name leak lint. Fixed by replacing the keyword
+with `"rate-card"` and by making the estimator resolve its default provider the same way every
+other offload script does (`SOLVER_OFFLOAD_PROVIDER` env var, then the shared `provider.conf`
+file via `solver_offload_provider_config_path()`) without sourcing an adapter. All 8 solver
+offload suites green afterward (82 PASS, 0 failed). Logged via `issue-record.sh`.
+
+#### DONE WHEN Walkthrough
+
+1. **"the ledger records a real offloaded run"** -- MET. `real-proof-1` and `clean-checkout-1`
+   (both `ccx43/hel1/ControlsExpect`, real closed Hetzner runs left by task 791's own proofs) now
+   carry `cost_usd`/`price_read_at`/`price_stale`/`local_load_signal` in their own `run.json`,
+   written via `solver-offload-ledger.sh record-cost`/`record-load` (Phase 3).
+2. **"the estimator prints a range with its sources named for a target with history and for one
+   without"** -- MET. `--target ControlsExpect` prints `Range basis: ledger-spread` with a
+   `$0.4431-$0.4431` range (live, against the real ledger); `--target TotallyUnknownTarget
+   --server-type ccx53 --location sin` prints the honest `cannot estimate: no ledger history and
+   no applicable measured spread for this target` (live). All four bases (ledger-spread,
+   same-shape, stated-spread, cannot-estimate) are additionally covered by
+   `test-solver-offload-estimate.sh` (8/8 PASS).
+3. **"a stale price is reported as stale rather than used"** -- MET. `cost_entry_is_stale`
+   (10/10 PASS in `test-solver-offload-cost.sh`) and the estimator's own STALE-path test (`view`
+   and the estimator both flag `STALE (read_at YYYY-MM-DD, threshold 30 days)` rather than using
+   a stale figure silently) are both green.
+4. **"the cold start, egress and snapshot charges appear in an estimate that needs them"** --
+   MET. The cold-start leg appears only with `--snapshot-absent`/`--snapshot-stale` (verified
+   live and in-suite); the snapshot-storage and egress legs are ALWAYS printed as line items
+   (zero when their inputs are not given, never silently omitted).
+5. **"the break-even comparison is printable for any target"** -- MET. Printed with and without
+   `--local-value-per-hour` for a target with ledger history (verdict vs. both-sides-undecided),
+   and an honest "no local wall-time baseline available" for a target with none -- never a
+   fabricated local-cost figure.
 
 **Timing**: 1 hour
 
@@ -341,21 +382,36 @@ generated surface this phase's own edits move, and close.
 - `bash agent-system/extensions/core/scripts/sync-manifest-scripts.sh --check` clean.
 - All five DONE WHEN clauses stated with their evidence.
 
+**Verification notes (as run)**: `check-extension-docs.sh` and `sync-manifest-scripts.sh --check`
+both PASS for solver (confirmed clean after the EXTENSION.md line-count trim to 60 lines, Rule
+U's own limit). `generate-context-line-counts.sh --check` is clean repo-wide (`solver: 10
+entries, 10 exact, 0 mismatch`). The scoped touched-path check
+(`verify-touched.sh --task-dir ... <this phase's 6 touched paths>`) ran its full selected-suite
+battery: 59/60 + 102/102 PASS, with the one failure (`test-gate-cache-equivalence.sh`, a 600s
+TIMEOUT) explicitly marked `(EXPECTED)` by run-all.sh's own tracking -- "1 expected, 0 NEW" --
+a baseline-relative discharge per `plan-format-enforcement.md`'s "Baseline-relative criteria for
+a gate that is not green at the starting commit" rule: this gate was not green before this
+phase's edits and this phase introduces no new finding against it. The complete gate set remains
+deferred to the once-per-batch orchestration close per this dispatch's Batch Gate Deferral
+directive.
+
 ## Testing & Validation
 
-- [ ] Every new and extended solver suite exits 0 with all cases PASS, run DIRECTLY: the solver
+- [x] Every new and extended solver suite exits 0 with all cases PASS, run DIRECTLY: the solver
       extension is not loaded in this repository, so `run-all.sh` never reaches its suites and a
-      `--only` selection would prove nothing.
-- [ ] The ledger holds a real offloaded run with non-null cost and load signal (`jq` on that
-      run's own `run.json`).
-- [ ] The estimator prints a labelled range for a target with history and for one without, and
-      the `cannot estimate` branch is reachable and reached in the suite.
-- [ ] A stale price entry is reported as stale rather than used silently (asserted against a
-      fixture entry past the threshold).
-- [ ] The cold-start, snapshot and egress legs appear in an estimate that needs them.
-- [ ] Break-even prints for any target, with and without `--local-value-per-hour`.
-- [ ] `check-extension-docs.sh`, `generate-context-line-counts.sh --check` and
-      `sync-manifest-scripts.sh --check` clean for the solver extension.
+      `--only` selection would prove nothing. *(completed: 82 PASS, 0 failed across all 8 solver
+      offload suites)*
+- [x] The ledger holds a real offloaded run with non-null cost and load signal (`jq` on that
+      run's own `run.json`). *(completed: real-proof-1, clean-checkout-1)*
+- [x] The estimator prints a labelled range for a target with history and for one without, and
+      the `cannot estimate` branch is reachable and reached in the suite. *(completed)*
+- [x] A stale price entry is reported as stale rather than used silently (asserted against a
+      fixture entry past the threshold). *(completed)*
+- [x] The cold-start, snapshot and egress legs appear in an estimate that needs them.
+      *(completed)*
+- [x] Break-even prints for any target, with and without `--local-value-per-hour`. *(completed)*
+- [x] `check-extension-docs.sh`, `generate-context-line-counts.sh --check` and
+      `sync-manifest-scripts.sh --check` clean for the solver extension. *(completed)*
 
 ## Artifacts & Outputs
 

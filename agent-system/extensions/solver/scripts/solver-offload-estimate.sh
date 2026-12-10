@@ -55,6 +55,14 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/lib/solver-offload-runstate-lib.sh"
 # shellcheck source=/dev/null
 source "${SCRIPT_DIR}/lib/solver-offload-cost-lib.sh"
+# Sourced only for solver_offload_provider_config_path() below -- NEVER calls
+# solver_offload_provider_load (which would force-source a provider adapter this script has no
+# need of: it only ever needs the provider's NAME as a price-table lookup key, never its
+# contract functions). Keeps this script provider-agnostic, matching the cost library and the
+# ledger (see cloud-offload.md's Adapter Seam section on why only one file is ever permitted to
+# name a provider particular).
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/solver-offload-provider.sh"
 
 # STATED_SPREAD_LOW_MULT / STATED_SPREAD_HIGH_MULT -- the GROUND fact this task records: the
 # same batches ran 20 to 60 percent slower purely because memory was already under pressure when
@@ -85,7 +93,7 @@ EOF
 }
 
 TARGET=""
-PROVIDER="hetzner"
+PROVIDER=""
 SERVER_TYPE="ccx43"
 LOCATION="hel1"
 LOCATION_CLASS="eu"
@@ -118,6 +126,23 @@ done
 if [ -z "$TARGET" ]; then
   echo "Error: --target is required" >&2
   usage >&2
+  exit 2
+fi
+
+# Resolve the default provider the SAME way every other offload script does (env var, then the
+# one shared config file) -- WITHOUT sourcing an adapter: this script only ever needs the
+# provider's name as a price-table lookup key.
+if [ -z "$PROVIDER" ]; then
+  PROVIDER="${SOLVER_OFFLOAD_PROVIDER:-}"
+  if [ -z "$PROVIDER" ]; then
+    _cfg="$(solver_offload_provider_config_path)"
+    if [ -f "$_cfg" ]; then
+      PROVIDER="$(grep -v '^[[:space:]]*#' "$_cfg" | grep -v '^[[:space:]]*$' | head -1 | tr -d '[:space:]')"
+    fi
+  fi
+fi
+if [ -z "$PROVIDER" ]; then
+  echo "Error: no provider resolved -- pass --provider, set SOLVER_OFFLOAD_PROVIDER, or write a provider name to $(solver_offload_provider_config_path)" >&2
   exit 2
 fi
 

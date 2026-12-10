@@ -126,6 +126,46 @@ smaller than the snapshot's origin disk -- `solver-offload-run.sh --force-cold` 
 snapshot-preference check entirely for a cheap-instance run that needs no pre-built dependency
 tree (the disposal proof, for instance).
 
+## Cost Model
+
+Four pieces, read-and-annotate over this transport's existing state rather than a second
+logging mechanism:
+
+- **The price table**: `offload-pricing.json` plus its schema note
+  `offload-pricing.md` -- git-tracked, public rate-card data, every figure carrying its own
+  `currency`/`vat_rate`/`read_at`/`source`.
+- **The cost library**: `scripts/lib/solver-offload-cost-lib.sh` -- price lookup, staleness
+  check, and the billed-hour/snapshot/egress arithmetic. A lookup miss is reported as a miss,
+  never resolved into a fabricated rate.
+- **The ledger**: `scripts/solver-offload-ledger.sh` -- `record-cost`/`record-load` annotate an
+  existing run's own `run.json` (via two additive `runstate_record_cost`/`runstate_record_load`
+  helpers) with `cost_usd`/`price_read_at`/`price_stale`/`local_load_signal`; `view` renders
+  every run as one row. The machine-load signal is captured ONCE, at provision time, from
+  `/proc/meminfo`'s `MemAvailable` -- a single snapshot explaining memory pressure at run start,
+  never a continuous trace.
+- **The estimator**: `scripts/solver-offload-estimate.sh --target <name> ...` -- prints a
+  labelled RANGE, never a point figure (`ledger-spread`, `ledger-spread (same-shape, not
+  same-target)`, `stated-spread`, or an explicit `cannot estimate` when no basis applies),
+  flags `STALE` beside any figure derived from a stale price entry, includes the cold-start leg
+  when the warm snapshot is absent or stale, always prints the snapshot-storage and egress legs
+  (zero when their inputs are not given, never silently omitted), and prints a break-even
+  comparison against the ledger's own locally-measured wall time for the same target -- deciding
+  a verdict only when `--local-value-per-hour` is given, otherwise printing both sides and
+  stating plainly that the comparison is not being decided.
+
+### The Unit
+
+The estimate tightens only when a load-independent unit is available. That unit is z3's
+`rlimit` and cvc5's `rlimit`/`rlimit-per` where the host exposes them
+(`patterns/resource-limits.md`) -- explicitly **not comparable across the two backends**, and
+only loosely correlated with wall time even within one backend. It does **not** reach this
+transport's own Lake-target granularity: cvc5 is linked into the Lean process (see "The unit of
+offload is a Lake target" above), so no separate solver process exists to query `rlimit` from
+after the fact. The only already-measured, deterministic proxy at the Lake-target granularity is
+Lake's own job count (1329 jobs, reproduced exactly across two independent real cold builds of
+the same dependency pins) -- stated explicitly as a **proxy, not a resource unit**. No new unit
+is invented here.
+
 ## The Toolchain's Own Caveats
 
 - The Lake artifact cache is documented as experimental.
