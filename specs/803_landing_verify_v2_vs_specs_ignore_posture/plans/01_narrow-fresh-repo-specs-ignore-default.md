@@ -137,46 +137,54 @@ anything; a fourth consumer means this task list is incomplete.
 
 ---
 
-### Phase 2: Rewrite the Standards Section, the Doc-Sync Pin, and the Derived line_count [NOT STARTED]
+### Phase 2: Rewrite the Standards Section, the Doc-Sync Pin, and the Derived line_count [COMPLETED]
 
 **Goal**: the document states the narrowed default, the opt-in posture, the residual terminus and
 the stuck-consumer remedy; Case 7 and `index-entries.json` agree with the new reality.
 
 **Tasks**:
-- [ ] Rewrite `context/standards/orchestrator-runtime-files.md`'s "Fresh-Repo Default: Whole
+- [x] Rewrite `context/standards/orchestrator-runtime-files.md`'s "Fresh-Repo Default: Whole
       `specs/` Tree Ignored" section (lines 717-803) and retitle it: the 32-member ephemeral class
       via `runtime_ignore_block()`/`runtime_specs_ignore_block()` is the only pattern set written
       for any repository, fresh or not, and durable provenance (state.json, TODO.md, reports,
-      plans, summaries) stays tracked by default.
-- [ ] Delete the `gitignore-specs-tree-ignore` fenced block and the paragraph pinning it (the
+      plans, summaries) stays tracked by default. *(completed: retitled to "Ignore Posture for
+      specs/: Ephemeral Class by Default, Whole-Tree Only by Explicit Opt-In")*
+- [x] Delete the `gitignore-specs-tree-ignore` fenced block and the paragraph pinning it (the
       generator it pinned is gone). Keep "Why the repo root is the only placement that can do
-      this" — still the correct mechanics for a consumer hand-applying the opt-in.
-- [ ] Preserve, not delete, the "Durability of an ignored specs tree" warning and the manual
+      this" — still the correct mechanics for a consumer hand-applying the opt-in. *(completed)*
+- [x] Preserve, not delete, the "Durability of an ignored specs tree" warning and the manual
       opt-in runbook; reframe both as documentation for a consumer that **affirmatively chooses**
-      the whole-tree posture by hand.
-- [ ] Add the residual-terminus paragraph: in a repository that keeps the all-ignored posture by
+      the whole-tree posture by hand. *(completed: runbook rewritten as a literal hand-applied
+      `.gitignore` write since init-specs.sh no longer has any automated path to trigger, now that
+      Phase 1 removed Step 5b)*
+- [x] Add the residual-terminus paragraph: in a repository that keeps the all-ignored posture by
       informed choice, a work item whose only deliverables lie under `specs/` rests below
       completed until that consumer performs the reverse-direction switch — remove the repo-root
       managed block, `git add` the now-trackable durable files, commit under the task's own
       commit-subject convention — after which the V2 attribution predicate in
-      `scripts/task-landing-verify.sh` passes unmodified and no exemption is granted.
-- [ ] Add the rejected-disposition paragraph: permanent checker-side tolerance for the
+      `scripts/task-landing-verify.sh` passes unmodified and no exemption is granted. *(completed)*
+- [x] Add the rejected-disposition paragraph: permanent checker-side tolerance for the
       all-ignored case (an exemption or skip inside that V2 predicate) is **not** adopted, naming
       the two costs such a disposition would leave standing — the ledger one `git clean` from
       loss, and the untracked artifact that cannot be cited from the tracked document it fed. No
-      task numbers in any of this prose (Decision 2).
-- [ ] Update `scripts/tests/test-runtime-file-tracking.sh`: remove Case 7 (lines 258-278) and its
+      task numbers in any of this prose (Decision 2). *(completed: verified 0 occurrences via
+      check-task-references.sh and 0 new findings via check-record-versioning.sh relative to
+      baseline)*
+- [x] Update `scripts/tests/test-runtime-file-tracking.sh`: remove Case 7 (lines 258-278) and its
       `specs_tree_ignore_block` invocation; keep Case 3 and Case 6 (Case 6 writes its own literal
       `/specs/` into a scratch repo and never calls the retired generator, so the posture-aware
-      skip stays covered). Update the header case inventory to match.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile
-      `index-entries.json`'s `line_count` for the edited doc (currently 856).
-- [ ] **Registration-description review** (obligatory; state a conclusion either way): read
+      skip stays covered). Update the header case inventory to match. *(completed: the top-of-file
+      header inventory never enumerated Case 6/7/8 by name, so there was nothing to change there)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile
+      `index-entries.json`'s `line_count` for the edited doc (currently 856). *(completed: 873)*
+- [x] **Registration-description review** (obligatory; state a conclusion either way): read
       `index-entries.json`'s `summary` for `standards/orchestrator-runtime-files.md` ("Runtime file
       inventory and cleanup contract for orchestrator-managed processes") against the rewritten
       content and state whether it still describes the file. The core extension's `README.md` has
       **no row** for this path (verified by grep at plan time), so there is no README description
-      to review — state that conclusion rather than assuming it.
+      to review — state that conclusion rather than assuming it. *(completed: the summary still
+      describes the file — only the ignore-posture subsection's content moved, the document's
+      overall scope is unchanged; README.md confirmed to have no row for this path)*
 
 **Timing**: 1 hour
 

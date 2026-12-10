@@ -3413,7 +3413,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Runtime file inventory and cleanup contract for orchestrator-managed processes",
-      "line_count": 856,
+      "line_count": 873,
       "keywords": [
         "runtime-files",
         "cleanup",
