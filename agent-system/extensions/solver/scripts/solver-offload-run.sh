@@ -36,6 +36,8 @@ source "${SCRIPT_DIR}/lib/solver-offload-provider.sh"
 # shellcheck source=/dev/null
 source "${SCRIPT_DIR}/lib/solver-offload-runstate-lib.sh"
 # shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/solver-offload-dispose-lib.sh"
+# shellcheck source=/dev/null
 source "${SCRIPT_DIR}/lib/solver-offload-guard-lib.sh"
 # shellcheck source=/dev/null
 source "${SCRIPT_DIR}/lib/solver-offload-toolchain-lib.sh"
@@ -154,42 +156,20 @@ do_destroy() {
   if [ -n "$already_closed" ] && [ "$already_closed" != "null" ]; then
     return 0
   fi
-  if [ -z "$SERVER_ID" ]; then
-    # SERVER_ID being empty does NOT mean nothing was created -- a provider_create call can
-    # exit 0 (the resource genuinely created) while still failing to return a parseable id (a
-    # real incident during this task's own Phase 5: a provider CLI advisory line ahead of its JSON
-    # output broke the id parse while the server was created anyway). The label-scoped query is
-    # the actual safety net, and it MUST be acted on, not merely consulted -- destroy everything
-    # it finds, by id and type, exactly as the reaper does.
-    local owned line id rtype any_left=0
-    owned="$(provider_list_owned "$RUN_LABEL" 2>/dev/null || true)"
-    if [ -n "$owned" ]; then
-      while IFS= read -r line; do
-        [ -n "$line" ] || continue
-        id="$(echo "$line" | awk '{print $1}')"
-        rtype="$(echo "$line" | awk '{print $NF}')"
-        if provider_destroy "$id" "$rtype"; then
-          echo "[DESTROYED] ${rtype} ${id} (recovered via label query, run ${RUN_ID})"
-        else
-          echo "[ERROR] failed to destroy ${rtype} ${id} recovered via label query -- finish with: bash ${SCRIPT_DIR}/solver-offload-reap.sh ${RUN_ID}" >&2
-          any_left=1
-        fi
-      done <<< "$owned"
-    fi
-    if [ "$any_left" -eq 0 ]; then
-      runstate_close "$RUN_ID" 2>/dev/null || true
-    fi
-    return 0
-  fi
-  if provider_destroy "$SERVER_ID" "server"; then
+  # The label-scoped query is the teardown AUTHORITY on every exit path, unconditionally --
+  # never a fallback reached only when SERVER_ID is empty. SERVER_ID being empty does NOT mean
+  # nothing was created: a provider_create call can exit 0 (the resource genuinely created)
+  # while still failing to return a parseable id (a real incident during this transport's own
+  # development: a provider CLI advisory line ahead of its JSON output broke the id parse while
+  # the server was created anyway). See lib/solver-offload-dispose-lib.sh's header for the full
+  # guard and classification contract.
+  if dispose_owned_by_label "$RUN_ID" "$RUN_LABEL" "$SERVER_ID" "server" "${SCRIPT_DIR}/solver-offload-reap.sh ${RUN_ID}"; then
     runstate_mark "$RUN_ID" "destroy" 2>/dev/null || true
     runstate_close "$RUN_ID" 2>/dev/null || true
-    echo "[DESTROYED] server ${SERVER_ID} (run ${RUN_ID})"
-  else
-    STILL_RUNNING_MSG="server id ${SERVER_ID} (run label ${RUN_LABEL}) may still be running -- finish disposal with: bash ${SCRIPT_DIR}/solver-offload-reap.sh ${RUN_ID}"
-    echo "[ERROR] failed to destroy server ${SERVER_ID} -- ${STILL_RUNNING_MSG}" >&2
-    return 1
+    return 0
   fi
+  STILL_RUNNING_MSG="one or more resources under run label ${RUN_LABEL} (run ${RUN_ID}) may still be running -- finish disposal with: bash ${SCRIPT_DIR}/solver-offload-reap.sh ${RUN_ID}"
+  return 1
 }
 
 trap 'do_destroy' EXIT

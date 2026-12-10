@@ -261,35 +261,37 @@ suites for that one path, measured at plan time), which no module-local tier cov
 
 ---
 
-### Phase 2: Rewire `do_destroy` in `solver-offload-run.sh` [NOT STARTED]
+### Phase 2: Rewire `do_destroy` in `solver-offload-run.sh` [COMPLETED]
 
 **Goal**: The run script's `EXIT`-trap disposal path queries the label unconditionally, via the
 shared function, and a regression case pins the known-identifier path against reverting to an
 identifier-only decision.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/solver/scripts/solver-offload-run.sh` at HEAD (sibling
+- [x] Re-read `agent-system/extensions/solver/scripts/solver-offload-run.sh` at HEAD (sibling
       task in flight), then source the new dispose library alongside the existing library sources.
-- [ ] Replace `do_destroy`'s two-branch body with one unconditional call to
+      *(completed)*
+- [x] Replace `do_destroy`'s two-branch body with one unconditional call to
       `dispose_owned_by_label`, passing `RUN_ID`, `RUN_LABEL`, `SERVER_ID` (empty or not), and the
       reap-hint string. Keep intact: the `DESTROY_ALREADY_RAN` re-entry guard, the
       already-closed-record short circuit, the `runstate_mark`/`runstate_close` bookkeeping on
       success, and the `STILL_RUNNING_MSG` assignment plus non-zero return when anything is left
-      undestroyed.
-- [ ] Raise the stub adapter's fidelity in
+      undestroyed. *(completed)*
+- [x] Raise the stub adapter's fidelity in
       `agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh`: on a
       normal successful create, record the created id into `STUB_OWNED_FILE` so
       `provider_list_owned` reports it, as a real provider would. Confirm cases 1, 5, 5b and 6
-      stay green under the improved stub.
-- [ ] Add the regression case the task asks for: `provider_create` returns a valid, non-empty id
+      stay green under the improved stub. *(completed: cases 1,5,5b,6 all still green)*
+- [x] Add the regression case the task asks for: `provider_create` returns a valid, non-empty id
       **and** the stub listing reports a *second* resource under the same label. Assert both are
       destroyed, each exactly once, and that the second is reported as `[LEAK DETECTED]`. This
       case fails on the pre-Phase-2 code (where the non-empty branch never queries the label) and
-      must fail again if that branch is ever restored.
-- [ ] Add a resume-plus-extra-resource case: a pre-seeded run record carrying an `id_known: true`
+      must fail again if that branch is ever restored. *(completed: case 8; confirmed to fail
+      against a scratch copy of the pre-Phase-2 body -- extra resource left with 0 destroys)*
+- [x] Add a resume-plus-extra-resource case: a pre-seeded run record carrying an `id_known: true`
       resource, resumed, with the listing reporting that resource *plus* one more — assert the
-      recorded one is not misreported as a leak and the extra one is.
-- [ ] Commit each verified-green sub-step as it lands.
+      recorded one is not misreported as a leak and the extra one is. *(completed: case 9)*
+- [x] Commit each verified-green sub-step as it lands. *(completed)*
 
 **Timing**: 1 hour
 

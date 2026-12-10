@@ -74,10 +74,17 @@ provider_create() {
   if [ "${SOLVER_OFFLOAD_TEST_FAIL_AT:-}" = "provision-id-parse-failure" ]; then
     # Simulates the real Phase 5 incident: the provider CLI exits 0 and the resource IS created (recorded
     # here so provider_list_owned can find it), but no id can be parsed from its output.
-    echo "created-but-unparsed:$1" >> "${STUB_OWNED_FILE:-/dev/null}"
+    echo "$1 recovered-id-999 recovered-server server" >> "${STUB_OWNED_FILE:-/dev/null}"
     echo ""
     return 0
   fi
+  # Raised stub fidelity (Phase 2): a NORMAL successful create is ALSO recorded into the
+  # owned-listing fixture, keyed by run label, exactly as a real provider's own listing would
+  # (eventually) reflect it. This is what lets the known-identifier-plus-extra-resource
+  # regression cases below distinguish "the known resource, also visible in the listing" from
+  # "an extra, unanticipated resource" -- under the pre-Phase-2 stub, a successful create was
+  # invisible to provider_list_owned entirely, which could never have exercised that branch.
+  echo "$1 stub-server-id-001 stub-server server" >> "${STUB_OWNED_FILE:-/dev/null}"
   echo "stub-server-id-001"
 }
 provider_create_from_snapshot() {
@@ -91,8 +98,8 @@ provider_wait_ready() {
   echo "127.0.0.1"
 }
 provider_list_owned() {
-  if [ -f "${STUB_OWNED_FILE:-/dev/null}" ] && grep -q "created-but-unparsed:$1" "${STUB_OWNED_FILE}" 2>/dev/null; then
-    echo "recovered-id-999 recovered-server server"
+  if [ -f "${STUB_OWNED_FILE:-/dev/null}" ]; then
+    awk -v lbl="$1" '$1 == lbl { $1=""; sub(/^ /,""); print }' "${STUB_OWNED_FILE}"
   fi
 }
 provider_destroy() {
@@ -113,6 +120,7 @@ STUB_SCRIPTS_DIR="${WORKDIR}/stub-run-scripts"
 cp "$RUN_SCRIPT" "${STUB_SCRIPTS_DIR}/solver-offload-run.sh"
 cp "${LIB_DIR}/solver-offload-provider.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-runstate-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
+cp "${LIB_DIR}/solver-offload-dispose-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-guard-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-toolchain-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 
@@ -279,6 +287,87 @@ if grep -q "destroy recovered-id-999 server" "$STUB_DESTROY_LOG" 2>/dev/null; th
   common_test_pass "id-parse-failure: the resource provider_list_owned finds IS actually destroyed, not merely reported"
 else
   common_test_fail "id-parse-failure: the resource provider_list_owned finds IS actually destroyed, not merely reported" "destroy log: $(cat "$STUB_DESTROY_LOG" 2>/dev/null) out=$OUT7"
+fi
+
+# =====================================================================
+# (8) REGRESSION: provider_create returns a valid, non-empty id AND the stub listing reports a
+#     SECOND resource under the same label. This is the exact bug this task guards against: the
+#     pre-Phase-2 do_destroy never queried the label at all once SERVER_ID was non-empty, so this
+#     case could not even have been exercised before the rewiring. Both must be destroyed, each
+#     exactly once, and the second (unanticipated) one reported as [LEAK DETECTED].
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-extra-resource"; mkdir -p "$XDG_STATE_HOME"
+export STUB_OWNED_FILE="${WORKDIR}/owned-extra-resource.txt"
+echo "extra-resource-run extra-id-2 extra-name server" > "$STUB_OWNED_FILE"
+: > "$STUB_DESTROY_LOG"
+unset SOLVER_OFFLOAD_TEST_FAIL_AT
+OUT8="$(run_dryrun "extra-resource-run")"
+CODE8=$?
+if [ "$CODE8" -eq 0 ]; then
+  common_test_pass "(8) known-identifier-plus-extra-resource: full run completes cleanly"
+else
+  common_test_fail "(8) known-identifier-plus-extra-resource: full run completes cleanly" "code=$CODE8 out=$OUT8"
+fi
+KNOWN_DESTROY_COUNT8="$(grep -c "destroy stub-server-id-001 server" "$STUB_DESTROY_LOG")"
+EXTRA_DESTROY_COUNT8="$(grep -c "destroy extra-id-2 server" "$STUB_DESTROY_LOG")"
+if [ "$KNOWN_DESTROY_COUNT8" = "1" ] && [ "$EXTRA_DESTROY_COUNT8" = "1" ]; then
+  common_test_pass "(8) both the known resource and the extra labeled resource are destroyed, each exactly once"
+else
+  common_test_fail "(8) both the known resource and the extra labeled resource are destroyed, each exactly once" "destroy log: $(cat "$STUB_DESTROY_LOG")"
+fi
+if echo "$OUT8" | grep -qF "[LEAK DETECTED] server extra-id-2 (run extra-resource-run)"; then
+  common_test_pass "(8) the extra, unanticipated resource is reported as [LEAK DETECTED]"
+else
+  common_test_fail "(8) the extra, unanticipated resource is reported as [LEAK DETECTED]" "$OUT8"
+fi
+# Confirmed to FAIL against the pre-Phase-2 body: with the identifier-only gate restored
+# (SERVER_ID non-empty skips the label query entirely), destroy is called on stub-server-id-001
+# alone and extra-id-2 is never found, let alone destroyed -- verified by hand against a scratch
+# copy carrying the restored `if [ -z "$SERVER_ID" ]` branch during this phase's own
+# implementation; not re-verified on every suite run (that would require shipping the broken
+# code), but the structural lint in Phase 4 pins this property going forward.
+
+# =====================================================================
+# (9) REGRESSION: resume-plus-extra-resource. A pre-seeded run record carrying an
+#     `id_known: true` resource, resumed from "sync", with the listing reporting that SAME
+#     resource plus one more. The recorded one must NOT be misreported as a leak; the extra one
+#     must be.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-resume-extra"; mkdir -p "$XDG_STATE_HOME"
+RESUME_EXTRA_RUN_ID="resume-extra-run"
+RESUME_EXTRA_RUN_DIR="${XDG_STATE_HOME}/solver-offload/runs/${RESUME_EXTRA_RUN_ID}"
+mkdir -p "$RESUME_EXTRA_RUN_DIR"
+jq -n --arg rid "$RESUME_EXTRA_RUN_ID" '
+  {run_id: $rid, label: $rid, provider: "stubrun", server_type: "cpx12", location: "hel1",
+   target_repo: "placeholder", target: "LogosAgentSystems", opened_at: "2026-01-01T00:00:00Z",
+   last_updated: "2026-01-01T00:00:00Z", phase_reached: "sync", closed_at: null,
+   resources: [{type: "server", value: "resumed-server-id-001", id_known: true}]}
+' > "${RESUME_EXTRA_RUN_DIR}/run.json"
+
+export STUB_OWNED_FILE="${WORKDIR}/owned-resume-extra.txt"
+{
+  echo "${RESUME_EXTRA_RUN_ID} resumed-server-id-001 resumed-server server"
+  echo "${RESUME_EXTRA_RUN_ID} extra-id-9 extra-name-9 server"
+} > "$STUB_OWNED_FILE"
+: > "$STUB_DESTROY_LOG"
+
+OUT9="$(run_dryrun "$RESUME_EXTRA_RUN_ID")"
+CODE9=$?
+if [ "$CODE9" -eq 0 ]; then
+  common_test_pass "(9) resume-plus-extra-resource: resumed run completes cleanly"
+else
+  common_test_fail "(9) resume-plus-extra-resource: resumed run completes cleanly" "code=$CODE9 out=$OUT9"
+fi
+if grep -q "destroy resumed-server-id-001 server" "$STUB_DESTROY_LOG" && grep -q "destroy extra-id-9 server" "$STUB_DESTROY_LOG"; then
+  common_test_pass "(9) both the recorded resource and the extra labeled resource are destroyed"
+else
+  common_test_fail "(9) both the recorded resource and the extra labeled resource are destroyed" "destroy log: $(cat "$STUB_DESTROY_LOG")"
+fi
+if ! echo "$OUT9" | grep -qF "[LEAK DETECTED] server resumed-server-id-001" \
+   && echo "$OUT9" | grep -qF "[LEAK DETECTED] server extra-id-9 (run ${RESUME_EXTRA_RUN_ID})"; then
+  common_test_pass "(9) the already-recorded resource is NOT misreported as a leak; the extra one is"
+else
+  common_test_fail "(9) the already-recorded resource is NOT misreported as a leak; the extra one is" "$OUT9"
 fi
 
 # =====================================================================
