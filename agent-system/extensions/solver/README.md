@@ -1,0 +1,101 @@
+# Solver Extension
+
+SMT solver development support (z3 and cvc5) with constraint-pattern guidance for Python
+bindings.
+
+## Overview
+
+| Task Type | Agent | Purpose |
+|-----------|-------|---------|
+| `solver` | solver-research-agent | SMT solver (z3, cvc5) theory and API research |
+| `solver` | solver-implementation-agent | SMT solver (z3, cvc5) constraint implementation |
+
+A repository whose `.claude-extensions.json` still carries a `z3` key keeps dispatching through
+the manifest's duplicate `z3` routing key (see Installation below); a new task description
+naming `z3` resolves through `keyword_overrides.solver.aliases`.
+
+## Installation
+
+Loaded via the extension picker. Once loaded, `solver` becomes a recognized task type; `z3`
+remains a recognized alias of it (see `EXTENSION.md` for the full migration instruction for a
+repository that already holds the `z3` extension key).
+
+## Commands
+
+No dedicated commands. Use the core research, plan, and implement phases (dispatched via
+`/orchestrate`) with `task_type: "solver"` (or the `z3` alias).
+
+## Skill-Agent Mapping
+
+| Skill | Agent | Purpose |
+|-------|-------|---------|
+| skill-solver-research | solver-research-agent | SMT solver (z3, cvc5) research |
+| skill-solver-implementation | solver-implementation-agent | SMT solver (z3, cvc5) constraint implementation |
+
+## Language Routing
+
+| Task Type | Research Tools | Implementation Tools |
+|-----------|----------------|---------------------|
+| `solver` | WebSearch, WebFetch, Read | Read, Write, Edit, Bash (python, z3, cvc5) |
+
+## Context Tree
+
+| File | Registration description | Review conclusion |
+|------|---------------------------|--------------------|
+| `context/project/solver/README.md` | Context index covering both backends and every file below | Updated: previously single-backend ("Z3 Context"); now indexes both backends |
+| `context/project/solver/domain/solver-apis.md` | z3 and cvc5 Python API reference and examples | Updated: previously `domain/z3-api.md`, "Z3 Python API reference and examples" (single-backend); now covers both backends plus SMT-LIB2 as the shared exchange target |
+| `context/project/solver/domain/smt-patterns.md` | SMT-LIB patterns and tactics for both backends, with cvc5 equivalents given where they exist | Updated: previously "SMT-LIB patterns and Z3 tactics" (single-backend); now states explicitly which z3 tactics have no cvc5 equivalent rather than implying full parity |
+| `context/project/solver/domain/backend-selection.md` | How to choose a backend when the host admits a choice, and the non-transferability of benchmark figures across backends | New file; no prior registration description |
+| `context/project/solver/patterns/constraint-generation.md` | Constraint building patterns, applicable to either backend | Updated: previously "Constraint building patterns for Z3" (single-backend); encoding patterns kept and generalised, no content removed |
+| `context/project/solver/patterns/bitvector-operations.md` | BitVec state manipulation patterns, applicable to either backend | Updated: previously "BitVec state manipulation patterns" (single-backend); encoding patterns kept and generalised, no content removed |
+| `context/project/solver/patterns/quantifier-instantiation.md` | E-matching, MBQI, CEGQI, enumerative instantiation, and finite model finding: what each strategy is for | New file; no prior registration description |
+| `context/project/solver/patterns/resource-limits.md` | Resource-unit measurement (z3 `rlimit`; cvc5 `rlimit`/`tlimit` and their `-per` forms) preferred over wall time, with explicit cross-backend non-comparability | New file; no prior registration description |
+
+## Key Patterns
+
+- **Solver**: `z3.Solver()` / cvc5's native `Solver` or the `cvc5.pythonic` compatibility layer
+  for constraint solving — see `context/project/solver/domain/solver-apis.md`.
+- **BitVec**: for finite-domain state representation, shared theory across both backends.
+- **Incremental solving**: `push()`/`pop()` for efficiency when testing multiple constraints.
+- **Simplification**: `simplify(expr)` (z3) / `solver.simplify(term)` (cvc5) before adding to
+  solver.
+- **Optimization**: `z3.Optimize()` for objective functions; see
+  `context/project/solver/domain/solver-apis.md` for cvc5's less uniformly wrapped optimization
+  support.
+- **Quantifier instantiation**: E-matching, MBQI, CEGQI, enumerative instantiation, and finite
+  model finding — see `context/project/solver/patterns/quantifier-instantiation.md` for what each
+  is for.
+- **Resource budgeting**: prefer `rlimit`/`tlimit` over wall-clock time; the two backends' units
+  are not comparable to each other — see
+  `context/project/solver/patterns/resource-limits.md`.
+- **Theory exploration**: Prefer ground terms; use quantifiers sparingly.
+
+## Common Operations
+
+```python
+import z3
+
+s = z3.Solver()
+x, y = z3.Ints('x y')
+s.add(x + y == 10, x > 0, y > 0)
+if s.check() == z3.sat:
+    print(s.model())
+```
+
+```python
+from cvc5.pythonic import Solver, Int, sat
+
+s = Solver()
+x, y = Int('x'), Int('y')
+s.add(x + y == 10, x > 0, y > 0)
+if s.check() == sat:
+    print(s.model())
+```
+
+## References
+
+- [Z3 Documentation](https://microsoft.github.io/z3guide/)
+- [Z3 Python bindings](https://z3prover.github.io/api/html/namespacez3py.html)
+- [cvc5 Documentation](https://cvc5.github.io/)
+- [cvc5 Python API](https://cvc5.github.io/docs/cvc5-1.1.1/api/python/python.html)
+- [SMT-LIB standard](https://smt-lib.org/)
