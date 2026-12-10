@@ -1,0 +1,26 @@
+{
+  "task_number": 792,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Authored a light-tier, 5-phase single-chain implementation plan for the solver cloud offload cost model: a git-tracked price table carrying read_at/source per figure, a cost library with a named 30-day staleness threshold and ceil-to-billed-hour arithmetic, a ledger that annotates the transport's existing per-machine run.json records with cost and a once-at-provision load signal (including at least one real offloaded run), and an estimator printing a labelled range with a printable break-even that never invents a value for local time. Re-validated every carried premise against live state and found one gap the research report missed: index-entries.json's line_count is a generated surface, so the phase editing cloud-offload.md now regenerates it in-phase rather than deferring. Measured suite_selection_select once per non-final phase; it returns __FULL_SWEEP__ for every solver path because the solver extension is not loaded here, so each justification is a sentinel claim and the exact direct-bash invocations live in the Verification blocks.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/792_solver_cloud_cost_model_estimate/plans/01_cost-model-ledger-estimator.md",
+      "summary": "5-phase light-tier plan for the price table, cost library, ledger, estimator and registration."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a research report whose codebase findings re-checked clean this dispatch; the one gap found is resolved inside the plan.",
+    "evidence": [
+      "validate-artifact.sh PASS with one non-blocking light-tier size WARN",
+      "plan-file-scope-harvest.sh harvests all 17 declared paths cleanly",
+      "every DONE WHEN clause maps to a named phase task and a Testing & Validation line"
+    ]
+  },
+  "dispatch_seq": 32
+}

@@ -1,46 +1,32 @@
 {
-  "status": "researched",
-  "dispatch_seq": 31,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/792_solver_cloud_cost_model_estimate/reports/01_cost-model-ledger-design.md",
-      "summary": "Design for the solver offload cost model: a ledger built as a read layer over solver-offload-runstate-lib.sh's existing per-machine run.json records (16 real ones confirmed on this machine from task 791), a git-tracked price table with per-entry read_at/source and a 30-day staleness check, a range-printing estimator with an explicit 'cannot estimate' path, and a break-even comparison that never silently assumes a dollar value for local time."
-    }
-  ],
-  "next_steps": "Run /orchestrate 792 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1796860871_bc3736_792",
-    "agent_type": "general-research-agent",
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "delegation_depth": 1,
-    "findings_count": 6
-  },
-  "memory_candidates": [
-    {
-      "content": "solver-offload-runstate-lib.sh's run.json records (XDG_STATE_HOME/solver-offload/runs/<run_id>/run.json) are never deleted on close -- runstate_close() only stamps closed_at. This means any future cost/ledger/analytics feature over the solver cloud offload transport should be designed as a READ layer over these existing records (joined against a price table by server_type/location, with opened_at/closed_at giving wall time) rather than a parallel logging mechanism -- confirmed live with 16 real run records left by task 791's real Hetzner proofs, all still present and readable.",
-      "category": "PATTERN",
-      "source_artifact": "specs/792_solver_cloud_cost_model_estimate/reports/01_cost-model-ledger-design.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["solver-offload", "runstate", "ledger", "cost-model", "run.json"]
-    },
-    {
-      "content": "In the solver extension, z3's rlimit and cvc5's rlimit/rlimit-per are the only load-independent resource units documented (context/project/solver/patterns/resource-limits.md) -- explicitly not comparable across the two backends and only loosely correlated with wall time even within one. Neither is reachable at the granularity the cloud offload transport actually ships (a Lake target): cvc5 is linked into the Lean process with no separate solver process to query rlimit from afterward. The only deterministic proxy actually measured at that granularity is Lake's own job count (1329 jobs reproduced exactly across two independent cold builds of the same dependency pins) -- a proxy, not a resource unit, and should be labelled as such wherever used.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/792_solver_cloud_cost_model_estimate/reports/01_cost-model-ledger-design.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["rlimit", "resource-unit", "lake-jobs", "solver-offload", "non-comparability"]
+      "type": "plan",
+      "path": "specs/792_solver_cloud_cost_model_estimate/plans/01_cost-model-ledger-estimator.md",
+      "summary": "Light-tier, 5-phase single-chain plan: price table with per-figure provenance, cost library with staleness check, ledger annotating the transport's existing run records with cost and load, range estimator with break-even, then the unit statement and registration."
     }
   ],
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Small, well-bounded set of new files (one lib, one data file, two scripts, one domain-note extension) inside a directory whose conventions this round confirmed directly against live code and live state, with one simple dependency order (price-table schema before the consumers that read it) rather than needing explicit phase waves; no premise checked this round turned out stale or unresolved.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a research report whose codebase findings re-checked clean this dispatch; the one gap found (index-entries.json's generated line_count) is resolved inside the plan, and no further research, revision, or division is needed.",
     "evidence": [
-      "existing run.json records already carry nearly every ledger field, confirmed live",
-      "naming/placement conventions (solver-offload-<verb>.sh, lib/*-lib.sh, config-file pattern) already established and directly observed",
-      "resource-unit question already answered in-tree (resource-limits.md), only the Lake-target-granularity gap needed naming",
-      "single dependency order: price table schema -> cost-lib -> ledger/estimator scripts",
-      "no shared territory with any concurrently-dispatched sibling task found"
+      "validate-artifact.sh PASS with one non-blocking light-tier size WARN",
+      "plan-file-scope-harvest.sh harvests all 17 declared paths cleanly",
+      "suite_selection_select measured once per non-final phase; every non-final phase carries a sentinel-grounded Tier Justification",
+      "every DONE WHEN clause from the task record maps to a named phase task and a Testing & Validation line"
     ]
-  }
+  },
+  "metadata": {
+    "session_id": "sess_1796860871_bc3736_792",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 5,
+    "estimated_hours": 7,
+    "dependency_waves": [[1], [2], [3], [4], [5]]
+  },
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 792 to execute the plan",
+  "dispatch_seq": 32
 }
