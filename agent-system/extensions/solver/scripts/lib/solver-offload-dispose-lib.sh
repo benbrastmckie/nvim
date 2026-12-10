@@ -5,10 +5,11 @@
 # the one public function below, `dispose_owned_by_label`, instead of each maintaining its own
 # copy of "query by label, destroy everything found".
 #
-# WHY THIS EXISTS: a real incident during this transport's own development. A provider CLI call
-# (`hcloud server create -o json`) can exit 0 -- the resource genuinely created -- while still
-# failing to return a parseable id, because an advisory line ahead of the JSON body broke a naive
-# parse. Two callers each read that resulting empty id as "nothing was ever created" and skipped
+# WHY THIS EXISTS: a real incident during this transport's own development. A `provider_create`
+# call (see lib/solver-offload-provider.sh's contract) can exit 0 -- the resource genuinely
+# created -- while still failing to return a parseable id, because the underlying provider CLI
+# printed an advisory line ahead of its JSON body, breaking a naive parse. Two callers each read
+# that resulting empty id as "nothing was ever created" and skipped
 # teardown entirely, even though each already called the label-scoped `provider_list_owned` query
 # as a FALLBACK -- but only inside the branch gated on the identifier being empty, never on the
 # much more common known-identifier path. Two real servers were left running and had to be found
