@@ -13,7 +13,7 @@ next_project_number: 805
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,542,544,546,550,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,789,794,800,802,803,804 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,542,544,546,550,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,789,794,802,803,804 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 552,566,576,594,605,655,672,679,686,719,728,749,755,764,797,799,801 | 480,530,533,542,586,593,670,718,730,745,747,754,789,803 | core-agent-system, extensions, neovim, ... |
 | 3 | 561,595,720,729,769,798 | 552,594,719,728,755,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 454,596,721 | 561,595,720 | core-agent-system, neovim, agent-system |
@@ -110,10 +110,6 @@ next_project_number: 805
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
 764 [RESEARCHED] — Carve out the gitignored-specs case in...
 
-### Solver Extension
-
-800 [IMPLEMENTING] — Drive solver offload teardown from the owned-resource listing...
-
 ### Uncategorized
 
 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
@@ -193,12 +189,13 @@ DONE WHEN
 ---
 
 ### 800. Solver offload disposal guard
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: solver-extension
 - **Dependencies**: None
 - **Research**: [800_solver_offload_disposal_guard/reports/01_disposal-guard-general-research.md]
 - **Plan**: [800_solver_offload_disposal_guard/plans/01_disposal-authority-guard.md]
+- **Summary**: [800_solver_offload_disposal_guard/summaries/01_disposal-authority-guard-summary.md]
 
 **Description**: Drive solver offload teardown from the owned-resource listing rather than from a resource identifier alone. During the cloud offload transport's real provisioning proofs, provider_create captured stdout and stderr merged, so an advisory line emitted ahead of the JSON body broke the jq parse and left SERVER_ID empty while the provider exit code stayed 0. Both do_destroy in solver-offload-run.sh and cleanup_on_exit in solver-offload-snapshot.sh then read that empty value as "nothing was ever created" and skipped teardown, even though each separately calls provider_list_owned as a fallback and that fallback only ever decided whether to close a run record. Two real servers were left running and were found and destroyed by hand. The specific parse and fallback bugs were already fixed in place, so this is not that repair: it is the general guard. Land it as changes to the solver extension's own scripts and libraries plus a new or extended test suite: no exit path may conclude there is nothing to destroy from an empty or unparsed identifier, the label-scoped owned-resource listing becomes the authority for teardown rather than only for record-keeping, and a test fails if a future edit reintroduces the identifier-only decision. Decide as part of the work whether the reaper should run unconditionally at exit rather than conditionally, and whether a discovered leak should be reported loudly rather than silently reaped. Provision no cloud infrastructure to do this.
 

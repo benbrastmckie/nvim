@@ -1,9 +1,126 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/800_solver_offload_disposal_guard/summaries/01_disposal-authority-guard-summary.md",
+      "summary": "All 6 plan phases complete: one shared dispose_owned_by_label function now has unconditional label-query authority behind all three solver-offload disposal call sites, with a structural anti-regression lint and two confirmed-failing-before-fix regression cases pinning the guard."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Unified the solver extension's three disposal call sites (do_destroy, cleanup_on_exit, reap_one_run) behind one shared dispose_owned_by_label function that queries the label-scoped owned-resource listing unconditionally, destroys the union of the known identifier and every label-query find, classifies each as anticipated/recovered/leak against the run's own resources[] record, and reports a genuine leak loudly before destroying it. A structural lint and two regression cases, both independently confirmed to fail against the pre-fix code, pin the guard going forward. Redeployed and all four deferred gates (3, 4, 5, 13) pass."
+  },
+  "modified_files": [
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/solver/manifest.json",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-dispose-lib.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-reap.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-snapshot.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-dispose.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Pattern: when N call sites independently re-implement 'query an authoritative source, destroy/consume everything found, classify what was unexpected', collapse them behind ONE shared library function taking an optional caller-known identifier plus the query key, with UNION semantics (known-id OR query result, de-duplicated) rather than sole-authority semantics -- sole authority breaks when the query lags the caller's own just-performed write. Classify each union member against a durable record (not against the caller's known-id string) so the known-id path and the recovery path share one classification rule.",
+      "category": "PATTERN",
+      "source_artifact": "specs/800_solver_offload_disposal_guard/summaries/01_disposal-authority-guard-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "disposal-authority",
+        "union-semantics",
+        "shared-function",
+        "idempotent-teardown",
+        "label-scoped-query"
+      ]
+    },
+    {
+      "content": "Technique: a structural lint asserting 'no identifier-emptiness test gates X' must scope its grep/check to the extracted body of the SPECIFIC function under test (e.g. via a small awk range extractor keyed on the function name and a bare closing brace), never the whole file -- a whole-file grep for the same literal string (e.g. '-z \"$VAR\"') false-positives on an unrelated, legitimate use of the identical pattern elsewhere in the file (a different function checking the same variable for a different reason).",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/800_solver_offload_disposal_guard/summaries/01_disposal-authority-guard-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "structural-lint",
+        "regression-test",
+        "awk-function-extraction",
+        "false-positive",
+        "bash-testing"
+      ]
+    },
+    {
+      "content": "Technique: when a caller captures a shared function's stdout via command substitution to decide 'did anything happen' from emptiness (e.g. 'if [ -z \"$out\" ]; then nothing-found'), and that function routes its failure/warning lines to stderr separately, an all-failed outcome is indistinguishable from a true-nothing-found outcome unless the caller merges 2>&1 into the capture. Only merge where the caller actually needs this signal -- other callers of the same function that never capture its output at all are unaffected and should not be changed defensively.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/800_solver_offload_disposal_guard/summaries/01_disposal-authority-guard-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "stdout-stderr-capture",
+        "bash",
+        "command-substitution",
+        "shared-function-caller"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "hcloud / generic provider_create id-parse failure mode",
+      "value": "A provider CLI's 'create -o json'-style call can exit 0 with the resource genuinely created while still failing to return a parseable id, because an advisory line printed ahead of the JSON body breaks a naive jq parse. A caller must never read that resulting empty id as 'nothing was created' -- the only safe recovery is an unconditional, label-scoped existence query consulted on every exit, never gated on the identifier being empty.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-dispose-lib.sh"
+    },
+    {
+      "subject": "disposal-authority union semantics vs sole authority",
+      "value": "For a teardown guard built on 'query an authoritative label-scoped listing', union semantics (destroy known-id OR everything the listing returns, de-duplicated) is strictly safer than sole-listing authority: a provider whose listing lags its own create call would cause sole-authority semantics to destroy NOTHING on the common path that today correctly destroys the one just-created resource.",
+      "predicate": "decision and rationale is",
+      "ko_type": "decision",
+      "confidence": 0.85
+    },
+    {
+      "subject": "git-commit-phase.sh staging mechanism",
+      "value": "git-commit-phase.sh derives its commit's stage list from the union of a phase's own progress-file objectives[].files_touched arrays plus a fixed task-directory scope -- NOT from git status. An edit made to a file but never recorded into that phase's progress-file files_touched array is silently excluded from that phase's commit and can sit uncommitted indefinitely until a later phase's own working-tree check happens to notice it.",
+      "predicate": "constraint is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": ".claude/scripts/git-commit-phase.sh"
+    },
+    {
+      "subject": "bash command substitution and stderr",
+      "value": "out=\"$(fn)\" captures ONLY stdout; any line a function sends to stderr via '>&2' is invisible to that captured variable even though it still prints to the terminal. A caller deciding 'did the function find/do anything' from the captured variable's emptiness will misclassify an all-failed outcome (which only produced stderr lines) as 'nothing found' unless it merges 2>&1 into the capture.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "verify-touched.sh suite-selection cost on agent-system/extensions/solver/scripts/** paths",
+      "value": "In this repository, a touched path under agent-system/extensions/solver/scripts/** (and similarly broad extension script trees) maps to a very wide suite set under verify-touched.sh's current suite-selection mapping (observed: over 100 suites selected for a handful of touched solver-extension files), making a single scoped-narrowing verify-touched.sh invocation take anywhere from ~1 to ~12 minutes depending on machine load and sibling concurrency. It must be run with a bounded-build-waiter pattern (captured pid, kill -0 liveness loop) rather than a blind synchronous foreground call, since the harness auto-backgrounds any Bash call exceeding its default 120s timeout.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8
+    },
+    {
+      "subject": "solver extension known-flaky suite",
+      "value": "test-gate-cache-equivalence.sh (agent-system/extensions/core/scripts/tests/) is pre-registered in known-failures.txt as an expected-flaky suite unrelated to the solver extension -- it exercises verify-deploy.sh's own gate-caching equivalence against a scratch fixture and can time out under machine load/concurrency. run-all.sh's own expected/NEW distinction correctly marks it '(1 expected, 0 NEW)' when it fires, so a solver-extension task encountering it in a verify-touched.sh sweep should not treat it as a regression.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/known-failures.txt"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796922560_42f7e3",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
   }
 }

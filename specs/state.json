@@ -233,12 +233,12 @@
     {
       "project_number": 800,
       "project_name": "solver_offload_disposal_guard",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "description": "Drive solver offload teardown from the owned-resource listing rather than from a resource identifier alone. During the cloud offload transport's real provisioning proofs, provider_create captured stdout and stderr merged, so an advisory line emitted ahead of the JSON body broke the jq parse and left SERVER_ID empty while the provider exit code stayed 0. Both do_destroy in solver-offload-run.sh and cleanup_on_exit in solver-offload-snapshot.sh then read that empty value as \"nothing was ever created\" and skipped teardown, even though each separately calls provider_list_owned as a fallback and that fallback only ever decided whether to close a run record. Two real servers were left running and were found and destroyed by hand. The specific parse and fallback bugs were already fixed in place, so this is not that repair: it is the general guard. Land it as changes to the solver extension's own scripts and libraries plus a new or extended test suite: no exit path may conclude there is nothing to destroy from an empty or unparsed identifier, the label-scoped owned-resource listing becomes the authority for teardown rather than only for record-keeping, and a test fails if a future edit reintroduces the identifier-only decision. Decide as part of the work whether the reaper should run unconditionally at exit rather than conditionally, and whether a discovered leak should be reported loudly rather than silently reaped. Provision no cloud infrastructure to do this.",
       "topic": "solver-extension",
       "created": "2026-12-10T16:41:40Z",
-      "last_updated": "2026-12-10T18:05:14Z",
+      "last_updated": "2026-12-10T19:53:11Z",
       "audit_verdict": {
         "proposal": {
           "id": "solver_offload_disposal_guard",
@@ -293,6 +293,11 @@
           "path": "specs/800_solver_offload_disposal_guard/plans/01_disposal-authority-guard.md",
           "type": "plan",
           "summary": "Six-phase plan for the disposal-authority guard: shared library plus unit suite, three call-site rewirings, a structural anti-regression lint, doc and registration correction, and redeploy."
+        },
+        {
+          "path": "specs/800_solver_offload_disposal_guard/summaries/01_disposal-authority-guard-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary: what changed across all 11 touched files, the design decisions carried over from the plan, the one plan deviation (an orphaned Phase 3 edit landed via scoped follow-up), and the complete verification record."
         }
       ],
       "next_artifact_number": 2,
@@ -316,7 +321,8 @@
         "agent-system/extensions/solver/scripts/tests/test-solver-offload-dispose.sh",
         "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
         "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh"
-      ]
+      ],
+      "completion_summary": "Unified the solver extension's three disposal call sites (do_destroy, cleanup_on_exit, reap_one_run) behind one shared dispose_owned_by_label function that queries the label-scoped owned-resource listing unconditionally, destroys the union of the known identifier and every label-query find, classifies each as anticipated/recovered/leak against the run's own resources[] record, and reports a genuine leak loudly before destroying it. A structural lint and two regression cases, both independently confirmed to fail against the pre-fix code, pin the guard going forward. Redeployed and all four deferred gates (3, 4, 5, 13) pass."
     },
     {
       "project_number": 796,
