@@ -145,12 +145,12 @@
     {
       "project_number": 800,
       "project_name": "solver_offload_disposal_guard",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "description": "Drive solver offload teardown from the owned-resource listing rather than from a resource identifier alone. During the cloud offload transport's real provisioning proofs, provider_create captured stdout and stderr merged, so an advisory line emitted ahead of the JSON body broke the jq parse and left SERVER_ID empty while the provider exit code stayed 0. Both do_destroy in solver-offload-run.sh and cleanup_on_exit in solver-offload-snapshot.sh then read that empty value as \"nothing was ever created\" and skipped teardown, even though each separately calls provider_list_owned as a fallback and that fallback only ever decided whether to close a run record. Two real servers were left running and were found and destroyed by hand. The specific parse and fallback bugs were already fixed in place, so this is not that repair: it is the general guard. Land it as changes to the solver extension's own scripts and libraries plus a new or extended test suite: no exit path may conclude there is nothing to destroy from an empty or unparsed identifier, the label-scoped owned-resource listing becomes the authority for teardown rather than only for record-keeping, and a test fails if a future edit reintroduces the identifier-only decision. Decide as part of the work whether the reaper should run unconditionally at exit rather than conditionally, and whether a discovered leak should be reported loudly rather than silently reaped. Provision no cloud infrastructure to do this.",
       "topic": "solver-extension",
       "created": "2026-12-10T16:41:40Z",
-      "last_updated": "2026-12-10T17:09:44Z",
+      "last_updated": "2026-12-10T17:49:55Z",
       "audit_verdict": {
         "proposal": {
           "id": "solver_offload_disposal_guard",
@@ -168,7 +168,34 @@
         },
         "degradations_count": 45
       },
-      "session_id": "sess_1796922560_42f7e3_800"
+      "session_id": "sess_1796922560_42f7e3",
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "The change spans three scripts (solver-offload-run.sh, solver-offload-snapshot.sh, solver-offload-reap.sh) plus a new/extended shared library function, new regression test coverage, and a doc update, with a clear dependency order (the shared disposal-authority function must exist before all three callers can be rewired to it, and tests/docs follow that).",
+        "evidence": [
+          "three call sites to collapse onto one shared function",
+          "new regression case needed in test-solver-offload-run-dryrun.sh plus possibly a new snapshot.sh dry-run test file",
+          "doc update to cloud-offload.md's Disposal paragraph depends on the code shape landing first",
+          "no premise claims in the task description were found stale -- both named bugs confirmed already fixed, narrowing scope to the one remaining gap"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-10T17:49:55Z",
+          "disposition": "accepted"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "specs/800_solver_offload_disposal_guard/reports/01_disposal-guard-general-research.md",
+          "type": "report",
+          "summary": "Confirms the two named incident bugs are already fixed; identifies the remaining gap as provider_list_owned being gated behind an empty-SERVER_ID branch in do_destroy/cleanup_on_exit instead of being the unconditional teardown authority, and recommends collapsing the three duplicate implementations (do_destroy, cleanup_on_exit, reap_one_run) into one shared function plus a new regression case covering a non-empty id with an additional owned resource."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 796,

@@ -1,0 +1,39 @@
+{
+  "status": "researched",
+  "dispatch_seq": 1,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/800_solver_offload_disposal_guard/reports/01_disposal-guard-general-research.md",
+      "summary": "Confirms the two named incident bugs are already fixed; identifies the remaining gap as provider_list_owned being gated behind an empty-SERVER_ID branch in do_destroy/cleanup_on_exit instead of being the unconditional teardown authority, and recommends collapsing the three duplicate implementations (do_destroy, cleanup_on_exit, reap_one_run) into one shared function plus a new regression case covering a non-empty id with an additional owned resource."
+    }
+  ],
+  "next_steps": "Run /orchestrate 800 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1796922560_42f7e3_800",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "memory_candidates": [
+    {
+      "content": "In a disposal/teardown exit path, a 'query the authoritative owned-resource listing' fallback that only fires when a cached identifier is empty is NOT the same guarantee as making that listing the unconditional authority: a non-empty-but-incomplete identifier (e.g. a retried create that produced two resources, only one of which was captured) bypasses the fallback branch entirely and leaks the second resource. The fix is to always consult the label-scoped owned listing on every exit, using the cached identifier only as a cross-check/optimization, never as the sole gate on whether the listing is queried at all.",
+      "category": "PATTERN",
+      "source_artifact": "specs/800_solver_offload_disposal_guard/reports/01_disposal-guard-general-research.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["disposal-guard", "teardown-authority", "owned-resource-listing", "fallback-vs-authority", "leak-detection"]
+    },
+    {
+      "content": "When the same 'query by label, destroy everything found' invariant is implemented independently in multiple places (an in-process exit trap in two separate scripts, plus a standalone reaper script), a fix landed in one copy has no mechanical guarantee of reaching the others. Collapsing all call sites onto one shared library function is the durable fix, not re-auditing each copy by hand after every future change.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/800_solver_offload_disposal_guard/reports/01_disposal-guard-general-research.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["duplicate-logic", "shared-function", "disposal", "maintainability", "reaper"]
+    }
+  ],
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "The change spans three scripts (solver-offload-run.sh, solver-offload-snapshot.sh, solver-offload-reap.sh) plus a new/extended shared library function, new regression test coverage, and a doc update, with a clear dependency order (the shared disposal-authority function must exist before all three callers can be rewired to it, and tests/docs follow that).",
+    "evidence": ["three call sites to collapse onto one shared function", "new regression case needed in test-solver-offload-run-dryrun.sh plus possibly a new snapshot.sh dry-run test file", "doc update to cloud-offload.md's Disposal paragraph depends on the code shape landing first", "no premise claims in the task description were found stale -- both named bugs confirmed already fixed, narrowing scope to the one remaining gap"]
+  }
+}

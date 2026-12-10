@@ -111,7 +111,7 @@ next_project_number: 804
 
 ### Solver Extension
 
-800 [RESEARCHING] — Drive solver offload teardown from the owned-resource listing...
+800 [RESEARCHED] — Drive solver offload teardown from the owned-resource listing...
 
 ### Uncategorized
 
@@ -180,10 +180,11 @@ DONE WHEN
 ---
 
 ### 800. Solver offload disposal guard
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: solver-extension
 - **Dependencies**: None
+- **Research**: [800_solver_offload_disposal_guard/reports/01_disposal-guard-general-research.md]
 
 **Description**: Drive solver offload teardown from the owned-resource listing rather than from a resource identifier alone. During the cloud offload transport's real provisioning proofs, provider_create captured stdout and stderr merged, so an advisory line emitted ahead of the JSON body broke the jq parse and left SERVER_ID empty while the provider exit code stayed 0. Both do_destroy in solver-offload-run.sh and cleanup_on_exit in solver-offload-snapshot.sh then read that empty value as "nothing was ever created" and skipped teardown, even though each separately calls provider_list_owned as a fallback and that fallback only ever decided whether to close a run record. Two real servers were left running and were found and destroyed by hand. The specific parse and fallback bugs were already fixed in place, so this is not that repair: it is the general guard. Land it as changes to the solver extension's own scripts and libraries plus a new or extended test suite: no exit path may conclude there is nothing to destroy from an empty or unparsed identifier, the label-scoped owned-resource listing becomes the authority for teardown rather than only for record-keeping, and a test fails if a future edit reintroduces the identifier-only decision. Decide as part of the work whether the reaper should run unconditionally at exit rather than conditionally, and whether a discovered leak should be reported loudly rather than silently reaped. Provision no cloud infrastructure to do this.
 
