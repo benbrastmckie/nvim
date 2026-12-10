@@ -6,26 +6,24 @@ next_project_number: 800
 
 ## Task Order
 
-*Updated 2026-12-09. Generated from state.json dependency graph.*
+*Updated 2026-12-10. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,439,480,498,529,530,533,540,544,546,550,559,586,593,640,670,671,674,718,730,745,747,754,757,764,768,775,789,790,794,799 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 542,566,576,594,605,655,672,679,686,719,728,749,755,791,797 | 439,480,530,533,586,593,670,718,730,745,747,754,789,790 | core-agent-system, extensions, neovim, ... |
-| 3 | 552,595,720,729,769,792,798 | 542,594,719,728,755,791,797 | core-agent-system, extensions, neovim, ... |
-| 4 | 561,596,721,793 | 552,595,720,792 | neovim, agent-system, solver-extension |
-| 5 | 454,722 | 561,721 | core-agent-system, neovim |
-| 6 | 641 | 454 | agent-system |
-| 7 | 642 | 641 | agent-system |
+| 1 | 342,384,437,480,498,529,530,533,540,542,544,546,550,559,586,593,640,670,671,674,718,730,745,747,754,757,764,768,775,789,790,794,799 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 552,566,576,594,605,655,672,679,686,719,728,749,755,791,797 | 480,530,533,542,586,593,670,718,730,745,747,754,789,790 | core-agent-system, extensions, neovim, ... |
+| 3 | 561,595,720,729,769,792,798 | 552,594,719,728,755,791,797 | core-agent-system, extensions, neovim, ... |
+| 4 | 454,596,721,793 | 561,595,720,792 | core-agent-system, neovim, agent-system, ... |
+| 5 | 641,722 | 454,721 | neovim, agent-system |
+| 6 | 642 | 641 | agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
 ### Core Agent System
 
-439 [RESEARCHED] — Rule on the propagation model for the bounded-wait agent contract
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
@@ -78,6 +76,9 @@ next_project_number: 800
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
   └─ 576 [NOT STARTED] — Record the Lean verification-tier gate-naming rule, the...
 540 [NOT STARTED] — Record five measured lean4 facts: the decide-synthesis...
+542 [NOT STARTED] — Record the launch-side PID-fidelity condition on the...
+  └─ 552 [NOT STARTED] — Extend the bounded-waiter lint beyond Rule 2 to the...
+    └─ 561 [NOT STARTED] — Record the load-sized bound and the diagnostic-preserving...
 544 [NOT STARTED] — Make a fixture-dependent Lean gate statement expressible and...
 546 [NOT STARTED] — Diagnose the zero-result literature retrieval and settle the...
 550 [NOT STARTED] — Probe the Lean LSP index state at dispatch start and...
@@ -87,9 +88,6 @@ next_project_number: 800
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
-542 [NOT STARTED] — Record the launch-side PID-fidelity condition on the...
-  └─ 552 [NOT STARTED] — Extend the bounded-waiter lint beyond Rule 2 to the...
-    └─ 561 [NOT STARTED] — Record the load-sized bound and the diagnostic-preserving...
 641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
   └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
 
@@ -242,7 +240,7 @@ DONE WHEN: each investigation target above has a stated disposition backed by ev
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: solver-extension
-- **Dependencies**: None
+- **Dependencies**: Task 439
 
 **Description**: Turn the z3 extension into a solver extension that both SMT backends are first-class in, shaped so that a task of another type can reach it. GROUND (measured 2026-12-08): the extension is 14 files -- manifest.json, EXTENSION.md, README.md, index-entries.json, opencode-agents.json, agents/z3-research-agent.md, agents/z3-implementation-agent.md, skills/skill-z3-research/SKILL.md, skills/skill-z3-implementation/SKILL.md, and five context files under context/project/z3/ (README.md, patterns/constraint-generation.md, patterns/bitvector-operations.md, domain/smt-patterns.md, domain/z3-api.md). Its task_type is z3 and its routing_agents are z3-research-agent, planner-agent, z3-implementation-agent. 36 files under agent-system/ outside extensions/z3/ carry the string z3, among them extensions/core/manifest.json, extensions/core/scripts/lib/task-type-detect.sh, extensions/core/scripts/lint/lint-agent-contracts.sh and its two test scripts, extensions/core/context/patterns/bounded-build-waiter.md, extensions/core/context/routing.md, extensions/core/merge-sources/claudemd.md, extensions/core/docs/guides/creating-extensions.md, extensions/core/index-entries.json, extensions/README.md, extensions/approvals/README.md, and four files under extensions/python/. WORK: (1) THE DISCRIMINATION, FILE BY FILE. A reference to the extension's IDENTITY -- a routing key, an agent filename, a task_type value, a curated in-scope lint array -- is renamed. A reference to the Z3 SOLVER LIBRARY is not: extensions/python/context/project/python/domain/model-checker-api.md, theory-lib-patterns.md and semantic-evaluation.md describe the ModelChecker's own use of Z3 and must be left alone. Decide each of the 36 files explicitly and record the verdict; re-derive the count at plan time rather than trusting the figure above. (2) CAPABILITY SHAPE, NOT LANGUAGE SHAPE. The workload that motivates this extension is a lean4 task, not a solver task, so an extension only its own routing can reach is the wrong shape. Model it on extensions/git/ and extensions/sapience/ -- commands, context, hooks, scripts, settings fragments -- and state in EXTENSION.md how a task of another type consumes it. Keep the task_type and its two agents for work whose subject really is a solver, and say which is which. (3) BOTH BACKENDS. Widen the context tree so cvc5 stands beside z3 rather than behind it: backend selection where the host admits a choice, the quantifier instantiation strategies (E-matching, MBQI, CEGQI, enumerative instantiation, finite model finding) and what each is for, resource-unit measurement in preference to wall time, and the encoding patterns the existing files already carry, kept and generalised. (4) THE EDGES. keyword_overrides so the task type is detected from a description; index-entries.json; opencode-agents.json; EXTENSION.md as the merge source; the README. (5) MIGRATION. Every repository that loaded the old extension must regenerate its .claude/ tree; say so where a reader will meet it, and leave the old task_type resolving rather than failing if an alias is cheap. TERRITORY ALREADY CLAIMED, checked 2026-12-08: the curated in-scope arrays of extensions/core/scripts/lint/lint-agent-contracts.sh carry a z3 entry and are also edited by open tasks 642 (not started, behind 641) and 439 (researched). Those two work on the contract bullets content; this task changes only the array value the rename makes wrong. Re-read that file live before editing it and do not restructure what they own. extensions/core/context/patterns/bounded-build-waiter.md holds the derived surface count "z3 2" and is contended by six open tasks (439, 454, 542, 552, 561, 641); it is NOT in this task s scope -- if the count there goes stale, leave it to the task that owns the file. The extension registers its own context through its own index-entries.json, never the core s. LEFT OUT: all cloud-offload content, which is settled separately; every file under extensions/python/ that describes the Z3 library rather than this extension; and the ModelChecker repository. DONE WHEN: the extension is named solver and carries both backends in its context tree; each of the identity references is updated and each library reference demonstrably untouched; a task of type lean4 can reach the extension's context by a route stated in EXTENSION.md; the extension installs and uninstalls cleanly into a test repository; and the system's own gates pass -- bash .claude/scripts/check-task-references.sh, bash .claude/scripts/check-record-versioning.sh, and the agent-contract lint
 
@@ -4489,11 +4487,12 @@ ALL EDGES IN THIS PARAGRAPH ARE SERIALIZATION-ONLY AND OPERATOR-LIFTABLE. They e
 ---
 
 ### 439. Rule on the propagation model for the bounded-wait agent contract
-- **Status**: [RESEARCHED]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 431, Task 515
 - **Research**: [439_audit_cross_extension_bounded_wait_duplication/reports/01_bounded_wait_propagation_audit.md]
+- **Summary**: [439_audit_cross_extension_bounded_wait_duplication/summaries/01_bounded-wait-propagation-audit-summary.md]
 
 **Description**: # Proposed task: audit cross-extension duplication of the bounded-wait agent contract
 

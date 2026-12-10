@@ -1,39 +1,74 @@
 {
-  "status": "researched",
+  "status": "implemented",
+  "dispatch_seq": 24,
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/439_audit_cross_extension_bounded_wait_duplication/reports/01_bounded_wait_propagation_audit.md",
-      "summary": "Confirms the bounded-wait propagation-architecture question was already decided and fully implemented by an earlier task (one canonical source in bounded-build-waiter.md plus lint Check H/K/M/N); fresh re-run of both reproduce commands and the full lint suite shows zero gaps (541 passed, 0 failed). No code change required."
+      "type": "summary",
+      "path": "specs/439_audit_cross_extension_bounded_wait_duplication/summaries/01_bounded-wait-propagation-audit-summary.md",
+      "summary": "Independent fresh re-verification (both reproduce commands plus the full lint-agent-contracts.sh suite) confirms zero regression since the research round; no code or context change was needed, and the task closes directly from the implement phase."
     }
   ],
-  "next_steps": "Run /orchestrate 439 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1796791373_ff113b_439",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  "completion_data": {
+    "completion_summary": "Re-ran the task's two named reproduce commands and the full lint-agent-contracts.sh suite independently (not trusted from the prior day's research report), confirming 541 passed / 12 warnings / 0 failed with zero regression and all 14 implementation agents + 9 in-scope research agents still carrying the canonical bounded-wait bullet pair. No code, context, or lint change was required; the task closes with only a confirmation summary artifact."
   },
-  "dispatch_seq": 23,
-  "findings_count": 5,
-  "next": {
-    "verdict": "implement_direct",
-    "rationale": "The task's own architecture question and coverage-confirmation ask were already fully resolved and lint-verified by an earlier task; this round found zero remaining code/context work, so the next step (if any) is a trivial closure record, not a plan.",
-    "evidence": [
-      "bounded-build-waiter.md already contains the Item 1 Ruling with rejected alternatives recorded",
-      "all 14 implementation agents and 9 in-scope research agents already carry the bullet pair (Check H/M: all PASS)",
-      "CHECK_K_EXCLUDED_RELATIVE_PATHS confirmed empty in the live script",
-      "full lint-agent-contracts.sh run today: 541 passed, 0 failed",
-      "no file edits were needed or made this round"
-    ]
-  },
+  "modified_files": [],
   "memory_candidates": [
     {
-      "content": "Before scoping an 'audit cross-extension duplication of X contract' task, check whether an earlier task already authored the canonical-source-plus-lint mechanism for that exact contract (search git log for the contract's pattern-doc filename and the lint script's check letters). Task 439 was created to decide a propagation-architecture question that task 356 (ruling + 14-agent propagation + Check H) and task 359/376/405 (research-agent extension via Check M, antipattern-absence Check K) had already fully resolved before 439 was even created. A fresh re-run of the task's own named reproduce commands plus the lint suite is the fast way to confirm this before assuming new work is needed.",
+      "content": "When an implement-phase dispatch inherits a research report whose own Recommendations section says 'close directly, no code change needed,' the implement round's job is not to rubber-stamp that claim but to independently re-run the report's own cited verification commands fresh (same commands, re-executed, results compared) before writing a completion summary. This catches same-day drift and satisfies the Premise Re-Validation obligation without requiring any new investigation.",
       "category": "PATTERN",
-      "source_artifact": "specs/439_audit_cross_extension_bounded_wait_duplication/reports/01_bounded_wait_propagation_audit.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["bounded-wait", "propagation-architecture", "lint-agent-contracts", "scope-already-resolved", "generated-copy-source"]
+      "source_artifact": "specs/439_audit_cross_extension_bounded_wait_duplication/summaries/01_bounded-wait-propagation-audit-summary.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["premise-revalidation", "verification-only-implement", "lint-agent-contracts", "no-code-change"]
     }
-  ]
+  ],
+  "sapience_notes": [
+    {
+      "subject": "lint-agent-contracts.sh bounded-wait coverage (task 439 implement re-check)",
+      "value": "Independent fresh re-run on 2026-12-09 (one day after the research round's own run) reproduced identical totals: 541 passed, 12 warnings, 0 failed. All 14 implementation-agent files carry a nonzero bounded-build-waiter occurrence count (lean-implementation-agent.md highest at 6, general-implementation-agent.md at 5, all others at 1), and only general-implementation-agent.md and lean-implementation-agent.md contain the phrase 'completion notification' (once each, inside the stated prohibition, never as an instruction to do the forbidden thing). Zero drift across the one-day gap.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh"
+    },
+    {
+      "subject": "CHECK_K_EXCLUDED_RELATIVE_PATHS state as of task 439",
+      "value": "Confirmed empty (lines 1164-1165 of the live lint-agent-contracts.sh) on independent re-check. No lean-specific or other time-boxed exclusion remains; the is_excluded_from_await_notification helper and the empty array stay in place only as a home for a future, differently-reasoned exclusion.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh:1164"
+    },
+    {
+      "subject": "Task 439's own scope was pre-resolved by two earlier tasks",
+      "value": "Task 439 was created to decide a propagation-architecture question (one canonical bounded-wait bullet source plus a lint, versus per-file independently-drifting copies) that an earlier task (commit sequence under message prefix 'task 356 phase N:') had already decided and fully propagated to all 14 then-existing implementation agents, and a second earlier task (the 'task 359/376/405'-and-neighbors sequence) had already extended to 9 research agents and hardened with an antipattern-absence check. Both predate task 439's own creation commit. Decision: close task 439 from the implement phase with a confirmation-only summary, no plan or code change.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "specs/439_audit_cross_extension_bounded_wait_duplication/reports/01_bounded_wait_propagation_audit.md"
+    },
+    {
+      "subject": "@-references and subagent spawning in this agent system",
+      "value": "An @-reference inside an agent body does not auto-resolve when Claude Code spawns a subagent. This is the reason bounded-build-waiter.md's canonical bounded-wait bullet text is distributed as a literal, lint-synchronized copy inside each carrying agent's own file body rather than as a shared pointer: a bare @-import would never reach a spawned subagent regardless of how many agents point at it.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/patterns/bounded-build-waiter.md"
+    },
+    {
+      "subject": "Auditing cross-extension duplication of a shared contract",
+      "value": "Before scoping an 'audit cross-extension duplication of X contract' task as if it requires new propagation work, check git log for the contract's own pattern-doc filename and the enforcing lint script's check letters first -- the mechanism (a generated-copy source plus a staleness-detecting lint check) may already be fully built and lint-verified by an earlier, differently-named task. Re-running the audit task's own cited reproduce commands and the full lint suite is a fast, independent way to confirm this before assuming new work is needed.",
+      "predicate": "insight is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "specs/439_audit_cross_extension_bounded_wait_duplication/reports/01_bounded_wait_propagation_audit.md"
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1796860871_bc3736",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 1,
+    "phases_total": 1
+  }
 }
