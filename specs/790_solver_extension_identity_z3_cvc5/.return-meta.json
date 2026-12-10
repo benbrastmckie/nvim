@@ -1,42 +1,53 @@
 {
-  "status": "tasks_created",
-  "summary": "Created 4 chained meta tasks (790-793) for the solver extension and its cloud-offload mechanisms: extension identity, transport, cost model, implicit routing.",
+  "status": "researched",
+  "summary": "Researched the z3-to-solver extension rename/widening: re-derived and classified all 36 cross-referencing files into identity/library/out-of-scope-identity/unrelated categories, determined the hybrid capability shape (keep task_type+routing_agents, add an EXTENSION.md documentation pointer for non-solver task types), resolved the keyword_overrides/aliases mechanics for the old-task_type survival requirement, grounded z3-vs-cvc5 quantifier-instantiation and resource-limit vocabulary, and identified the existing migration/freshness-check mechanism.",
   "artifacts": [
     {
-      "type": "task",
-      "path": "/home/benjamin/.config/nvim/specs/790_solver_extension_identity_z3_cvc5/",
-      "summary": "Task 790: the z3 extension becomes a solver extension carrying both z3 and cvc5 as a capability extension; no dependencies."
-    },
-    {
-      "type": "task",
-      "path": "/home/benjamin/.config/nvim/specs/791_solver_cloud_offload_transport/",
-      "summary": "Task 791: Lake-target offload transport to a rented machine with artifacts replayed locally; depends on 790."
-    },
-    {
-      "type": "task",
-      "path": "/home/benjamin/.config/nvim/specs/792_solver_cloud_cost_model_estimate/",
-      "summary": "Task 792: ledger, price table and range-printing estimator for offloaded runs; depends on 791."
-    },
-    {
-      "type": "task",
-      "path": "/home/benjamin/.config/nvim/specs/793_solver_cloud_implicit_routing_authorization/",
-      "summary": "Task 793: additive Stage 3.5 injection, verification-stage notice hook and authorization ladder; depends on 792."
+      "type": "report",
+      "path": "specs/790_solver_extension_identity_z3_cvc5/reports/01_solver-extension-identity.md",
+      "summary": "File-by-file discrimination of all 36 z3 cross-references, the git/sapience-vs-z3 shape analysis for the new hybrid capability extension, keyword_overrides/aliases mechanics, cvc5/z3 resource-limit and quantifier-instantiation grounding, and the existing extension-rename migration mechanism."
     }
   ],
+  "findings_count": 36,
   "metadata": {
-    "session_id": "sess_1796794306_3d892f",
-    "agent_type": "meta-builder-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "meta", "skill-meta"],
-    "mode": "prompt",
-    "mode_target": "global",
-    "target_root": "/home/benjamin/.config/nvim",
-    "tasks_created": 4,
-    "tasks_status": "not_started"
+    "session_id": "sess_1796860871_bc3736_790",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
   },
-  "modified_files": [
-    "specs/state.json",
-    "specs/TODO.md"
+  "dispatch_seq": 25,
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "30 identity-reference files to rename plus a new capability shape (manifest/routing_agents + EXTENSION.md pointer), widened dual-backend context content, keyword_overrides/alias additions, and a migration note each have a natural dependency order (rename decisions before manifest/routing edits; lint-agent-contracts.sh coordination with tasks 439/642 before/alongside the array-value edit; install/uninstall verification last), and the change spans 30+ files across multiple extensions plus a shared core registry.",
+    "evidence": [
+      "36 cross-referencing files re-derived and classified, 30 of them identity references requiring a rename",
+      "lint-agent-contracts.sh's six curated arrays are concurrently edited by open/researched tasks 439 and 642 on different content, requiring careful sequencing or a dependency edge",
+      "new capability shape requires coordinated manifest.json (task_type+routing_agents retained), EXTENSION.md (new documentation-pointer route), keyword_overrides, and aliases additions",
+      "migration guidance must land in README.md/EXTENSION.md pointing at the existing check-consumer-freshness.sh mechanism, a distinct phase from the identity rename itself"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "This codebase's index-entries.json context entries support a documented 'on_demand' discovery route independent of load_when.task_types gating: an entry with load_when: {} (or empty agents/task_types arrays) plus \"on_demand\": true is registered in the merged .claude/context/index.json but never auto-loaded for any agent/task_type -- it's reachable only via a keyword/topic jq query (context-discovery.md's 'Query by Topic or Keyword' pattern) or a plain documentation pointer in an EXTENSION.md section merged into root CLAUDE.md. This is the precedent (git/sapience context entries) for making context reachable to a task type that isn't the owning extension's own routed type, without restructuring load_when gating.",
+      "category": "PATTERN",
+      "source_artifact": "specs/790_solver_extension_identity_z3_cvc5/reports/01_solver-extension-identity.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["index-entries.json", "on_demand", "load_when", "context-discovery", "routing_exempt"]
+    },
+    {
+      "content": "extension-development.md documents a hard constraint: an extension declaring routing_exempt: true with no .routing_agents block MUST NOT declare keyword_overrides at all, because the keyword_overrides top-level key IS used directly as the resolved task_type with no validation against a routing table -- command-route-agent.sh then cannot dispatch it. This is why git/sapience (both routing_exempt, no routing_agents) have no keyword_overrides, and why any new extension wanting early-detection keywords must keep a real task_type+routing_agents block.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/790_solver_extension_identity_z3_cvc5/reports/01_solver-extension-identity.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["keyword_overrides", "routing_exempt", "manifest.json", "task_type", "extension-development"]
+    },
+    {
+      "content": "keyword_overrides.aliases only fires at /task creation time (step 4e of task-type-detect.sh's resolution ladder) when a task_type string has just been resolved by step 4c/4d -- it never rescues an already-persisted task whose state.json entry carries an old/renamed task_type value. To keep an already-created task dispatchable after an extension rename, the new manifest's routing_agents blocks need a literal duplicate old-task_type key pointing at the same renamed agent names; this is a distinct mechanism from the aliases field and the two are not interchangeable.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/790_solver_extension_identity_z3_cvc5/reports/01_solver-extension-identity.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["aliases", "task-type-detect", "routing_agents", "extension-rename", "migration"]
+    }
   ],
-  "next_steps": "Run /orchestrate 790 to begin work on the foundational task; 791, 792, 793 follow in that order."
+  "next_steps": "Run /orchestrate 790 to create a phased implementation plan from this report."
 }
