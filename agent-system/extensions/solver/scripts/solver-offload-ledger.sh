@@ -8,21 +8,32 @@
 # Usage:
 #   solver-offload-ledger.sh record-cost <run_id>
 #   solver-offload-ledger.sh record-load <run_id> [<bytes_available>]
+#   solver-offload-ledger.sh record-candidate <target> <estimate_low_usd> <estimate_high_usd> <reason>
 #   solver-offload-ledger.sh view [--target NAME]
 #
-# record-cost  reads the run's own server_type/location/opened_at/closed_at, looks up the price
-#              table (via cost_lookup_shape), computes the billed-hour cost, and writes it back
-#              via runstate_record_cost -- along with the price entry's own read_at and whether
-#              it was stale at computation time.
-# record-load  writes a one-shot load signal via runstate_record_load. With <bytes_available>
-#              given, records it as a manual value (e.g. backfilling a run that predates the
-#              automatic provision-time capture in solver-offload-run.sh). Without it, reads
-#              /proc/meminfo's MemAvailable RIGHT NOW and says so explicitly -- this is NOT the
-#              same as a value captured live at the run's own provision time, and the source
-#              field states that plainly rather than implying otherwise.
-# view         renders every run as a ledger row: run_id, target, server_type/location, wall
-#              seconds, cost, load signal, and STALE wherever the price entry behind the cost is
-#              stale. --target NAME restricts to runs whose target matches NAME.
+# record-cost      reads the run's own server_type/location/opened_at/closed_at, looks up the
+#                  price table (via cost_lookup_shape), computes the billed-hour cost, and
+#                  writes it back via runstate_record_cost -- along with the price entry's own
+#                  read_at and whether it was stale at computation time.
+# record-load      writes a one-shot load signal via runstate_record_load. With
+#                  <bytes_available> given, records it as a manual value (e.g. backfilling a
+#                  run that predates the automatic provision-time capture in
+#                  solver-offload-run.sh). Without it, reads /proc/meminfo's MemAvailable RIGHT
+#                  NOW and says so explicitly -- this is NOT the same as a value captured live
+#                  at the run's own provision time, and the source field states that plainly
+#                  rather than implying otherwise.
+# record-candidate writes a CANDIDATE record for a run that did NOT happen: no provider, no
+#                  network call, no resource of any kind -- just the target name, the estimated
+#                  cost range that would have applied, and a reason, with a `candidate: true`
+#                  marker so `view` never mistakes it for an open or closed run. Parallel to but
+#                  structurally distinct from record-cost/record-load (which both require an
+#                  EXISTING run.json from runstate_open); record-candidate creates its own
+#                  minimal record directly, because the run it describes never opened one.
+# view             renders every run as a ledger row: run_id, target, server_type/location,
+#                  wall seconds, cost, load signal, and STALE wherever the price entry behind
+#                  the cost is stale, or CANDIDATE for a record-candidate row (never OPEN, even
+#                  though its closed_at is null, since it never opened a run to close). --target
+#                  NAME restricts to runs whose target matches NAME.
 #
 # Exit codes: 0 success; 1 a run/record/price lookup failed; 2 usage/environment error.
 
@@ -38,6 +49,7 @@ usage() {
   cat <<'EOF'
 Usage: solver-offload-ledger.sh record-cost <run_id>
        solver-offload-ledger.sh record-load <run_id> [<bytes_available>]
+       solver-offload-ledger.sh record-candidate <target> <estimate_low_usd> <estimate_high_usd> <reason>
        solver-offload-ledger.sh view [--target NAME]
 EOF
 }
@@ -114,6 +126,29 @@ cmd_record_load() {
   echo "[RECORDED] run ${run_id}: local_load_signal bytes_available=${bytes}"
 }
 
+cmd_record_candidate() {
+  local target="$1" est_low="$2" est_high="$3" reason="$4"
+  local root candidate_id dir file now
+  root="$(_runstate_root)"
+  mkdir -p "$root" || { echo "ERROR: record-candidate: could not create ${root}" >&2; return 1; }
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  candidate_id="candidate-$(date -u +%Y%m%dT%H%M%S)-$$-${RANDOM}"
+  dir="${root}/${candidate_id}"
+  mkdir -p "$dir" || { echo "ERROR: record-candidate: could not create ${dir}" >&2; return 1; }
+  file="${dir}/run.json"
+  jq -n \
+    --arg id "$candidate_id" --arg target "$target" \
+    --argjson est_low "$est_low" --argjson est_high "$est_high" \
+    --arg reason "$reason" --arg now "$now" \
+    '{run_id: $id, target: $target, candidate: true,
+      estimate_low_usd: $est_low, estimate_high_usd: $est_high, reason: $reason,
+      recorded_at: $now, last_updated: $now,
+      provider: null, server_type: null, location: null,
+      opened_at: null, closed_at: null, cost_usd: null, resources: []}' \
+    > "$file" || { echo "ERROR: record-candidate: jq construction failed" >&2; return 1; }
+  echo "[RECORDED CANDIDATE] ${candidate_id}: target=${target} estimate=\$${est_low}-\$${est_high} reason=\"${reason}\" -- no run occurred, nothing was provisioned"
+}
+
 cmd_view() {
   local target_filter=""
   while [ $# -gt 0 ]; do
@@ -137,13 +172,14 @@ cmd_view() {
     [ -d "$dir" ] || continue
     file="${dir}run.json"
     [ -f "$file" ] || continue
-    local run_id target shape opened_at closed_at wall_s cost_usd price_stale load_bytes flags
+    local run_id target shape opened_at closed_at wall_s cost_usd price_stale load_bytes flags candidate
     run_id="$(jq -r '.run_id' "$file" 2>/dev/null)"
     target="$(jq -r '.target // "?"' "$file" 2>/dev/null)"
     if [ -n "$target_filter" ] && [ "$target" != "$target_filter" ]; then
       continue
     fi
-    shape="$(jq -r '"\(.server_type)/\(.location)"' "$file" 2>/dev/null)"
+    candidate="$(jq -r '.candidate // false' "$file" 2>/dev/null)"
+    shape="$(jq -r '"\(.server_type // "-")/\(.location // "-")"' "$file" 2>/dev/null)"
     opened_at="$(jq -r '.opened_at // empty' "$file" 2>/dev/null)"
     closed_at="$(jq -r '.closed_at // empty' "$file" 2>/dev/null)"
     wall_s="?"
@@ -154,8 +190,14 @@ cmd_view() {
     price_stale="$(jq -r '.price_stale // false' "$file" 2>/dev/null)"
     load_bytes="$(jq -r '.local_load_signal.bytes_available // "-"' "$file" 2>/dev/null)"
     flags=""
-    [ "$price_stale" = "true" ] && flags="STALE"
-    [ -z "$closed_at" ] || [ "$closed_at" = "null" ] && flags="${flags:+$flags,}OPEN"
+    if [ "$candidate" = "true" ]; then
+      # A candidate never opened a run to close -- never mistake it for OPEN (or STALE, which
+      # likewise presupposes a computed cost this row never had).
+      flags="CANDIDATE"
+    else
+      [ "$price_stale" = "true" ] && flags="STALE"
+      [ -z "$closed_at" ] || [ "$closed_at" = "null" ] && flags="${flags:+$flags,}OPEN"
+    fi
     printf '%-36s %-20s %-16s %10s %12s %14s %s\n' \
       "$run_id" "$target" "$shape" "$wall_s" "$cost_usd" "$load_bytes" "$flags"
     printed=$((printed + 1))
@@ -174,6 +216,10 @@ case "$cmd" in
   record-load)
     [ $# -ge 1 ] || { echo "Error: record-load requires at least <run_id>" >&2; usage >&2; exit 2; }
     cmd_record_load "$@" || exit 1
+    ;;
+  record-candidate)
+    [ $# -eq 4 ] || { echo "Error: record-candidate requires exactly <target> <estimate_low_usd> <estimate_high_usd> <reason>" >&2; usage >&2; exit 2; }
+    cmd_record_candidate "$1" "$2" "$3" "$4" || exit 1
     ;;
   view)
     cmd_view "$@" || exit 1

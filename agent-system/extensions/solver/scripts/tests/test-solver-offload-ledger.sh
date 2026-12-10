@@ -116,8 +116,42 @@ else
 fi
 
 # =====================================================================
+# record-candidate: writes a candidate record for a run that did NOT happen -- no provider, no
+# network call, no resource. Never requires (or touches) an existing run.json.
+# =====================================================================
+CANDIDATE_OUT="$(run_ledger record-candidate TargetCandidate 1.50 3.25 "actual local cost exceeded expected high")"
+RC_CANDIDATE=$?
+CANDIDATE_RUN_ID="$(echo "$CANDIDATE_OUT" | sed -nE 's/^\[RECORDED CANDIDATE\] ([^:]+):.*/\1/p')"
+if [ "$RC_CANDIDATE" -eq 0 ] && [ -n "$CANDIDATE_RUN_ID" ]; then
+  common_test_pass "record-candidate exits 0 and names the new candidate run_id"
+else
+  common_test_fail "record-candidate exits 0 and names the new candidate run_id" "rc=$RC_CANDIDATE out=$CANDIDATE_OUT"
+fi
+
+CANDIDATE_FILE="$(_runstate_file "$CANDIDATE_RUN_ID")"
+CANDIDATE_MARKER="$(jq -r '.candidate // "absent"' "$CANDIDATE_FILE" 2>/dev/null)"
+CANDIDATE_TARGET="$(jq -r '.target // empty' "$CANDIDATE_FILE" 2>/dev/null)"
+CANDIDATE_LOW="$(jq -r '.estimate_low_usd // empty' "$CANDIDATE_FILE" 2>/dev/null)"
+CANDIDATE_HIGH="$(jq -r '.estimate_high_usd // empty' "$CANDIDATE_FILE" 2>/dev/null)"
+CANDIDATE_CLOSED="$(jq -r '.closed_at // "absent"' "$CANDIDATE_FILE" 2>/dev/null)"
+if [ "$CANDIDATE_MARKER" = "true" ] && [ "$CANDIDATE_TARGET" = "TargetCandidate" ] \
+  && [ "$CANDIDATE_LOW" = "1.50" ] && [ "$CANDIDATE_HIGH" = "3.25" ] && [ "$CANDIDATE_CLOSED" = "absent" ]; then
+  common_test_pass "record-candidate writes candidate=true, target, estimate range, and no closed_at"
+else
+  common_test_fail "record-candidate writes expected fields" "marker=$CANDIDATE_MARKER target=$CANDIDATE_TARGET low=$CANDIDATE_LOW high=$CANDIDATE_HIGH closed=$CANDIDATE_CLOSED"
+fi
+
+# A candidate never provisions: no provider, server_type, or location is recorded for it.
+CANDIDATE_PROVIDER="$(jq -r '.provider' "$CANDIDATE_FILE" 2>/dev/null)"
+if [ "$CANDIDATE_PROVIDER" = "null" ]; then
+  common_test_pass "record-candidate records no provider -- recording is not provisioning"
+else
+  common_test_fail "record-candidate records no provider" "$CANDIDATE_PROVIDER"
+fi
+
+# =====================================================================
 # view: one row per run; --target restricts to a matching target; STALE flag visible for the
-# stale-priced run
+# stale-priced run; a candidate is flagged CANDIDATE, never OPEN
 # =====================================================================
 VIEW_ALL="$(run_ledger view)"
 if echo "$VIEW_ALL" | grep -q "fresh-run-1" && echo "$VIEW_ALL" | grep -q "stale-run-1" && echo "$VIEW_ALL" | grep -q "open-run-1"; then
@@ -137,6 +171,20 @@ if echo "$VIEW_ALL" | grep "stale-run-1" | grep -q "STALE"; then
   common_test_pass "view flags STALE on the run whose cost was computed from a stale price entry"
 else
   common_test_fail "view flags STALE on the run whose cost was computed from a stale price entry" "$VIEW_ALL"
+fi
+
+CANDIDATE_ROW="$(echo "$VIEW_ALL" | grep "$CANDIDATE_RUN_ID")"
+if echo "$CANDIDATE_ROW" | grep -q "CANDIDATE" && ! echo "$CANDIDATE_ROW" | grep -q "OPEN"; then
+  common_test_pass "view flags a candidate record CANDIDATE, never OPEN, despite a null closed_at"
+else
+  common_test_fail "view flags a candidate record CANDIDATE, never OPEN" "$CANDIDATE_ROW"
+fi
+
+VIEW_TARGET_CANDIDATE="$(run_ledger view --target TargetCandidate)"
+if echo "$VIEW_TARGET_CANDIDATE" | grep -q "$CANDIDATE_RUN_ID"; then
+  common_test_pass "view --target restricts to the candidate's own target"
+else
+  common_test_fail "view --target restricts to the candidate's own target" "$VIEW_TARGET_CANDIDATE"
 fi
 
 # =====================================================================

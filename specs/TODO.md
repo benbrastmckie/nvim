@@ -105,7 +105,7 @@ next_project_number: 800
 
 ### Solver Extension
 
-793 [PLANNED] — The agent already solving reaches for the cloud itself,...
+793 [IMPLEMENTING] — The agent already solving reaches for the cloud itself,...
 
 ### Uncategorized
 
@@ -204,7 +204,7 @@ DONE WHEN: each investigation target above has a stated disposition backed by ev
 ---
 
 ### 793. The agent already solving reaches for the cloud itself, inside a budget it was given
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: solver-extension
 - **Dependencies**: Task 792, Task 795

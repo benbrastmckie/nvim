@@ -1,40 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/793_solver_cloud_implicit_routing_authorization/plans/01_solver-cloud-offload-authorization.md",
-      "summary": "Six-phase light-tier plan for the additive Stage 3.5 solver_cloud_context injection, the --offload-ceiling per-invocation override, the absent-safe policy file, the record-only verification hook, and the obligation-scoped authorization ladder with its decision record."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research, and the report's one flagged analytical leg was spot-checked live this dispatch and resolved into an amended design with a pinning test rather than left open.",
-    "evidence": [
-      "The over-ceiling authorization leg was checked against four live reads (orchestrate-record-decision.sh append-only header, orchestrate-build-dispatch.sh:1369-1395 render, :683-713 fingerprint-only supersession, Group 16 of test-orchestrate-build-dispatch.sh) and the report's recommendation amended in plan Decisions D1",
-      "No core widening beyond the task's permitted injection output plus flag is required under the amended design (plan Decisions D2)",
-      "Tier Justification selector calls were run once per phase over each whole declared Files-to-modify set; validate-artifact.sh passes with one size WARN and no fabricated-claim warnings",
-      "plan-file-scope-harvest.sh extracts all 19 declared paths including the __WHOLE_TREE__ sentinel"
-    ]
-  },
-  "next_steps": "Run /orchestrate 793 to execute the plan",
-  "phase_count": 6,
-  "estimated_hours": 7.5,
-  "dependency_waves": 4,
-  "memory_candidates": [
-    {
-      "content": "A user's turn-boundary answer recorded in a task's .decisions.json is NOT a safe carrier for a one-time authorization to spend money or take any other consumable action. The file is append-only (orchestrate-record-decision.sh never prunes or consumes an entry), orchestrate-build-dispatch.sh renders every entry into every later dispatch for that task under the instruction 'Treat these as settled', and supersession marking fires only when the task DESCRIPTION's sha256 fingerprint changes -- never when the amount, target, or estimate changes. The push-consent precedent is safe only because an independent gate (guard-git-push.sh) reads specs/.push-grant/ and never reads .decisions.json at all; test-orchestrate-build-dispatch.sh Group 16 asserts exactly that the inherited text 'authorizes nothing'. When no independent gate is available, the mitigation that does exist is orchestrate-record-decision.sh's optional --obligation field: the dispatch composer renders a verify-discharge-against-this-phase's-own-artifacts instruction for any entry carrying it, directing the agent to raise a NEW blocking user_decision rather than replay the old answer.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/793_solver_cloud_implicit_routing_authorization/plans/01_solver-cloud-offload-authorization.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["decisions-json", "replay-hazard", "user-decision", "obligation-field", "turn-boundary-authorization", "consumable-grant"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796860871_bc3736_793",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1796860871_bc3736",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 35
+  "dispatch_seq": 36
 }

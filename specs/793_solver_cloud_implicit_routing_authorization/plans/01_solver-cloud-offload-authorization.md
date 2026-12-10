@@ -1,7 +1,7 @@
 # Implementation Plan: Task #793
 
 - **Task**: 793 - Solver cloud implicit routing authorization
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7.5 hours
 - **Dependencies**: None (no edge to task 670 — see D4)
 - **Research Inputs**: specs/793_solver_cloud_implicit_routing_authorization/reports/01_solver_cloud_implicit_routing_authorization.md
@@ -98,22 +98,22 @@ single value `"solver"` — not an array, not `z3`.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Policy File, Absent-Safe Reader, Ledger Candidate Record [NOT STARTED]
+### Phase 1: Policy File, Absent-Safe Reader, Ledger Candidate Record [COMPLETED]
 
 **Goal**: The durable money facts exist and read absent-safely, and the ledger can record a run
 that did NOT happen.
 
 **Tasks**:
-- [ ] Write `offload-policy.json` (ceiling, machine shape, provider) with the provenance/staleness
-      field shape `offload-pricing.json` already uses; header states an absent file offloads nothing.
-- [ ] Write `solver-offload-policy-lib.sh`: emit nothing and return non-zero when the file is
-      absent, malformed, or carries no ceiling. Absence is the normal path, not an error.
-- [ ] Add `record-candidate` to `solver-offload-ledger.sh`, parallel to but distinct from
+- [x] Write `offload-policy.json` (ceiling, machine shape, provider) with the provenance/staleness
+      field shape `offload-pricing.json` already uses; header states an absent file offloads nothing. *(completed)*
+- [x] Write `solver-offload-policy-lib.sh`: emit nothing and return non-zero when the file is
+      absent, malformed, or carries no ceiling. Absence is the normal path, not an error. *(completed)*
+- [x] Add `record-candidate` to `solver-offload-ledger.sh`, parallel to but distinct from
       `record-cost`/`record-load`: writes a candidate record (target, estimate, reason, timestamp)
-      for a run that did not happen, with no provider or network call.
-- [ ] Extend the ledger suite for `record-candidate`, including that `view` never mistakes a
+      for a run that did not happen, with no provider or network call. *(completed)*
+- [x] Extend the ledger suite for `record-candidate`, including that `view` never mistakes a
       candidate for a closed run; add a policy-reader suite covering
-      present/absent/malformed/ceiling-missing.
+      present/absent/malformed/ceiling-missing. *(completed: both suites pass, 12 and 7 cases respectively)*
 
 **Timing**: 1.5 hours
 
