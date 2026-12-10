@@ -7587,7 +7587,7 @@
     {
       "project_name": "solver_cloud_offload_transport",
       "title": "Heavy solving runs on a rented CPU, with the oleans landing back in the repository",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "topic": "solver-extension",
       "description": "Build the transport that sends a Lake target to a rented machine and brings its build outputs home, proven on a real control rather than a toy. GROUND (measured 2026-12-08 in ~/Projects/Sapience/sapience-hackathon, Lean 4.35.0, Lake 5.0.0, x86_64 NixOS, 24 cores and 62 GiB): a full scripts/check-all.sh run took 9654 s, recorded in that repository's specs/021_controls_step_batches_reuse_trace_length/probes/phase6-logs/full1.log; one target peaked at 48.6 GB, earlyoom has stopped builds mid-run, and #in_turn serialises at 43 sites to buy memory with time, so MEMORY and not CPU is what a rented machine is bought for. cvc5 is linked into the Lean process -- no separate solver process appears while a check runs -- so there is nothing to intercept at the query level and THE UNIT OF OFFLOAD IS A LAKE TARGET. The round trip needs no service: Lake 5.0.0 carries lake build -o <mappings> [--package <name>], and lake cache stage/unstage/add/get/put/put-staged/clean/services, all confirmed present by running them; the cloud side runs LAKE_ARTIFACT_CACHE=true lake build -o map.jsonl --package <RootPkg> <Target> then lake cache stage map.jsonl <dir>, and the laptop runs lake cache unstage <dir> and builds, where Lake replays the module's recorded output -- the same output docs/runs/ is fed from. A trace is a Merkle hash mixture of source text, imports, toolchain and platform, so an unchanged module is a hit and a changed one a miss with no cache key to maintain. THE HAZARD: stage the ROOT PACKAGE ONLY. Dependency artifacts include libcvc5_cvc5.so and other native ELF built against the rented machine's glibc while the laptop is NixOS; .olean and .ilean cross distributions at one toolchain and architecture, native objects do not. COLD START: 8.4 GB of built dependencies must exist before the first control compiles (veil 443 MB, auto 433 MB, cvc5 227 MB, Lasso 177 MB, batteries 166 MB, aesop 158 MB, smt 146 MB). THE ACCOUNT AND THE CLI NOW EXIST AND THE PROVIDER ANSWERS, so this task starts from a working credential rather than from nothing: the dotfiles repository carries `hcloud` 1.70.0 in `home.packages` and an age-encrypted project token exported as `HCLOUD_TOKEN` from `/run/secrets/hcloud_token`, and the account's own `GET /v1/pricing` on `api.hetzner.cloud` was queried successfully on 2026-12-09. One hazard in that arrangement: `HCLOUD_TOKEN` is exported from `interactiveShellInit`, so a systemd unit or any other non-interactive context does NOT inherit it and must read `/run/secrets/hcloud_token` itself. Also present on the machine: rclone (with a gdrive remote), gh, ssh and rsync. WORK: (1) START FROM THE CREDENTIAL THAT EXISTS. Do not re-add the CLI or the token -- they are configuration of the machine and are settled elsewhere. Instead establish and record what the script's own provisioning path still needs: reachability (`hcloud server-type list`, `hcloud datacenter describe <dc>`), an SSH key registered on the project, and whatever the chosen install route requires, naming each as a precondition the script checks rather than assumes. (2) ONE ADAPTER FILE per provider, so no provider name appears anywhere else; the reason for the seam is that a provider's own web pages have already been transcribed wrong once -- currency, VAT rate and per-location split all came out incorrect, and were corrected only by reading the provider's API -- so no provider's particulars should be spread across this code. (3) THE SCRIPT: provision, sync source, build, stage, return, destroy -- idempotent, resumable, and leaving no machine running when it fails. A rented machine that outlives its run is the failure that costs real money, so make destruction the one step that runs even on an error path, and report what is still running. (4) THE ROOT-PACKAGE GUARD mechanically, in the script, never as an instruction an agent must remember. (5) THE WARM IMAGE: pay the cold start once, snapshot it, and state what invalidates the snapshot (the toolchain file, the manifest). (6) PROVE IT: one real control's trace built remotely, landed locally, and a local build that replays it without re-solving, with the before and after timings recorded. Record the toolchain's own caveats where a reader will meet them: the cache is documented as experimental, both ends need LAKE_ARTIFACT_CACHE, tools that read the build directory need LAKE_RESTORE_ARTIFACTS, and lean4 issues 16924 and 15958 describe non-atomic concurrent restores with no hash check on read and dependency artifacts scoped to the requesting root. Keep lake pack and lake unpack as the stated fallback. LEFT OUT: the cost model and the estimate, which are settled separately; the implicit routing and its authorisation, likewise; any change to the solving repository's own encoding; Ollama, which is hosted token-billed inference with no job submission, no machine rental, no object storage and no file transfer, and is recorded here only so the question is not reopened. DONE WHEN: a named provider is reachable from this machine; the script runs end to end and destroys what it created, including from an interrupted run; the root-package guard refuses a staging set containing a dependency artifact; a real control's outputs are shown landing locally and replaying without re-solving; and the whole thing works from a second, clean checkout",
@@ -7627,7 +7627,7 @@
         "specs/791_solver_cloud_offload_transport/records/offload-timings.tsv"
       ],
       "created": "2026-12-09T05:40:50Z",
-      "last_updated": "2026-12-10T02:58:28Z",
+      "last_updated": "2026-12-10T07:19:19Z",
       "session_id": "sess_1796860871_bc3736",
       "artifacts": [
         {
@@ -7639,6 +7639,11 @@
           "path": "specs/791_solver_cloud_offload_transport/plans/01_cloud-offload-transport.md",
           "type": "plan",
           "summary": "Ten phases in eight waves: provider adapter seam and preconditions, mechanical root-package guard, durable run state and reaper, the resumable provision/sync/build/stage/return/destroy script, a fingerprinted warm image, a real interrupted-run disposal proof, the real control build-land-replay proof, a clean-checkout rehearsal, context note plus extension registration, and a closing redeploy."
+        },
+        {
+          "path": "specs/791_solver_cloud_offload_transport/summaries/01_cloud-offload-transport-summary.md",
+          "type": "summary",
+          "summary": "Full 10-phase implementation summary"
         }
       ],
       "next_artifact_number": 2,
@@ -7697,7 +7702,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 29
-      }
+      },
+      "completion_summary": "Implemented and proved, against the real live Hetzner account, the solver extension's cloud offload transport: a provider-agnostic, resumable, guard-protected, fingerprint-cached run script that provisions a rented machine, builds one Lake target there, and brings its outputs home into the local Lake cache with guaranteed disposal. All 10 plan phases complete; real proofs for disposal (reap and resume paths), the control build-land-replay (Lake's own 'Unpacked' verb confirming cache-hit replay), and a clean-checkout rehearsal are recorded with quoted provider output in specs/791_solver_cloud_offload_transport/records/."
     },
     {
       "project_name": "solver_cloud_cost_model_estimate",

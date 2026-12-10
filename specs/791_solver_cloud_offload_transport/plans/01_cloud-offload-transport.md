@@ -1,7 +1,7 @@
 # Implementation Plan: Task #791
 
 - **Task**: 791 - Heavy solving runs on a rented CPU, with the oleans landing back in the repository
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 17 hours
 - **Dependencies**: None open (790, the `solver` extension rename, is `[COMPLETED]`)
 - **Research Inputs**: specs/791_solver_cloud_offload_transport/reports/01_cloud-offload-transport.md

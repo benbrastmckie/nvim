@@ -1,10 +1,159 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 30,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/791_solver_cloud_offload_transport/summaries/01_cloud-offload-transport-summary.md",
+      "summary": "Full 10-phase implementation summary: the cloud offload transport, all real-infrastructure proofs, decisions, deviations, and follow-ups."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented and proved, against the real live Hetzner account, the solver extension's cloud offload transport: a provider-agnostic, resumable, guard-protected, fingerprint-cached run script that provisions a rented machine, builds one Lake target there, and brings its outputs home into the local Lake cache with guaranteed disposal. All 10 plan phases complete; real proofs for disposal (reap and resume paths), the control build-land-replay (Lake's own 'Unpacked' verb confirming cache-hit replay), and a clean-checkout rehearsal are recorded with quoted provider output in specs/791_solver_cloud_offload_transport/records/."
+  },
+  "modified_files": [
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/context/project/solver/README.md",
+    "agent-system/extensions/solver/EXTENSION.md",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/solver/manifest.json",
+    "agent-system/extensions/solver/README.md",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-fingerprint-lib.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-guard-lib.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-provider-hetzner.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-provider.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-toolchain-lib.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-preflight.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-reap.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-snapshot.sh",
+    "agent-system/extensions/solver/scripts/tests/fixtures/offload/map-dependency-artifact.jsonl",
+    "agent-system/extensions/solver/scripts/tests/fixtures/offload/map-root-only.jsonl",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-fingerprint.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-guard.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-provider-seam.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh",
+    "specs/791_solver_cloud_offload_transport/records/clean-checkout-rehearsal.md",
+    "specs/791_solver_cloud_offload_transport/records/disposal-proof.md",
+    "specs/791_solver_cloud_offload_transport/records/offload-proof.md",
+    "specs/791_solver_cloud_offload_transport/records/offload-timings.tsv",
+    "specs/791_solver_cloud_offload_transport/summaries/01_cloud-offload-transport-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When building a two-sided content-verification check across a push-build-pull transport (build on machine A, verify, transfer, verify again on machine B before trusting the content), a bookkeeping-based 'does this content already exist in my local cache/index' check is valid ONLY on the side that just built the content (A). On the receiving side (B), that same check structurally cannot distinguish legitimate brand-new content from an attack/corruption, because B has never seen it before by construction -- it will false-refuse every legitimate transfer. The correct design: side A's bookkeeping-based check derives the real property (e.g. package ownership) and stamps a content-identity marker (a hash of the validated payload) into the transferred artifact; side B verifies CONTENT IDENTITY against that marker (never re-derives the property), which is sound exactly when the transport's own integrity mechanism (e.g. rsync --checksum) already guarantees byte-for-byte transfer fidelity.",
+      "category": "PATTERN",
+      "source_artifact": "specs/791_solver_cloud_offload_transport/summaries/01_cloud-offload-transport-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "two-sided-verification",
+        "push-build-pull",
+        "content-identity-marker",
+        "cache-bookkeeping",
+        "transport-integrity"
+      ]
+    },
+    {
+      "content": "A fingerprint/digest used to decide whether to reuse a cached/snapshotted build environment must be a PURE FUNCTION of the declared/pinned inputs (manifest, lockfile) alone -- never of empirically-observed local build state (e.g. 'does this dependency currently have a built .so file on disk'). An empirical signal that happens to be true on one machine (because some OTHER package's build requirement transitively forced it) and false on another (a fresh, dependency-resolved-but-never-built checkout) for the IDENTICAL pinned inputs will silently compute two different fingerprints for the same logical state, breaking cache/snapshot reuse non-deterministically. Prefer a static, declared signal (a config flag, an explicit dependency list) even if it is known to be conservative/incomplete, over an empirical one that is occasionally more complete but non-deterministic.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/791_solver_cloud_offload_transport/summaries/01_cloud-offload-transport-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "fingerprint",
+        "determinism",
+        "cache-invalidation",
+        "build-reproducibility",
+        "snapshot-reuse"
+      ]
+    },
+    {
+      "content": "On an ephemeral cloud fleet where machines are created and destroyed within minutes and the account's IPv4 pool is small (addresses get reassigned to different servers, hence different SSH host keys, across runs), SSH host-key verification should be fully disabled (StrictHostKeyChecking=no + UserKnownHostsFile=/dev/null), not set to 'accept-new'. 'accept-new' only helps for a genuinely new/unknown host; it still bounces a CHANGED key at a previously-seen address exactly like strict mode does, which an ephemeral fleet with address reuse hits on nearly every run, producing a confusing silent hang rather than a clear error. Host-key pinning protects against nothing when every connection target is a resource the SAME run created and will destroy within the hour.",
+      "category": "CONFIG",
+      "source_artifact": "specs/791_solver_cloud_offload_transport/summaries/01_cloud-offload-transport-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "ssh",
+        "known-hosts",
+        "ephemeral-infrastructure",
+        "host-key-checking",
+        "cloud-provisioning"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Lake's artifact-cache bookkeeping ($LAKE_CACHE_DIR/outputs/<pkg>/<hash>.json)",
+      "value": "Only reflects content that has ACTUALLY BEEN BUILT under this toolchain cache on THIS machine -- it is populated at build time, not pre-populated for content a build will produce. A check against this bookkeeping is valid immediately after a fresh build (the build that just ran populated it), but structurally invalid before unstage on a machine that has never built the content being transferred -- it will report every legitimate new artifact as unknown.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-guard-lib.sh"
+    },
+    {
+      "subject": "hcloud server create-image (Hetzner Cloud CLI 1.64.1-dev)",
+      "value": "Has NO -o/--output flag at all, unlike every other hcloud create subcommand (server create, ssh-key create, volume create, firewall create all support -o json). Passing -o anyway is rejected with 'unknown shorthand flag: o in -o'. The resulting image must be located afterward via a label-scoped 'image list --type snapshot --selector ... -o json' query instead of parsing create-image's own plain-text output.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-provider-hetzner.sh"
+    },
+    {
+      "subject": "Hetzner snapshot-to-server-type disk compatibility",
+      "value": "hcloud refuses to create a server of a type whose disk is smaller than the snapshot's origin server's disk, with the error 'image disk is bigger than server type disk'. A snapshot taken from a ccx43 (360 GB disk) cannot boot on a cpx12 (40 GB disk) even though the snapshot's own compressed image_size is small (under 3 GB here).",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+    },
+    {
+      "subject": "A real cold build of 12 pinned Lean 4 dependencies (including cvc5's native FFI binding) on a Hetzner ccx43",
+      "value": "Took approximately 1000-1100 seconds (1329 Lake jobs), measured twice on independent real runs. This closely matches independent prior-art research for the same dependency set (measured at 935 seconds in a different investigation), corroborating both measurements.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "specs/791_solver_cloud_offload_transport/records/offload-proof.md"
+    },
+    {
+      "subject": "sshd readiness on a freshly-created cloud server",
+      "value": "A bare TCP connect to port 22 succeeding does NOT mean sshd is ready to complete authenticated key-based auth -- cloud-init's SSH-key provisioning can lag the port opening by several seconds, producing an immediate 'Connection closed' on the very next real ssh/scp command. Readiness must be confirmed with a real authenticated no-op command (e.g. ssh ... true), not a socket probe.",
+      "predicate": "corrected assumption is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-provider-hetzner.sh"
+    },
+    {
+      "subject": "A provider CLI's exit-code-0-but-unparseable-output failure mode",
+      "value": "Confirmed live and costly: hcloud's 'server create -o json' call can succeed (exit 0, resource genuinely created) while printing an advisory line ahead of its JSON body that breaks a naive jq parse, silently producing an empty captured id. A caller that treats an empty id as 'nothing was created' (rather than falling back to a label-scoped existence query and acting on it) will leak the created resource. The real fix is two-layered: separate stdout/stderr capture to avoid the parse corruption in the first place, AND an independent label-scoped recovery path that is always consulted regardless of whether the id parse succeeded.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+    }
+  ],
+  "user_decision": {
+    "question": "The solver extension's cloud offload transport is fully implemented and proven against the real Hetzner account, but the solver extension itself has never been loaded/active in this repository's own .claude-extensions.json (confirmed across its entire git history). Should solver be loaded now -- here, in the target repository (~/Projects/Sapience/sapience-hackathon), both, or neither?",
+    "options": [
+      "Load solver in this repository (agent-system source-store host) now",
+      "Load solver in the target repository (~/Projects/Sapience/sapience-hackathon) instead",
+      "Load solver in both repositories",
+      "Load neither for now -- leave the capability available in the source store for a future, explicit load"
+    ],
+    "recommended": "Load neither for now -- leave the capability available in the source store for a future, explicit load",
+    "blocking": false,
+    "obligation": "This task's own DONE WHEN criteria (provider reachability, resumable disposal, the root-package guard, the real control proof, the clean-checkout rehearsal) are all satisfied at the source-store level and do not depend on the extension being loaded anywhere; loading is a separate, user-facing activation decision this agent is not authorized to make unilaterally."
+  },
   "metadata": {
     "session_id": "sess_1796860871_bc3736",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 30
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 10,
+    "phases_total": 10
+  }
 }

@@ -1,26 +1,47 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 30,
+  "phases_completed": 10,
   "phases_total": 10,
-  "summary": "Wrote a ten-phase, eight-wave implementation plan for the solver extension's cloud-offload transport, grounded on the existing research report plus live re-verification of every checkable premise in the dispatch description. Three description claims were corrected live (hcloud is 1.64.1-dev not 1.70.0; `hcloud datacenter describe` is removed from the live API so the preflight uses `location list`/`server-type list`; the lake cache staging subcommands exist only under the target repository's own toolchain pin) and one new mechanical fact was found and designed around (solver/EXTENSION.md is exactly 60 lines, on Rule U's ceiling, so Phase 9 owes a same-phase trim). Gate baselines were measured at starting commit 9f5e66c41 and recorded in the plan; the plan now validates with zero warnings.",
+  "summary": "Implemented and proved the solver extension's cloud offload transport across all 10 plan phases, against the real live Hetzner account: a provider-agnostic, resumable, two-sided-guard-protected, fingerprint-cached run script that provisions a rented machine, builds one Lake target there, and brings its outputs home with guaranteed disposal. Real proofs recorded with quoted provider output for disposal (both the reap and resume recovery paths), a real control build-land-replay (Lake's own 'Unpacked' verb confirms a cache hit, not re-solving), and a clean-checkout rehearsal. Several genuine premise refutations were found and fixed by running the real thing (a two-sided guard asymmetry, a fingerprint non-determinism bug, a resume HOST_IP gap, a near-miss where two real servers were briefly leaked and then found and destroyed within minutes) -- full accounts in issues.jsonl and each phase's own handoff.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/791_solver_cloud_offload_transport/plans/01_cloud-offload-transport.md",
-      "summary": "Ten phases in eight waves: provider adapter seam and preconditions, mechanical root-package guard, durable run state and reaper, the resumable provision/sync/build/stage/return/destroy script, a fingerprinted warm image, a real interrupted-run disposal proof, the real control build-land-replay proof, a clean-checkout rehearsal, context note plus extension registration, and a closing redeploy."
+      "type": "summary",
+      "path": "specs/791_solver_cloud_offload_transport/summaries/01_cloud-offload-transport-summary.md",
+      "summary": "Full 10-phase implementation summary"
+    },
+    {
+      "type": "other",
+      "path": "specs/791_solver_cloud_offload_transport/records/disposal-proof.md",
+      "summary": "Real interrupted-run disposal proof: reap path and resume path, both against the live account"
+    },
+    {
+      "type": "other",
+      "path": "specs/791_solver_cloud_offload_transport/records/offload-proof.md",
+      "summary": "Real control built remotely, landed, and replayed without re-solving"
+    },
+    {
+      "type": "other",
+      "path": "specs/791_solver_cloud_offload_transport/records/offload-timings.tsv",
+      "summary": "Measured before/after timings and run figures"
+    },
+    {
+      "type": "other",
+      "path": "specs/791_solver_cloud_offload_transport/records/clean-checkout-rehearsal.md",
+      "summary": "Real clean-checkout rehearsal using the warm snapshot"
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a stable research report plus live re-verification of every checkable premise; no further research, revision, or division is needed.",
-    "evidence": [
-      "Every trigger-class claim in the dispatch description was checked against the report and live state, with three corrections recorded in the plan",
-      "Gate baselines measured at plan time against starting commit 9f5e66c41: check-extension-docs.sh exit 0 (18/18 PASS) and verify-deploy.sh --only-gate 3,5,13 exit 0 (4 checks, 0 failures)",
-      "suite_selection_select run once per non-final phase over each phase's whole declared Files to modify set; validate-artifact.sh reports 0 warnings",
-      "No divisible child boundary exists: the guard lives inside the run script, the warm image depends on the run script, and every proof criterion depends on all of the above"
-    ]
-  },
-  "dispatch_seq": 29
+  "user_decision": {
+    "question": "The solver extension's cloud offload transport is fully implemented and proven against the real Hetzner account, but the solver extension itself has never been loaded/active in this repository's own .claude-extensions.json (confirmed across its entire git history). Should solver be loaded now -- here, in the target repository (~/Projects/Sapience/sapience-hackathon), both, or neither?",
+    "options": [
+      "Load solver in this repository (agent-system source-store host) now",
+      "Load solver in the target repository (~/Projects/Sapience/sapience-hackathon) instead",
+      "Load solver in both repositories",
+      "Load neither for now -- leave the capability available in the source store for a future, explicit load"
+    ],
+    "recommended": "Load neither for now -- leave the capability available in the source store for a future, explicit load",
+    "blocking": false,
+    "obligation": "This task's own DONE WHEN criteria (provider reachability, resumable disposal, the root-package guard, the real control proof, the clean-checkout rehearsal) are all satisfied at the source-store level and do not depend on the extension being loaded anywhere; loading is a separate, user-facing activation decision this agent is not authorized to make unilaterally."
+  }
 }
