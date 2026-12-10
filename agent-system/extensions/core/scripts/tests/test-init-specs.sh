@@ -9,12 +9,14 @@
 # (.orchestrator-handoff.json / .return-meta.json) is never touched, and
 # check-runtime-file-tracking.sh passes on the bootstrapped repo using ONLY specs/.gitignore
 # coverage (no root .gitignore at all) while still catching an already-tracked ephemeral file
-# regardless of ignore coverage (the item (h) regression pin). Also pins both postures of the
-# fresh-repo whole-tree default: a fresh bootstrap (nothing tracked under specs/) writes a
-# repo-root specs-tree-ignore managed block and is idempotent (Cases 9-10), and an
-# already-tracked consumer's repo root is never written to (Case 11, asserted against the git
-# index) -- Case 6 is reconciled to seed a tracked specs/ file first so it keeps pinning the
-# tracked posture it always existed to protect.
+# regardless of ignore coverage (the item (h) regression pin). Also pins the repo-root
+# .gitignore guarantee in both postures: a fresh bootstrap (nothing tracked under specs/)
+# writes nothing to the repo-root .gitignore and this holds idempotently across a repeat run
+# (Cases 9-10 -- whole-tree ignore is a hand-applied opt-in only, never something init-specs.sh
+# triggers; see context/standards/orchestrator-runtime-files.md's opt-in runbook), and an
+# already-tracked consumer's repo root is likewise never written to (Case 11, asserted against
+# the git index) -- Case 6 is reconciled to seed a tracked specs/ file first so it keeps pinning
+# the tracked posture it always existed to protect.
 #
 # Structural model: context/standards/shell-script-testing.md (PASSED/FAILED counters,
 # pass()/fail()/info() helpers, mktemp -d scratch repo(s), never resolves against the live tree
@@ -341,11 +343,14 @@ else
 fi
 
 # =====================================================================
-# Case 9 (fresh posture): a fresh bootstrap with nothing tracked under specs/ writes the
-# repo-root specs-tree-ignore managed block, and git check-ignore -q -- specs exits 0 afterward.
+# Case 9 (fresh posture): a fresh bootstrap with nothing tracked under specs/ writes NOTHING to
+# the repo-root .gitignore -- whole-tree ignore is a hand-applied opt-in only (see
+# context/standards/orchestrator-runtime-files.md's opt-in runbook), never something
+# init-specs.sh triggers on its own initiative. This is a regression guard against
+# reintroducing the retired automatic whole-tree write.
 # =====================================================================
 REPO9="$(build_fixture_repo repo9)"
-common_test_info "Case 9: fresh bootstrap writes the repo-root specs-tree-ignore managed block"
+common_test_info "Case 9: fresh bootstrap writes no repo-root .gitignore of any kind"
 case9_output="$(cd "$REPO9" && bash .claude/scripts/init-specs.sh 2>&1)"
 case9_exit=$?
 if [[ "$case9_exit" -eq 0 ]]; then
@@ -354,38 +359,35 @@ else
   common_test_fail "Case 9: expected exit 0, got $case9_exit:"
   echo "$case9_output" | sed 's/^/    /'
 fi
-if [[ -f "$REPO9/.gitignore" ]] \
-  && grep -qF '# BEGIN managed block: specs-tree-ignore' "$REPO9/.gitignore" \
-  && grep -qF '# END managed block: specs-tree-ignore' "$REPO9/.gitignore" \
-  && grep -qF '/specs/' "$REPO9/.gitignore"; then
-  common_test_pass "Case 9: repo-root .gitignore carries both specs-tree-ignore sentinels with /specs/ between them"
+if [[ ! -f "$REPO9/.gitignore" ]]; then
+  common_test_pass "Case 9: no repo-root .gitignore was created"
 else
-  common_test_fail "Case 9: repo-root .gitignore missing or lacks the specs-tree-ignore managed block"
+  common_test_fail "Case 9: a repo-root .gitignore was unexpectedly created:"
+  sed 's/^/    /' "$REPO9/.gitignore"
 fi
 if (cd "$REPO9" && git check-ignore -q -- specs); then
-  common_test_pass "Case 9: git check-ignore -q -- specs exits 0 after one run"
+  common_test_fail "Case 9: git check-ignore -q -- specs unexpectedly exits 0 (whole-tree ignore must stay opt-in only)"
 else
-  common_test_fail "Case 9: git check-ignore -q -- specs did not exit 0"
+  common_test_pass "Case 9: git check-ignore -q -- specs exits non-zero (no automatic whole-tree ignore)"
 fi
 
 # =====================================================================
-# Case 10: idempotence of the repo-root specs-tree-ignore managed block -- a second run changes
-# no bytes of the root .gitignore (no double-append, no duplicate sentinels).
+# Case 10: idempotence of the no-write -- a second run still writes no repo-root .gitignore
+# (no file materializes on a repeat run either).
 # =====================================================================
-common_test_info "Case 10: idempotence -- second run leaves the root .gitignore byte-identical"
-before_root_sum="$(sha256sum "$REPO9/.gitignore" | awk '{print $1}')"
+common_test_info "Case 10: idempotence -- second run still writes no repo-root .gitignore"
 case10_output="$(cd "$REPO9" && bash .claude/scripts/init-specs.sh 2>&1)"
-after_root_sum="$(sha256sum "$REPO9/.gitignore" | awk '{print $1}')"
-if [[ "$before_root_sum" == "$after_root_sum" ]]; then
-  common_test_pass "Case 10: second run leaves the root .gitignore byte-identical"
+case10_exit=$?
+if [[ "$case10_exit" -eq 0 ]]; then
+  common_test_pass "Case 10: second run exits 0"
 else
-  common_test_fail "Case 10: second run changed the root .gitignore (not idempotent)"
-fi
-if echo "$case10_output" | grep -qF 'specs-tree-ignore managed block already current'; then
-  common_test_pass "Case 10: second run reports the specs-tree-ignore SKIP line"
-else
-  common_test_fail "Case 10: second run did not report the expected specs-tree-ignore SKIP line:"
+  common_test_fail "Case 10: second run expected exit 0, got $case10_exit:"
   echo "$case10_output" | sed 's/^/    /'
+fi
+if [[ ! -f "$REPO9/.gitignore" ]]; then
+  common_test_pass "Case 10: second run still creates no repo-root .gitignore"
+else
+  common_test_fail "Case 10: second run unexpectedly created a repo-root .gitignore"
 fi
 
 # =====================================================================

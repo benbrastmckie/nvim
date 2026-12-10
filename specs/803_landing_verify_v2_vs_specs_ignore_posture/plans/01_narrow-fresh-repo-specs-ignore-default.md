@@ -218,20 +218,34 @@ before editing; Phase 1 touches neither file, but a sibling dispatch could.
 
 ---
 
-### Phase 3: Redeploy and Discharge the Gate Set [NOT STARTED]
+### Phase 3: Redeploy and Discharge the Gate Set [COMPLETED]
 
 **Goal**: the deployed tree matches the source store and the task's verification obligation is
 discharged.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/**` tree.
-- [ ] Run `bash .claude/scripts/tests/test-runtime-file-tracking.sh` — **here and not earlier**:
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/**` tree.
+      *(completed: 43 checks, 0 failures)*
+- [x] Run `bash .claude/scripts/tests/test-runtime-file-tracking.sh` — **here and not earlier**:
       the suite resolves deploy-tree-first (`$REPO_ROOT/.claude` before the source store), so a
       pre-redeploy run would have tested stale deployed copies. This is true-read mechanism (i).
-- [ ] Discharge the drift-gate deferrals Phases 1 and 2 stated by name.
-- [ ] Confirm `git check-ignore -q -- specs` behavior is unchanged **in this repository** (it
+      *(completed: 14 passed, 0 failed, post-redeploy)*
+- [x] Discharge the drift-gate deferrals Phases 1 and 2 stated by name. *(completed: deploy-
+      headless.sh's own verify-deploy pass is 43/43 clean; test-verify-deploy-context-budget.sh
+      PASSes against the redeployed tree)*
+- [x] Confirm `git check-ignore -q -- specs` behavior is unchanged **in this repository** (it
       tracks `specs/`, so it was never in the fresh posture) — a sanity check that the edit
-      changed only the fresh-repo bootstrap path.
+      changed only the fresh-repo bootstrap path. *(completed: exits non-zero / not ignored,
+      unchanged)*
+- [x] **Deviation surfaced and resolved mid-phase**: the plan's Phase 1/2 file lists omitted
+      `scripts/tests/test-init-specs.sh`, whose Case 9/10 asserted the OLD automatic repo-root
+      whole-tree write Phase 1 intentionally retired. Post-redeploy, this surfaced as 3 genuine
+      NEW failures (not a flake). Rewrote Case 9/10 to assert the new invariant (no repo-root
+      `.gitignore` write occurs, in either posture) — this directly implements Phase 1's own
+      stated Goal, which test coverage had not caught up to. `file_scope` widened via
+      `update-task-status.sh preflight ... --file-scope-add`; `deploy-headless.sh` re-run as the
+      new final step per the dispatch's Deploy Ordering constraint; recorded via
+      `issue-record.sh` (class `plan-gap`).
 
 **Timing**: 45 minutes
 
@@ -254,13 +268,19 @@ discharged.
 
 ## Testing & Validation
 
-- [ ] `specs_tree_ignore_block()` has no remaining caller anywhere in the source store.
-- [ ] `init-specs.sh` makes no write to the repo-root `.gitignore` under any posture.
-- [ ] `test-runtime-file-tracking.sh` Case 3 and Case 6 both still PASS.
-- [ ] The standards document contains no task-number reference and no record-versioning language.
-- [ ] `index-entries.json`'s `line_count` for the edited doc matches the file.
-- [ ] `scripts/task-landing-verify.sh` is byte-unchanged by this task (`git diff --stat` over that
-      path is empty) — the task's explicit implementation boundary.
+- [x] `specs_tree_ignore_block()` has no remaining caller anywhere in the source store.
+      *(completed: verified via repo-wide grep)*
+- [x] `init-specs.sh` makes no write to the repo-root `.gitignore` under any posture.
+      *(completed: test-init-specs.sh Cases 9-11, 30/30 PASS)*
+- [x] `test-runtime-file-tracking.sh` Case 3 and Case 6 both still PASS. *(completed: 14/14 PASS,
+      post-redeploy)*
+- [x] The standards document contains no task-number reference and no record-versioning language.
+      *(completed: check-task-references.sh 0 occurrences; check-record-versioning.sh 21 ADVISORY
+      = exact pre-existing baseline, 0 new, 0 BLOCKING)*
+- [x] `index-entries.json`'s `line_count` for the edited doc matches the file. *(completed: 873 =
+      873)*
+- [x] `scripts/task-landing-verify.sh` is byte-unchanged by this task (`git diff --stat` over that
+      path is empty) — the task's explicit implementation boundary. *(completed: verified empty)*
 
 ## Artifacts & Outputs
 

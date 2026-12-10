@@ -148,6 +148,7 @@
         "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/core/scripts/init-specs.sh",
         "agent-system/extensions/core/scripts/lib/runtime-file-patterns.sh",
+        "agent-system/extensions/core/scripts/tests/test-init-specs.sh",
         "agent-system/extensions/core/scripts/tests/test-runtime-file-tracking.sh"
       ],
       "dependencies": [],
