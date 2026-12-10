@@ -20,10 +20,18 @@
 #       alternative to a headroom figure it cannot compute)
 #   (g) the live inventory of machines/snapshots NOT carrying this task's label, printed as a
 #       warning so a shared account is visible before anything is created
+#   (h) [only when --repo is given] the target repository's own pinned toolchain resolves and
+#       exposes the staging subcommands, AND its dependencies resolve at their pinned revisions
+#       -- the check most likely to behave differently on a genuinely clean checkout. Resolving
+#       dependencies here (via `lake env printenv`, confirmed live to clone every pinned
+#       dependency at its EXACT manifest revision, never an upgrade) is also what makes
+#       `fingerprint_compute` able to run at all afterward: its native-building-set derivation
+#       reads each dependency's own `.lake/packages/<dep>/lakefile.*`, which does not exist on a
+#       repository no command has ever resolved dependencies for.
 #
 # Usage:
 #   solver-offload-preflight.sh [--server-type TYPE] [--location LOC] [--ssh-key NAME]
-#                                [--run-label LABEL]
+#                                [--run-label LABEL] [--repo DIR]
 #   Environment: SOLVER_OFFLOAD_PROVIDER (default: read from the adapter config file -- see
 #   lib/solver-offload-provider.sh's solver_offload_provider_config_path)
 #
@@ -34,10 +42,12 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null
 source "${SCRIPT_DIR}/lib/solver-offload-provider.sh"
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/solver-offload-toolchain-lib.sh"
 
 usage() {
   cat <<'EOF'
-Usage: solver-offload-preflight.sh [--server-type TYPE] [--location LOC] [--ssh-key NAME] [--run-label LABEL]
+Usage: solver-offload-preflight.sh [--server-type TYPE] [--location LOC] [--ssh-key NAME] [--run-label LABEL] [--repo DIR]
 EOF
 }
 
@@ -45,6 +55,7 @@ SERVER_TYPE="ccx13"
 LOCATION="hel1"
 SSH_KEY_NAME="hamsa"
 RUN_LABEL="preflight-probe"
+REPO=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -52,6 +63,7 @@ while [ $# -gt 0 ]; do
     --location) LOCATION="$2"; shift 2 ;;
     --ssh-key) SSH_KEY_NAME="$2"; shift 2 ;;
     --run-label) RUN_LABEL="$2"; shift 2 ;;
+    --repo) REPO="$2"; shift 2 ;;
     --help|-h) usage; exit 0 ;;
     *) echo "Error: unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -131,6 +143,29 @@ echo "[WARNING] (g) this account is SHARED. Unfiltered server inventory (for vis
 provider_list_all | while IFS= read -r line; do
   echo "  - $line"
 done
+
+# (h) [only when --repo is given] toolchain resolution and dependency resolution for the target
+# repository. This is the check most likely to behave differently on a genuinely clean
+# checkout -- confirmed live this round against an actual fresh `git clone` of the target
+# repository (no .lake directory at all): `lake env printenv` clones every pinned dependency at
+# its EXACT manifest revision (never an upgrade), which is also the precondition
+# `fingerprint_compute` needs to determine the native-building set at all.
+if [ -n "$REPO" ]; then
+  if toolchain_assert_staging_support "$REPO"; then
+    echo "[PASS] (h) toolchain resolution and staging-subcommand assertion for ${REPO}"
+  else
+    echo "[FAIL] (h) toolchain resolution and staging-subcommand assertion for ${REPO}"
+    FAILURES=$((FAILURES + 1))
+  fi
+  if toolchain_lake "$REPO" env printenv LAKE_CACHE_DIR >/dev/null 2>/tmp/solver-offload-preflight-deps-err.$$; then
+    echo "[PASS] (h) dependencies resolve at their pinned revisions for ${REPO}"
+  else
+    echo "[FAIL] (h) dependencies resolve at their pinned revisions for ${REPO}"
+    cat /tmp/solver-offload-preflight-deps-err.$$ >&2 2>/dev/null
+    FAILURES=$((FAILURES + 1))
+  fi
+  rm -f /tmp/solver-offload-preflight-deps-err.$$
+fi
 
 echo ""
 if [ "$FAILURES" -eq 0 ]; then

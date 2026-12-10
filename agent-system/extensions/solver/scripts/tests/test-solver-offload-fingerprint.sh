@@ -71,9 +71,31 @@ REPO1="$(make_fixture_repo "rev-native-aaa" "rev-lean-bbb")"
 # =====================================================================
 NATIVE_SET="$(_fingerprint_native_set "$REPO1")"
 if [ "$NATIVE_SET" = "nativedep" ]; then
-  common_test_pass "derived native set contains exactly the empirically-.so-building dependency, not the Lean-only one"
+  common_test_pass "derived native set contains exactly the statically-precompileModules-declaring dependency, not the Lean-only one"
 else
-  common_test_fail "derived native set contains exactly the empirically-.so-building dependency" "got: [$NATIVE_SET]"
+  common_test_fail "derived native set contains exactly the statically-declaring dependency" "got: [$NATIVE_SET]"
+fi
+
+# =====================================================================
+# REGRESSION (determinism): a dependency with a .so file PRESENT on disk but no static
+# precompileModules/extern_lib declaration of its own (the real "Qq" case this fix addresses)
+# must NOT be in the native set -- the only signal used now is the static declaration, so the
+# SAME lake-manifest.json always derives the SAME native-set regardless of this machine's own
+# incidental local build history.
+# =====================================================================
+REPO_DETERMINISM="$(mktemp -d -p "$WORKDIR")"
+echo "leanprover/lean4:v4.35.0" > "${REPO_DETERMINISM}/lean-toolchain"
+jq -n '{packages: [{name: "quietdep", rev: "rev-quiet-aaa", inputRev: "rev-quiet-aaa"}]}' > "${REPO_DETERMINISM}/lake-manifest.json"
+mkdir -p "${REPO_DETERMINISM}/.lake/packages/quietdep/.lake/build/lib"
+echo "fake .so content, but no static declaration" > "${REPO_DETERMINISM}/.lake/packages/quietdep/.lake/build/lib/libQuiet.so"
+cat > "${REPO_DETERMINISM}/.lake/packages/quietdep/lakefile.toml" <<'EOF'
+name = "quietdep"
+EOF
+NATIVE_SET_DETERMINISM="$(_fingerprint_native_set "$REPO_DETERMINISM")"
+if [ -z "$NATIVE_SET_DETERMINISM" ]; then
+  common_test_pass "determinism: a dependency with an empirical .so but NO static declaration is excluded from the native set"
+else
+  common_test_fail "determinism: a dependency with an empirical .so but NO static declaration is excluded from the native set" "got: [$NATIVE_SET_DETERMINISM]"
 fi
 
 # =====================================================================

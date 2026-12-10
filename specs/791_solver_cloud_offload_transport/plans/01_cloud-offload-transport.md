@@ -705,23 +705,23 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 8: Clean-Checkout Rehearsal [NOT STARTED]
+### Phase 8: Clean-Checkout Rehearsal [COMPLETED]
 
 - **Goal:** The whole sequence works from a second, clean checkout — nothing depends on local
   state accumulated in the original working tree.
 - **Tasks:**
-  - [ ] Clone the target repository fresh into a temporary directory (a `git clone` of the local
+  - [x] Clone the target repository fresh into a temporary directory (a `git clone` of the local
         repository, so the work ref is available without a network round trip), and confirm it
         has no `.lake/build`, no `.lake/packages`, and no entry in the local Lake cache for the
         chosen control's module.
-  - [ ] Run `solver-offload-preflight.sh` against the clean checkout and confirm every
+  - [x] Run `solver-offload-preflight.sh` against the clean checkout and confirm every
         precondition passes there, including the toolchain-pin resolution — which is the check
         most likely to behave differently in a fresh tree.
-  - [ ] Run `solver-offload-run.sh` end to end from the clean checkout against the Phase 5
+  - [x] Run `solver-offload-run.sh` end to end from the clean checkout against the Phase 5
         snapshot, for the same control, and confirm the outputs land and replay there too.
-  - [ ] Confirm the run used the snapshot rather than a cold build (the fingerprint matched from
+  - [x] Confirm the run used the snapshot rather than a cold build (the fingerprint matched from
         a tree with no build state), and that the machine was destroyed.
-  - [ ] Delete the temporary checkout, and record the rehearsal — the clean-tree preconditions,
+  - [x] Delete the temporary checkout, and record the rehearsal — the clean-tree preconditions,
         the snapshot reuse, the replay, the disposal — in
         `records/clean-checkout-rehearsal.md`.
 - **Timing:** 1.5 hours including rented machine time.

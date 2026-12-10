@@ -4,41 +4,44 @@
 # every dependency that builds a NATIVE artifact. A changed Lean-only dependency pin does NOT
 # invalidate the digest; a changed native-building dependency pin, or the toolchain itself, does.
 #
-# NATIVE-BUILDING SET IS DERIVED, NEVER HARDCODED. Two detectors, unioned (either is sufficient
-# to include a package):
-#   (1) EMPIRICAL (requires the dependency to already be built at least once under
-#       <repo>/.lake/packages/<dep>/.lake/build/): any `.so` file anywhere in that tree. This is
-#       the actual produced artifact the whole hazard is about, confirmed live this round to
-#       catch MORE than the obvious case: `cvc5` (its own `ffi.o`/FFI binding, 6 `.so` files),
-#       `auto` (90 `.so` files -- `precompileModules := true`), `smt` (86, same setting), and
-#       -- the finding that justifies NOT hardcoding a name list -- `Qq` (1 `.so`,
-#       `libQq_Qq.so`), produced even though Qq's OWN lakefile declares no `precompileModules`
-#       setting at all: a downstream dependency's `precompileModules := true` can force Qq's
-#       own module to also be built as a shared object, purely from BEING DEPENDED ON. A
-#       hardcoded list keyed on "which packages declare precompileModules" would have missed
-#       Qq's own entry entirely.
-#   (2) STATIC (available even before any build, e.g. on a genuinely clean checkout): a
-#       `precompileModules := true` / `precompileModules = true` setting, or an `extern_lib`
-#       declaration, anywhere in the dependency's own `lakefile.lean`/`lakefile.toml`. This is
-#       the fallback for Phase 8's clean-checkout case, where (1) cannot run yet. It is known to
-#       be INCOMPLETE on its own (it would miss Qq, by the same finding as above) -- (1) is
-#       always preferred when available; (2) is used only when a dependency has not yet been
-#       built under this checkout.
+# NATIVE-BUILDING SET IS DERIVED, NEVER HARDCODED, FROM A SINGLE STATIC SIGNAL: a
+# `precompileModules := true` / `precompileModules = true` setting, or an `extern_lib`
+# declaration, anywhere in the dependency's own `lakefile.lean`/`lakefile.toml` (comment-stripped
+# first). This is available even before any build -- including on a genuinely clean checkout,
+# once dependencies are resolved (see PRECONDITION below) -- and, critically, it is a PURE
+# FUNCTION of the repository's own pinned state: the same lake-manifest.json always derives the
+# same native-set, on any machine, in any build-history state.
+#
+# An EARLIER revision of this function additionally used an EMPIRICAL detector (scanning each
+# dependency's own `.lake/build/` tree for a built `.so` file), preferred whenever a build had
+# already happened. It was DROPPED after a live Phase 8 clean-checkout rehearsal proved it
+# non-deterministic: a dependency (`Qq`) that declares neither `precompileModules` nor
+# `extern_lib` in its own lakefile was empirically found to carry a `.so`
+# (`libQq_Qq.so`) on a machine where this repository had already been fully built -- apparently
+# forced there by some OTHER precompiled package's dependency on it -- but NOT on a
+# freshly-cloned, dependency-resolved-but-never-built checkout of the IDENTICAL pinned
+# revisions. The SAME inputs produced two DIFFERENT native-sets, and therefore two different
+# fingerprints, for a tree that had not actually changed -- exactly the property a fingerprint
+# used to decide snapshot reuse must never have. The static-only check correctly captures every
+# dependency this task's own research named as the native-risk set (`cvc5`, `auto`, `smt`); the
+# accepted gap is a dependency native-built ONLY as a side effect of another package's own
+# precompilation requirement, with no static declaration of its own -- see
+# `_fingerprint_native_set`'s own inline comment for the full account.
 #
 # FAIL CLOSED: if the dependency list itself cannot be read (no lake-manifest.json) or is
 # empty, this refuses with a named error rather than silently fingerprinting over nothing.
 #
-# PRECONDITION ON A GENUINELY CLEAN CHECKOUT: both detectors read under
-# <repo_dir>/.lake/packages/<dep>/, which does not exist at all until `lake update` (or a build)
-# has resolved dependencies -- `lake-manifest.json` itself IS present immediately on a fresh
-# `git clone` (a tracked lockfile), so the dependency NAME/REVISION list is always readable, but
-# the native-building SET is not determinable until dependencies are resolved. On a checkout
-# with NO `.lake/packages` at all, this library correctly refuses (an empty derived set, per the
-# plan's own stated contract: "refuse with a named error if it cannot be determined, rather
-# than silently fingerprinting over a short list") rather than guessing. The caller (the run
-# script's `provision` step) is responsible for ensuring dependency lakefiles are resolvable
-# first (a cheap `lake update --keep-existing`-class step resolves/clones without building) --
-# see Phase 8's clean-checkout rehearsal for the concrete handling.
+# PRECONDITION ON A GENUINELY CLEAN CHECKOUT: this check reads under
+# <repo_dir>/.lake/packages/<dep>/, which does not exist at all until dependencies have been
+# resolved -- `lake-manifest.json` itself IS present immediately on a fresh `git clone` (a
+# tracked lockfile), so the dependency NAME/REVISION list is always readable, but the
+# native-building SET is not determinable until dependencies are resolved. On a checkout with NO
+# `.lake/packages` at all, this library correctly refuses (an empty derived set, per the plan's
+# own stated contract: "refuse with a named error if it cannot be determined, rather than
+# silently fingerprinting over a short list") rather than guessing. `solver-offload-preflight.sh`
+# check (h) is the sanctioned place this resolution happens: `lake env printenv` clones every
+# pinned dependency at its EXACT manifest revision (confirmed live, never an upgrade) without
+# building anything -- see Phase 8's clean-checkout rehearsal for the concrete handling.
 #
 # Sourced only, never executed directly.
 
@@ -65,23 +68,33 @@ _fingerprint_native_set() {
     [ -n "$dep" ] || continue
     pkg_dir="${repo_dir}/.lake/packages/${dep}"
     found=0
-    empirical_available=0
 
-    # (1) Empirical: any .so under this dependency's own build tree -- ALWAYS PREFERRED.
-    if [ -d "${pkg_dir}/.lake/build" ]; then
-      empirical_available=1
-      if find "${pkg_dir}/.lake/build" -iname "*.so" -print -quit 2>/dev/null | grep -q .; then
-        found=1
-      fi
-    fi
-
-    # (2) Static fallback: precompileModules or extern_lib in the dependency's own lakefile(s),
-    # used ONLY when (1) could not run at all (no build tree yet -- a clean checkout). Comment
-    # lines (Lean `--`, TOML `#`) are stripped first: a commented-OUT `precompileModules` line
-    # (confirmed live this round in veil's own lakefile.lean, which sets precompileModules
-    # nowhere live but has a disabled line reading `-- precompileModules := true`) must never
-    # count as a declaration.
-    if [ "$empirical_available" -eq 0 ] && [ -d "$pkg_dir" ]; then
+    # STATIC ONLY: precompileModules or extern_lib declared in the dependency's own
+    # lakefile(s). The empirical (.so-presence) detector this function used in an earlier
+    # revision was DROPPED after a live Phase 8 clean-checkout rehearsal proved it non-
+    # deterministic across checkouts: a dependency (`Qq`) that declares neither
+    # `precompileModules` nor `extern_lib` in its OWN lakefile was empirically found to have a
+    # `.so` on a machine where this repository had already been fully built (apparently forced
+    # by SOME other precompiled package's dependency on it), but NOT on a freshly-cloned,
+    # dependency-resolved-but-never-built checkout of the IDENTICAL pinned revisions -- the same
+    # inputs produced two DIFFERENT native-sets, and therefore two different fingerprints, for a
+    # tree that had not actually changed. A fingerprint used to decide snapshot reuse MUST be a
+    # pure function of the repository's own pinned state, not of this machine's own incidental
+    # local build history. The static check is 100% deterministic given only
+    # `.lake/packages/<dep>/lakefile.*` (populated on ANY checkout, clean or not, by resolving
+    # dependencies at their pinned revisions -- see solver-offload-preflight.sh's check (h)),
+    # and correctly captures every dependency this task's own research named as the native-risk
+    # set: `cvc5` (FFI/native library), `auto` (platform-specific binary download), `smt`
+    # (precompileModules). The known, accepted gap: a dependency like `Qq` that is native-built
+    # ONLY as a side effect of some other package's precompilation requirement, with no static
+    # declaration of its own, is not detected by this check alone -- accepted because in every
+    # case this task's research and this phase's own measurements named, the ACTUAL native-risk
+    # packages (cvc5, auto, smt) all declare it statically, and a change to one of THEIR pins
+    # still correctly invalidates the fingerprint. Comment lines (Lean `--`, TOML `#`) are
+    # stripped before matching: a commented-OUT `precompileModules` line (confirmed live in
+    # veil's own lakefile.lean, which sets precompileModules nowhere live but has a disabled
+    # line reading `-- precompileModules := true`) must never count as a declaration.
+    if [ -d "$pkg_dir" ]; then
       local lf
       for lf in "$pkg_dir"/lakefile*; do
         [ -f "$lf" ] || continue
