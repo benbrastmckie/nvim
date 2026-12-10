@@ -1,5 +1,5 @@
 ---
-next_project_number: 800
+next_project_number: 803
 ---
 
 # TODO
@@ -13,8 +13,8 @@ next_project_number: 800
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,542,544,546,550,559,586,593,640,670,671,674,718,730,745,747,754,757,764,768,775,789,794,799 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 552,566,576,594,605,655,672,679,686,719,728,749,755,797 | 480,530,533,542,586,593,670,718,730,745,747,754,789 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,542,544,546,550,559,586,593,640,670,671,674,718,730,745,747,754,757,764,768,775,789,794,799,800,802 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 552,566,576,594,605,655,672,679,686,719,728,749,755,797,801 | 480,530,533,542,586,593,670,718,730,745,747,754,789 | core-agent-system, extensions, neovim, ... |
 | 3 | 561,595,720,729,769,798 | 552,594,719,728,755,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 454,596,721 | 561,595,720 | core-agent-system, neovim, agent-system |
 | 5 | 641,722 | 454,721 | neovim, agent-system |
@@ -55,6 +55,11 @@ next_project_number: 800
     └─ 720 [NOT STARTED] — Port the preserved email UI layer onto the notmuch adapter
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
         └─ 722 [NOT STARTED] — Port retained tests, verify, and retire the himalaya tree
+  └─ 801 [NOT STARTED] — Consolidate the himalaya plugin docs tree so each document...
+
+### Opencode
+
+802 [NOT STARTED] — Rule on the diverged .opencode/extensions/z3 copy and land...
 
 ### Orchestrator
 
@@ -103,11 +108,45 @@ next_project_number: 800
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
 764 [RESEARCHED] — Carve out the gitignored-specs case in...
 
+### Solver Extension
+
+800 [NOT STARTED] — Drive solver offload teardown from the owned-resource listing...
+
 ### Uncategorized
 
 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
 
 ## Tasks
+
+### 802. Opencode z3 divergence ruling
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: opencode
+- **Dependencies**: None
+
+**Description**: Rule on the diverged .opencode/extensions/z3 copy and land the ruling as either its removal or its coverage. The directory holds 14 files and is git-tracked, unlike the gitignored .claude/ deploy tree, and a recursive diff against what was then agent-system/extensions/z3 showed 8 of the 14 differing: it is an independently diverged copy rather than a deploy mirror. No live writer reaches it, and no verification gate names it in its own input_corpus, so nothing detects further drift and nothing would have caught the drift already there. The source store it diverged from has since been renamed to agent-system/extensions/solver, which leaves this copy pointing at an identity that no longer exists anywhere else in the repository. Establish whether the OpenCode deploy path is still used at all, and whether any of the 8 differing files carries a change worth keeping rather than merely being stale. Land the outcome as one of: deletion of the directory, with the decision and the disposition of anything salvaged recorded; or regeneration from the current source store together with the addition of this path to a gate's input_corpus so future drift is detected. A ruling recorded with neither of those applied is not a complete outcome for this task. Decide also whether sibling diverged .opencode copies exist and whether the same ruling should extend to them or be scoped out explicitly.
+
+---
+
+### 801. Himalaya docs current design
+- **Status**: [NOT STARTED]
+- **Task Type**: neovim
+- **Topic**: neovim
+- **Dependencies**: Task 718
+
+**Description**: Consolidate the himalaya plugin docs tree so each document states the current design instead of a draft lineage. The directory carries 51 markdown files in which the same subject is recorded several times over as successive drafts: ARCHITECTURE.md beside ARCHITECTURE_V2.md and ARCHITECTURE_V3.md, FIX_DUPLICATE_HEADERS.md beside FIX_DUPLICATE_HEADERS_V2.md, FIX_PICKER.md beside FIX_PICKER_clean.md, plus DRAFT_SYSTEM_V2.md, MAILDIR_DRAFT_SYSTEM.md, DRAFTS_MAILDIR.md, DRAFT_MIGRATION_COMPLETE.md, PHASE3_EVENT_SYSTEM_SUMMARY.md and PHASE_4_COMPLETION.md. Three of these titles are BLOCKING findings under the repository-wide record-versioning check (ARCHITECTURE_V2.md, ARCHITECTURE_V3.md and DRAFT_SYSTEM_V2.md each carry a page-level version label in their first-line heading) and the tree accounts for a further share of that check's advisory findings through relative phrasing such as "no longer" and "previously". Renaming the three headings alone would not fix this, because the defect is that the versioned documents coexist: a reader cannot tell which architecture or draft system is the one the code implements. Determine first, from the plugin source under lua/neotex/plugins/tools/himalaya/, which design is actually current, then land the result as a reduced docs tree: one document per subject stating that design on its own terms, the superseded drafts removed rather than retitled, and any decision worth keeping from a removed draft carried forward as a rejected alternative stated on its merits without reference to an earlier draft of the same document. The repository-wide record-versioning check should report zero BLOCKING findings in this directory afterward, and its advisory count for the directory should fall. Note that a separate open task already covers auditing this plugin's UI tree and its notmuch integration contract; establish whether that work and this overlap before editing, and order the two rather than running them concurrently if they share files.
+
+---
+
+### 800. Solver offload disposal guard
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: solver-extension
+- **Dependencies**: None
+
+**Description**: Drive solver offload teardown from the owned-resource listing rather than from a resource identifier alone. During the cloud offload transport's real provisioning proofs, provider_create captured stdout and stderr merged, so an advisory line emitted ahead of the JSON body broke the jq parse and left SERVER_ID empty while the provider exit code stayed 0. Both do_destroy in solver-offload-run.sh and cleanup_on_exit in solver-offload-snapshot.sh then read that empty value as "nothing was ever created" and skipped teardown, even though each separately calls provider_list_owned as a fallback and that fallback only ever decided whether to close a run record. Two real servers were left running and were found and destroyed by hand. The specific parse and fallback bugs were already fixed in place, so this is not that repair: it is the general guard. Land it as changes to the solver extension's own scripts and libraries plus a new or extended test suite: no exit path may conclude there is nothing to destroy from an empty or unparsed identifier, the label-scoped owned-resource listing becomes the authority for teardown rather than only for record-keeping, and a test fails if a future edit reintroduces the identifier-only decision. Decide as part of the work whether the reaper should run unconditionally at exit rather than conditionally, and whether a discovered leak should be reported loudly rather than silently reaped. Provision no cloud infrastructure to do this.
+
+---
 
 ### 799. Turn recorded conclusion channel (b) evidence into open tasks, ranked by recurrence
 - **Status**: [NOT STARTED]
