@@ -1,10 +1,95 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 37,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/799_promote_conclusion_channel_b_evidence_to_tasks/summaries/01_promote-channel-b-evidence-summary.md",
+      "summary": "All six plan phases completed: a shared jq class-fold/alias module, a cross-invocation channel (b) reader ranked by recurrence, a curated alias seed, a new meta-builder-agent citation field, full --meta discovery/reconciliation/delegation wiring, and the Phase 6 redeploy that closed every deferred drift gate."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented all six phases of the plan giving the conclusion stage's channel (b) evidence an operator-gated promotion path into /telemetry --meta: a shared jq class-fold module, a new cross-invocation recurrence-ranked reader, a curated gate-collision alias seed, a new meta-builder-agent evidence_issue_citations field, the full discovery/BacklogReconciliation/delegation wiring into --meta, and a redeploy that resolved every deferred deployed-vs-source drift gate (3, 5, 13 all green)."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/agents/meta-builder-agent.md",
+    "agent-system/extensions/core/commands/telemetry.md",
+    "agent-system/extensions/core/context/patterns/telemetry-meta-submode.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/conclusion-promotion-candidates.sh",
+    "agent-system/extensions/core/scripts/issue-record.sh",
+    "agent-system/extensions/core/scripts/lib/class-fold.jq",
+    "agent-system/extensions/core/scripts/orchestrate-conclusion-aggregate.sh",
+    "agent-system/extensions/core/scripts/tests/test-conclusion-promotion-candidates.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-conclusion-aggregate.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When running a source-store test suite (bash agent-system/extensions/<ext>/scripts/tests/run-all.sh --only ...) directly against the SOURCE STORE before a redeploy, export CORE_TEST_SUBJECT_MODE=source-store first. Without it, each test file's own common_test_resolve_subject(..., \"deploy-tree-first\", ...) call silently prefers a STALE already-deployed .claude/scripts/... copy over the just-edited source-store file whenever a deployed copy already exists at that path -- invoking run-all.sh directly from the source store does NOT prevent this, since the staleness resolution happens inside each test file's own subject-declaration line, not in run-all.sh's suite discovery. A staleness WARNING is printed by lib/common.sh when this happens, but it is easy to miss when only the tail of a long run is inspected.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/799_promote_conclusion_channel_b_evidence_to_tasks/summaries/01_promote-channel-b-evidence-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["CORE_TEST_SUBJECT_MODE", "deploy-tree-first", "source-store", "stale deployed copy", "test resolution"]
+    },
+    {
+      "content": "A jq comment or string literal containing an apostrophe (e.g. a possessive like \"module's own\") inside a jq filter that is itself passed as a single-quoted bash string argument (jq -L dir '...filter...') terminates the BASH string early, producing a bash syntax error (\"unexpected token `|'\") that looks nothing like a jq error and can be confusing to diagnose. Avoid any apostrophe in such comment text; rephrase without the possessive, or use a double-quoted bash argument with escaping if an apostrophe is unavoidable.",
+      "category": "PATTERN",
+      "source_artifact": "specs/799_promote_conclusion_channel_b_evidence_to_tasks/summaries/01_promote-channel-b-evidence-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["jq", "bash single-quote", "apostrophe", "syntax error", "jq filter string"]
+    },
+    {
+      "content": "A write-time hook that blocks task-number citations in agent-system/** deliverables (hooks/validate-no-task-references.sh) cannot distinguish an illustrative placeholder digit sequence (e.g. \"task 313\" meant as an example) from a real citation, and blocks the write either way. When documenting a rendering shape that WILL legitimately carry real numbers once instantiated in a specs/** artifact, use bare letter placeholders (N, M) and a generic <entry_id>-style token instead of any digit sequence.",
+      "category": "PATTERN",
+      "source_artifact": "specs/799_promote_conclusion_channel_b_evidence_to_tasks/summaries/01_promote-channel-b-evidence-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["task-reference lint", "validate-no-task-references", "placeholder", "agent-system", "write-time hook"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "jq module comments inside a bash single-quoted filter argument",
+      "value": "An apostrophe in a jq comment/string terminates the enclosing bash single-quoted string early, producing a bash syntax error at the point the quote closes prematurely -- not a jq parse error. Confirmed live: `jq -L dir '...comment mentioning module's own...'` failed with \"syntax error near unexpected token `|'\" at the line after the apostrophe, with no jq-side diagnostic at all.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "common_test_resolve_subject deploy-tree-first default",
+      "value": "A test suite's own internal subject-resolution call defaults to preferring an already-deployed copy over a just-edited source-store file, even when the test runner (run-all.sh) is invoked directly against the source store. The override is CORE_TEST_SUBJECT_MODE=source-store (env var). A staleness WARNING is printed to stderr when this happens but is easy to miss in long output; exporting the env var unconditionally for every pre-redeploy verification run is more reliable than watching for the warning.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "audit-task-proposals.sh verdict informativeness",
+      "value": "A synthesized proposal with no declared file_scope gets exclusively scope-blind verdicts from audit-task-proposals.sh against every corpus record -- uninformative for a demonstration or a real reconciliation check. Supplying even one real file_scope path the proposal plausibly touches produces genuine duplicate-of-open/subset-of-open/covered-by-closed verdicts instead.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "byte-identical-output refactor verification",
+      "value": "Verifying a byte-identical-output refactor (moving inline jq defs into an imported module) via the project's own test suite can be misleading if the suite's subject-resolution silently tests a stale deployed copy. A live before/after fixture diff that directly invokes the absolute source-store file path (bypassing any test-harness subject resolution) is the more trustworthy proof for this specific class of refactor.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85
+    },
+    {
+      "subject": "a plan's own verification section can be internally inconsistent with its own measured baseline",
+      "value": "A multi-phase implementation plan's per-phase Verification section asserted an absolute pass criterion for a deployed-vs-source drift gate during a pre-redeploy phase, directly contradicting the same plan's own Measured Plan-Time Baselines section, which stated that exact gate would be red by design until the redeploy phase. Every other phase's own Verification section correctly deferred the same gate by name; only one phase's text was inconsistent. Treating a plan's own stated baseline as higher-authority than a later section's literal claim, when the two conflict, resolved the contradiction correctly on live re-measurement.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.8
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796933373_84b121",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 6,
+    "phases_total": 6
   }
 }
