@@ -2749,6 +2749,182 @@ fi
 build_fixture
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 31: <solver-cloud-context> injection -- gated via routing_lookup_flat "solver_cloud"
+# "$task_type" (the flat one-level ladder, same as hard_contracts_block). A declared task type
+# with a readable policy (ceiling + shape) receives the block; an UNDECLARED task type with the
+# SAME manifest/policy receives nothing (regression guard that gating is real, not
+# unconditional like lean_readiness_context); a declared type with NO readable policy (the lib
+# absent) receives nothing (absent-safe, matching every other Stage 3.5 output's degrade-to-
+# empty contract); and --offload-ceiling N overrides the policy's own ceiling for exactly one
+# invocation, never replacing the shape. STUB policy-lib throughout (never the real solver
+# extension), so this suite stays independent of solver-offload-policy-lib.sh's own real
+# file-reading logic, which test-solver-offload-policy.sh already covers.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 31: <solver-cloud-context> injection (declared/undeclared task_type, absent policy, --offload-ceiling override)"
+
+# install_solver_cloud_manifest TASK_TYPE -- declares solver_cloud for exactly TASK_TYPE in a
+# fixture solver extension manifest at the fixture's own .claude/extensions/solver/manifest.json
+# (the deployed-tree location routing_lookup_flat's default ROUTE_MANIFEST_ROOT resolves
+# against, with CWD at SKILL_REPO_ROOT -- the same mechanism Group 15's lean stub relies on).
+install_solver_cloud_manifest() {
+  local tt="$1"
+  mkdir -p "$FIXTURE/.claude/extensions/solver"
+  cat > "$FIXTURE/.claude/extensions/solver/manifest.json" <<EOF
+{"name": "solver", "solver_cloud": {"${tt}": ["solver"]}}
+EOF
+}
+remove_solver_cloud_manifest() {
+  rm -rf "$FIXTURE/.claude/extensions/solver"
+}
+
+# install_solver_stub_policy_lib CEILING_OR_EMPTY SHAPE_JSON_OR_EMPTY -- deploys a stub
+# solver-offload-policy-lib.sh at the fixture's .claude/scripts/lib/. Each of
+# solver_offload_ceiling_usd/solver_offload_default_shape echoes its OWN given literal value
+# and returns 0, or (when given empty) returns 1 with no output -- signature-compatible with
+# the real reader's absent-safe contract, without depending on a real policy file on disk.
+install_solver_stub_policy_lib() {
+  local ceiling="$1" shape="$2"
+  mkdir -p "$FIXTURE/.claude/scripts/lib"
+  {
+    echo '#!/usr/bin/env bash'
+    if [ -n "$ceiling" ]; then
+      echo "solver_offload_ceiling_usd() { echo '${ceiling}'; return 0; }"
+    else
+      echo 'solver_offload_ceiling_usd() { return 1; }'
+    fi
+    if [ -n "$shape" ]; then
+      echo "solver_offload_default_shape() { echo '${shape}'; return 0; }"
+    else
+      echo 'solver_offload_default_shape() { return 1; }'
+    fi
+  } > "$FIXTURE/.claude/scripts/lib/solver-offload-policy-lib.sh"
+  chmod +x "$FIXTURE/.claude/scripts/lib/solver-offload-policy-lib.sh"
+}
+remove_solver_stub_policy_lib() {
+  rm -f "$FIXTURE/.claude/scripts/lib/solver-offload-policy-lib.sh"
+}
+
+STUB_SHAPE='{"provider":"hetzner","server_type":"ccx43","location":"hel1"}'
+
+# Case 1 (declared type + readable policy): task_type stays "general" by default in the
+# fixture -- switch it to "solver" (the declared type) for this case.
+cp "$FIXTURE/specs/state.json" "$WORKDIR/g31-state-backup.json"
+tmp_state=$(mktemp)
+jq '.active_projects[0].task_type = "solver"' "$FIXTURE/specs/state.json" > "$tmp_state"
+mv "$tmp_state" "$FIXTURE/specs/state.json"
+install_solver_cloud_manifest "solver"
+install_solver_stub_policy_lib "5.00" "$STUB_SHAPE"
+
+run_sut implement --seq 31
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content" "<solver-cloud-context>" "Case 1 (declared type, readable policy): block present"
+  assert_contains "$content" "up to \$5.00" "Case 1: states the standing ceiling"
+  assert_contains "$content" "the standing policy file" "Case 1: attributes the ceiling to the standing policy file"
+  assert_contains "$content" "hetzner ccx43/hel1" "Case 1: states the default shape"
+else
+  common_test_fail "Group 31 Case 1: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# Case 2 (undeclared type, SAME manifest/policy): switch task_type to "general" (not declared
+# for solver_cloud in the fixture manifest) -- block must be absent. This is the gating
+# regression guard: unlike lean_readiness_context (unconditional), this injection is NOT
+# unconditional, so an undeclared type with an otherwise-fully-satisfied policy must still see
+# nothing.
+tmp_state=$(mktemp)
+jq '.active_projects[0].task_type = "general"' "$FIXTURE/specs/state.json" > "$tmp_state"
+mv "$tmp_state" "$FIXTURE/specs/state.json"
+run_sut implement --seq 31
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content="$(cat "$LAST_DISPATCH_FILE")"
+  assert_not_contains "$content" "<solver-cloud-context>" "Case 2 (undeclared type): block absent despite a fully-readable policy"
+else
+  common_test_fail "Group 31 Case 2: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# Case 3 (declared type, NO readable policy -- the lib itself absent): block absent, no build
+# failure (the WARN-never-BLOCK / degrade-to-empty contract every other Stage 3.5 output holds).
+tmp_state=$(mktemp)
+jq '.active_projects[0].task_type = "solver"' "$FIXTURE/specs/state.json" > "$tmp_state"
+mv "$tmp_state" "$FIXTURE/specs/state.json"
+remove_solver_stub_policy_lib
+run_sut implement --seq 31
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content="$(cat "$LAST_DISPATCH_FILE")"
+  assert_not_contains "$content" "<solver-cloud-context>" "Case 3 (declared type, no policy lib): block absent"
+  common_test_pass "Case 3: dispatch build still exits 0 (an absent policy file offloads nothing, never a build failure)"
+else
+  common_test_fail "Group 31 Case 3: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR) -- an absent policy must never break the dispatch build"
+fi
+
+# Case 4 (--offload-ceiling override, this invocation only): restore the policy lib (ceiling
+# 5.00), then pass --offload-ceiling 2.50 -- the rendered block must show 2.50 and attribute it
+# to the override, never 5.00 / "the standing policy file". The shape is unaffected (the
+# override replaces only the ceiling, never the default_shape).
+install_solver_stub_policy_lib "5.00" "$STUB_SHAPE"
+run_sut implement --seq 31 --offload-ceiling 2.50
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content" "<solver-cloud-context>" "Case 4 (--offload-ceiling): block present"
+  assert_contains "$content" "up to \$2.50" "Case 4: states the OVERRIDE ceiling, not the standing one"
+  assert_contains "$content" "--offload-ceiling (this invocation only)" "Case 4: attributes the ceiling to the per-invocation override"
+  assert_not_contains "$content" "up to \$5.00" "Case 4: the standing ceiling's own value is NOT rendered once overridden"
+  assert_contains "$content" "hetzner ccx43/hel1" "Case 4: the default shape is unaffected by the ceiling override"
+else
+  common_test_fail "Group 31 Case 4: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# Restore the original fixture state (no solver manifest, no stub policy lib, original
+# task_type) for any suite appended after this one.
+remove_solver_cloud_manifest
+remove_solver_stub_policy_lib
+cp "$WORKDIR/g31-state-backup.json" "$FIXTURE/specs/state.json"
+rm -f "$WORKDIR/g31-state-backup.json"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 32: the two-cycle solver-offload-authorization non-replay test, modelled directly on
+# Group 16's push-consent precedent above, pinning D1's amended design (plan's Decisions
+# section): an over-ceiling turn-boundary answer is recorded with --obligation naming the exact
+# target and estimate, and cycle N+1's dispatch renders it under "## Prior Decisions" carrying
+# BOTH the Obligation: line AND the verify-discharge instruction -- never a standing blank
+# cheque silently re-authorizing a LATER, different estimate for the same task.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 32: two-cycle solver-offload-authorization non-replay (Obligation line + verify-discharge instruction)"
+
+# Cycle N: record the over-ceiling Q&A in .decisions.json WITH --obligation, exactly as
+# orchestrate-record-decision.sh's documented contract and offload-authorization.md's ladder
+# require for this leg (D1's amendment -- never recorded without an obligation).
+cat > "$DECISIONS_FILE" <<'EOF'
+[
+  {
+    "question": "Offloading target 'fixture-build' is estimated at $7.00-$9.00, over the $5.00 standing ceiling. Authorize this one run?",
+    "answer": "Yes, authorized for this one run at up to $9.00 for target 'fixture-build'.",
+    "obligation": "Offload target 'fixture-build' for up to $9.00 and report the actual spend in this cycle's own summary/artifact.",
+    "cycle": 1,
+    "timestamp": "2026-09-29T23:54:31Z"
+  }
+]
+EOF
+
+# Cycle N+1: build the next dispatch for the same task and confirm BOTH the Obligation line
+# (carrying the exact target and estimate, never a bare "trust me") and the verify-discharge
+# instruction are rendered -- the mechanism that keeps a one-time answer from reading as a
+# standing authorization for a later, different estimate.
+run_sut implement --clean --seq 32 --dispatch-start-ts 1234567890
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content_g32="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content_g32" "## Prior Decisions" "two-cycle (offload): cycle N+1 dispatch renders Prior Decisions"
+  assert_contains "$content_g32" "Offload target 'fixture-build' for up to \$9.00" "two-cycle (offload): the Obligation: line carries the exact target and estimate verbatim"
+  assert_contains "$content_g32" "Obligation: Offload target 'fixture-build'" "two-cycle (offload): the Obligation: label itself is rendered"
+  assert_contains "$content_g32" "verify the route actually" "two-cycle (offload): the verify-discharge instruction is rendered alongside the obligation"
+  assert_contains "$content_g32" "do NOT re-ask the original question above" "two-cycle (offload): a non-discharging route is directed to a NEW user_decision, never a replay"
+else
+  common_test_fail "two-cycle (offload): SUT did not exit 0 building cycle N+1's dispatch (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+rm -f "$DECISIONS_FILE"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Summary
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""

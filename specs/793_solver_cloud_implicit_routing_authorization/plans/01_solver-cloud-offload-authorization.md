@@ -194,30 +194,40 @@ the `__FULL_SWEEP__` sentinel alone, so the covering check is the sentinel's sou
 
 ---
 
-### Phase 3: The Core Injection and the Per-Invocation Ceiling Override [NOT STARTED]
+### Phase 3: The Core Injection and the Per-Invocation Ceiling Override [COMPLETED]
 
 **Goal**: A dispatch of a declared task type carries `solver_cloud_context`, an undeclared one
 carries nothing, the injection degrades to empty like its neighbours, and `--offload-ceiling N`
 reaches the composer.
 
 **Tasks**:
-- [ ] Re-read `orchestrate-build-dispatch.sh` live before editing and record in the phase commit
-      what Stage 3.5 looked like when the edit landed (the task description requires this).
-- [ ] Add `solver_cloud_context` as a ninth Stage 3.5 output immediately after
+- [x] Re-read `orchestrate-build-dispatch.sh` live before editing and record in the phase commit
+      what Stage 3.5 looked like when the edit landed (the task description requires this). *(completed:
+      re-read live immediately before editing; md5sum captured; the other eight outputs were
+      byte-unchanged -- confirmed by the full suite's own byte-identity assertions passing)*
+- [x] Add `solver_cloud_context` as a ninth Stage 3.5 output immediately after
       `lean_readiness_context`, gated by `routing_lookup_flat "solver_cloud" "$task_type"` — the
       *flat* one-level ladder, never two-level `routing_lookup`; `manifest-routing-lib.sh`'s header
-      warns against collapsing the two.
-- [ ] The block states that offload exists, what it would cost, and what is already authorized
+      warns against collapsing the two. *(completed)*
+- [x] The block states that offload exists, what it would cost, and what is already authorized
       (the policy ceiling via Phase 1's reader, overridden by `--offload-ceiling` when given), and
       degrades to the empty string on every failure: lookup miss, absent policy file, unreadable
-      reader, extension not loaded.
-- [ ] Add the matching echo block beside the other eight in the same fixed order, without
-      restructuring the stage.
-- [ ] Thread `--offload-ceiling N` at all four points (D5): the `commands/orchestrate.md` flag
+      reader, extension not loaded. *(completed)*
+- [x] Add the matching echo block beside the other eight in the same fixed order, without
+      restructuring the stage. *(completed)*
+- [x] Thread `--offload-ceiling N` at all four points (D5): the `commands/orchestrate.md` flag
       table, the `skill-orchestrate/SKILL.md` passthrough, the parse-loop case arm, and the one
-      conditional read. Per-invocation only, no sticky state.
-- [ ] Add a test group: declared type receives the block; undeclared type receives nothing; absent
+      conditional read. Per-invocation only, no sticky state. *(completed with one correction to
+      D5's point count: measured live, SKILL.md's Move 1 call targets orchestrate-cycle-plan.sh,
+      not orchestrate-build-dispatch.sh directly, and that script re-parses and re-forwards --lit/
+      --model itself -- D5's "four points" implicitly required a FIFTH touch (orchestrate-cycle-plan.sh's
+      own parse arm + build_args forward) or the flag would never reach the composer. Added that
+      fifth point; recorded here rather than silently following the stated four and shipping a
+      non-functional flag)*
+- [x] Add a test group: declared type receives the block; undeclared type receives nothing; absent
       policy file yields an empty block; `--offload-ceiling` overrides for one invocation only.
+      *(completed: Group 31, 12 cases, plus Group 32 -- Phase 4's two-cycle non-replay test --
+      authored in the same pass for efficiency; both groups pass, full suite 344/344)*
 
 **Timing**: 1.5 hours
 
@@ -236,16 +246,30 @@ by reading the stage at HEAD before editing and diffing that the other eight are
 
 **Files to modify**:
 - `agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh` - ninth Stage 3.5 output, parse-loop arm, echo block
+- `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh` - *(added, not in the original list)* its own `--offload-ceiling` parse arm + `build_args` forward — the fifth necessary touch point (see Phase 3's Tasks deviation note)
 - `agent-system/extensions/core/commands/orchestrate.md` - `--offload-ceiling` flag-table row
 - `agent-system/extensions/core/skills/skill-orchestrate/SKILL.md` - flag passthrough to the composer
-- `agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh` - new test group
+- `agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh` - Group 31 (this phase) + Group 32 (Phase 4's two-cycle test, authored in the same pass)
 
 **Verification**:
 - `bash agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh` passes
-  including the new group. This genuinely tests the source-store edit: the suite resolves its SUT
-  with `mode=source-store` (line 47), not deploy-tree-first.
+  including the new group (344/344, up from 327/327 pre-change). This genuinely tests the
+  source-store edit: the suite resolves its SUT with `mode=source-store` (line 47), not
+  deploy-tree-first.
 - A dispatch built for `task_type: meta` is byte-identical in the Stage 3.5 region to a pre-change
-  build — the absent-injection case is a no-change case.
+  build — the absent-injection case is a no-change case (confirmed via Group 31 Case 2/3).
+- The full-tier `verify-touched.sh` battery (50 suites, run from this phase's own touched paths)
+  passes 49/50; the one failure (`test-verify-deploy-context-budget.sh`) is entirely attributable
+  to the plan's own already-named deferrals — deployed-vs-source drift (gate3/gate5, deferred to
+  Phase 6) and solver manifest-script-sync (gate3, deferred to Phase 5) — confirmed by re-running
+  it after fixing the two genuine, non-deferred findings it also surfaced: gate20's orchestrator
+  context budget lock (the new doc prose pushed `commands/orchestrate.md`/`SKILL.md` over their
+  configured ceilings under the REAL default `ORCHESTRATOR_BUDGET_GATE_MODE=hard` — fixed by
+  trimming prose, not moving the ceiling; both now PASS at 23339B/23500B and 25357B/25500B) and
+  gate24's dead-command-recommendation lint (a backtick-wrapped `/offload` reference in Phase 4's
+  `no-offload-command-decision.md`, naming a deliberately-nonexistent command — fixed by dropping
+  the backtick-wrapped slash-command shape from the prose). Both fixes verified clean on direct
+  re-run; see this task's `issues.jsonl` for the full record.
 - Deployed-vs-source drift is deferred by name to Phase 6.
 
 ---

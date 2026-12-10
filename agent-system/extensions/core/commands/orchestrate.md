@@ -54,6 +54,7 @@ Implements fire-and-forget state machine: research -> plan -> implement -> compl
 | `--clean` | Skip automatic memory retrieval | false |
 | `--fast` | Low-effort mode: lighter reasoning, AND skips the default research-first phase for a `not_started` task (planner can still route back via `needs_research`); `--research` still forces research even under `--fast`. See `docs/architecture/orchestrate-state-machine.md`'s "The `needs_research` Fork" | false |
 | `--hard` | High-effort mode: injects hard-mode contracts (churn/three-strikes/burnout counters); ~3-5x cost; composable with `--lit`, `--compare`, `--gate`, model flags, and the phase-forcing flags | false |
+| `--offload-ceiling N` | Per-invocation override (USD, no sticky state) of the solver extension's standing cloud-offload ceiling, read by an implement-phase `solver_cloud_context` injection for a declared task type (`lean4`, `solver`). See `context/project/solver/domain/offload-authorization.md` | unset (standing policy file governs) |
 | `--haiku` | Use Haiku model (fastest, lowest cost). Applies to research/plan/implement dispatches only — diagnostic dispatches retain their frontmatter model | false |
 | `--sonnet` | Use Sonnet model (balanced cost/quality) | false |
 | `--opus` | Use Opus model (highest quality, same as agent default) | false |
@@ -306,7 +307,7 @@ dispatch, per-task postflight, session-registry annotation, and writes results t
 Tool: Skill
 Parameters:
   skill: "skill-orchestrate"
-  args: "task_numbers={task_numbers_json} waves={waves_json} dependency_graph={dep_graph_json} session_id={batch_session_id} focus_prompt={focus_prompt} lit_flag={LIT_FLAG} allow_self_modifying={ALLOW_SELF_MODIFYING_FLAG} allow_scope_collision={ALLOW_SCOPE_COLLISION_FLAG} clean_flag={CLEAN_FLAG} effort_flag={EFFORT_FLAG} model_flag={MODEL_FLAG} force_phases={FORCE_PHASES_FLAG}"
+  args: "task_numbers={task_numbers_json} waves={waves_json} dependency_graph={dep_graph_json} session_id={batch_session_id} focus_prompt={focus_prompt} lit_flag={LIT_FLAG} allow_self_modifying={ALLOW_SELF_MODIFYING_FLAG} allow_scope_collision={ALLOW_SCOPE_COLLISION_FLAG} clean_flag={CLEAN_FLAG} effort_flag={EFFORT_FLAG} model_flag={MODEL_FLAG} offload_ceiling_flag={OFFLOAD_CEILING_FLAG} force_phases={FORCE_PHASES_FLAG}"
 ```
 
 The delegation context passed to the skill must include:
@@ -323,6 +324,7 @@ The delegation context passed to the skill must include:
   "clean_flag": "{CLEAN_FLAG}",
   "effort_flag": "{EFFORT_FLAG}",
   "model_flag": "{MODEL_FLAG}",
+  "offload_ceiling_flag": "{OFFLOAD_CEILING_FLAG}",
   "force_phases": "{FORCE_PHASES_FLAG}"
 }
 ```

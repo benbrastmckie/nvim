@@ -26,6 +26,7 @@ architecture: see the pointer above).
 for every per-task dispatch), `compare_flag`, `gate_flag` (advisory-only intermediate
 verification tier; forwarded unchanged and never acted on by this skill),
 `allow_self_modifying`, `allow_scope_collision`, `clean_flag`, `effort_flag`, `model_flag`,
+`offload_ceiling_flag` (`--offload-ceiling N` passthrough, no sticky state, like `--lit`),
 `hard_mode` (`"true"` iff `effort_flag = "hard"`), `force_phases`,
 `focus_prompt` (free-form `$2+` text after the task number(s) on the `/orchestrate` command line
 — see `commands/orchestrate.md`; passed to Move 1 below, applied to every task in the batch).
@@ -75,6 +76,7 @@ nohup bash .claude/scripts/orchestrate-cycle-plan.sh \
   --session "$session_id" --state-file specs/state.json \
   $( [ -n "${force_phases:-}" ] && echo --force-phases "$force_phases" ) \
   $( [ -n "${model_flag:-}" ] && echo --model "$model_flag" ) \
+  $( [ -n "${offload_ceiling_flag:-}" ] && echo --offload-ceiling "$offload_ceiling_flag" ) \
   $( [ "${clean_flag:-false}" = "true" ] && echo --clean ) \
   $( [ "${lit_flag:-false}" = "true" ] && echo --lit ) \
   $( [ "${compare_flag:-false}" = "true" ] && echo --compare ) \

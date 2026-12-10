@@ -4,7 +4,14 @@
     "session_id": "sess_1796860871_bc3736",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ]
   },
-  "dispatch_seq": 36
+  "dispatch_seq": 36,
+  "proposed_file_scope": [
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+  ]
 }

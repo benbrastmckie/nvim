@@ -21,8 +21,15 @@
 # Usage:
 #   orchestrate-build-dispatch.sh <task_number> <phase> --session SID --seq N
 #     [--clean] [--lit] [--compare] [--gate] [--hard] [--fast] [--model M] [--focus "..."]
-#     [--territory "..."] [--phase-number N] [--dispatch-start-ts TS] [--allow-terminal]
-#     [--spec-from-report] [--spec-from-description] [--plan-tier light|phased] [--probe-answer "..."]
+#     [--territory "..."] [--offload-ceiling N] [--phase-number N] [--dispatch-start-ts TS]
+#     [--allow-terminal] [--spec-from-report] [--spec-from-description]
+#     [--plan-tier light|phased] [--probe-answer "..."]
+#
+# --offload-ceiling N: per-invocation override (no sticky state) of the solver extension's
+# standing cloud-offload authorization ceiling, read by the solver_cloud_context Stage 3.5
+# output below. Threaded exactly as --lit is: commands/orchestrate.md flag-table row ->
+# skill-orchestrate/SKILL.md passthrough -> orchestrate-cycle-plan.sh's own parse arm + forward
+# -> this script's parse arm -> the one conditional read inside solver_cloud_context's gather.
 #
 # --allow-terminal: forwarded verbatim as skill_validate_input's 2nd positional argument, so a
 # forced /orchestrate dispatch (--research/--plan/--implement on an already-terminal task) can
@@ -227,7 +234,7 @@ usage() {
   cat <<'USAGE'
 Usage: orchestrate-build-dispatch.sh <task_number> <phase> --session SID --seq N
          [--clean] [--lit] [--compare] [--gate] [--batch-gate-deferral] [--hard] [--fast]
-         [--model M] [--focus "..."] [--territory "..."] [--phase-number N]
+         [--model M] [--focus "..."] [--territory "..."] [--offload-ceiling N] [--phase-number N]
          [--dispatch-start-ts TS] [--allow-terminal] [--pending-gate-finding "..."]
          [--dirty-warning "..."]
 
@@ -264,6 +271,7 @@ effort_flag=""
 model_flag=""
 focus_prompt=""
 territory=""
+offload_ceiling_flag=""
 dispatch_start_ts=""
 phase_number=""
 allow_terminal="false"
@@ -289,6 +297,7 @@ while [ "$#" -gt 0 ]; do
     --model) model_flag="${2:-}"; shift 2 ;;
     --focus) focus_prompt="${2:-}"; shift 2 ;;
     --territory) territory="${2:-}"; shift 2 ;;
+    --offload-ceiling) offload_ceiling_flag="${2:-}"; shift 2 ;;
     --dispatch-start-ts) dispatch_start_ts="${2:-}"; shift 2 ;;
     --allow-terminal) allow_terminal="true"; shift ;;
     --pending-gate-finding) pending_gate_finding="${2:-}"; shift 2 ;;
@@ -661,6 +670,56 @@ fi
 lean_readiness_context=""
 if [ -x "${SKILL_REPO_ROOT}/.claude/scripts/lean-mcp-preflight-check.sh" ]; then
   lean_readiness_context=$(bash "${SKILL_REPO_ROOT}/.claude/scripts/lean-mcp-preflight-check.sh" --dispatch-block 2>/dev/null) || lean_readiness_context=""
+fi
+
+# ─── Stage 3.5 output 7: solver_cloud_context — tells a dispatch of a DECLARED task type
+# (gated via routing_lookup_flat "solver_cloud" "$task_type", the same flat one-level ladder
+# hard_contracts_block above already uses -- never the two-level routing_lookup; see
+# manifest-routing-lib.sh's own header warning against collapsing the two) that cloud offload
+# exists for this build, what it is already authorized to spend, and what the default machine
+# shape is. Reuses solver-offload-policy-lib.sh's absent-safe reader (solver extension,
+# deployed at .claude/scripts/lib/ once that extension's manifest registers it): no policy file,
+# no numeric ceiling, or a routing_lookup_flat miss all degrade to the SAME empty string, exactly
+# like memory_context/lit_context/deploy_freshness_context/lean_readiness_context above -- a
+# dispatch for an undeclared task type, or a declared one with no policy file, is byte-identical
+# to a pre-change build. `--offload-ceiling N` (this invocation only, no sticky state) overrides
+# the policy's standing ceiling when given; it never widens or replaces the default_shape.
+solver_cloud_context=""
+# shellcheck disable=SC1091
+source "${SCRIPT_DIR}/lib/manifest-routing-lib.sh"
+routing_lookup_flat "solver_cloud" "$task_type"
+if [ -n "$_ROUTE_LAST_VALUE" ]; then
+  _solver_cloud_policy_lib="${SKILL_REPO_ROOT}/.claude/scripts/lib/solver-offload-policy-lib.sh"
+  if [ -f "$_solver_cloud_policy_lib" ]; then
+    # shellcheck disable=SC1090
+    source "$_solver_cloud_policy_lib"
+    _solver_cloud_ceiling=""
+    _solver_cloud_ceiling_source=""
+    if [ -n "${offload_ceiling_flag:-}" ]; then
+      _solver_cloud_ceiling="$offload_ceiling_flag"
+      _solver_cloud_ceiling_source="--offload-ceiling (this invocation only)"
+    else
+      _solver_cloud_ceiling="$(solver_offload_ceiling_usd 2>/dev/null)" || _solver_cloud_ceiling=""
+      _solver_cloud_ceiling_source="the standing policy file"
+    fi
+    if [ -n "$_solver_cloud_ceiling" ]; then
+      _solver_cloud_shape="$(solver_offload_default_shape 2>/dev/null)" || _solver_cloud_shape=""
+      solver_cloud_context="<solver-cloud-context>"$'\n'
+      solver_cloud_context+="Cloud offload exists for this build: a rented machine can run it instead of this one."$'\n'
+      solver_cloud_context+="Standing authorization: up to \$${_solver_cloud_ceiling} for one run, from ${_solver_cloud_ceiling_source}."$'\n'
+      if [ -n "$_solver_cloud_shape" ]; then
+        solver_cloud_context+="Default shape: $(echo "$_solver_cloud_shape" | jq -r '"\(.provider) \(.server_type)/\(.location)"' 2>/dev/null)."$'\n'
+      fi
+      solver_cloud_context+="Under this ceiling: offload (solver-offload-run.sh) and report what it cost in your own artifact/summary -- an ordinary agent decision, no user_decision needed."$'\n'
+      solver_cloud_context+="Over this ceiling: do NOT offload. Record the candidate (solver-offload-ledger.sh record-candidate) and return a blocking user_decision naming the exact target and estimate -- it parks and surfaces at the next turn boundary. See context/project/solver/domain/offload-authorization.md for the full ladder."$'\n'
+      solver_cloud_context+="</solver-cloud-context>"
+    fi
+    # No numeric ceiling resolved (absent/malformed/ceiling-missing policy file, and no
+    # --offload-ceiling override given) -- solver_cloud_context stays empty: an absent policy
+    # file offloads nothing.
+  fi
+  # No policy-lib deployed at all (e.g. this repo has not loaded the solver extension) --
+  # solver_cloud_context stays empty, same absent-safe posture.
 fi
 
 # ─── model resolution: pass-through, empty (never "null") when unset ───────────────────────────
@@ -1364,6 +1423,10 @@ dispatch_file="${dispatch_dir}/${dispatch_seq}.md"
   fi
   if [ -n "$lean_readiness_context" ]; then
     echo "$lean_readiness_context"
+    echo ""
+  fi
+  if [ -n "$solver_cloud_context" ]; then
+    echo "$solver_cloud_context"
     echo ""
   fi
   if [ -n "$prior_decisions_block" ]; then
