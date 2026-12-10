@@ -83,7 +83,8 @@
         "718": {
           "kind": "serialization"
         }
-      }
+      },
+      "roadmap_annotation": "docs tree sits inside the chain's territory; whether consolidation precedes or follows the himalaya retirement is the audit's call"
     },
     {
       "project_number": 800,
@@ -8401,7 +8402,7 @@
       "gate": "The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; a phase closing without its own commit is detected against a named expected ref; a dispatch own redeploy no longer invalidates its completion; the git-management surfaces carry one consolidated contract; and generated paths are declared so a slice diff collapses them.",
       "progress": {
         "status": "active",
-        "note": "The whole head chain landed -- 501, 513, 717, 524, 688. Only the git-commit-scoped.sh tail is left, now closed with 536 ready."
+        "note": "Every chain member except the generated-path declaration has landed; that one waits on the cycle-budget repair, sited in no batch."
       },
       "review": {
         "state": "none"
@@ -8409,32 +8410,10 @@
       "batches": [
         {
           "task_ids": [
-            501,
-            513,
-            717,
-            524,
-            688
-          ],
-          "description": "The chain head: the git-management audit, the redeploy verdict, then the divergence ruling",
-          "rationale": "The containment chain is ten tasks (501, 513, 717, 524, 536, 548, 553, 598, 655, 688), over the MAX_TASKS ceiling of 8, so no single dependency-closed batch can hold it. Split at 524, the last member whose own predecessors are all either terminal or in this batch. 501 and 513 have landed; 717 and 688 are the live ready heads and 524 follows 717. The split point was chosen on territory as well as closure -- 688 shares orchestrate-cycle-postflight.sh with 501, and 524 shares git-staging-scope.md with 717, both ordered rather than concurrent. Two edges carry this batch: 524 depends on 717 (the audit produces the edge proposals and the standard text the divergence ruling then amends), and 655 depends on 688 (both write orchestrate-cycle-postflight.sh and the redeploy verdict is the shallower of the two)."
-        },
-        {
-          "task_ids": [
-            508
-          ],
-          "description": "The allowlist ruling: landed, and it was ordered against nothing in the chain above it",
-          "rationale": "508 depends only on terminal work and shares no declared path with any chain member, which is why it was a batch of one rather than padding for either chain batch. It has landed; the batch is retained so the milestone done-count stays meaningful, and it is dropped when M4 closes."
-        },
-        {
-          "task_ids": [
-            536,
-            548,
-            553,
-            598,
             655
           ],
-          "description": "The chain tail on git-commit-scoped.sh: one territory, every blocker in batch 1 above",
-          "rationale": "Every member of this batch writes git-commit-scoped.sh or git-staging-scope.md, which is why 598 belongs here rather than in a tail batch of its own: its overlap with 536, 548, 553 and 655 on git-commit-scoped.sh was the single largest source of territory under-inclusion in the authored set. Three edges were added to order that territory: 598 depends on 553 (the refusal diagnostic names the cause before the remedy changes the guard), 655 depends on 598 (the generated-path declaration is the terminus and must read the final guard), and 655 depends on 688 (both write orchestrate-cycle-postflight.sh). The cost those edges carried is now discharged: 513, 524, 688 and 717 have all landed, so every out-of-batch predecessor of this batch is terminal, the batch is dependency-closed with 536 as its single ready head, and lint findings (g) and (h) no longer fire on it."
+          "description": "The last gate clause: declare generated paths, held behind the live cycle-budget repair",
+          "rationale": "Width 1 and deliberately so: every other member of the git-commit-scoped.sh chain has landed and left this batch, and no other live task declares git-commit-scoped.sh, git-staging-scope.md or orchestrate-cycle-postflight.sh. The one remaining member's open predecessor is the orchestrator cycle-budget repair, resumable from PARTIAL and sited in no batch, so this batch renders no command until that lands -- an ORDERING CONSTRAINT, never grounds to pad the batch or to move the member out of the gate clause it belongs to."
         }
       ]
     },
@@ -8445,7 +8424,7 @@
       "gate": "The bounded-waiter hook admits its own contract prose; the lint covers the backgrounded-and-blocked shape as well as Rule 2; the detach form launch-side PID-fidelity condition, the load-sized bound and the diagnostic-preserving capture are recorded; and the amended contract bullets reach every carrying agent with the lint checks reconciled.",
       "progress": {
         "status": "active",
-        "note": "506 carries a plan and leads with 439; 454 follows 561 so the four bounded-build-waiter.md writers run as one sequence."
+        "note": "The hook repair and the propagation ruling landed; 542 leads and 454 follows 561, so the bounded-build-waiter.md writers run in sequence."
       },
       "review": {
         "state": "none"
@@ -8453,17 +8432,38 @@
       "batches": [
         {
           "task_ids": [
-            506,
             542,
-            439,
             552,
             561,
             454,
             641,
             642
           ],
-          "description": "The whole bounded-wait chain in one dispatch: the hook, the lint, then the propagation",
-          "rationale": "Eight members, exactly MAX_TASKS, fully dependency-closed with three ready heads, replacing two batches of which the second had no ready member and no runnable command. Six members overlap on bounded-build-waiter.md with partial ordering; co-batching turns that into an in_batch ordering constraint the admission layer self-clears. 474 left this milestone for M18: it is an agent-frontmatter doc-link repair with no bounded-wait content and sat here only as batch filler."
+          "description": "The whole bounded-wait chain in one dispatch: the detach form, the lint, then the propagation",
+          "rationale": "Six members, dependency-closed, one ready head. The hook repair and the propagation ruling have landed and left the batch; what remains is the detach-form record, the lint extension past Rule 2, and the contract propagation. Most members write bounded-build-waiter.md with partial ordering, so co-batching turns that overlap into an in-batch ordering constraint the admission layer self-clears."
+        }
+      ]
+    },
+    {
+      "id": "M24",
+      "title": "The solver extension disposes what it rents, and owns no diverged copy",
+      "aim": "The solver capability extension landed with cloud offload, a cost model and implicit routing, and is loaded here. What remains before review: a teardown that trusted an identifier it can lose and left two rented servers up, and a git-tracked .opencode copy diverged from a renamed source store.",
+      "gate": "Offload teardown is driven by the owned-resource listing, so no run leaves a rented server up when provisioning returns an empty identifier; and the diverged git-tracked .opencode z3 copy carries a landed ruling, either its removal or its coverage by a gate that names it.",
+      "progress": {
+        "status": "planned",
+        "note": "The capability landed outside any batch; both members are residue of that landing -- a rented server left up, and a copy nothing checks."
+      },
+      "review": {
+        "state": "none"
+      },
+      "batches": [
+        {
+          "task_ids": [
+            800,
+            802
+          ],
+          "description": "The two residues of the z3-to-solver landing: dispose rented servers, rule the diverged copy",
+          "rationale": "Width 2 because exactly two live tasks trace to the z3-to-solver landing and nothing else shares their territory; both are ready and declare no dependency, so the rendered command runs today. They are co-batched on a shared extension rather than on shared files -- the offload scripts and the git-tracked .opencode copy share no path -- because each exists only as residue of the same rename and neither blocks the other. No --hard: neither state-checkable criterion applies (no formal-verification task_type, not literature-based implementation)."
         }
       ]
     },
@@ -8471,58 +8471,20 @@
       "id": "M12",
       "title": "The verification battery means what it says, and narrows to what an edit touched",
       "aim": "Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.",
-      "gate": "verify-deploy reports no standing red and keys its skip-unchanged cache correctly; every known-failing suite carries a declared roster row and no passing suite keeps one; each repaired gate is shown to fire on a case it previously missed; and a narrow edit resolves to a stated, materially smaller suite set.",
+      "gate": "verify-deploy reports no standing red and keys its skip-unchanged cache correctly; every known-failing suite carries a declared roster row and no passing suite keeps one; each repaired gate is shown to fire on a case it previously missed; no deployed test can write a fixture identity into a real repository; and a narrow edit resolves to a stated, materially smaller suite set.",
       "progress": {
         "status": "active",
-        "note": "586 is PARTIAL so this is underway; 605 follows 523. Narrowing is miscalibrated and no task is filed."
+        "note": "586 is PARTIAL so this is underway; 605 follows it inside the batch. Narrowing is miscalibrated and no task is filed."
       },
       "batches": [
         {
           "task_ids": [
-            631,
-            511,
-            521,
-            525,
             586,
             605,
-            523
+            768
           ],
-          "description": "The standing reds, the enforcement that silently never runs, and the battery own cost",
-          "rationale": "Seven members from four batches, dependency-closed. 631, 521 and 525 have landed; 511 is the live ready head and 586 is resumable from PARTIAL, with 523 behind 511 and 605 behind both 523 and 586 inside the batch. 605 overlaps 511 and 523 on shell-script-testing.md with no edge between the pair, so co-batching leaves the admission layer to serialize them. The narrowing-declaration batch was dropped: its only member has been archived, and the live miscalibration measurement now sits in this note."
-        }
-      ]
-    },
-    {
-      "id": "M23",
-      "title": "The living model: goal maturity computed, checked, and shown in Neovim",
-      "aim": "Make each repository's goals a living model rather than human-read prose: a goal carries a gate and member milestones with its maturity derived from them, a check tests that gate against named evidence, and the computed maturity feeds the slice invitation and a Neovim dashboard.",
-      "gate": "A goal carries an id, a gate and member milestones, its maturity derived by the one existing done-ness rule; an advisory checker emits met, unmet or cannot-determine per entry against named evidence, never a silent pass; a maturing goal prepares one slice invitation carrying those verdicts without gating on it; and leader-ad opens a read-only dashboard over a registry returning only real repos.",
-      "progress": {
-        "status": "planned",
-        "note": "Below the containment, bounded-wait and battery chains: one member repairs a false maturity verdict, the rest are new surface."
-      },
-      "review": {
-        "state": "prepared",
-        "updated": "2026-12-05"
-      },
-      "batches": [
-        {
-          "task_ids": [
-            759,
-            760,
-            761
-          ],
-          "description": "Make goal maturity derivable, then testable against evidence, before anything acts on it",
-          "rationale": "Three members, dependency-closed, one ready head 759, a strict chain wave dispatch serializes correctly. Ordered first in the milestone because its content is the rank-one defect here: milestone-review-handoff.sh already fires none -> prepared on a batch count alone, so the system can assert maturity its own gate prose does not support, and 760 is what makes that disagreement visible. 759 leads because both 760 and 761 need the goal shape (id/title/gate/milestone_ids) it establishes; 761 is kept in this batch rather than split out because it is the first consumer of both and the three write one derivation story -- roadmap-preflight-lib.sh is shared by 759 and 760, and 761 only reads their output. No --hard: neither state-checkable criterion applies (no formal-verification task_type, not literature-based implementation)."
-        },
-        {
-          "task_ids": [
-            762,
-            763,
-            758
-          ],
-          "description": "One territory on the SF-1 Neovim surface: a walkable registry, the dashboard, the launcher",
-          "rationale": "Three members, dependency-closed, two ready heads 762 and 758, with 763 behind 762 by edge inside the batch. 758 is co-batched rather than left in no batch because it shares three declared paths with 763 -- lua/neotex/plugins/ai/sapience/init.lua, that directory's README.md, and lua/neotex/plugins/editor/which-key.lua -- and 763 restructures the which-key block 758 rewrites. That was an unordered overlap on the Neovim SF-1 surface; co-batching turns it into an in-batch ordering constraint the admission layer self-clears, which is this repository's batching default (shared territory is a reason to batch, never to separate). No edge was authored for it: the overlap is territory, and 763's own record states it does not depend on 758 mechanically, so an invented edge would misrecord a serialization as a prerequisite. 762 leads on its own merits -- the registry is the dashboard's index and its re-measured population is wrong in four distinct ways, so the dashboard is unbuildable until it returns real repositories."
+          "description": "Battery truth in one dispatch: the cost verdict, the stale roster row, the fixture-identity guard",
+          "rationale": "Three members, dependency-closed, with the cost consumer resumable from PARTIAL and the roster-staleness check behind it inside the batch. The landed members were dropped rather than retained: each is archived or terminal, and a batch id that outlives its own numbering is the defect this pass clears. 768 is added from no batch -- the test-suite git guard is battery territory, it leaked a fixture identity into two real repositories, it declares no dependency and is ready today, and it brings the batch back to the advisory width floor of three. Narrowing is still miscalibrated with no task filed."
         }
       ]
     },
@@ -8533,7 +8495,7 @@
       "gate": "The compliance check passes a plan whose end-state deliverables are unreached; the LSP-index and snapshot-scope probes are in place; lake-build-guard refuses a stale replay at both entry points; the Challenge block has stated precedence, snapshot and measurement rules plus a mechanically checkable fixture-dependent form; and formal:logic implement routing is ruled on.",
       "progress": {
         "status": "active",
-        "note": "588 landed, so the Challenge chain head 593 is ready. The checks and the build guard first, then the remaining Challenge work as one batch."
+        "note": "The Challenge chain head is ready and its last out-of-batch predecessor landed: checks and build guard first, then the Challenge work."
       },
       "batches": [
         {
@@ -8541,12 +8503,10 @@
             550,
             533,
             576,
-            529,
-            516,
-            462
+            529
           ],
-          "description": "The checks and the build guard: the end-state blind spot, the replay hole, the routing ruling",
-          "rationale": "Four members now that 516 and 462 are complete; dependency-closed with three ready heads and 576 behind 533 inside the batch. Ordered first because a compliance check or a build guard that refuses conforming work outranks the quality of the records a plan carries. No in-batch file overlap at all."
+          "description": "The checks and the build guard: the LSP-index probe, the replay hole, the routing ruling",
+          "rationale": "Four members, dependency-closed, three ready heads, with the gate-naming record behind the build-guard repair inside the batch. The compliance-check repair and the snapshot-scope limit have landed and left the batch. No in-batch file overlap at all. Ordered first because a compliance check or a build guard that refuses conforming work outranks the quality of the records a plan carries."
         },
         {
           "task_ids": [
@@ -8555,12 +8515,10 @@
             595,
             596,
             540,
-            544,
-            539,
-            399
+            544
           ],
           "description": "All remaining Challenge work in one dispatch: the plan-time rules, the fixture form, the facts",
-          "rationale": "Batches 2 and 3 merged. The split existed only because the chain head 593 waited on 588, which has landed, so separating them no longer buys a runnable command -- both halves render one now. Six open members under a single gate clause: the Challenge block precedence, snapshot and measurement rules (593, 594, 595, 596), its mechanically checkable fixture-dependent form (544), and the measured lean4 facts those rules are calibrated against (540). Eight task_ids, exactly MAX_TASKS, with 539 and 399 retained as done members so the count means something. 593 -> 594 -> 595 -> 596 is a strict chain wave dispatch serializes correctly, and 540 and 544 share no declared path with that chain or with each other, so the batch carries no unordered in-batch overlap. Two ready heads, 544 and 593. The batch is NOT dependency-closed: 540 waits on 536 in the commit-layer milestone, which is an ORDERING CONSTRAINT and not grounds to move 540 out of the gate clause its subject belongs to, so lint finding (h) is expected on 540 alone until 536 lands."
+          "rationale": "Six members under a single gate clause: the Challenge block precedence, snapshot and measurement rules, its mechanically checkable fixture-dependent form, and the measured lean4 facts those rules are calibrated against. The precedence-rules chain is strict and wave dispatch serializes it correctly; the fixture form and the facts share no declared path with it or with each other, so the batch carries no unordered in-batch overlap. Two ready heads. The batch is now dependency-closed: its last out-of-batch predecessor, the source-store commit path in the commit-layer milestone, has landed, so lint finding (h) no longer fires here."
         }
       ]
     },
@@ -8571,7 +8529,7 @@
       "gate": "A collaborator with their own account and a plain Claude Code install goes from a fresh clone of a linked repo to a verified project note without help; and extension activation seeds a repo capture once, never re-asserting it, with a which-key toggle to turn it back on.",
       "progress": {
         "status": "active",
-        "note": "The link now decides every write and read and the token is out of the MCP entry; collaborator setup and the capture toggle remain."
+        "note": "The link decides every write and read and the token is out of the MCP entry; collaborator setup and the once-only capture seed remain."
       },
       "review": {
         "state": "none"
@@ -8580,11 +8538,10 @@
         {
           "task_ids": [
             679,
-            730,
-            731
+            730
           ],
-          "description": "Collaborator setup, then seed capture once and give it a which-key toggle",
-          "rationale": "Three members, dependency-closed, two ready. The --hard flag the predecessor batch carried is dropped: neither state-checkable criterion applies here (no formal-verification task_type, not literature-based implementation). The prior reason was the breadth of the collaborator-setup surface, which is a judgment call no criterion in this system expresses."
+          "description": "Only two live members: collaborator setup behind the capture coupling it depends on",
+          "rationale": "Width 2 because only two live tasks remain under this gate -- the which-key toggle has landed and left the batch -- and nothing else in the backlog declares the sapience linked-project territory. Dependency-closed: the collaborator setup follows the capture coupling inside the batch and the coupling is resumable from PARTIAL, so the rendered command runs today. No --hard: neither state-checkable criterion applies (no formal-verification task_type, not literature-based implementation)."
         }
       ]
     },
@@ -8592,10 +8549,10 @@
       "id": "M13",
       "title": "The local email stack moves from Himalaya to notmuch",
       "aim": "Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer under the preserved UI layer, then delete the himalaya tree it supersedes.",
-      "gate": "The port manifest comes from a measured audit of the himalaya tree; notmuch.nvim and its data-layer adapter are installed; the preserved UI layer and the leader-m keymaps run on the adapter; the retained tests pass; and the himalaya tree is gone.",
+      "gate": "The port manifest comes from a measured audit of the himalaya tree; notmuch.nvim and its data-layer adapter are installed; the preserved UI layer and the leader-m keymaps run on the adapter; the retained tests pass; the surviving docs state the current design rather than a draft lineage; and the himalaya tree is gone.",
       "progress": {
         "status": "planned",
-        "note": "A strict five-member chain in one dispatch; 718 audit produces the manifest the other four implement against."
+        "note": "A strict chain in one dispatch; the audit produces the manifest the rest implement against, docs consolidation included."
       },
       "batches": [
         {
@@ -8604,10 +8561,11 @@
             719,
             720,
             721,
-            722
+            722,
+            801
           ],
-          "description": "The whole himalaya-to-notmuch port as one chain, from the audit to the tree deletion",
-          "rationale": "Five members, fully dependency-closed with ready head 718, replacing three batches of which two had no ready member and no runnable command. A strict chain is still one batch: wave dispatch serializes it correctly."
+          "description": "The himalaya-to-notmuch port as one chain: audit, adapter, UI, keymaps, docs, deletion",
+          "rationale": "Six members, fully dependency-closed with the audit as its single ready head. A strict chain is still one batch: wave dispatch serializes it correctly. The docs-consolidation member is co-batched rather than left in no batch because its docs tree sits inside the audit's declared file_scope (lua/neotex/plugins/tools/himalaya/), which every downstream member rewrites; leaving it outside would be an unordered overlap writing the same tree in the same wave. Its edge on the audit is already in the graph and no further edge was authored: whether the docs consolidation precedes the tree retirement or follows it is a question the audit settles, and an invented edge would decide it here instead. That open question is carried in the task's own roadmap_annotation."
         }
       ]
     },
@@ -8618,7 +8576,7 @@
       "gate": "The agent-system / core-agent-system boundary carries a documented rule or is folded, with every record classified; a low-specificity shared path stops producing duplicate-of-open; stranded research is flagged; a research report names the doc-sync surfaces it stales; the cycle check --deep requirement is stated at every call site; and the census standard names the derived-percentage bug class.",
       "progress": {
         "status": "planned",
-        "note": "Five of six open members ready; 566 follows 480 in batch. 745 leads: two topics carry two thirds of the backlog with no dividing rule."
+        "note": "Four of five members ready; 566 follows 480 by edge. The topic ruling leads: two topics carry most of the backlog with no dividing rule."
       },
       "review": {
         "state": "none"
@@ -8630,12 +8588,10 @@
             559,
             480,
             566,
-            502,
-            640,
-            474
+            640
           ],
-          "description": "Seven self-description defects: the topic rule, the false verdicts, then the doc conformance",
-          "rationale": "Absorbs the retired standards-conformance milestone (640, 474), whose two open members were documents conforming to their own rules - the same concern as the backlog describing itself truthfully - and were too few to justify a milestone of their own. 566 moves in from the validator milestone: it shares validate-state.sh with 480, the suggester identified 480-then-566 as an ordered sequence, and an edge 566 <- 480 is authored so the pair runs as a sequence inside one batch rather than as an unordered overlap split across two milestones."
+          "description": "Five self-description defects: the topic rule, the false verdicts, then the doc conformance",
+          "rationale": "Five members, dependency-closed, four ready heads, with the cycle-check documentation behind the stranded-research detector by edge. The doc-link repair and the research-report doc-sync surface have landed and left the batch; both came from a retired standards-conformance milestone whose remaining member, the census-standard record, is still here. The cycle-check member stays with the detector it shares validate-state.sh with, so the pair runs as a sequence inside one batch rather than as an unordered overlap split across milestones."
         }
       ]
     },
@@ -8662,37 +8618,13 @@
       ]
     },
     {
-      "id": "M19",
-      "title": "The extension loader trusts its project root",
-      "aim": "Settle what counts as a legitimate project root at load time, so no load writes a ledger outside the tree it deploys into, and give the loader picker a settings-defaults surface.",
-      "gate": "No load, unload, reload or resync writes .claude-extensions.json to a directory that is not the root of the tree being deployed into; and the loader picker carries a settings-defaults surface.",
-      "progress": {
-        "status": "planned",
-        "note": "One ready head, 583, with 663 behind it by edge. The repo-registry ruling landed and its gate clause retired with it."
-      },
-      "review": {
-        "state": "prepared",
-        "updated": "2026-12-06"
-      },
-      "batches": [
-        {
-          "task_ids": [
-            663,
-            583
-          ],
-          "description": "The two open claimants on one init.lua, now ordered by an edge: the picker surface, then the root",
-          "rationale": "Width 2 because only two open non-held tasks touch this file and nothing else in the backlog shares its territory. An edge 663 <- 583 now exists in the graph, so the serialization is carried by the edge rather than by array position, and 583 is the batch's single ready head."
-        }
-      ]
-    },
-    {
       "id": "M21",
-      "title": "Ground for the SF-1 comparison, and the port off Bash",
-      "aim": "Make the comparison between this agent system and the SF-1 task engine fair on the same tasks, and design the Bash-to-TypeScript port as a translation layer that emits its work as tasks rather than as prose.",
-      "gate": "Adaptive task orchestration exists in the core extension behind one named switch that is off by default, so both engines can run the same tasks; and the Bash-to-TypeScript port is designed as a translation add-on over the typescript extension, with the resulting work emitted as a task batch.",
+      "title": "The port off Bash: a translation extension that emits its work as tasks",
+      "aim": "Design the Bash-to-TypeScript port as a translation add-on over the typescript extension that emits the resulting work as tasks rather than as prose, studied against the sf1-engine port that already happened.",
+      "gate": "The Bash-to-TypeScript port is designed as a translation add-on over the typescript extension, with the resulting work emitted as a task batch.",
       "progress": {
         "status": "planned",
-        "note": "747 is ready and alone; 751 now follows the M4 terminus on three orchestrator scripts and still waits on an out-of-repo record."
+        "note": "One live member, ready today. The adaptive-orchestration member was abandoned and its gate clause retired with it."
       },
       "review": {
         "state": "none"
@@ -8702,15 +8634,8 @@
           "task_ids": [
             747
           ],
-          "description": "The port design alone: ready today, and the only member not waiting on the M4 chain",
-          "rationale": "Deliberately a batch of one. 751 was split out of this batch because an edge ordering it behind the M4 terminus would otherwise suppress this batch own /orchestrate line entirely -- the renderer drops the command when ANY open member has a non-terminal out-of-batch predecessor, so keeping 747 and 751 together would have cost 747 its dispatchable invocation for no gain."
-        },
-        {
-          "task_ids": [
-            751
-          ],
-          "description": "Adaptive orchestration waits on the M4 terminus by territory and on an out-of-repo record",
-          "rationale": "751 declares orchestrate-cycle-plan.sh, orchestrate-cycle-postflight.sh and update-task-status.sh, every one of which the M4 containment chain rewrites (501, 598, 655, 688). That was an unordered overlap on the three most central orchestrator scripts in the tree, so an edge was added: 751 depends on 655, the chain terminus. The cross-repository precondition in its roadmap_annotation is the part no edge can express and is unchanged."
+          "description": "The port design alone: the one live member, ready today, sharing territory with nothing else",
+          "rationale": "Deliberately a batch of one: the adaptive-orchestration member was abandoned, so this is the milestone's only live work and its gate clause was retired with it. Nothing else in the backlog declares the typescript-extension territory. The coherence-criterion record in the slice milestone follows this member by edge and is kept there, with its own subject."
         }
       ]
     },
@@ -8718,10 +8643,10 @@
       "id": "M22",
       "title": "What /slice still owes its operator after the first real series",
       "aim": "Close what the first pushed series exposed: preparation offered instead of a refusal, a defined disposition for re-cutting a slice whose pull request is already open, and coherence recorded as the boundary criterion.",
-      "gate": "/slice offers to create a preparation task from its existing sign-off prompt instead of stopping at a refusal; the disposition for re-cutting a slice already in state open is defined, implemented and covered by the suite; and the size bar is recorded as descriptive reporting subordinate to coherence.",
+      "gate": "/slice offers to create a preparation task from its existing sign-off prompt instead of stopping at a refusal; the disposition for re-cutting a slice already in state open is defined, implemented and covered by the suite; a grant authorizes merging a pushed series and the prohibition names merging explicitly; and the size bar is recorded as descriptive reporting subordinate to coherence.",
       "progress": {
-        "status": "planned",
-        "note": "752 joins 748 and 750 on the slice-series territory. 749 waits on 747 in the milestone above, by an edge over specs/state.json alone."
+        "status": "active",
+        "note": "The three series defects landed; the merge the series now needs is unauthorized, and the coherence record follows the port design."
       },
       "review": {
         "state": "none"
@@ -8729,12 +8654,11 @@
       "batches": [
         {
           "task_ids": [
-            748,
-            750,
-            752
+            754,
+            755
           ],
-          "description": "The three slice-series defects on one territory: offer preparation, re-cut, series-order fallback",
-          "rationale": "752 was in no batch at all and is placed here: it follows 750 by edge, and it shares commands/slice.md and the slice-series script with 748 and 750, so the three are one territory and one strict sequence. The batch is dependency-closed with 748 ready, which is what makes its rendered command runnable today."
+          "description": "What the pushed series needs next: a grant that authorizes a merge, and the prohibition saying so",
+          "rationale": "Refilled after its three slice-series defects landed and left it empty, rather than removed: the first pushed series was verified ready to merge and no grant form authorizes a merge, which is exactly what /slice still owes its operator after that series. Both members move in from no batch and share the git-surface territory (please-grant.sh, please.md, guard-gh-write.sh, pr-prohibition.md), ordered by an edge already in the graph, and the batch is dependency-closed with the grant extension ready today. Width 2: the eager-load-budget task also follows the prohibition record, but only as a serialization on pr-prohibition.md -- its own subject is the orchestrator context budget, so including it would widen this milestone past its gate."
         },
         {
           "task_ids": [
@@ -8764,7 +8688,67 @@
             546
           ],
           "description": "The zero-result degraded-signal contract and the Zotero export",
-          "rationale": "Two members, dependency-closed. 453 was folded into 546 and is no longer a batch member; 437 remains disjoint and ready."
+          "rationale": "Two members, dependency-closed and both ready. The retrieval-contract member absorbed an earlier diagnosis record, which is why this batch is two wide rather than three; the Zotero export remains disjoint from it in both subject and declared paths."
+        }
+      ]
+    },
+    {
+      "id": "M23",
+      "title": "The living model: goal maturity computed, checked, and shown in Neovim",
+      "aim": "Make each repository's goals a living model rather than human-read prose: a goal carries a gate and member milestones with its maturity derived from them, a check tests that gate against named evidence, and the computed maturity feeds the slice invitation and a Neovim dashboard.",
+      "gate": "A goal carries an id, a gate and member milestones, its maturity derived by the one existing done-ness rule; an advisory checker emits met, unmet or cannot-determine per entry against named evidence, never a silent pass; a maturing goal prepares one slice invitation carrying those verdicts without gating on it; and leader-ad opens a read-only dashboard over a registry returning only real repos.",
+      "progress": {
+        "status": "closed",
+        "closed": "2026-12-05",
+        "note": "Goals carry derived maturity, the checker reports three verdicts, the goal invitation fires once, and leader-ad opens the dashboard."
+      },
+      "review": {
+        "state": "prepared",
+        "updated": "2026-12-05"
+      },
+      "batches": [],
+      "gate_evidence": [
+        {
+          "clause": "A goal's maturity is derived from its member milestones at render time, never stored",
+          "check_command": "bash .claude/scripts/roadmap-integration.sh --print 2>/dev/null | grep -q 'Maturity.*milestones closed'"
+        },
+        {
+          "clause": "The advisory checker reports met, unmet or cannot-determine per entry",
+          "check_command": "bash .claude/scripts/tests/test-check-gate-evidence.sh >/dev/null 2>&1"
+        },
+        {
+          "clause": "A maturing goal prepares its own slice invitation",
+          "check_command": "ls specs/goals/*-review-handoff.md >/dev/null 2>&1"
+        },
+        {
+          "clause": "leader-ad opens the dashboard over the repo registry",
+          "check_command": "grep -q 'Sf1Dashboard' lua/neotex/plugins/editor/which-key.lua && test -f lua/neotex/plugins/ai/sapience/dashboard.lua && test -f lua/neotex/plugins/ai/shared/extensions/repo_registry.lua"
+        }
+      ]
+    },
+    {
+      "id": "M19",
+      "title": "The extension loader trusts its project root",
+      "aim": "Settle what counts as a legitimate project root at load time, so no load writes a ledger outside the tree it deploys into, and give the loader picker a settings-defaults surface.",
+      "gate": "No load, unload, reload or resync writes .claude-extensions.json to a directory that is not the root of the tree being deployed into; and the loader picker carries a settings-defaults surface.",
+      "progress": {
+        "status": "closed",
+        "closed": "2026-12-06",
+        "note": "No loader entry point resolves a project root inside a source store, and the picker carries the governed-defaults surface."
+      },
+      "review": {
+        "state": "prepared",
+        "updated": "2026-12-06"
+      },
+      "batches": [],
+      "gate_evidence": [
+        {
+          "clause": "No load, unload, reload or resync resolves a project root from bare cwd, and a source-store-nested root is refused",
+          "check_command": "grep -q 'M.resolve_project_dir' lua/neotex/plugins/ai/shared/extensions/state.lua && ! grep -q 'opts.project_dir or vim.fn.getcwd()' lua/neotex/plugins/ai/shared/extensions/init.lua"
+        },
+        {
+          "clause": "The loader picker carries the governed-defaults surface",
+          "check_command": "grep -q 'Defaults\\]' lua/neotex/plugins/ai/claude/commands/picker/display/entries.lua && grep -q 'outputStyle' lua/neotex/plugins/ai/shared/extensions/loader.lua"
         }
       ]
     },

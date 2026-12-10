@@ -2,31 +2,31 @@
 # Roadmap
 
 - **/slice is the only review path, and dead surfaces are deleted**: `/slice` is the only path from a work branch to review, and the surfaces the system no longer needs are deleted. What comes first now is the containment and commit-layer chain most of the open backlog waits behind, and the residue that deletion left: `skill-email-cleanup`'s Stage 7 harvest still reads a substrate the memory extension owned. A net deletion counts as progress.
-  - **Maturity**: 4/5 milestones closed, 10/11 tasks done
+  - **Maturity**: 4/5 milestones closed, 0/1 tasks done
   - **Gate**: Every route from a work branch to review except /slice is deleted, the containment and commit-layer chain the open backlog waits behind is closed, and the residue deletion left -- skill-email-cleanup's Stage 7 harvest still reading a substrate the memory extension owned -- is gone.
 - **/orchestrate is the only lifecycle entry point, and token-cheap**: `/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.
-  - **Maturity**: 2/3 milestones closed, 2/8 tasks done
+  - **Maturity**: 2/3 milestones closed, 0/6 tasks done
   - **Gate**: No lifecycle entry point except /orchestrate remains; a cycle delegates, reads back compact verdicts, and asks the user only when a decision is genuinely the user's; no dispatch strands or is paid for and returns nothing; and MAX_TASKS stays bounded at 8, enforced in commands/orchestrate.md.
 - **Counts and rosters are generated, never transcribed**: Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.
-  - **Maturity**: 0/1 milestones closed, 6/6 tasks done
-  - **Gate**: Every count and roster a reader needs is produced by its own generator -- generate-task-order.sh --print, roadmap-integration.sh --regenerate, orchestrate-suggest-next-batch.sh --next-batch -- and read from the generated dashboard, with no transcribed figure standing in for one.
+  - **Maturity**: mature -- 1/1 milestones closed, 0/0 tasks done
 - **Rank work by what a defect costs**: Rank by what a defect costs. First: work the system stops recording, or records falsely. Then work lost unrecoverably by a dropped path. Then a gate or validator refusing conforming input. Then prevention of a recurrence nothing is currently hitting. Then the quality of what gets filed and chosen. Documents alone are last, and saying so plainly beats promoting them for being cheap. A bounded blast radius ranks below a lifecycle-wide one.
 
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
-| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 10/11 | none |
-| [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 2/8 | none |
-| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 5/7 | none |
-| [M23: The living model: goal maturity computed, checked, and shown in Neovim](#milestone-m23) | planned | 6/6 | prepared |
-| [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 4/14 | none |
-| [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 1/3 | none |
-| [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/5 | none |
-| [M18: What the system says about its own backlog and its own docs is true](#milestone-m18) | planned | 2/7 | none |
+| [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 0/1 | none |
+| [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 0/6 | none |
+| [M24: The solver extension disposes what it rents, and owns no diverged copy](#milestone-m24) | planned | 0/2 | none |
+| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 0/3 | none |
+| [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 0/10 | none |
+| [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 0/2 | none |
+| [M13: The local email stack moves from Himalaya to notmuch](#milestone-m13) | planned | 0/6 | none |
+| [M18: What the system says about its own backlog and its own docs is true](#milestone-m18) | planned | 0/5 | none |
 | [M14: Extension-owned gates and hooks: promote cslib, rule the books hook](#milestone-m14) | planned | 0/4 | none |
-| [M19: The extension loader trusts its project root](#milestone-m19) | planned | 2/2 | prepared |
-| [M21: Ground for the SF-1 comparison, and the port off Bash](#milestone-m21) | planned | 1/2 | none |
-| [M22: What /slice still owes its operator after the first real series](#milestone-m22) | planned | 3/4 | none |
+| [M21: The port off Bash: a translation extension that emits its work as tasks](#milestone-m21) | planned | 0/1 | none |
+| [M22: What /slice still owes its operator after the first real series](#milestone-m22) | active | 0/3 | none |
 | [M20: Literature retrieval reports what actually happened](#milestone-m20) | planned | 0/2 | none |
+| [M23: The living model: goal maturity computed, checked, and shown in Neovim](#milestone-m23) | closed 2026-12-05 | - | prepared |
+| [M19: The extension loader trusts its project root](#milestone-m19) | closed 2026-12-06 | - | prepared |
 | [M8: Delete what the agent system no longer needs](#milestone-m8) | closed 2026-12-02 | - | prepared |
 | [M16: A gate or validator that refuses conforming work](#milestone-m16) | closed 2026-12-02 | - | prepared |
 | [M6: The handoff a dispatch writes, and what the next one may trust](#milestone-m6) | closed 2026-12-01 | - | prepared |
@@ -61,8 +61,8 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 542, 544, 546, 550, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 764, 768, 775, 789, 794, 799
-2. 552, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 797
+1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 542, 544, 546, 550, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 764, 768, 775, 789, 794, 799, 800, 802
+2. 552, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 797, 801
 3. 561, 595, 720, 729, 769, 798
 4. 454, 596, 721
 5. 641, 722
@@ -75,24 +75,16 @@ See also: [Rules, conventions and repo context](#roadmap-context)
 
 Settle which paths a phase commit may drop and from which root, detect a phase that closed without its commit, stop a dispatch own redeploy invalidating its completion, and declare generated paths so a slice diff counts hand-written lines.
 
-- **Progress**: active -- 2/3 batches, 10/11 tasks done -- The whole head chain landed -- 501, 513, 717, 524, 688. Only the git-commit-scoped.sh tail is left, now closed with 536 ready.
+- **Progress**: active -- 0/1 batches, 0/1 tasks done -- Every chain member except the generated-path declaration has landed; that one waits on the cycle-budget repair, sited in no batch.
 - **Review**: none
 - **Gate**: The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; a phase closing without its own commit is detected against a named expected ref; a dispatch own redeploy no longer invalidates its completion; the git-management surfaces carry one consolidated contract; and generated paths are declared so a slice diff collapses them.
 
-**Batch 1** (done) -- The chain head: the git-management audit, the redeploy verdict, then the divergence ruling
-
-**Batch 2** (done) -- The allowlist ruling: landed, and it was ordered against nothing in the chain above it
-
-**Batch 3** -- The chain tail on git-commit-scoped.sh: one territory, every blocker in batch 1 above (4/5 done)
+**Batch 1** -- The last gate clause: declare generated paths, held behind the live cycle-budget repair
 
 No command until 789 lands -- blocked by an out-of-batch predecessor not in this batch.
 
 ```
 655 blocked:789     Declare generated paths so they collapse in review
-536 done            Source-store-aware commit path and plan-time registration-description review
-548 done            Harvest a plan's declared contingency files into file_scope, and stop the con...
-553 done            Name the typst-sync gate as the cause when git-commit-scoped.sh reports a ref...
-598 done            Provide a sanctioned in-dispatch remedy for a mechanically coupled pair path ...
 ```
 
 <a id="milestone-m17"></a>
@@ -100,11 +92,11 @@ No command until 789 lands -- blocked by an out-of-batch predecessor not in this
 
 Make a bounded wait survive: stop the hook refusing a write that documents the anti-pattern it enforces, extend the lint past Rule 2 to the shape that stranded two dispatches, and propagate the amended contract to every agent that carries it.
 
-- **Progress**: active -- 0/1 batches, 2/8 tasks done -- 506 carries a plan and leads with 439; 454 follows 561 so the four bounded-build-waiter.md writers run as one sequence.
+- **Progress**: active -- 0/1 batches, 0/6 tasks done -- The hook repair and the propagation ruling landed; 542 leads and 454 follows 561, so the bounded-build-waiter.md writers run in sequence.
 - **Review**: none
 - **Gate**: The bounded-waiter hook admits its own contract prose; the lint covers the backgrounded-and-blocked shape as well as Rule 2; the detach form launch-side PID-fidelity condition, the load-sized bound and the diagnostic-preserving capture are recorded; and the amended contract bullets reach every carrying agent with the lint checks reconciled.
 
-**Batch 1** -- The whole bounded-wait chain in one dispatch: the hook, the lint, then the propagation (2/8 done)
+**Batch 1** -- The whole bounded-wait chain in one dispatch: the detach form, the lint, then the propagation
 
 ```
 /orchestrate 542, 552, 561, 454, 641, 642
@@ -114,8 +106,23 @@ Make a bounded wait survive: stop the hook refusing a write that documents the a
 641 blocked:454,561 Re-ground the documented foreground-wait cap and make the bounded-waiter idio...
 642 blocked:641     Re-propagate the amended bounded-wait contract bullets to the carrying agent ...
 542 ready           Record the launch-side PID-fidelity condition on the bounded-waiter detach form
-439 done            Rule on the propagation model for the bounded-wait agent contract
-506 done            Stop the bounded-waiter hook refusing a write whose prose documents the anti-...
+```
+
+<a id="milestone-m24"></a>
+## M24: The solver extension disposes what it rents, and owns no diverged copy
+
+The solver capability extension landed with cloud offload, a cost model and implicit routing, and is loaded here. What remains before review: a teardown that trusted an identifier it can lose and left two rented servers up, and a git-tracked .opencode copy diverged from a renamed source store.
+
+- **Progress**: planned -- 0/1 batches, 0/2 tasks done -- The capability landed outside any batch; both members are residue of that landing -- a rented server left up, and a copy nothing checks.
+- **Review**: none
+- **Gate**: Offload teardown is driven by the owned-resource listing, so no run leaves a rented server up when provisioning returns an empty identifier; and the diverged git-tracked .opencode z3 copy carries a landed ruling, either its removal or its coverage by a gate that names it.
+
+**Batch 1** -- The two residues of the z3-to-solver landing: dispose rented servers, rule the diverged copy
+
+```
+/orchestrate 800, 802
+800 ready           solver_offload_disposal_guard
+802 ready           opencode_z3_divergence_ruling
 ```
 
 <a id="milestone-m12"></a>
@@ -123,46 +130,29 @@ Make a bounded wait survive: stop the hook refusing a write that documents the a
 
 Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.
 
-- **Progress**: active -- 0/1 batches, 5/7 tasks done -- 586 is PARTIAL so this is underway; 605 follows 523. Narrowing is miscalibrated and no task is filed.
+- **Progress**: active -- 0/1 batches, 0/3 tasks done -- 586 is PARTIAL so this is underway; 605 follows it inside the batch. Narrowing is miscalibrated and no task is filed.
 - **Review**: none
-- **Gate**: verify-deploy reports no standing red and keys its skip-unchanged cache correctly; every known-failing suite carries a declared roster row and no passing suite keeps one; each repaired gate is shown to fire on a case it previously missed; and a narrow edit resolves to a stated, materially smaller suite set.
+- **Gate**: verify-deploy reports no standing red and keys its skip-unchanged cache correctly; every known-failing suite carries a declared roster row and no passing suite keeps one; each repaired gate is shown to fire on a case it previously missed; no deployed test can write a fixture identity into a real repository; and a narrow edit resolves to a stated, materially smaller suite set.
 
-**Batch 1** -- The standing reds, the enforcement that silently never runs, and the battery own cost (5/7 done)
+**Batch 1** -- Battery truth in one dispatch: the cost verdict, the stale roster row, the fixture-identity guard
 
 ```
-/orchestrate 586, 605
+/orchestrate 586, 605, 768
 586 PARTIAL         Stand up the suite and gate wall-clock cost consumer: delete, optimize, or de...
 605 blocked:586     Flag an advisory known-failures roster row whose named suite now passes
-511 done            Require git grep, not plain grep, for scope-hypothesis counts
-521 done            Fix the agent glob to match the -implement-agent.md variant
-523 done            Make Gate 27 MISSING_DECLARATION count call sites, not whole-file substring m...
-525 done            Repair the always-failing extensions-directory fallback in the task-type dete...
-631 done            Replace test-typescript-verify.sh's fixed-depth REPO_ROOT walk with a boundar...
+768 ready           Port the test-suite git guard into core common.sh
 ```
-
-<a id="milestone-m23"></a>
-## M23: The living model: goal maturity computed, checked, and shown in Neovim
-
-Make each repository's goals a living model rather than human-read prose: a goal carries a gate and member milestones with its maturity derived from them, a check tests that gate against named evidence, and the computed maturity feeds the slice invitation and a Neovim dashboard.
-
-- **Progress**: planned -- 2/2 batches, 6/6 tasks done -- Below the containment, bounded-wait and battery chains: one member repairs a false maturity verdict, the rest are new surface.
-- **Review**: prepared (updated 2026-12-05)
-- **Gate**: A goal carries an id, a gate and member milestones, its maturity derived by the one existing done-ness rule; an advisory checker emits met, unmet or cannot-determine per entry against named evidence, never a silent pass; a maturing goal prepares one slice invitation carrying those verdicts without gating on it; and leader-ad opens a read-only dashboard over a registry returning only real repos.
-
-**Batch 1** (done) -- Make goal maturity derivable, then testable against evidence, before anything acts on it
-
-**Batch 2** (done) -- One territory on the SF-1 Neovim surface: a walkable registry, the dashboard, the launcher
 
 <a id="milestone-m7"></a>
 ## M7: Lean plan contracts, compliance checks and the build-guard replay hole
 
 Stop the compliance check failing on end-state deliverables it cannot yet see, close the build-guard stale-replay hole at both entry points, and make a Lean plan pinned Challenge block authorable and checkable at plan time.
 
-- **Progress**: active -- 0/2 batches, 4/14 tasks done -- 588 landed, so the Challenge chain head 593 is ready. The checks and the build guard first, then the remaining Challenge work as one batch.
+- **Progress**: active -- 0/2 batches, 0/10 tasks done -- The Challenge chain head is ready and its last out-of-batch predecessor landed: checks and build guard first, then the Challenge work.
 - **Review**: none
 - **Gate**: The compliance check passes a plan whose end-state deliverables are unreached; the LSP-index and snapshot-scope probes are in place; lake-build-guard refuses a stale replay at both entry points; the Challenge block has stated precedence, snapshot and measurement rules plus a mechanically checkable fixture-dependent form; and formal:logic implement routing is ruled on.
 
-**Batch 1** -- The checks and the build guard: the end-state blind spot, the replay hole, the routing ruling (2/6 done)
+**Batch 1** -- The checks and the build guard: the LSP-index probe, the replay hole, the routing ruling
 
 ```
 /orchestrate 550, 533, 576, 529
@@ -170,11 +160,9 @@ Stop the compliance check failing on end-state deliverables it cannot yet see, c
 529 ready           Evaluate whether formal:logic implement routing should resolve to a Lean-capa...
 533 ready           lake-build-guard replays stale result for env lean FILE
 550 ready           Probe the Lean LSP index state at dispatch start and propagate the degraded e...
-462 done            Give lean-challenge-snapshot.sh --check a scope limit so a research prototype...
-516 done            Stop the Lean plan compliance check failing on not-yet-reached end-state deli...
 ```
 
-**Batch 2** -- All remaining Challenge work in one dispatch: the plan-time rules, the fixture form, the facts (2/8 done)
+**Batch 2** -- All remaining Challenge work in one dispatch: the plan-time rules, the fixture form, the facts
 
 ```
 /orchestrate 593, 594, 595, 596, 540, 544
@@ -184,8 +172,6 @@ Stop the compliance check failing on end-state deliverables it cannot yet see, c
 540 ready           Record five measured lean4 facts: the decide-synthesis working form, the axio...
 544 ready           Make a fixture-dependent Lean gate statement expressible and mechanically che...
 593 ready           Require pinned Lean Challenge signatures to be measured at plan time
-399 done            Record three measured lean4 gotchas: IO-forced timing harnesses, docstring/se...
-539 done            State the precedence and snapshot-prerequisite rules for a lean plan's pinned...
 ```
 
 <a id="milestone-m2"></a>
@@ -193,17 +179,16 @@ Stop the compliance check failing on end-state deliverables it cannot yet see, c
 
 Make a linked repository workable by a second person, and let extension activation alone decide a repo capture: a collaborator setup that needs no help, a coupling that seeds once instead of asserting forever, and a toggle that turns a repo back on.
 
-- **Progress**: active -- 0/1 batches, 1/3 tasks done -- The link now decides every write and read and the token is out of the MCP entry; collaborator setup and the capture toggle remain.
+- **Progress**: active -- 0/1 batches, 0/2 tasks done -- The link decides every write and read and the token is out of the MCP entry; collaborator setup and the once-only capture seed remain.
 - **Review**: none
 - **Gate**: A collaborator with their own account and a plain Claude Code install goes from a fresh clone of a linked repo to a verified project note without help; and extension activation seeds a repo capture once, never re-asserting it, with a which-key toggle to turn it back on.
 
-**Batch 1** -- Collaborator setup, then seed capture once and give it a which-key toggle (1/3 done)
+**Batch 1** -- Only two live members: collaborator setup behind the capture coupling it depends on
 
 ```
 /orchestrate 679, 730
 730 PARTIAL         Make the Sapience capture/activation coupling seed once instead of asserting ...
 679 blocked:730     sapience_collaborator_setup_for_plain_claude_code
-731 done            Add a which-key keymap under the `<leader>a` Sapience group that toggles the ...
 ```
 
 <a id="milestone-m13"></a>
@@ -211,18 +196,19 @@ Make a linked repository workable by a second person, and let extension activati
 
 Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer under the preserved UI layer, then delete the himalaya tree it supersedes.
 
-- **Progress**: planned -- 0/1 batches, 0/5 tasks done -- A strict five-member chain in one dispatch; 718 audit produces the manifest the other four implement against.
+- **Progress**: planned -- 0/1 batches, 0/6 tasks done -- A strict chain in one dispatch; the audit produces the manifest the rest implement against, docs consolidation included.
 - **Review**: none
-- **Gate**: The port manifest comes from a measured audit of the himalaya tree; notmuch.nvim and its data-layer adapter are installed; the preserved UI layer and the leader-m keymaps run on the adapter; the retained tests pass; and the himalaya tree is gone.
+- **Gate**: The port manifest comes from a measured audit of the himalaya tree; notmuch.nvim and its data-layer adapter are installed; the preserved UI layer and the leader-m keymaps run on the adapter; the retained tests pass; the surviving docs state the current design rather than a draft lineage; and the himalaya tree is gone.
 
-**Batch 1** -- The whole himalaya-to-notmuch port as one chain, from the audit to the tree deletion
+**Batch 1** -- The himalaya-to-notmuch port as one chain: audit, adapter, UI, keymaps, docs, deletion
 
 ```
-/orchestrate 718, 719, 720, 721, 722
+/orchestrate 718, 719, 720, 721, 722, 801
 719 blocked:718     Install notmuch.nvim and build the notmuch data-layer adapter
 720 blocked:719     Port the preserved email UI layer onto the notmuch adapter
 721 blocked:720     Rewire the leader-m email keymaps and which-key surface
 722 blocked:721     Port retained tests, verify, and retire the himalaya tree
+801 blocked:718     himalaya_docs_current_design   <- docs tree sits inside the chain's territory; whether consolidation precedes or follows the himalaya retirement is the audit's call
 718 ready           Audit the himalaya UI tree and settle the notmuch.nvim integration contract
 ```
 
@@ -231,11 +217,11 @@ Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer unde
 
 Make the system self-description trustworthy: a topic taxonomy that classifies rather than guesses, duplicate and stranded-record verdicts that hold, and standards documents that conform to the rules they state.
 
-- **Progress**: planned -- 0/1 batches, 2/7 tasks done -- Five of six open members ready; 566 follows 480 in batch. 745 leads: two topics carry two thirds of the backlog with no dividing rule.
+- **Progress**: planned -- 0/1 batches, 0/5 tasks done -- Four of five members ready; 566 follows 480 by edge. The topic ruling leads: two topics carry most of the backlog with no dividing rule.
 - **Review**: none
 - **Gate**: The agent-system / core-agent-system boundary carries a documented rule or is folded, with every record classified; a low-specificity shared path stops producing duplicate-of-open; stranded research is flagged; a research report names the doc-sync surfaces it stales; the cycle check --deep requirement is stated at every call site; and the census standard names the derived-percentage bug class.
 
-**Batch 1** -- Seven self-description defects: the topic rule, the false verdicts, then the doc conformance (2/7 done)
+**Batch 1** -- Five self-description defects: the topic rule, the false verdicts, then the doc conformance
 
 ```
 /orchestrate 745, 559, 480, 566, 640
@@ -244,8 +230,6 @@ Make the system self-description trustworthy: a topic taxonomy that classifies r
 559 ready           Stop one low-specificity shared path from producing duplicate-of-open, and se...
 640 ready           Add a derived-percentage bug class to the census methodology standard
 745 ready           Rule on the agent-system / core-agent-system topic boundary and document it o...
-474 done            Repair the broken relative links in agent-frontmatter-standard.md
-502 done            Require research reports to enumerate generated doc-sync surfaces
 ```
 
 <a id="milestone-m14"></a>
@@ -267,45 +251,38 @@ Move the lint, CI and standards gates proved out in cslib up into the lean exten
 530 ready           Land the three agent-system context extensions recorded by the cslib omega-au...
 ```
 
-<a id="milestone-m19"></a>
-## M19: The extension loader trusts its project root
-
-Settle what counts as a legitimate project root at load time, so no load writes a ledger outside the tree it deploys into, and give the loader picker a settings-defaults surface.
-
-- **Progress**: planned -- 1/1 batches, 2/2 tasks done -- One ready head, 583, with 663 behind it by edge. The repo-registry ruling landed and its gate clause retired with it.
-- **Review**: prepared (updated 2026-12-06)
-- **Gate**: No load, unload, reload or resync writes .claude-extensions.json to a directory that is not the root of the tree being deployed into; and the loader picker carries a settings-defaults surface.
-
-**Batch 1** (done) -- The two open claimants on one init.lua, now ordered by an edge: the picker surface, then the root
-
 <a id="milestone-m21"></a>
-## M21: Ground for the SF-1 comparison, and the port off Bash
+## M21: The port off Bash: a translation extension that emits its work as tasks
 
-Make the comparison between this agent system and the SF-1 task engine fair on the same tasks, and design the Bash-to-TypeScript port as a translation layer that emits its work as tasks rather than as prose.
+Design the Bash-to-TypeScript port as a translation add-on over the typescript extension that emits the resulting work as tasks rather than as prose, studied against the sf1-engine port that already happened.
 
-- **Progress**: planned -- 1/2 batches, 1/2 tasks done -- 747 is ready and alone; 751 now follows the M4 terminus on three orchestrator scripts and still waits on an out-of-repo record.
+- **Progress**: planned -- 0/1 batches, 0/1 tasks done -- One live member, ready today. The adaptive-orchestration member was abandoned and its gate clause retired with it.
 - **Review**: none
-- **Gate**: Adaptive task orchestration exists in the core extension behind one named switch that is off by default, so both engines can run the same tasks; and the Bash-to-TypeScript port is designed as a translation add-on over the typescript extension, with the resulting work emitted as a task batch.
+- **Gate**: The Bash-to-TypeScript port is designed as a translation add-on over the typescript extension, with the resulting work emitted as a task batch.
 
-**Batch 1** -- The port design alone: ready today, and the only member not waiting on the M4 chain
+**Batch 1** -- The port design alone: the one live member, ready today, sharing territory with nothing else
 
 ```
 /orchestrate 747
 747 ready           Bash-to-TypeScript port pipeline: study the sf1-engine port, design the trans...
 ```
 
-**Batch 2** (done) -- Adaptive orchestration waits on the M4 terminus by territory and on an out-of-repo record
-
 <a id="milestone-m22"></a>
 ## M22: What /slice still owes its operator after the first real series
 
 Close what the first pushed series exposed: preparation offered instead of a refusal, a defined disposition for re-cutting a slice whose pull request is already open, and coherence recorded as the boundary criterion.
 
-- **Progress**: planned -- 1/2 batches, 3/4 tasks done -- 752 joins 748 and 750 on the slice-series territory. 749 waits on 747 in the milestone above, by an edge over specs/state.json alone.
+- **Progress**: active -- 0/2 batches, 0/3 tasks done -- The three series defects landed; the merge the series now needs is unauthorized, and the coherence record follows the port design.
 - **Review**: none
-- **Gate**: /slice offers to create a preparation task from its existing sign-off prompt instead of stopping at a refusal; the disposition for re-cutting a slice already in state open is defined, implemented and covered by the suite; and the size bar is recorded as descriptive reporting subordinate to coherence.
+- **Gate**: /slice offers to create a preparation task from its existing sign-off prompt instead of stopping at a refusal; the disposition for re-cutting a slice already in state open is defined, implemented and covered by the suite; a grant authorizes merging a pushed series and the prohibition names merging explicitly; and the size bar is recorded as descriptive reporting subordinate to coherence.
 
-**Batch 1** (done) -- The three slice-series defects on one territory: offer preparation, re-cut, series-order fallback
+**Batch 1** -- What the pushed series needs next: a grant that authorizes a merge, and the prohibition saying so
+
+```
+/orchestrate 754, 755
+755 blocked:754     State merging explicitly in pr-prohibition.md instead of leaving it inferable...
+754 ready           Extend the /please grant mechanism to authorize pull-request merges and four ...
+```
 
 **Batch 2** -- The coherence-criterion record alone: it waits on 747 in the milestone above
 
@@ -331,6 +308,16 @@ Stop a degraded retrieval reading as a clean zero result, settle the degraded-si
 437 ready           Repair the Zotero sqlite-reconstruction export path: lost CSL fields and a sh...
 546 ready           Diagnose the zero-result literature retrieval and settle the degraded-signal ...
 ```
+
+<a id="milestone-m23"></a>
+## M23: The living model: goal maturity computed, checked, and shown in Neovim
+
+Closed 2026-12-05 -- review: prepared (updated 2026-12-05) -- Goals carry derived maturity, the checker reports three verdicts, the goal invitation fires once, and leader-ad opens the dashboard.
+
+<a id="milestone-m19"></a>
+## M19: The extension loader trusts its project root
+
+Closed 2026-12-06 -- review: prepared (updated 2026-12-06) -- No loader entry point resolves a project root inside a source store, and the picker carries the governed-defaults surface.
 
 <a id="milestone-m8"></a>
 ## M8: Delete what the agent system no longer needs
@@ -429,14 +416,11 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 674 HOLD            Build batch worktree cleanup, retention on partial batches, and orphan report...
 686 HOLD            Create the per-batch worktree and batch branch when isolation is declared on
 789 PARTIAL         Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop t...
-755 blocked:754     State merging explicitly in pr-prohibition.md instead of leaving it inferable...
 769 blocked:755     Bring the orchestrator eager-load budget back under baseline, trim before bump
 797 blocked:745,789 A command that answers which batch to run next, scoped to a goal and ranked b...
 798 blocked:797     A task can name a prerequisite in another repository, surfaced but never gating
-754 ready           Extend the /please grant mechanism to authorize pull-request merges and four ...
 757 ready           fix_backlog_prompt_filter_arg_strlen
 764 ready           Carve out the gitignored-specs case in task-landing-verify.sh's V2 attributio...
-768 ready           Port the test-suite git guard into core common.sh
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...
 794 ready           reduce_orchestrate_per_phase_overhead
 799 ready           Turn recorded conclusion channel (b) evidence into open tasks, ranked by recu...
