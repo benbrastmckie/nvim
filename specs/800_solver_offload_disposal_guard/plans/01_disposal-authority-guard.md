@@ -327,7 +327,7 @@ directly by the command in this phase's verification criteria.
 
 ---
 
-### Phase 3: Rewire `cleanup_on_exit` and `reap_one_run` [NOT STARTED]
+### Phase 3: Rewire `cleanup_on_exit` and `reap_one_run` [IN PROGRESS]
 
 **Goal**: The remaining two disposal call sites delegate to the same shared function, leaving one
 implementation of the authority in the extension.
