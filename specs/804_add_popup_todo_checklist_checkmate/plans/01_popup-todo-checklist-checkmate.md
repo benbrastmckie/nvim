@@ -344,26 +344,39 @@ returns a hit outside the enumerated set, extend the task list rather than silen
 
 ---
 
-### Phase 3: Enable snacks scratch and Wire the `<leader>tt` Popup [NOT STARTED]
+### Phase 3: Enable snacks scratch and Wire the `<leader>tt` Popup [COMPLETED]
 
 **Goal**: `<leader>tt` opens a persistent floating markdown buffer at a fixed path that
 checkmate's stock `files` patterns match, so the popup is a live checkmate buffer; and the exact
 resolved path is recorded for Phase 4's guard.
 
 **Tasks**:
-- [ ] Change `scratch = { enabled = false }` to `scratch = { enabled = true }` at
+- [x] Change `scratch = { enabled = false }` to `scratch = { enabled = true }` at
   `lua/neotex/plugins/tools/snacks/init.lua:146`, with any scratch-level defaults the popup needs
   (leave `autowrite` at its default `true` so the popup autosaves on hide).
-- [ ] Add a `{ "<leader>tt", ..., desc = "todo checklist popup", icon = "..." }` entry to the
+- [x] Add a `{ "<leader>tt", ..., desc = "todo checklist popup", icon = "..." }` entry to the
   existing `<leader>t` TODO group block in `lua/neotex/plugins/editor/which-key.lua:805-812`,
   calling `Snacks.scratch({ file = <fixed path>, ft = "markdown", name = "Todo" })`.
-- [ ] Settle the fixed path concretely and write it down in the commit message: an absolute path
+  *(deviation: altered — empirical testing (headless hide/reopen round-trip) found that
+  Snacks' own `autowrite` writes synchronously from inside its `BufHidden` callback, and
+  checkmate's `BufWriteCmd` handler is not registered with `nested = true`, so Neovim's
+  default non-nested autocmd execution silently skips it when `:write` fires from inside
+  another autocmd -- the live Unicode display glyphs get persisted to disk verbatim
+  instead of being serialized back to ASCII markdown. The call now passes
+  `autowrite = false` and registers its own `BufHidden` autocmd that performs the same
+  write deferred one tick via `vim.schedule`, which runs outside the triggering autocmd
+  and lets checkmate's handler fire normally. Verified by reproducing the bug in
+  isolation (a `:write` nested one level inside any autocmd skips `BufWriteCmd`,
+  independent of event type) and confirming the scheduled form fixes it before adopting
+  it here.)*
+- [x] Settle the fixed path concretely and write it down in the commit message: an absolute path
   under `vim.fn.stdpath("data")` (or `stdpath("state")`) ending in a name checkmate's stock
   `files` defaults match — `todo.md` is the direct fit. Do not leave it as a placeholder; Phase 4's
-  guard condition is written against this literal value.
-- [ ] Confirm `<leader>tt` is still vacant at HEAD before binding it (the only repo-wide hit is a
+  guard condition is written against this literal value. *(settled: `vim.fn.stdpath("data") ..
+  "/neotex-todo/todo.md"`)*
+- [x] Confirm `<leader>tt` is still vacant at HEAD before binding it (the only repo-wide hit is a
   historical example in `docs/MIGRATION_GUIDE.md`, not a live mapping).
-- [ ] Verify the popup's parent directory is created if absent, so a first invocation on a fresh
+- [x] Verify the popup's parent directory is created if absent, so a first invocation on a fresh
   machine does not fail.
 
 **Timing**: 1 hour

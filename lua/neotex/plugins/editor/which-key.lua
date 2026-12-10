@@ -809,6 +809,46 @@ return {
       { "<leader>tp", function() require("todo-comments").jump_prev() end, desc = "previous todo", icon = "󰮲" },
       { "<leader>tq", "<cmd>TodoQuickFix<CR>", desc = "todo quickfix", icon = "󰁨" },
       { "<leader>ts", "<cmd>TodoTelescope<CR>", desc = "search todos (telescope)", icon = "󰄬" },
+      {
+        "<leader>tt",
+        function()
+          -- Fixed path (not snacks' internal filename hashing) ending in a name
+          -- checkmate's stock `files` defaults already match, so checkmate attaches
+          -- without any `files` widening. Create the parent directory on first use
+          -- since Snacks.scratch does not create it for an explicit `file` path.
+          local path = vim.fn.stdpath("data") .. "/neotex-todo/todo.md"
+          vim.fn.mkdir(vim.fn.fnamemodify(path, ":h"), "p")
+
+          -- Snacks' own `autowrite` writes synchronously from inside its BufHidden
+          -- callback. Checkmate's BufWriteCmd handler (which converts the live Unicode
+          -- display glyphs back to ASCII markdown on save) is not registered with
+          -- `nested = true`, so Neovim's default non-nested autocmd execution silently
+          -- skips it when :write is invoked from inside another autocmd -- the result
+          -- is the raw display glyphs persisted to disk instead of `[ ]`/`[x]`/etc.
+          -- Disable autowrite and do the same write ourselves, deferred one event-loop
+          -- tick via vim.schedule so it runs outside the triggering autocmd and
+          -- checkmate's handler fires normally.
+          local win = Snacks.scratch({ file = path, ft = "markdown", name = "Todo", autowrite = false })
+          if win and win.buf then
+            vim.api.nvim_create_autocmd("BufHidden", {
+              group = vim.api.nvim_create_augroup("neotex_todo_popup_autowrite_" .. win.buf, { clear = true }),
+              buffer = win.buf,
+              callback = function(ev)
+                vim.schedule(function()
+                  if vim.api.nvim_buf_is_valid(ev.buf) then
+                    vim.api.nvim_buf_call(ev.buf, function()
+                      vim.cmd("silent! write")
+                      vim.bo[ev.buf].buflisted = false
+                    end)
+                  end
+                end)
+              end,
+            })
+          end
+        end,
+        desc = "todo checklist popup",
+        icon = "󰄬",
+      },
     })
 
     -- ============================================================================

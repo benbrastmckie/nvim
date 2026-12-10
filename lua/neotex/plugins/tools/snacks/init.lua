@@ -143,7 +143,7 @@ return {
         -- },
       },
     },
-    scratch = { enabled = false },
+    scratch = { enabled = true },
     scroll = { enabled = false },
     statuscolumn = {
         enabled = true,
