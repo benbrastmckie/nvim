@@ -1,10 +1,184 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 27,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/790_solver_extension_identity_z3_cvc5/summaries/01_solver-extension-identity-summary.md",
+      "summary": "Renamed the z3 extension to solver as a routing+capability hybrid, widened its context tree to both SMT backends, renamed 25 cross-extension identity references plus the agent-contract lint triad and collapsed-blocks fixture, and closed three self-caused redeploy regressions (eager-load baseline, EXTENSION.md line limit, a stale deployed orphan)."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Renamed agent-system/extensions/z3/ to agent-system/extensions/solver/ as a routing+capability hybrid (task_type: solver, duplicate z3 routing alias, keyword_overrides.solver), widened its context tree to cover both z3 and cvc5 (backend selection, all five quantifier-instantiation strategies, resource-unit measurement, existing encoding patterns kept and generalised), added an EXTENSION.md Context Pointers route so a lean4 (or any other) task reaches the context without touching task_type or routing, and renamed every one of the 38 cross-reference census hits to its correct one-of-four verdict (25+6 identity, 4 library, 2 unrelated, 1 out-of-scope-identity). Closed the agent-contract lint triad and the collapsed-blocks fixture rename, then rehearsed install/uninstall both via the fixture suite and a real scratch-repository round trip, redeployed the primary repo, and fixed three self-caused redeploy regressions (an eager-load budget overage via the config file's own established dated-baseline-move convention, an EXTENSION.md 60-line overage, and a stale deployed-tree orphan) before closing. All seven plan phases are [COMPLETED]; the repository's own gates (verify-deploy.sh full run, check-task-references.sh, check-record-versioning.sh, lint-agent-contracts.sh) pass at or above the plan's recorded baselines."
+  },
+  "modified_files": [
+    "agent-system/extensions/README.md",
+    "agent-system/extensions/approvals/README.md",
+    "agent-system/extensions/core/agents/roadmap-agent.md",
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/context/contracts/anti-analysis.md",
+    "agent-system/extensions/core/context/contracts/modified-files-bullet.md",
+    "agent-system/extensions/core/context/contracts/no-task-references-bullet.md",
+    "agent-system/extensions/core/context/contracts/plan-status-ownership.md",
+    "agent-system/extensions/core/context/contracts/wrap-up.md",
+    "agent-system/extensions/core/context/guides/hard-mode-routing.md",
+    "agent-system/extensions/core/context/patterns/skill-lifecycle.md",
+    "agent-system/extensions/core/context/patterns/telemetry-meta-submode.md",
+    "agent-system/extensions/core/context/routing.md",
+    "agent-system/extensions/core/context/standards/git-staging-scope.md",
+    "agent-system/extensions/core/docs/docs-README.md",
+    "agent-system/extensions/core/docs/guides/creating-extensions.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/merge-sources/claudemd.md",
+    "agent-system/extensions/core/scripts/assess-repo-health.sh",
+    "agent-system/extensions/core/scripts/generate-context-line-counts.sh",
+    "agent-system/extensions/core/scripts/install-extension.sh",
+    "agent-system/extensions/core/scripts/lib/engine-written-state-paths-lib.sh",
+    "agent-system/extensions/core/scripts/lib/extension-install-lib.sh",
+    "agent-system/extensions/core/scripts/lib/task-type-detect.sh",
+    "agent-system/extensions/core/scripts/lint/collapsed-blocks/registry.tsv",
+    "agent-system/extensions/core/scripts/lint/collapsed-blocks/row7-solver-skills-skill-solver-implementation-SKILL.txt",
+    "agent-system/extensions/core/scripts/lint/lint-agent-contracts.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts-heartbeat.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-agent-contracts.sh",
+    "agent-system/extensions/core/scripts/uninstall-extension.sh",
+    "agent-system/extensions/core/templates/extension-readme-template.md",
+    "agent-system/extensions/solver/EXTENSION.md",
+    "agent-system/extensions/solver/README.md",
+    "agent-system/extensions/solver/agents/solver-implementation-agent.md",
+    "agent-system/extensions/solver/agents/solver-research-agent.md",
+    "agent-system/extensions/solver/context/project/solver/README.md",
+    "agent-system/extensions/solver/context/project/solver/domain/backend-selection.md",
+    "agent-system/extensions/solver/context/project/solver/domain/smt-patterns.md",
+    "agent-system/extensions/solver/context/project/solver/domain/solver-apis.md",
+    "agent-system/extensions/solver/context/project/solver/patterns/bitvector-operations.md",
+    "agent-system/extensions/solver/context/project/solver/patterns/constraint-generation.md",
+    "agent-system/extensions/solver/context/project/solver/patterns/quantifier-instantiation.md",
+    "agent-system/extensions/solver/context/project/solver/patterns/resource-limits.md",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/solver/manifest.json",
+    "agent-system/extensions/solver/opencode-agents.json",
+    "agent-system/extensions/solver/skills/skill-solver-implementation/SKILL.md",
+    "agent-system/extensions/solver/skills/skill-solver-research/SKILL.md",
+    "agent-system/extensions/z3/EXTENSION.md",
+    "agent-system/extensions/z3/README.md",
+    "agent-system/extensions/z3/agents/z3-implementation-agent.md",
+    "agent-system/extensions/z3/agents/z3-research-agent.md",
+    "agent-system/extensions/z3/context/project/z3/README.md",
+    "agent-system/extensions/z3/context/project/z3/domain/smt-patterns.md",
+    "agent-system/extensions/z3/context/project/z3/domain/z3-api.md",
+    "agent-system/extensions/z3/context/project/z3/patterns/bitvector-operations.md",
+    "agent-system/extensions/z3/context/project/z3/patterns/constraint-generation.md",
+    "agent-system/extensions/z3/index-entries.json",
+    "agent-system/extensions/z3/manifest.json",
+    "agent-system/extensions/z3/opencode-agents.json",
+    "agent-system/extensions/z3/skills/skill-z3-implementation/SKILL.md",
+    "agent-system/extensions/z3/skills/skill-z3-research/SKILL.md",
+    "agent-system/extensions/core/scripts/lint/collapsed-blocks/row7-z3-skills-skill-z3-implementation-SKILL.txt",
+    "specs/790_solver_extension_identity_z3_cvc5/records/identity-reference-verdicts.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A git mv of a source-store directory, followed by a phase commit that declares only the NEW path in files_touched, leaves the OLD path's deletion staged-but-uncommitted in the shared git index (git stores a rename as a paired delete+add, not a single rename object). git-commit-scoped.sh's deletion-only 'cached-untracking' commit path additionally requires the ENTIRE staged index to match the declared pathspec (V11/V12 guard) -- so to land just one phase's old-path deletions when other renames are also pending in the shared index, first `git restore --staged` the OTHER pending renames' old-path halves, leaving only this phase's own old paths staged, then commit those via git-commit-scoped.sh directly.",
+      "category": "PATTERN",
+      "source_artifact": "specs/790_solver_extension_identity_z3_cvc5/summaries/01_solver-extension-identity-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "git-mv",
+        "rename-commit",
+        "staged-deletion",
+        "git-commit-scoped",
+        "V11-V12-guard"
+      ]
+    },
+    {
+      "content": "An extension needing BOTH a dispatchable task_type/routing_agents block AND a non-routing cross-type reach (another task type consuming its context as a capability) must be modeled as a hybrid: keep task_type + routing_agents, and add an EXTENSION.md 'Context Pointers' section (the same mechanism every pure-capability extension's own Context Pointers list already uses). The pure-capability precedent (git, sapience: routing_exempt: true, task_type: null, no routing_agents at all) cannot be reproduced wholesale when task_type must be kept, because extension-development.md forbids keyword_overrides on a routing-exempt extension with no routing block.",
+      "category": "PATTERN",
+      "source_artifact": "specs/790_solver_extension_identity_z3_cvc5/summaries/01_solver-extension-identity-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "extension-shape",
+        "hybrid-extension",
+        "routing-exempt",
+        "context-pointers",
+        "capability-extension"
+      ]
+    },
+    {
+      "content": "generate-context-line-counts.sh and other core scripts invoked directly from the agent-system source-store path (rather than the deployed .claude/scripts/ copy) require REPO_ROOT=\"$(pwd)\" as an explicit env-var prefix, or their own deploy-root-guard refuses (assuming a source-store invocation means a mistaken deployed-path resolution). generate-context-line-counts.sh's --only flag additionally takes the FULL resolved repo-root-relative path (agent-system/extensions/<ext>/context/<entry.path>), not the bare index-entries.json .path field value.",
+      "category": "CONFIG",
+      "source_artifact": "specs/790_solver_extension_identity_z3_cvc5/summaries/01_solver-extension-identity-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "generate-context-line-counts",
+        "deploy-root-guard",
+        "REPO_ROOT",
+        "source-store-invocation"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "deploy-headless.sh resync mode and deployed-tree orphans",
+      "value": "deploy-headless.sh's default resync mode is additive-only by design and never deletes a deployed .claude/ file whose source-store file was renamed or removed. A source-store git mv therefore leaves a stale deployed-tree copy at the OLD name until verify-deploy.sh's gate 13 (whole-tree orphan detection) catches it. Remedy: remove the stale deployed file directly (safe, since the deployed tree is gitignored and disposable) rather than running a full --wipe regenerate for one orphan.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "git-commit-scoped.sh's handling of a git mv rename across phase commits",
+      "value": "A phase commit that stages only the NEW path side of a prior git mv (via a files_touched list naming only the new path) leaves the OLD path's deletion staged-but-uncommitted -- git stores a rename as a paired delete+add, not a single rename object, so a pathspec-scoped commit naming only the new path commits only the add half. The old path's deletion must be committed as a follow-up, and git-commit-scoped.sh's deletion-only commit path requires every OTHER pending rename's old-path half to be unstaged first (git restore --staged) or it refuses (V11/V12 guard) rather than widen the commit.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "extension shape when task_type must be kept but a cross-type reach is also needed",
+      "value": "An extension needing both a dispatchable task_type/routing_agents block AND a non-routing reach from a task of a different type must be modeled as a hybrid: keep task_type + routing_agents, and add an EXTENSION.md Context Pointers section. The pure-capability precedent (git, sapience: routing_exempt true, task_type null, no routing_agents) cannot be reused wholesale when task_type must be kept, because extension-development.md forbids keyword_overrides on a routing-exempt extension with no routing block.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85
+    },
+    {
+      "subject": "orchestrator-context-budget.json's eager-load baseline move convention",
+      "value": "orchestrator-context-budget.json's eager_load.baseline_bytes is a fixed historical regression ceiling with an established, repeatedly-used remedy for an overage: a reviewed, dated append-only note entry (via Edit against a unique anchor, never a jq/sed/whole-file rewrite) plus a baseline_bytes/measured_bytes/measured_at update, rounding the new measured total up to the next 100 B. The convention explicitly tolerates both attributable small growth and unattributable pre-existing drift identically -- several prior entries in the same file record 'could not be attributed to any traceable cause' and still round up rather than block.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "verify-touched.sh's suite selector cost for a file with no narrow suite mapping",
+      "value": "verify-touched.sh's generic suite selector can resolve a disproportionately large, largely-irrelevant suite battery (observed: 73 suites for a 7-file source-store extension rename; 21 suites for a 2-file prose-only phase) that fails to complete within 10+ minutes across multiple attempts, when the touched files have no narrow suite-to-file mapping in suite-cost-hints.txt or equivalent mapping data. Direct, phase-named checks are a reasonable, faster substitute when this happens.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "check-extension-docs.sh Rule U's EXTENSION.md line limit",
+      "value": "check-extension-docs.sh's Rule U enforces a hard 60-line ceiling on every extension's EXTENSION.md merge source, independent of content richness. A newly-written EXTENSION.md section covering routing, context pointers, a shape statement, and a migration instruction for a moderately complex hybrid extension exceeded this on first draft (62 lines) and needed three compaction passes to land at exactly 60 with no content loss.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "both alias mechanisms needed for a task_type rename",
+      "value": "Renaming a task_type (z3 -> solver) requires BOTH keyword_overrides.<new>.aliases (fires only at /task creation, cannot rescue an already-persisted record) AND a duplicate old-key entry in the manifest's routing_agents block under every op (keeps an already-persisted record of the old type dispatchable). Neither mechanism substitutes for the other; both were needed.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796860871_bc3736",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 27
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 7,
+    "phases_total": 7
+  }
 }

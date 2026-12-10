@@ -2,7 +2,7 @@
 
 - **Task**: 790 - Turn the z3 extension into a solver extension that both SMT backends are
   first-class in, shaped so that a task of another type can reach it
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 9.25 hours
 - **Dependencies**: None (foundational; 791/792/793 depend on this one)
 - **Research Inputs**: specs/790_solver_extension_identity_z3_cvc5/reports/01_solver-extension-identity.md

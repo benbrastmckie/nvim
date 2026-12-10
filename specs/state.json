@@ -7347,7 +7347,7 @@
     {
       "project_name": "solver_extension_identity_z3_cvc5",
       "title": "The z3 extension becomes a solver extension: one capability extension for z3 and cvc5",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "topic": "solver-extension",
       "description": "Turn the z3 extension into a solver extension that both SMT backends are first-class in, shaped so that a task of another type can reach it. GROUND (measured 2026-12-08): the extension is 14 files -- manifest.json, EXTENSION.md, README.md, index-entries.json, opencode-agents.json, agents/z3-research-agent.md, agents/z3-implementation-agent.md, skills/skill-z3-research/SKILL.md, skills/skill-z3-implementation/SKILL.md, and five context files under context/project/z3/ (README.md, patterns/constraint-generation.md, patterns/bitvector-operations.md, domain/smt-patterns.md, domain/z3-api.md). Its task_type is z3 and its routing_agents are z3-research-agent, planner-agent, z3-implementation-agent. 36 files under agent-system/ outside extensions/z3/ carry the string z3, among them extensions/core/manifest.json, extensions/core/scripts/lib/task-type-detect.sh, extensions/core/scripts/lint/lint-agent-contracts.sh and its two test scripts, extensions/core/context/patterns/bounded-build-waiter.md, extensions/core/context/routing.md, extensions/core/merge-sources/claudemd.md, extensions/core/docs/guides/creating-extensions.md, extensions/core/index-entries.json, extensions/README.md, extensions/approvals/README.md, and four files under extensions/python/. WORK: (1) THE DISCRIMINATION, FILE BY FILE. A reference to the extension's IDENTITY -- a routing key, an agent filename, a task_type value, a curated in-scope lint array -- is renamed. A reference to the Z3 SOLVER LIBRARY is not: extensions/python/context/project/python/domain/model-checker-api.md, theory-lib-patterns.md and semantic-evaluation.md describe the ModelChecker's own use of Z3 and must be left alone. Decide each of the 36 files explicitly and record the verdict; re-derive the count at plan time rather than trusting the figure above. (2) CAPABILITY SHAPE, NOT LANGUAGE SHAPE. The workload that motivates this extension is a lean4 task, not a solver task, so an extension only its own routing can reach is the wrong shape. Model it on extensions/git/ and extensions/sapience/ -- commands, context, hooks, scripts, settings fragments -- and state in EXTENSION.md how a task of another type consumes it. Keep the task_type and its two agents for work whose subject really is a solver, and say which is which. (3) BOTH BACKENDS. Widen the context tree so cvc5 stands beside z3 rather than behind it: backend selection where the host admits a choice, the quantifier instantiation strategies (E-matching, MBQI, CEGQI, enumerative instantiation, finite model finding) and what each is for, resource-unit measurement in preference to wall time, and the encoding patterns the existing files already carry, kept and generalised. (4) THE EDGES. keyword_overrides so the task type is detected from a description; index-entries.json; opencode-agents.json; EXTENSION.md as the merge source; the README. (5) MIGRATION. Every repository that loaded the old extension must regenerate its .claude/ tree; say so where a reader will meet it, and leave the old task_type resolving rather than failing if an alias is cheap. TERRITORY ALREADY CLAIMED, checked 2026-12-08: the curated in-scope arrays of extensions/core/scripts/lint/lint-agent-contracts.sh carry a z3 entry and are also edited by open tasks 642 (not started, behind 641) and 439 (researched). Those two work on the contract bullets content; this task changes only the array value the rename makes wrong. Re-read that file live before editing it and do not restructure what they own. extensions/core/context/patterns/bounded-build-waiter.md holds the derived surface count \"z3 2\" and is contended by six open tasks (439, 454, 542, 552, 561, 641); it is NOT in this task s scope -- if the count there goes stale, leave it to the task that owns the file. The extension registers its own context through its own index-entries.json, never the core s. LEFT OUT: all cloud-offload content, which is settled separately; every file under extensions/python/ that describes the Z3 library rather than this extension; and the ModelChecker repository. DONE WHEN: the extension is named solver and carries both backends in its context tree; each of the identity references is updated and each library reference demonstrably untouched; a task of type lean4 can reach the extension's context by a route stated in EXTENSION.md; the extension installs and uninstalls cleanly into a test repository; and the system's own gates pass -- bash .claude/scripts/check-task-references.sh, bash .claude/scripts/check-record-versioning.sh, and the agent-contract lint",
@@ -7359,6 +7359,7 @@
         "agent-system/extensions/README.md",
         "agent-system/extensions/approvals/README.md",
         "agent-system/extensions/core/agents/roadmap-agent.md",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
         "agent-system/extensions/core/context/contracts/anti-analysis.md",
         "agent-system/extensions/core/context/contracts/modified-files-bullet.md",
         "agent-system/extensions/core/context/contracts/no-task-references-bullet.md",
@@ -7409,7 +7410,7 @@
         "specs/790_solver_extension_identity_z3_cvc5/records/identity-reference-verdicts.md"
       ],
       "created": "2026-12-09T05:40:50Z",
-      "last_updated": "2026-12-10T00:35:55Z",
+      "last_updated": "2026-12-10T02:30:10Z",
       "session_id": "sess_1796860871_bc3736",
       "artifacts": [
         {
@@ -7421,6 +7422,11 @@
           "path": "specs/790_solver_extension_identity_z3_cvc5/plans/01_solver-extension-identity.md",
           "type": "plan",
           "summary": "Seven-phase plan renaming the z3 extension to solver as a routing+capability hybrid, widening its context tree to both SMT backends, and renaming 25 cross-extension identity references plus the agent-contract lint triad, with all gate baselines measured at the starting commit."
+        },
+        {
+          "path": "specs/790_solver_extension_identity_z3_cvc5/summaries/01_solver-extension-identity-summary.md",
+          "type": "summary",
+          "summary": "Renamed the z3 extension to solver as a routing+capability hybrid, widened its context tree to both SMT backends, renamed 25 cross-extension identity references plus the agent-contract lint triad and collapsed-blocks fixture, and closed three self-caused redeploy regressions."
         }
       ],
       "next_artifact_number": 2,
@@ -7575,7 +7581,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 26
-      }
+      },
+      "completion_summary": "Renamed agent-system/extensions/z3/ to agent-system/extensions/solver/ as a routing+capability hybrid (task_type: solver, duplicate z3 routing alias, keyword_overrides.solver), widened its context tree to cover both z3 and cvc5 (backend selection, all five quantifier-instantiation strategies, resource-unit measurement, existing encoding patterns kept and generalised), added an EXTENSION.md Context Pointers route so a lean4 (or any other) task reaches the context without touching task_type or routing, and renamed every one of the 38 cross-reference census hits to its correct one-of-four verdict (25+6 identity, 4 library, 2 unrelated, 1 out-of-scope-identity). Closed the agent-contract lint triad and the collapsed-blocks fixture rename, then rehearsed install/uninstall both via the fixture suite and a real scratch-repository round trip, redeployed the primary repo, and fixed three self-caused redeploy regressions (an eager-load budget overage via the config file's own established dated-baseline-move convention, an EXTENSION.md 60-line overage, and a stale deployed-tree orphan) before closing. All seven plan phases are [COMPLETED]; the repository's own gates (verify-deploy.sh full run, check-task-references.sh, check-record-versioning.sh, lint-agent-contracts.sh) pass at or above the plan's recorded baselines."
     },
     {
       "project_name": "solver_cloud_offload_transport",

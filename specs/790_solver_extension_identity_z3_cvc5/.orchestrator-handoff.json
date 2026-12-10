@@ -1,26 +1,21 @@
 {
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "phases_completed": 7,
   "phases_total": 7,
-  "summary": "Wrote a seven-phase plan turning the z3 extension into a solver extension: a routing+capability hybrid that keeps task_type plus its two agents for solver-subject work and adds an EXTENSION.md Context Pointers route so a lean4 task reaches the same context without touching routing. Re-derived the cross-reference census case-insensitively at plan time and found 37 files, not the 36 the description and research report carry -- the extra one is assess-repo-health.sh, now classified and scheduled. Measured every named gate against starting commit 84274fbce: gates 3/5/13, 6/7/26 and check-task-references.sh are green, so those criteria are absolute, while check-record-versioning.sh is non-green at 3 BLOCKING / 963 ADVISORY (all pre-existing) and is phrased baseline-relative. Four issue-log entries recorded as they arose, including a previously unnoticed git-tracked .opencode/extensions/z3/ copy that diverges from the source store in 8 of 14 files and is excluded with grounds.",
+  "summary": "Renamed agent-system/extensions/z3/ to agent-system/extensions/solver/ as a routing+capability hybrid (task_type: solver, duplicate z3 routing alias, keyword_overrides.solver), widened its context tree to cover both z3 and cvc5, and added an EXTENSION.md Context Pointers route for cross-type reach. Renamed every one of the 38 census hits to its correct verdict (25+6 identity, 4 library, 2 unrelated, 1 out-of-scope-identity), closed the agent-contract lint triad and collapsed-blocks rename, rehearsed install/uninstall both via the fixture suite and a real scratch-repository round trip, redeployed, and fixed three self-caused redeploy regressions (eager-load baseline, EXTENSION.md line limit, a stale deployed orphan) before closing. All seven plan phases are [COMPLETED] and every named gate passes at or above the plan's recorded baselines.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/790_solver_extension_identity_z3_cvc5/plans/01_solver-extension-identity.md",
-      "summary": "Seven-phase plan renaming the z3 extension to solver as a routing+capability hybrid, widening its context tree to both SMT backends, and renaming 25 cross-extension identity references plus the agent-contract lint triad, with all gate baselines measured at the starting commit."
+      "type": "summary",
+      "path": "specs/790_solver_extension_identity_z3_cvc5/summaries/01_solver-extension-identity-summary.md",
+      "summary": "Renamed the z3 extension to solver as a routing+capability hybrid, widened its context tree to both SMT backends, renamed 25 cross-extension identity references plus the agent-contract lint triad and collapsed-blocks fixture, and closed three self-caused redeploy regressions."
+    },
+    {
+      "type": "other",
+      "path": "specs/790_solver_extension_identity_z3_cvc5/records/identity-reference-verdicts.md",
+      "summary": "Per-file verdict record for the full 38-item census: four categories, replacement strings for each identity row, and the .opencode/ exclusion grounds."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; every gate baseline is measured at the starting commit and no further research, revision, or division is needed.",
-    "evidence": [
-      "Census re-derived at plan time: 37 cross-referencing files (case-insensitive), correcting the report's and description's 36; the 37th (assess-repo-health.sh) is classified and scheduled",
-      "All six named gates measured at starting commit 84274fbce: gates 3/5/13, 6/7/26 and check-task-references.sh green; only check-record-versioning.sh non-green (3 BLOCKING / 963 ADVISORY, all pre-existing), so exactly one criterion is phrased baseline-relative",
-      "validate-artifact.sh passes in both default and --strict mode with 0 warnings; plan-file-scope-harvest.sh yields 52 clean entries including the __WHOLE_TREE__ sentinel",
-      "The one open research question the report left (whether to restructure index-entries.json load_when/on_demand) is settled by plan-time measurement: 156 on_demand entries exist and none has a non-empty load_when.task_types, so that combination is rejected and the EXTENSION.md pointer route is adopted"
-    ]
-  },
-  "dispatch_seq": 26
+  "dispatch_seq": 27
 }
