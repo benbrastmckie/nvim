@@ -13,8 +13,8 @@ next_project_number: 800
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,542,544,546,550,559,586,593,640,670,671,674,718,730,745,747,754,757,764,768,775,789,792,794,799 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 552,566,576,594,605,655,672,679,686,719,728,749,755,793,797 | 480,530,533,542,586,593,670,718,730,745,747,754,789,792 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,542,544,546,550,559,586,593,640,670,671,674,718,730,745,747,754,757,764,768,775,789,793,794,799 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 552,566,576,594,605,655,672,679,686,719,728,749,755,797 | 480,530,533,542,586,593,670,718,730,745,747,754,789 | core-agent-system, extensions, neovim, ... |
 | 3 | 561,595,720,729,769,798 | 552,594,719,728,755,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 454,596,721 | 561,595,720 | core-agent-system, neovim, agent-system |
 | 5 | 641,722 | 454,721 | neovim, agent-system |
@@ -105,8 +105,7 @@ next_project_number: 800
 
 ### Solver Extension
 
-792 [IMPLEMENTING] — What a solving run will cost, said as a range it can stand behind
-  └─ 793 [NOT STARTED] — The agent already solving reaches for the cloud itself,...
+793 [NOT STARTED] — The agent already solving reaches for the cloud itself,...
 
 ### Uncategorized
 
@@ -215,12 +214,13 @@ DONE WHEN: each investigation target above has a stated disposition backed by ev
 ---
 
 ### 792. What a solving run will cost, said as a range it can stand behind
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: solver-extension
 - **Dependencies**: Task 791
 - **Research**: [792_solver_cloud_cost_model_estimate/reports/01_cost-model-ledger-design.md]
 - **Plan**: [792_solver_cloud_cost_model_estimate/plans/01_cost-model-ledger-estimator.md]
+- **Summary**: [792_solver_cloud_cost_model_estimate/summaries/01_cost-model-ledger-estimator-summary.md]
 
 **Description**: Give the offload a cost model, a ledger it learns from, and an estimate that does not overstate what it knows. GROUND (measured 2026-12-08): the same batches ran 20 to 60 percent slower in full3.log than in full1.log purely because 24.7 GB was already in use when the run started, so WALL TIME IS NOT A STABLE UNIT and a point estimate would be a fiction. The known shape of the work: 31 seeded variants and 8 fixed targets, 140 SMT commands and 16 compiled model-checker runs, live-guarded alone 2017 s and live-unguarded 922 s, two liveness controls together 30 percent of a 9654 s run. Prices, read on 2026-12-09 from the ACCOUNT'S OWN `GET /v1/pricing` on `api.hetzner.cloud` -- authoritative, machine-readable, token-authenticated, and the source this task's price table must read rather than any web page. The account bills in USD (`currency: USD`) at `vat_rate: 0.000000`, so net equals gross and the EUR figures taken from the provider's web pages the day before were in the wrong currency throughout. CCX53, 32 dedicated vCPU and 128 GB: USD 0.8574 per hour in hel1, USD 1.0088 in fsn1 and nbg1, USD 1.2332 in sin. CCX43, 16 vCPU and 64 GB: USD 0.4431 in hel1. Snapshot storage (`image.price_per_gb_month`): USD 0.0199. Primary IPv4: USD 0.60 a month, USD 0.0010 hourly. Included traffic: about 55 TB on a hel1 CCX53 against about 6.6 TB in the US locations, extra at USD 1.20 per TB and USD 8.30 in sin, so egress is not a cost at this scale. `server_backup` is a flat 20 percent surcharge on the server price and is not wanted; a volume at USD 0.0767 per GB per month is nearly four times snapshot storage and is not wanted either. Billing is hourly postpaid and stops on delete. A claim that every CCX size read as currently unavailable is RETRACTED: it came from create buttons that did not resolve on a fetch, and all six sizes are visible to the account. `GET /v1/invoices` and `GET /v1/billing` both return 404 -- THERE IS NO BILLING OR SPEND ENDPOINT, so the ledger of (1) is the only machine-readable record of what was actually spent, and an invoice can be had only from the console by hand. A GitHub-hosted 96-vCPU, 384 GB runner at USD 0.252 per minute is about USD 15 per hour, roughly twenty times the price, and is the escape hatch that needs no machine managed. A full suite at half an hour to an hour on a 128 GB machine is roughly USD 0.43 to 0.86, on a compression from 9654 s that is itself unmeasured. WORK: (1) THE LEDGER. One record per offloaded target: what was built, on what shape of machine, how long it took, what it cost, and what the machine's load was. Keep it out of git where it is per-machine, and say which. (2) THE PRICE TABLE, per provider and per shape, with the date each figure was read and its source named, so a stale price is visible as stale rather than quietly wrong. Where a provider exposes prices through its own API, as Hetzner does at `GET /v1/pricing`, READ THE API rather than transcribe a web page: the currency, the VAT rate and the per-location split all came out wrong when a page was transcribed by hand. Carry the currency and the VAT rate as fields, never as an assumption. (3) THE ESTIMATOR prints a RANGE and names what the range is made of -- the ledger's own spread for that target where there is history, and the stated spread of the measurement above where there is none. It must be able to say that it does not know. Include the cold start when the warm image is absent or stale, and the egress and snapshot charges, which are small but real. (4) THE UNIT. State plainly that the estimate tightens only when a load-independent unit is available, and what that unit is: solver resource units where the host exposes them, and a named proxy otherwise. Do not invent one here. (5) WHAT IS WORTH SENDING. Derive the break-even from the ledger rather than asserting it: a target is worth renting a machine for when its local cost exceeds the rental plus the transfer, and the comparison should be printable for any target. LEFT OUT: the transport itself; the authorisation and the routing; and any change to the solving repository's encoding or its own measurement work. DONE WHEN: the ledger records a real offloaded run; the estimator prints a range with its sources named for a target with history and for one without; a stale price is reported as stale rather than used; the cold start, egress and snapshot charges appear in an estimate that needs them; and the break-even comparison is printable for any target
 

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #792
 
 - **Task**: 792 - Give the solver cloud offload a cost model, a ledger, and a range estimate
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7 hours
 - **Dependencies**: 791 (cloud offload transport) - [COMPLETED]
 - **Research Inputs**: specs/792_solver_cloud_cost_model_estimate/reports/01_cost-model-ledger-design.md

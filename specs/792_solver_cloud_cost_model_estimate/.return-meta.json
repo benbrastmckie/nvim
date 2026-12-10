@@ -1,10 +1,135 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 33,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/792_solver_cloud_cost_model_estimate/summaries/01_cost-model-ledger-estimator-summary.md",
+      "summary": "Price table, cost library, ledger annotation, estimator with break-even, and registration -- all 5 plan phases COMPLETED."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Implemented a git-tracked price table with per-figure provenance, a cost library with staleness checking, a ledger that annotates the cloud offload transport's real run records with cost and machine load, and an estimator printing a labelled never-fabricated range plus break-even. Registered all five new files and annotated two real closed Hetzner runs (real-proof-1, clean-checkout-1) on this machine."
+  },
+  "modified_files": [
+    "agent-system/extensions/solver/context/project/solver/domain/offload-pricing.json",
+    "agent-system/extensions/solver/context/project/solver/domain/offload-pricing.md",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-cost-lib.sh",
+    "agent-system/extensions/solver/scripts/tests/fixtures/offload/pricing-fixture.json",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-cost.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-ledger.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-ledger.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-provider-seam.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-estimate.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-estimate.sh",
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/README.md",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/solver/manifest.json",
+    "agent-system/extensions/solver/EXTENSION.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A sourced-only bash cost/pricing library should have every dollar-figure arithmetic helper return a JSON object {amount_usd, currency, vat_rate} rather than a bare number, so currency/VAT provenance survives through a whole arithmetic chain (lookup -> amortization -> rental total) without the caller having to re-pass or re-derive it at each step.",
+      "category": "PATTERN",
+      "source_artifact": "specs/792_solver_cloud_cost_model_estimate/summaries/01_cost-model-ledger-estimator-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "cost-model",
+        "currency",
+        "provenance",
+        "bash-library",
+        "arithmetic"
+      ]
+    },
+    {
+      "content": "A test fixture asserting staleness/freshness against a threshold (e.g. 'this entry is N days old') must patch date placeholders (__TODAY__/__STALE__) into a scratch copy via sed at test run time, never commit a literal date -- a literal date silently crosses the threshold as real time passes, turning a passing regression test into a future false failure or false pass with no code change.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/792_solver_cloud_cost_model_estimate/summaries/01_cost-model-ledger-estimator-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "test-fixture",
+        "staleness",
+        "date-placeholder",
+        "regression-test"
+      ]
+    },
+    {
+      "content": "A provider-name/secret-name leak lint scoped to a single-adapter-file invariant (grep for the literal name outside one permitted file) needs a THIRD kind of exemption beyond 'the lint's own test file' and 'a path-reference to the adapter's filename': a legitimate rate-card or config DATA file that must itself name the real provider/service. Add it as a precise, named, documented case-statement exemption rather than loosening the lint generally -- the lint still catches a LOGIC file leak (the actual hazard it exists for).",
+      "category": "INSIGHT",
+      "source_artifact": "specs/792_solver_cloud_cost_model_estimate/summaries/01_cost-model-ledger-estimator-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "leak-lint",
+        "provider-seam",
+        "exemption",
+        "architecture-invariant"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Hetzner Cloud pricing for this account (read 2026-12-09, GET /v1/pricing)",
+      "value": "currency USD, vat_rate 0.000000 (net=gross); CCX53 (32 vCPU/128 GB) hourly: hel1 0.8574, fsn1/nbg1 1.0088, sin 1.2332; CCX43 (16 vCPU/64 GB) hel1 0.4431; snapshot storage 0.0199/GB/month; primary IPv4 0.60/month and 0.0010/hour.",
+      "predicate": "measured fact is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/context/project/solver/domain/offload-pricing.json"
+    },
+    {
+      "subject": "Hetzner Cloud account API billing/spend visibility",
+      "value": "GET /v1/invoices and GET /v1/billing both return 404 on this account -- there is no machine-readable billing or spend endpoint at all; an invoice can be had only from the console by hand.",
+      "predicate": "measured fact is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/context/project/solver/domain/offload-pricing.md"
+    },
+    {
+      "subject": "Solver cloud offload cost ledger design",
+      "value": "The ledger is a read-and-annotate layer over the existing runstate run.json records, never a second logging mechanism -- only cost_usd and local_load_signal are new fields, added through the same atomic-write path every existing field already uses, avoiding a two-writers-of-the-same-fact drift risk.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-ledger.sh"
+    },
+    {
+      "subject": "hcloud CLI token availability in this environment",
+      "value": "No active hcloud context or token is configured in this environment ('hcloud server list' -> 'no active context or token'), so Hetzner prices could not be re-queried live this round; the price table carries the task record's own dated figures instead, each marked with its real read_at rather than silently treated as fresh.",
+      "predicate": "correction is",
+      "ko_type": "correction",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/context/project/solver/domain/offload-pricing.md"
+    },
+    {
+      "subject": "Solver extension's provider-name leak lint (test-solver-offload-provider-seam.sh)",
+      "value": "The lint confines 'hetzner'/'hcloud' to exactly one adapter file plus itself; any NEW file that legitimately must name the real provider (a rate-card price table, in this case) needs an explicit, per-file, documented exemption added to the lint's own case statement -- renaming a test/fixture provider to a neutral stub (e.g. 'stubprov') is preferred wherever the real name adds no value.",
+      "predicate": "constraint is",
+      "ko_type": "constraint",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/tests/test-solver-offload-provider-seam.sh"
+    },
+    {
+      "subject": "Real offloaded Hetzner runs on ccx43/hel1 for target ControlsExpect",
+      "value": "Two real closed runs (real-proof-1, clean-checkout-1), each under 3 minutes wall time, billed at exactly 1 hour each (hourly-postpaid, rounded up) at the ccx43/hel1 rate of 0.4431 USD/h -- cost_usd 0.4431 each, confirming the billed-hour-rounding-up arithmetic against real account data rather than only a fixture.",
+      "predicate": "measured fact is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-ledger.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796860871_bc3736",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 33
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 5,
+    "phases_total": 5
+  }
 }

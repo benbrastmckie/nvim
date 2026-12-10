@@ -1,26 +1,22 @@
 {
   "task_number": 792,
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Authored a light-tier, 5-phase single-chain implementation plan for the solver cloud offload cost model: a git-tracked price table carrying read_at/source per figure, a cost library with a named 30-day staleness threshold and ceil-to-billed-hour arithmetic, a ledger that annotates the transport's existing per-machine run.json records with cost and a once-at-provision load signal (including at least one real offloaded run), and an estimator printing a labelled range with a printable break-even that never invents a value for local time. Re-validated every carried premise against live state and found one gap the research report missed: index-entries.json's line_count is a generated surface, so the phase editing cloud-offload.md now regenerates it in-phase rather than deferring. Measured suite_selection_select once per non-final phase; it returns __FULL_SWEEP__ for every solver path because the solver extension is not loaded here, so each justification is a sentinel claim and the exact direct-bash invocations live in the Verification blocks.",
+  "summary": "Implemented all 5 plan phases: a git-tracked Hetzner price table with per-figure currency/vat_rate/read_at/source, a cost library with a named 30-day staleness threshold and ceil-to-billed-hour arithmetic, a ledger that additively annotates the transport's existing run.json records with cost and a once-at-provision load signal (two real closed runs on this machine, real-proof-1 and clean-checkout-1, now carry real cost/load data), and an estimator printing a labelled never-fabricated range (ledger-spread, same-shape, stated-spread, or an honest cannot-estimate) plus a break-even comparison that never asserts a dollar value for local time. Registered all five new files across manifest.json/README.md/EXTENSION.md/index-entries.json and regenerated the two affected line_counts exactly. Two caught-and-fixed provider-name-leak-lint regressions logged via issue-record.sh; all 8 solver offload suites green (82 PASS, 0 failed). All five task-record DONE WHEN clauses walked with evidence in the plan file.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/792_solver_cloud_cost_model_estimate/summaries/01_cost-model-ledger-estimator-summary.md",
+      "summary": "Implementation summary for all 5 phases: price table, cost library, ledger, estimator, registration."
+    },
+    {
       "type": "plan",
       "path": "specs/792_solver_cloud_cost_model_estimate/plans/01_cost-model-ledger-estimator.md",
-      "summary": "5-phase light-tier plan for the price table, cost library, ledger, estimator and registration."
+      "summary": "All 5 phases COMPLETED, with the DONE WHEN walkthrough and verification notes appended."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a research report whose codebase findings re-checked clean this dispatch; the one gap found is resolved inside the plan.",
-    "evidence": [
-      "validate-artifact.sh PASS with one non-blocking light-tier size WARN",
-      "plan-file-scope-harvest.sh harvests all 17 declared paths cleanly",
-      "every DONE WHEN clause maps to a named phase task and a Testing & Validation line"
-    ]
-  },
-  "dispatch_seq": 32
+  "dispatch_seq": 33
 }
