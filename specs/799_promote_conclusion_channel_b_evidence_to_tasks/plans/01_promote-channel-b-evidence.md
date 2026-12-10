@@ -271,7 +271,7 @@ output — not this count — as authoritative.
 
 ---
 
-### Phase 2: Cross-Invocation Promotion-Candidate Reader [NOT STARTED]
+### Phase 2: Cross-Invocation Promotion-Candidate Reader [COMPLETED]
 
 **Goal**: Add the one genuinely missing capability — a reader that groups channel (b)
 `conclusion_proposal_recorded` events across the full event history by canonical class and ranks
@@ -279,29 +279,34 @@ the groups by recurrence. Nothing today reads back across invocations.
 
 **Tasks**:
 
-- [ ] Create `agent-system/extensions/core/scripts/conclusion-promotion-candidates.sh`. It reads
+- [x] Create `agent-system/extensions/core/scripts/conclusion-promotion-candidates.sh`. It reads
       events via the mandated access path
       `bash .claude/scripts/events-query.sh --event-type conclusion_proposal_recorded --format json-array`
       — never a hand-rolled `jq` against the raw store — then filters to `detail.channel == "b"`.
-- [ ] Group the filtered events by `canon_class`, imported from Phase 1's module via
+      *(completed)*
+- [x] Group the filtered events by `canon_class`, imported from Phase 1's module via
       `jq -L .../lib 'import "class-fold" as cf; ...'` with the same load probe
-      `tier-selection.sh` uses.
-- [ ] Rank groups by recurrence count descending, ties broken by `severity_max` descending, then
+      `tier-selection.sh` uses. *(completed)*
+- [x] Rank groups by recurrence count descending, ties broken by `severity_max` descending, then
       by canonical class ascending for determinism. **No suppression**: a count-1 group is ranked
-      lower, never dropped — matching `audit-task-proposals.sh`'s own stated posture.
-- [ ] Emit a JSON array, one object per group, carrying: canonical class; representative raw
+      lower, never dropped — matching `audit-task-proposals.sh`'s own stated posture. *(completed)*
+- [x] Emit a JSON array, one object per group, carrying: canonical class; representative raw
       spelling (via `most_frequent_raw`); recurrence count; distinct `session_id` count; the
       maximum `severity_max` across the group; the merged `citations[]` of `{task, entry_id}`
       objects; the summed `citations_remainder`; and the source `event_id`s. These fields are what
-      Phase 5 synthesizes a proposal title and description from.
-- [ ] Tolerate an absent or empty `specs/events.jsonl` by emitting `[]` and exiting 0, matching
-      `events-query.sh`'s own never-error-on-absence contract.
-- [ ] Register `conclusion-promotion-candidates.sh` and
+      Phase 5 synthesizes a proposal title and description from. *(completed: field names
+      canonical_class, class, class_variants, count, distinct_session_count, severity_max,
+      citations, citations_remainder, event_ids)*
+- [x] Tolerate an absent or empty `specs/events.jsonl` by emitting `[]` and exiting 0, matching
+      `events-query.sh`'s own never-error-on-absence contract. *(completed)*
+- [x] Register `conclusion-promotion-candidates.sh` and
       `tests/test-conclusion-promotion-candidates.sh` in `manifest.json`'s `provides.scripts`.
-- [ ] Write `scripts/tests/test-conclusion-promotion-candidates.sh` covering: a fixture where one
+      *(completed)*
+- [x] Write `scripts/tests/test-conclusion-promotion-candidates.sh` covering: a fixture where one
       class recurs across two invocations ranks above a singleton; absent store yields `[]` and
       exit 0; citations merge across the grouped events without loss; a count-1 group is present
-      in the output rather than suppressed.
+      in the output rather than suppressed. *(completed; also added a channel-(b)-only negative
+      case not in the original enumeration)*
 
 **Timing**: 2 hours
 
