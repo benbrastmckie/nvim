@@ -14,6 +14,10 @@
 /specs/tmp
 # /.claude/tmp/ is covered by the blanket /.claude/ rule above
 /.opencode/tmp/
+# Repository-root scratch directory, same class as the three rules above: it holds working
+# copies with no consumer in the tree, and left untracked it surfaces as residue in every
+# orchestration run's own post-finalization check.
+/tmp/
 **/.postflight-pending
 **/.git-snapshot-marker
 # git-snapshot.sh --no-revert mode's untracked-file backup: ignoring it keeps a later
