@@ -1,41 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/790_solver_extension_identity_z3_cvc5/plans/01_solver-extension-identity.md",
-      "summary": "Seven-phase plan renaming the z3 extension to solver as a routing+capability hybrid, widening its context tree to both SMT backends, and renaming 25 cross-extension identity references plus the agent-contract lint triad, with all gate baselines measured at the starting commit."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; every gate baseline is measured at the starting commit and no further research, revision, or division is needed.",
-    "evidence": [
-      "Census re-derived at plan time: 37 cross-referencing files (case-insensitive), correcting the report's and description's 36; the 37th (assess-repo-health.sh) is classified and scheduled",
-      "All six named gates measured at starting commit 84274fbce: gates 3/5/13, 6/7/26 and check-task-references.sh green; only check-record-versioning.sh non-green (3 BLOCKING / 963 ADVISORY, all pre-existing), so exactly one criterion is phrased baseline-relative",
-      "validate-artifact.sh passes in both default and --strict mode with 0 warnings; plan-file-scope-harvest.sh yields 52 clean entries including the __WHOLE_TREE__ sentinel",
-      "The one open research question the report left (whether to restructure index-entries.json load_when/on_demand) is settled by plan-time measurement: 156 on_demand entries exist and none has a non-empty load_when.task_types, so that combination is rejected and the EXTENSION.md pointer route is adopted"
-    ]
-  },
-  "research_questions": [],
-  "memory_candidates": [
-    {
-      "content": "An extension in this agent system can be a routing+capability HYBRID, and that shape is forced rather than chosen when a task must both keep a dispatchable task_type and be reachable from tasks of other types. The pure-capability precedent (git, sapience) is routing_exempt: true with task_type: null and no routing_agents block at all, and context/guides/extension-development.md makes keyword_overrides a hard prohibition on such an extension, because the key would resolve to a task_type command-route-agent.sh cannot dispatch. So keeping task_type forces keeping routing_agents, and the cross-type reach is then supplied by an EXTENSION.md 'Context Pointers' section (merged into root CLAUDE.md, read by every agent at session start) rather than by index-entries.json gating. Measured constraint on the gating alternative: across every extension's index-entries.json, 156 entries carry on_demand: true and NOT ONE has a non-empty load_when.task_types -- combining them is unprecedented with untested semantics. Also: lint-routing-wiring.sh Check A FAILs any research key lacking a plan/implement counterpart, so an alias task_type key must be added to all three ops, and Check B FAILs any value naming a non-existent agent file.",
-      "category": "PATTERN",
-      "source_artifact": "specs/790_solver_extension_identity_z3_cvc5/plans/01_solver-extension-identity.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["extension-shape", "routing-exempt", "capability-extension", "keyword-overrides", "routing-wiring-lint", "on-demand-index-entry"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 790 to execute the plan",
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1796860871_bc3736_790",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 7,
-    "estimated_hours": 9.25,
-    "dependency_waves": [[1], [2], [3, 5, 6], [4], [7]]
+    "session_id": "sess_1796860871_bc3736",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 26
+  "dispatch_seq": 27
 }

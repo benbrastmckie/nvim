@@ -2,7 +2,7 @@
 
 - **Task**: 790 - Turn the z3 extension into a solver extension that both SMT backends are
   first-class in, shaped so that a task of another type can reach it
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9.25 hours
 - **Dependencies**: None (foundational; 791/792/793 depend on this one)
 - **Research Inputs**: specs/790_solver_extension_identity_z3_cvc5/reports/01_solver-extension-identity.md
@@ -208,22 +208,22 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 1: Census and the File-by-File Verdict Record [NOT STARTED]
+### Phase 1: Census and the File-by-File Verdict Record [COMPLETED]
 
 **Goal**: Re-derive the cross-reference census at HEAD and write the authoritative per-file verdict
 record that Phases 2, 5, and 6 execute against, so no phase ever runs a global substitution.
 
 **Tasks**:
 
-- [ ] Re-derive the census case-INSENSITIVELY:
+- [x] Re-derive the census case-INSENSITIVELY:
       `git grep -li 'z3' -- 'agent-system/' | grep -v '^agent-system/extensions/z3/'`. Record the
       live count. A case-SENSITIVE grep under-reports by one and must not be used.
-- [ ] Enumerate filename-only matches separately — they are invisible to every content grep:
+- [x] Enumerate filename-only matches separately — they are invisible to every content grep:
       `git ls-files 'agent-system/*' | grep -i z3 | grep -v '^agent-system/extensions/z3/'`.
-- [ ] Write `specs/790_solver_extension_identity_z3_cvc5/records/identity-reference-verdicts.md`
+- [x] Write `specs/790_solver_extension_identity_z3_cvc5/records/identity-reference-verdicts.md`
       with one row per file: path, the exact occurrence(s) quoted, the verdict, and — for an
       `identity` row — the replacement string.
-- [ ] Assign every file one of exactly four verdicts, and justify each non-`identity` verdict in
+- [x] Assign every file one of exactly four verdicts, and justify each non-`identity` verdict in
       one line:
       - `library` — leave untouched: `extensions/python/context/project/python/domain/model-checker-api.md`,
         `.../domain/theory-lib-patterns.md`, `.../patterns/semantic-evaluation.md`, and
@@ -236,10 +236,10 @@ record that Phases 2, 5, and 6 execute against, so no phase ever runs a global s
         `extensions/core/context/patterns/bounded-build-waiter.md`.
       - `identity` — everything else, including `extensions/core/scripts/assess-repo-health.sh`
         (the file the case-sensitive grep missed).
-- [ ] Record the `.opencode/extensions/z3/` exclusion in the same record with its grounds: tracked,
+- [x] Record the `.opencode/extensions/z3/` exclusion in the same record with its grounds: tracked,
       14 files, 8 of 14 differing from the source store under `diff -rq`, no live writer, no gate
       corpus coverage.
-- [ ] Record, as a follow-up rather than work: `extensions/approvals/README.md`'s "no-task-type"
+- [x] Record, as a follow-up rather than work: `extensions/approvals/README.md`'s "no-task-type"
       characterization is already inaccurate, and the report's recommendation to document a named
       extension-rename procedure in `docs/guides/creating-extensions.md`.
 
