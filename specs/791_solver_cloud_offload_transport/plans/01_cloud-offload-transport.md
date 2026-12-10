@@ -758,13 +758,13 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 9: Context Note and Extension Registration [NOT STARTED]
+### Phase 9: Context Note and Extension Registration [COMPLETED]
 
 - **Goal:** The transport is documented where a reader meets it and registered where the system
   reads it, with every measured figure from Phases 5-8 folded in and nothing asserted that this
   task did not measure.
 - **Tasks:**
-  - [ ] Write `context/project/solver/domain/cloud-offload.md`: the adapter seam and its function
+  - [x] Write `context/project/solver/domain/cloud-offload.md`: the adapter seam and its function
         contract; the root-package guard's structural rule and why it is package-ownership and
         not an extension denylist (citing lean4 #15958 as the mechanism); the snapshot
         fingerprint and its exact invalidation inputs; the `setsid nohup` + remote sentinel build
@@ -774,22 +774,22 @@ Phases within the same wave can execute in parallel.
         need `LAKE_ARTIFACT_CACHE`, a tool reading the build directory needs
         `LAKE_RESTORE_ARTIFACTS`, lean4 #16924 and #15958, and `lake pack`/`lake unpack` as the
         stated fallback.
-  - [ ] Add an `index-entries.json` entry for the new note with a `summary` that describes what
+  - [x] Add an `index-entries.json` entry for the new note with a `summary` that describes what
         the note actually says, then run `bash .claude/scripts/generate-context-line-counts.sh
         --write` to reconcile the derived `line_count`. That script writes to the source store and
         needs only the already-deployed `scripts/` tree, so this is fixable here and is NOT
         deferred to Phase 10.
-  - [ ] Correct `EXTENSION.md`: its "Shape" paragraph currently states the extension
+  - [x] Correct `EXTENSION.md`: its "Shape" paragraph currently states the extension
         "Deliberately does not provide: commands, hooks, **scripts**, a settings fragment", which
         this task falsifies. Add a short Cloud Offload subsection naming the entry-point scripts
         and pointing at the new context note. **This file is exactly 60 lines at the starting
         commit, which is `check-extension-docs.sh` Rule U's ceiling** — so trim at least as many
         lines as are added, in this same phase, and re-measure.
-  - [ ] Update `README.md`: add the offload scripts to the extension's own inventory, and add a
+  - [x] Update `README.md`: add the offload scripts to the extension's own inventory, and add a
         Context Tree row for the new note with its registration description and a review
         conclusion.
-  - [ ] Update `context/project/solver/README.md` to index the new domain note.
-  - [ ] **Registration-description review**, reaching a conclusion rather than assuming one:
+  - [x] Update `context/project/solver/README.md` to index the new domain note.
+  - [x] **Registration-description review**, reaching a conclusion rather than assuming one:
         `context/project/solver/README.md` is itself a registered note whose content this phase
         edits, so read BOTH of its registration descriptions against its new content — its
         `README.md` Context Tree row ("Context index covering both backends and every file
@@ -797,7 +797,7 @@ Phases within the same wave can execute in parallel.
         still describes the file. The row's "every file below" phrasing is the specific thing to
         check, since this phase adds a file below it. Record the conclusion either way; "no
         registration change required" is not a default.
-  - [ ] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` and confirm
+  - [x] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` and confirm
         `provides.scripts` needs no further change (every script was reconciled in its own
         phase); commit any residue with this phase's files.
 - **Timing:** 1.5 hours

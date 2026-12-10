@@ -1,0 +1,141 @@
+# Cloud Offload Transport
+
+Sends a Lake target to a rented machine, builds it there, and brings the root package's build
+outputs home into the local Lake cache. The unit of offload is a Lake target: cvc5 is linked
+into the Lean process, so no separate solver process exists to intercept at the query level.
+
+## The Adapter Seam
+
+`lib/solver-offload-provider.sh` is the provider-agnostic dispatcher: it resolves
+`SOLVER_OFFLOAD_PROVIDER` (default read from a config file), sources
+`lib/solver-offload-provider-<name>.sh`, and asserts the adapter defines all fourteen contract
+functions (`provider_preflight`, `provider_server_types`, `provider_locations`,
+`provider_create`, `provider_create_from_snapshot`, `provider_wait_ready`,
+`provider_list_owned`, `provider_destroy`, `provider_snapshot_create`, `provider_snapshot_find`,
+`provider_snapshot_delete`, `provider_quota_report`, `provider_ssh_key_pubkey`,
+`provider_list_all`) -- a missing function is a loud refusal naming the function and the
+adapter, never a silent no-op. Exactly one file, `lib/solver-offload-provider-hetzner.sh`, is
+permitted to name the provider, its CLI, or its token; a provider-name leak lint
+(`tests/test-solver-offload-provider-seam.sh`) keeps this true over time. The contract grew from
+eleven to fourteen functions during implementation, exactly as anticipated: a provider-agnostic
+script needing a provider-specific lookup (the SSH key's public-key material; the full,
+unfiltered resource inventory for shared-account visibility) gets a new contract function
+rather than calling the adapter's own internal helper directly.
+
+## The Root-Package Guard
+
+**The mappings file has no path field.** `lake build -o <mappings> ...` records no per-output
+PATH at all -- confirmed live: the real schema is a bare JSON array per line,
+`[<hash>, "<cacheFile>.ltar"]`, after a schema-version string on line 1. The guard's structural
+check is anchored on this hash, never on a path.
+
+**The guard is two mechanisms, not one, because the two sides of the transport are not
+symmetric.** On the REMOTE side, right after a fresh build, `$LAKE_CACHE_DIR/outputs/<pkg>/<hash>.json`
+bookkeeping has just been populated for every module built -- `guard_check_mappings`/
+`guard_check_staging_dir` derive package ownership from this directly: any hash not filed under
+the root package's own directory is refused, naming the hash and (if found) the offending
+package. On the LOCAL side, before `unstage` ever runs, this same lookup is structurally unable
+to work: the local machine has, by construction, never built this run's new content, so a
+bookkeeping-based check would report every legitimate new artifact as "unknown provenance" -- a
+false refusal of the transport's own purpose. The local side instead verifies CONTENT IDENTITY
+against the remote's already-passed verdict:
+`guard_write_verified_marker` stamps a sha256 of the validated `outputs.jsonl` into the staging
+directory on the remote; `guard_check_verified_marker` refuses locally unless that marker is
+present and its stamped hash matches the transferred file's actual hash. This is sound because
+`rsync --checksum` already guarantees transfer fidelity for every byte, including the marker.
+
+**Fail closed on every uncertainty**: an unreadable/missing mappings file, an unparseable
+record, a missing cache-bookkeeping tree, or an unknown-provenance hash. None pass by default.
+
+## The Fingerprint
+
+A digest over the `lean-toolchain` file's content plus the pinned revision of every dependency
+that builds a NATIVE artifact -- a changed Lean-only dependency's pin does not invalidate the
+digest; a changed native-building dependency's pin, or the toolchain itself, does.
+
+**The native-building set is derived from a single static signal**: a `precompileModules :=
+true` / `precompileModules = true` setting, or an `extern_lib` declaration, anywhere in the
+dependency's own `lakefile.lean`/`lakefile.toml` (comment-stripped, so a disabled
+`-- precompileModules := true` line never counts). This is a pure function of the repository's
+own pinned state -- the same `lake-manifest.json` always derives the same native-set, on any
+machine, in any local build-history state, which is the property a fingerprint used to decide
+snapshot reuse must have. A detector based on whether a `.so` file happens to already exist on
+disk does NOT have this property: a build-order side effect (one precompiled package forcing a
+dependency it imports to also be built as a shared object, even though that dependency declares
+no `precompileModules`/`extern_lib` of its own) can make the SAME pinned dependency set look
+native-building on one machine and not on another. The static-only check correctly captures
+every dependency this transport's own research named as the native-risk set: `cvc5` (FFI/native
+library), `auto` (platform-specific binary download), `smt` (`precompileModules`). The accepted
+gap: a dependency native-built only as a side effect of another package's own requirement, with
+no static declaration of its own, is not detected.
+
+**Precondition on a clean checkout**: the native-set derivation reads each dependency's own
+`.lake/packages/<dep>/lakefile.*`, which does not exist until dependencies are resolved.
+`solver-offload-preflight.sh`'s check (h), when given `--repo`, runs `lake env printenv` --
+confirmed live to clone every pinned dependency at its exact manifest revision, never an
+upgrade -- satisfying this precondition without a build.
+
+## The Run Script
+
+Eight resumable steps, each recorded via `runstate_mark`: `preflight -> provision -> sync ->
+build -> stage -> return -> unstage -> destroy`. Re-invoking with the same `--run-id` resumes at
+the first incomplete step. `--dry-run` changes ONLY the remote-operation seam
+(`_remote_exec`/`_remote_copy_to`/`_remote_copy_from`, routed to a local stand-in); it never
+changes which `provider_*` functions get called, so an injected adapter failure is still
+observable under dry-run.
+
+**Transport**: `git bundle create` locally, `scp`, `git clone` on the remote -- never a plain
+remote clone of the GitHub remote, since the working branch runs ahead of it. The warm
+snapshot's own prior sync leaves a stale `/root/offload-repo`; the sync step removes it before
+re-cloning. `jq` (required by the guard) and `unzip` (required by `cvc5`'s and `auto`'s own
+download-and-extract build steps) are ensured present, idempotently, since a snapshot predating
+a bootstrap fix must not need a full rebuild.
+
+**Build**: `LAKE_ARTIFACT_CACHE=true lake build -o outputs.jsonl --package <RootPkg> <Target>`,
+launched under `setsid nohup` on the remote side, polled from the local side with a bounded
+waiter -- detaching on the calling side instead makes the SSH connection the build's lifeline,
+and a dropped connection then takes the build down with it. `--package` is always passed
+explicitly.
+
+**Unstage**: `lake cache unstage <dir>` runs under an exclusive `flock` keyed on the resolved
+toolchain's own cache directory, guarding against lean4 #16924 (non-atomic concurrent restores,
+no hash check on read). `lake pack`/`lake unpack` is the stated fallback for a staging path that
+cannot be used -- heavier, no per-module dedup, but moves the same outputs.
+
+**Disposal**: an `EXIT` trap drives the ordinary-completion and in-process-error cases; the
+durable run record (written before any create call) is what `solver-offload-reap.sh` uses to
+recover from an outright kill. A resource that the provider created, even when
+`provider_create`'s own id-parsing fails -- an advisory line from the provider's CLI ahead of
+its JSON output can silently break the parse while the server is genuinely created -- is still
+found and destroyed via the label-scoped `provider_list_owned` query -- never merely consulted
+and left running.
+
+**SSH on an ephemeral fleet**: every ssh/scp/rsync call uses `StrictHostKeyChecking=no` plus
+`UserKnownHostsFile=/dev/null`, deliberately: this account's small IPv4 pool reassigns the same
+address to a different server (and host key) across runs, and host-key pinning protects against
+nothing here -- every target is a server this same run created and destroys within the hour.
+Readiness is a real authenticated SSH command, never a bare TCP connect (sshd can accept the
+port before cloud-init finishes provisioning the key).
+
+## The Warm Image
+
+Pays the cold dependency build once (measured: ~1000-1100 s, ~1329 Lake jobs, on a `ccx43`), and
+snapshots it with the fingerprint stamped into the snapshot's own description. `provider_create`
+refuses outright ("image disk is bigger than server type disk") when a server type's disk is
+smaller than the snapshot's origin disk -- `solver-offload-run.sh --force-cold` skips the
+snapshot-preference check entirely for a cheap-instance run that needs no pre-built dependency
+tree (the disposal proof, for instance).
+
+## The Toolchain's Own Caveats
+
+- The Lake artifact cache is documented as experimental.
+- Both the remote build and the local `unstage` need `LAKE_ARTIFACT_CACHE=true`.
+- A tool reading the build directory (rather than only the cache) needs
+  `LAKE_RESTORE_ARTIFACTS`.
+- lean4 #15958: an `extern_lib`/custom-target job's artifacts can be filed under whichever root
+  fetched them first, and the dependency's own `enableArtifactCache` setting is ignored -- this
+  is the upstream mechanism the guard exists for, not a platform-mismatch argument on its own.
+- lean4 #16924: non-atomic concurrent restores, no hash check on read -- why `unstage` is
+  serialised under `flock`.
+- `lake pack`/`lake unpack`: the stated whole-`buildDir` fallback when the staging path cannot
+  be used.

@@ -180,8 +180,36 @@
       ]
     },
     {
+      "path": "project/solver/domain/cloud-offload.md",
+      "line_count": 141,
+      "load_when": {
+        "agents": [
+          "solver-research-agent",
+          "solver-implementation-agent"
+        ],
+        "task_types": [
+          "solver",
+          "z3"
+        ]
+      },
+      "domain": "project",
+      "subdomain": "solver",
+      "summary": "The cloud offload transport: provider adapter seam, two-sided root-package guard, native-building-set fingerprint, resumable run script, warm image, and the toolchain's own caveats",
+      "keywords": [
+        "cloud-offload",
+        "lake",
+        "artifact-cache",
+        "provider-adapter",
+        "guard",
+        "fingerprint"
+      ],
+      "topics": [
+        "solver-cloud-offload"
+      ]
+    },
+    {
       "path": "project/solver/README.md",
-      "line_count": 76,
+      "line_count": 80,
       "load_when": {
         "agents": [
           "solver-implementation-agent",
@@ -194,7 +222,7 @@
       },
       "domain": "project",
       "subdomain": "solver",
-      "summary": "Solver extension context overview and navigation, covering both backends",
+      "summary": "Solver extension context overview and navigation, covering both backends and the cloud offload transport",
       "keywords": [
         "z3",
         "cvc5",

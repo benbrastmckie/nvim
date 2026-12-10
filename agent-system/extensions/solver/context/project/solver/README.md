@@ -1,17 +1,21 @@
 # Solver Context
 
-This directory contains context files for SMT solver development, covering both z3 and cvc5.
-The tree is backend-neutral where content applies to both, and names the backend explicitly
-where it does not — see each file for which parts carry that distinction.
+This directory contains context files for SMT solver development (both z3 and cvc5) and for the
+cloud offload transport, a separate capability from backend choice. The backend-facing tree is
+backend-neutral where content applies to both and names the backend explicitly where it does
+not — see each file for which parts carry that distinction.
 
 ## Structure
 
-- `domain/` - Solver API reference (z3 and cvc5), backend selection, SMT-LIB patterns and tactics
+- `domain/` - Solver API reference (z3 and cvc5), backend selection, SMT-LIB patterns and
+  tactics, and the cloud offload transport
 - `patterns/` - Constraint generation, bitvector operations, quantifier instantiation strategies,
   resource-unit measurement
 
 ## Key Files
 
+- `domain/cloud-offload.md` - the cloud offload transport: provider adapter seam, two-sided
+  root-package guard, native-building-set fingerprint, resumable run script, and warm image
 - `domain/solver-apis.md` - z3 and cvc5 Python API reference, with SMT-LIB2 named as the shared
   backend-neutral exchange target
 - `domain/backend-selection.md` - how to choose a backend when the host admits a choice, and why

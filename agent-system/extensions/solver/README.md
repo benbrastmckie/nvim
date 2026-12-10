@@ -46,11 +46,30 @@ No dedicated commands. Use the core research, plan, and implement phases (dispat
 |-----------|----------------|---------------------|
 | `solver` | WebSearch, WebFetch, Read | Read, Write, Edit, Bash (python, z3, cvc5) |
 
+## Cloud Offload Scripts
+
+Provision a rented machine, build one Lake target there, and bring its outputs home into the
+local Lake cache -- see `context/project/solver/domain/cloud-offload.md` for the full mechanism.
+
+| Script | Purpose |
+|--------|---------|
+| `scripts/solver-offload-preflight.sh` | Checks every provisioning precondition, never assumes |
+| `scripts/solver-offload-run.sh` | The resumable 8-step transport with guaranteed disposal |
+| `scripts/solver-offload-reap.sh` | Label-scoped disposal from the durable run record |
+| `scripts/solver-offload-snapshot.sh` | Creates, finds, and prunes the warm dependency image |
+| `scripts/lib/solver-offload-provider.sh` | Provider-agnostic dispatcher and contract assertion |
+| `scripts/lib/solver-offload-provider-hetzner.sh` | The one adapter naming any provider particular |
+| `scripts/lib/solver-offload-guard-lib.sh` | The root-package guard (remote derivation, local content-identity check) |
+| `scripts/lib/solver-offload-runstate-lib.sh` | Durable, atomically-written run records |
+| `scripts/lib/solver-offload-toolchain-lib.sh` | Resolves `lake` through the target repo's own pin |
+| `scripts/lib/solver-offload-fingerprint-lib.sh` | The native-building-set digest for snapshot reuse |
+
 ## Context Tree
 
 | File | Registration description | Review conclusion |
 |------|---------------------------|--------------------|
-| `context/project/solver/README.md` | Context index covering both backends and every file below | Updated to index both backends rather than a single one |
+| `context/project/solver/README.md` | Context index covering both backends and every file below | Reviewed again for the Cloud Offload note: "every file below" still holds generically (the note is now indexed below it); the row needed no change |
+| `context/project/solver/domain/cloud-offload.md` | The cloud offload transport: provider adapter seam, two-sided root-package guard, native-building-set fingerprint, resumable run script, warm image, and the toolchain's own caveats | New file; no existing registration description to review |
 | `context/project/solver/domain/solver-apis.md` | z3 and cvc5 Python API reference and examples | Updated to cover both backends plus SMT-LIB2 as the shared exchange target, keeping the full z3 API content |
 | `context/project/solver/domain/smt-patterns.md` | SMT-LIB patterns and tactics for both backends, with cvc5 equivalents given where they exist | Updated to state explicitly which z3 tactics have no cvc5 equivalent rather than implying full parity |
 | `context/project/solver/domain/backend-selection.md` | How to choose a backend when the host admits a choice, and the non-transferability of benchmark figures across backends | New file; no existing registration description to review |
