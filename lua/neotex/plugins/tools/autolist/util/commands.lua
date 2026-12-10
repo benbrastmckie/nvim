@@ -47,23 +47,6 @@ function M.setup()
     end
   end, {})
   
-  -- Debugging command
-  vim.api.nvim_create_user_command('DebugMappings', function()
-    local modes = {'i', 'n', 'v'}
-    local keys = {'<Tab>', '<S-Tab>', '<C-D>'}
-    
-    for _, mode in ipairs(modes) do
-      for _, key in ipairs(keys) do
-        print(string.format("Mode: %s, Key: %s", mode, key))
-        vim.cmd(string.format("verbose %smap %s", mode, key))
-        print("---")
-      end
-    end
-  end, {})
-  
-  -- Define global functions for backward compatibility
-  _G.IncrementCheckbox = operations.toggle_checkbox
-  _G.DecrementCheckbox = operations.toggle_checkbox_reverse
 end
 
 return M

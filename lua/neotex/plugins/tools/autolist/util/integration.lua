@@ -17,11 +17,6 @@ function M.setup()
             local blink = require('blink.cmp')
             if blink then
               blink.hide()
-              _G._prevent_cmp_menu = true
-
-              vim.defer_fn(function()
-                _G._prevent_cmp_menu = false
-              end, 1500)
             end
           end)
         end

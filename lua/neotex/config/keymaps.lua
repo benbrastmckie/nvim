@@ -312,12 +312,15 @@ function M.setup()
       vim.keymap.set("v", "d", "d<cmd>AutolistRecalculate<cr>",
         { buffer = true, desc = "Delete and recalculate" })
     else
-      -- Fallback keybindings when autolist module is unavailable
-      buf_map(0, "i", "<CR>", "<CR><cmd>AutolistNewBullet<cr>", "New bullet point")
-      buf_map(0, "n", "o", "o<cmd>AutolistNewBullet<cr>", "New bullet below")
-      buf_map(0, "n", "O", "O<cmd>AutolistNewBulletBefore<cr>", "New bullet above")
-      buf_map(0, "n", "<C-n>", "<cmd>lua IncrementCheckbox()<CR>", "Increment checkbox")
-      buf_map(0, "n", "<A-n>", "<cmd>lua DecrementCheckbox()<CR>", "Decrement checkbox")
+      -- The autolist util module failed to load (the pcall above returned false), which means
+      -- list_operations.lua -- and therefore the AutolistNewBullet/AutolistNewBulletBefore
+      -- commands these fallback maps would have called -- are unavailable too. Surface the
+      -- real failure instead of installing maps that would silently do nothing.
+      vim.notify(
+        "neotex.plugins.tools.autolist.util failed to load; markdown list keymaps not installed",
+        vim.log.levels.ERROR
+      )
+      return
     end
   end
 

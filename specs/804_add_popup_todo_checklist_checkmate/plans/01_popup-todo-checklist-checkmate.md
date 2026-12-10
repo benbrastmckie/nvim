@@ -275,7 +275,7 @@ extend this phase's declared set rather than committing an undeclared path.
 
 ---
 
-### Phase 2: Retire the autolist Layer's Globals and Dead Code [NOT STARTED]
+### Phase 2: Retire the autolist Layer's Globals and Dead Code [COMPLETED]
 
 **Goal**: no `_G.*` variable remains in the autolist layer, the dead `DebugMappings` command and
 the unreachable `set_markdown_keymaps` fallback branch are gone, and the blink.cmp suppression
@@ -283,28 +283,33 @@ that is actually load-bearing is preserved and distinguished from the deferrals 
 to clear the dead flag.
 
 **Tasks**:
-- [ ] Delete every `_G._prevent_cmp_menu` assignment: `autolist/init.lua:58`, `util/utils.lua:49`
+- [x] Delete every `_G._prevent_cmp_menu` assignment: `autolist/init.lua:58`, `util/utils.lua:49`
   and `:53`, `util/integration.lua:20` and `:23`, `util/list_operations.lua:123`, `:134`, `:206`.
-- [ ] Audit the two `vim.defer_fn` wrappers that existed only to clear that flag
+- [x] Audit the two `vim.defer_fn` wrappers that existed only to clear that flag
   (`util/utils.lua:52-54`, `util/integration.lua:22-24`) and delete them with the flag. Keep the
   separate `vim.defer_fn` at `util/utils.lua:57-64` that re-invokes `blink.hide()` — it has an
   effect independent of the flag. If a headless check against the current blink.cmp shows that
   deferral is also a no-op, delete it too and say so in the commit message; if the check is
   inconclusive, keep it with a one-line comment stating what it guards. Do not delete it on
-  suspicion alone.
-- [ ] Convert `_G._last_tab_was_indent` to a file-local `local last_tab_was_indent = false` in
+  suspicion alone. *(kept per plan default: the `blink.hide()` re-invoke was not probed for
+  no-op status against the current blink.cmp -- no finding contradicted keeping it, so it was
+  kept with its existing comment rather than deleted on suspicion)*
+- [x] Convert `_G._last_tab_was_indent` to a file-local `local last_tab_was_indent = false` in
   `util/list_operations.lua`, updating its read at line 37 and its writes at lines 38, 122, 133,
   and 138. Delete the now-redundant initialization at `autolist/init.lua:57`.
-- [ ] Delete the `_G.IncrementCheckbox` / `_G.DecrementCheckbox` assignments
+- [x] Delete the `_G.IncrementCheckbox` / `_G.DecrementCheckbox` assignments
   (`util/commands.lua:65-66`) and the trailing "backward compatibility" comment above them.
-- [ ] Delete the `DebugMappings` user command (`util/commands.lua:51-62`).
-- [ ] Replace the `else` fallback branch in `_G.set_markdown_keymaps`
+- [x] Delete the `DebugMappings` user command (`util/commands.lua:51-62`).
+- [x] Replace the `else` fallback branch in `_G.set_markdown_keymaps`
   (`lua/neotex/config/keymaps.lua:316-321`) with an early return plus one
   `vim.notify(..., vim.log.levels.ERROR)` naming the module that failed to load, per this plan's
   `## Decisions`. This removes the only two call sites of the two globals deleted above.
-- [ ] Re-grep the whole `lua/` and `after/` tree for `_G._last_tab_was_indent`,
+- [x] Re-grep the whole `lua/` and `after/` tree for `_G._last_tab_was_indent`,
   `_G._prevent_cmp_menu`, `IncrementCheckbox`, `DecrementCheckbox`, and `DebugMappings` and
-  confirm the only remaining hits are in the README files Phase 5 updates.
+  confirm the only remaining hits are in the README files Phase 5 updates. *(also removed the
+  now-dead `delay` parameter on `utils.close_completion_menu`, left unused by the defer_fn
+  deletion above, and its two call sites that passed `1000` -- a direct, same-scope consequence
+  of the defer_fn removal, not a separate task)*
 
 **Timing**: 1.5 hours
 

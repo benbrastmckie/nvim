@@ -68,7 +68,7 @@ next_project_number: 805
   └─ 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
   └─ 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
     └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
-799 [NOT STARTED] — Turn recorded conclusion channel (b) evidence into open...
+799 [RESEARCHING] — Turn recorded conclusion channel (b) evidence into open...
 
 ### Agent System
 
@@ -101,7 +101,7 @@ next_project_number: 805
 
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
-764 [RESEARCHED] — Carve out the gitignored-specs case in...
+764 [PLANNING] — Carve out the gitignored-specs case in...
 
 ### Uncategorized
 
@@ -201,7 +201,7 @@ DONE WHEN
 ---
 
 ### 799. Turn recorded conclusion channel (b) evidence into open tasks, ranked by recurrence
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 803
@@ -433,7 +433,7 @@ VERIFY: REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/measure-eager
 ---
 
 ### 764. Carve out the gitignored-specs case in task-landing-verify.sh's V2 attribution predicate
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 803

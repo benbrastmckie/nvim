@@ -35,24 +35,14 @@ function M.silent_exec(func)
 end
 
 -- Close completion menu and prevent reopening
-function M.close_completion_menu(delay)
-  delay = delay or 1000
-
+function M.close_completion_menu()
   pcall(function()
     local blink = require('blink.cmp')
     if blink and blink.is_visible() then
       blink.hide()
     end
   end)
-  
-  -- Set flag to prevent cmp menu from reopening right away
-  _G._prevent_cmp_menu = true
-  
-  -- Clear the prevent_cmp_menu flag after a delay
-  vim.defer_fn(function()
-    _G._prevent_cmp_menu = false
-  end, delay)
-  
+
   -- Add a final close at the very end
   vim.defer_fn(function()
     pcall(function()

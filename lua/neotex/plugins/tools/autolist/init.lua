@@ -53,10 +53,6 @@ return {
       integration.setup()
     end
     
-    -- Set up global flags for tracking state
-    _G._last_tab_was_indent = false
-    _G._prevent_cmp_menu = false
-    
     -- Setup autocomds for markdown files
     vim.api.nvim_create_autocmd("FileType", {
       pattern = { "markdown", "norg" },

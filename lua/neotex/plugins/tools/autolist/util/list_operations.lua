@@ -3,6 +3,10 @@ local M = {}
 local utils = require("neotex.plugins.tools.autolist.util.utils")
 local auto = nil
 
+-- Tracks whether the last Tab press was consumed as a list indent, so the next
+-- non-list Tab falls through to standard behavior instead of re-triggering cmp.
+local last_tab_was_indent = false
+
 -- Will be set during initialization
 local function init_auto()
   if not auto then
@@ -34,8 +38,8 @@ function M.tab_handler()
   end
   
   -- If we just used Tab for indentation, don't trigger cmp
-  if _G._last_tab_was_indent then
-    _G._last_tab_was_indent = false
+  if last_tab_was_indent then
+    last_tab_was_indent = false
     return vim.api.nvim_replace_termcodes("<Tab>", true, true, true)
   end
   
@@ -118,24 +122,22 @@ function M.indent_list_item()
   -- Determine if we're on a list item
   if not utils.is_list_item(line) then
     -- Not on a list item, use default Tab behavior
-    -- Reset our flags
-    _G._last_tab_was_indent = false
-    _G._prevent_cmp_menu = false
-    
+    -- Reset our flag
+    last_tab_was_indent = false
+
     vim.api.nvim_feedkeys(
       vim.api.nvim_replace_termcodes("<Tab>", true, true, true),
       'n', true
     )
     return
   end
-  
-  -- Set flags
-  _G._last_tab_was_indent = true
-  _G._prevent_cmp_menu = true
-  
+
+  -- Set flag
+  last_tab_was_indent = true
+
   -- Clear the flag after a short delay
   vim.defer_fn(function()
-    _G._last_tab_was_indent = false
+    last_tab_was_indent = false
   end, 300)
   
   -- Schedule text modification for next event cycle
@@ -176,7 +178,7 @@ function M.indent_list_item()
     end
     
     -- Close completion menu again with longer delay
-    utils.close_completion_menu(1000)
+    utils.close_completion_menu()
   end)
 end
 
@@ -201,9 +203,6 @@ function M.unindent_list_item()
     )
     return
   end
-  
-  -- Set flag to prevent cmp menu from opening
-  _G._prevent_cmp_menu = true
   
   -- Check if there's indentation to remove
   local indent = line:match("^%s*") or ""
@@ -250,7 +249,7 @@ function M.unindent_list_item()
   end
   
   -- Close any open completion menu again to be sure
-  utils.close_completion_menu(1000)
+  utils.close_completion_menu()
 end
 
 -- Increment checkbox state in a list item
