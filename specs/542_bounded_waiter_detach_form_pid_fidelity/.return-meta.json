@@ -1,48 +1,32 @@
 {
-  "status": "researched",
-  "dispatch_seq": 27,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/542_bounded_waiter_detach_form_pid_fidelity/reports/01_detach-form-pid-fidelity-guidance.md",
-      "summary": "Confirms both dependencies (439, 538) are already satisfied, verifies every premise claim in the dispatch against live file content, flags a stale '27 agent files' figure (live count 24) and a dependency-chain naming mismatch (neither blocking), and recommends generate-context-line-counts.sh --write --only for the index-entries.json update."
+      "type": "plan",
+      "path": "specs/542_bounded_waiter_detach_form_pid_fidelity/plans/01_detach-form-pid-fidelity-guidance.md",
+      "summary": "Light-tier 2-phase plan: two additive guidance passages in bounded-build-waiter.md (launch-side PID-fidelity condition under Rule 2; PID-persistence step in the sizing subsection) plus derived line_count reconciliation, then protected-surface byte-identity verification and redeploy."
     }
   ],
-  "next_steps": "Run /orchestrate 542 to create the implementation plan for the two guidance additions (detach-form condition near Rule 2; PID-persistence step in the Sizing subsection) plus the index-entries.json line_count update.",
-  "landing_target": {
-    "resolved": true,
-    "kind": "document-or-manual-section",
-    "target": "agent-system/extensions/core/context/patterns/bounded-build-waiter.md#Required-Rules (Rule 2) and #Sizing-a-Wait-Near-the-Per-Call-Ceiling",
-    "obstruction": null
-  },
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Self-contained spec with explicit acceptance criteria and exact wording boundaries; touches two files (one prose file at two named insertion points, one mechanically-regenerated index entry) with no phase-ordering dependency between them -- a short plan naming the two edit sites and the verification sequence adds value without needing waves.",
-    "evidence": ["two files touched", "both declared dependencies already completed", "edit sites and do-not-touch passages already pinpointed by line/section", "no shared territory with concurrent siblings on these two files"]
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a research report that confirmed every edit site, both protected passages, and the sanctioned mechanisms; no further research, revision, or division needed.",
+    "evidence": [
+      "route_verdict light_plan read from specs/state.json; Plan Tier set to light accordingly",
+      "validate-artifact.sh reports PASS with one non-blocking light-tier size WARN",
+      "plan-file-scope-harvest.sh yields the two declared source-store paths plus the __WHOLE_TREE__ sentinel for the redeploy phase",
+      "suite_selection_select run once over phase 1's whole declared path set returned 15 real suite basenames, no __FULL_SWEEP__ sentinel"
+    ]
   },
-  "proposed_file_scope": [],
-  "memory_candidates": [
-    {
-      "content": "generate-context-line-counts.sh --write --only <full-repo-root-relative-path> is the sanctioned narrow-write tool for correcting a single index-entries.json line_count entry: it recomputes from wc -l and writes only the named entry, leaving every other entry (including other entries in the same extension's index-entries.json) untouched. It requires the full path agent-system/extensions/<ext>/context/<entry.path>, not the bare entry.path stored in the JSON -- the bare form is refused with exit 2. Preferred over a hand JSON edit or a bulk jq rewrite (which reflows unrelated formatting across the whole file).",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/542_bounded_waiter_detach_form_pid_fidelity/reports/01_detach-form-pid-fidelity-guidance.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["generate-context-line-counts", "index-entries.json", "line_count", "narrow-write", "jq-avoidance"]
-    },
-    {
-      "content": "A documentation task whose own prose must describe a forbidden shell shape (e.g. a forking-detach waiter pattern) can trip validate-bounded-waiter.sh's PreToolUse hook when written via a Bash heredoc (cat <<'EOF'), because the hook matches raw command text including heredoc payloads and the description's own words can supply all three legs of its blocking conjunction. Use a non-Bash file-writing tool (Write/Edit) for this family of edits instead of a heredoc.",
-      "category": "PATTERN",
-      "source_artifact": "specs/542_bounded_waiter_detach_form_pid_fidelity/reports/01_detach-form-pid-fidelity-guidance.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["validate-bounded-waiter.sh", "heredoc", "false-positive", "PreToolUse", "write-tool-choice"]
-    }
-  ],
+  "phase_count": 2,
+  "estimated_hours": 1.5,
+  "dependency_waves": 2,
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 542 to execute the plan",
   "metadata": {
     "session_id": "sess_1796933373_84b121_542",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 9,
-    "issue_log_contribution": 3
-  }
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 28
 }
