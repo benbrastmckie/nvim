@@ -387,26 +387,29 @@ lint for the snapshot path the sentinel reflects.
 
 ---
 
-### Phase 4: Structural Anti-Regression Lint Across All Three Call Sites [NOT STARTED]
+### Phase 4: Structural Anti-Regression Lint Across All Three Call Sites [COMPLETED]
 
 **Goal**: A check that fails if any future edit reintroduces the identifier-only decision at any
 disposal call site — the property the task asks to be pinned, asserted structurally rather than
 only through one call site's behavior.
 
 **Tasks**:
-- [ ] Add to `agent-system/extensions/solver/scripts/tests/test-solver-offload-dispose.sh` a
+- [x] Add to `agent-system/extensions/solver/scripts/tests/test-solver-offload-dispose.sh` a
       structural lint over the three disposal call sites asserting, for each: the shared function
       is called; `provider_list_owned` is **not** called directly by that script's disposal path
       (the library owns the query); and no identifier-emptiness test gates a label query inside
-      it.
-- [ ] Make each assertion name the file and the function it checks, and state in a comment what
+      it. *(completed: S1/S2/S3 assertions, 7 checks total)*
+- [x] Make each assertion name the file and the function it checks, and state in a comment what
       failure it exists to catch, so a future reader does not weaken it to make an unrelated
       refactor pass. Follow the shape the provider-name leak lint in
       `test-solver-offload-provider-seam.sh` already uses for a structural assertion in this
-      extension.
-- [ ] Verify the lint actually fails against a reintroduced gate: temporarily restore the
+      extension. *(completed)*
+- [x] Verify the lint actually fails against a reintroduced gate: temporarily restore the
       `[ -z "$SERVER_ID" ]` branch in a scratch copy, confirm the lint reports it, restore.
-- [ ] Commit once the lint is green on the real tree and confirmed red on the scratch copy.
+      *(completed: verified in a scratch copy outside the repo tree; both S2 and S3 correctly
+      flagged the reintroduced gate)*
+- [x] Commit once the lint is green on the real tree and confirmed red on the scratch copy.
+      *(completed)*
 
 **Timing**: 45 minutes
 

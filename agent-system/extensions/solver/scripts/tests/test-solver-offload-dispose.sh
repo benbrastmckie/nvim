@@ -194,6 +194,93 @@ else
 fi
 
 # =====================================================================
+# STRUCTURAL ANTI-REGRESSION LINT (Phase 4): fails if a future edit reintroduces the
+# identifier-only decision at ANY of the three disposal call sites. Each assertion names the
+# file and function it checks and states what failure it exists to catch, following the shape
+# the provider-name leak lint in test-solver-offload-provider-seam.sh already uses for a
+# structural assertion in this extension -- so a future reader does not weaken an assertion to
+# make an unrelated refactor pass without noticing what property it was protecting.
+# =====================================================================
+RUN_SCRIPT="${SCRIPT_DIR}/../solver-offload-run.sh"
+SNAPSHOT_SCRIPT="${SCRIPT_DIR}/../solver-offload-snapshot.sh"
+REAP_SCRIPT="${SCRIPT_DIR}/../solver-offload-reap.sh"
+[ -f "$RUN_SCRIPT" ] || { echo "ERROR: expected file at $RUN_SCRIPT" >&2; exit 2; }
+[ -f "$SNAPSHOT_SCRIPT" ] || { echo "ERROR: expected file at $SNAPSHOT_SCRIPT" >&2; exit 2; }
+[ -f "$REAP_SCRIPT" ] || { echo "ERROR: expected file at $REAP_SCRIPT" >&2; exit 2; }
+
+# (S1) each call site (do_destroy, cleanup_on_exit, reap_one_run) calls the shared
+# disposal-authority function at least once. Catches: a call site rewritten to bypass the
+# shared function entirely (re-inventing its own destroy loop).
+for pair in "do_destroy:${RUN_SCRIPT}" "cleanup_on_exit:${SNAPSHOT_SCRIPT}" "reap_one_run:${REAP_SCRIPT}"; do
+  fn="${pair%%:*}"
+  file="${pair#*:}"
+  if grep -q "dispose_owned_by_label" "$file"; then
+    common_test_pass "(S1) ${file##*/}'s ${fn} calls dispose_owned_by_label"
+  else
+    common_test_fail "(S1) ${file##*/}'s ${fn} calls dispose_owned_by_label" "no dispose_owned_by_label call found in $file"
+  fi
+done
+
+# (S2) provider_list_owned is NEVER called directly by solver-offload-run.sh or
+# solver-offload-snapshot.sh -- the dispose library owns the query entirely for do_destroy and
+# cleanup_on_exit. Catches: either script re-adding its own direct label query (the pre-Phase-2
+# shape, where the empty-identifier branch queried provider_list_owned itself).
+for file in "$RUN_SCRIPT" "$SNAPSHOT_SCRIPT"; do
+  count="$(grep -c 'provider_list_owned' "$file" || true)"
+  if [ "$count" = "0" ]; then
+    common_test_pass "(S2) ${file##*/} never calls provider_list_owned directly -- the dispose library owns the query"
+  else
+    common_test_fail "(S2) ${file##*/} never calls provider_list_owned directly" "found ${count} occurrence(s) in $file"
+  fi
+done
+
+# solver-offload-reap.sh keeps exactly ONE direct, LIVE (non-comment) provider_list_owned call:
+# the post-destroy re-query before closing a record (unconditional, never gated on an
+# identifier-emptiness test, and distinct from the disposal DECISION itself, which
+# dispose_owned_by_label owns entirely). Catches: a second live occurrence creeping back in,
+# e.g. a reintroduced upfront "is anything owned" pre-check that would re-decide disposal
+# outside the shared function. Comment-only mentions (this file's own header prose names the
+# function) are excluded -- this counts CALLS, not mentions.
+REAP_OWNED_COUNT="$(grep -n 'provider_list_owned' "$REAP_SCRIPT" | grep -vE '^[0-9]+:[[:space:]]*#' | wc -l | tr -d ' ')"
+if [ "$REAP_OWNED_COUNT" = "1" ]; then
+  common_test_pass "(S2) solver-offload-reap.sh calls provider_list_owned directly exactly once (the post-destroy re-query, not the disposal decision)"
+else
+  common_test_fail "(S2) solver-offload-reap.sh calls provider_list_owned directly exactly once" "found ${REAP_OWNED_COUNT} live occurrence(s)"
+fi
+
+# (S3) no identifier-emptiness test gates a label query INSIDE do_destroy or cleanup_on_exit --
+# the exact shape of the original incident (SERVER_ID empty used to decide whether to even
+# query the label, rather than the label query running unconditionally). Scoped to each
+# function's OWN body (extracted below), not the whole file: solver-offload-run.sh's provision
+# step and solver-offload-snapshot.sh's --create path BOTH legitimately test
+# `[ -z "$SERVER_ID" ]` for an unrelated reason (did provider_create return an id at all?), and
+# a whole-file grep would false-positive on those. Catches: literally reintroducing the gate
+# inside the disposal function itself.
+extract_fn_body() {
+  # extract_fn_body <file> <function_name> -- prints the lines strictly between
+  # "<function_name>() {" and the next line that is only a closing brace (optionally indented).
+  # Both do_destroy and cleanup_on_exit have no nested braces in their own bodies, so the FIRST
+  # such closing line is the function's own end.
+  awk -v fn="$2" '
+    $0 ~ fn"\\(\\) \\{" { capture=1; next }
+    capture && $0 ~ /^[[:space:]]*\}[[:space:]]*$/ { capture=0; next }
+    capture { print }
+  ' "$1"
+}
+RUN_DO_DESTROY_BODY="$(extract_fn_body "$RUN_SCRIPT" "do_destroy")"
+SNAPSHOT_CLEANUP_BODY="$(extract_fn_body "$SNAPSHOT_SCRIPT" "cleanup_on_exit")"
+if [ -n "$RUN_DO_DESTROY_BODY" ] && ! echo "$RUN_DO_DESTROY_BODY" | grep -qF -- '-z "$SERVER_ID"'; then
+  common_test_pass "(S3) solver-offload-run.sh's do_destroy contains no identifier-emptiness gate on the label query"
+else
+  common_test_fail "(S3) solver-offload-run.sh's do_destroy contains no identifier-emptiness gate on the label query" "extracted body: $RUN_DO_DESTROY_BODY"
+fi
+if [ -n "$SNAPSHOT_CLEANUP_BODY" ] && ! echo "$SNAPSHOT_CLEANUP_BODY" | grep -qF -- '-z "$SERVER_ID"'; then
+  common_test_pass "(S3) solver-offload-snapshot.sh's cleanup_on_exit contains no identifier-emptiness gate on the label query"
+else
+  common_test_fail "(S3) solver-offload-snapshot.sh's cleanup_on_exit contains no identifier-emptiness gate on the label query" "extracted body: $SNAPSHOT_CLEANUP_BODY"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""
