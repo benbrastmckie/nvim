@@ -98,6 +98,14 @@ fi
 # its CLI in order to TEST the lint and to reference HETZNER_ADAPTER's own path, which is not a
 # leak of provider particulars into extension LOGIC the way a leak in a run/guard/snapshot
 # script would be.
+#
+# ANY other file is ALSO exempt, but only on a PRECISE, per-file basis: a documentation,
+# manifest, or index file legitimately quotes the adapter's own filename
+# ("...solver-offload-provider-hetzner.sh") as a plain path/inventory reference, which makes the
+# substring match trigger there too. That is checked, not assumed, per file -- EVERY one of a
+# candidate file's own matching LINES must itself contain the adapter's filename for that file's
+# exemption to apply; a file mentioning the provider's name any other way (a bare keyword, a
+# prose sentence not quoting the filename) still fails this check.
 SELF_BASENAME="$(basename "${BASH_SOURCE[0]}")"
 LEAK_HITS="$(cd "$EXT_DIR" && git grep -il -e 'hetzner' -e 'hcloud' -- . 2>/dev/null || true)"
 if [ -z "$LEAK_HITS" ]; then
@@ -105,7 +113,23 @@ if [ -z "$LEAK_HITS" ]; then
   # recursive grep over the extension's own tree so the lint still has teeth pre-commit.
   LEAK_HITS="$(cd "$EXT_DIR" && grep -ril -e 'hetzner' -e 'hcloud' . 2>/dev/null | grep -v '/\.git/' || true)"
 fi
-LEAK_OTHER="$(echo "$LEAK_HITS" | grep -v 'solver-offload-provider-hetzner.sh' | grep -v "$SELF_BASENAME" | grep -v '^$' || true)"
+
+LEAK_OTHER=""
+while IFS= read -r hit_file; do
+  [ -n "$hit_file" ] || continue
+  case "$hit_file" in
+    *"$SELF_BASENAME") continue ;;
+    *solver-offload-provider-hetzner.sh) continue ;;
+  esac
+  FILE_LINES="$(cd "$EXT_DIR" && grep -inE 'hetzner|hcloud' "$hit_file" 2>/dev/null || true)"
+  FILE_NONFILENAME_LINES="$(echo "$FILE_LINES" | grep -v 'solver-offload-provider-hetzner.sh' | grep -v '^$' || true)"
+  if [ -n "$FILE_NONFILENAME_LINES" ]; then
+    LEAK_OTHER="${LEAK_OTHER}
+${hit_file}"
+  fi
+done <<< "$LEAK_HITS"
+LEAK_OTHER="$(echo "$LEAK_OTHER" | grep -v '^$' || true)"
+
 if [ -z "$LEAK_OTHER" ] && echo "$LEAK_HITS" | grep -q 'solver-offload-provider-hetzner.sh'; then
   common_test_pass "(c) provider-name leak lint: 'hetzner'/'hcloud' found ONLY in the adapter file"
 else

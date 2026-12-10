@@ -7,12 +7,13 @@
 # (see the plan's Rollback/Contingency section) and what the provider-name leak lint in
 # tests/test-solver-offload-provider-seam.sh exists to keep true over time.
 #
-# CONTRACT (thirteen functions, asserted present on every resolved adapter):
+# CONTRACT (fourteen functions, asserted present on every resolved adapter):
 #   provider_preflight          -- answers reachability/account checks; prints named pass/fail
 #                                   lines; returns non-zero on any failure
 #   provider_server_types       -- lists available server types (optionally filtered by location)
 #   provider_locations          -- lists available locations/regions
-#   provider_create              -- creates a server; prints its resulting id
+#   provider_create              -- creates a server from a cold base image; prints its id
+#   provider_create_from_snapshot -- creates a server from a snapshot image id; prints its id
 #   provider_wait_ready          -- blocks until a created server is reachable over SSH
 #   provider_list_owned          -- lists resources carrying a given run label (NEVER unfiltered)
 #   provider_destroy             -- destroys a resource by id
@@ -59,6 +60,7 @@ provider_preflight
 provider_server_types
 provider_locations
 provider_create
+provider_create_from_snapshot
 provider_wait_ready
 provider_list_owned
 provider_destroy
