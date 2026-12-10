@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 10,
+  "summary": "Wrote a ten-phase, eight-wave implementation plan for the solver extension's cloud-offload transport, grounded on the existing research report plus live re-verification of every checkable premise in the dispatch description. Three description claims were corrected live (hcloud is 1.64.1-dev not 1.70.0; `hcloud datacenter describe` is removed from the live API so the preflight uses `location list`/`server-type list`; the lake cache staging subcommands exist only under the target repository's own toolchain pin) and one new mechanical fact was found and designed around (solver/EXTENSION.md is exactly 60 lines, on Rule U's ceiling, so Phase 9 owes a same-phase trim). Gate baselines were measured at starting commit 9f5e66c41 and recorded in the plan; the plan now validates with zero warnings.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/791_solver_cloud_offload_transport/plans/01_cloud-offload-transport.md",
+      "summary": "Ten phases in eight waves: provider adapter seam and preconditions, mechanical root-package guard, durable run state and reaper, the resumable provision/sync/build/stage/return/destroy script, a fingerprinted warm image, a real interrupted-run disposal proof, the real control build-land-replay proof, a clean-checkout rehearsal, context note plus extension registration, and a closing redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report plus live re-verification of every checkable premise; no further research, revision, or division is needed.",
+    "evidence": [
+      "Every trigger-class claim in the dispatch description was checked against the report and live state, with three corrections recorded in the plan",
+      "Gate baselines measured at plan time against starting commit 9f5e66c41: check-extension-docs.sh exit 0 (18/18 PASS) and verify-deploy.sh --only-gate 3,5,13 exit 0 (4 checks, 0 failures)",
+      "suite_selection_select run once per non-final phase over each phase's whole declared Files to modify set; validate-artifact.sh reports 0 warnings",
+      "No divisible child boundary exists: the guard lives inside the run script, the warm image depends on the run script, and every proof criterion depends on all of the above"
+    ]
+  },
+  "dispatch_seq": 29
+}
