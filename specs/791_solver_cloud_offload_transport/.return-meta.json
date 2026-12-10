@@ -1,0 +1,52 @@
+{
+  "status": "researched",
+  "dispatch_seq": 28,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/791_solver_cloud_offload_transport/reports/01_cloud-offload-transport.md",
+      "summary": "Re-verifies the task's Lake/Hetzner GROUND claims live, surfaces substantial prior art in a different repository (sapience-hackathon's specs/026) that already proves provisioning/transport/pin-gate/snapshot but never the lake cache stage/unstage artifact round trip, and finds concrete hazards (a live shared-account running server, a dead hcloud datacenter endpoint, an unpinned-toolchain lake missing staging subcommands, and upstream lean4 issues #16924/#15958 confirming the root-package and cache-atomicity risks)."
+    }
+  ],
+  "next_steps": "Run /orchestrate 791 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1796860871_bc3736_791",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 14
+  },
+  "memory_candidates": [
+    {
+      "content": "Lake 5.0.0's `lake build -o <mappings>` is root-package-scoped by Lake's own design (its own --help text: tracks mappings of 'targets in the root package touched during the build'), confirmed empirically -- a real -o run's output hashes only to .lake/build/ir/<RootPkg>/*.ltar, nothing from a dependency package. `lake cache stage/unstage`, by contrast, trust whatever mappings file they're given with no built-in package filter. A root-package guard for cross-machine Lake artifact transport should therefore check staged paths structurally against the root package's own build-output prefix, not against a denylist of extensions like .so/.a.",
+      "category": "PATTERN",
+      "source_artifact": "specs/791_solver_cloud_offload_transport/reports/01_cloud-offload-transport.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["lake", "lean4", "cache", "root-package", "artifact-cache", "solver"]
+    },
+    {
+      "content": "`hcloud datacenter describe <dc>` / `hcloud datacenter list` fails on the live Hetzner Cloud API with 'API functionality was removed (deprecated_api_endpoint)'. Use `hcloud location list` or `hcloud server-type list` (which includes per-location availability) for reachability/precondition checks instead.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/791_solver_cloud_offload_transport/reports/01_cloud-offload-transport.md",
+      "confidence": 0.95,
+      "suggested_keywords": ["hcloud", "hetzner", "cloud-cli", "deprecated-api"]
+    },
+    {
+      "content": "For a remote Lean/Lake build over SSH that may run long: launching as `nohup ssh host cmd > local.log` makes the SSH connection the build's lifeline -- a dropped connection truncates the local log even though the remote work keeps running to completion. The resilient shape is `setsid nohup ... &` on the REMOTE side writing to a remote log/sentinel file, polled from the local side via a bounded waiter -- this survives a dropped connection because the remote process is detached from the ssh session entirely. Observed as a real, previously-hit failure mode in a sibling repository's cloud-offload task.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/791_solver_cloud_offload_transport/reports/01_cloud-offload-transport.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["ssh", "remote-build", "setsid", "nohup", "cloud-offload", "bounded-waiter"]
+    }
+  ],
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Six distinct, dependency-ordered pieces (precondition checks, the per-provider adapter file, the provision/sync/build/stage/return/destroy script, the mechanical root-package guard, the warm-image snapshot path, and the real end-to-end proof run) share one script's territory and one real external account, with high risk (real money, a shared/multi-tenant Hetzner account, destructive provisioning) that favors explicit phased verification over a light plan or direct implementation; the pieces are not independently divisible since the guard lives inside the script and the proof depends on all of the above landing first.",
+    "evidence": [
+      "task description itself numbers six ordered WORK items with clear dependency (adapter before script, cold-start build before snapshot, snapshot before warm-start reuse)",
+      "live account is shared with another concurrently-running task's billing server -- real-money risk, not hypothetical",
+      "two upstream lean4 defects (#16924, #15958) confirmed open and directly bear on the guard and cache-concurrency design",
+      "no independent child-task split identified: guard, adapter, script, and proof are tightly coupled, not disjoint territory"
+    ]
+  }
+}
