@@ -22,6 +22,7 @@
     ],
     "scripts": [
       "lib/solver-offload-cost-lib.sh",
+      "lib/solver-offload-dispose-lib.sh",
       "lib/solver-offload-fingerprint-lib.sh",
       "lib/solver-offload-guard-lib.sh",
       "lib/solver-offload-policy-lib.sh",
@@ -41,6 +42,7 @@
       "tests/fixtures/offload/pricing-fixture.json",
       "tests/test-solver-offload-candidate-check.sh",
       "tests/test-solver-offload-cost.sh",
+      "tests/test-solver-offload-dispose.sh",
       "tests/test-solver-offload-estimate.sh",
       "tests/test-solver-offload-fingerprint.sh",
       "tests/test-solver-offload-guard.sh",

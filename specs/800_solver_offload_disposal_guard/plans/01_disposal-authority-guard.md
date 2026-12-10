@@ -1,7 +1,7 @@
 # Implementation Plan: Task #800
 
 - **Task**: 800 - solver_offload_disposal_guard
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/800_solver_offload_disposal_guard/reports/01_disposal-guard-general-research.md
@@ -174,14 +174,14 @@ delegates to it unconditionally with no identifier-gated query of its own.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Shared Disposal-Authority Library and Its Unit Suite [NOT STARTED]
+### Phase 1: Shared Disposal-Authority Library and Its Unit Suite [COMPLETED]
 
 **Goal**: One library function that is the single implementation of "query the label, destroy
 everything found, classify what was not anticipated", with its own stub-driven unit suite and its
 manifest declaration, before any call site is rewired to it.
 
 **Tasks**:
-- [ ] Create `agent-system/extensions/solver/scripts/lib/solver-offload-dispose-lib.sh` exposing
+- [x] Create `agent-system/extensions/solver/scripts/lib/solver-offload-dispose-lib.sh` exposing
       one public function, `dispose_owned_by_label`, taking the run id, the run label, the
       caller's known identifier (possibly empty), and the reap-hint command string the existing
       `[ERROR]` messages interpolate. Its contract:
@@ -193,27 +193,29 @@ manifest declaration, before any call site is rewired to it.
       `[ERROR] failed to destroy ... -- finish with: bash <reap hint>`) and adds
       `[LEAK DETECTED] ...` on stderr for the unanticipated case; honours a dry-run mode so the
       reaper's `--dry-run` reporting survives the rewiring; returns 0 when everything targeted is
-      gone and non-zero when anything was left undestroyed.
-- [ ] Observe the library discipline the sibling libs already follow: sourced only, never
+      gone and non-zero when anything was left undestroyed. *(completed)*
+- [x] Observe the library discipline the sibling libs already follow: sourced only, never
       executed; sets no shell options; never calls `exit`; internal names prefixed and local.
-- [ ] Add a read-only accessor to
+      *(completed)*
+- [x] Add a read-only accessor to
       `agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh` that returns a
       run record's `resources[]` entries as id/type/id_known triples, so the dispose library
-      never reaches into `run.json`'s layout itself.
-- [ ] Create `agent-system/extensions/solver/scripts/tests/test-solver-offload-dispose.sh`
+      never reaches into `run.json`'s layout itself. *(completed: added `runstate_get_resources`)*
+- [x] Create `agent-system/extensions/solver/scripts/tests/test-solver-offload-dispose.sh`
       covering, against a stub adapter: empty identifier plus one labeled resource (destroyed,
       recovery wording); non-empty identifier plus one *additional* labeled resource (both
       destroyed, each exactly once); non-empty identifier that also appears in the listing
       (destroyed exactly once, not twice); a returned resource with no matching record entry
       (`[LEAK DETECTED]` emitted, resource still destroyed, exit status unchanged); a destroy
       failure (non-zero return, reap hint named); dry-run mode (nothing destroyed, everything
-      reported).
-- [ ] Extend `agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh` with
+      reported). *(completed: 7 cases, all green)*
+- [x] Extend `agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh` with
       direct coverage of the new accessor, including a record carrying both an `id_known: false`
-      intent entry and an `id_known: true` entry.
-- [ ] Add both new files to `agent-system/extensions/solver/manifest.json`'s `provides.scripts`
-      array, in its existing sorted order.
-- [ ] Commit each verified-green sub-step as it lands, staging by explicit file list only.
+      intent entry and an `id_known: true` entry. *(completed)*
+- [x] Add both new files to `agent-system/extensions/solver/manifest.json`'s `provides.scripts`
+      array, in its existing sorted order. *(completed)*
+- [x] Commit each verified-green sub-step as it lands, staging by explicit file list only.
+      *(completed)*
 
 **Timing**: 1.5 hours
 

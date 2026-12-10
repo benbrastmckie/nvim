@@ -119,6 +119,45 @@ fi
 runstate_close "atomic-run" >/dev/null
 
 # =====================================================================
+# runstate_get_resources: id/type/id_known triples, including a record carrying both an
+# id_known:false intent entry and an id_known:true entry (the dispose library's own read path)
+# =====================================================================
+runstate_open "accessor-run" "lbl-accessor" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+runstate_record_resource "accessor-run" "server" "lbl-accessor" 0 >/dev/null
+runstate_record_resource "accessor-run" "snapshot" "snap-id-777" 1 >/dev/null
+ACCESSOR_OUT="$(runstate_get_resources "accessor-run")"
+if echo "$ACCESSOR_OUT" | grep -qF "server lbl-accessor 0" && echo "$ACCESSOR_OUT" | grep -qF "snapshot snap-id-777 1"; then
+  common_test_pass "runstate_get_resources reports both an id_known:false intent entry and an id_known:true entry as triples"
+else
+  common_test_fail "runstate_get_resources reports both an id_known:false intent entry and an id_known:true entry as triples" "$ACCESSOR_OUT"
+fi
+ACCESSOR_LINES="$(echo "$ACCESSOR_OUT" | grep -c '.')"
+if [ "$ACCESSOR_LINES" = "2" ]; then
+  common_test_pass "runstate_get_resources reports exactly one line per resources[] entry"
+else
+  common_test_fail "runstate_get_resources reports exactly one line per resources[] entry" "$ACCESSOR_OUT"
+fi
+runstate_close "accessor-run" >/dev/null
+
+# A record with no resources[] entries at all prints nothing (not an error).
+runstate_open "accessor-empty-run" "lbl-accessor-empty" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+ACCESSOR_EMPTY_OUT="$(runstate_get_resources "accessor-empty-run")"
+ACCESSOR_EMPTY_RC=$?
+if [ "$ACCESSOR_EMPTY_RC" -eq 0 ] && [ -z "$ACCESSOR_EMPTY_OUT" ]; then
+  common_test_pass "runstate_get_resources on an empty resources[] array prints nothing and returns 0"
+else
+  common_test_fail "runstate_get_resources on an empty resources[] array prints nothing and returns 0" "rc=$ACCESSOR_EMPTY_RC out=$ACCESSOR_EMPTY_OUT"
+fi
+runstate_close "accessor-empty-run" >/dev/null
+
+# An unreadable/nonexistent run id returns 1.
+if ! runstate_get_resources "no-such-run-id-at-all" >/dev/null 2>&1; then
+  common_test_pass "runstate_get_resources returns 1 for a run id with no run.json"
+else
+  common_test_fail "runstate_get_resources returns 1 for a run id with no run.json"
+fi
+
+# =====================================================================
 # Reaper tests: stub adapter, no live API call
 # =====================================================================
 STUB_LIB_DIR="${WORKDIR}/stub-lib"

@@ -232,3 +232,16 @@ runstate_get_field() {
   [ -f "$file" ] || return 1
   jq -r --arg f "$2" '.[$f] // empty' "$file" 2>/dev/null
 }
+
+# runstate_get_resources <run_id> -- echoes the run record's resources[] entries, one per line,
+# as "<type> <value> <id_known:0|1>" triples -- so a caller (the disposal-authority library)
+# never reaches into run.json's own layout itself. An entry's "value" is either a known
+# provider-assigned id (id_known=1) or the pre-create intent label (id_known=0) -- see the
+# WRITE-BEFORE-CREATE note at the top of this file. Prints nothing (not an error) for a record
+# whose resources[] array is empty; returns 1 only if the record itself is unreadable.
+runstate_get_resources() {
+  local file
+  file="$(_runstate_file "$1")"
+  [ -f "$file" ] || return 1
+  jq -r '.resources[]? | "\(.type) \(.value) \(if (.id_known // false) then 1 else 0 end)"' "$file" 2>/dev/null
+}

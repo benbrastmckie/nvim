@@ -1,0 +1,2 @@
+{"path":"agent-system/extensions/solver/scripts/lib/solver-offload-dispose-lib.sh","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-10T18:14:44Z","discharged_ts":null}
+{"path":"agent-system/extensions/solver/scripts/tests/test-solver-offload-dispose.sh","reason":"no map row and no class row; ran the --cost-class free fallback set","session_id":"","dispatch_seq":null,"recorded_ts":"2026-12-10T18:14:44Z","discharged_ts":null}
