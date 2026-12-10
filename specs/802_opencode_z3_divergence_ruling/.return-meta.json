@@ -1,58 +1,32 @@
 {
-  "status": "researched",
-  "dispatch_seq": 2,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/802_opencode_z3_divergence_ruling/reports/01_opencode-z3-divergence-ruling.md",
-      "summary": "Rules that .opencode/extensions/ is a deliberately frozen, pervasively diverged mirror (not just z3); none of the 8 differing z3 files are salvageable; recommends scoped deletion of .opencode/extensions/z3 only, flagged as a user_decision because it conflicts with the frozen-tree 'nothing is deleted' default."
-    }
-  ],
-  "next_steps": "Run /orchestrate 802 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1796922560_42f7e3_802",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 6
-  },
-  "memory_candidates": [
-    {
-      "content": ".opencode/ hosts two unrelated things: a frozen agent-system mirror (.opencode/extensions/, .opencode/agent/) declared 'Status: Frozen' in .opencode/README.md (not maintained, not generated, drift-expected, nothing deleted) versus live OpenCode editor plugins (.opencode/plugins/*.js, e.g. wezterm-hooks.js) that ARE actively maintained (touched as recently as Dec 2026). Do not assume all of .opencode/ is frozen just because the agent-system mirror is.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/802_opencode_z3_divergence_ruling/reports/01_opencode-z3-divergence-ruling.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["opencode", "frozen", "plugins", "deploy-boundary", "wezterm-hooks"]
-    },
-    {
-      "content": "validate-wiring.sh (agent-system/extensions/core/scripts/) corroborates the .opencode/ frozen-mirror policy at the code level: its --opencode/--all branch treats a missing .opencode/ directory as 'the frozen-mirror-but-optional case,' a normal supported configuration, not a failure. The script itself is standalone and not invoked by any gate.",
-      "category": "PATTERN",
-      "source_artifact": "specs/802_opencode_z3_divergence_ruling/reports/01_opencode-z3-divergence-ruling.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["validate-wiring", "opencode", "gate-registry", "frozen"]
-    },
-    {
-      "content": "When an extension is deleted from agent-system/extensions/ (e.g. task 706 deleting the memory extension), nothing currently checks or rules on the orphaned .opencode/extensions/<name> mirror left behind. This is a recurring process gap, not a one-off: z3 (renamed, partial survival) and memory (deleted, zero survival) both show it.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/802_opencode_z3_divergence_ruling/reports/01_opencode-z3-divergence-ruling.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["opencode", "extension-deletion", "orphaned-mirror", "memory-extension"]
+      "type": "plan",
+      "path": "specs/802_opencode_z3_divergence_ruling/plans/01_opencode-z3-divergence-ruling.md",
+      "summary": "Two-phase light-tier plan landing the .opencode/extensions/z3 ruling as a scoped deletion: record a narrow present-tense carve-out in the frozen-tree policy and prune two dangling links, then git rm the 14 tracked files with the grounds and sibling scope-out in the commit body."
     }
   ],
   "next": {
-    "verdict": "light_plan",
-    "rationale": "The recommended action (delete one directory, .opencode/extensions/z3, plus optionally a short README addendum) is a single-area, low-file-count change with no dependency ordering; a short plan naming the exact deletion and verification step adds value without needing phases.",
-    "evidence": ["single directory deletion (14 files)", "no shared territory with concurrent siblings", "no multi-step dependency ordering", "a pending user_decision to relay, not an open research unknown"]
+    "verdict": "implement",
+    "rationale": "Research settled three forcing questions and the recorded user decision settled the fourth; the plan is fully scoped against live-confirmed state with no further research, revision, or division needed.",
+    "evidence": [
+      "route_verdict in specs/state.json is light_plan, mapping to Plan Tier: light",
+      "validate-artifact.sh PASSes the plan (one advisory light-tier size warning, 11520 vs ~10240 bytes)",
+      "plan-file-scope-harvest.sh harvests all 16 declared paths cleanly",
+      "The recorded .decisions.json route (scoped deletion) discharges its named obligation: the carve-out is written into the policy it narrows, so the override is not silent, and no regeneration exception is started"
+    ]
   },
-  "user_decision": {
-    "question": "Task 802 requires landing the .opencode/extensions/z3 divergence ruling as either deletion or regeneration-plus-gate-coverage, but the repository already has a deliberate, current policy (.opencode/README.md's 'Status: Frozen', from task 22) stating the whole .opencode/extensions/ tree is never regenerated and nothing in it is deleted. Which outcome should be landed?",
-    "options": [
-      "Scoped deletion of .opencode/extensions/z3 only (identity fully retired by the solver rename; reversible via git; leaves the frozen policy's default intact for every other sibling)",
-      "Regenerate .opencode/extensions/z3 from the current solver source and add it to a gate's input_corpus (reverses the frozen policy's 'not generated'/no-gate-coverage defaults for this one directory only, with no plan to extend it to 13 equally-stale siblings)",
-      "Leave the directory untouched and record the task as resolved by the existing frozen policy with no code change (does not satisfy task 802's own stated acceptance criterion, which requires one of the two outcomes above)"
-    ],
-    "recommended": "Scoped deletion of .opencode/extensions/z3 only (identity fully retired by the solver rename; reversible via git; leaves the frozen policy's default intact for every other sibling)",
-    "blocking": false,
-    "obligation": "Close task 802's forcing function (land the ruling as deletion or regeneration+gate-coverage) without silently overriding the task-22 frozen-tree policy for every sibling, and without starting an un-systemic, one-off regeneration exception."
-  }
+  "phase_count": 2,
+  "estimated_hours": 1.25,
+  "dependency_waves": 2,
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 802 to execute the plan",
+  "metadata": {
+    "session_id": "sess_1796922560_42f7e3_802",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 5
 }

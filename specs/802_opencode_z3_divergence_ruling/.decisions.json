@@ -1,0 +1,10 @@
+[
+  {
+    "question": "Task 802 requires landing the .opencode/extensions/z3 divergence ruling as either deletion or regeneration-plus-gate-coverage, but the repository already has a deliberate, current policy (.opencode/README.md's 'Status: Frozen', from task 22) stating the whole .opencode/extensions/ tree is never regenerated and nothing in it is deleted. Which outcome should be landed?",
+    "answer": "Scoped deletion of .opencode/extensions/z3 only (identity fully retired by the solver rename; reversible via git; leaves the frozen policy's default intact for every other sibling)",
+    "cycle": 1,
+    "timestamp": "2026-12-10T17:53:16Z",
+    "description_fingerprint": "29d31624969f517f78c9d8661dace9331b898d22ca33e24fe5f1dc0dd468ddd1",
+    "obligation": "Close task 802's forcing function (land the ruling as deletion or regeneration+gate-coverage) without silently overriding the task-22 frozen-tree policy for every sibling, and without starting an un-systemic, one-off regeneration exception."
+  }
+]

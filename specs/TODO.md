@@ -13,8 +13,8 @@ next_project_number: 804
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,542,544,546,550,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,789,794,799,800,802,803 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 552,566,576,594,605,655,672,679,686,719,728,749,755,764,797,801 | 480,530,533,542,586,593,670,718,730,745,747,754,789,803 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,542,544,546,550,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,789,794,800,802,803 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 552,566,576,594,605,655,672,679,686,719,728,749,755,764,797,799,801 | 480,530,533,542,586,593,670,718,730,745,747,754,789,803 | core-agent-system, extensions, neovim, ... |
 | 3 | 561,595,720,729,769,798 | 552,594,719,728,755,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 454,596,721 | 561,595,720 | core-agent-system, neovim, agent-system |
 | 5 | 641,722 | 454,721 | neovim, agent-system |
@@ -59,7 +59,7 @@ next_project_number: 804
 
 ### Opencode
 
-802 [PLANNING] — Rule on the diverged .opencode/extensions/z3 copy and land...
+802 [PLANNED] — Rule on the diverged .opencode/extensions/z3 copy and land...
 
 ### Orchestrator
 
@@ -72,8 +72,8 @@ next_project_number: 804
   └─ 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
   └─ 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
     └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
-799 [NOT STARTED] — Turn recorded conclusion channel (b) evidence into open...
 803 [NOT STARTED] — Rule on which surface yields where the default...
+  └─ 799 [NOT STARTED] — Turn recorded conclusion channel (b) evidence into open...
 
 ### Agent System
 
@@ -160,11 +160,12 @@ DONE WHEN
 ---
 
 ### 802. Opencode z3 divergence ruling
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: opencode
 - **Dependencies**: None
 - **Research**: [802_opencode_z3_divergence_ruling/reports/01_opencode-z3-divergence-ruling.md]
+- **Plan**: [802_opencode_z3_divergence_ruling/plans/01_opencode-z3-divergence-ruling.md]
 
 **Description**: Rule on the diverged .opencode/extensions/z3 copy and land the ruling as either its removal or its coverage. The directory holds 14 files and is git-tracked, unlike the gitignored .claude/ deploy tree, and a recursive diff against what was then agent-system/extensions/z3 showed 8 of the 14 differing: it is an independently diverged copy rather than a deploy mirror. No live writer reaches it, and no verification gate names it in its own input_corpus, so nothing detects further drift and nothing would have caught the drift already there. The source store it diverged from has since been renamed to agent-system/extensions/solver, which leaves this copy pointing at an identity that no longer exists anywhere else in the repository. Establish whether the OpenCode deploy path is still used at all, and whether any of the 8 differing files carries a change worth keeping rather than merely being stale. Land the outcome as one of: deletion of the directory, with the decision and the disposition of anything salvaged recorded; or regeneration from the current source store together with the addition of this path to a gate's input_corpus so future drift is detected. A ruling recorded with neither of those applied is not a complete outcome for this task. Decide also whether sibling diverged .opencode copies exist and whether the same ruling should extend to them or be scoped out explicitly.
 
