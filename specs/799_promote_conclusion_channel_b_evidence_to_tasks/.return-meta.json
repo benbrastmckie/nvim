@@ -30,21 +30,39 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/799_promote_conclusion_channel_b_evidence_to_tasks/summaries/01_promote-channel-b-evidence-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["CORE_TEST_SUBJECT_MODE", "deploy-tree-first", "source-store", "stale deployed copy", "test resolution"]
+      "suggested_keywords": [
+        "CORE_TEST_SUBJECT_MODE",
+        "deploy-tree-first",
+        "source-store",
+        "stale deployed copy",
+        "test resolution"
+      ]
     },
     {
       "content": "A jq comment or string literal containing an apostrophe (e.g. a possessive like \"module's own\") inside a jq filter that is itself passed as a single-quoted bash string argument (jq -L dir '...filter...') terminates the BASH string early, producing a bash syntax error (\"unexpected token `|'\") that looks nothing like a jq error and can be confusing to diagnose. Avoid any apostrophe in such comment text; rephrase without the possessive, or use a double-quoted bash argument with escaping if an apostrophe is unavoidable.",
       "category": "PATTERN",
       "source_artifact": "specs/799_promote_conclusion_channel_b_evidence_to_tasks/summaries/01_promote-channel-b-evidence-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["jq", "bash single-quote", "apostrophe", "syntax error", "jq filter string"]
+      "suggested_keywords": [
+        "jq",
+        "bash single-quote",
+        "apostrophe",
+        "syntax error",
+        "jq filter string"
+      ]
     },
     {
       "content": "A write-time hook that blocks task-number citations in agent-system/** deliverables (hooks/validate-no-task-references.sh) cannot distinguish an illustrative placeholder digit sequence (e.g. \"task 313\" meant as an example) from a real citation, and blocks the write either way. When documenting a rendering shape that WILL legitimately carry real numbers once instantiated in a specs/** artifact, use bare letter placeholders (N, M) and a generic <entry_id>-style token instead of any digit sequence.",
       "category": "PATTERN",
       "source_artifact": "specs/799_promote_conclusion_channel_b_evidence_to_tasks/summaries/01_promote-channel-b-evidence-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["task-reference lint", "validate-no-task-references", "placeholder", "agent-system", "write-time hook"]
+      "suggested_keywords": [
+        "task-reference lint",
+        "validate-no-task-references",
+        "placeholder",
+        "agent-system",
+        "write-time hook"
+      ]
     }
   ],
   "sapience_notes": [
@@ -88,7 +106,11 @@
     "session_id": "sess_1796933373_84b121",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   }

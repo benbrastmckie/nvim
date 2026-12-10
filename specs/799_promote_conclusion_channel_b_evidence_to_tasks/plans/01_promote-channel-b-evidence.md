@@ -1,7 +1,7 @@
 # Implementation Plan: Turn recorded conclusion channel (b) evidence into open tasks, ranked by recurrence
 
 - **Task**: 799 - Promote conclusion channel (b) evidence to tasks
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 9 hours
 - **Dependencies**: None (a serialization dependency on any other in-flight task editing
   `orchestrate-conclusion-aggregate.sh` or `index-entries.json` is an admission-gate concern,
