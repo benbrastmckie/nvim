@@ -1,32 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/802_opencode_z3_divergence_ruling/plans/01_opencode-z3-divergence-ruling.md",
-      "summary": "Two-phase light-tier plan landing the .opencode/extensions/z3 ruling as a scoped deletion: record a narrow present-tense carve-out in the frozen-tree policy and prune two dangling links, then git rm the 14 tracked files with the grounds and sibling scope-out in the commit body."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Research settled three forcing questions and the recorded user decision settled the fourth; the plan is fully scoped against live-confirmed state with no further research, revision, or division needed.",
-    "evidence": [
-      "route_verdict in specs/state.json is light_plan, mapping to Plan Tier: light",
-      "validate-artifact.sh PASSes the plan (one advisory light-tier size warning, 11520 vs ~10240 bytes)",
-      "plan-file-scope-harvest.sh harvests all 16 declared paths cleanly",
-      "The recorded .decisions.json route (scoped deletion) discharges its named obligation: the carve-out is written into the policy it narrows, so the override is not silent, and no regeneration exception is started"
-    ]
-  },
-  "phase_count": 2,
-  "estimated_hours": 1.25,
-  "dependency_waves": 2,
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 802 to execute the plan",
+  "status": "in_progress",
+  "dispatch_seq": 7,
   "metadata": {
-    "session_id": "sess_1796922560_42f7e3_802",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 5
+    "session_id": "sess_1796922560_42f7e3",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

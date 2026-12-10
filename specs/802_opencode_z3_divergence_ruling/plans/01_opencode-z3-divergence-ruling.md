@@ -1,7 +1,7 @@
 # Implementation Plan: Task #802
 
 - **Task**: 802 - Rule on the diverged .opencode/extensions/z3 copy and land the ruling as either its removal or its coverage
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.25 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/802_opencode_z3_divergence_ruling/reports/01_opencode-z3-divergence-ruling.md
@@ -78,26 +78,29 @@ links); creating the follow-up task for the remaining siblings.
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Record the ruling and the narrow deletion carve-out [NOT STARTED]
+### Phase 1: Record the ruling and the narrow deletion carve-out [COMPLETED]
 
 **Goal**: The frozen-status policy sanctions this one deletion and scopes siblings out, and the
 two README files that link into the directory stop doing so.
 
 **Tasks**:
-- [ ] Re-read both files immediately before editing (a sibling task is dispatched this same cycle).
-- [ ] In `.opencode/README.md`'s `## Status: Frozen` section, amend the "Nothing is deleted"
+- [x] Re-read both files immediately before editing (a sibling task is dispatched this same cycle). *(completed)*
+- [x] In `.opencode/README.md`'s `## Status: Frozen` section, amend the "Nothing is deleted"
       bullet with the carve-out: a directory under `extensions/` whose name corresponds to no
       extension directory in `agent-system/extensions/` may be removed, because no live identity
       claims that name; every other directory stays. Record in the same place that the carve-out
       is applied to exactly one directory and that the remaining siblings are out of its scope.
-- [ ] Write that text in the present tense. Do NOT use "no longer", "previously", "formerly", or
+      *(completed)*
+- [x] Write that text in the present tense. Do NOT use "no longer", "previously", "formerly", or
       any other phrasing relative to an unstated past, and do NOT cite a task number -- cite
       `agent-system/extensions/solver` and the `## Status: Frozen` heading as the durable anchors.
-      The `specs/**` exemption in both deliverable rules does not reach `.opencode/**`.
-- [ ] Remove the `| **z3** | Z3 theorem prover | [README](extensions/z3/...) |` table row from
+      The `specs/**` exemption in both deliverable rules does not reach `.opencode/**`. *(completed)*
+- [x] Remove the `| **z3** | Z3 theorem prover | [README](extensions/z3/...) |` table row from
       `.opencode/README.md`, and drop `z3` from its prose extension list and its parenthetical
       extension-context note, so the file carrying the ruling does not advertise the directory.
-- [ ] Remove the `- [z3/](z3/README.md)` entry from `.opencode/extensions/README.md`.
+      *(completed: also updated the "11 language/domain-specific extensions" count to 10 for
+      consistency with the removed row)*
+- [x] Remove the `- [z3/](z3/README.md)` entry from `.opencode/extensions/README.md`. *(completed)*
 
 **Timing**: 0.5 hours
 

@@ -15,7 +15,6 @@ Language and domain-specific extensions for the OpenCode system. Each extension 
 - [python/](python/README.md) - Python development
 - [typst/](typst/README.md) - Typst document typesetting
 - [web/](web/README.md) - Web development
-- [z3/](z3/README.md) - Z3 theorem prover
 
 ## Navigation
 

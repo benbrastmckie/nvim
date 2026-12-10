@@ -18,7 +18,11 @@ This `.opencode/` tree is **frozen**:
   defect to repair on sight.
 - **Nothing is deleted**: no fragment, agent file, validator function, or other file under this
   tree is removed as part of the above. The tree is preserved intact for possible future
-  refactoring.
+  refactoring. **Carve-out**: a directory under `extensions/` whose name corresponds to no
+  extension directory in `agent-system/extensions/` may be removed, because no live identity
+  claims that name. This carve-out applies to exactly one directory today — the `z3` directory,
+  whose identity lives on only as `agent-system/extensions/solver` — and every other
+  `extensions/` sibling stays out of its scope and remains covered by the blanket default above.
 
 ## Quick Start
 
@@ -69,7 +73,7 @@ Terminal states: `[BLOCKED]`, `[ABANDONED]`, `[PARTIAL]`, `[EXPANDED]`
 
 **Extension Languages** (available when extensions are loaded via `<leader>ao`):
 
-Extensions provide specialized routing for additional languages: lean4, latex, typst, neovim, python, nix, web, z3, epidemiology, formal/logic/math/physics. See `extensions/*/manifest.json` for available extensions.
+Extensions provide specialized routing for additional languages: lean4, latex, typst, neovim, python, nix, web, epidemiology, formal/logic/math/physics. See `extensions/*/manifest.json` for available extensions.
 
 ### Checkpoint Execution
 
@@ -126,7 +130,7 @@ For detailed command documentation, see [commands/README.md](commands/README.md)
 
 ## Extensions
 
-The system supports 11 language/domain-specific extensions. See [extensions/README.md](extensions/README.md) for complete listing.
+The system supports 10 language/domain-specific extensions. See [extensions/README.md](extensions/README.md) for complete listing.
 
 **Adding New Extensions**: To add a new language extension, follow the extension registration process documented in [orchestration-core.md](context/core/orchestration/orchestration-core.md#extension-registration). Key steps:
 1. Create extension directory with manifest, agents, skills, and context
@@ -147,7 +151,6 @@ The system supports 11 language/domain-specific extensions. See [extensions/READ
 | **nix** | Nix package management | [README](extensions/nix/context/project/nix/README.md) |
 | **web** | Web development | [README](extensions/web/context/project/web/README.md) |
 | **filetypes** | File format conversion | [README](extensions/filetypes/context/project/filetypes/README.md) |
-| **z3** | Z3 theorem prover | [README](extensions/z3/context/project/z3/README.md) |
 | **epidemiology** | Epidemiology research and R modeling | [README](extensions/epidemiology/context/project/epidemiology/README.md) |
 
 ## Directory Structure
@@ -247,7 +250,7 @@ Domain knowledge (load as needed):
 
 - [Project Overview](context/project/repo/project-overview.md)
 
-**Note**: Extension context imports (neovim, z3, etc.) are documented in each extension's EXTENSION.md file.
+**Note**: Extension context imports (neovim, lean, etc.) are documented in each extension's EXTENSION.md file.
 
 ## Error Handling
 
