@@ -635,7 +635,7 @@ fi
 
 # =====================================================================
 # External-source-store fixture: a synthetic root holding a .claude-extensions.json whose
-# core.source_dir resolves to THIS repository's own source store, and no local
+# core.source_dir resolves to a real core extension source tree, and no local
 # agent-system/extensions directory anywhere in the fixture tree. The lint script (plus its two
 # sibling libraries) is COPIED into the fixture at the same relative depth
 # (<root>/fakestore/scripts/lint/, libs at .../scripts/lib/) it occupies in the real tree, so
@@ -653,8 +653,36 @@ mkdir -p "$EXTSTORE_FIXTURE/fakestore/scripts/lint" "$EXTSTORE_FIXTURE/fakestore
 cp "$LINT_SCRIPT_STORE" "$EXTSTORE_FIXTURE/fakestore/scripts/lint/lint-dead-command-recommendations.sh"
 cp "$SCRIPT_DIR/../lib/common.sh" "$SCRIPT_DIR/../lib/lint-corpus-scan-lib.sh" \
   "$EXTSTORE_FIXTURE/fakestore/scripts/lib/"
+# The source dir is resolved the way the rest of the system resolves it, so this fixture builds
+# in the repository that OWNS the store and in a consumer repository alike:
+#   1. a local agent-system/extensions/core (true in the owning repository);
+#   2. failing that, this tree's own .claude-extensions.json core.source_dir indirection.
+# Two tempting one-liners are both wrong and are deliberately not used. A hardcoded
+# "$REPO_ROOT/agent-system/extensions/core" holds only in the owning repository, so it made
+# these assertions fail in every consumer repository the system deploys into, where the lint
+# enumerated zero commands and exited 2. Deriving the path from SCRIPT_DIR is wrong for the
+# mirror-image reason: in a DEPLOYED tree this test sits at .claude/scripts/tests, whose
+# grandparent is .claude itself -- a flat deploy artifact, not an extension root.
+# When neither step resolves, the fixture cannot be built at all and its three assertions are
+# SKIPPED with a notice, never recorded as passes: an unbuildable fixture must not read green.
+EXTSTORE_SOURCE_DIR=""
+if [[ -d "$REPO_ROOT/agent-system/extensions/core" ]]; then
+  EXTSTORE_SOURCE_DIR="$REPO_ROOT/agent-system/extensions/core"
+elif [[ -f "$REPO_ROOT/.claude-extensions.json" ]]; then
+  EXTSTORE_CANDIDATE="$(jq -r '.extensions.core.source_dir // empty' \
+    "$REPO_ROOT/.claude-extensions.json" 2>/dev/null)"
+  if [[ -n "$EXTSTORE_CANDIDATE" && -d "$EXTSTORE_CANDIDATE" ]]; then
+    EXTSTORE_SOURCE_DIR="$EXTSTORE_CANDIDATE"
+  fi
+fi
+
+if [[ -z "$EXTSTORE_SOURCE_DIR" ]]; then
+  echo "[SKIP] external-source-store fixture: no core extension source store reachable from" \
+       "$REPO_ROOT (no local agent-system/extensions/core, and no resolvable" \
+       ".claude-extensions.json core.source_dir). Its three assertions are skipped, not passed."
+else
 cat > "$EXTSTORE_FIXTURE/.claude-extensions.json" <<EOF
-{"extensions":{"core":{"source_dir":"$REPO_ROOT/agent-system/extensions/core"}}}
+{"extensions":{"core":{"source_dir":"$EXTSTORE_SOURCE_DIR"}}}
 EOF
 
 EXTSTORE_OUTPUT="$(bash "$EXTSTORE_FIXTURE/fakestore/scripts/lint/lint-dead-command-recommendations.sh" 2>&1)"
@@ -673,6 +701,7 @@ if ! grep -q "valid-command enumeration yielded an empty set" <<< "$EXTSTORE_OUT
   common_test_pass "lint's valid-command enumeration is non-empty against the external-source-store fixture"
 else
   common_test_fail "lint reported an empty valid-command enumeration against the external-source-store fixture (output: $EXTSTORE_OUTPUT)"
+fi
 fi
 
 # =====================================================================

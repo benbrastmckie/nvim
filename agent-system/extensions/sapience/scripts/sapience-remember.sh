@@ -299,12 +299,26 @@ fi
 encoded_token="$(jq -rn --arg v "$sapience_token" '$v|@uri')"
 url="${sapience_host}/ingest-kos?token=${encoded_token}"
 
+# Transient-failure retry. A single transport blip used to lose the note outright (the caller
+# in postflight-sapience-notes.sh makes one call per note and does not re-queue a failure), so
+# the request is retried rather than abandoned. `--retry-connrefused` covers the refused-connect
+# case; `--retry` additionally covers connect timeouts and the transient HTTP statuses curl
+# treats as retryable (408, 429, 5xx).
+#
+# KNOWN TRADEOFF, deliberate: a write through /ingest-kos is permanent and carries no
+# idempotency key (the endpoint is vendor-owned; see this script's header). One narrow window can
+# therefore duplicate a note -- the body was fully sent and the server committed it, but the
+# response was lost before --max-time elapsed. That is accepted here because the failure it
+# replaces is silent, total loss of the note, whereas a duplicate is visible and removable in the
+# vault's own review queue. If the endpoint ever accepts an idempotency key, pass it here and
+# this tradeoff disappears.
 response="$(curl -sS --connect-timeout 3 --max-time 8 \
+  --retry 3 --retry-delay 1 --retry-connrefused \
   -H 'content-type: application/json' \
   -H 'X-Sapience-Client: sapience-remember.sh' \
   --data "$body" \
   "$url" 2>/dev/null)" || {
-  echo "sapience-remember.sh: curl request to /ingest-kos failed" >&2
+  echo "sapience-remember.sh: curl request to /ingest-kos failed after 3 retries" >&2
   exit 1
 }
 
