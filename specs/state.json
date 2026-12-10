@@ -86,12 +86,12 @@
     {
       "project_number": 802,
       "project_name": "opencode_z3_divergence_ruling",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "description": "Rule on the diverged .opencode/extensions/z3 copy and land the ruling as either its removal or its coverage. The directory holds 14 files and is git-tracked, unlike the gitignored .claude/ deploy tree, and a recursive diff against what was then agent-system/extensions/z3 showed 8 of the 14 differing: it is an independently diverged copy rather than a deploy mirror. No live writer reaches it, and no verification gate names it in its own input_corpus, so nothing detects further drift and nothing would have caught the drift already there. The source store it diverged from has since been renamed to agent-system/extensions/solver, which leaves this copy pointing at an identity that no longer exists anywhere else in the repository. Establish whether the OpenCode deploy path is still used at all, and whether any of the 8 differing files carries a change worth keeping rather than merely being stale. Land the outcome as one of: deletion of the directory, with the decision and the disposition of anything salvaged recorded; or regeneration from the current source store together with the addition of this path to a gate's input_corpus so future drift is detected. A ruling recorded with neither of those applied is not a complete outcome for this task. Decide also whether sibling diverged .opencode copies exist and whether the same ruling should extend to them or be scoped out explicitly.",
       "topic": "opencode",
       "created": "2026-12-10T16:43:41Z",
-      "last_updated": "2026-12-10T18:05:22Z",
+      "last_updated": "2026-12-10T19:53:47Z",
       "audit_verdict": {
         "proposal": {
           "id": "opencode_z3_divergence_ruling",
@@ -146,6 +146,11 @@
           "path": "specs/802_opencode_z3_divergence_ruling/plans/01_opencode-z3-divergence-ruling.md",
           "type": "plan",
           "summary": "Two-phase light-tier plan: frozen-policy carve-out plus link pruning, then scoped deletion of the 14 tracked z3 files."
+        },
+        {
+          "path": "specs/802_opencode_z3_divergence_ruling/summaries/01_opencode-z3-divergence-ruling-summary.md",
+          "type": "summary",
+          "summary": "Records the ruling, grounds, nothing-salvaged disposition, and sibling scope-out as the follow-up task's starting census."
         }
       ],
       "next_artifact_number": 2,
@@ -171,7 +176,8 @@
         ".opencode/extensions/z3/opencode-agents.json",
         ".opencode/extensions/z3/skills/skill-z3-implementation/SKILL.md",
         ".opencode/extensions/z3/skills/skill-z3-research/SKILL.md"
-      ]
+      ],
+      "completion_summary": "Deleted the 14 git-tracked files under .opencode/extensions/z3/, recorded a narrow present-tense deletion carve-out in .opencode/README.md's frozen-status policy, and removed the two dangling links into the directory. Both plan phases are [COMPLETED] with their own closing commits; the sibling .opencode/extensions/ directories and .opencode/extensions/memory are explicitly scoped out for a separate follow-up task."
     },
     {
       "project_number": 801,

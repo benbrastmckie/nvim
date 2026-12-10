@@ -1,7 +1,7 @@
 # Implementation Plan: Task #802
 
 - **Task**: 802 - Rule on the diverged .opencode/extensions/z3 copy and land the ruling as either its removal or its coverage
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.25 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/802_opencode_z3_divergence_ruling/reports/01_opencode-z3-divergence-ruling.md

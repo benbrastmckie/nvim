@@ -1,26 +1,22 @@
 {
   "task_number": 802,
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "phases_completed": 2,
   "phases_total": 2,
-  "summary": "Wrote a two-phase light-tier plan landing the .opencode/extensions/z3 ruling as the scoped deletion the recorded user decision chose. Phase 1 records a narrow, present-tense carve-out in .opencode/README.md's frozen-status section (a directory under extensions/ whose name corresponds to no extension directory in agent-system/extensions/ may be removed) and prunes the two dangling markdown links into the directory; Phase 2 git rm's the 14 tracked files with the grounds, the nothing-salvaged disposition, and the explicit sibling scope-out in the commit body. Live state confirmed the 14-file tracked set, the two dangling-link sites, and that .opencode/context/index.json carries zero z3 references, so there is no coupled generated surface to regenerate.",
+  "summary": "Landed the .opencode/extensions/z3 ruling as the scoped deletion the recorded user decision chose. Phase 1 recorded a narrow, present-tense carve-out in .opencode/README.md's frozen-status section and pruned the two dangling links into the directory; Phase 2 deleted the 14 tracked files via git rm with the grounds, nothing-salvaged disposition, and explicit sibling scope-out in the commit body. Both phases closed with their own commits and passed their declared verification (one NEW verify-touched failure traced to sibling task 800's own concurrent in-flight edits, not this task's change, and recorded via issue-record.sh).",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/802_opencode_z3_divergence_ruling/summaries/01_opencode-z3-divergence-ruling-summary.md",
+      "summary": "Records the ruling, grounds, nothing-salvaged disposition, and sibling scope-out as the follow-up task's starting census."
+    },
+    {
       "type": "plan",
       "path": "specs/802_opencode_z3_divergence_ruling/plans/01_opencode-z3-divergence-ruling.md",
-      "summary": "Two-phase light-tier plan: frozen-policy carve-out plus link pruning, then scoped deletion of the 14 tracked z3 files."
+      "summary": "Both phases [COMPLETED] with full verification notes recorded per phase."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Research settled three forcing questions and the recorded user decision settled the fourth; the plan is fully scoped against live-confirmed state with no further research, revision, or division needed.",
-    "evidence": [
-      "route_verdict in specs/state.json is light_plan, mapping to Plan Tier: light",
-      "validate-artifact.sh PASSes the plan (one advisory light-tier size warning)",
-      "plan-file-scope-harvest.sh harvests all 16 declared paths cleanly"
-    ]
-  },
-  "dispatch_seq": 5
+  "dispatch_seq": 7
 }
