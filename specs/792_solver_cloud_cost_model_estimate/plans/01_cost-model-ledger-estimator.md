@@ -227,35 +227,38 @@ run" as blocked rather than annotating a fabricated record.
 
 ---
 
-### Phase 4: Estimator and Break-Even [NOT STARTED]
+### Phase 4: Estimator and Break-Even [COMPLETED]
 
 **Goal**: a range that names its sources, can say that it does not know, and a break-even
 comparison printable for any target without inventing a value for local time.
 
 **Tasks**:
-- [ ] `scripts/solver-offload-estimate.sh --target <name> [--server-type S] [--location L]
-      [--snapshot-absent|--snapshot-stale] [--local-value-per-hour N]`.
-- [ ] A RANGE, never a point figure, with the basis labelled on the output itself:
+- [x] `scripts/solver-offload-estimate.sh --target <name> [--server-type S] [--location L]
+      [--snapshot-absent|--snapshot-stale] [--local-value-per-hour N]`. *(completed; also takes
+      --provider, --location-class, --snapshot-gb, --snapshot-days-held, --egress-gb,
+      --baseline-wall-seconds)*
+- [x] A RANGE, never a point figure, with the basis labelled on the output itself:
       `ledger-spread` when the exact target has prior closed runs; `ledger-spread (same-shape,
       not same-target)` when only the same server_type/location does, so the caller sees which
       basis was used; `stated-spread` otherwise, applying the measured 20-60% load-driven
       slowdown to whatever single baseline wall time is available; and an explicit `cannot
       estimate: no ledger history and no applicable measured spread for this target` when no
-      basis applies. No fabricated number in any branch.
-- [ ] The cold-start leg when the warm image is absent or its fingerprint is stale (the measured
+      basis applies. No fabricated number in any branch. *(completed)*
+- [x] The cold-start leg when the warm image is absent or its fingerprint is stale (the measured
       ~1000-1100 s cold dependency build), and always the snapshot-storage and egress legs even
-      though both are small.
-- [ ] `STALE (read_at YYYY-MM-DD, threshold N days)` beside any figure derived from a stale price
-      entry, rather than using it silently.
-- [ ] Break-even: the rental-side total (hourly rate at billed-hour granularity, plus the
+      though both are small. *(completed)*
+- [x] `STALE (read_at YYYY-MM-DD, threshold N days)` beside any figure derived from a stale price
+      entry, rather than using it silently. *(completed)*
+- [x] Break-even: the rental-side total (hourly rate at billed-hour granularity, plus the
       amortized snapshot share, plus egress) against the ledger's own locally-measured wall time
       for the same target. Apply `--local-value-per-hour` when given; when NOT given print both
       sides and state plainly that the comparison is not being decided -- never default to zero,
       which would always resolve in the rental's favor. Cite the task record's "derive the
-      break-even rather than assert it" in the help text.
-- [ ] `test-solver-offload-estimate.sh`: all three bases, the cannot-estimate path, the
+      break-even rather than assert it" in the help text. *(completed -- usage text quotes this
+      verbatim)*
+- [x] `test-solver-offload-estimate.sh`: all three bases, the cannot-estimate path, the
       stale-price path, cold-start included and excluded, break-even with and without
-      `--local-value-per-hour`.
+      `--local-value-per-hour`. *(completed: 8/8 PASS)*
 
 **Timing**: 2 hours
 

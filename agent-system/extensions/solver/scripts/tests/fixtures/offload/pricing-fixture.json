@@ -23,6 +23,16 @@
       "vat_rate": 0.0,
       "read_at": "__STALE__",
       "source": "test fixture, not a real price table"
+    },
+    {
+      "provider": "stubprov",
+      "server_type": "testx",
+      "location": "emptyloc",
+      "hourly_usd": 1.0088,
+      "currency": "USD",
+      "vat_rate": 0.0,
+      "read_at": "__TODAY__",
+      "source": "test fixture, not a real price table -- priced but deliberately given no ledger history, for the estimator's cannot-estimate/stated-spread test cases"
     }
   ],
   "account_level": {
