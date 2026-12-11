@@ -409,6 +409,11 @@
           "path": "specs/811_offload_authorization_over_ceiling_local_fallback/plans/01_over-ceiling-local-fallback-reconciliation.md",
           "type": "plan",
           "summary": "Light-tier 3-phase plan: ladder note plus registration descriptions, dispatch render plus Group 31, redeploy."
+        },
+        {
+          "path": "specs/811_offload_authorization_over_ceiling_local_fallback/summaries/01_over-ceiling-local-fallback-reconciliation-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary: ladder note + registration descriptions, dispatch render + Group 31, redeploy."
         }
       ],
       "next_artifact_number": 2,
@@ -416,7 +421,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 4
-      }
+      },
+      "completion_summary": "Reconciled the over-ceiling arm of the offload authorization ladder with the cloud-default/local-fallback ruling across the note, its two registration descriptions, the dispatch builder's resolved-site render branches, and Group 31's suite, then redeployed. A local fallback is now an admitted, announced outcome alongside the parked blocking user_decision."
     },
     {
       "project_number": 810,

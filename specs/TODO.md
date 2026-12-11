@@ -504,6 +504,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 - **Dependencies**: None
 - **Research**: [811_offload_authorization_over_ceiling_local_fallback/reports/01_offload-authorization-over-ceiling-local-fallback.md]
 - **Plan**: [811_offload_authorization_over_ceiling_local_fallback/plans/01_over-ceiling-local-fallback-reconciliation.md]
+- **Summary**: [811_offload_authorization_over_ceiling_local_fallback/summaries/01_over-ceiling-local-fallback-reconciliation-summary.md]
 
 **Description**: Reconcile the over-ceiling arm of the offload authorization ladder with the standing cloud-default, local-fallback ruling, so a dispatch reading the ladder is not told the opposite of the operator policy it is dispatched under.
 
