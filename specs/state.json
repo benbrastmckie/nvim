@@ -9376,9 +9376,9 @@
         "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh"
       ],
       "project_number": 807,
-      "status": "implementing",
+      "status": "hold",
       "created": "2026-12-11T15:33:52Z",
-      "last_updated": "2026-12-11T20:08:04Z",
+      "last_updated": "2026-12-11T20:44:19Z",
       "session_id": "sess_1797017406_23f78c",
       "artifacts": [
         {
@@ -9440,7 +9440,10 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 3
-      }
+      },
+      "hold_reason": "Operator pause: the task description's premise that the native-dynlib hazard is RULED OUT for this run is void -- the exclusion rested on a local-trace-vs-local-sidecar comparison, which cannot detect cross-machine divergence in the very component now implicated. Dynlibs are back in by elimination, not measurement, because the remote build step captured no output. The settling measurement (remote .so sha256s) is still uncaptured; do not rule on the platformIndependent = true owner question until it exists. Needs /revise before further implementation. Implementation stopped mid-run at dispatch 5 (phase 1 committed, 3e135adaf).",
+      "held_at": "2026-12-11",
+      "prior_status": "implementing"
     },
     {
       "task_type": "general",

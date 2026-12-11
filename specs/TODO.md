@@ -117,7 +117,7 @@ next_project_number: 821
 
 ### Cloud Offload
 
-807 [IMPLEMENTING] — Find why the offload replay gate refuses a real control whose...
+807 [HOLD] — Find why the offload replay gate refuses a real control whose...
   └─ 808 [NOT STARTED] — Account for the rented machine solving one control nearly...
   └─ 810 [NOT STARTED] — Let one cloud offload run build several Lake targets on one...
     └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
@@ -584,7 +584,8 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 807. Find why the offload replay gate refuses a real control whose import closure crosses a sibling module and a Lean-only package
-- **Status**: [IMPLEMENTING]
+- **Status**: [HOLD]
+- **Held**: 2026-12-11
 - **Task Type**: general
 - **Topic**: cloud-offload
 - **Dependencies**: None
