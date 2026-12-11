@@ -489,6 +489,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         (
           flock -w 300 9 || { echo "[FAIL] verify: could not acquire lock within 300s" >&2; exit 1; }
           echo "[DRY-RUN] would run: lake build --no-build -o <scratch>/verify-gate-mappings.jsonl --package ${ROOT_PKG} ${TARGET} (replay gate)"
+          echo "[DRY-RUN] on refusal, would run toolchain_trace_input_diff against each module the gate's own 'Some required targets logged failures:' list names"
           echo "[DRY-RUN] would then sample for 'lean' and 'cvc5' processes for the whole of the real build"
         ) 9>"$LOCK_FILE"
         verify_rc=$?
@@ -518,6 +519,23 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           echo "[FAIL] verify: the replay gate REFUSED -- 'lake build --no-build -o <scratch>/verify-gate-mappings.jsonl --package ${ROOT_PKG} ${TARGET}' exited ${gate_rc}, so the artifacts returned from the remote did NOT replay and this run would solve the same target again locally. The gate named:" >&2
           grep -E 'out-of-date|needs to be rebuilt|error' "$GATE_OUT_FILE" >&2 2>/dev/null || echo "  (no out-of-date line in the gate's output -- see ${GATE_OUT_FILE})" >&2
           echo "[FAIL] verify: this is a transport failure, not a warning -- a run that re-solves locally pays for the remote solve and then solves again. Do NOT weaken this gate to a warning; record the tree's state and the module named above." >&2
+          # PER-INPUT DIAGNOSTIC: Lake's own "target is out-of-date" message does not distinguish
+          # a native dynlib mismatch from a non-native dependency's own hash mismatch from the
+          # target's own stale recorded source hash -- all three were measured to produce the
+          # identical bare text. Name the differing input for each module the gate's own
+          # "Some required targets logged failures:" list names, deriving the module name(s) from
+          # the gate's OWN output rather than assuming it is this invocation's TARGET -- a refusal
+          # can name any module in the import closure. Best effort: a missing/unparseable trace
+          # never blocks or changes the gate's verdict above, which already stands.
+          FAILED_MODULES="$(awk '/Some required targets logged failures:/{found=1; next} found && /^- /{sub(/^- /, ""); print}' "$GATE_OUT_FILE" 2>/dev/null)"
+          if [ -z "$FAILED_MODULES" ]; then
+            echo "[DIAGNOSTIC] verify: no 'Some required targets logged failures:' bullet list in the gate's output -- cannot derive which module(s) to run the per-input diff against" >&2
+          else
+            while IFS= read -r _failed_module; do
+              [ -n "$_failed_module" ] || continue
+              toolchain_trace_input_diff "$REPO" "$_failed_module" >&2
+            done <<<"$FAILED_MODULES"
+          fi
           # Preserve the gate's own diagnostic payload into the DURABLE run record before this
           # step's scratch directory (under `mktemp -d`) becomes unreachable. The returned
           # staging tree carries outputs.jsonl -- the artifact mapping whose `inputs` hash set

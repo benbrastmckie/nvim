@@ -287,7 +287,7 @@ vi) — carried into Phase 4's write-up per this note's own instruction. See the
 
 ---
 
-### Phase 2: Print the per-input comparison on gate refusal [NOT STARTED]
+### Phase 2: Print the per-input comparison on gate refusal [COMPLETED]
 
 **Goal**: Convert the gate's bare "target is out-of-date" refusal into a verdict that names the
 specific trace input whose hash differs, with both values — the comparison the gate has never
@@ -295,29 +295,37 @@ printed and whose absence cost a multi-hour forensic reconstruction.
 
 **Tasks**:
 
-- [ ] Re-read all three target files immediately before editing.
-- [ ] Add `toolchain_trace_input_diff <repo_dir> <module_name>` to
+- [x] Re-read all three target files immediately before editing. *(completed)*
+- [x] Add `toolchain_trace_input_diff <repo_dir> <module_name>` to
       `lib/solver-offload-toolchain-lib.sh`: resolve the module's dotted name to its build-directory
       path, read the stored `*.trace` and the `*.trace.nobuild` Lake's own `--no-build` run just
       wrote, and print each input key whose hash differs with both values plus the enclosing
       `depHash` pair. Print a named, explicit line when either file is absent or unparseable —
       never exit silently, and never fail the caller (the gate's verdict stands either way).
-- [ ] Classify each differing input against the three-tier order in its output: an
+      *(completed: flattens the trace's nested `inputs` tree to a flat `{leaf-key: hash}` map via
+      a jq helper, keyed by the deepest string key whose value is scalar, then diffs depHash and
+      every leaf key between stored and fresh)*
+- [x] Classify each differing input against the three-tier order in its output: an
       `import dynlibs` entry (tier 1, native), a `transitive imports`/`importArts` entry (tier 2,
       non-native dependency), or the module's own source-file entry (tier 3, stale root trace).
-- [ ] Call the new function from `solver-offload-run.sh`'s `verify` step at the refusal site,
+      *(completed)*
+- [x] Call the new function from `solver-offload-run.sh`'s `verify` step at the refusal site,
       after the existing `grep` of the gate output and before `runstate_preserve_evidence`, so its
       output is on the captured stream the evidence capture preserves. Derive the module name from
       the gate output's own `out-of-date` line rather than assuming the target name.
-- [ ] Extend the `verify` step's dry-run branch to announce the diagnostic the same way it
+      *(completed: derives the failing module name(s) from the gate's own "Some required targets
+      logged failures:" bullet list via `awk`, looping `toolchain_trace_input_diff` once per
+      named module)*
+- [x] Extend the `verify` step's dry-run branch to announce the diagnostic the same way it
       announces the gate, so the dry-run suite keeps covering this step's control flow.
-- [ ] Add assertions to `tests/test-solver-offload-replay-gate.sh` driving
+      *(completed)*
+- [x] Add assertions to `tests/test-solver-offload-replay-gate.sh` driving
       `toolchain_trace_input_diff` against synthetic trace-file pairs — one differing in a native
       `import dynlibs` entry, one in a non-native `importArts` entry, one in the module's own
       source entry, one identical pair, and one with the recomputed file absent — asserting each
-      output names the right input, both hashes, and the right tier.
-- [ ] Add an assertion, in the shape of the suite's existing case (iv), that the shipped `verify`
-      step actually calls the diagnostic at its refusal site.
+      output names the right input, both hashes, and the right tier. *(completed)*
+- [x] Add an assertion, in the shape of the suite's existing case (iv), that the shipped `verify`
+      step actually calls the diagnostic at its refusal site. *(completed)*
 
 **Timing**: 2 hours
 

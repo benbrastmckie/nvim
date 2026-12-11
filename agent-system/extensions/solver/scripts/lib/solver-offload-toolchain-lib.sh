@@ -109,3 +109,120 @@ toolchain_lake_cached() {
     toolchain_lake "$repo_dir" "$@"
   )
 }
+
+# _toolchain_trace_flatten_jq -- the jq program `toolchain_trace_input_diff` uses to turn a
+# trace file's `inputs` array into a flat `{leaf-key: leaf-value}` object. A trace's `inputs` is
+# a tree of `[key, value]` pairs nested to varying depth (e.g. `deps` -> `imports` ->
+# `"<dep> transitive imports (public)"` -> hash, or `libs` -> `import dynlibs` ->
+# `[[<abs .so path>, hash], ...]`), and the keys genuinely used for diagnosis (an `importArts`
+# entry, a `.lean`/`.so` path, `depHash` itself) are always the DEEPEST string key whose value is
+# itself a scalar -- so this flattens by that criterion alone, discarding the grouping keys
+# (`deps`/`libs`/`imports`) entirely rather than prefixing with them, which is what lets a
+# differing entry be named exactly as the research round's own forensic reconstruction named it
+# (`Veil:importArts`, not `deps.imports.Veil:importArts`). Measured live against both a 2-surface
+# and the extended 4-surface synthetic trace (Phase 1): produces the expected flat key set with no
+# false grouping-key leakage, because a "list of several pairs" node's own `.[0]` is always itself
+# an array (never a bare string), which is exactly what distinguishes it from a single
+# `[key, scalar-or-array]` pair at every nesting depth.
+_toolchain_trace_flatten_jq='
+def leaves:
+  if type == "array" then
+    if (length == 2) and ((.[0] | type) == "string") and (((.[1]|type) == "string") or ((.[1]|type) == "number") or ((.[1]|type) == "boolean")) then
+      {(.[0]): .[1]}
+    elif (length == 2) and ((.[0] | type) == "string") and ((.[1]|type) == "array") then
+      (.[1] | leaves)
+    else
+      reduce .[] as $x ({}; . + ($x | leaves))
+    end
+  else {} end;
+(.inputs // []) | leaves
+'
+
+# toolchain_trace_input_diff <repo_dir> <module_name> -- on a replay-gate refusal, names the
+# SPECIFIC trace input whose hash differs between the STORED `<module>.trace` and the RECOMPUTED
+# `<module>.trace.nobuild` that `lake build --no-build` itself writes alongside it -- the per-input
+# comparison the gate's own bare "target is out-of-date" message never prints. Classifies each
+# differing entry into the three-tier order a real refused replay was found to have: tier 1
+# (native dynlib content hash, key ends `.so` or is the literal `import dynlibs` grouping), tier 2
+# (a non-native dependency's own exported-artifact hash, key carries `transitive imports` or
+# `:importArts`), or tier 3 (the module's OWN recorded source hash, key ends `.lean`) -- in that
+# order, never assuming the refusal is dependency-related by default.
+#
+# <module_name> is a DOTTED module name (e.g. `Root.Basic`, `LogosAgentSystems.SF1.Controls.Reach`)
+# exactly as Lake itself names a failing target; the caller resolves it from the gate's own output
+# (see solver-offload-run.sh's `verify` step), never assumed to be the invocation's own TARGET
+# argument -- a refusal can name any module in the import closure, not only the one requested.
+#
+# BEST EFFORT, NEVER FATAL: a missing or unparseable trace file prints a named, explicit line and
+# returns 0 either way -- this diagnostic exists to add information on top of the gate's own
+# verdict, never to change or block it.
+toolchain_trace_input_diff() {
+  local repo_dir="$1" module_name="$2"
+  local rel base trace_stored trace_fresh
+  rel="${module_name//./\/}"
+  base="${repo_dir}/.lake/build/lib/lean/${rel}"
+  trace_stored="${base}.trace"
+  trace_fresh="${base}.trace.nobuild"
+
+  if [ ! -f "$trace_stored" ]; then
+    echo "[DIAGNOSTIC] toolchain_trace_input_diff: no stored trace at ${trace_stored} for '${module_name}' -- no per-input comparison available"
+    return 0
+  fi
+  if [ ! -f "$trace_fresh" ]; then
+    echo "[DIAGNOSTIC] toolchain_trace_input_diff: no recomputed trace at ${trace_fresh} for '${module_name}' (expected from the preceding '--no-build' run) -- no per-input comparison available"
+    return 0
+  fi
+  if ! jq -e . "$trace_stored" >/dev/null 2>&1; then
+    echo "[DIAGNOSTIC] toolchain_trace_input_diff: ${trace_stored} is not valid JSON -- no per-input comparison available"
+    return 0
+  fi
+  if ! jq -e . "$trace_fresh" >/dev/null 2>&1; then
+    echo "[DIAGNOSTIC] toolchain_trace_input_diff: ${trace_fresh} is not valid JSON -- no per-input comparison available"
+    return 0
+  fi
+
+  local stored_flat fresh_flat stored_dep fresh_dep
+  stored_flat="$(jq -c "$_toolchain_trace_flatten_jq" "$trace_stored" 2>/dev/null)" || stored_flat="{}"
+  fresh_flat="$(jq -c "$_toolchain_trace_flatten_jq" "$trace_fresh" 2>/dev/null)" || fresh_flat="{}"
+  stored_dep="$(jq -r '.depHash // "?"' "$trace_stored" 2>/dev/null)"
+  fresh_dep="$(jq -r '.depHash // "?"' "$trace_fresh" 2>/dev/null)"
+
+  if [ "$stored_dep" = "$fresh_dep" ] && [ "$stored_flat" = "$fresh_flat" ]; then
+    echo "[DIAGNOSTIC] toolchain_trace_input_diff: '${module_name}' -- stored and recomputed traces agree on every input and on depHash (${stored_dep}); no differing input to name"
+    return 0
+  fi
+
+  echo "[DIAGNOSTIC] toolchain_trace_input_diff: '${module_name}' depHash differs -- stored=${stored_dep} fresh=${fresh_dep}"
+
+  local diff_keys
+  diff_keys="$(jq -n --argjson a "$stored_flat" --argjson b "$fresh_flat" '
+    (($a|keys) + ($b|keys) | unique) as $allkeys
+    | $allkeys[] | select(($a[.] // null) != ($b[.] // null))
+  ' 2>/dev/null)"
+
+  if [ -z "$diff_keys" ]; then
+    echo "[DIAGNOSTIC] toolchain_trace_input_diff: depHash differs but no individual input entry differs -- the mismatch is in an untracked/structural field (e.g. the Lean toolchain string, Module.leanArgs), not a named input"
+    return 0
+  fi
+
+  local key_json key sval fval tier
+  while IFS= read -r key_json; do
+    [ -n "$key_json" ] || continue
+    key="$(jq -r '.' <<<"$key_json")"
+    sval="$(jq -r --arg k "$key" '.[$k] // "(absent)"' <<<"$stored_flat")"
+    fval="$(jq -r --arg k "$key" '.[$k] // "(absent)"' <<<"$fresh_flat")"
+    case "$key" in
+      "import dynlibs"|*.so)
+        tier="tier 1 (native dynlib content hash)" ;;
+      *"transitive imports"*|*:importArts*)
+        tier="tier 2 (non-native dependency import-artifact hash)" ;;
+      *.lean)
+        tier="tier 3 (the module's own recorded source hash)" ;;
+      *)
+        tier="unclassified (not one of the three known tiers)" ;;
+    esac
+    echo "[DIAGNOSTIC] toolchain_trace_input_diff: differing input '${key}' [${tier}]: stored=${sval} fresh=${fval}"
+  done <<<"$diff_keys"
+
+  return 0
+}

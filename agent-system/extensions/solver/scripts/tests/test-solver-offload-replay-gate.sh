@@ -502,6 +502,98 @@ else
 fi
 
 # ---------------------------------------------------------------------
+# toolchain_trace_input_diff: unit coverage against synthetic trace-file pairs, not a transport
+# run -- cheap, and exercises each of the three tiers plus the two non-vacuous edge cases
+# (identical pair; recomputed trace absent) independently of whether lake build actually refuses.
+# ---------------------------------------------------------------------
+FIXTURE_ROOT="${WORKDIR}/diff-fixtures"
+mkdir -p "$FIXTURE_ROOT"
+
+# fixture_pair <name> <stored_json> <fresh_json_or_empty> -- writes <name>.trace (and, unless
+# <fresh_json_or_empty> is the literal string "ABSENT", <name>.trace.nobuild) under a scratch
+# repo's own .lake/build/lib/lean/ directory, mirroring where toolchain_trace_input_diff expects
+# them for module name "Fake".
+fixture_pair() {
+  local name="$1" stored="$2" fresh="$3"
+  local repo="${FIXTURE_ROOT}/${name}"
+  local dir="${repo}/.lake/build/lib/lean"
+  mkdir -p "$dir"
+  printf '%s' "$stored" > "${dir}/Fake.trace"
+  if [ "$fresh" != "ABSENT" ]; then
+    printf '%s' "$fresh" > "${dir}/Fake.trace.nobuild"
+  fi
+  echo "$repo"
+}
+
+# (a) tier 1: an `import dynlibs` entry differs.
+REPO_A="$(fixture_pair tier1-native \
+  '{"inputs":[["libs",[["import dynlibs",[["/fake/libdep.so","HASH_STORED"]]]]]],"depHash":"DEP_STORED"}' \
+  '{"inputs":[["libs",[["import dynlibs",[["/fake/libdep.so","HASH_FRESH"]]]]]],"depHash":"DEP_FRESH"}')"
+OUT_DIFF_A="$(toolchain_trace_input_diff "$REPO_A" "Fake" 2>&1)"
+if echo "$OUT_DIFF_A" | grep -q "tier 1" && echo "$OUT_DIFF_A" | grep -q 'HASH_STORED' && echo "$OUT_DIFF_A" | grep -q 'HASH_FRESH'; then
+  common_test_pass "toolchain_trace_input_diff names a differing 'import dynlibs' entry as tier 1, with both hashes"
+else
+  common_test_fail "toolchain_trace_input_diff names a differing 'import dynlibs' entry as tier 1, with both hashes" "$OUT_DIFF_A"
+fi
+
+# (b) tier 2: a `:importArts` entry differs.
+REPO_B="$(fixture_pair tier2-nonnative \
+  '{"inputs":[["deps",[["imports",[["Dep.Basic:importArts","ARTS_STORED"]]]]]],"depHash":"DEP_STORED"}' \
+  '{"inputs":[["deps",[["imports",[["Dep.Basic:importArts","ARTS_FRESH"]]]]]],"depHash":"DEP_FRESH"}')"
+OUT_DIFF_B="$(toolchain_trace_input_diff "$REPO_B" "Fake" 2>&1)"
+if echo "$OUT_DIFF_B" | grep -q "tier 2" && echo "$OUT_DIFF_B" | grep -q 'ARTS_STORED' && echo "$OUT_DIFF_B" | grep -q 'ARTS_FRESH'; then
+  common_test_pass "toolchain_trace_input_diff names a differing ':importArts' entry as tier 2, with both hashes"
+else
+  common_test_fail "toolchain_trace_input_diff names a differing ':importArts' entry as tier 2, with both hashes" "$OUT_DIFF_B"
+fi
+
+# (c) tier 3: the module's own source-file entry differs, no dependency involved.
+REPO_C="$(fixture_pair tier3-ownsource \
+  '{"inputs":[["/fake/repo/Fake.lean","SRC_STORED"]],"depHash":"DEP_STORED"}' \
+  '{"inputs":[["/fake/repo/Fake.lean","SRC_FRESH"]],"depHash":"DEP_FRESH"}')"
+OUT_DIFF_C="$(toolchain_trace_input_diff "$REPO_C" "Fake" 2>&1)"
+if echo "$OUT_DIFF_C" | grep -q "tier 3" && echo "$OUT_DIFF_C" | grep -q 'SRC_STORED' && echo "$OUT_DIFF_C" | grep -q 'SRC_FRESH'; then
+  common_test_pass "toolchain_trace_input_diff names a differing module-source entry as tier 3, with both hashes, no dependency involved"
+else
+  common_test_fail "toolchain_trace_input_diff names a differing module-source entry as tier 3, with both hashes" "$OUT_DIFF_C"
+fi
+
+# (d) identical pair: no differing input to name.
+REPO_D="$(fixture_pair identical-pair \
+  '{"inputs":[["/fake/repo/Fake.lean","SAME_HASH"]],"depHash":"SAME_DEP"}' \
+  '{"inputs":[["/fake/repo/Fake.lean","SAME_HASH"]],"depHash":"SAME_DEP"}')"
+OUT_DIFF_D="$(toolchain_trace_input_diff "$REPO_D" "Fake" 2>&1)"
+if echo "$OUT_DIFF_D" | grep -qi 'agree on every input'; then
+  common_test_pass "toolchain_trace_input_diff reports no differing input for an identical stored/fresh pair"
+else
+  common_test_fail "toolchain_trace_input_diff reports no differing input for an identical stored/fresh pair" "$OUT_DIFF_D"
+fi
+
+# (e) recomputed trace absent: named, explicit line, never silent, never fatal.
+REPO_E="$(fixture_pair absent-nobuild \
+  '{"inputs":[["/fake/repo/Fake.lean","SOME_HASH"]],"depHash":"SOME_DEP"}' \
+  'ABSENT')"
+OUT_DIFF_E="$(toolchain_trace_input_diff "$REPO_E" "Fake" 2>&1)"
+RC_DIFF_E=$?
+if [ "$RC_DIFF_E" -eq 0 ] && echo "$OUT_DIFF_E" | grep -qi 'no recomputed trace'; then
+  common_test_pass "toolchain_trace_input_diff names the absent recomputed trace explicitly and returns 0 (never fatal, never silent)"
+else
+  common_test_fail "toolchain_trace_input_diff names the absent recomputed trace explicitly and returns 0" "rc=$RC_DIFF_E out=$OUT_DIFF_E"
+fi
+
+# (f) call-site pin, in the shape of case (iv): the shipped verify step actually calls the
+# diagnostic at its refusal site.
+if [ -f "$RUN_SCRIPT" ]; then
+  if grep -q 'toolchain_trace_input_diff "\$REPO"' "$RUN_SCRIPT"; then
+    common_test_pass "(iv-style) the shipped verify step calls toolchain_trace_input_diff at its refusal site"
+  else
+    common_test_fail "(iv-style) the shipped verify step calls toolchain_trace_input_diff at its refusal site" "no such call in ${RUN_SCRIPT}"
+  fi
+else
+  common_test_fail "(iv-style) solver-offload-run.sh is present to check the call site against" "no file at ${RUN_SCRIPT}"
+fi
+
+# ---------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------
 echo ""
