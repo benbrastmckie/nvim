@@ -118,19 +118,23 @@ if any returns more than one hit.
 
 ---
 
-### Phase 2: Dry-Run Test Coverage for Both Clauses [NOT STARTED]
+### Phase 2: Dry-Run Test Coverage for Both Clauses [COMPLETED]
 
 **Goal**: Both clauses are asserted mechanically — a proven no-op when the generator is absent, a
 non-build-blocking invocation when present.
 
 **Tasks**:
-- [ ] Re-read `test-solver-offload-run-dryrun.sh` immediately before editing.
-- [ ] Case: synthetic remote tree WITHOUT `scripts/check-controls.sh` — the composed `BUILD_CMD`
-      still runs its `lake build` and the clause contributes nothing.
-- [ ] Case: stub `scripts/check-controls.sh` present — the clause appears in the composed
-      command, is `;`-terminated not `&&`-chained, and redirects to the named log.
-- [ ] Case: the stub exiting non-zero does not fail the surrounding dry-run step.
-- [ ] Case: the `verify` dry-run branch announces the local regeneration step.
+- [x] Re-read `test-solver-offload-run-dryrun.sh` immediately before editing. *(completed)*
+- [x] Case: synthetic remote tree WITHOUT `scripts/check-controls.sh` — the composed `BUILD_CMD`
+      still runs its `lake build` and the clause contributes nothing. *(completed: case 12b, via
+      a literal clause extraction + marker command standing in for the real lake build)*
+- [x] Case: stub `scripts/check-controls.sh` present — the clause appears in the composed
+      command, is `;`-terminated not `&&`-chained, and redirects to the named log. *(completed:
+      case 12 structural + case 13 functional)*
+- [x] Case: the stub exiting non-zero does not fail the surrounding dry-run step. *(completed:
+      case 14)*
+- [x] Case: the `verify` dry-run branch announces the local regeneration step. *(completed: case
+      15b; case 15a additionally covers the build step's own composed-command announcement)*
 
 **Timing**: 1 hour
 

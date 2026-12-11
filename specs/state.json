@@ -9678,10 +9678,10 @@
         "agent-system/extensions/solver/scripts/solver-offload-estimate.sh"
       ],
       "project_number": 808,
-      "status": "researched",
+      "status": "planning",
       "created": "2026-12-11T15:34:58Z",
-      "last_updated": "2026-12-11T23:14:37Z",
-      "session_id": "sess_1797026368_bdff7b",
+      "last_updated": "2026-12-11T23:15:05Z",
+      "session_id": "sess_1797026368_bdff7b_808",
       "artifacts": [
         {
           "path": "specs/808_offload_remote_solve_slowdown_unaccounted/reports/01_offload-remote-solve-slowdown.md",
@@ -9742,7 +9742,12 @@
           "timestamp": "2026-12-11T23:14:37Z",
           "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 8
+      }
     },
     {
       "project_number": 809,

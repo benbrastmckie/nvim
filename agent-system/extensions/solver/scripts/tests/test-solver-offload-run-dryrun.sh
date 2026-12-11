@@ -454,6 +454,102 @@ else
 fi
 
 # =====================================================================
+# (12)-(14) EXISTENCE-GATED CONTROLS REGENERATION CLAUSE: the "build" step's BUILD_CMD composes
+# `{ [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > <log> 2>&1 ;
+# } ;` immediately after `cd ${REMOTE_REPO_DIR} &&` and before the real `elan run ... lake
+# build` call. Under --dry-run, BUILD_CMD is only ever PRINTED (case (14) below), never actually
+# executed on this machine (the build step's dry-run branch seeds synthetic staging content
+# directly rather than running BUILD_CMD at all) -- so the clause's own run-time behavior
+# (no-op/invoke/non-blocking) is exercised here directly, against a literal copy of the clause
+# extracted from the real BUILD_CMD line via grep (so a drift between this suite and the real
+# clause text would itself be a visible grep failure, not a silently-stale copy).
+# =====================================================================
+CONTROLS_CLAUSE_LITERAL='{ [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ;'
+if grep -qF -- "$CONTROLS_CLAUSE_LITERAL" "$RUN_SCRIPT"; then
+  common_test_pass "(12) the existence-gated controls-regeneration clause is present in BUILD_CMD, ';'-terminated (not '&&'-chained), redirecting to a named log"
+else
+  common_test_fail "(12) the existence-gated controls-regeneration clause is present in BUILD_CMD, ';'-terminated, redirecting to a named log" "expected literal not found in $RUN_SCRIPT"
+fi
+
+# A test-local copy of the clause with the log path substituted to a scratch file (the real
+# clause's /root path is not writable here) -- used to exercise the clause's actual runtime
+# behavior in isolation, immediately followed by a marker command standing in for the real
+# `elan run ... lake build` that follows it in BUILD_CMD.
+CLAUSE_TEST_DIR="${WORKDIR}/controls-clause-test"
+mkdir -p "$CLAUSE_TEST_DIR"
+run_clause_case() {
+  local log_path="$1"
+  ( cd "$CLAUSE_TEST_DIR" && eval "{ [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > '${log_path}' 2>&1 ; } ; echo MARKER_RAN" )
+}
+
+# (12b) WITHOUT scripts/check-controls.sh: the clause contributes nothing, and the command
+# following it (the marker standing in for the real lake build) still runs.
+rm -rf "${CLAUSE_TEST_DIR}/scripts"
+NOOP_LOG="${WORKDIR}/controls-regen-noop.log"
+rm -f "$NOOP_LOG"
+NOOP_OUT="$(run_clause_case "$NOOP_LOG")"
+if echo "$NOOP_OUT" | grep -q "MARKER_RAN" && [ ! -s "$NOOP_LOG" ]; then
+  common_test_pass "(12b) without scripts/check-controls.sh, the clause is a no-op (no log written) and the following command still runs"
+else
+  common_test_fail "(12b) without scripts/check-controls.sh, the clause is a no-op and the following command still runs" "out=$NOOP_OUT log=$(cat "$NOOP_LOG" 2>/dev/null)"
+fi
+
+# (13) stub scripts/check-controls.sh PRESENT (exits 0): the clause invokes it and its output
+# lands in the named log.
+mkdir -p "${CLAUSE_TEST_DIR}/scripts"
+cat > "${CLAUSE_TEST_DIR}/scripts/check-controls.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "stub-check-controls: regenerated module set"
+exit 0
+EOF
+chmod +x "${CLAUSE_TEST_DIR}/scripts/check-controls.sh"
+PRESENT_LOG="${WORKDIR}/controls-regen-present.log"
+rm -f "$PRESENT_LOG"
+PRESENT_OUT="$(run_clause_case "$PRESENT_LOG")"
+if echo "$PRESENT_OUT" | grep -q "MARKER_RAN" && grep -q "stub-check-controls: regenerated module set" "$PRESENT_LOG" 2>/dev/null; then
+  common_test_pass "(13) with scripts/check-controls.sh present, the clause invokes it and its output is captured in the named log"
+else
+  common_test_fail "(13) with scripts/check-controls.sh present, the clause invokes it and captures its output" "out=$PRESENT_OUT log=$(cat "$PRESENT_LOG" 2>/dev/null)"
+fi
+
+# (14) stub scripts/check-controls.sh exits NON-ZERO: the clause's own non-zero exit must not
+# block the command that follows it (';'-terminated, never '&&'-chained).
+cat > "${CLAUSE_TEST_DIR}/scripts/check-controls.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "stub-check-controls: deliberately failing"
+exit 1
+EOF
+chmod +x "${CLAUSE_TEST_DIR}/scripts/check-controls.sh"
+FAIL_LOG="${WORKDIR}/controls-regen-fail.log"
+rm -f "$FAIL_LOG"
+FAIL_OUT="$(run_clause_case "$FAIL_LOG")"
+if echo "$FAIL_OUT" | grep -q "MARKER_RAN" && grep -q "stub-check-controls: deliberately failing" "$FAIL_LOG" 2>/dev/null; then
+  common_test_pass "(14) a non-zero exit from scripts/check-controls.sh does not block the surrounding build command"
+else
+  common_test_fail "(14) a non-zero exit from scripts/check-controls.sh does not block the surrounding build command" "out=$FAIL_OUT log=$(cat "$FAIL_LOG" 2>/dev/null)"
+fi
+
+# =====================================================================
+# (15) the build step's DRY_RUN branch prints the composed BUILD_CMD (including the existence-
+# gated controls-regeneration clause), and the verify step's dry-run branch announces the
+# symmetric LOCAL regeneration step before the replay gate.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-controls-announce"; mkdir -p "$XDG_STATE_HOME"
+unset SOLVER_OFFLOAD_TEST_FAIL_AT
+OUT15="$(run_dryrun "controls-announce-run")"
+CODE15=$?
+if [ "$CODE15" -eq 0 ] && echo "$OUT15" | grep -qF "would run on remote:" && echo "$OUT15" | grep -qF "check-controls.sh --dry-run"; then
+  common_test_pass "(15a) the build step's dry-run branch prints the composed BUILD_CMD, including the controls-regeneration clause"
+else
+  common_test_fail "(15a) the build step's dry-run branch prints the composed BUILD_CMD, including the controls-regeneration clause" "code=$CODE15 out=$OUT15"
+fi
+if echo "$OUT15" | grep -qF "would run:" && echo "$OUT15" | grep -qi "local existence-gated regeneration"; then
+  common_test_pass "(15b) the verify step's dry-run branch announces the local existence-gated regeneration step before the replay gate"
+else
+  common_test_fail "(15b) the verify step's dry-run branch announces the local existence-gated regeneration step before the replay gate" "$OUT15"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""
