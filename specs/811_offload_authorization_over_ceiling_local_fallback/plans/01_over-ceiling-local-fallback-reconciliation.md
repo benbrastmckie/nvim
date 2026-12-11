@@ -1,7 +1,7 @@
 # Implementation Plan: Task #811
 
 - **Task**: 811 - Offload authorization over ceiling local fallback
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.6 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/811_offload_authorization_over_ceiling_local_fallback/reports/01_offload-authorization-over-ceiling-local-fallback.md

@@ -13,7 +13,7 @@ next_project_number: 821
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,807,809,811,813,819 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,807,809,813,819 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,808,810,818,820 | 480,530,533,552,559,586,593,670,718,730,745,747,754,807,809 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,812,814,815,816,817 | 533,561,594,719,728,755,794,797,810 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
@@ -121,7 +121,6 @@ next_project_number: 821
   └─ 808 [NOT STARTED] — Account for the rented machine solving one control nearly...
   └─ 810 [NOT STARTED] — Let one cloud offload run build several Lake targets on one...
     └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
-811 [IMPLEMENTING] — Reconcile the over-ceiling arm of the offload authorization...
 
 ### Uncategorized
 
@@ -498,7 +497,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 811. Offload authorization over ceiling local fallback
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: None
