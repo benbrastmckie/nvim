@@ -57,8 +57,8 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 768, 775, 789, 794
-2. 561, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 797, 801
+1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 655, 670, 671, 674, 686, 718, 730, 745, 747, 754, 757, 768, 775, 794
+2. 561, 566, 576, 594, 605, 672, 679, 719, 728, 749, 755, 797, 801
 3. 454, 595, 720, 729, 769, 798
 4. 596, 641, 721
 5. 642, 722
@@ -76,10 +76,9 @@ Settle which paths a phase commit may drop and from which root, detect a phase t
 
 **Batch 1** -- The last gate clause: declare generated paths, held behind the live cycle-budget repair
 
-No command until 789 lands -- blocked by an out-of-batch predecessor not in this batch.
-
 ```
-655 blocked:789     Declare generated paths so they collapse in review
+/orchestrate 655
+655 ready           Declare generated paths so they collapse in review
 ```
 
 <a id="milestone-m17"></a>
@@ -404,9 +403,8 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 672 HOLD            Classify every remaining project-root consumer as code-root, state-root or both
 674 HOLD            Build batch worktree cleanup, retention on partial batches, and orphan report...
 686 HOLD            Create the per-batch worktree and batch branch when isolation is declared on
-789 PARTIAL         Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop t...
 769 blocked:755     Bring the orchestrator eager-load budget back under baseline, trim before bump
-797 blocked:745,789 A command that answers which batch to run next, scoped to a goal and ranked b...
+797 blocked:745     A command that answers which batch to run next, scoped to a goal and ranked b...
 798 blocked:797     A task can name a prerequisite in another repository, surfaced but never gating
 757 ready           fix_backlog_prompt_filter_arg_strlen
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...
