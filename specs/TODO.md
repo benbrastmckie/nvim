@@ -13,7 +13,7 @@ next_project_number: 807
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,789,794,806 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,789,794 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,797,801 | 480,530,533,552,586,593,670,718,730,745,747,754,789 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798 | 561,594,719,728,755,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
@@ -103,16 +103,16 @@ next_project_number: 807
 ### Uncategorized
 
 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
-806 [IMPLEMENTING] — Make the cloud the default solving site, with local solving...
 
 ## Tasks
 
 ### 806. Make the cloud the default solving site, with local solving asked for explicitly
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Dependencies**: Task 805
 - **Research**: [806_solver_cloud_default_solve_site/reports/01_cloud-default-solve-site.md]
 - **Plan**: [806_solver_cloud_default_solve_site/plans/01_cloud-default-solve-site.md]
+- **Summary**: [806_solver_cloud_default_solve_site/summaries/01_cloud-default-solve-site-summary.md]
 
 **Description**: Make the cloud the default site for solving, not an agent's discretion, and give local solving an explicit way to be asked for. The owner's ruling of 2026-12-10 is that solving happens on the cloud; local solving is the exception, taken only when it is asked for; and a run that solves in both places is a failure.
 

@@ -1,7 +1,7 @@
 # Implementation Plan: Cloud as the Default Solving Site
 
 - **Task**: 806 - Make the cloud the default solving site, with local solving asked for explicitly
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 9.5 hours (sum of the seven phase timings below)
 - **Dependencies**: None binding. The transport task ("Make an offloaded solve replay locally
   instead of re-solving") is `status: completed` in `specs/state.json` — re-verified at plan

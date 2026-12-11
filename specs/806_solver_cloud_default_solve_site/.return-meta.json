@@ -33,21 +33,40 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/806_solver_cloud_default_solve_site/summaries/01_cloud-default-solve-site-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["parse-command-args", "flag-threading", "probe-pinned-test", "dead-flag", "orchestrate", "six-site-chain"]
+      "suggested_keywords": [
+        "parse-command-args",
+        "flag-threading",
+        "probe-pinned-test",
+        "dead-flag",
+        "orchestrate",
+        "six-site-chain"
+      ]
     },
     {
       "content": "Pattern for guaranteeing an 'absent config value leaves behaviour exactly as today' contract without it eroding: capture the pre-change rendered output BEFORE editing, by extracting the render block from `git show HEAD:<path>` and evaluating it with stub functions, then assert byte-identity with cmp against that capture in the test. Substring assertions (assert_contains on fragments) pass straight through a wording drift and so cannot hold a byte-identity guarantee. Embedding the capture as a heredoc and cmp-verifying the heredoc against the capture file closes the retype risk.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/806_solver_cloud_default_solve_site/summaries/01_cloud-default-solve-site-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["byte-identity", "degrade-to-today", "git-show-capture", "render-block-eval", "assert_contains-blind-spot"]
+      "suggested_keywords": [
+        "byte-identity",
+        "degrade-to-today",
+        "git-show-capture",
+        "render-block-eval",
+        "assert_contains-blind-spot"
+      ]
     },
     {
       "content": "Gate 20 headroom can be bought by shrinking the PLANNED ADDITION rather than trimming existing content. Where a plan called for a new setup-list line in skill-orchestrate/SKILL.md (81 B) beside an existing sibling entry, folding both flags into ONE combined entry cost 38 B instead of 81 B -- a 43 B saving that cleared an 11 B shortfall with no trim at all, and no reviewed ceiling move. Prefer this over trimming a dense section not audited for duplication: it is both smaller and better-verified.",
       "category": "PATTERN",
       "source_artifact": "specs/806_solver_cloud_default_solve_site/summaries/01_cloud-default-solve-site-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["gate-20", "context-budget", "eager-load", "ceiling-headroom", "addition-shrinking"]
+      "suggested_keywords": [
+        "gate-20",
+        "context-budget",
+        "eager-load",
+        "ceiling-headroom",
+        "addition-shrinking"
+      ]
     }
   ],
   "sapience_notes": [
@@ -112,7 +131,11 @@
     "session_id": "sess_1796954972_9cee4b",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 7,
     "phases_total": 7
   }
