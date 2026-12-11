@@ -158,6 +158,116 @@ else
 fi
 
 # =====================================================================
+# runstate_preserve_evidence: best-effort, append-only, non-fatal copy of a failing step's own
+# diagnostic payload into the run's durable directory -- this function carried NO test coverage
+# before now, and is the mechanism a real replay-gate refusal's own diagnosis depends on
+# surviving past its scratch directory's own teardown.
+# =====================================================================
+
+# (a) happy path: three existing paths (two files, one directory) all get copied under
+# evidence/<label>/, exactly one evidence[] entry is appended carrying label/path/items/at, and
+# every other field of run.json is unchanged.
+runstate_open "evidence-happy" "lbl-evidence-happy" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+EVID_FILE_A="${WORKDIR}/evidence-src-a.txt"
+EVID_FILE_B="${WORKDIR}/evidence-src-b.txt"
+EVID_DIR_C="${WORKDIR}/evidence-src-dir-c"
+echo "payload-a" > "$EVID_FILE_A"
+echo "payload-b" > "$EVID_FILE_B"
+mkdir -p "${EVID_DIR_C}/nested"
+echo "payload-c-nested" > "${EVID_DIR_C}/nested/leaf.txt"
+EVID_RUN_FILE="$(_runstate_file evidence-happy)"
+EVID_PRE_FIELDS="$(jq -c '{run_id, label, provider, server_type, location, target_repo, target, opened_at, phase_reached, closed_at, resources}' "$EVID_RUN_FILE")"
+runstate_preserve_evidence "evidence-happy" "verify-gate-failure" "$EVID_FILE_A" "$EVID_FILE_B" "$EVID_DIR_C" >/dev/null 2>&1
+EVID_DEST="$(_runstate_dir evidence-happy)/evidence/verify-gate-failure"
+if [ -f "${EVID_DEST}/evidence-src-a.txt" ] && [ -f "${EVID_DEST}/evidence-src-b.txt" ] && [ -f "${EVID_DEST}/evidence-src-dir-c/nested/leaf.txt" ]; then
+  common_test_pass "runstate_preserve_evidence happy path: all three paths (two files, one directory) are copied under evidence/<label>/"
+else
+  common_test_fail "runstate_preserve_evidence happy path: all three paths are copied under evidence/<label>/" "$(find "${EVID_DEST}" 2>&1)"
+fi
+EVID_COUNT="$(jq '.evidence | length' "$EVID_RUN_FILE")"
+EVID_LABEL="$(jq -r '.evidence[0].label' "$EVID_RUN_FILE")"
+EVID_PATH="$(jq -r '.evidence[0].path' "$EVID_RUN_FILE")"
+EVID_ITEMS="$(jq -r '.evidence[0].items' "$EVID_RUN_FILE")"
+EVID_AT="$(jq -r '.evidence[0].at' "$EVID_RUN_FILE")"
+if [ "$EVID_COUNT" = "1" ] && [ "$EVID_LABEL" = "verify-gate-failure" ] && [ "$EVID_PATH" = "evidence/verify-gate-failure" ] && [ "$EVID_ITEMS" = "3" ] && [ -n "$EVID_AT" ] && [ "$EVID_AT" != "null" ]; then
+  common_test_pass "runstate_preserve_evidence happy path: exactly one evidence[] entry carrying label/path/items/at, items=3"
+else
+  common_test_fail "runstate_preserve_evidence happy path: exactly one evidence[] entry carrying label/path/items/at, items=3" "count=$EVID_COUNT label=$EVID_LABEL path=$EVID_PATH items=$EVID_ITEMS at=$EVID_AT"
+fi
+EVID_POST_FIELDS="$(jq -c '{run_id, label, provider, server_type, location, target_repo, target, opened_at, phase_reached, closed_at, resources}' "$EVID_RUN_FILE")"
+if [ "$EVID_PRE_FIELDS" = "$EVID_POST_FIELDS" ]; then
+  common_test_pass "runstate_preserve_evidence happy path: every other field of run.json is unchanged"
+else
+  common_test_fail "runstate_preserve_evidence happy path: every other field of run.json is unchanged" "pre=$EVID_PRE_FIELDS post=$EVID_POST_FIELDS"
+fi
+runstate_close "evidence-happy" >/dev/null
+
+# (b) append-only across two calls with different labels: two entries, in call order, neither
+# overwriting the other.
+runstate_open "evidence-append" "lbl-evidence-append" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+runstate_preserve_evidence "evidence-append" "first-label" "$EVID_FILE_A" >/dev/null 2>&1
+runstate_preserve_evidence "evidence-append" "second-label" "$EVID_FILE_B" >/dev/null 2>&1
+EVID_APPEND_FILE="$(_runstate_file evidence-append)"
+EVID_APPEND_LABELS="$(jq -r '.evidence[].label' "$EVID_APPEND_FILE" | tr '\n' ' ')"
+if [ "$EVID_APPEND_LABELS" = "first-label second-label " ]; then
+  common_test_pass "runstate_preserve_evidence append-only: two calls with different labels produce two entries, in call order, neither overwriting the other"
+else
+  common_test_fail "runstate_preserve_evidence append-only: two calls with different labels produce two entries, in call order" "$EVID_APPEND_LABELS"
+fi
+runstate_close "evidence-append" >/dev/null
+
+# (c) best-effort contract: a mix of existing and absent paths copies only what exists and
+# records the real count; an all-absent call writes no evidence[] entry at all and still
+# returns 0.
+runstate_open "evidence-besteffort" "lbl-evidence-besteffort" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+runstate_preserve_evidence "evidence-besteffort" "mixed" "$EVID_FILE_A" "${WORKDIR}/no-such-evidence-path" "$EVID_FILE_B" >/dev/null 2>&1
+EVID_MIXED_FILE="$(_runstate_file evidence-besteffort)"
+EVID_MIXED_ITEMS="$(jq -r '.evidence[0].items' "$EVID_MIXED_FILE")"
+if [ "$EVID_MIXED_ITEMS" = "2" ]; then
+  common_test_pass "runstate_preserve_evidence best-effort: a mix of existing and absent paths records only the real (existing) count"
+else
+  common_test_fail "runstate_preserve_evidence best-effort: records only the real (existing) count" "items=$EVID_MIXED_ITEMS"
+fi
+if runstate_preserve_evidence "evidence-besteffort" "all-absent" "${WORKDIR}/absent-one" "${WORKDIR}/absent-two" >/dev/null 2>&1; then
+  EVID_ALLABSENT_COUNT="$(jq '.evidence | length' "$EVID_MIXED_FILE")"
+  if [ "$EVID_ALLABSENT_COUNT" = "1" ]; then
+    common_test_pass "runstate_preserve_evidence best-effort: an all-absent call returns 0 and writes no new evidence[] entry"
+  else
+    common_test_fail "runstate_preserve_evidence best-effort: an all-absent call writes no new evidence[] entry" "count=$EVID_ALLABSENT_COUNT"
+  fi
+else
+  common_test_fail "runstate_preserve_evidence best-effort: an all-absent call returns 0"
+fi
+runstate_close "evidence-besteffort" >/dev/null
+
+# (d) non-fatality: a call against an unknown run id returns 0 and writes nothing (no run
+# directory to write into).
+if runstate_preserve_evidence "no-such-run-id-ever" "whatever" "$EVID_FILE_A" >/dev/null 2>&1; then
+  common_test_pass "runstate_preserve_evidence non-fatality: a call against an unknown run id returns 0"
+else
+  common_test_fail "runstate_preserve_evidence non-fatality: a call against an unknown run id returns 0"
+fi
+if [ ! -e "$(_runstate_dir no-such-run-id-ever)" ]; then
+  common_test_pass "runstate_preserve_evidence non-fatality: a call against an unknown run id creates no run directory"
+else
+  common_test_fail "runstate_preserve_evidence non-fatality: a call against an unknown run id creates no run directory"
+fi
+
+# (e) a directory argument is captured recursively, since the real call site passes the returned
+# staging tree as one of its three arguments. Already exercised structurally in (a)'s
+# evidence-src-dir-c/nested/leaf.txt check above; assert it independently here against its own
+# run record for a dedicated, unambiguous pass/fail.
+runstate_open "evidence-dir" "lbl-evidence-dir" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+runstate_preserve_evidence "evidence-dir" "staging-tree" "$EVID_DIR_C" >/dev/null 2>&1
+EVID_DIR_DEST="$(_runstate_dir evidence-dir)/evidence/staging-tree"
+if [ -f "${EVID_DIR_DEST}/evidence-src-dir-c/nested/leaf.txt" ]; then
+  common_test_pass "runstate_preserve_evidence: a directory argument is captured recursively (nested file present under the copied tree)"
+else
+  common_test_fail "runstate_preserve_evidence: a directory argument is captured recursively" "$(find "${EVID_DIR_DEST}" 2>&1)"
+fi
+runstate_close "evidence-dir" >/dev/null
+
+# =====================================================================
 # Reaper tests: stub adapter, no live API call
 # =====================================================================
 STUB_LIB_DIR="${WORKDIR}/stub-lib"

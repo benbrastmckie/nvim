@@ -371,29 +371,30 @@ as untested rather than claimed.
 
 ---
 
-### Phase 3: Cover the evidence-capture path with a test [NOT STARTED]
+### Phase 3: Cover the evidence-capture path with a test [COMPLETED]
 
 **Goal**: Give `runstate_preserve_evidence` test coverage, so the mechanism that makes the next
 real refusal diagnosable at all cannot regress silently. It carries none today.
 
 **Tasks**:
 
-- [ ] Re-read `tests/test-solver-offload-runstate.sh` immediately before editing.
-- [ ] Add a case asserting a happy-path capture: given a run directory and three existing paths,
+- [x] Re-read `tests/test-solver-offload-runstate.sh` immediately before editing. *(completed)*
+- [x] Add a case asserting a happy-path capture: given a run directory and three existing paths,
       the function copies all three under `evidence/<label>/`, appends exactly one `evidence[]`
       entry carrying `label`, `path`, `items` and `at`, and leaves the rest of `run.json`
-      unchanged.
-- [ ] Add a case asserting append-only behaviour across two calls with different labels: two
-      entries, in call order, neither overwriting the other.
-- [ ] Add a case asserting the best-effort contract: a mix of existing and absent paths copies
+      unchanged. *(completed)*
+- [x] Add a case asserting append-only behaviour across two calls with different labels: two
+      entries, in call order, neither overwriting the other. *(completed)*
+- [x] Add a case asserting the best-effort contract: a mix of existing and absent paths copies
       only what exists and records the real count; an all-absent call writes no `evidence[]` entry
-      at all and still returns 0.
-- [ ] Add a case asserting non-fatality: a call against an unknown run id returns 0 and writes
-      nothing.
-- [ ] Add a case asserting a directory argument is captured recursively, since the real call site
-      passes the returned staging tree as one of its three arguments.
-- [ ] Use the suite's existing scratch-root isolation so no real run record under
-      `~/.local/state/solver-offload/` is read or written.
+      at all and still returns 0. *(completed)*
+- [x] Add a case asserting non-fatality: a call against an unknown run id returns 0 and writes
+      nothing. *(completed)*
+- [x] Add a case asserting a directory argument is captured recursively, since the real call site
+      passes the returned staging tree as one of its three arguments. *(completed)*
+- [x] Use the suite's existing scratch-root isolation so no real run record under
+      `~/.local/state/solver-offload/` is read or written. *(completed: reuses the file's own
+      `XDG_STATE_HOME="${WORKDIR}/state-atomic"` override set at the top of the suite)*
 
 **Timing**: 1 hour
 
@@ -414,6 +415,14 @@ That library file is declared below as a contingency path precisely because the 
 it: confirm by reading the function before writing the cases, and if any case genuinely cannot
 pass without a library change, make it there (declared, therefore commit-safe) and record the
 deviation rather than widening scope silently.
+
+**Measured at implementation time**: the suite grows to **25 passing assertions, 0 failed**
+(slightly above the predicted 22-24 range — nine new cases rather than six to eight, since the
+happy-path case decomposes into three separate assertions). `solver-offload-runstate-lib.sh`
+needed **no** change, confirming the hypothesis: `runstate_preserve_evidence` was already present
+and correct. Confirmed non-vacuous directly: stubbing the function to a bare `return 0` (via a
+temporary library edit, reverted immediately after, confirmed via `git diff` to leave no trace)
+turned 6 of the 9 new cases red.
 
 **Files to modify**:
 
