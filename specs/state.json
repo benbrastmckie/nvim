@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 819,
+  "next_project_number": 820,
   "active_projects": [
     {
       "project_number": 816,
@@ -9550,6 +9550,46 @@
             ],
             "mechanical_class": "overlap",
             "semantic_score": 0.1652293580586155
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 46
+      }
+    },
+    {
+      "project_number": 819,
+      "project_name": "argjson_spill_breaks_args_named_readers",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "A spilled jq binding is unreachable via $ARGS.named, silently nulling a written field",
+      "description": "A value that `state-write.sh` spills into a `jq --slurpfile` binding is reachable only as a bare `$NAME` reference. It is absent from `$ARGS.named`, so any write template reading it as `$ARGS.named.NAME` silently receives `null` and the write still exits 0. Fix the binding contract, the consuming template, or both.\n\n== EDIT TARGET ==\n\nThe source store: `agent-system/extensions/core/**`, never a deployed `.claude/**` tree (a gitignored, disposable deploy artifact regenerated from the source store — see `rules/source-store-deploy-boundary.md`). Redeploy afterwards via `deploy-headless.sh`. Re-derive the store rather than trusting this note: `source_dir` lives per-extension at `.extensions.<name>.source_dir` in `<project-root>/.claude-extensions.json`, not as a top-level key. No task-number references and no record-versioning language in any file landing under `agent-system/**` (`rules/no-task-references-in-deliverables.md`, `rules/no-record-versioning-in-deliverables.md`); both are permitted in this description.\n\n== THE DEFECT, verified by reading the source store ==\n\n`scripts/state-write.sh` spills a binding into `jq --slurpfile` on two paths: any `--argjson` value longer than `SPILL_THRESHOLD` (100000 bytes, declared at line 315, checked at line 403), and EVERY caller-supplied `--argjson-file`, unconditionally. A spilled binding is forwarded as `--slurpfile __spill_N FILE` and the caller's own reference is restored through an `as $NAME` prefix chain prepended to the filter.\n\nThat restoration is lexical. `jq`'s `as` creates a binding visible to `$NAME`; it does NOT add an entry to `$ARGS.named`, which `jq` populates only from `--arg` and `--argjson`. So a spilled value is readable as `$NAME` and is `null` as `$ARGS.named.NAME`.\n\nThe script's own header asserts the spill is transparent — that \"the caller's own `$NAME` reference [is] resolved unchanged\" and that \"no caller-supplied `--argjson-file` CLI flag has to change to benefit from this\" (lines 309-311). That claim holds for a bare-`$NAME` caller and silently fails for an `$ARGS.named` caller. The header does not say so, and nothing warns or errors.\n\nMEASURED CONSEQUENCE. `agents/meta-builder-agent.md`'s Stage 6 write template reads SIX fields through `$ARGS.named` (lines 401-405): `.slug`, `.title`, `.desc`, `.topic`, `.route_verdict`, and `.route_verdict_history_entry`. During a real task creation the description was passed via `--argjson-file`; the entry was written with `\"description\": null` and `state-write.sh` exited 0. It was caught only because the dispatched agent happened to read the entry back, and repaired with a second non-allocating write. Nothing in the system would have caught it otherwise: no gate, no lint, no test.\n\nNOTE THE ASYMMETRY that makes this nasty. Line 410 of that same template binds `desc` with `--arg`, which never spills, so the template works for every ordinary description. It fails only when a caller reaches for `--argjson-file`, or when a value crosses 100000 bytes. A latent bug whose trigger is payload size, producing a record that looks structurally valid and is missing its content.\n\n== THIS IS THE THIRD DEFECT IN THE SAME MECHANISM ==\n\nTwo closed records fixed different bugs in this same spill path, and both failed open with exit 0:\n\n- One fixed the `--argjson-file` branch computing `private_name=\"__spill_${#SPILL_FILES[@]}\"` while never appending to `SPILL_FILES`, so the counter never advanced, every `--argjson-file` binding collided on `__spill_0`, and `jq`'s duplicate-`--slurpfile` first-wins semantics substituted the first value for every later one. Its root-cause narrative is preserved in the comment at `state-write.sh` lines 324-329.\n- One fixed the audit-evidence gate's own internal `jq` invocations passing a whole verdict as a single `--argjson`, bypassing the very spill the script implements for callers, so a large verdict killed the write with \"Argument list too long\".\n\nNeither addressed `$ARGS.named` reachability. The research phase should weigh whether a third one-line patch is the right answer, or whether the mechanism needs a contract that is mechanically enforced — this is the system's single mutex-guarded `specs/state.json` writer, every defect in it has been silent-wrong-data, and every one has failed open.\n\n== DESIGN QUESTION THE RESEARCH MUST SETTLE, not a decision this record makes ==\n\nCandidate shapes, to be weighed rather than assumed:\n\n(a) Make the spill genuinely transparent by also injecting the spilled value into `$ARGS.named`, so the header's existing claim becomes true and no caller must change. Establish first whether that is expressible in `jq` — `$ARGS` is not assignable, so this likely means synthesizing a merged object and rebinding `$ARGS`, which may not be reachable from a prefix chain.\n(b) Change the consuming template to bare `$NAME` and narrow the header's transparency claim to bare-`$NAME` callers only. Cheapest, but leaves the trap armed for the next template author.\n(c) Refuse at the boundary: detect a filter that references `$ARGS.named.X` for an X that is being spilled, and exit non-zero with a diagnostic instead of writing a null. Turns a silent failure into a loud one without requiring (a) to be possible.\n(d) Audit every `$ARGS.named` reader across the source store and decide the convention once. Establish how many exist before weighing this.\n\nWhichever is chosen, it needs a regression case. `scripts/tests/` already holds suites for this writer; extend the appropriate one rather than adding a new file unless the shape genuinely differs. A test must fail before the fix and pass after — specifically, a spilled binding read through `$ARGS.named` must not silently produce `null`.\n\n== TERRITORY NOTE, read before dispatch ==\n\nA held record (`two_root_classification_of_remaining_consumers`) also declares `scripts/state-write.sh` in its scope. No dependency edge was recorded, deliberately: that record is on HOLD and therefore cannot run concurrently, so there is no live write hazard, and parking a silent-data-loss fix behind a hold would block it indefinitely for no safety gain. Whoever lifts that hold should re-check this record's status first and sequence accordingly.\n\n== VERIFICATION THE PLAN MUST REQUIRE ==\n\n`shellcheck` clean via the repo's own gate; the extended test suite passes and its new case demonstrably fails before the fix; a real task creation through `meta-builder-agent`'s Stage 6 path writes a non-empty description when the value is spilled; every changed file is a source-store path, not a `.claude/**` mirror; and `deploy-headless.sh` reproduces the fix in a consuming repo's regenerated `.claude/` tree.",
+      "topic": "agent-system",
+      "dependencies": [],
+      "artifacts": [],
+      "audit_verdict": {
+        "proposal": {
+          "id": "argjson_spill_breaks_args_named_readers",
+          "project_number": null,
+          "title": "A spilled jq binding is unreachable via $ARGS.named, silently nulling a written field"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 27,
+          "overlaps-open": 1,
+          "scope-blind": 46
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 672,
+            "project_name": "two_root_classification_of_remaining_consumers",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/state-write.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.08091476490000253
           }
         ],
         "passes": {
