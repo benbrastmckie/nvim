@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 813,
+  "next_project_number": 814,
   "active_projects": [
     {
       "project_number": 812,
@@ -9259,6 +9259,42 @@
         },
         "degradations_count": 46
       }
+    },
+    {
+      "project_number": 813,
+      "project_name": "nix_clean_tree_before_rebuild_recommendation",
+      "status": "not_started",
+      "task_type": "nix",
+      "title": "Recommend a clean git tree before a NixOS rebuild in the nix extension",
+      "description": "Improve the nix extension so a clean git tree is recommended before a NixOS rebuild, so the user does not have to ask for a commit each time.\n\n== EDIT TARGET ==\n\nThe nix extension SOURCE STORE at `/home/benjamin/.config/nvim/agent-system/extensions/nix`, resolved from `extensions.nix.source_dir` in `/home/benjamin/.dotfiles/.claude-extensions.json`. Never hand-author under `.claude/**`: that tree is a disposable deploy artifact the loader regenerates, so an edit there is silently wiped.\n\n== WHY ==\n\nA session wired a new sops secret plus Nix module changes across four files in a consuming repo, and the user had to explicitly ask for a commit before switching. The extension prompted nothing at any point. Verified gap: `grep -niE \"clean|dirty|uncommitted|git (status|tree)\"` over `context/project/nix/tools/nixos-rebuild-guide.md` returns ZERO matches -- the guide is entirely silent on git state.\n\n== TECHNICAL GROUNDING (research must verify, not assume) ==\n\nFor a git-tracked flake, Nix copies the git tree into the store and untracked files are excluded from evaluation entirely. A newly created `.nix` module that has not been `git add`ed is therefore invisible to `nixos-rebuild --flake` and to `nix flake check`. Either evaluation fails confusingly (\"path does not exist\"), or -- the dangerous case -- the previous configuration evaluates cleanly and the rebuild reports success while silently omitting the change. Secondary reasons: a dirty tree emits \"warning: Git tree is dirty\" and leaves `system.configurationRevision` unrecorded, so a running generation cannot be traced to a commit; and a clean tree is what makes rollback meaningful.\n\nThe research phase MUST confirm the untracked-file exclusion against current Nix behavior. It is the strongest argument for the guidance and must not ship as an unverified claim. The same reasoning is to be checked for `home-manager switch`, which reads the same git tree.\n\n== DESIGN QUESTION FOR THE PLAN (do not pre-commit) ==\n\nThe user asked for \"the rule or recommendation as appropriate\", surfaced \"at the appropriate points before I rebuild\". Three sites remain in scope, complementary rather than exclusive:\n\n1. `context/project/nix/tools/nixos-rebuild-guide.md` -- the durable documentation home; currently silent on git state.\n2. `rules/nix.md` -- its \"Testing and Verification / The Gate\" section already names `nix flake check` as authoritative, so a clean-tree precondition fits beside it. This file carries `paths: **/*.nix` frontmatter, so the harness auto-loads it whenever any `.nix` file is touched. That makes it the highest-leverage site for reaching an agent mid-edit, and it is the chosen substitute for editing the agent contract (see the overlap decision below).\n3. `scripts/nix-preflight.sh` -- an existing non-fatal hook (`manifest.json` `hooks.preflight`) that already emits `[nix-preflight] WARNING`/`NOTE` lines and already tests for `.git` and `flake.nix`. A `git status --porcelain` check specifically calling out untracked `.nix` files would be a cheap mechanical signal independent of any agent reading instructions. WEIGH AGAINST: preflight fires at TASK START, not just before a rebuild, so a hook alone cannot satisfy \"before I rebuild\" and likely needs pairing with sites 1-2.\n\n`context/project/nix/tools/home-manager-guide.md` is in scope for the parallel `home-manager switch` guidance, for consistency and so the two guides do not drift.\n\n== OVERLAP DECISION (already settled, carry it forward) ==\n\n`agents/nix-implementation-agent.md` was deliberately EXCLUDED from `file_scope`. The audit found it shared with open project 642 (`repropagate_bounded_wait_agent_bullets`), a 26-file bounded-wait sweep that is `not_started` and itself depends on 641. Rather than chain this small change behind 641 then 642, the agent-facing recommendation goes into `rules/nix.md`, whose `paths: **/*.nix` auto-load reaches an editing agent at least as reliably as its contract would. Consequently NO dependency edge is recorded. If the plan concludes the agent contract genuinely must change, that is a separate follow-up task with the 642 edge, not a scope widening here.\n\n== HARD CONSTRAINT ==\n\nThis must be a RECOMMENDATION or prompt, never an autonomous commit. The user keeps the decision; `pr-prohibition.md` already bars agents from pushing and opening PRs. The desired behavior is that the agent SURFACES the clean-tree step and OFFERS to commit at the right moment. State this explicitly in whatever content lands, so a future reader cannot mistake it for license to commit unasked.\n\n== ALSO CONSIDER ==\n\nIn the consuming repo, `deploy-headless.sh` regenerates `.claude-extensions.json` outside a task's own edits. Any naive \"the tree must be clean\" assertion would fire on that regeneration; the guidance must not produce false alarms from it.\n\n== VERIFICATION THE PLAN MUST REQUIRE ==\n\nThe extension's content lints pass; every changed file is a source-store path, not a `.claude/**` mirror; and a reload/deploy of the extension into the consuming repo reproduces the new guidance in the regenerated `.claude/` tree.",
+      "topic": "nix extension",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/nix/context/project/nix/tools/nixos-rebuild-guide.md",
+        "agent-system/extensions/nix/context/project/nix/tools/home-manager-guide.md",
+        "agent-system/extensions/nix/rules/nix.md",
+        "agent-system/extensions/nix/scripts/nix-preflight.sh"
+      ],
+      "artifacts": [],
+      "created": "2026-12-11T18:05:59Z",
+      "last_updated": "2026-12-11T18:05:59Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "nix_clean_tree_before_rebuild_recommendation",
+          "project_number": null,
+          "title": "Recommend a clean git tree before a NixOS rebuild in the nix extension"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 5,
+          "scope-blind": 46
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 46
+      }
     }
   ],
   "completed_projects": [],
@@ -9284,7 +9320,8 @@
     "sapience",
     "agent-system-git-surface",
     "solver-extension",
-    "orchestrate-triage"
+    "orchestrate-triage",
+    "nix extension"
   ],
   "vault_count": 1,
   "vault_history": [

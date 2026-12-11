@@ -1,5 +1,5 @@
 ---
-next_project_number: 813
+next_project_number: 814
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 813
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,807,808,809,811 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,807,808,809,811,813 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,810 | 480,530,533,552,586,593,670,718,730,745,747,754,807,809 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,812 | 561,594,719,728,755,797,810 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
@@ -104,6 +104,10 @@ next_project_number: 813
 809 [NOT STARTED] — Surface a blocked task's own reason on the first cycle...
   └─ 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
 
+### Nix Extension
+
+813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
+
 ### Cloud Offload
 
 807 [NOT STARTED] — Find why the offload replay gate refuses a real control whose...
@@ -115,6 +119,56 @@ next_project_number: 813
 ### Uncategorized
 
 ## Tasks
+
+### 813. Recommend a clean git tree before a NixOS rebuild in the nix extension
+- **Status**: [NOT STARTED]
+- **Task Type**: nix
+- **Topic**: nix extension
+- **Dependencies**: None
+
+**Description**: Improve the nix extension so a clean git tree is recommended before a NixOS rebuild, so the user does not have to ask for a commit each time.
+
+== EDIT TARGET ==
+
+The nix extension SOURCE STORE at `/home/benjamin/.config/nvim/agent-system/extensions/nix`, resolved from `extensions.nix.source_dir` in `/home/benjamin/.dotfiles/.claude-extensions.json`. Never hand-author under `.claude/**`: that tree is a disposable deploy artifact the loader regenerates, so an edit there is silently wiped.
+
+== WHY ==
+
+A session wired a new sops secret plus Nix module changes across four files in a consuming repo, and the user had to explicitly ask for a commit before switching. The extension prompted nothing at any point. Verified gap: `grep -niE "clean|dirty|uncommitted|git (status|tree)"` over `context/project/nix/tools/nixos-rebuild-guide.md` returns ZERO matches -- the guide is entirely silent on git state.
+
+== TECHNICAL GROUNDING (research must verify, not assume) ==
+
+For a git-tracked flake, Nix copies the git tree into the store and untracked files are excluded from evaluation entirely. A newly created `.nix` module that has not been `git add`ed is therefore invisible to `nixos-rebuild --flake` and to `nix flake check`. Either evaluation fails confusingly ("path does not exist"), or -- the dangerous case -- the previous configuration evaluates cleanly and the rebuild reports success while silently omitting the change. Secondary reasons: a dirty tree emits "warning: Git tree is dirty" and leaves `system.configurationRevision` unrecorded, so a running generation cannot be traced to a commit; and a clean tree is what makes rollback meaningful.
+
+The research phase MUST confirm the untracked-file exclusion against current Nix behavior. It is the strongest argument for the guidance and must not ship as an unverified claim. The same reasoning is to be checked for `home-manager switch`, which reads the same git tree.
+
+== DESIGN QUESTION FOR THE PLAN (do not pre-commit) ==
+
+The user asked for "the rule or recommendation as appropriate", surfaced "at the appropriate points before I rebuild". Three sites remain in scope, complementary rather than exclusive:
+
+1. `context/project/nix/tools/nixos-rebuild-guide.md` -- the durable documentation home; currently silent on git state.
+2. `rules/nix.md` -- its "Testing and Verification / The Gate" section already names `nix flake check` as authoritative, so a clean-tree precondition fits beside it. This file carries `paths: **/*.nix` frontmatter, so the harness auto-loads it whenever any `.nix` file is touched. That makes it the highest-leverage site for reaching an agent mid-edit, and it is the chosen substitute for editing the agent contract (see the overlap decision below).
+3. `scripts/nix-preflight.sh` -- an existing non-fatal hook (`manifest.json` `hooks.preflight`) that already emits `[nix-preflight] WARNING`/`NOTE` lines and already tests for `.git` and `flake.nix`. A `git status --porcelain` check specifically calling out untracked `.nix` files would be a cheap mechanical signal independent of any agent reading instructions. WEIGH AGAINST: preflight fires at TASK START, not just before a rebuild, so a hook alone cannot satisfy "before I rebuild" and likely needs pairing with sites 1-2.
+
+`context/project/nix/tools/home-manager-guide.md` is in scope for the parallel `home-manager switch` guidance, for consistency and so the two guides do not drift.
+
+== OVERLAP DECISION (already settled, carry it forward) ==
+
+`agents/nix-implementation-agent.md` was deliberately EXCLUDED from `file_scope`. The audit found it shared with open project 642 (`repropagate_bounded_wait_agent_bullets`), a 26-file bounded-wait sweep that is `not_started` and itself depends on 641. Rather than chain this small change behind 641 then 642, the agent-facing recommendation goes into `rules/nix.md`, whose `paths: **/*.nix` auto-load reaches an editing agent at least as reliably as its contract would. Consequently NO dependency edge is recorded. If the plan concludes the agent contract genuinely must change, that is a separate follow-up task with the 642 edge, not a scope widening here.
+
+== HARD CONSTRAINT ==
+
+This must be a RECOMMENDATION or prompt, never an autonomous commit. The user keeps the decision; `pr-prohibition.md` already bars agents from pushing and opening PRs. The desired behavior is that the agent SURFACES the clean-tree step and OFFERS to commit at the right moment. State this explicitly in whatever content lands, so a future reader cannot mistake it for license to commit unasked.
+
+== ALSO CONSIDER ==
+
+In the consuming repo, `deploy-headless.sh` regenerates `.claude-extensions.json` outside a task's own edits. Any naive "the tree must be clean" assertion would fire on that regeneration; the guidance must not produce false alarms from it.
+
+== VERIFICATION THE PLAN MUST REQUIRE ==
+
+The extension's content lints pass; every changed file is a source-store path, not a `.claude/**` mirror; and a reload/deploy of the extension into the consuming repo reproduces the new guidance in the regenerated `.claude/` tree.
+
+---
 
 ### 812. Cross task warm solving queue
 - **Status**: [NOT STARTED]
