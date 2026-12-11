@@ -450,36 +450,36 @@ failure shape and the suite must be strengthened before it is accepted.
 
 ---
 
-### Phase 3: Default Preflight's Shape From the Authorized Policy [IN PROGRESS]
+### Phase 3: Default Preflight's Shape From the Authorized Policy [COMPLETED]
 
 **Goal**: A passing preflight establishes that the shape an automatic run would rent is
 available, rather than probing a literal nothing authorizes.
 
 **Tasks**:
 
-- [ ] Source `scripts/lib/solver-offload-policy-lib.sh` in
+- [x] Source `scripts/lib/solver-offload-policy-lib.sh` in
   `scripts/solver-offload-preflight.sh`, alongside the two libraries it already sources.
   `solver_offload_default_shape` already resolves its own policy path correctly from either tree
   (`${lib_dir}/../../context/...` lands in both the source store and `.claude/`), so no path
-  handling is added.
-- [ ] Replace the `SERVER_TYPE="ccx13"` and `LOCATION="hel1"` literals at lines 54-55 with values
-  read from `solver_offload_default_shape`.
-- [ ] On a policy miss (absent file, malformed JSON, or no readable `default_shape` — the same
+  handling is added. *(completed: confirmed at HEAD that solver_offload_default_shape takes no argument and resolves its own path)*
+- [x] Replace the `SERVER_TYPE="ccx13"` and `LOCATION="hel1"` literals at lines 54-55 with values
+  read from `solver_offload_default_shape`. *(completed)*
+- [x] On a policy miss (absent file, malformed JSON, or no readable `default_shape` — the same
   conditions `solver_offload_policy_read` already treats as absent), do NOT fall back to a
   literal: print that no authorized shape could be read, and refuse to continue unless
   `--server-type` was passed explicitly. Silently probing an unauthorized shape is the defect
-  being fixed, and a literal fallback reintroduces it.
-- [ ] Keep `--server-type` and `--location` as overrides that win over the policy value, with the
-  argument parse order unchanged.
-- [ ] Reflect the new default source in the preflight header comment block, which currently
-  describes the provider-config resolution only.
-- [ ] Create `scripts/tests/test-solver-offload-preflight-shape.sh` with three cases: a present
+  being fixed, and a literal fallback reintroduces it. *(deviation: altered -- the refusal covers BOTH server-type and location, not only server-type: an unresolved location would make check (c) probe `provider_server_types ""`, a nonsense query whose verdict establishes nothing)*
+- [x] Keep `--server-type` and `--location` as overrides that win over the policy value, with the
+  argument parse order unchanged. *(completed: a half-override keeps its partner from the policy, asserted by the new suite)*
+- [x] Reflect the new default source in the preflight header comment block, which currently
+  describes the provider-config resolution only. *(completed)*
+- [x] Create `scripts/tests/test-solver-offload-preflight-shape.sh` with three cases: a present
   policy yields its `default_shape` as the default; an explicit `--server-type` overrides it; a
   policy miss refuses with a named diagnostic and a non-zero exit rather than falling back. Use
   the fixture-policy pattern `test-solver-offload-policy.sh` already uses so no real policy file
-  is mutated.
-- [ ] Register the new suite in `agent-system/extensions/solver/manifest.json`'s
-  `provides.scripts` as `tests/test-solver-offload-preflight-shape.sh`.
+  is mutated. *(completed: 14 assertions, three miss shapes, stubbed adapter so no live API call)*
+- [x] Register the new suite in `agent-system/extensions/solver/manifest.json`'s
+  `provides.scripts` as `tests/test-solver-offload-preflight-shape.sh`. *(completed)*
 
 **Timing**: 1 hour
 
@@ -519,6 +519,37 @@ wiring is adjusted rather than the refusal weakened.
 - `bash agent-system/extensions/core/scripts/tests/run-all.sh --only
   test-solver-offload-policy.sh,test-manifest-scripts-sync.sh` exits 0.
 - Gate 5 deferred by name to Phase 6, as in Phase 1.
+
+#### Verification Notes (measured)
+
+- `test-solver-offload-preflight-shape.sh` exits 0 with **14 of 14** assertions passing: the
+  present-policy default (both the printed header AND the location that actually reached the
+  provider's own query, read back from a stub probe log), both override directions plus a
+  half-override, all three policy-miss shapes (absent / malformed / no `default_shape`) refusing
+  with a named diagnostic and a non-zero exit AND naming no fallback shape, the explicit-values
+  escape hatch, and a structural check that no `SERVER_TYPE=`/`LOCATION=` literal survives. No
+  live API call: the preflight script and its three libraries run from a scratch tree beside a
+  stub adapter, and every case points `SOLVER_OFFLOAD_POLICY_FILE` at its own fixture, so the
+  real tracked policy file is never read or written. The fixture provider name is `stubprov` and
+  the stub adapter `stubshape`, keeping the provider-name leak lint green.
+- Live `bash agent-system/extensions/solver/scripts/solver-offload-preflight.sh` prints
+  `=== solver-offload-preflight: provider=<default> server-type=ccx43 location=hel1
+  ssh-key=hamsa ===` as its own header line and ends `=== preflight PASS: all checks succeeded
+  ===` with **exit 0** -- so the shape an automatic run would rent is now the shape that was
+  actually probed. `ccx13` appears **0** times in the output.
+- `grep -c 'ccx13' agent-system/extensions/solver/scripts/solver-offload-preflight.sh` returns
+  **0**.
+- `run-all.sh --only test-solver-offload-policy.sh,test-manifest-scripts-sync.sh,test-solver-offload-preflight-shape.sh`
+  exits 0, 3 of 3 passing.
+- Batch Gate Deferral honoured: the scoped discharge was
+  `verify-touched.sh --task-dir <task dir> --session <sid> --dispatch-seq 3 --jobs 4` over this
+  phase's three touched paths, run DETACHED under a bounded `kill -0` waiter (the manifest
+  registration surface resolves to 47 suites). Result: **46 passed, 1 failed (1 EXPECTED,
+  0 NEW), 47 total**, plus the OWED fallback set at **102 passed, 0 failed, 102 total**. The one
+  expected failure is again `test-gate-cache-equivalence.sh`, the documented pre-existing
+  `load-sensitive` / `needs-owner` row in `known-failures.txt`, unrelated to this work. The
+  complete gate set is deferred to the once-per-invocation batch close, not run independently
+  here.
 
 ---
 

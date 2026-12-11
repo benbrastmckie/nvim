@@ -29,13 +29,26 @@
 #       reads each dependency's own `.lake/packages/<dep>/lakefile.*`, which does not exist on a
 #       repository no command has ever resolved dependencies for.
 #
+# THE SHAPE THIS PROBES IS THE AUTHORIZED ONE, NOT A LITERAL. `--server-type`/`--location`
+# default from `offload-policy.json`'s `default_shape` (read via
+# lib/solver-offload-policy-lib.sh's solver_offload_default_shape), because a preflight that
+# passes against a shape nothing authorizes does not establish that the shape an automatic run
+# would actually rent is available -- which is exactly the defect a hardcoded literal here
+# produced. On a policy miss (absent file, malformed JSON, or no readable `default_shape`) this
+# script REFUSES rather than falling back to a literal: silently probing an unauthorized shape is
+# the thing being fixed, and a fallback literal reintroduces it. An explicit `--server-type` /
+# `--location` always wins over the policy value.
+#
 # Usage:
 #   solver-offload-preflight.sh [--server-type TYPE] [--location LOC] [--ssh-key NAME]
 #                                [--run-label LABEL] [--repo DIR]
 #   Environment: SOLVER_OFFLOAD_PROVIDER (default: read from the adapter config file -- see
 #   lib/solver-offload-provider.sh's solver_offload_provider_config_path)
+#                SOLVER_OFFLOAD_POLICY_FILE (default: this extension's own tracked
+#   offload-policy.json -- see lib/solver-offload-policy-lib.sh's solver_offload_policy_path)
 #
-# Exit codes: 0 all checks PASS; 1 at least one check FAILED; 2 usage/environment error.
+# Exit codes: 0 all checks PASS; 1 at least one check FAILED, or no authorized default shape
+# could be read and none was supplied explicitly; 2 usage/environment error.
 
 set -uo pipefail
 
@@ -44,6 +57,11 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/lib/solver-offload-provider.sh"
 # shellcheck source=/dev/null
 source "${SCRIPT_DIR}/lib/solver-offload-toolchain-lib.sh"
+# solver_offload_default_shape resolves its own policy path from THIS library file's location
+# (`${lib_dir}/../../context/...`), which lands correctly in both the source store and the
+# deployed `.claude/` mirror -- so no path handling is added here.
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/solver-offload-policy-lib.sh"
 
 usage() {
   cat <<'EOF'
@@ -51,16 +69,20 @@ Usage: solver-offload-preflight.sh [--server-type TYPE] [--location LOC] [--ssh-
 EOF
 }
 
-SERVER_TYPE="ccx13"
-LOCATION="hel1"
+# Deliberately EMPTY, not a literal: the authorized `default_shape` fills these in after the
+# argument parse below, and a policy miss refuses rather than falling back.
+SERVER_TYPE=""
+LOCATION=""
+SERVER_TYPE_EXPLICIT=0
+LOCATION_EXPLICIT=0
 SSH_KEY_NAME="hamsa"
 RUN_LABEL="preflight-probe"
 REPO=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --server-type) SERVER_TYPE="$2"; shift 2 ;;
-    --location) LOCATION="$2"; shift 2 ;;
+    --server-type) SERVER_TYPE="$2"; SERVER_TYPE_EXPLICIT=1; shift 2 ;;
+    --location) LOCATION="$2"; LOCATION_EXPLICIT=1; shift 2 ;;
     --ssh-key) SSH_KEY_NAME="$2"; shift 2 ;;
     --run-label) RUN_LABEL="$2"; shift 2 ;;
     --repo) REPO="$2"; shift 2 ;;
@@ -68,6 +90,37 @@ while [ $# -gt 0 ]; do
     *) echo "Error: unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
 done
+
+# =====================================================================
+# Default the shape from the AUTHORIZED policy, never from a literal. An explicit flag wins; an
+# unresolvable policy is a refusal, not a fallback.
+# =====================================================================
+POLICY_SHAPE=""
+if [ "$SERVER_TYPE_EXPLICIT" -eq 0 ] || [ "$LOCATION_EXPLICIT" -eq 0 ]; then
+  POLICY_SHAPE="$(solver_offload_default_shape 2>/dev/null || true)"
+fi
+if [ -n "$POLICY_SHAPE" ]; then
+  [ "$SERVER_TYPE_EXPLICIT" -eq 0 ] && SERVER_TYPE="$(echo "$POLICY_SHAPE" | jq -r '.server_type // empty')"
+  [ "$LOCATION_EXPLICIT" -eq 0 ] && LOCATION="$(echo "$POLICY_SHAPE" | jq -r '.location // empty')"
+fi
+
+# Refuse on any field still unresolved. The refusal covers BOTH fields, not only --server-type:
+# an empty LOCATION would make check (c) probe `provider_server_types ""`, a nonsense query whose
+# verdict establishes nothing -- the same class of silent defect the hardcoded literal was.
+SHAPE_MISSING=()
+[ -n "$SERVER_TYPE" ] || SHAPE_MISSING+=("server-type")
+[ -n "$LOCATION" ] || SHAPE_MISSING+=("location")
+if [ "${#SHAPE_MISSING[@]}" -gt 0 ]; then
+  echo "=== solver-offload-preflight: REFUSING to probe an unauthorized shape ===" >&2
+  echo "ERROR: no authorized default shape could be read for: ${SHAPE_MISSING[*]}" >&2
+  echo "       Policy file consulted: $(solver_offload_policy_path)" >&2
+  echo "       It is absent, unparseable, carries no numeric ceiling_usd, or declares no default_shape." >&2
+  echo "       A preflight that passes against a shape nothing authorizes does not establish that" >&2
+  echo "       the shape an automatic run would rent is available, so this script will not fall" >&2
+  echo "       back to a literal. Either repair the policy file, or pass the missing value(s)" >&2
+  echo "       explicitly: $(printf -- '--%s VALUE ' "${SHAPE_MISSING[@]}")" >&2
+  exit 1
+fi
 
 FAILURES=0
 

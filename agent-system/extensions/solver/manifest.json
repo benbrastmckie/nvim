@@ -48,6 +48,7 @@
       "tests/test-solver-offload-guard.sh",
       "tests/test-solver-offload-ledger.sh",
       "tests/test-solver-offload-policy.sh",
+      "tests/test-solver-offload-preflight-shape.sh",
       "tests/test-solver-offload-provider-seam.sh",
       "tests/test-solver-offload-replay-gate.sh",
       "tests/test-solver-offload-run-dryrun.sh",
