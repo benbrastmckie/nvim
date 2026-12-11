@@ -123,6 +123,8 @@ cp "${LIB_DIR}/solver-offload-runstate-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-dispose-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-guard-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-toolchain-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
+cp "${LIB_DIR}/solver-offload-fingerprint-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
+cp "${LIB_DIR}/solver-offload-remote-probe.sh" "${STUB_SCRIPTS_DIR}/lib/"
 
 run_dryrun() {
   local run_id="$1"; shift
@@ -392,6 +394,63 @@ if ! echo "$OUT9" | grep -qF "[LEAK DETECTED] server resumed-server-id-001" \
   common_test_pass "(9) the already-recorded resource is NOT misreported as a leak; the extra one is"
 else
   common_test_fail "(9) the already-recorded resource is NOT misreported as a leak; the extra one is" "$OUT9"
+fi
+
+# =====================================================================
+# (10) REMOTE EVIDENCE CAPTURE: the build step fetches the remote build log and runs the bounded
+# remote probe (solver-offload-remote-probe.sh) through the SAME _remote_exec/_remote_copy_from
+# seams every other remote operation uses. On a clean dry run, the captured tree actually
+# CONTAINS content (arrival, not merely the call): the build.log placeholder, the cache-env
+# probe output, the so-digests.txt digest for the synthetic native dependency the dry-run build
+# step seeds, and a copy of that dependency's own consuming module trace.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-evidence"; mkdir -p "$XDG_STATE_HOME"
+unset SOLVER_OFFLOAD_TEST_FAIL_AT
+OUT10="$(run_dryrun "evidence-run")"
+CODE10=$?
+EVID_RUN_DIR="${XDG_STATE_HOME}/solver-offload/runs/evidence-run"
+EVID_DIR="${EVID_RUN_DIR}/evidence/remote-build-probe/remote-evidence"
+if [ "$CODE10" -eq 0 ] && echo "$OUT10" | grep -qF "capturing remote evidence"; then
+  common_test_pass "(10) the build step announces and performs remote evidence capture on a clean dry run"
+else
+  common_test_fail "(10) the build step announces and performs remote evidence capture on a clean dry run" "code=$CODE10 out=$OUT10"
+fi
+if [ -f "${EVID_DIR}/build.log" ] && [ -f "${EVID_DIR}/cache-env.txt" ] && [ -f "${EVID_DIR}/so-digests.txt" ] && [ -d "${EVID_DIR}/traces" ]; then
+  common_test_pass "(10b) evidence arrival: the captured tree contains the build log, cache-env, so-digests.txt and a traces/ directory, not merely a requested-but-empty capture"
+else
+  common_test_fail "(10b) evidence arrival: the captured tree contains the build log, cache-env, so-digests.txt and traces/" "$(find "${EVID_DIR}" 2>&1)"
+fi
+if grep -q 'libFakeDryRun.so' "${EVID_DIR}/so-digests.txt" 2>/dev/null && [ -s "${EVID_DIR}/traces/Module.trace" ]; then
+  common_test_pass "(10c) evidence arrival: a real digest line names the synthetic import-dynlibs member (resolved from the trace, not hard-coded), and the consuming module's own trace is copied intact"
+else
+  common_test_fail "(10c) evidence arrival: a real digest line names the synthetic import-dynlibs member and the module's own trace is copied" "so-digests: $(cat "${EVID_DIR}/so-digests.txt" 2>&1); traces: $(ls -la "${EVID_DIR}/traces" 2>&1)"
+fi
+EVID_LABELS10="$(jq -r '.evidence[]?.label' "${EVID_RUN_DIR}/run.json" 2>/dev/null)"
+if echo "$EVID_LABELS10" | grep -qx "remote-build-probe"; then
+  common_test_pass "(10d) the run record's own evidence[] carries the 'remote-build-probe' label"
+else
+  common_test_fail "(10d) the run record's own evidence[] carries the 'remote-build-probe' label" "labels: $EVID_LABELS10"
+fi
+
+# =====================================================================
+# (11) NON-FATALITY: a missing remote probe script (simulating a failed fetch/copy of the probe
+# itself, or an unreachable host once it is invoked) must leave the run's own exit status
+# UNCHANGED -- a diagnostic that can fail a run is worse than no diagnostic.
+# =====================================================================
+mv "${STUB_SCRIPTS_DIR}/lib/solver-offload-remote-probe.sh" "${STUB_SCRIPTS_DIR}/lib/solver-offload-remote-probe.sh.hidden"
+export XDG_STATE_HOME="${WORKDIR}/state-probe-missing"; mkdir -p "$XDG_STATE_HOME"
+OUT11="$(run_dryrun "probe-missing-run")"
+CODE11=$?
+mv "${STUB_SCRIPTS_DIR}/lib/solver-offload-remote-probe.sh.hidden" "${STUB_SCRIPTS_DIR}/lib/solver-offload-remote-probe.sh"
+if [ "$CODE11" -eq 0 ]; then
+  common_test_pass "(11) a missing remote probe script leaves the run's own exit status unchanged (evidence capture is non-fatal)"
+else
+  common_test_fail "(11) a missing remote probe script leaves the run's own exit status unchanged" "code=$CODE11 out=$OUT11"
+fi
+if echo "$OUT11" | grep -qi "non-zero exit\|could not fetch the remote evidence"; then
+  common_test_pass "(11b) the failed evidence capture names itself explicitly rather than failing silently"
+else
+  common_test_fail "(11b) the failed evidence capture names itself explicitly rather than failing silently" "$OUT11"
 fi
 
 # =====================================================================
