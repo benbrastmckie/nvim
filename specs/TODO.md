@@ -117,11 +117,11 @@ next_project_number: 821
 
 ### Cloud Offload
 
-807 [PLANNED] — Find why the offload replay gate refuses a real control whose...
+807 [IMPLEMENTING] — Find why the offload replay gate refuses a real control whose...
   └─ 808 [NOT STARTED] — Account for the rented machine solving one control nearly...
   └─ 810 [NOT STARTED] — Let one cloud offload run build several Lake targets on one...
     └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
-811 [PLANNED] — Reconcile the over-ceiling arm of the offload authorization...
+811 [IMPLEMENTING] — Reconcile the over-ceiling arm of the offload authorization...
 
 ### Uncategorized
 
@@ -152,6 +152,14 @@ SCOPE BOUNDARY against an open sibling, decided at creation time: the record nam
 PRIOR ART to read before designing, cited as durable anchors rather than re-derived: the closed records named carry_reason_on_dependency_edges and decide_disposition_for_terminal_dependency_edges already settled dependency-edge semantics, including what a reason on an edge carries and how an edge pointing at a terminal task is disposed of. Read their artifacts and build on their rulings instead of reopening them; a derived BLOCKED label computed from dependencies[] rests directly on both.
 
 RELATED OPEN RECORD, not a scope conflict: the record named blocked_task_reason_reaches_operator fixes the live routing defect by which a task whose STORED status is blocked with an empty dependencies[] array is silently skipped, converging the triage classifier's blocked row to needs_human. That record's account of which sites read a blocked status, and its measured classifier-versus-fallback disagreement, are a direct input to this task's writer/reader/clearer inventory. This task is ordered after it so the inventory is taken against the converged behaviour rather than the defective one.
+
+THIRD QUESTION, added after the model was commissioned and measured live in a consumer repository: there is no legitimate transition by which a task completed DIRECTLY -- no plan artifact, no dispatch, nothing in flight -- reaches `completed`, so the only available door is an escape hatch whose own refusal message forbids an agent from using it. MEASURED: `update-task-status.sh postflight <N> implement <session> --dry-run --phase-check=warn` on a planless task in sf1-engine emits `[phase-check] no plan file resolved -- inconclusive, passing through`, then refuses with `[lead-call-gate] refusing postflight implement ...: the finalizing postflight:implement write is lead-owned ... and this invocation did not carry the lead-side signal`, and states that an operator `may set UPDATE_TASK_STATUS_ALLOW_DIRECT=1 -- this escape hatch is OPERATOR-ONLY; an agent MUST NOT set it`. `reconcile-task-status.sh` is a no-op for such a task (it reconciles from artifacts and there are none), so no sanctioned route exists. The operator is left forcing the write by hand for every small fix done inline.
+
+WHY THE GATE IS RIGHT AND STILL LEAVES THIS OPEN, so the research does not mistake it for a simple defect to delete: the gate was introduced by the closed record named file_scope_widening_without_status_transition, against a measured failure in a consumer-repo batch -- `--file-scope-add` was accepted only on `postflight N research|plan|implement`, whose implement arm finalizes the task, so an implementer needing to widen scope mid-dispatch had no call that did not also complete the task; one implementer flipped its task to completed with 4 of 20 phases still open, and a later implementer of the same task ran the same call at the end of its dispatch, leaving the lead's own postflight to find the task already completed and its landing verification a silent no-op. That record closed its own hole correctly. The case left open is the opposite one: the lead session itself, with no dispatch running and no in-flight state to corrupt.
+
+WHAT THE RESEARCH MUST DETERMINE, without presupposing the answer: the gate discriminates on a COOPERATIVE signal (`UPDATE_TASK_STATUS_LEAD_CALL=1`, exported as a prefix assignment by four named issuers -- skill-base.sh's skill_postflight_update, command-gate-out.sh, reconcile-task-status.sh, orchestrator-postflight.sh), not on any property of the actual situation. Establish whether the two cases are mechanically distinguishable from state the system already holds -- candidates to test, not conclusions: whether a task lock is held for the task, whether an `.orchestrator-handoff.json` exists within the current dispatch window, whether a live session-registry entry covers it, and whether a plan artifact exists at all. If they ARE distinguishable, the model should name the legitimate direct-completion transition and what writes it, so no escape hatch is needed for the ordinary case. If they are NOT, say so plainly and recommend the cheapest honest alternative, which may be a narrowly-scoped operator-only command rather than a widened guard. DO NOT weaken the cooperative gate's protection of the mid-dispatch case under any option: the measured 4-of-20-phases failure above is what it exists to prevent, and a fix that readmits it is worse than the friction it removes.
+
+ACCEPTANCE ADDENDUM for the third question: the direct-completion case is answered one way or the other with its reason recorded -- either the model names a legitimate transition for a planless, never-dispatched task reaching `completed` and names what writes it, or it records that the two cases are not mechanically separable and recommends the cheapest honest alternative. Either way the mid-dispatch protection the closed file_scope_widening_without_status_transition record established is demonstrably still in force afterward, shown against its own measured case rather than asserted.
 
 ---
 
@@ -490,7 +498,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 811. Offload authorization over ceiling local fallback
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: None
@@ -576,7 +584,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 807. Find why the offload replay gate refuses a real control whose import closure crosses a sibling module and a Lean-only package
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: general
 - **Topic**: cloud-offload
 - **Dependencies**: None
