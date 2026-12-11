@@ -236,7 +236,7 @@
     },
     {
       "path": "project/solver/domain/offload-authorization.md",
-      "line_count": 83,
+      "line_count": 129,
       "load_when": {
         "agents": [
           "solver-research-agent",
@@ -244,12 +244,13 @@
         ],
         "task_types": [
           "solver",
-          "z3"
+          "z3",
+          "lean4"
         ]
       },
       "domain": "project",
       "subdomain": "solver",
-      "summary": "The cloud offload authorization ladder: the policy file (standing ceiling, default shape), the --offload-ceiling per-invocation override, under-ceiling vs. over-ceiling behavior, and D1's obligation-scoped .decisions.json amendment that keeps a one-time authorization from reading as a standing blank cheque",
+      "summary": "The cloud offload authorization ladder: the policy file (standing ceiling, default shape, default solving site), the --offload-ceiling and --solve-local per-invocation overrides, the 2026-12-10 default-solve-site ruling and its three surfaces, under-ceiling vs. over-ceiling behavior (the over-ceiling arm parks and asks, and a local solve is not the remedy), and D1's obligation-scoped .decisions.json amendment that keeps a one-time authorization from reading as a standing blank cheque",
       "keywords": [
         "cloud-offload",
         "authorization",

@@ -5,9 +5,10 @@
 `offload-policy.json` (sibling to `offload-pricing.json`, same provenance/staleness field
 shape) carries the standing authorization: `ceiling_usd` (the maximum one offload run may cost
 without a blocking `user_decision`), `default_shape` (`provider`/`server_type`/`location`), and
-`currency`. Read absent-safely by `solver-offload-policy-lib.sh` (`solver_offload_ceiling_usd`,
-`solver_offload_default_shape`): a malformed file, a missing numeric `ceiling_usd`, or the file
-simply not existing all produce the SAME outcome.
+`currency`, and `default_solve_site` (where solving belongs — see The Default Solving Site
+below). Read absent-safely by `solver-offload-policy-lib.sh` (`solver_offload_ceiling_usd`,
+`solver_offload_default_shape`, `solver_offload_default_solve_site`): a malformed file, a
+missing numeric `ceiling_usd`, or the file simply not existing all produce the SAME outcome.
 
 **An absent policy file means nothing is offloaded.** This is the file's own default posture,
 not a fallback value substituted in its place — there is no built-in ceiling, shape, or
@@ -25,6 +26,41 @@ standing `ceiling_usd` for exactly one invocation. It never replaces or widens `
 and it is never persisted anywhere — no sticky state in `specs/state.json`, no row in
 `.decisions.json`, nothing that a later cycle without the flag could inherit.
 
+## The Default Solving Site
+
+**The ruling of 2026-12-10: solving happens on the cloud. Solving locally is the exception,
+taken only when it is asked for. A run that solves in both places is a failure.**
+
+What that replaces is a permission. The dispatch text an agent used to receive said a rented
+machine *could* run the build and that offloading was an ordinary decision under the ceiling —
+true, but it named no default, so nothing told an agent that it *should*, and nothing recorded
+that a local solve had become the exception. The ruling names the default; it does not raise,
+lower, or otherwise touch `ceiling_usd`.
+
+Three surfaces carry it, and all three degrade to pre-ruling behaviour when the site is
+unresolved:
+
+1. **The policy field.** `default_solve_site` in `offload-policy.json`, one of exactly two
+   values, `cloud` or `local`. Its reader,
+   `solver_offload_policy_lib.sh`'s `solver_offload_default_solve_site`, is deliberately NOT
+   part of `solver_offload_policy_read`'s whole-policy validation gate: it validates only its
+   own field, so a one-character typo means "the site is unresolved, behave exactly as before
+   this field existed" and never "nothing is offloaded". `solver_offload_ceiling_usd` and
+   `solver_offload_default_shape` keep reading on an unrecognized site value, which is the point
+   of the separation and is pinned by two assertions in `test-solver-offload-policy.sh`.
+2. **The dispatch block.** `solver_cloud_context` renders in branches rather than one permissive
+   paragraph. A resolved `cloud` site tells the dispatch solving BELONGS on a rented machine,
+   names the local case as the asked-for exception, and states that a run solving in both places
+   is a failure. A resolved `local` site says the converse. An UNRESOLVED site — field absent,
+   value unrecognized, or a deployed policy lib predating the reader — renders BYTE-IDENTICALLY
+   to the pre-ruling text, asserted as a byte comparison (not a substring match) in
+   `test-orchestrate-build-dispatch.sh`'s Group 31.
+3. **The explicit ask.** `--solve-local`, threaded through the same six sites as
+   `--offload-ceiling` and with the same no-sticky-state posture. It wins over any policy site
+   and never touches `default_shape`. The rendered branch instructs the agent to say in its own
+   artifact that the local solve was ASKED FOR rather than fallen back to — that instruction is
+   what makes the asked-for case distinguishable from a silent fallback by a later reader.
+
 ## The Authorization Ladder
 
 An agent that receives `<solver-cloud-context>` in its dispatch and judges offload warranted
@@ -36,7 +72,11 @@ estimate (`solver-offload-estimate.sh`) against the authorized ceiling (the stan
    in this cycle's own summary/artifact. This is an ORDINARY AGENT DECISION — no `user_decision`
    is raised, exactly as the agent already decides countless other in-scope implementation
    choices without asking.
-2. **Over the ceiling.** Do **not** offload. Record the candidate
+2. **Over the ceiling.** Do **not** offload — **and do not solve locally instead.** A local
+   solve is not the remedy for an over-ceiling estimate: under a `cloud` default solving site it
+   is the very outcome the ruling above forbids, and taking it silently would spend the local
+   machine's time on work that was supposed to be rented. The over-ceiling arm PARKS AND ASKS.
+   Record the candidate
    (`solver-offload-ledger.sh record-candidate`, naming the target and the estimate) so the
    missed opportunity is not lost, and return a blocking `user_decision` (shape 2,
    `blocking: true`, per `context/standards/user-decision-contract.md`) naming the EXACT target
@@ -49,6 +89,12 @@ estimate (`solver-offload-estimate.sh`) against the authorized ceiling (the stan
 **Money is never spent on an agent's own say-so above the authorized ceiling.** That ceiling is
 either the policy file's `ceiling_usd` or an explicit `--offload-ceiling` the user typed for
 this run; there is no third source.
+
+A `cloud` default solving site therefore cannot deadlock a build whose estimate exceeds the
+ceiling, because the over-ceiling arm has two named escapes rather than none: the operator can
+pass `--solve-local` to ask for the local solve outright, or the parked blocking `user_decision`
+surfaces at the next turn boundary and the ceiling can be raised for that run. Neither escape is
+a silent agent-side fallback, which is exactly the distinction the ruling turns on.
 
 ## D1's Amendment: Recording the Turn-Boundary Answer Without a Blank Cheque
 

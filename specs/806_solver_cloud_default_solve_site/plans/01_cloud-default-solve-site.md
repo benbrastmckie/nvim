@@ -437,25 +437,25 @@ reviewed, dated ceiling move.
 
 ---
 
-### Phase 6: Record the Ruling and Reconcile the Note's Registration [NOT STARTED]
+### Phase 6: Record the Ruling and Reconcile the Note's Registration [COMPLETED]
 
 **Goal**: `offload-authorization.md` documents the ruling and its three surfaces, and both of
 that note's registration descriptions match the note's new content.
 
 **Tasks**:
-- [ ] Add a section to `offload-authorization.md` recording the ruling of 2026-12-10 — solving
+- [x] Add a section to `offload-authorization.md` recording the ruling of 2026-12-10 — solving
   happens on the cloud; local solving is the exception, taken only when it is asked for; a run
   that solves in both places is a failure — and its three surfaces: the policy field, the
   dispatch block's three branches, and `--solve-local`.
-- [ ] Amend the existing `## The Authorization Ladder` section so the over-ceiling arm states D6
+- [x] Amend the existing `## The Authorization Ladder` section so the over-ceiling arm states D6
   explicitly: park and ask, and a local solve is not the remedy.
-- [ ] Run
+- [x] Run
   `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md`
   (the narrowed form — the unnarrowed form sweeps a sibling's drift) to reconcile the
   `line_count` this phase's own edit moves. This runs in this same phase, before the redeploy, and
   that is legitimate: the script writes to the source store and needs only a pre-existing
   deployed `scripts/` tree, not a redeploy of this phase's edits.
-- [ ] **Read both registration descriptions against the new content and reach a stated conclusion
+- [x] **Read both registration descriptions against the new content and reach a stated conclusion
   on each**, rather than assuming either is stable: the `index-entries.json` `summary` field and
   the `agent-system/extensions/solver/README.md` row. Both currently ENUMERATE this note's
   sections ("the policy file (standing ceiling, default shape), the `--offload-ceiling`
@@ -464,7 +464,7 @@ that note's registration descriptions match the note's new content.
   record the conclusion from reading, not from this expectation. That README row additionally
   carries a stale third-column note reading "New file; no existing registration description to
   review", which is no longer true and should be corrected while there.
-- [ ] Consider adding `lean4` to that entry's `load_when.task_types` (today `["solver","z3"]`),
+- [x] *(completed: ADDED — lean/manifest.json declares solver_cloud for lean4)* Consider adding `lean4` to that entry's `load_when.task_types` (today `["solver","z3"]`),
   which does not include `lean4` even though the lean extension's manifest declares `solver_cloud`
   for it — small, correct, and in the same file. Record the decision either way.
 
