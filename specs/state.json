@@ -9551,6 +9551,7 @@
         "agent-system/extensions/solver/README.md",
         "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
         "agent-system/extensions/solver/index-entries.json",
+        "agent-system/extensions/solver/manifest.json",
         "agent-system/extensions/solver/scripts/lib/solver-offload-fingerprint-lib.sh",
         "agent-system/extensions/solver/scripts/lib/solver-offload-remote-probe.sh",
         "agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh",

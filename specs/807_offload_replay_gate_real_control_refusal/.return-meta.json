@@ -1,38 +1,116 @@
 {
-  "status": "planned",
+  "status": "implemented",
+  "dispatch_seq": 7,
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/807_offload_replay_gate_real_control_refusal/plans/02_cross-machine-key-divergence.md",
-      "summary": "Eight-phase revised plan: retracts the void native-dynlib exclusion, states every claim at MEASURED / BY-ELIMINATION / NOT-EXCLUDED strength, adds remote-side evidence capture handed to the already-working runstate_preserve_evidence wiring (with arrival and discrimination tests), a synthetic control for the cross-machine key-divergence shape, and a reopened prevention phase pinning the built artifacts / widening the fingerprint whose earlier decline rested on the lapsed exclusion; parks platformIndependent = true pending an owner ruling, cites evidence by run id and target with no spend figures, and names the ControlsGenerated module-set divergence as out of scope with a new task recommended."
+      "type": "summary",
+      "path": "specs/807_offload_replay_gate_real_control_refusal/summaries/02_cross-machine-key-divergence-summary.md",
+      "summary": "Closes Phases 4, 5, 6, 7, 8 of the revised plan: remote-side evidence capture, a synthetic control for the real key-divergence failure shape, a widened whole-closure fingerprint, the cross-machine diagnosis written up at its measured strength with a conditional ceiling answer, and a clean redeploy clearing all 7 baseline FAILs."
     }
   ],
-  "next_steps": "Task 807 remains [HOLD] and this revision did not change it. Before resuming: register plans/02_cross-machine-key-divergence.md in specs/state.json (artifacts[] and next_artifact_number) so a resume reads the revised plan rather than plan 01, then lift the hold deliberately. Resume selection against the revised plan enters Phase 6 (remote-build evidence capture).",
-  "next": {
-    "verdict": "revise",
-    "rationale": "Plan revised to retract a void premise and integrate a second round trip's evidence; the revised plan is ready to execute from Phase 6 once the hold is lifted and the new artifact is registered.",
-    "evidence": [
-      "validate-artifact.sh: PASS, 0 warnings, in both default and --strict mode",
-      "plan-file-scope-harvest.sh yields 13 entries with no drops or refusals",
-      "has_nonconforming_phase_headings: none; select_enterable_phase resolves Phase 6",
-      "Phases 1-3 carried forward byte-identical to the superseded plan (committed at 3e135adaf, f6ec11640, 2a5047605)"
-    ]
+  "completion_data": {
+    "completion_summary": "Landed the remote-side evidence capture the diagnosis needed, extended the synthetic negative control to the real key-divergence-over-identical-content failure shape, widened the warm-snapshot fingerprint to the whole dependency closure (measured against the real target repository's own git history), wrote up the cross-machine mechanism with every claim marked at its measured strength and a conditional (not flat) ceiling answer, and redeployed cleanly -- all 7 FAILs recorded at the plan's starting commit are now cleared."
   },
-  "metadata": {
-    "session_id": "sess_1797017406_23f78c",
-    "agent_type": "reviser-agent",
-    "delegation_depth": 1,
-    "delegation_path": [
-      "orchestrator",
-      "revise",
-      "reviser-agent"
+  "user_decision": {
+    "question": "Two residuals remain outside this task's own authorization and are owner calls, not agent calls: (1) whether to adopt platformIndependent = true on the control libs (drops the native dynlib from the freshness key, but is soundness-relevant for SMT-elaborated modules), and (2) whether to authorize a real paid cloud-offload run to confirm the replay gate actually passes on a real control now that the fingerprint is widened and the evidence capture is in place.",
+    "options": [
+      "Leave both parked: do not adopt platformIndependent = true, and do not authorize a real run -- treat the conditional ceiling answer already recorded in cloud-offload.md as sufficient for now.",
+      "Authorize a real paid run (within the standing offload ceiling) to confirm the gate passes on a real control and collect the first real remote-side evidence capture.",
+      "Rule on platformIndependent = true directly, accepting or rejecting its soundness tradeoff for SMT-elaborated modules."
     ],
-    "phase_count": 8,
-    "estimated_hours": 14.5,
-    "reports_integrated": [
-      "specs/807_offload_replay_gate_real_control_refusal/reports/01_replay_gate_real_control_refusal.md",
-      "run-20261211T195406Z-evidence (outputs.jsonl, verify-gate-mappings.jsonl, verify-gate.out, offload-run.log, run.json, three .ltar payloads)"
-    ]
+    "recommended": "Leave both parked: do not adopt platformIndependent = true, and do not authorize a real run -- treat the conditional ceiling answer already recorded in cloud-offload.md as sufficient for now.",
+    "blocking": false
+  },
+  "modified_files": [
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/solver/README.md",
+    "agent-system/extensions/solver/manifest.json",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-fingerprint-lib.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-remote-probe.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-fingerprint.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Lake's LAKE_ARTIFACT_CACHE=true cache lookup recomputes depHash fresh from real on-disk files, so a bare metadata tamper (a .hash sidecar, a .trace depHash field) is silently rescued regardless of what the tamper says -- for both native (.so) and non-native (Lean-only dependency, root module source) surfaces alike. A synthetic negative control for this cache mode must drive genuine, real content divergence (a real rebuild with different source, or a real file edit then revert), never a metadata-only tamper, or the case passes vacuously.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/807_offload_replay_gate_real_control_refusal/summaries/02_cross-machine-key-divergence-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["lake", "artifact-cache", "depHash", "synthetic-control", "cache-lookup-rescue"]
+    },
+    {
+      "content": "A Lake module trace's 'import dynlibs' entry is always present as a key, even for a module with zero native dependencies -- its value is the nil hash (00000000000006bb), never an absent key. A synthetic control or diagnostic asserting 'no native dependency' must check for the nil VALUE, not key absence.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/807_offload_replay_gate_real_control_refusal/summaries/02_cross-machine-key-divergence-summary.md",
+      "confidence": 0.95,
+      "suggested_keywords": ["lake", "trace", "import-dynlibs", "nil-hash"]
+    },
+    {
+      "content": "When a cost/frequency question about an external system is in play (e.g. 'would widening a fingerprint invalidate too often'), check whether a real, already-accessible-but-unrelated-to-this-task repository can answer it from its own git history before reasoning from first principles or estimating. A 2-commit sample from the real target repository's lake-manifest.json history settled the cost question this task needed answered, more convincingly than any estimate could have.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/807_offload_replay_gate_real_control_refusal/summaries/02_cross-machine-key-divergence-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["cost-measurement", "git-history", "real-data-over-estimate"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Lake's LAKE_ARTIFACT_CACHE cache lookup and metadata tampers",
+      "value": "Lake's LAKE_ARTIFACT_CACHE=true content-addressed cache lookup recomputes depHash from real on-disk files, so a bare .hash sidecar tamper or a .trace depHash-field edit is silently rescued regardless of content -- true for native (.so) and non-native (source file, dependency) surfaces alike. Genuine content divergence (a real rebuild, a real file edit) is required to reproduce a non-rescuable refusal.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh"
+    },
+    {
+      "subject": "Lake module trace 'import dynlibs' field shape",
+      "value": "A Lake module's own .trace always carries the 'import dynlibs' key under 'libs', even with zero native dependencies -- its value is the nil hash 00000000000006bb, never an absent key.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.95
+    },
+    {
+      "subject": "Cloud offload transport cross-machine replay refusal",
+      "value": "A real cross-machine round trip measured exactly one of 31 wanted artifact mappings matching key-for-key, and that one match was the only module whose trace carried a nil import-dynlibs hash and no non-native importArts entry -- establishing by elimination (not direct measurement) that a per-machine-built libTrace member (native dynlib, or a non-native dependency's own exported-artifact hash, which co-varies with it) is the cause, over a content transport independently confirmed byte-identical via cmp.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Decision: cloud offload fingerprint widened to whole dependency closure",
+      "value": "Decided to widen the warm-snapshot fingerprint to hash every dependency's pin (not only the native-building subset) rather than implement native-artifact pinning/transport, because the pinning mechanism needs a real remote host to provision and verify against and renting one was outside this task's authorization. The cost tension (would widening invalidate too often) was settled by reading the real target repository's own git history rather than estimating: of 2 total lake-manifest.json-changing commits, 1 moved a Lean-only pin independent of any native pin, demonstrating the gap is real.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-fingerprint-lib.sh"
+    },
+    {
+      "subject": "Correction: local-trace-against-local-sidecar comparison cannot exclude a cross-machine mechanism",
+      "value": "A prior finding treated a match between a module's own recorded native-dependency content hashes and the consuming machine's own current .hash sidecars as ruling out the native dynlib mechanism for a given failure. That comparison establishes only local self-consistency and is structurally incapable of detecting cross-machine divergence, which is the only kind that matters for a mechanism whose whole premise is that two different machines build different bytes for the same pinned native dependency.",
+      "predicate": "correction is",
+      "ko_type": "insight",
+      "confidence": 0.9
+    },
+    {
+      "subject": "Cloud offload: remote-side evidence capture was the free, uncollected measurement",
+      "value": "A cloud-offload transport's remote build step wrote its own log and never fetched it before destroying the remote host, and nothing hashed the remote's own native dependency artifacts -- so a refused replay was established only by elimination, never by direct remote-side measurement, even though the run-record evidence-preservation wiring itself (runstate_preserve_evidence) was already present, correct, and confirmed firing in production. The fix was extending what that wiring is handed (a remote probe run unconditionally after every build), not fixing the wiring itself.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-remote-probe.sh"
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1797026368_bdff7b",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 8,
+    "phases_total": 8
   },
   "proposed_file_scope": [
     "agent-system/extensions/solver/scripts/lib/solver-offload-remote-probe.sh",

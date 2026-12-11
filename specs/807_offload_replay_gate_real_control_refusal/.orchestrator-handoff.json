@@ -1,26 +1,33 @@
 {
-  "task_number": 807,
-  "phase": "plan",
-  "status": "planned",
-  "dispatch_seq": 3,
-  "phases_completed": 0,
-  "phases_total": 5,
-  "summary": "Authored a five-phase plan from the research report, with all four load-bearing hashes re-derived first-hand at plan time (Reach.lean 0fb8d22ffde46adb stored vs 47b7b2c1c8174ed5 recomputed; depHash 1d8fc34e1a2c893e vs a1ddd00c04e0d393) and every gate/suite baseline measured against starting commit 14175c911. Two premises were corrected: the evidence-capture wiring is present and its absence from the failing run is explained by commit 6dcd9ce74 postdating that run by about six hours, so no fix is owed; and the dispatch's 'gate now exits 0 on that tree' premise is superseded. Research recommendation 5's fingerprint-widening branch is an explicit non-goal with the reason stated, since it is a cost-policy change outside this task's DONE WHEN; its actionable half ships as Phase 2's per-input diagnostic.",
-  "blockers": [],
+  "status": "implemented",
+  "dispatch_seq": 7,
+  "phase": "implement",
+  "summary": "Closed Phases 4, 5, 6, 7, and 8 of the revised plan: landed remote-side evidence capture, extended the synthetic control to the real key-divergence failure shape, widened the warm-snapshot fingerprint to the whole dependency closure (measured against the real target repository's own git history), wrote up the cross-machine diagnosis at its measured strength with a conditional ceiling answer, and redeployed cleanly, clearing all 7 FAILs recorded at the plan's starting commit.",
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/807_offload_replay_gate_real_control_refusal/summaries/02_cross-machine-key-divergence-summary.md",
+      "summary": "Closes Phases 4-8 of the revised plan; see this file's own Overview/What Changed/Decisions/Follow-ups for the full account."
+    },
+    {
       "type": "plan",
-      "path": "specs/807_offload_replay_gate_real_control_refusal/plans/01_replay-gate-non-native-closure.md",
-      "summary": "Five-phase plan: extend the synthetic replay-gate control to the non-native dependency and stale-root-trace tiers, add a per-input trace diff to the verify step's refusal, cover the evidence-capture path, record the three-tier diagnosis and the no-ceiling verdict in cloud-offload.md, then redeploy."
+      "path": "specs/807_offload_replay_gate_real_control_refusal/plans/02_cross-machine-key-divergence.md",
+      "summary": "All eight phases now [COMPLETED]."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a stable research report whose four load-bearing figures were re-derived first-hand at plan time; every phase has concrete file targets and measured verification baselines.",
-    "evidence": [
-      "validate-artifact.sh: PASS, 0 warnings",
-      "plan-file-scope-harvest.sh yields 9 entries with no drops or refusals",
-      "baselines measured at starting commit 14175c911: replay-gate suite 8/0 green, runstate suite 16/0 green, gate 4 green, gate 3 red with 7 enumerated FAILs"
-    ]
+  "phases_completed": 8,
+  "phases_total": 8,
+  "blockers": [],
+  "plan_markers_verified": true,
+  "continuation_path": null,
+  "user_decision": {
+    "question": "Two residuals remain outside this task's own authorization and are owner calls, not agent calls: (1) whether to adopt platformIndependent = true on the control libs (drops the native dynlib from the freshness key, but is soundness-relevant for SMT-elaborated modules), and (2) whether to authorize a real paid cloud-offload run to confirm the replay gate actually passes on a real control now that the fingerprint is widened and the evidence capture is in place.",
+    "options": [
+      "Leave both parked: do not adopt platformIndependent = true, and do not authorize a real run -- treat the conditional ceiling answer already recorded in cloud-offload.md as sufficient for now.",
+      "Authorize a real paid run (within the standing offload ceiling) to confirm the gate passes on a real control and collect the first real remote-side evidence capture.",
+      "Rule on platformIndependent = true directly, accepting or rejecting its soundness tradeoff for SMT-elaborated modules."
+    ],
+    "recommended": "Leave both parked: do not adopt platformIndependent = true, and do not authorize a real run -- treat the conditional ceiling answer already recorded in cloud-offload.md as sufficient for now.",
+    "blocking": false
   }
 }

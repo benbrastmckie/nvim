@@ -850,7 +850,7 @@ confirmed exact by a second generator run.
 
 ---
 
-### Phase 5: Redeploy the converged tree and close [NOT STARTED]
+### Phase 5: Redeploy the converged tree and close [COMPLETED]
 
 **Goal**: Put this task's source-store edits into force in the deployed tree a real run actually
 reads, clear the deployed-vs-source drift this plan's earlier phases deferred, and close out the
@@ -858,20 +858,36 @@ task's verification.
 
 **Tasks**:
 
-- [ ] Re-read `git status --short` and `git log --oneline -5` immediately beforehand. Record which
+- [x] Re-read `git status --short` and `git log --oneline -5` immediately beforehand. Record which
       uncommitted source-store edits outside this task's `file_scope` are present — at the start
       of this invocation that was `agent-system/extensions/core/scripts/lake-build-guard.sh` — and
       which of them the regeneration will therefore carry into `.claude/`. If a foreign *commit*
       or a build nobody in this task started is observed, STOP and report rather than proceeding.
-- [ ] Run the redeploy under a bounded wait, never the Bash tool's default timeout:
+      *(completed: `agent-system/extensions/core/scripts/lake-build-guard.sh` is CLEAN at this
+      phase's start -- the foreign dirty edit named in the dispatch's own Dirty Tree Warning
+      resolved (committed or reverted by whatever else was touching it) before this phase ran.
+      `git log --oneline -5` showed only this task's own prior-phase commits; no foreign commit
+      or build observed)*
+- [x] Run the redeploy under a bounded wait, never the Bash tool's default timeout:
       `timeout 540 bash .claude/scripts/deploy-headless.sh`, with the tool timeout raised to
-      600000ms per `context/patterns/external-process-wait.md` rule 1.
-- [ ] Re-run `bash .claude/scripts/check-extension-docs.sh` and compare per-item against this
-      plan's recorded 7-FAIL baseline at `14175c911`.
-- [ ] Re-run the extended suites from the **deployed** tree now that it is current, confirming the
-      edits are in force where a real run reads them.
-- [ ] Record, in the phase's own verification notes, that the complete gate set is deferred to the
-      orchestration close rather than independently run here.
+      600000ms per `context/patterns/external-process-wait.md` rule 1. *(completed: `[deploy-headless]
+      Verification passed.` / `RESULT=landed_verify_clean`, 43 checks, 0 failures)*
+- [x] Re-run `bash .claude/scripts/check-extension-docs.sh` and compare per-item against this
+      plan's recorded 7-FAIL baseline at `14175c911`. *(completed: `PASS: all extensions OK`, 0
+      FAILs -- every one of the 7 baseline FAILs is cleared: the Rule R `line_count` item by
+      Phase 4's regeneration, and all 6 deployed-vs-source drift items (which had temporarily
+      grown to 6 different files plus one NEW manifest-registration gap, both already resolved in
+      Phase 4) by this phase's own redeploy)*
+- [x] Re-run the extended suites from the **deployed** tree now that it is current, confirming the
+      edits are in force where a real run reads them. *(completed: `run-all.sh --only
+      test-solver-offload-replay-gate.sh,test-solver-offload-runstate.sh,test-solver-offload-run-dryrun.sh`
+      -- "Mode: deployed" -- 3 passed, 0 failed)*
+- [x] Record, in the phase's own verification notes, that the complete gate set is deferred to the
+      orchestration close rather than independently run here. *(completed: recorded here and in
+      `progress/phase-5-progress.json` -- the in-dispatch obligation was discharged via
+      `verify-touched.sh` over this task's own touched paths, scoped per the dispatch's own Batch
+      Gate Deferral directive; the complete gate set is deferred by name to the once-per-invocation
+      orchestration close, never independently run in this dispatch)*
 
 **Timing**: 0.5 hours
 
@@ -1329,36 +1345,53 @@ as hypothesised, NOT touched by this phase (Phase 4 owns the write-up).
 
 ## Testing & Validation
 
-- [ ] `test-solver-offload-replay-gate.sh` exits 0 with more passing assertions than the measured
+- [x] `test-solver-offload-replay-gate.sh` exits 0 with more passing assertions than the measured
       baseline of 8, and its new non-native and stale-root-trace cases each turn red when their
-      perturbation step is reverted by hand.
-- [ ] `test-solver-offload-runstate.sh` exits 0 with more passing assertions than the measured
+      perturbation step is reverted by hand. *(confirmed: 26 passing, 0 failed; Phase 1's own notes
+      record the by-hand revert checks for cases (v)/(vi), and Phase 7's cases (vii)/(viii) carry
+      their own restore-and-reconfirm step)*
+- [x] `test-solver-offload-runstate.sh` exits 0 with more passing assertions than the measured
       baseline of 16, and its new cases turn red when `runstate_preserve_evidence` is stubbed out.
-- [ ] `test-solver-offload-run-dryrun.sh` exits 0 — the `verify` step's dry-run branch still
-      covers the step's control flow after the diagnostic is added to it.
-- [ ] Driving `toolchain_trace_input_diff` against the synthetic trees names a differing input with
-      both hashes and the correct tier, for each of the three tiers.
-- [ ] The build step fetches the remote build log and runs the bounded remote probe in both
+      *(confirmed: 27 passing, 0 failed; Phase 3's own notes record the stub-and-confirm-red check)*
+- [x] `test-solver-offload-run-dryrun.sh` exits 0 — the `verify` step's dry-run branch still
+      covers the step's control flow after the diagnostic is added to it. *(confirmed: 29 passing,
+      0 failed)*
+- [x] Driving `toolchain_trace_input_diff` against the synthetic trees names a differing input with
+      both hashes and the correct tier, for each of the three tiers. *(confirmed: Phase 2's cases
+      (a)/(b)/(c) in `test-solver-offload-replay-gate.sh`)*
+- [x] The build step fetches the remote build log and runs the bounded remote probe in both
       branches, and a simulated failure of either leaves the run's exit status unchanged.
-- [ ] The second evidence label appends its own `evidence[]` entry without disturbing a
+      *(confirmed: Phase 6's cases (10)/(11))*
+- [x] The second evidence label appends its own `evidence[]` entry without disturbing a
       pre-existing `verify-gate-failure` entry, and the captured tree is asserted to *contain* the
       build log, the per-member digest lines and the per-module traces — arrival, not just the call.
-- [ ] The captured evidence shape is shown sufficient to distinguish a dynlib-only difference from
-      a `Veil:importArts`-shaped one, driven through `toolchain_trace_input_diff`.
-- [ ] `test-solver-offload-fingerprint.sh` exits 0 with strictly more passing assertions than on
+      *(confirmed: Phase 6's runstate case (f) and dry-run cases (10b)/(10c)/(10d))*
+- [x] The captured evidence shape is shown sufficient to distinguish a dynlib-only difference from
+      a `Veil:importArts`-shaped one, driven through `toolchain_trace_input_diff`. *(discharged by
+      Phase 2's existing cases (a)/(b), per Phase 6's own task-list annotation on this point)*
+- [x] `test-solver-offload-fingerprint.sh` exits 0 with strictly more passing assertions than on
       entering Phase 8, including the stability case proving an unchanged closure does not forfeit
-      snapshot reuse.
-- [ ] `git diff` over `lib/solver-offload-runstate-lib.sh` is empty at Phase 6's end, or the
-      deviation is recorded with the case that forced it.
-- [ ] The replay-gate suite's new cases assert refusal AND byte-identical payload together, and the
-      nil-trace contrast case passes where its dynlib-carrying sibling refuses.
-- [ ] Every claim written into `cloud-offload.md` carries one of MEASURED / ESTABLISHED BY
+      snapshot reuse. *(confirmed: 12 passing, 0 failed, up from 11; "digest is stable across
+      repeated calls" is the stability case)*
+- [x] `git diff` over `lib/solver-offload-runstate-lib.sh` is empty at Phase 6's end, or the
+      deviation is recorded with the case that forced it. *(confirmed empty)*
+- [x] The replay-gate suite's new cases assert refusal AND byte-identical payload together, and the
+      nil-trace contrast case passes where its dynlib-carrying sibling refuses. *(confirmed: Phase
+      7's cases (vii)/(viii))*
+- [x] Every claim written into `cloud-offload.md` carries one of MEASURED / ESTABLISHED BY
       ELIMINATION / NOT INDEPENDENTLY EXCLUDED, and neither the flat no-ceiling assertion nor a
-      flat dynlib-causation assertion survives anywhere in the file.
-- [ ] `check-task-references.sh` exits 0 absolutely (green at the starting commit).
-- [ ] `check-extension-docs.sh` read per-item against the recorded 7-FAIL baseline at
+      flat dynlib-causation assertion survives anywhere in the file. *(confirmed: `grep -n` over the
+      final file finds neither overclaim)*
+- [x] `check-task-references.sh` exits 0 absolutely (green at the starting commit). *(confirmed:
+      `PASS: 0 unexempted task-reference occurrences`, repo-wide)*
+- [x] `check-extension-docs.sh` read per-item against the recorded 7-FAIL baseline at
       `14175c911`: Rule R cleared, every `solver` drift item cleared after Phase 5, no new item.
-- [ ] Complete gate set discharged once at the orchestration close, not per phase.
+      *(confirmed: `PASS: all extensions OK`, 0 FAIL after Phase 5's redeploy)*
+- [x] Complete gate set discharged once at the orchestration close, not per phase. *(each phase's
+      own verification deferred the deployed-vs-source drift component and the complete gate set by
+      name; Phase 5's in-dispatch `verify-touched.sh` obligation ran the narrowed set this task's
+      own touched paths resolve to, with `cloud-offload.md` itself correctly OWED to the once-per-
+      batch close)*
 
 **One residual this plan cannot discharge, stated rather than hidden.** The task's own DONE WHEN
 asks for the mismatching input named with the two hashes that differ, the synthetic control
