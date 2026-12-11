@@ -103,14 +103,15 @@ next_project_number: 807
 ### Uncategorized
 
 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
-806 [NOT STARTED] — Make the cloud the default solving site, with local solving...
+806 [RESEARCHED] — Make the cloud the default solving site, with local solving...
 
 ## Tasks
 
 ### 806. Make the cloud the default solving site, with local solving asked for explicitly
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Dependencies**: Task 805
+- **Research**: [806_solver_cloud_default_solve_site/reports/01_cloud-default-solve-site.md]
 
 **Description**: Make the cloud the default site for solving, not an agent's discretion, and give local solving an explicit way to be asked for. The owner's ruling of 2026-12-10 is that solving happens on the cloud; local solving is the exception, taken only when it is asked for; and a run that solves in both places is a failure.
 
