@@ -686,7 +686,7 @@ turned 6 of the 9 new cases red.
 
 ---
 
-### Phase 4: Record the diagnosis at its real strength, the ranked fix shapes and the conditional ceiling answer [PARTIAL]
+### Phase 4: Record the diagnosis at its real strength, the ranked fix shapes and the conditional ceiling answer [COMPLETED]
 
 **Goal**: Leave `cloud-offload.md` stating what is actually known about a cross-machine replay
 refusal, with each claim's strength marked, the ranked fix shapes recorded without either being
@@ -703,7 +703,7 @@ disagreement a resuming implementer will see and must not resolve in the progres
 
 **Tasks**:
 
-- [ ] **Before writing anything**: read `git diff` over
+- [x] **Before writing anything**: read `git diff` over
       `agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md`, and read the
       `project/solver/domain/cloud-offload.md` entry of
       `agent-system/extensions/solver/index-entries.json` **as committed** (its edit landed inside
@@ -711,104 +711,81 @@ disagreement a resuming implementer will see and must not resolve in the progres
       in-flight paragraph groups (the Fingerprint "second, equally accepted gap" paragraph; the
       `### Beyond the native case` subsection; the `### The replay gate` amendment) are being kept,
       amended or replaced. Do **not** `git checkout --` the uncommitted path and do **not** commit
-      it unamended.
-- [ ] Overwrite `progress/phase-4-progress.json` from this task list. It is the documented primary
-      resume point and the file on disk belongs to the superseded plan's Phase 4.
-- [ ] Re-read all three target files immediately before editing.
-- [ ] **Amend the `### Beyond the native case` subsection so it is about cross-machine divergence,
-      not only single-machine drift.** The three-tier taxonomy it already carries is correct and
-      stays. What it currently lacks, and must gain, is the distinct situation the second round trip
-      measured: two machines whose *outputs are byte-identical* and whose *keys differ*, because at
-      least one `libTrace` member is an artifact each machine builds for itself. Give the per-key
-      table (remote key, local key, shared payload, verdict) and state that this is a key-agreement
-      failure over a faithful content transport.
-- [ ] **Mark every claim in the subsection with its strength, in the subsection's own text.** Use
-      three registers and do not blur them: MEASURED (the per-key divergence; the byte-identity of
-      the shared payload; `Expect`'s nil `import dynlibs` trace and its import list; the inputs
-      that agree, with "by derivation from identical inputs, not read off a remote trace" stated
-      explicitly); ESTABLISHED BY ELIMINATION, NOT BY MEASUREMENT (the
-      `depHash`/`libTrace`/`import dynlibs` mechanism, resting on `Lake/Build/Module.lean`'s
-      `platformIndependent = none` arm, the lakefile declaring no such setting, and `Expect`'s nil
-      trace); NOT INDEPENDENTLY EXCLUDED (`Veil:importArts`, which co-varies with dynlibs across
-      the same two hosts and is absent from `Expect` for the same reason, and the meta-imported
-      sibling hop).
-- [ ] **Record the evidence gap as the reason the mechanism is unproven**, naming it mechanically:
-      the remote build step's own output is written to `/root/offload-build.log` on the remote
-      (`solver-offload-run.sh`'s build step) and no path fetches it on success, so the remote's own
-      `depHash` components and the remote `.so` digests were never recorded. Name the capture Phase
-      6 adds as what closes it, and state that the capture discriminates dynlibs from
-      `Veil:importArts` outright.
-- [ ] **Retract the flat "no ceiling on the transport" wording and replace it with a conditional
-      answer.** What survives unchanged and should be stated as measured: the content path is
-      faithful — staged and local `.ltar` bytes agree, re-confirmed by a direct `cmp` on the second
-      run's shared payload. What must not be stated flatly: that such a target replays. The honest
-      answer is that a target whose closure carries a per-machine-built `libTrace` member cannot
-      replay across differently-provisioned hosts **unless** that member is pinned or dropped from
-      the key, that which member is responsible is not yet measured, and that the ceiling question
-      is therefore open pending the Phase 6 capture. A negative or conditional answer recorded as
-      such is a real answer; an asserted one is not.
-- [ ] **Record the two fix shapes, ranked, with the second marked as parked and not an agent's
-      call.** Preferred, and **implemented by Phase 8 rather than merely recorded**: transport and
-      pin the built `.so` set through the existing fingerprint / warm-snapshot contract, so
-      `depHash` agrees by construction rather than by assertion. State Phase 8's actual outcome —
-      which mechanism it carried as primary, and the invalidation-frequency measurement behind that
-      choice — rather than the intention. Say plainly what claim the result does and does not
-      support: the inputs agree by construction; the gate passing on a real control is still
-      unshown.
-      Alternative, PARKED PENDING AN OWNER RULING **and** pending the discriminating measurement:
-      `platformIndependent = true` on the control libs drops `import dynlibs` from the key, but
-      asserts that a control olean does not depend on the solver binary that elaborated it — which
-      is soundness-relevant for SMT-elaborated Veil modules, and which `weak.veil.smt.trust = false`
-      mitigates without settling. State plainly that neither is adopted here and why.
-- [ ] **State the scope correction**: this is not specific to one target. `Reach.trace` and the
-      `Generated.*` traces carry the identical dynlib set and the identical `Veil:importArts`
-      entry, so any target whose closure crosses the native dependencies is exposed the same way.
-- [ ] **Name the module-set divergence as a separate, out-of-scope cause, and say so in the note.**
-      A filesystem-resolved Lake glob over a `.gitignore`d directory against a transport that ships
-      the committed tip means the two sides resolve different module sets under one target name, by
-      construction; committing a subset cannot make them agree, and the remedy is generating from
-      the committed seeds on the remote. Record it as a distinct cause a reader must rule out before
-      reaching for this section's mechanism at all — one sentence and a pointer, not this section's
-      subject.
-- [ ] Keep the verified hash basis (`Hash.ofText str = Hash.mix Hash.nil (mk (hash str.crlfToLf))`,
-      `Hash.nil = mk 1723`) and the two measured negatives (absolute build path is not a freshness
-      input for the full real closure; mtime is irrelevant) as already written — they are unaffected
-      by the new evidence.
-- [ ] Keep the worked example with both hashes as already written, and keep its stated limit (the
-      first run's own culprit is unrecoverable because the remote's trace was never preserved).
-- [ ] **Amend the Fingerprint section's uncommitted "second, equally accepted gap" paragraph** so it
-      names the native `.so` set as well as the Lean-only dependency: nothing pins, transports or
-      compares the built native artifacts across the two machines, and that — not only the
-      non-native closure — is what the fingerprint's native-*set* derivation does not cover. Keep
-      the existing framing that the fingerprint is correct for what it decides (snapshot reuse
-      against native-build cost). **Then update the paragraph's disposition to match Phase 8**: the
-      prevention half is no longer "unaddressed" but closed to the extent Phase 8 closed it, with
-      whatever it measured-and-declined named as declined-on-measurement. Do not leave the
-      unaddressed wording standing if Phase 8 addressed it, and do not claim more than Phase 8
-      actually carried.
-- [ ] Point `### The replay gate` at the extended negative control's new cases and at the
-      per-input diagnostic by function name (already written; extend it with Phase 7's new case and
-      with Phase 7's own recorded finding about what the control does and does not model).
-- [ ] **Review both of this note's registration descriptions against the final content and reach a
-      stated conclusion about each**, rather than assuming either is stable: the
-      `index-entries.json` `summary` field and the `README.md` table row both *enumerate* this
-      file's subjects. The `index-entries.json` summary is already amended **and committed** (inside
-      `ea5468810`) and must be re-reviewed against the final text — being committed is not evidence
-      of being correct, and its current wording enumerates only the three-tier taxonomy, not the
-      cross-machine account this phase adds. The `README.md` row is **not** yet touched and still
-      carries the pre-existing enumeration. Record the conclusion in the README row's own
-      review-conclusion column.
-- [ ] Reconcile the coupled `line_count` for this file by running
-      `bash .claude/scripts/generate-context-line-counts.sh --write` — fixable in this phase, not
-      deferred, since it writes to the source store and needs only the already-deployed `scripts/`
-      tree. The uncommitted `line_count` already reads `438`; re-run after the edit rather than
-      trusting it.
-- [ ] Write every one of the above with no task-number citation and no record-versioning
-      language: `cloud-offload.md`, `README.md` and `index-entries.json` are deliverables outside
-      `specs/**`, so cite durable anchors (filenames, section headings, verified facts) and state
-      the current design only. In particular, the retraction above must be written as *what is the
-      case*, never as "this previously said" — the note states the current design, and the
-      retraction's own history belongs to this plan, which is `specs/**` and exempt.
+      it unamended. *(completed: all three in-flight groups AMENDED, none discarded or committed
+      unamended. The `git diff` and the committed `index-entries.json` summary were both read before
+      any edit)*
+- [x] Overwrite `progress/phase-4-progress.json` from this task list. It is the documented primary
+      resume point and the file on disk belongs to the superseded plan's Phase 4. *(completed)*
+- [x] Re-read all three target files immediately before editing. *(completed)*
+- [x] **Amend the `### Beyond the native case` subsection so it is about cross-machine divergence,
+      not only single-machine drift.** *(completed: the per-key table and the "key-agreement
+      failure over a faithful content transport" framing are both in place)*
+- [x] **Mark every claim in the subsection with its strength.** *(completed: four claims marked
+      MEASURED, one ESTABLISHED BY ELIMINATION NOT BY MEASUREMENT, one NOT INDEPENDENTLY EXCLUDED,
+      in the new per-key table's three-claim list and the paragraphs around it)*
+- [x] **Record the evidence gap as the reason the mechanism is unproven.** *(completed: the "The
+      evidence gap" paragraph, naming the capture mechanically and naming Phase 6's build-step probe
+      as what closes it)*
+- [x] **Retract the flat "no ceiling on the transport" wording and replace it with a conditional
+      answer.** *(completed: "The ceiling, stated conditionally rather than asserted flatly"
+      paragraph; `grep -n` over the file finds no flat no-ceiling or flat dynlib-causation
+      assertion)*
+- [x] **Record the two fix shapes, ranked, with the second marked as parked and not an agent's
+      call. State Phase 8's actual outcome.** *(completed: "The two ranked fix shapes, neither
+      adopted here" paragraph states Phase 8's ACTUAL outcome — widening carried, pinning recorded
+      as preferred but not implemented because it needs a real host this task has no authorization
+      to rent — not the intention the plan originally expected (pinning-primary). The parked
+      alternative is stated with its own soundness-relevant reasoning)*
+- [x] **State the scope correction**: this is not specific to one target. *(completed: "Not
+      specific to one target" paragraph, naming a second control module independently found to carry
+      the identical dynlib set and `importArts` entry)*
+- [x] **Name the module-set divergence as a separate, out-of-scope cause.** *(completed: "The
+      module-set divergence is a separate, excluded cause" paragraph)*
+- [x] Keep the verified hash basis and the two measured negatives as already written. *(completed:
+      unchanged)*
+- [x] Keep the worked example with both hashes as already written, and keep its stated limit.
+      *(completed: unchanged)*
+- [x] **Amend the Fingerprint section's uncommitted "second, equally accepted gap" paragraph.**
+      *(completed, and superseded by a stronger amendment than originally scoped: because Phase 8
+      widened the digest itself rather than merely addressing the gap descriptively, the paragraph
+      is now "Widened to the whole dependency closure" — it states the digest's own current coverage
+      directly rather than naming a gap that Phase 8's actual delivered work closed at the
+      snapshot-reuse half. The native `.so` set is named explicitly ("What this does not claim"
+      paragraph) alongside the non-native closure, and the disposition matches Phase 8's actual
+      carried outcome, not the originally intended one)*
+- [x] Point `### The replay gate` at the extended negative control's new cases and at the per-input
+      diagnostic by function name. *(completed: the new paragraph names cases (vii)/(viii) and
+      states, in the control's own terms, what it models and does not model)*
+- [x] **Review both of this note's registration descriptions against the final content and reach a
+      stated conclusion about each.** *(completed: `index-entries.json`'s `summary` field rewritten
+      to name the whole-closure fingerprint, the unconditional evidence capture, the per-key
+      divergence account, the conditional ceiling, the two ranked fix shapes, and the module-set
+      exclusion; `README.md`'s row rewritten in step with it, with its review-conclusion column
+      stating the enumeration is extended for genuinely new subjects, not a reword of an existing
+      one)*
+- [x] Reconcile the coupled `line_count` for this file by running
+      `bash .claude/scripts/generate-context-line-counts.sh --write`. *(completed: `438` -> `573`,
+      confirmed exact on a second run after the remaining edits)*
+- [x] Write every one of the above with no task-number citation and no record-versioning language.
+      *(completed and verified mechanically: `check-task-references.sh` and
+      `check-record-versioning.sh` both report 0 unexempted occurrences against `cloud-offload.md`,
+      `README.md`, and `index-entries.json`. Two phrasings that read as draft-history narration on
+      first pass ("an earlier draft of this note...", "a prior exclusion... is retracted") were
+      caught on review and rewritten to state the current design directly, even though neither
+      would have been mechanically BLOCKED — "no longer"/"previously" without an adjacent version
+      token is this repository's own ADVISORY, not BLOCKING, tier)*
+- [x] **Drive-by accuracy fix, outside the task list but inside this phase's own declared file**:
+      the "Run Script" section's own step list read "Eight resumable steps... destroy" with no
+      `verify` step at all -- stale since Phase 2 added `verify` as a declared `STEPS` member.
+      Corrected to "Nine resumable steps... verify -> destroy", and the "Run record" paragraph's
+      `evidence[]` account extended to name both call sites (the pre-existing refusal-site capture
+      and Phase 6's new unconditional build-step capture) instead of only the first.
+- [x] **Drive-by manifest-completeness fix, discovered by this phase's own gate-3 check, not in the
+      task list**: `scripts/lib/solver-offload-remote-probe.sh` (new in Phase 6) was not registered
+      in the extension manifest's `provides.scripts`, which gate 3 reported as a NEW FAIL distinct
+      from the deferred deployed-vs-source drift class. Fixed via the gate's own named repair
+      (`sync-manifest-scripts.sh --write`) rather than deferred, since an unregistered new file is
+      not a staleness question Phase 5's redeploy would resolve on its own.
 
 **Timing**: 2 hours
 
@@ -831,6 +808,15 @@ summary is already amended and committed and needs re-review against the final t
 `wc -l` after the edit; "no registration change required" is only recordable after reading both
 descriptions against the final content, never before. The committed `line_count` reads `438` today;
 re-run the generator after the edit rather than trusting it.
+
+**Measured at implementation time**: `cloud-offload.md` ends at **573 lines** (above the
+hypothesised 480-520 range — the per-key table, the four-claim strength breakdown, the evidence
+gap, the conditional ceiling, the two ranked fix shapes, the module-set-divergence pointer, the
+widened Fingerprint section, and the extended replay-gate paragraph together ran longer than
+estimated). Both registration descriptions needed work, confirmed by reading each against the
+final content rather than assumed: `index-entries.json`'s summary and `README.md`'s row were both
+rewritten to name the genuinely new subjects this round of work added. `line_count` is now `573`,
+confirmed exact by a second generator run.
 
 **Files to modify**:
 

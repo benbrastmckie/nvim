@@ -9551,10 +9551,12 @@
         "agent-system/extensions/solver/README.md",
         "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
         "agent-system/extensions/solver/index-entries.json",
+        "agent-system/extensions/solver/scripts/lib/solver-offload-fingerprint-lib.sh",
         "agent-system/extensions/solver/scripts/lib/solver-offload-remote-probe.sh",
         "agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh",
         "agent-system/extensions/solver/scripts/lib/solver-offload-toolchain-lib.sh",
         "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+        "agent-system/extensions/solver/scripts/tests/test-solver-offload-fingerprint.sh",
         "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh",
         "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
         "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh"

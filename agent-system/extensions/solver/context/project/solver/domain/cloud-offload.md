@@ -55,18 +55,20 @@ record, a missing cache-bookkeeping tree, or an unknown-provenance hash. None pa
 
 ## The Fingerprint
 
-A digest over the `lean-toolchain` file's content plus the pinned revision of every dependency
-that builds a NATIVE artifact -- a changed Lean-only dependency's pin does not invalidate the
-digest; a changed native-building dependency's pin, or the toolchain itself, does.
+A digest over the `lean-toolchain` file's content plus the pinned revision of **every**
+dependency declared in `lake-manifest.json` -- native-building or not. A changed pin for ANY
+dependency, or the toolchain itself, invalidates the digest. See "Widened to the whole dependency
+closure" below for the reasoning and the measurement behind covering the whole closure rather
+than only the native-building subset, and for what this does and does not establish.
 
-**The native-building set is derived from a single static signal**: a `precompileModules :=
-true` / `precompileModules = true` setting, or an `extern_lib` declaration, anywhere in the
-dependency's own `lakefile.lean`/`lakefile.toml` (comment-stripped, so a disabled
-`-- precompileModules := true` line never counts). This is a pure function of the repository's
-own pinned state -- the same `lake-manifest.json` always derives the same native-set, on any
-machine, in any local build-history state, which is the property a fingerprint used to decide
-snapshot reuse must have. A detector based on whether a `.so` file happens to already exist on
-disk does NOT have this property: a build-order side effect (one precompiled package forcing a
+**The native-building set, consulted elsewhere for diagnosis but not by the digest itself, is
+derived from a single static signal**: a `precompileModules := true` / `precompileModules = true`
+setting, or an `extern_lib` declaration, anywhere in the dependency's own
+`lakefile.lean`/`lakefile.toml` (comment-stripped, so a disabled `-- precompileModules := true`
+line never counts). This is a pure function of the repository's own pinned state -- the same
+`lake-manifest.json` always derives the same native-set, on any machine, in any local
+build-history state. A detector based on whether a `.so` file happens to already exist on disk
+does NOT have this property: a build-order side effect (one precompiled package forcing a
 dependency it imports to also be built as a shared object, even though that dependency declares
 no `precompileModules`/`extern_lib` of its own) can make the SAME pinned dependency set look
 native-building on one machine and not on another. The static-only check correctly captures
@@ -75,16 +77,50 @@ library), `auto` (platform-specific binary download), `smt` (`precompileModules`
 gap: a dependency native-built only as a side effect of another package's own requirement, with
 no static declaration of its own, is not detected.
 
-**Precondition on a clean checkout**: the native-set derivation reads each dependency's own
-`.lake/packages/<dep>/lakefile.*`, which does not exist until dependencies are resolved.
-`solver-offload-preflight.sh`'s check (h), when given `--repo`, runs `lake env printenv` --
-confirmed live to clone every pinned dependency at its exact manifest revision, never an
-upgrade -- satisfying this precondition without a build.
+**Widened to the whole dependency closure, not only the native-building subset.** A Lean-only dependency's own pin is now included; it was excluded under the reasoning that its
+compiled output is byte-reproducible across hosts and so cannot itself be the cross-machine replay hazard. That
+reasoning covers the native artifacts' own PIN changing, but not a non-native dependency's own
+EXPORTED-ARTIFACT hash (`<dep>:importArts`), which is a function of OLEANS EACH MACHINE BUILT FOR
+ITSELF and so co-varies with the native artifacts across the same two hosts even though the
+dependency itself builds no native code (see "Beyond the native case" under Cross-Machine
+Freshness). Widening the digest to every pin closes this at the fingerprint's own unchanged job
+-- deciding snapshot reuse -- so a dependency-closure change of ANY kind now correctly
+invalidates a stale snapshot before a cold build is spent on top of it. **Measured against the
+real target repository's own git history rather than estimated**: `lake-manifest.json` has
+exactly two commits in its entire history there; one of them changed a Lean-only dependency's pin
+(`Veil`, the SMT-elaborated formal-methods dependency this transport's own controls are written
+against, together with two of its own transitive Lean-only dependencies) without changing any
+native-building dependency's pin -- precisely the gap this widening closes, demonstrated rather
+than assumed uneconomic. The sample is small (two commits
+total, not a filtered subset) and is reported as such rather than extrapolated into a frequency,
+but it answers the question that matters: the non-native closure is not static in this
+repository's real history.
+
+**What this does not claim.** Widening the digest does not transport or pin the built native
+artifacts themselves, and does not make a target's own `depHash` agree across two hosts by
+construction. It stops a doomed run from being layered on top of a stale snapshot choice; it does
+not make a run succeed that would otherwise fail its own replay gate. Pinning the built `.so` set
+through the transport -- so both sides compute the same `libTrace` member and a replay succeeds
+by construction rather than by assertion -- is the mechanism that would do that, and it is the
+preferred fix shape recorded under "Beyond the native case" below; it needs a real remote host to
+provision and verify a native-artifact transport path against and is not implemented here.
+
+**Precondition, now narrower than before.** The native-set derivation above still reads each
+dependency's own `.lake/packages/<dep>/lakefile.*`, which does not exist until dependencies are
+resolved. The digest itself carries no such precondition: it reads only
+`lake-manifest.json`'s own top-level `name`/`rev` pairs, present immediately on a fresh `git
+clone` (a tracked lockfile), so it is computable on a genuinely clean, dependency-unresolved
+checkout. `solver-offload-preflight.sh`'s check (h), when given `--repo`, still runs `lake env
+printenv` -- confirmed live to clone every pinned dependency at its exact manifest revision, never
+an upgrade -- which remains useful for the staging-subcommand assertion and for the native-set
+derivation above, even though the digest itself does not need it.
 
 ## The Run Script
 
-Eight resumable steps, each recorded via `runstate_mark`: `preflight -> provision -> sync ->
-build -> stage -> return -> unstage -> destroy`. Re-invoking with the same `--run-id` resumes at
+Nine resumable steps, each recorded via `runstate_mark`: `preflight -> provision -> sync ->
+build -> stage -> return -> unstage -> verify -> destroy`. The `verify` step is the replay gate
+(see "The replay gate" under Cross-Machine Freshness below). Re-invoking with the same `--run-id`
+resumes at
 the first incomplete step. `--dry-run` changes ONLY the remote-operation seam
 (`_remote_exec`/`_remote_copy_to`/`_remote_copy_from`, routed to a local stand-in); it never
 changes which `provider_*` functions get called, so an injected adapter failure is still
@@ -118,10 +154,16 @@ repeated phase appends rather than replacing, so a retried step reads as the ret
 `evidence[]` records what `runstate_preserve_evidence` copied into the run's own durable
 `evidence/<label>/` directory: a failing step's diagnostic payload is written to scratch under
 `mktemp -d`, which survives the process but not a reboot, and is not where a later diagnosis
-looks. The `verify` step calls it on refusal with the gate's output, its mappings file and the
-returned staging tree -- the last carrying the `outputs.jsonl` whose `inputs` hash set is what
-names a mismatching input. Best effort by contract at both sites: a copy failure never changes a
-step's verdict.
+looks. Two call sites use it, each under its own label. The `verify` step calls it on refusal
+(label `verify-gate-failure`) with the gate's output, its mappings file and the returned staging
+tree -- the last carrying the `outputs.jsonl` whose `inputs` hash set is what names a mismatching
+input. The `build` step calls it unconditionally, on success as well as on failure (label
+`remote-build-probe`): the remote build's own log, the three cache-environment variables as read
+back on the remote, and -- per staged module -- its own `*.trace` plus a sha256 digest of every
+`import dynlibs` member that trace names (resolved from the trace itself, never a hard-coded path
+list). The build-step capture exists because the refusal-only site leaves no baseline to compare
+a future refusal against, and the remote host is equally reachable at both points. Best effort by
+contract at every site: a copy failure never changes a step's verdict.
 
 **Snapshot reporting, not snapshot reaping**: `solver-offload-reap.sh` destroys servers; a
 snapshot is deliberately outside its remit, because a warm dependency snapshot is what makes the
@@ -320,6 +362,155 @@ faithful model.
 - **A scratch replay root is also rejected.** It leaves the repository's own `.lake` permanently
   cold, so every ordinary local `lake build` of an offloaded target still re-solves.
 
+### Beyond the native case: three refusal tiers, and the message that cannot tell them apart
+
+The native dynlib mechanism above is sufficient to produce a refusal, but it is not the only
+cause that does. A forensic reconstruction of a real refused replay -- a target whose import
+closure crosses a Lean-only dependency one hop away, plus a sibling module inside its own root
+package that it meta-imports, neither shape the native-only control below reaches -- found three
+structurally distinct causes behind the identical refusal text:
+
+1. **Tier 1, a native dependency's dynlib content hash** -- the mechanism documented above.
+2. **Tier 2, a non-native dependency's own exported-artifact hash** -- a Lean-only dependency's
+   `transitive imports (public)` / `:importArts` entry, or a meta-imported sibling module's
+   `transitive imports (meta)` / `:importArts (meta)` entry, drifting from what the target's
+   stored trace expects.
+3. **Tier 3, the target module's own recorded source hash** -- no dependency involved at all: the
+   target's stored trace carries a source-file hash that a fresh recompute of the identical
+   on-disk bytes produces a different value for.
+
+**Lake's own "target is out-of-date and needs to be rebuilt" message does not distinguish any of
+these three.** `tests/test-solver-offload-replay-gate.sh` asserts this directly: cases (i)
+(staging withheld), (v) (tier 2), and (vi) (tier 3) all produce byte-identical refusal text. A
+reader facing this message alone has no way to tell a withheld-staging baseline from a non-native
+dependency mismatch from the target's own stale trace -- which is why the per-input diagnostic
+below exists at all.
+
+**The verified hash basis.** Lake hashes a module's own source file fresh on every invocation
+(no sidecar trust, unlike a native `.so`): `Hash.ofText str = Hash.mix Hash.nil (mk (hash
+str.crlfToLf))`, with `Hash.nil = mk 1723`, reproduced independently against Lake v4.35.0's own
+source and confirmed deterministic (not process-seed-randomized) across repeated runs against
+both a short literal and a real, multi-kilobyte source file. Two measured negatives follow
+directly: absolute build path is not a freshness input for the FULL real import closure (not
+only the root-package-only case the 2x2 above already established -- confirmed against a target
+whose closure includes a Lean-only dependency and a meta-imported sibling too), and mtime is
+irrelevant (`touch -d 2020-01-01` and `touch -d 2030-01-01` on the same source file reproduce the
+identical hash).
+
+**Worked tier-3 example, with both hashes.** On a real refused replay, the target module's own
+stored trace carried `0fb8d22ffde46adb` for its own source-file input where a fresh recompute of
+byte-identical content (confirmed via `sha256sum` and `git hash-object` against the repository's
+own `HEAD`) produced `47b7b2c1c8174ed5` instead, with the enclosing `depHash` reading
+`1d8fc34e1a2c893e` (stored) against `a1ddd00c04e0d393` (fresh). This names the mismatching input
+for a *reproduced* refusal of this shape; the original run's own specific culprit is
+unrecoverable by contrast, because neither the remote's own trace nor the local pre-fix trace
+that produced it survived -- a limit, stated as one, not an open question.
+
+**Not specific to one target.** Every claim below was first measured against one control module,
+but the input shape it turns on -- a dynlib-carrying native closure plus a co-varying non-native
+`:importArts` entry -- is not unique to that module. A second control module, built from the same
+pinned dependencies, was independently found to carry the identical dynlib set and the identical
+non-native `importArts` entry. Any target whose import closure crosses the same native
+dependencies is exposed the same way; this is a property of the dependency closure, not of which
+module happens to be named as the offload target.
+
+**A real cross-machine round trip's own per-key comparison, stated at the strength each row
+earns.** A second, independent round trip through the deployed transport produced the
+per-input comparison a single run's bare refusal message cannot: of 31 wanted artifact mappings,
+exactly one key matched a returned payload.
+
+| module | remote key | local key | payload | verdict |
+|---|---|---|---|---|
+| a module carrying the dynlib set | one key | a different key | one shared `.ltar` | **MEASURED -- output byte-identical on both sides; only the key differs** |
+| a sibling module, same shape | one key | a different key | never materialized locally | out-of-date, no payload to compare |
+| a module with NO native dependency and no `importArts` entry at all | one key | the SAME key | the shared `.ltar` | **MEASURED -- the only key that matched** |
+
+Three claims follow, each marked at the register it earns. The distinction matters: collapsing a
+by-elimination finding into a flat measurement is exactly the overclaim this account's own
+strength-marking exists to prevent.
+
+- **MEASURED.** The key divergence over byte-identical output: a direct `cmp` of the shared
+  `.ltar` on both sides confirmed byte-identity, while the keys indexing into the cache differ.
+  The content transport is faithful; the KEY computed from that content is not agreeing.
+- **MEASURED.** Why the one match matched: the matching module's own trace carries the nil hash
+  for `import dynlibs` and no non-native `importArts` entry at all -- it depends on neither a
+  native artifact nor a co-varying non-native one, so it is the one input shape this mechanism
+  cannot touch.
+- **ESTABLISHED BY ELIMINATION, NOT BY MEASUREMENT.** That the `depHash`/`libTrace` mechanism
+  documented above (a native dynlib's content hash, a per-machine-built artifact) is what is
+  actually firing on a target whose closure additionally carries a non-native `importArts` entry.
+  The elimination argument is exactly the contrast in the table: the one module that carries
+  neither a native dynlib nor a non-native `importArts` entry is the one module that replayed.
+  This is not itself a measurement of which of the two co-varying inputs is responsible.
+- **NOT INDEPENDENTLY EXCLUDED.** A non-native dependency's own `:importArts` entry -- a function
+  of oleans each machine built for itself, so it co-varies with the native dynlibs across the
+  same two hosts, and absent from the one module that replayed for the same reason the dynlib set
+  is. Confirming which of the two co-varying inputs is actually responsible would mean
+  recomputing Lake's own import-artifact hash for that dependency independently of the shipped
+  per-input diagnostic -- not yet done.
+
+**The native dynlib mechanism is not excluded by a local self-consistency check.** A module's own
+recorded `import dynlibs` content hashes can match the CONSUMING machine's own current `.hash`
+sidecars exactly, and that comparison is nonetheless uninformative here: it is a
+LOCAL-trace-against-LOCAL-sidecar check, establishing only local self-consistency, which is
+structurally incapable of detecting CROSS-MACHINE divergence -- the only kind that matters for
+this mechanism. The native mechanism is in scope by the elimination argument above; local
+self-consistency does not bear on it either way.
+
+**The evidence gap, named mechanically rather than left implicit.** The mechanism above is
+established by elimination, not measurement, because the remote side's own build output and its
+own `.so`/trace state were never captured before the remote host was destroyed: the remote
+build's own output is written to a path on the remote and nothing fetches it on success, so
+neither the remote's own `depHash` components nor the remote `.so` digests were ever recorded.
+This is a durable-capture gap, not a durable-capture-mechanism defect -- the run-record evidence
+wiring itself (`runstate_preserve_evidence`, see "Run Record" above) is present, correct, and
+confirmed firing in production by a run's own `evidence[]` entry; what was missing was any
+REMOTE-SIDE payload for that wiring to preserve. `solver-offload-run.sh`'s build step now fetches
+the remote build log and runs a bounded remote probe -- the `import dynlibs` members' sha256
+digests, resolved from the staged modules' own traces rather than a hard-coded path list, plus
+every staged module's own `*.trace` -- unconditionally after the build step, routed through the
+same evidence wiring under its own label. This closes the capture gap for the next run that
+happens for any reason; it does not retroactively recover either prior run's own remote-side
+state, which was never captured and is not recoverable now.
+
+**The ceiling, stated conditionally rather than asserted flatly.** What is MEASURED and survives
+unchanged: the content transport is faithful -- staged and local artifact bytes agree, confirmed
+directly by `cmp` on the shared payload above, and independently by the synthetic replay-gate
+suite's own byte-identity conjunction case. What must NOT be stated flatly: that a target whose
+closure carries a per-machine-built `libTrace` member replays. The honest answer is conditional: a
+target whose import closure crosses a native dependency, or a non-native dependency whose
+exported-artifact hash is itself a function of per-machine-built oleans, CANNOT replay across
+differently-provisioned hosts unless that member is pinned or dropped from the key; which member
+is actually responsible is not yet independently measured (the evidence gap above); and the
+ceiling question is therefore open, pending the capture that now rides along on the next run that
+happens for any reason.
+
+**The two ranked fix shapes, neither adopted here.** Preferred, and partially carried: **pin or
+transport the built artifacts and widen what the fingerprint covers**, so `depHash` agrees by
+construction rather than by assertion. The fingerprint (above, "The Fingerprint") now covers
+every dependency's own pin, not only the native-building subset -- closing the snapshot-reuse half of this (a stale
+snapshot whose dependency closure has moved is invalidated rather than reused) -- but the pinning half
+(transporting the built `.so` set itself so both sides compute the same `libTrace` member, which
+is what would make a replay SUCCEED rather than only stop a doomed run earlier) is not
+implemented: it needs a real remote host to provision and verify a native-artifact transport path
+against, and renting one is outside this note's own authorization. The claim the widened
+fingerprint supports is therefore "a stale snapshot is invalidated rather than reused", never "the
+gate passes on a real control" -- only a real run against the pinning half, not yet built, could
+show that. Alternative, PARKED PENDING AN OWNER RULING -- not this note's call: dropping
+`import dynlibs` from the key entirely (`platformIndependent = true` on the affected libs) would
+make the symptom disappear, but it also asserts that a module built this way does not depend on
+the solver binary that elaborated it, which is soundness-relevant for SMT-elaborated modules and
+is not a call this note makes.
+
+**The module-set divergence is a separate, excluded cause, named so a reader rules it out
+first.** A target resolved as a filesystem glob over a `.gitignore`d directory, against a
+transport that ships only the committed tip as a git bundle, has its two sides resolve DIFFERENT
+module sets under one target name, by construction -- committing a subset of the generated
+modules cannot make the two sides agree, and this is a different cause with a different fix
+(generating the missing modules from committed seeds on the remote) that needs no owner ruling.
+It is out of scope for the mechanism this section documents, and a reader should rule it out
+before reaching for the per-key mechanism above at all.
+
 ### The replay gate
 
 `solver-offload-run.sh`'s `verify` step runs `lake build --no-build -o <scratch> --package
@@ -332,8 +523,32 @@ Exit 0 is the replay proof, answered before any job is dispatched. The process c
 follows on the real build -- `pgrep -x lean` and `pgrep -x cvc5`, exact-name matching rather than
 `pgrep -f`, which would match the sampler's own command line -- is corroboration, not the gate: a
 sample can only report that it did not happen to see a solver and cannot exclude a short one.
-`tests/test-solver-offload-replay-gate.sh` is the negative control that keeps the gate honest, and
-it reproduces the failure shape above synthetically with no Lean dependency download.
+`tests/test-solver-offload-replay-gate.sh` is the negative control that keeps the gate honest; it
+reproduces, synthetically and with no Lean dependency download, all three refusal tiers above
+across a four-surface workspace (cases (i)-(iv) for tier 1, (v) for tier 2, (vi) for tier 3), plus
+unit coverage of the per-input diagnostic, plus the cross-machine key-divergence shape itself:
+a module carrying the dynlib member refuses under a genuine content divergence in that native
+dependency while a sibling module carrying no dynlib member at all replays under the identical
+divergence (the synthetic analogue of the per-key table above), and the refused module's own
+compiled output is independently confirmed byte-identical before and after the divergence -- the
+conjunction that makes this a key mismatch over faithful content, not a content mismatch.
+**What the synthetic control does and does not model, stated once rather than left for a reader
+to infer**: a single machine cannot link two genuinely different native artifacts from identical
+source the way two differently-provisioned hosts would, so these cases model the DOWNSTREAM
+shape (a `libTrace` member differing, producing a key mismatch over identical consuming-module
+content) via a real, different rebuild of the dependency -- not the cross-machine LINKER
+non-reproducibility that causes it on an actual host pair. A root module importing one native
+dependency, on its own, exercises only that dynlib member's presence; it was measured not to
+exercise its cross-machine AGREEMENT at all, which is what these cases add.
+
+On a refusal, the `verify` step calls `toolchain_trace_input_diff` (in
+`lib/solver-offload-toolchain-lib.sh`) against each module the gate's own "Some required targets
+logged failures:" list names -- never assuming the refusal names the invocation's own target,
+since a refusal can name any module in the import closure. The function diffs the stored
+`<module>.trace` against the `<module>.trace.nobuild` Lake itself writes alongside it on the same
+`--no-build` run, names the specific differing input with both hash values, and classifies it
+into the three-tier order above. A missing or unparseable trace prints a named line and never
+blocks or changes the gate's own verdict, which always stands on its own.
 
 ### Standing authorization
 
