@@ -1,10 +1,37 @@
 {
-  "status": "in_progress",
-  "dispatch_seq": 5,
+  "status": "planned",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/807_offload_replay_gate_real_control_refusal/plans/02_cross-machine-key-divergence.md",
+      "summary": "Eight-phase revised plan: retracts the void native-dynlib exclusion, states every claim at MEASURED / BY-ELIMINATION / NOT-EXCLUDED strength, adds remote-side evidence capture handed to the already-working runstate_preserve_evidence wiring (with arrival and discrimination tests), a synthetic control for the cross-machine key-divergence shape, and a reopened prevention phase pinning the built artifacts / widening the fingerprint whose earlier decline rested on the lapsed exclusion; parks platformIndependent = true pending an owner ruling, cites evidence by run id and target with no spend figures, and names the ControlsGenerated module-set divergence as out of scope with a new task recommended."
+    }
+  ],
+  "next_steps": "Task 807 remains [HOLD] and this revision did not change it. Before resuming: register plans/02_cross-machine-key-divergence.md in specs/state.json (artifacts[] and next_artifact_number) so a resume reads the revised plan rather than plan 01, then lift the hold deliberately. Resume selection against the revised plan enters Phase 6 (remote-build evidence capture).",
+  "next": {
+    "verdict": "revise",
+    "rationale": "Plan revised to retract a void premise and integrate a second round trip's evidence; the revised plan is ready to execute from Phase 6 once the hold is lifted and the new artifact is registered.",
+    "evidence": [
+      "validate-artifact.sh: PASS, 0 warnings, in both default and --strict mode",
+      "plan-file-scope-harvest.sh yields 13 entries with no drops or refusals",
+      "has_nonconforming_phase_headings: none; select_enterable_phase resolves Phase 6",
+      "Phases 1-3 carried forward byte-identical to the superseded plan (committed at 3e135adaf, f6ec11640, 2a5047605)"
+    ]
+  },
   "metadata": {
     "session_id": "sess_1797017406_23f78c",
-    "agent_type": "general-implementation-agent",
-    "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "agent_type": "reviser-agent",
+    "delegation_depth": 1,
+    "delegation_path": [
+      "orchestrator",
+      "revise",
+      "reviser-agent"
+    ],
+    "phase_count": 8,
+    "estimated_hours": 14.5,
+    "reports_integrated": [
+      "specs/807_offload_replay_gate_real_control_refusal/reports/01_replay_gate_real_control_refusal.md",
+      "run-20261211T195406Z-evidence (outputs.jsonl, verify-gate-mappings.jsonl, verify-gate.out, offload-run.log, run.json, three .ltar payloads)"
+    ]
   }
 }

@@ -443,7 +443,7 @@ turned 6 of the 9 new cases red.
 
 ---
 
-### Phase 4: Record the diagnosis, the no-ceiling verdict and the accepted fingerprint gap [NOT STARTED]
+### Phase 4: Record the diagnosis, the no-ceiling verdict and the accepted fingerprint gap [IN PROGRESS]
 
 **Goal**: Put the three-tier taxonomy, the named mismatching input with both hashes, the
 no-ceiling answer, and the fingerprint's non-native coverage gap into the one domain note a
