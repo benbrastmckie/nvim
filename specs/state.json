@@ -10612,13 +10612,13 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797024274_277328",
-    "recorded_at": "2026-12-11T21:34:40Z",
+    "session_id": "sess_1797024928_2a624d",
+    "recorded_at": "2026-12-11T21:38:31Z",
     "tasks": [
       {
-        "number": 821,
-        "title": "controls_generated_glob_set_disagreement",
-        "outcome": "researched",
+        "number": 807,
+        "title": "Find why the offload replay gate refuses a real control whose import closure crosses a sibling module and a Lean-only package",
+        "outcome": "hold",
         "milestone": null
       }
     ],
