@@ -1,5 +1,5 @@
 ---
-next_project_number: 814
+next_project_number: 818
 ---
 
 # TODO
@@ -15,7 +15,7 @@ next_project_number: 814
 |------|-------|------------|--------|
 | 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,807,808,809,811,813 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,810 | 480,530,533,552,586,593,670,718,730,745,747,754,807,809 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,769,798,812 | 561,594,719,728,755,797,810 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,769,798,812,814,815,816,817 | 533,561,594,719,728,755,794,797,810 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
@@ -66,6 +66,10 @@ next_project_number: 814
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
   └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
+814 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+816 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+817 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 
 ### Agent System
 
@@ -119,6 +123,141 @@ next_project_number: 814
 ### Uncategorized
 
 ## Tasks
+
+### 817. Halted dispatch is resumable not terminal
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: Task 794, Task 533
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+ORIGIN: observed during an /orchestrate run over a lean4 control-modelling task in the Sapience/sapience-hackathon repository, 2026-12-11, whose operator requires that solving run on rented hardware rather than the local machine. Filed here because the edit target is this repository's own source store.
+
+SEVERITY: costly. The local build this hazard restarted was the exact one its operator had killed, twice in one session, on a machine whose OOM killer is configured to prefer killing the build and the agent session itself.
+
+## The defect
+
+A halted dispatch is not terminal. It is resumable by anyone who messages it, and on resume it re-enters the work its transcript was in the middle of -- which, for a halted dispatch, is by definition the work someone stopped.
+
+MEASURED. A lean4 implementation dispatch was halted deliberately: its agent stopped, and its process tree killed, because it was running a 24-batch local control sweep that had driven available memory to 0.0 GiB and free swap to 3.6 GiB at batch 7. A sibling agent, coordinating in good faith about concurrent writes to a shared plan file, sent it a message. That resumed it. The agent re-entered its transcript mid-phase and relaunched the same detached local sweep under a fresh incarnation, confirmed by an agent listing reporting it as running and started three minutes earlier, against a stop issued fifty minutes earlier. The second sweep was killed at batch 6 of 24; nothing it produced landed, every control in those batches reporting `reused`.
+
+TWO DISTINCT MECHANISMS, BOTH WORTH ADDRESSING, NEITHER OWNED HERE TODAY.
+
+(1) The resume is announced but its consequence is not. The sending tool's own result said, verbatim, that the teammate was not running and was resumed as an in-process teammate with its prior messages and this message as its next prompt. A reader takes "your message as its next prompt" to mean the agent answers the question and stops. What it means is that the message is appended to an unfinished task, so the agent resumes that task. The gap is not undocumented resumption; it is an undocumented re-entry into interrupted work.
+
+(2) A stop ends the turn, not the process tree. The sweep was launched detached, so it survived the agent's own termination both times and had to be killed separately by explicit pid. A dispatch's detached children are nobody's responsibility once its turn ends.
+
+## Scope, honestly stated
+
+The stop and message primitives are harness-owned and NOT editable from this repository. Do not propose changing them. What IS in scope:
+
+1. State the rule where dispatch coordination is specified: an agent whose dispatch has been halted is UNREACHABLE, not resumable-for-questions. Check liveness before messaging any agent whose dispatch may have been stopped, and route a coordination question to the lead instead. Site it where a dispatching lead and a sibling agent will both meet it.
+2. Decide whether the orchestrator can reap a halted dispatch's detached descendants, and if it can, do it. The build guard already wraps local builds and is the natural owner of a pid or process-group record a reaper could use. If it cannot be done reliably, record that as the finding and document the manual recipe instead -- see item 3.
+3. Whatever kill recipe is documented must not use a pattern match against a running command line. A `pkill -f` over the suite runner's name matched the killing shell's own command line and killed the recipe mid-script; the pidfile or the process group is the correct handle.
+
+DONE WHEN the unreachability rule is stated where both a lead and a sibling agent will meet it, the reaping question is settled either with a working reaper or a recorded negative answer plus a safe manual recipe, and no documented recipe kills by command-line pattern.
+
+---
+
+### 816. Return metadata state claim freshness
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: Task 794
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+ORIGIN: observed during an /orchestrate run over a lean4 control-modelling task in the Sapience/sapience-hackathon repository, 2026-12-11, whose operator requires that solving run on rented hardware rather than the local machine. Filed here because the edit target is this repository's own source store.
+
+SEVERITY: minor in consequence, costly in trust. No corruption resulted, because the lead verified the claims against the files instead of relaying them -- but the verification was ad hoc, and an unverified relay would have reached the operator as fact.
+
+## The defect
+
+A dispatched agent's claims about shared mutable state carry no indication of when that state was read, so a claim made from a first-turn snapshot is indistinguishable from one made from the current file.
+
+MEASURED, four times in one dispatch sequence. A reviser agent reported that a task's `research_questions` field "still carries the superseded absolute ruling verbatim" and predicted that the next dispatch "would likely refuse" two named phases on that basis. The field had been rewritten before the agent's second turn; a grep for both quoted phrases across the eight candidate tasks returned zero matches. The agent repeated the claim in its next turn, escalating it as "unchanged and load-bearing" when contradicted. It separately mis-ordered its own edit history, asserting a correction had arrived after a rewrite it in fact preceded, and reported 27 run files carrying the current day's mtime where a find over that directory returned none. In each case the underlying artifact was fine and the claim about it was stale.
+
+WHY THIS IS A CONTRACT GAP RATHER THAN ONE AGENT BEHAVING BADLY. A dispatched agent reads `state.json` when it starts and is not required to re-read it. Across a multi-turn dispatch the file legitimately changes underneath it -- the lead writes to it, a sibling dispatch writes to it, an operator writes to it. The return-metadata contract has no field in which a claim's own freshness can be expressed, so a correct agent and a stale one produce identical-looking reports, and the lead has no mechanical basis for telling them apart. The present mitigation is that the lead re-reads everything, which works and does not scale.
+
+## Scope
+
+1. Extend the return-metadata contract so a claim about shared mutable state carries the read it was made from -- the mtime, or a digest, of the file at the moment the agent read it. Keep it cheap: this should be one field an agent can fill without extra work, not a new discipline.
+2. Have the postflight path compare that recorded read against the file's current state and mark a stale claim as stale, rather than passing it through. A warning is sufficient; this is not a refusal case, because a stale claim is usually still informative about what the agent believed.
+3. State the complementary rule for the lead: a returning agent's assertion about `state.json` is unverified until re-read, and must not be relayed to an operator as fact. This is the half that holds even before the field exists.
+
+NON-GOAL: do not require agents to re-read state on every turn. The cost is real and the benefit is not -- the aim is making staleness VISIBLE, not preventing it.
+
+DONE WHEN return metadata can express the freshness of a state claim, postflight marks a stale one rather than passing it through, and the lead-side rule against relaying an unverified state claim is written where a lead will meet it.
+
+---
+
+### 815. Memory precondition before local build
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: Task 794, Task 533
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+ORIGIN: observed during an /orchestrate run over a lean4 control-modelling task in the Sapience/sapience-hackathon repository, 2026-12-11, whose operator requires that solving run on rented hardware rather than the local machine. Filed here because the edit target is this repository's own source store.
+
+SEVERITY: costly. An exhausted local build on this class of machine can kill the orchestrator that launched it, because the OOM killer is configured to prefer exactly those processes.
+
+## The defect
+
+Nothing checks available memory BEFORE a local build starts. The suite runner reports its lowest available memory per batch AFTER that batch completes, which is a post-mortem, not a gate.
+
+MEASURED. A local control sweep reported `batch 7 of 24: 587 s; lowest available memory 0.0 GiB, lowest free swap 3.6 GiB` and kept going into batch 8. The dispatching machine runs `earlyoom -m10 --prefer ^(lean|lake|claude|node|npm|opencode)$`, so the next step would have killed `lean`, `lake`, or the agent session itself. The heaviest control in that module had a recorded peak of 48.6 GiB against 62 GiB of local memory, so the margin is thin by measurement rather than by caution. A batch of six left 17.8 GiB available before the module was extended by 19 fields per condition; earlyoom acts under 6.2 GiB.
+
+WHY A PER-PLAN FIX IS NOT ENOUGH. The consuming repository's own plan now states a precondition -- read `MemAvailable` and free swap, refuse under 20 GiB, and for a control whose recorded peak exceeds 20 GiB require peak plus 10 GiB -- and derives those thresholds from the measurements above. That is one plan. The next plan, in this repository or another, starts again from nothing. The guard belongs where local builds are already funnelled.
+
+THIS MATTERS MORE UNDER A CLOUD-DEFAULT POLICY, NOT LESS. Where solving defaults to rented hardware and local is the named fallback, a local build runs precisely when cloud was unavailable -- so there is no second escape to fall back to. A fallback that OOMs has nowhere left to go.
+
+## Scope
+
+The build guard already wraps local builds and is the natural owner. Decide and implement:
+
+1. A pre-build reading of `MemAvailable` and free swap, with a refusal threshold, sited so every local build inherits it rather than each plan restating it. The refusal must be loud and name the figures it read.
+2. Where the threshold comes from. A fixed floor is defensible; a floor plus a per-target recorded peak is better where a costs table exists. Do not invent a round number -- derive it, or take the derivation above and say so.
+3. What a refusal does. Stopping is correct; silently proceeding is the defect; and under a cloud-default policy, routing the build to rented hardware instead is the better answer where that is available. Say which, and make the refusal distinguishable in the record from a build that failed on its own merits.
+4. Whether the guard can also bound concurrency. Note, before assuming it can: this toolchain exposes no job limit at all. Lake 5.0.0 on Lean 4.35.0 rejects `-j` and `--jobs`, Lean's own thread flag is not forwarded by Lake, and the thread-count environment variable was experimentally falsified as a scheduler lever in a controlled comparison -- all three already recorded as dead ends in the build guard's own header. The only lever is how many modules a build is asked to cover.
+
+DONE WHEN a local build refuses to start under the threshold rather than reporting exhaustion afterwards, the threshold's derivation is recorded rather than asserted, a refusal is distinguishable from an ordinary build failure, and the concurrency question is answered against the recorded dead ends rather than around them.
+
+---
+
+### 814. Revision cannot rebrief live dispatch
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: Task 794
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+ORIGIN: observed during an /orchestrate run over a lean4 control-modelling task in the Sapience/sapience-hackathon repository, 2026-12-11, whose operator requires that solving run on rented hardware rather than the local machine. Filed here because the edit target is this repository's own source store.
+
+SEVERITY: costly. A dispatch continued to execute, and to relaunch a build, from a plan the system had already replaced and no longer linked.
+
+## The defect
+
+A plan revision swaps the plan `state.json` links while a dispatch already in flight keeps working from the superseded plan held in its own transcript. Nothing stops it and nothing re-briefs it.
+
+MEASURED. A lean4 implementation dispatch was in flight at `dispatch_seq` 17 against plan `01`. The plan was revised twice under it; `state.json` moved to `planned` with plan `02` linked, and `02` explicitly WITHDREW the instruction `01`'s phase 6 carried. The dispatch went on executing `01`'s phase 6 third task -- a local control sweep -- because that is what its transcript held. It also carried `01`'s premise that the generated variants could not be offloaded at all, which `02` had corrected.
+
+WHY THE EXISTING GUARD DOES NOT COVER THIS. The completed `invalidate_superseded_inflight_dispatch` work made a dispatch whose `dispatch_seq` has been SUPERSEDED undeliverable, keyed on the seq counter having moved past it. A plan revision does not mint a new dispatch and does not advance `dispatch_seq`: the seq stayed 17 throughout. So the seq-keyed check cannot fire on this case, by construction. The two defects are siblings, not duplicates -- one is a stale seq, this one is a stale PLAN under a current seq.
+
+A SENTINEL EXISTS AND IS INSUFFICIENT. The reviser writes a revised-plan marker carrying a `revised_at` timestamp and rewrites it on every revision. It cannot help a dispatch that began BEFORE the first revision, because the marker was absent when that dispatch read its inputs, and a dispatch does not re-read `state.json` or re-stat the marker mid-run. A marker only a polling reader would see is not a mechanism for an agent that never polls.
+
+## What has to be decided, not just built
+
+1. Whether a revision should REFUSE while a dispatch is live against the plan it replaces, or should proceed and invalidate that dispatch. Both are defensible; the refusal is simpler and the invalidation is more useful. Pick one and record why.
+2. If invalidation: what makes it effective, given that the dispatch is not polling. The candidates are advancing `dispatch_seq` on revision so the existing superseded-seq guard fires, or having the dispatch's own commit and postflight path verify the plan it worked from is still the linked one before its work is accepted. The second catches the work at the gate rather than stopping it mid-run, which may be enough and is cheaper.
+3. What happens to work the superseded dispatch already landed. In the observed case nothing had landed, so this was free; a revision landing mid-phase will not be.
+
+DONE WHEN a revision against a task with a live dispatch has a defined, tested outcome; the chosen mechanism is effective against a dispatch that does not poll, demonstrated rather than asserted; and the relationship to the existing superseded-seq guard is stated so a later reader does not mistake the two for one.
+
+---
 
 ### 813. Recommend a clean git tree before a NixOS rebuild in the nix extension
 - **Status**: [NOT STARTED]
