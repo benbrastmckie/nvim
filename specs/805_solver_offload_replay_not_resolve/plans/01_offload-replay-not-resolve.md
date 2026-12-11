@@ -816,27 +816,27 @@ cross-cutting surface no single-file lint covers.
 
 ---
 
-### Phase 6: Restore the Authorized Ceiling and Redeploy [NOT STARTED]
+### Phase 6: Restore the Authorized Ceiling and Redeploy [COMPLETED]
 
 **Goal**: The source store's authorization matches what the transport now warrants, and the
 deployed tree matches the source store.
 
 **Tasks**:
 
-- [ ] Set `ceiling_usd` to `5.00` in
+- [x] Set `ceiling_usd` to `5.00` in
   `context/project/solver/domain/offload-policy.json`, and rewrite its `source` note so it states
   the current authorization and the reason it is safe — a re-solving run now fails at the
   transport's own verify step rather than paying twice — without narrating the note's own prior
-  wording.
-- [ ] Update `read_at` to the date of this change.
-- [ ] Redeploy the whole tree: `timeout 540 bash .claude/scripts/deploy-headless.sh`, with the
+  wording. *(completed: written as the literal 5.00, with the note stating the current authorization and the gate that makes it safe, and no phrasing relative to an unstated past)*
+- [x] Update `read_at` to the date of this change. *(completed)*
+- [x] Redeploy the whole tree: `timeout 540 bash .claude/scripts/deploy-headless.sh`, with the
   Bash tool's `timeout` parameter raised to 600000, per
   `context/patterns/external-process-wait.md` Rule 1. Do not hand-patch any file under
-  `.claude/**` as a substitute.
-- [ ] Confirm the deployed `offload-policy.json` now carries `5.00` and that the pre-existing
+  `.claude/**` as a substitute. *(completed: RESULT=landed_verify_clean; the deploy's own verification reported 43 check(s), 0 failure(s); nothing under .claude/** was hand-patched)*
+- [x] Confirm the deployed `offload-policy.json` now carries `5.00` and that the pre-existing
   gate-5 finding (`solver: Content differs from source:
   context/project/solver/domain/offload-policy.json`, present at 06e477847) is cleared along with
-  every finding this task's own phases added.
+  every finding this task's own phases added. *(completed: deployed and source both report 5.00, and gates 3/5/13 all PASS absolutely -- the pre-existing gate-5 policy-drift finding is cleared along with every finding this task's phases added)*
 
 **Timing**: 1 hour
 
@@ -870,6 +870,33 @@ deployed tree matches the source store.
   discharged there, never independently re-run as this phase's own criterion. On a standalone,
   non-orchestrated run with no orchestration close to defer to, run
   `bash .claude/scripts/verify-deploy.sh` directly instead.
+
+#### Verification Notes (measured)
+
+- `deploy-headless.sh` reported `RESULT=landed_verify_clean`, its own verification pass
+  `[verify-deploy] PASS -- 43 check(s), 0 failure(s)`. Nothing under `.claude/**` was
+  hand-patched.
+- `verify-deploy.sh --skip-slow --only-gate 3,5,13` exits **0**:
+  `[PASS] doc-lint reports no failures`, `[PASS] STRICT_CORE_DEPLOY reports no undeployed event
+  files`, `[PASS] declared-vs-deployed parity and content-hash equality (all loaded extensions)`,
+  `[PASS] no deployed-but-undeclared files or ghost context/index.json rows` --
+  `4 check(s), 0 failure(s)`. Gate 5 is clean **absolutely**, as this phase's criterion requires:
+  the one finding standing at the task's starting commit (`solver: Content differs from source:
+  context/project/solver/domain/offload-policy.json`) is cleared, along with every finding the
+  five preceding phases' undeployed source-store edits had added.
+- `jq -r '.ceiling_usd'` returns **5.00** against BOTH
+  `.claude/context/project/solver/domain/offload-policy.json` and the source-store copy -- the two
+  are synchronised.
+- `run-all.sh --only test-solver-offload-policy.sh,test-solver-offload-provider-seam.sh,test-source-store-path-lib.sh`
+  exits 0, **3 of 3** passing.
+- Batch Gate Deferral honoured: this phase's own in-dispatch obligation was the scoped
+  touched-path check, `verify-touched.sh --task-dir <task dir> --session <sid> --dispatch-seq 3
+  --jobs 4` over its one touched path -- a TRUE read here, because the redeploy has already run in
+  this same phase. Result: `3 suite(s) selected, 0 owed, 0 no-suite-by-class, across 1 touched
+  path(s)`, **3 passed, 0 failed**. The complete gate set is owed once per invocation and is
+  discharged at the orchestration close, not independently re-run as this phase's own criterion.
+  (The 43-check pass above is the redeploy's own mandated verification, not a second independent
+  sweep.)
 
 ---
 

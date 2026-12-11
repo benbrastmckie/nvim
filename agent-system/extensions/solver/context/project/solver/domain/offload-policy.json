@@ -1,6 +1,6 @@
 {
   "_header": "Durable standing authorization for the solver extension's cloud offload transport. ceiling_usd is the maximum an agent may spend on ONE offload run without a blocking user_decision -- see offload-authorization.md for the full ladder. ABSENT FILE: nothing is offloaded. This file carries authorization, not pricing -- offload-pricing.json is the separate, provider-sourced rate card this ceiling is checked against.",
-  "ceiling_usd": 0,
+  "ceiling_usd": 5.00,
   "currency": "USD",
   "default_shape": {
     "provider": "hetzner",
@@ -8,5 +8,5 @@
     "location": "hel1"
   },
   "read_at": "2026-12-10",
-  "source": "Operator-set standing authorization, not provider-sourced. Held at 0 while the transport re-solves on arrival: an offload would rent a machine and the local side would solve again, so nothing is authorized until the replay lands. Restore to 5.00 then. See offload-authorization.md for how to raise or lower this ceiling and the --offload-ceiling per-invocation override."
+  "source": "Operator-set standing authorization, not provider-sourced. 5.00 is the maximum one offload run may spend without a blocking user_decision. It is safe to authorize because the transport self-reports a failed replay: after `lake cache unstage`, solver-offload-run.sh's `verify` step runs `lake build --no-build` inside the unstage lock and FAILS the run when the returned artifacts are not already up-to-date locally, with a process census on the build that follows as corroboration. A run that would rent a machine and then solve the same target again locally therefore cannot exit 0 quietly, which is the hazard a standing ceiling has to be safe against. tests/test-solver-offload-replay-gate.sh is the negative control that keeps that gate honest. See offload-authorization.md for how to raise or lower this ceiling and the --offload-ceiling per-invocation override, and cloud-offload.md's \"Cross-Machine Freshness\" section for the measurement behind the gate."
 }
