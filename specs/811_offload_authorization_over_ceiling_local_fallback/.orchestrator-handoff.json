@@ -1,26 +1,17 @@
 {
   "task_number": 811,
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Wrote a light-tier 3-phase plan for the over-ceiling local-fallback reconciliation. Phase 1 amends the ladder note plus the two hand-authored descriptions that enumerate its subjects (solver/README.md row and index-entries.json summary, including its stale line_count 129); Phase 2 reconciles the resolved-cloud and resolved-local dispatch arms and Group 31's one stale assertion while leaving Case 6's byte-identity fixture untouched; Phase 3 redeploys, since the source-store edit is inert until deployed. The plan settles the precedence ruling the task left open: a resolved policy site governs, and a plan's per-phase annotation overrides it only when explicit and reason-named, never by omission.",
+  "summary": "Reconciled the cloud offload authorization ladder's over-ceiling arm (and its two registration descriptions) with the standing cloud-default/local-fallback ruling: a local solve is now an admitted, named, announced outcome alongside the parked blocking user_decision, never a forbidden remedy. Reconciled the dispatch builder's resolved-cloud and resolved-local render branches and Group 31's suite to match, leaving the unresolved-site byte-identity fixture untouched, then redeployed so the amended text reaches a live dispatch. All three phases verified green (selector-resolved suite sets, 0 NEW failures each) and committed individually.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/811_offload_authorization_over_ceiling_local_fallback/plans/01_over-ceiling-local-fallback-reconciliation.md",
-      "summary": "Light-tier 3-phase plan: ladder note plus registration descriptions, dispatch render plus Group 31, redeploy."
+      "type": "summary",
+      "path": "specs/811_offload_authorization_over_ceiling_local_fallback/summaries/01_over-ceiling-local-fallback-reconciliation-summary.md",
+      "summary": "Implementation summary: ladder note + registration descriptions, dispatch render + Group 31, redeploy."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; every edit site was re-confirmed by direct read at the starting commit and the one open design question (plan-vs-dispatch-block precedence) is settled in the plan itself.",
-    "evidence": [
-      "edit sites re-confirmed live: offload-authorization.md:75-97, orchestrate-build-dispatch.sh:765, test-orchestrate-build-dispatch.sh:2914",
-      "two additional carriers found and declared: solver/README.md:77 and index-entries.json (summary plus line_count 129)",
-      "Tier Justification selector run once per phase over its whole declared path set; validate-artifact.sh passes with one advisory size WARN"
-    ]
-  },
-  "dispatch_seq": 4
+  "dispatch_seq": 6
 }

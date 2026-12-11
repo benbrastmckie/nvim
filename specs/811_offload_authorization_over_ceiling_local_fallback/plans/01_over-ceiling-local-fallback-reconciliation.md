@@ -204,21 +204,29 @@ forbidden-fallback render line in the script (765). Confirm at HEAD with
 
 ---
 
-### Phase 3: Redeploy and close [NOT STARTED]
+### Phase 3: Redeploy and close [COMPLETED]
 
 **Goal**: The deployed tree renders the amended block — the source-store edit is inert until
 deployed — and this task's gate obligation is discharged or explicitly deferred.
 
 **Tasks**:
-- [ ] `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout` 600000). The
+- [x] `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout` 600000). The
       solver extension was already stale before this task; the redeploy clears that too.
-- [ ] Confirm the deployed `.claude/context/project/solver/domain/offload-authorization.md` and
+      *(completed: deploy landed. The bundled fast-gate check reported 2 transient failures —
+      a doc-lint flake that passed on immediate re-run, and a manifest content-diff on
+      cloud-offload.md attributable to sibling task 807's concurrent uncommitted edit to that
+      file, confirmed via git status/diff and its declared territory — neither attributable to
+      this task's own edits; recorded via issue-record.sh)*
+- [x] Confirm the deployed `.claude/context/project/solver/domain/offload-authorization.md` and
       `.claude/scripts/orchestrate-build-dispatch.sh` carry the amended text, and that
       `.claude/context/index.json`'s `line_count` for the note matches the source.
-- [ ] Run the scoped touched-path check over this task's whole declared path set.
-- [ ] Record in the summary that the declaration-side enforcement (Decision 3) is recommended as
+      *(completed: both byte-identical deployed-vs-source; index.json line_count = 153)*
+- [x] Run the scoped touched-path check over this task's whole declared path set.
+      *(completed: verify-touched.sh --task-dir over all 5 touched paths — 35 passed, 1 failed
+      (1 expected, 0 NEW), exit 0)*
+- [x] Record in the summary that the declaration-side enforcement (Decision 3) is recommended as
       its own follow-on task, with `**Verification Tier**`'s advisory-first rollout as the
-      format precedent.
+      format precedent. *(completed: recorded in the implementation summary)*
 
 **Timing**: 0.4 hours
 
@@ -238,13 +246,18 @@ deployed — and this task's gate obligation is discharged or explicitly deferre
 
 ## Testing & Validation
 
-- [ ] Group 31 Case 6's byte comparison still passes — the unresolved render is unchanged.
-- [ ] Case 5 pins the amended wording (admitted reason, announcement requirement, precedence
+- [x] Group 31 Case 6's byte comparison still passes — the unresolved render is unchanged.
+- [x] Case 5 pins the amended wording (admitted reason, announcement requirement, precedence
       sentence, retained `record-candidate`).
-- [ ] The new resolved-`local` case asserts the precedence sentence renders in that arm.
-- [ ] The note's invariant sentence is byte-identical to the starting commit.
-- [ ] No file outside `specs/**` cites a task number or narrates its own draft history.
-- [ ] `index-entries.json`'s `line_count` for the note matches `wc -l` of the amended file.
+- [x] The new resolved-`local` case asserts the precedence sentence renders in that arm.
+      *(Case 5b)*
+- [x] The note's invariant sentence is byte-identical to the starting commit.
+- [x] No file outside `specs/**` cites a task number or narrates its own draft history.
+      *(check-task-references.sh / check-record-versioning.sh run on all 5 edited files: 0
+      BLOCKING findings, 0 new unexempted occurrences; pre-existing ADVISORY hits are all at
+      unrelated lines)*
+- [x] `index-entries.json`'s `line_count` for the note matches `wc -l` of the amended file.
+      *(129 -> 153)*
 
 ## Rollback/Contingency
 

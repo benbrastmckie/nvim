@@ -1,10 +1,82 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/811_offload_authorization_over_ceiling_local_fallback/summaries/01_over-ceiling-local-fallback-reconciliation-summary.md",
+      "summary": "Implementation summary: ladder note + registration descriptions, dispatch render + Group 31, redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Reconciled the over-ceiling arm of the offload authorization ladder with the cloud-default/local-fallback ruling across the note, its two registration descriptions, the dispatch builder's resolved-site render branches, and Group 31's suite, then redeployed. A local fallback is now an admitted, announced outcome alongside the parked blocking user_decision."
+  },
+  "modified_files": [
+    "agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md",
+    "agent-system/extensions/solver/README.md",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When waiting on a backgrounded shell command whose completion is unknown, poll the captured PID directly with a bounded `kill -0` loop (inner timeout strictly below the Bash tool's own ceiling) and tail the log file directly, rather than trusting a wrapping foreground call to return within the tool's timeout -- a foreground call whose Bash-tool `timeout` param is 600000ms can still get auto-backgrounded by the harness mid-run if an inner wrapped `timeout N` (seconds) is set >= 600, stranding the result in a harness-tracked background task output file instead of the intended log.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/811_offload_authorization_over_ceiling_local_fallback/summaries/01_over-ceiling-local-fallback-reconciliation-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["bounded-wait", "kill-0", "bash-timeout", "auto-backgrounding", "harness"]
+    },
+    {
+      "content": "Before relying on a plan phase's `__WHOLE_TREE__` Files-to-modify entry (a deploy-headless.sh redeploy phase) to produce commit content, confirm whether the deployed tree is gitignored in this repo (`git check-ignore -v .claude/...`) -- when it is, the regenerated deploy output itself has nothing to stage, and the phase's only real commit content is the task directory's own plan/progress/handoff updates.",
+      "category": "PATTERN",
+      "source_artifact": "specs/811_offload_authorization_over_ceiling_local_fallback/summaries/01_over-ceiling-local-fallback-reconciliation-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["deploy-headless", "gitignore", "whole-tree", "redeploy-phase", "commit-scope"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "deploy-headless.sh fast-gate verification under multi-task batch concurrency",
+      "value": "A concurrent sibling task's uncommitted in-flight edit to a shared source-store file (observed: agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md, edited by a sibling task mid-deploy) can cause a transient FAIL in verify-deploy.sh's manifest-driven content-diff check (verify.lua) and in check-extension-docs.sh's doc-lint, both resolving to PASS on an immediate re-run once the sibling's edit stabilizes. This is not a regression in the task that happened to run the deploy; confirm via git status/diff on the implicated file before treating a bundled fast-gate FAIL as caused by one's own edits.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": ".claude/** deploy tree gitignore scope",
+      "value": "The entire .claude/ deployed tree is gitignored in this repository (confirmed via git check-ignore -v), so a plan phase's __WHOLE_TREE__ redeploy via deploy-headless.sh produces nothing to stage or commit from the regenerated output itself -- only source-store edits (agent-system/extensions/**) and the task directory's own artifacts are ever committed for such a phase.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9
+    },
+    {
+      "subject": "test-gate-cache-equivalence.sh baseline behavior under run-all.sh --only",
+      "value": "test-gate-cache-equivalence.sh reliably exceeds its own 600s per-suite bound under --only narrowed runs in this environment even though every one of its own sub-case assertions ([PASS] cold baseline, negative case, mtime independence, determinism, per-gate corpus-violation re-run, Cases G1/G2/G4/G6/G10/G22) passes before the harness-level timeout fires. run-all.sh classifies this as (1 expected, 0 NEW) against its own baseline tracking across at least three independent selector-resolved runs in this task -- the correct signal to rely on is the NEW-failure count, not a bare nonzero failure count.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Bash tool auto-backgrounding threshold vs. an inner wrapped timeout",
+      "value": "A foreground Bash call whose own `timeout` tool parameter is raised to 600000ms can still be auto-backgrounded by the harness partway through if an inner shell-level `timeout N` (N in seconds) wrapped inside that call is set to N >= 600 (i.e. at or above the tool's own 600s ceiling in its underlying unit). The remedy confirmed working in this task: keep any inner wait's bound strictly below the tool's own ceiling (e.g. 540s inner vs. 600000ms/600s tool param), and when auto-backgrounding happens anyway, poll the captured PID directly with kill -0 and read the log file directly rather than waiting on the wrapping call's own return.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8
+    },
+    {
+      "subject": "install_solver_stub_policy_lib test helper's third positional argument",
+      "value": "In test-orchestrate-build-dispatch.sh, install_solver_stub_policy_lib's third positional argument (SITE_OR_EMPTY) accepts the literal string \"local\" (not only \"cloud\" or empty-for-unresolved) and is already signature-compatible for adding a new resolved-site test case without modifying the helper itself -- confirmed by adding Case 5b (resolved-local arm) using exactly this call shape.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797017406_23f78c",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 6
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 3
+  }
 }
