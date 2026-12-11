@@ -36,6 +36,8 @@
   },
   "proposed_file_scope": [
     "agent-system/extensions/solver/scripts/lib/solver-offload-remote-probe.sh",
-    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh"
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-fingerprint-lib.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-fingerprint.sh"
   ]
 }

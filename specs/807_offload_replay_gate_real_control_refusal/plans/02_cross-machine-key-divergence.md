@@ -1186,7 +1186,7 @@ entry. Reverting the perturbation (restoring `dep`'s original content and rebuil
 
 ---
 
-### Phase 8: Close the prevention half — pin the built artifacts and widen what the fingerprint covers [NOT STARTED]
+### Phase 8: Close the prevention half — pin the built artifacts and widen what the fingerprint covers [COMPLETED]
 
 **Goal**: Make `depHash` agree across the two machines **by construction** rather than by
 assertion, and make a divergence that still slips through invalidate the snapshot before a run is
@@ -1211,34 +1211,74 @@ which, and the component-specific remedy is the parked one.
 
 **Tasks**:
 
-- [ ] Re-read all declared target files immediately before editing.
-- [ ] Establish, and record, which of the two mechanisms the transport should carry as primary:
+- [x] Re-read all declared target files immediately before editing. *(completed)*
+- [x] Establish, and record, which of the two mechanisms the transport should carry as primary:
       **pinning/transporting** the built `.so` set so both sides compute the same `libTrace` member,
       or **widening the fingerprint** so a divergence invalidates the snapshot. State the
       conclusion with its reason; they are not interchangeable, and the ordering matters because
       only the first makes a replay *succeed* — the second only stops a doomed run earlier.
-- [ ] **Confront the cost tension the original decline named, and record the answer rather than
+      *(completed: WIDENING is carried as the mechanism actually implemented in this phase; PINNING
+      is recorded as the still-preferred mechanism for making a replay succeed by construction, but
+      NOT delivered here — see the deviation below for why. Recorded in
+      `lib/solver-offload-fingerprint-lib.sh`'s own header under "WHAT THIS DOES NOT CLAIM")*
+- [x] **Confront the cost tension the original decline named, and record the answer rather than
       routing around it.** A fingerprint widened to the full import closure may invalidate on
       almost every run, which would forfeit the warm snapshot's entire saving and leave the
       transport paying a cold dependency build each time. Measure or bound how often the
       non-native closure actually changes between runs before choosing a width, and record the
       measurement. If the honest finding is that a fully widened fingerprint is uneconomic, say so
-      and carry pinning alone — that is a result, not a failure of this phase.
-- [ ] Implement the chosen primary mechanism against the existing contract rather than beside it:
+      and carry pinning alone — that is a result, not a failure of this phase. *(completed: measured
+      against the real target repository's OWN git history rather than estimated — `lake-manifest.json`
+      has exactly 2 commits in its entire history there, and one of them changed a Lean-only
+      dependency's pin (Veil, plus two of its own transitive Lean-only dependencies) WITHOUT
+      changing any native-building dependency's pin. The non-native closure is demonstrably NOT
+      static in this repository's real history, so the honest finding is the opposite of
+      "uneconomic": the gap the widening closes is a real, measured one, not a hypothetical. n=2 is
+      a small sample and is reported as such — not extrapolated into a frequency — but it is the
+      entirety of that file's history, not a filtered subset, and it answers the actual question:
+      does the non-native closure ever move independently of the native one? Yes, measured, once)*
+- [x] Implement the chosen primary mechanism against the existing contract rather than beside it:
       `fingerprint_compute`'s digest inputs for the widening arm, and the snapshot
       provision/reuse path for the pinning arm. Do not introduce a second, parallel freshness
-      notion the transport then has to keep consistent with this one.
-- [ ] Keep the fingerprint's own stated purpose intact and visible: it decides snapshot reuse. If
+      notion the transport then has to keep consistent with this one. *(deviation: altered — only
+      the widening arm is implemented, against the existing `fingerprint_compute` contract exactly
+      as directed (no second freshness notion introduced; `fingerprint_matches`/`fingerprint_stamp`
+      are untouched and still the sole freshness check). The pinning arm's snapshot
+      provision/reuse-path change is NOT implemented: pinning the built `.so` set through the
+      transport means the LOCAL side would need to consume the REMOTE's own compiled native
+      bytes rather than linking its own, which is a real architecture change to the snapshot/build
+      pipeline that needs a REMOTE host to provision and verify against to confirm it actually
+      makes a target replay — and this task's own Non-Goals bar renting one ("Renting a machine.
+      Nothing below needs one."). Implementing it UNVERIFIED against no real host would be the
+      exact "forced green assertion" the plan's own Risk table warns against. Recorded as the
+      still-preferred, not-yet-built mechanism rather than silently dropped)*
+- [x] Keep the fingerprint's own stated purpose intact and visible: it decides snapshot reuse. If
       this phase gives it a second job, name the second job in the library's own header comment so
-      the next reader is not left inferring it from the digest inputs.
-- [ ] Extend `tests/test-solver-offload-fingerprint.sh` with cases pinning the new behaviour:
+      the next reader is not left inferring it from the digest inputs. *(completed: the header's
+      "WIDENED COVERAGE" paragraph states the fingerprint's job is unchanged — deciding snapshot
+      reuse — and that widening closes a gap in THAT job, never a second job)*
+- [x] Extend `tests/test-solver-offload-fingerprint.sh` with cases pinning the new behaviour:
       a divergence in a native artifact and a divergence in the non-native closure each change the
       computed fingerprint, an unchanged closure leaves it stable (so reuse is not needlessly
       forfeited), and the derivation still fails loudly rather than silently on an unresolved
-      dependency tree, as its existing precondition requires.
-- [ ] Record, as this phase's own stated limit, that it cannot demonstrate a *successful* real
+      dependency tree, as its existing precondition requires. *(deviation: altered on the last
+      clause — the chosen widened implementation reads `lake-manifest.json`'s own top-level pins
+      directly rather than deriving a native subset first, so it needs NO dependency resolution
+      (`.lake/packages/`) at all and therefore does not fail on an unresolved tree; it now computes
+      successfully there instead, which is a STRICTLY MORE USEFUL property (fingerprintable
+      immediately after clone) and was added as its own positive case rather than the originally
+      anticipated failure case. The FAIL-CLOSED guarantee itself is preserved and tested against
+      its real remaining trigger: an empty/missing dependency list. The native-divergence,
+      non-native-divergence, and unchanged-closure-stays-stable cases are all present as directed —
+      see cases "changing the native-building dependency's pin changes the digest" (pre-existing,
+      unaffected), "changing a Lean-only dependency's pin NOW changes the digest" (flipped from its
+      prior polarity), and "digest is stable across repeated calls" (pre-existing))*
+- [x] Record, as this phase's own stated limit, that it cannot demonstrate a *successful* real
       cross-machine replay without a run, and that the claim it supports is therefore "the inputs
-      now agree by construction" rather than "the gate passes on a real control".
+      now agree by construction" rather than "the gate passes on a real control". *(completed: the
+      library header's "WHAT THIS DOES NOT CLAIM" paragraph states exactly this — widening stops a
+      doomed run earlier but does not make a run succeed, and pinning (not delivered) is the
+      mechanism that would; Phase 4's write-up carries this claim forward at its own strength)*
 
 **Timing**: 3 hours
 
@@ -1261,16 +1301,32 @@ there. It further asserts that a fully widened fingerprint is likely to prove to
 to adopt alone, so the expected outcome is pinning-primary with a bounded widening; confirm by the
 measurement the second task requires, and record the opposite outcome if that is what it shows.
 
+**Measured at implementation time — the OPPOSITE outcome from the Scope Hypothesis's expected
+one, which its own closing clause anticipated and sanctioned.** The cost measurement (read against
+the real target repository's own `lake-manifest.json` git history: 2 commits total, 1 of which
+moved a Lean-only pin without moving any native pin) found the non-native closure demonstrably
+NOT static, so widening is NOT "too invalidation-happy to adopt" on the evidence available — it is
+carried as the primary (and, in this phase, the ONLY) mechanism implemented. Pinning is recorded
+as the still-preferred mechanism for making a replay succeed by construction, but is explicitly
+NOT implemented in this phase: it needs a real remote host to provision and verify a native-
+artifact transport path against, which this task's Non-Goals bar renting. `cloud-offload.md` was,
+as hypothesised, NOT touched by this phase (Phase 4 owns the write-up).
+
 **Files to modify**:
 
 - `agent-system/extensions/solver/scripts/lib/solver-offload-fingerprint-lib.sh` - the widened
-  digest inputs and the header statement of the fingerprint's job
+  digest inputs and the header statement of the fingerprint's job *(modified, as planned)*
 - `agent-system/extensions/solver/scripts/solver-offload-run.sh` - the pinning arm's provision/reuse
-  path, if that is the chosen primary mechanism
+  path, if that is the chosen primary mechanism *(deviation: NOT modified — pinning is not the
+  mechanism implemented in this phase; see the task-list deviation above)*
 - `agent-system/extensions/solver/scripts/solver-offload-snapshot.sh` - the snapshot side of the
-  same contract, kept consistent with whatever `fingerprint_compute` now covers
+  same contract, kept consistent with whatever `fingerprint_compute` now covers *(deviation: NOT
+  modified — it calls `fingerprint_stamp`/`fingerprint_matches` only, neither of whose own
+  signatures or contracts changed; the widening is entirely internal to `fingerprint_compute`'s own
+  digest inputs, so nothing downstream needed updating to stay consistent)*
 - `agent-system/extensions/solver/scripts/tests/test-solver-offload-fingerprint.sh` - the cases
-  pinning the new behaviour, including the stability case that protects snapshot reuse
+  pinning the new behaviour, including the stability case that protects snapshot reuse *(modified,
+  as planned, plus the deviation on the unresolved-tree case noted above)*
 
 **Verification**:
 
