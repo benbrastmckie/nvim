@@ -42,10 +42,10 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-11T02:09:08Z -- session sess_1796948399_e0501d
+Recorded 2026-12-11T03:45:04Z -- session sess_1796954972_9cee4b
 
 ```
-805 completed       Make an offloaded solve replay locally instead of re-solving, without poisoni...
+806 completed       Make the cloud the default solving site, with local solving asked for explicitly
 ```
 
 ### Dispatch order
@@ -57,7 +57,7 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 768, 775, 789, 794, 806
+1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 768, 775, 789, 794
 2. 561, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 797, 801
 3. 454, 595, 720, 729, 769, 798
 4. 596, 641, 721
@@ -411,5 +411,4 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 757 ready           fix_backlog_prompt_filter_arg_strlen
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...
 794 ready           reduce_orchestrate_per_phase_overhead
-806 ready           Make the cloud the default solving site, with local solving asked for explicitly
 ```
