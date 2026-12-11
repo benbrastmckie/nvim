@@ -191,6 +191,61 @@ else
 fi
 
 # =====================================================================
+# Parser: per-invocation solver flags (OFFLOAD_CEILING_FLAG, SOLVE_LOCAL_FLAG)
+#
+# Both are PROBE-PINNED rather than read off the source: the documented
+# `--offload-ceiling` override had a populated placeholder downstream but no parse arm
+# here at all, so its value never reached any consumer and its unrecognized text leaked
+# into FOCUS_PROMPT. A case that only reads the file would have reported that as fine.
+# =====================================================================
+common_test_info "=== parser: OFFLOAD_CEILING_FLAG / SOLVE_LOCAL_FLAG ==="
+
+# shellcheck disable=SC1090
+. "$PARSE_ARGS" "806 --offload-ceiling 2.50" >/dev/null 2>&1
+if [[ "$OFFLOAD_CEILING_FLAG" == "2.50" && "$FOCUS_PROMPT" == "" ]]; then
+  common_test_pass "--offload-ceiling 2.50 populates OFFLOAD_CEILING_FLAG and consumes the number (empty FOCUS_PROMPT)"
+else
+  common_test_fail "--offload-ceiling 2.50: OFFLOAD_CEILING_FLAG='$OFFLOAD_CEILING_FLAG' FOCUS_PROMPT='$FOCUS_PROMPT' (expected 2.50 / '')"
+fi
+
+# shellcheck disable=SC1090
+. "$PARSE_ARGS" "806 --solve-local" >/dev/null 2>&1
+if [[ "$SOLVE_LOCAL_FLAG" == "true" && "$LOCAL_FLAG" == "false" && "$FOCUS_PROMPT" == "" ]]; then
+  common_test_pass "--solve-local sets SOLVE_LOCAL_FLAG only, leaves LOCAL_FLAG false, and strips cleanly"
+else
+  common_test_fail "--solve-local: SOLVE_LOCAL_FLAG='$SOLVE_LOCAL_FLAG' LOCAL_FLAG='$LOCAL_FLAG' FOCUS_PROMPT='$FOCUS_PROMPT' (expected true / false / '')"
+fi
+
+# shellcheck disable=SC1090
+. "$PARSE_ARGS" "806" >/dev/null 2>&1
+if [[ "$OFFLOAD_CEILING_FLAG" == "" && "$SOLVE_LOCAL_FLAG" == "false" ]]; then
+  common_test_pass "neither solver flag given: OFFLOAD_CEILING_FLAG='' (standing policy governs) and SOLVE_LOCAL_FLAG=false"
+else
+  common_test_fail "no solver flags: OFFLOAD_CEILING_FLAG='$OFFLOAD_CEILING_FLAG' SOLVE_LOCAL_FLAG='$SOLVE_LOCAL_FLAG' (expected '' / false)"
+fi
+
+# Regression guard for the flag-name collision that rules out `--local-solve` as a name:
+# the pre-existing `--local` detection and strip are both unanchored, so `--local-solve`
+# sets LOCAL_FLAG and leaks `-solve` into FOCUS_PROMPT. That is TODAY'S behavior and this
+# case pins it unchanged -- it is the evidence that `--solve-local` (which contains no
+# `--local` substring) is the safe name, not an aspiration that it might be.
+# shellcheck disable=SC1090
+. "$PARSE_ARGS" "806 --local-solve" >/dev/null 2>&1
+if [[ "$SOLVE_LOCAL_FLAG" == "false" && "$LOCAL_FLAG" == "true" && "$FOCUS_PROMPT" == "-solve" ]]; then
+  common_test_pass "--local-solve still behaves exactly as today (LOCAL_FLAG=true, '-solve' leaks) -- the collision that rules that name out"
+else
+  common_test_fail "--local-solve: SOLVE_LOCAL_FLAG='$SOLVE_LOCAL_FLAG' LOCAL_FLAG='$LOCAL_FLAG' FOCUS_PROMPT='$FOCUS_PROMPT' (expected false / true / '-solve')"
+fi
+
+# shellcheck disable=SC1090
+. "$PARSE_ARGS" "806 --offload-ceiling 2.50 --solve-local fix the encoding" >/dev/null 2>&1
+if [[ "$OFFLOAD_CEILING_FLAG" == "2.50" && "$SOLVE_LOCAL_FLAG" == "true" && "$FOCUS_PROMPT" == "fix the encoding" ]]; then
+  common_test_pass "both solver flags together leave the genuine focus text intact in FOCUS_PROMPT"
+else
+  common_test_fail "both flags + focus text: OFFLOAD_CEILING_FLAG='$OFFLOAD_CEILING_FLAG' SOLVE_LOCAL_FLAG='$SOLVE_LOCAL_FLAG' FOCUS_PROMPT='$FOCUS_PROMPT'"
+fi
+
+# =====================================================================
 # Rank: status_vocabulary_would_regress (the four Phase 2 cases)
 # =====================================================================
 common_test_info "=== rank: status_vocabulary_would_regress ==="

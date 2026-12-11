@@ -33,6 +33,17 @@
 #                    the CROSS-BATCH `file_scope_collision` admission gate, for this invocation
 #                    only. Never bypasses an `in_batch` collision — see D1 in the originating
 #                    plan; the unqualified flag name deliberately does not cover `in_batch`)
+#   OFFLOAD_CEILING_FLAG — a dollar figure, or "" (default; the standing policy file governs).
+#                    Per-invocation override of the solver extension's standing offload ceiling,
+#                    value-consuming: `--offload-ceiling 2.50`. The number is consumed by the
+#                    strip list so it never survives into FOCUS_PROMPT as stray text.
+#   SOLVE_LOCAL_FLAG — "true" or "false" (default false). The explicit way to ASK FOR a local
+#                    solve for one invocation. Solving otherwise belongs on the rented machine
+#                    when the standing policy's `default_solve_site` says `cloud`; this flag is
+#                    how the exception is requested, and it carries no sticky state. Distinct
+#                    from LOCAL_FLAG (`--local`, /meta global-default targeting) and safe beside
+#                    it: `--solve-local` does not contain the substring `--local`, so neither
+#                    that detection nor its strip pattern touches this flag.
 #   FORCE_PHASES_FLAG — comma-separated subset of "research,plan,implement", or "" (default;
 #                    exclusive to `/orchestrate`). Composable: any combination of --research/--plan/
 #                    --implement may be passed together. Canonicalized to lifecycle order
@@ -96,6 +107,8 @@ parse_command_args() {
   GATE_FLAG="false"
   ALLOW_SELF_MODIFYING_FLAG="false"
   ALLOW_SCOPE_COLLISION_FLAG="false"
+  OFFLOAD_CEILING_FLAG=""
+  SOLVE_LOCAL_FLAG="false"
   FORCE_PHASES_FLAG=""
 
   if [[ "$remaining" =~ --fast ]]; then
@@ -149,6 +162,15 @@ parse_command_args() {
   if [[ "$remaining" =~ --allow-scope-collision ]]; then
     ALLOW_SCOPE_COLLISION_FLAG="true"
   fi
+  # Value-consuming: capture the figure that follows the flag. A malformed or absent value
+  # leaves OFFLOAD_CEILING_FLAG empty, which the downstream contract reads as "unset — the
+  # standing policy file governs", never as a ceiling of 0.
+  if [[ "$remaining" =~ --offload-ceiling[[:space:]]+([0-9]+(\.[0-9]+)?) ]]; then
+    OFFLOAD_CEILING_FLAG="${BASH_REMATCH[1]}"
+  fi
+  if [[ "$remaining" =~ --solve-local ]]; then
+    SOLVE_LOCAL_FLAG="true"
+  fi
   if [[ "$remaining" =~ --research ]]; then
     FORCE_PHASES_FLAG="${FORCE_PHASES_FLAG:+$FORCE_PHASES_FLAG,}research"
   fi
@@ -178,6 +200,8 @@ parse_command_args() {
     | sed 's/--gate//g' \
     | sed 's/--allow-self-modifying//g' \
     | sed 's/--allow-scope-collision//g' \
+    | sed 's/--offload-ceiling[ ]*[0-9.]*//g' \
+    | sed 's/--solve-local//g' \
     | sed 's/--research//g' \
     | sed 's/--plan//g' \
     | sed 's/--implement//g' \
@@ -189,7 +213,7 @@ parse_command_args() {
     return 1
   fi
 
-  export TASK_NUMBERS REMAINING_ARGS EFFORT_FLAG MODEL_FLAG CLEAN_FLAG FORCE_FLAG DRY_RUN_FLAG LOCAL_FLAG EXPLOIT_FLAG EXPLORE_FLAG LIT_FLAG COMPARE_FLAG GATE_FLAG ALLOW_SELF_MODIFYING_FLAG ALLOW_SCOPE_COLLISION_FLAG FORCE_PHASES_FLAG FOCUS_PROMPT
+  export TASK_NUMBERS REMAINING_ARGS EFFORT_FLAG MODEL_FLAG CLEAN_FLAG FORCE_FLAG DRY_RUN_FLAG LOCAL_FLAG EXPLOIT_FLAG EXPLORE_FLAG LIT_FLAG COMPARE_FLAG GATE_FLAG ALLOW_SELF_MODIFYING_FLAG ALLOW_SCOPE_COLLISION_FLAG OFFLOAD_CEILING_FLAG SOLVE_LOCAL_FLAG FORCE_PHASES_FLAG FOCUS_PROMPT
 }
 
 parse_command_args "$1"

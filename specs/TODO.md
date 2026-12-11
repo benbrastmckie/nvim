@@ -103,12 +103,12 @@ next_project_number: 807
 ### Uncategorized
 
 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
-806 [PLANNED] — Make the cloud the default solving site, with local solving...
+806 [IMPLEMENTING] — Make the cloud the default solving site, with local solving...
 
 ## Tasks
 
 ### 806. Make the cloud the default solving site, with local solving asked for explicitly
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Dependencies**: Task 805
 - **Research**: [806_solver_cloud_default_solve_site/reports/01_cloud-default-solve-site.md]

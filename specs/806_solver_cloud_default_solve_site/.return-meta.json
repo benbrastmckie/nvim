@@ -1,42 +1,13 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/806_solver_cloud_default_solve_site/plans/01_cloud-default-solve-site.md",
-      "summary": "Seven-phase plan making the cloud the default solving site: a default_solve_site policy field with an independently-failing reader, a three-branch solver_cloud_context render preserving today's text byte-identically when unresolved, a --solve-local flag threaded the full six-site chain (including the parse-command-args.sh arm --offload-ceiling never got), a dedicated Gate 20 headroom phase, the ruling recorded in offload-authorization.md with both registration descriptions reconciled, and a final redeploy-and-verify phase."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against research whose every load-bearing claim re-derived clean at plan time; no further research, revision, or division needed.",
-    "evidence": [
-      "All seven premise claims flagged for re-validation checked against live state; the two stale ones (ceiling held at 0, transport dependency binding) are both resolved in the permissive direction",
-      "Gate 20 baselines measured at the starting commit 724cf9142: 161 B and 143 B per-file headroom, eager total 78,768 B against 79,900 B, CHECK PASSED",
-      "Gate 20 derived at plan time to read the source store only, removing a false deferral obligation from two phases",
-      "Deployed-vs-source drift gates derived as 3, 5, 13 from gate-registry.data's input_corpus, deferred by name to the redeploy phase by every earlier phase",
-      "suite_selection_select run once per phase over each phase's whole declared path set; no __FULL_SWEEP__ sentinel in any set",
-      "validate-artifact.sh PASSES with 0 warnings in both default and --strict mode; plan-file-scope-harvest.sh harvests 16 clean entries including the __WHOLE_TREE__ sentinel"
-    ]
-  },
+  "status": "in_progress",
+  "artifacts": [],
   "metadata": {
-    "session_id": "sess_1796954972_9cee4b_806",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 7,
-    "estimated_hours": 9.5,
-    "dependency_waves": [[1, 2, 4], [3], [5, 6], [7]]
+    "session_id": "sess_1796954972_9cee4b",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 7
   },
-  "memory_candidates": [
-    {
-      "content": "Gate 20 (verify-deploy.sh's orchestrator context budget lock) measures the SOURCE STORE only, never the deploy tree, regardless of which copy of verify-deploy.sh invoked it -- stated explicitly in gate20_run's own header, matching measure-eager-context.sh's 'predict from source store, never read the deploy tree' policy. Its gate-registry.data input_corpus is '@extensions' alone, unlike the deployed-vs-source drift gates (3, 5, 13), whose corpus names both '@extensions' and '.claude'. Consequence for plan authoring in this repo: a Gate 20 criterion on a source-store edit is a TRUE READ before any redeploy phase, so a plan that defers Gate 20 to its redeploy phase alongside the drift gates is over-deferring. Derive the drift-gate set from input_corpus at plan time rather than assuming every budget/lint gate shares the same posture.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/806_solver_cloud_default_solve_site/plans/01_cloud-default-solve-site.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["gate-20", "verify-deploy", "source-store", "drift-gate", "plan-authoring", "deploy-boundary"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 806 to execute the plan",
-  "dispatch_seq": 2
+  "dispatch_seq": 3
 }

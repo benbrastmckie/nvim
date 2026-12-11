@@ -1,7 +1,7 @@
 # Implementation Plan: Cloud as the Default Solving Site
 
 - **Task**: 806 - Make the cloud the default solving site, with local solving asked for explicitly
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9.5 hours (sum of the seven phase timings below)
 - **Dependencies**: None binding. The transport task ("Make an offloaded solve replay locally
   instead of re-solving") is `status: completed` in `specs/state.json` — re-verified at plan
@@ -180,26 +180,26 @@ conflates independent checks.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Populate Both Per-Invocation Flags at the Command Line [NOT STARTED]
+### Phase 1: Populate Both Per-Invocation Flags at the Command Line [COMPLETED]
 
 **Goal**: `--offload-ceiling N` and `--solve-local` are parsed and exported by
 `parse-command-args.sh`, and neither leaks into `FOCUS_PROMPT`.
 
 **Tasks**:
-- [ ] Add a **value-consuming** `--offload-ceiling N` parse arm setting and exporting
+- [x] Add a **value-consuming** `--offload-ceiling N` parse arm setting and exporting
   `OFFLOAD_CEILING_FLAG` (default empty, matching the Options table's documented
   "unset (standing policy file governs)").
-- [ ] Add a **boolean** `--solve-local` parse arm setting and exporting `SOLVE_LOCAL_FLAG`
+- [x] Add a **boolean** `--solve-local` parse arm setting and exporting `SOLVE_LOCAL_FLAG`
   (default `false`), placed with the other boolean detections.
-- [ ] Add both names to the `export` line at the end of `parse_command_args`.
-- [ ] Add both to Step 5's strip list: a value-consuming pattern for the ceiling (e.g.
+- [x] Add both names to the `export` line at the end of `parse_command_args`.
+- [x] Add both to Step 5's strip list: a value-consuming pattern for the ceiling (e.g.
   `s/--offload-ceiling[ ]*[0-9.]*//g`) so the number does not survive into `FOCUS_PROMPT`, and a
   plain `s/--solve-local//g` for the boolean.
-- [ ] Re-confirm by probe (not by reading) that the pre-existing unanchored
+- [x] Re-confirm by probe (not by reading) that the pre-existing unanchored
   `[[ "$remaining" =~ --local ]]` detection and `s/--local//g` strip leave `--solve-local`
   untouched, and that `--local-solve` still behaves exactly as it does today — the regression
   guard for the flag-name collision that rules that name out.
-- [ ] Add probe-style cases to `agent-system/extensions/core/scripts/tests/test-force-phases.sh`,
+- [x] Add probe-style cases to `agent-system/extensions/core/scripts/tests/test-force-phases.sh`,
   the only existing suite that sources this script: `"806 --offload-ceiling 2.50"` →
   `OFFLOAD_CEILING_FLAG=2.50` and empty `FOCUS_PROMPT`; `"806 --solve-local"` →
   `SOLVE_LOCAL_FLAG=true`, `LOCAL_FLAG=false`, empty `FOCUS_PROMPT`; `"806"` → both flags at

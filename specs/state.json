@@ -5,7 +5,7 @@
     {
       "project_number": 806,
       "project_name": "solver_cloud_default_solve_site",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Make the cloud the default solving site, with local solving asked for explicitly",
       "description": "Make the cloud the default site for solving, not an agent's discretion, and give local solving an explicit way to be asked for. The owner's ruling of 2026-12-10 is that solving happens on the cloud; local solving is the exception, taken only when it is asked for; and a run that solves in both places is a failure.\n\nWHAT THE SURFACES SAY TODAY, read at the revision this task was created. The standing policy, context/project/solver/domain/offload-policy.json, expresses exactly two things: ceiling_usd, a spending limit for one run, and default_shape, the machine to rent. It says nothing about WHERE solving happens, so there is no field a dispatch could read to learn that the cloud is the default site. The dispatch context assembled by agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh is correspondingly permissive, and its wording is the whole of what a dispatched agent is told: \"Cloud offload exists for this build: a rented machine can run it instead of this one\", then \"Under this ceiling: offload (solver-offload-run.sh) and report what it cost in your own artifact/summary -- an ordinary agent decision, no user_decision needed.\" An agent reading that may offload; nothing tells it that it should, and nothing records that solving locally is now the exception. The two arms are also keyed to the ceiling alone: under it, offload is permitted; over it, record a candidate and return a blocking user_decision. A ceiling of 0 therefore reads as \"never offload\" rather than \"do not solve anywhere until this is settled\".\n\nWHAT TO BUILD. (1) A field in offload-policy.json naming the default solving site, with the absent-safe reader beside ceiling_usd and default_shape in scripts/lib/solver-offload-policy-lib.sh, and the same degrade posture the existing readers have: an absent or malformed value must leave behaviour exactly as it is today rather than silently mandating a rent. (2) The corresponding change to the solver_cloud_context block in orchestrate-build-dispatch.sh, so a dispatch is told where solving belongs rather than that it may choose. Keep every existing degrade path byte-identical for an undeclared task type, an absent policy file, and a routing miss -- that absent-safe posture is the reason this block is safe to extend. (3) An explicit way to ask for local solving for one invocation, as --offload-ceiling already overrides the ceiling for one invocation without sticky state; the asked-for case must be distinguishable in the artifact from a silent fallback. (4) The ruling and its three surfaces recorded in context/project/solver/domain/offload-authorization.md, which today documents the ceiling ladder and the absent-file posture but has no concept of a default site.\n\nDEPENDS ON the transport task. Until an offloaded solve replays locally instead of being solved again on arrival, a mandate to offload produces exactly the outcome the owner ruled against: both machines solve, and the rent buys nothing. The ceiling is held at 0 until then, which is what currently prevents that outcome; this task must not raise it, and the restoration of the standing 5.00 belongs to whichever round observes a replay.\n\nNOT IN SCOPE. The transport itself, the preflight default shape, and the swallowed provider diagnostic all belong to the transport task. This task changes only what a dispatch is told and what the policy can express.\n\nSHARED FILE TERRITORY, stated so a batch can order it rather than discover it: agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh is also in the declared scope of the phase-overhead task and of the two-root contract task, the latter on hold. The dependency recorded here is the semantic one on the transport task only; the serializing edges for this shared file belong to whichever invocation batches these together, and the admission pass adds them itself on an unordered overlap.",
@@ -37,7 +37,7 @@
         "docs/architecture/orchestrate-state-machine.md"
       ],
       "created": "2026-12-10T23:55:02Z",
-      "last_updated": "2026-12-11T02:29:43Z",
+      "last_updated": "2026-12-11T02:30:02Z",
       "audit_override": "Supersedes a design decision rather than repeating a task. Completed #793 built the offload as something an agent reaches for 'when it is warranted' -- the discretionary posture the owner's ruling of 2026-12-10 replaces with the cloud as the default site. #805 is the recorded dependency, not a duplicate. The remaining matches are scope-blind or share only orchestrate-build-dispatch.sh, noted in the description as territory for a batch to order.",
       "session_id": "sess_1796954972_9cee4b",
       "route_verdict": {
@@ -83,8 +83,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 1
+        "overrides": 2,
+        "consumed_seq": 2
       }
     },
     {
