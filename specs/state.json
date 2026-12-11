@@ -10459,12 +10459,18 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796954972_9cee4b",
-    "recorded_at": "2026-12-11T03:45:04Z",
+    "session_id": "sess_1797017406_23f78c",
+    "recorded_at": "2026-12-11T21:03:30Z",
     "tasks": [
       {
-        "number": 806,
-        "title": "Make the cloud the default solving site, with local solving asked for explicitly",
+        "number": 807,
+        "title": "Find why the offload replay gate refuses a real control whose import closure crosses a sibling module and a Lean-only package",
+        "outcome": "hold",
+        "milestone": null
+      },
+      {
+        "number": 811,
+        "title": "offload_authorization_over_ceiling_local_fallback",
         "outcome": "completed",
         "milestone": null
       }
@@ -10472,7 +10478,7 @@
     "milestones": [],
     "route_verdicts": [
       {
-        "task": 806,
+        "task": 807,
         "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
@@ -10480,7 +10486,23 @@
         "disposition": "accepted"
       },
       {
-        "task": 806,
+        "task": 811,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 807,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 811,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
