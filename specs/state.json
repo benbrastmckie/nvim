@@ -9351,12 +9351,18 @@
         "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh"
       ],
       "project_number": 807,
-      "status": "researching",
+      "status": "researched",
       "created": "2026-12-11T15:33:52Z",
-      "last_updated": "2026-12-11T19:30:44Z",
-      "session_id": "sess_1797017406_23f78c_807",
-      "artifacts": [],
-      "next_artifact_number": 1,
+      "last_updated": "2026-12-11T19:52:46Z",
+      "session_id": "sess_1797017406_23f78c",
+      "artifacts": [
+        {
+          "path": "specs/807_offload_replay_gate_real_control_refusal/reports/01_replay_gate_real_control_refusal.md",
+          "type": "report",
+          "summary": "Diagnoses the real-control verify-gate refusal: proves ltar content transport is byte-faithful, reproduces the exact failure twice locally (a non-native dependency hash-sidecar mismatch, and an independently-discovered stale root-module trace), and recommends extending the synthetic control, adding a per-input diagnostic, widening the fingerprint, and fixing the undocumented evidence-capture gap."
+        }
+      ],
+      "next_artifact_number": 2,
       "audit_verdict": {
         "proposal": {
           "id": "offload_replay_gate_real_control_refusal",
@@ -9373,7 +9379,26 @@
           "semantic": true
         },
         "degradations_count": 46
-      }
+      },
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "Five distinct recommendations span different files (test fixtures, the verify-step's own diagnostic output, the fingerprint/snapshot-reuse logic, and the undocumented evidence-capture wiring) with a natural dependency order (extend the synthetic control and diagnostic first, since they validate the fingerprint change); this is not a single-phase or atomic edit.",
+        "evidence": [
+          "5 recommendations touching at least 4 distinct files/mechanisms",
+          "the fingerprint-widening recommendation depends on the extended synthetic control existing first to avoid a blind change",
+          "no code fix was made in this research round; everything is forward work",
+          "the original run's specific root cause (Veil vs. Expect, for that run) remains unrecoverable -- a planner should treat this as settled and not re-task recovering it"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-11T19:52:46Z",
+          "disposition": "accepted"
+        }
+      ]
     },
     {
       "task_type": "general",
