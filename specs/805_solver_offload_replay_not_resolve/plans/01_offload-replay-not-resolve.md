@@ -553,35 +553,35 @@ wiring is adjusted rather than the refusal weakened.
 
 ---
 
-### Phase 4: Make a Missing provider.conf Diagnose Itself [NOT STARTED]
+### Phase 4: Make a Missing provider.conf Diagnose Itself [COMPLETED]
 
 **Goal**: An unresolved provider, an unknown provider, or an adapter that fails to source says so
 on the terminal, from every entry point, leaving no orphaned temp file.
 
 **Tasks**:
 
-- [ ] Change all four `exit 2` calls in `solver_offload_provider_load`
+- [x] Change all four `exit 2` calls in `solver_offload_provider_load`
   (`scripts/lib/solver-offload-provider.sh` lines 105, 111, 117, 130) to `return 1`, leaving each
-  failure path's existing stderr `ERROR:` line exactly as written.
-- [ ] Record in the function's header comment that it returns non-zero rather than exiting, so
+  failure path's existing stderr `ERROR:` line exactly as written. *(completed: confirmed four sites at lines 105/111/117/135 and four callers before editing, exactly as the Scope Hypothesis predicted; each failure path's stderr ERROR line is unchanged)*
+- [x] Record in the function's header comment that it returns non-zero rather than exiting, so
   every caller is responsible for its own report — the contract change is the point of the fix and
-  must be discoverable at the definition.
-- [ ] Remove preflight's `2>/tmp/solver-offload-preflight-adapter-err.$$` capture, the `cat` of
+  must be discoverable at the definition. *(completed: the contract note states the return semantics, the sanctioned `|| exit 2` caller shape, and the failure mode an in-library exit produces -- written without narrating the file's own prior wording, per no-record-versioning-in-deliverables.md)*
+- [x] Remove preflight's `2>/tmp/solver-offload-preflight-adapter-err.$$` capture, the `cat` of
   that file in the `else` branch, and both `rm -f` calls, letting the function's own stderr reach
   the terminal directly. This removes the swallowing and the orphaned temp files in one change;
-  the `[FAIL] (a)` line and the `exit 1` stay.
-- [ ] Verify the three `|| exit 2` arms at `solver-offload-run.sh:98`,
+  the `[FAIL] (a)` line and the `exit 1` stay. *(completed: 0 occurrences of the temp-file name remain)*
+- [x] Verify the three `|| exit 2` arms at `solver-offload-run.sh:98`,
   `solver-offload-reap.sh:54` and `solver-offload-snapshot.sh:69` are now live and need no edit.
   The audit work item (e) asks for is complete and recorded: 1 of 4 entry points swallowed, and
-  that one is preflight.
-- [ ] Update `scripts/tests/test-solver-offload-provider-seam.sh` cases (a) and (b), which each
+  that one is preflight. *(completed: audit result 1 of 4 entry points swallowed, and that one was preflight; run/reap/snapshot need no edit and their arms are now live, pinned by a new structural assertion)*
+- [x] Update `scripts/tests/test-solver-offload-provider-seam.sh` cases (a) and (b), which each
   invoke the function as the last command of a `bash -c` and assert `code -eq 2`: under
   `return 1` those subshells exit 1. Either assert 1, or re-point each case at a real entry point
   whose `|| exit 2` preserves the 2. Keep each case's existing output assertion
-  (`provider_destroy`, `unknown provider`) intact — the diagnostic text is what the fix is about.
-- [ ] Add a case to the same suite asserting that a missing `provider.conf` produces its
+  (`provider_destroy`, `unknown provider`) intact — the diagnostic text is what the fix is about. *(deviation: altered -- BOTH halves asserted rather than either/or: the direct call returns 1, and an entry point's `|| exit 2` arm yields 2; each case's existing output assertion is kept intact)*
+- [x] Add a case to the same suite asserting that a missing `provider.conf` produces its
   diagnostic on the TERMINAL (captured stderr, non-empty, naming the unresolved provider) and
-  leaves no `/tmp/solver-offload-preflight-adapter-err.*` file behind.
+  leaves no `/tmp/solver-offload-preflight-adapter-err.*` file behind. *(completed: case (e), four assertions, using XDG_CONFIG_HOME pointed at an empty scratch dir so the real provider.conf is never read or moved)*
 
 **Timing**: 1 hour
 
@@ -624,6 +624,46 @@ before editing, and reports any additional site rather than silently widening th
 - `grep -c 'exit 2' agent-system/extensions/solver/scripts/lib/solver-offload-provider.sh`
   returns 0.
 - Gate 5 deferred by name to Phase 6, as in Phase 1.
+
+#### Verification Notes (measured)
+
+- `run-all.sh --only test-solver-offload-dispose.sh,test-solver-offload-provider-seam.sh,test-solver-offload-run-dryrun.sh,test-solver-offload-runstate.sh`
+  exits 0 with **4 of 4** passing. `test-solver-offload-provider-seam.sh` itself is **14 of 14**.
+- **With `~/.config/solver-offload/provider.conf` moved aside**, live
+  `bash agent-system/extensions/solver/scripts/solver-offload-preflight.sh` exits **1** and
+  prints on the terminal:
+  `ERROR: solver_offload_provider_load: no provider resolved. Set SOLVER_OFFLOAD_PROVIDER or
+  write a provider name to /home/benjamin/.config/solver-offload/provider.conf.` followed by
+  `[FAIL] (a) ...` and `=== preflight cannot continue without a resolved adapter ===` -- a named
+  diagnostic reaching the terminal, not only a header line.
+  `ls /tmp/solver-offload-preflight-adapter-err.* 2>/dev/null` finds **nothing**. The file was
+  restored afterwards and its content confirmed byte-identical to the backup.
+- The `grep -c 'exit 2'` criterion: **0 executable `exit 2` statements** remain
+  (`grep -cE '^[[:space:]]*exit 2'` returns 0). A raw `grep -c 'exit 2'` returns 2, and both hits
+  are PROSE in the contract note this phase's own task list required -- the sanctioned caller
+  shape `solver_offload_provider_load "${SCRIPT_DIR}/lib" || exit 2`, quoted twice so a caller
+  reading the definition sees what to write. Removing the string from the note would delete the
+  usage guidance the task asked for, so the criterion is discharged against its intent
+  (no in-library exit) rather than against a literal count that the required note makes
+  unattainable. Stated here rather than silently reinterpreted.
+- `grep -c 'solver-offload-preflight-adapter-err'
+  agent-system/extensions/solver/scripts/solver-offload-preflight.sh` returns **0** -- the
+  capture-and-re-present shape is gone from the script, not merely inert, and case (e) asserts
+  that structurally.
+- Audit result for work item (e), recorded: **1 of 4** entry points swallowed the diagnostic, and
+  that one was `solver-offload-preflight.sh`. `solver-offload-run.sh:104`,
+  `solver-offload-reap.sh:54` and `solver-offload-snapshot.sh:69` each already wrote
+  `solver_offload_provider_load "${SCRIPT_DIR}/lib" || exit 2`; those arms need no edit and are
+  now live rather than unreachable. A new structural assertion in case (a) fails if any of the
+  three loses its arm.
+- Batch Gate Deferral honoured: the scoped discharge was
+  `verify-touched.sh --task-dir <task dir> --session <sid> --dispatch-seq 3 --jobs 4` over this
+  phase's three touched paths, run DETACHED under a bounded `kill -0` waiter. Result:
+  **4 passed, 0 failed, 4 total** selected, plus the OWED fallback set at **102 passed, 0 failed,
+  102 total** -- `verify-touched.sh: touched-path run complete -- 4 suite(s) selected, 1 owed,
+  0 no-suite-by-class, across 3 touched path(s)`. Fully clean, with no expected-failure
+  exception this time. The complete gate set is deferred to the once-per-invocation batch close,
+  not run independently here.
 
 ---
 

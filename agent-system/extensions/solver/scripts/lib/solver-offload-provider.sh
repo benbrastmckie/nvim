@@ -43,8 +43,12 @@
 # Usage:
 #   SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 #   source "${SCRIPT_DIR}/lib/solver-offload-provider.sh"
-#   solver_offload_provider_load   # resolves SOLVER_OFFLOAD_PROVIDER, sources the adapter,
-#                                   # asserts the full contract; exits 2 on any resolution failure
+#   solver_offload_provider_load || exit 2
+#                                   # resolves SOLVER_OFFLOAD_PROVIDER, sources the adapter,
+#                                   # asserts the full contract; RETURNS 1 on any resolution
+#                                   # failure (see the contract note on the function itself) --
+#                                   # every caller is responsible for its own report and its own
+#                                   # exit
 
 # solver_offload_provider_config_path -- echoes the config file solver_offload_provider_load
 # reads the default provider name from when SOLVER_OFFLOAD_PROVIDER is unset. One file, not
@@ -77,14 +81,27 @@ EOF
 # used; this reads only SOLVER_OFFLOAD_PROVIDER or the config file so no caller can silently
 # bypass the one-adapter-per-provider seam via a stray positional arg), sources
 # lib/solver-offload-provider-<name>.sh from <lib_dir> (default: the directory this file itself
-# lives in), and asserts every contract function above is now defined. Exits 2 (never returns
-# non-zero -- a missing adapter function is a configuration defect, not a recoverable condition
-# a caller should branch on) with a named error on:
+# lives in), and asserts every contract function above is now defined. Writes a named ERROR line
+# to stderr and RETURNS 1 on:
 #   - no provider name resolved (neither env var nor config file)
 #   - the named adapter file does not exist
 #   - the adapter fails to source cleanly
 #   - the adapter is missing one or more contract functions (ALL missing functions are named,
 #     not just the first, so a single re-run surfaces the whole gap)
+#
+# CONTRACT, STATED AT THE DEFINITION BECAUSE A CALLER DEPENDS ON IT: this function RETURNS
+# non-zero on every failure above. It never terminates the calling script. Each caller is
+# therefore responsible for its own report and its own exit status; the sanctioned shape is
+#
+#   solver_offload_provider_load "${SCRIPT_DIR}/lib" || exit 2
+#
+# A library function that terminates the process instead takes the decision about how loudly to
+# report away from the only code that knows how it was called. A caller that wraps the call in an
+# `if ... 2>SOMEFILE; then` in order to present the diagnostic itself cannot reach its own
+# else-branch if the function has already killed the script -- the diagnostic lands in the
+# redirect target and nothing reaches the terminal, which for the commonest failure of all (an
+# absent ~/.config/solver-offload/provider.conf) means a run that prints its header and stops.
+# Returning is what keeps a missing provider loud wherever it is called from.
 solver_offload_provider_load() {
   local lib_dir="${1:-}"
   if [ -z "$lib_dir" ]; then
@@ -102,19 +119,19 @@ solver_offload_provider_load() {
 
   if [ -z "$provider_name" ]; then
     echo "ERROR: solver_offload_provider_load: no provider resolved. Set SOLVER_OFFLOAD_PROVIDER or write a provider name to $(solver_offload_provider_config_path)." >&2
-    exit 2
+    return 1
   fi
 
   local adapter="${lib_dir}/solver-offload-provider-${provider_name}.sh"
   if [ ! -f "$adapter" ]; then
     echo "ERROR: solver_offload_provider_load: unknown provider '${provider_name}' -- no adapter at ${adapter}" >&2
-    exit 2
+    return 1
   fi
 
   # shellcheck disable=SC1090
   if ! source "$adapter"; then
     echo "ERROR: solver_offload_provider_load: adapter '${adapter}' failed to source" >&2
-    exit 2
+    return 1
   fi
 
   local missing=()
@@ -132,7 +149,7 @@ solver_offload_provider_load() {
     for m in "${missing[@]}"; do
       echo "  - ${m}" >&2
     done
-    exit 2
+    return 1
   fi
 
   SOLVER_OFFLOAD_RESOLVED_PROVIDER="$provider_name"

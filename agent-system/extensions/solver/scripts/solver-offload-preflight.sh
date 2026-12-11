@@ -126,17 +126,21 @@ FAILURES=0
 
 echo "=== solver-offload-preflight: provider=${SOLVER_OFFLOAD_PROVIDER:-<default>} server-type=${SERVER_TYPE} location=${LOCATION} ssh-key=${SSH_KEY_NAME} ==="
 
-# (a) adapter resolves and satisfies the contract
-if solver_offload_provider_load "${SCRIPT_DIR}/lib" 2>/tmp/solver-offload-preflight-adapter-err.$$; then
+# (a) adapter resolves and satisfies the contract.
+#
+# NO stderr REDIRECT HERE, deliberately: solver_offload_provider_load writes its own named ERROR
+# line to stderr and returns non-zero (see its contract note). Capturing that stderr to a file in
+# order to re-present it means the diagnostic reaches the terminal only if this script survives to
+# print it -- and leaves the file behind if it does not. Letting the function's stderr through
+# directly is what makes a missing or unresolvable ~/.config/solver-offload/provider.conf say so on
+# the terminal, with no temp file to orphan.
+if solver_offload_provider_load "${SCRIPT_DIR}/lib"; then
   echo "[PASS] (a) adapter resolves and satisfies the provider contract (provider=${SOLVER_OFFLOAD_RESOLVED_PROVIDER})"
 else
   echo "[FAIL] (a) adapter resolves and satisfies the provider contract"
-  cat /tmp/solver-offload-preflight-adapter-err.$$ >&2 2>/dev/null
-  rm -f /tmp/solver-offload-preflight-adapter-err.$$
   echo "=== preflight cannot continue without a resolved adapter ==="
   exit 1
 fi
-rm -f /tmp/solver-offload-preflight-adapter-err.$$
 
 # (b) the provider answers
 if provider_preflight; then
