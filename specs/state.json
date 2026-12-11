@@ -9477,12 +9477,12 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796948399_e0501d",
-    "recorded_at": "2026-12-11T02:09:08Z",
+    "session_id": "sess_1796954972_9cee4b",
+    "recorded_at": "2026-12-11T03:45:04Z",
     "tasks": [
       {
-        "number": 805,
-        "title": "Make an offloaded solve replay locally instead of re-solving, without poisoning the local .lake",
+        "number": 806,
+        "title": "Make the cloud the default solving site, with local solving asked for explicitly",
         "outcome": "completed",
         "milestone": null
       }
@@ -9490,7 +9490,7 @@
     "milestones": [],
     "route_verdicts": [
       {
-        "task": 805,
+        "task": 806,
         "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
@@ -9498,7 +9498,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 805,
+        "task": 806,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
