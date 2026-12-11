@@ -42,14 +42,10 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-11T00:05:31Z -- session sess_1796933373_84b121
+Recorded 2026-12-11T02:09:08Z -- session sess_1796948399_e0501d
 
 ```
-542 completed       Record the launch-side PID-fidelity condition on the bounded-waiter detach form
-764 researched      Carve out the gitignored-specs case in task-landing-verify.sh's V2 attributio...
-799 completed       Turn recorded conclusion channel (b) evidence into open tasks, ranked by recu...
-803 completed       landing_verify_v2_vs_specs_ignore_posture
-804 completed       add_popup_todo_checklist_checkmate
+805 completed       Make an offloaded solve replay locally instead of re-solving, without poisoni...
 ```
 
 ### Dispatch order
@@ -61,8 +57,8 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 768, 775, 789, 794, 805
-2. 561, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 797, 801, 806
+1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 768, 775, 789, 794, 806
+2. 561, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 797, 801
 3. 454, 595, 720, 729, 769, 798
 4. 596, 641, 721
 5. 642, 722
@@ -412,9 +408,8 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 769 blocked:755     Bring the orchestrator eager-load budget back under baseline, trim before bump
 797 blocked:745,789 A command that answers which batch to run next, scoped to a goal and ranked b...
 798 blocked:797     A task can name a prerequisite in another repository, surfaced but never gating
-806 blocked:805     Make the cloud the default solving site, with local solving asked for explicitly
 757 ready           fix_backlog_prompt_filter_arg_strlen
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...
 794 ready           reduce_orchestrate_per_phase_overhead
-805 ready           Make an offloaded solve replay locally instead of re-solving, without poisoni...
+806 ready           Make the cloud the default solving site, with local solving asked for explicitly
 ```
