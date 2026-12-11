@@ -1,32 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/821_controls_generated_glob_set_disagreement/plans/01_controls-generated-set-agreement.md",
-      "summary": "Light-tier three-phase plan composing an existence-gated check-controls.sh --dry-run regeneration step into solver-offload-run.sh at both the remote build and local replay-gate comparison points, plus dry-run test coverage and a redeploy/close phase."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research that already corrected the task description's wrong fix command and measured the second parity gap; no further research, revision, or division needed.",
-    "evidence": [
-      "Research report pinned the mechanism from git/filesystem state and both generator scripts' own logic, independent of run-log inference",
-      "Single named landing file read directly: the three edit sites (BUILD_CMD composition, sync-step bootstrap, verify-step flock subshell) exist as the plan assumes",
-      "suite_selection_select run once per phase over each phase's whole Files to modify set; all phases returned real suite names, no __FULL_SWEEP__ sentinel",
-      "validate-artifact.sh PASS with one WARN (light-tier size target), no errors"
-    ]
-  },
-  "next_steps": "Run /orchestrate 821 to execute the plan",
-  "phase_count": 3,
-  "estimated_hours": 3.25,
-  "dependency_waves": [[1], [2], [3]],
-  "memory_candidates": [],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1797026368_bdff7b_821",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1797026368_bdff7b",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 9
+  "dispatch_seq": 10
 }

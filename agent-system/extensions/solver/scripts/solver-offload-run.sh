@@ -339,6 +339,12 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         # for every single line, never as a missing-jq error). Idempotent and near-instant when
         # already present (true on a snapshot boot once Phase 5's own bootstrap installs it).
         _remote_exec "$HOST_IP" "command -v jq >/dev/null 2>&1 || (export DEBIAN_FRONTEND=noninteractive && apt-get update -qq && apt-get install -y -qq jq >/dev/null)"
+        # python3 is required by `scripts/check-controls.sh` (via its own write-step helper),
+        # which the "build" step below runs, existence-gated, before the real build -- same
+        # idempotent existence+install precedent as the jq check immediately above. Idempotent
+        # and near-instant when already present (true on a snapshot boot once this bootstrap has
+        # run once).
+        _remote_exec "$HOST_IP" "command -v python3 >/dev/null 2>&1 || (export DEBIAN_FRONTEND=noninteractive && apt-get update -qq && apt-get install -y -qq python3 >/dev/null)"
         _remote_copy_to "$HOST_IP" "$BUNDLE" "/root/$(basename "$BUNDLE")"
         _remote_exec "$HOST_IP" "git clone -q -b ${BRANCH} /root/$(basename "$BUNDLE") ${REMOTE_REPO_DIR}"
       fi
@@ -355,11 +361,26 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       # LAKE_RESTORE_ARTIFACTS is exported alongside it for the same reason the local
       # toolchain_lake_cached wrapper sets it: a step that reads the build directory rather than
       # only the cache needs the artifacts materialised there.
-      BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && cd ${REMOTE_REPO_DIR} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
+      #
+      # EXISTENCE-GATED REGENERATION CLAUSE: `ControlsGenerated` (and any other Lake glob target
+      # resolved from the filesystem rather than from a tracked file list) resolves whatever is
+      # on disk under its glob directory -- which the committed `git bundle` transport above
+      # does NOT ship when that directory is itself gitignored. Without this clause the remote
+      # clone would build a near-empty module set under ${TARGET} while the local side (whose
+      # generated directory is populated by its own prior run of the generator) builds a full
+      # one, under the identical target name. Regenerating from the committed seeds via
+      # `scripts/check-controls.sh --dry-run` before the build makes both sides resolve the same
+      # set. `;`-terminated, deliberately NOT `&&`-chained: a non-zero generator exit must never
+      # block the build that follows it -- the clause's own output is preserved in a named log
+      # instead, so a later run can surface a generator failure without gating this one. Gated
+      # on `[ -f scripts/check-controls.sh ]` so this is a proven no-op for any repository this
+      # repo-agnostic transport serves that lacks the generator at all.
+      BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && cd ${REMOTE_REPO_DIR} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
       REMOTE_LOG="/root/offload-build.log"
       REMOTE_SENTINEL="/root/offload-build.done"
       BUILD_REMOTE_FAILED=0
       if [ "$DRY_RUN" -eq 1 ]; then
+        echo "[DRY-RUN] would run on remote: ${BUILD_CMD}"
         # No real remote and no real lake build under dry-run: seed a SYNTHETIC remote staging
         # directory and a matching SYNTHETIC remote lake-cache bookkeeping tree, so the "stage"
         # step's guard check (run through the SAME _remote_exec seam real mode uses) has real
@@ -529,6 +550,13 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       # WHY INSIDE THE UNSTAGE LOCK: LAKE_ARTIFACT_CACHE restores are non-atomic with no hash
       # check on read (lean4 #16924), so the gate reads the cache under the SAME exclusive lock
       # file the unstage step writes it under, never after that lock is released.
+      #
+      # SECOND, TRANSPORT-INDEPENDENT DISAGREEMENT SOURCE: a stale LOCAL generated directory
+      # (left over from an earlier local run, never regenerated against the committed seeds
+      # this run's `unstage` just restored artifacts for) can disagree with the just-unstaged
+      # cache under the SAME filesystem-resolved-glob mechanism the "build" step's own comment
+      # above explains for the remote side -- this is why the symmetric regeneration clause
+      # below runs here too, not only on the remote.
       if [ "$DRY_RUN" -eq 1 ]; then
         # Dry-run exercises this step's control flow and its lock without invoking the real
         # toolchain -- the staged content under dry-run is synthetic (no real .ltar archives), so
@@ -540,6 +568,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         LOCK_FILE="${CACHE_DIR}/.solver-offload-unstage.lock"
         (
           flock -w 300 9 || { echo "[FAIL] verify: could not acquire lock within 300s" >&2; exit 1; }
+          echo "[DRY-RUN] would run: { [ -f \"\${REPO}/scripts/check-controls.sh\" ] && ( cd \"\$REPO\" && bash scripts/check-controls.sh --dry-run ) ; } (local existence-gated regeneration before the replay gate, mirroring the remote build step's own clause)"
           echo "[DRY-RUN] would run: lake build --no-build -o <scratch>/verify-gate-mappings.jsonl --package ${ROOT_PKG} ${TARGET} (replay gate)"
           echo "[DRY-RUN] on refusal, would run toolchain_trace_input_diff against each module the gate's own 'Some required targets logged failures:' list names"
           echo "[DRY-RUN] would then sample for 'lean' and 'cvc5' processes for the whole of the real build"
@@ -560,8 +589,17 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         # rather than an invalid invocation. The mappings file is written into THIS RUN's scratch
         # directory, never into the target repository -- the gate must leave the repo untouched.
         GATE_MAPPINGS="${SCRATCH_ROOT}/verify-gate-mappings.jsonl"
+        # LOCAL REGENERATION, symmetric with the remote "build" step's own existence-gated
+        # clause (see that step's comment for the full rationale): regenerate from the committed
+        # seeds before this gate reads the just-unstaged cache, so a stale local generated
+        # directory can never be the reason the gate disagrees with what the remote actually
+        # built. `;`-terminated, never `&&`-chained, so a non-zero generator exit never blocks
+        # the gate that follows it; its own output goes to a named log under this run's own
+        # scratch root, never into the target repository.
+        LOCAL_CONTROLS_REGEN_LOG="${SCRATCH_ROOT}/verify-controls-regen.log"
         (
           flock -w 300 9 || { echo "[FAIL] verify: could not acquire lock within 300s" >&2; exit 1; }
+          { [ -f "${REPO}/scripts/check-controls.sh" ] && ( cd "$REPO" && bash scripts/check-controls.sh --dry-run ) > "$LOCAL_CONTROLS_REGEN_LOG" 2>&1 ; } ;
           toolchain_lake_cached "$REPO" build --no-build -o "$GATE_MAPPINGS" \
             --package "$ROOT_PKG" "$TARGET" > "$GATE_OUT_FILE" 2>&1
         ) 9>"$LOCK_FILE"

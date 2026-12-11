@@ -1,7 +1,7 @@
 # Implementation Plan: Task #821
 
 - **Task**: 821 - Controls generated glob set disagreement
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3.25 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/821_controls_generated_glob_set_disagreement/reports/01_controls-generated-glob-disagreement.md
@@ -68,28 +68,28 @@ first); one machine serving several targets (tracked separately).
 | 2 | 2 | 1 |
 | 3 | 3 | 2 |
 
-### Phase 1: Existence-Gated Regeneration at Both Comparison Points [NOT STARTED]
+### Phase 1: Existence-Gated Regeneration at Both Comparison Points [COMPLETED]
 
 **Goal**: Both the remote `build` step and the local `verify` replay gate regenerate the
 filesystem-resolved module set from committed seeds before they compare, so both sides resolve
 the same set under `${TARGET}`.
 
 **Tasks**:
-- [ ] Re-read the `build` and `verify` steps immediately before editing (siblings share this tree).
-- [ ] Compose into `BUILD_CMD`, after `cd ${REMOTE_REPO_DIR}` and before the `elan run ... lake
+- [x] Re-read the `build` and `verify` steps immediately before editing (siblings share this tree). *(completed)*
+- [x] Compose into `BUILD_CMD`, after `cd ${REMOTE_REPO_DIR}` and before the `elan run ... lake
       build` call: `{ [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh
       --dry-run > /root/offload-controls-regen.log 2>&1 ; } ;` — `;`-terminated, never `&&`, so a
-      non-zero generator exit never blocks the build.
-- [ ] Add an idempotent python3 existence+install check to the remote bootstrap, mirroring the
-      `sync` step's `command -v jq ... || (... apt-get install ...)` precedent.
-- [ ] Insert the same gated step locally against `$REPO`, immediately before the
+      non-zero generator exit never blocks the build. *(completed)*
+- [x] Add an idempotent python3 existence+install check to the remote bootstrap, mirroring the
+      `sync` step's `command -v jq ... || (... apt-get install ...)` precedent. *(completed)*
+- [x] Insert the same gated step locally against `$REPO`, immediately before the
       `toolchain_lake_cached "$REPO" build --no-build ...` call and INSIDE the existing `flock`
-      subshell, with its log under `${SCRATCH_ROOT}`.
-- [ ] Print the composed remote command under the `build` step's `DRY_RUN` branch and add a
+      subshell, with its log under `${SCRATCH_ROOT}`. *(completed)*
+- [x] Print the composed remote command under the `build` step's `DRY_RUN` branch and add a
       `[DRY-RUN] would run: ...` line to the `verify` branch — Phase 2's assertable surfaces,
-      neither of which exists today.
-- [ ] Extend both comment blocks: why the clause is gated and `;`-terminated, and that a stale
-      local generated directory is a second, transport-independent disagreement source.
+      neither of which exists today. *(completed)*
+- [x] Extend both comment blocks: why the clause is gated and `;`-terminated, and that a stale
+      local generated directory is a second, transport-independent disagreement source. *(completed)*
 
 **Timing**: 1.75 hours
 
