@@ -1,0 +1,28 @@
+{
+  "task_number": 821,
+  "phase": "plan",
+  "status": "planned",
+  "dispatch_seq": 9,
+  "session_id": "sess_1797026368_bdff7b_821",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Authored a light-tier three-phase implementation plan for set agreement under one Lake target name. Phase 1 composes an existence-gated `scripts/check-controls.sh --dry-run` regeneration step into solver-offload-run.sh at both comparison points (the remote BUILD_CMD and the local replay gate inside its existing flock), plus an idempotent python3 bootstrap check; Phase 2 adds four dry-run test cases asserting both clauses' shapes; Phase 3 redeploys the converged tree and closes. The plan adopts research's correction of the task description's named command and treats the local-side parity gap as in-scope. Documenting the pattern in cloud-offload.md is an explicit Non-Goal with a recorded follow-up, because that file is in a concurrent sibling's declared file_scope and already carries an uncommitted edit this dispatch must not stage.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/821_controls_generated_glob_set_disagreement/plans/01_controls-generated-set-agreement.md",
+      "summary": "Light-tier three-phase plan for existence-gated symmetric regeneration in the cloud offload transport."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research that already corrected the task description's wrong fix command and measured the second parity gap; no further research, revision, or division needed.",
+    "evidence": [
+      "Research report pinned the mechanism from git/filesystem state and both generator scripts' own logic, independent of run-log inference",
+      "Single named landing file read directly: the three edit sites exist as the plan assumes",
+      "suite_selection_select run once per phase over each phase's whole Files to modify set; real suite names returned, no __FULL_SWEEP__ sentinel",
+      "validate-artifact.sh PASS with one WARN (light-tier size target), no errors"
+    ]
+  }
+}

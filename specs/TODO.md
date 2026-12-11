@@ -108,7 +108,7 @@ next_project_number: 825
 
 ### Solver Extension
 
-821 [RESEARCHED] — Make the cloud offload transport build the same module set on...
+821 [PLANNED] — Make the cloud offload transport build the same module set on...
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 
 ### Orchestrate Triage
@@ -130,7 +130,7 @@ next_project_number: 825
 
 ### Cloud Offload
 
-808 [NOT STARTED] — Account for the rented machine solving one control nearly...
+808 [RESEARCHING] — Account for the rented machine solving one control nearly...
 810 [NOT STARTED] — Let one cloud offload run build several Lake targets on one...
   └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
 
@@ -203,11 +203,12 @@ ACCEPTANCE: the chosen posture is recorded with its reason and the two rejected 
 ---
 
 ### 821. Controls generated glob set disagreement
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: solver-extension
 - **Dependencies**: Task 807
 - **Research**: [821_controls_generated_glob_set_disagreement/reports/01_controls-generated-glob-disagreement.md]
+- **Plan**: [821_controls_generated_glob_set_disagreement/plans/01_controls-generated-set-agreement.md]
 
 **Description**: Make the cloud offload transport build the same module set on both machines for a filesystem-resolved Lake glob target. `ControlsGenerated` is a Lake glob resolved from the filesystem over a directory `.gitignore:5` ignores outright, while the transport ships the committed tip as a bundle, so the local and remote sides build different module sets under one target name, by construction. Landing target: `agent-system/extensions/solver/scripts/solver-offload-run.sh` runs `scripts/gen-controls.sh` from the committed seeds on the remote before building, so generation reproduces the same module set on both sides; generation is deterministic and the seeds are committed, so no owner ruling is needed. This is set agreement under one target name, distinct from the adjacent work on one rented machine serving several targets. Evidence: two independent offload runs against ControlsGenerated and ControlsReach show the defect is not specific to either target.
 
@@ -679,7 +680,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 808. Account for the rented machine solving one control nearly three times slower than the same machine shape did two days earlier
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: general
 - **Topic**: cloud-offload
 - **Dependencies**: Task 807

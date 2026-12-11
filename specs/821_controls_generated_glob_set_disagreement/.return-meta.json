@@ -1,40 +1,32 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/821_controls_generated_glob_set_disagreement/reports/01_controls-generated-glob-disagreement.md",
-      "summary": "Confirms the ControlsGenerated glob/git-bundle module-set mismatch, corrects the task description's named fix command (check-controls.sh --dry-run, not bare gen-controls.sh), and recommends an existence-gated regeneration clause in solver-offload-run.sh's BUILD_CMD plus a symmetric local-side fix for the verify step's parity gap."
-    }
-  ],
-  "findings_count": 6,
-  "next_steps": "Run /orchestrate 821 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1797024274_277328_821",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  },
-  "memory_candidates": [
-    {
-      "content": "In the sapience-hackathon consuming repo, scripts/gen-controls.sh with no flags writes Controls/<Name>.lean fragment files (already tracked), NOT the gitignored Controls/Generated/*.lean variant+refutation set that backs the ControlsGenerated Lake glob target. That set is written only by scripts/check-controls.sh's internal per-controls.tsv-row write() loop (which itself shells out to gen-controls.sh --variant/--fragment/--out per row). Any fix or tooling that needs to regenerate ControlsGenerated's module set from committed inputs must invoke check-controls.sh (with --dry-run to avoid an actual solve), never bare gen-controls.sh.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/821_controls_generated_glob_set_disagreement/reports/01_controls-generated-glob-disagreement.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["gen-controls.sh", "check-controls.sh", "ControlsGenerated", "lake glob", "sapience-hackathon"]
-    },
-    {
-      "content": "solver-offload-run.sh's sync step already has a precedent for repo-agnostic, existence-gated remote tool provisioning: `command -v jq >/dev/null 2>&1 || (apt-get install -y -qq jq)` before the stage step that needs it. The same shape ([ -f path ] && cmd ; true) is the right pattern for any future repo-specific optional pre-build step composed into BUILD_CMD, since the transport's --repo/--package/--target are the only repo-specific values it otherwise carries.",
-      "category": "PATTERN",
-      "source_artifact": "specs/821_controls_generated_glob_set_disagreement/reports/01_controls-generated-glob-disagreement.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["solver-offload-run.sh", "existence-gated", "repo-agnostic", "idempotent install", "BUILD_CMD"]
+      "type": "plan",
+      "path": "specs/821_controls_generated_glob_set_disagreement/plans/01_controls-generated-set-agreement.md",
+      "summary": "Light-tier three-phase plan composing an existence-gated check-controls.sh --dry-run regeneration step into solver-offload-run.sh at both the remote build and local replay-gate comparison points, plus dry-run test coverage and a redeploy/close phase."
     }
   ],
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Single landing file with a fully pinned-down mechanism (the exact clause and insertion point are named), but the existence-gated-clause design and the symmetric local verify-step fix are decisions worth naming as edit sites before implementation rather than left to ad hoc improvisation.",
-    "evidence": ["one landing file (solver-offload-run.sh)", "exact insertion points identified (BUILD_CMD composition, verify step)", "no cross-phase dependency ordering needed", "one real design decision (existence-gate vs new flag) resolved by research but not yet coded"]
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research that already corrected the task description's wrong fix command and measured the second parity gap; no further research, revision, or division needed.",
+    "evidence": [
+      "Research report pinned the mechanism from git/filesystem state and both generator scripts' own logic, independent of run-log inference",
+      "Single named landing file read directly: the three edit sites (BUILD_CMD composition, sync-step bootstrap, verify-step flock subshell) exist as the plan assumes",
+      "suite_selection_select run once per phase over each phase's whole Files to modify set; all phases returned real suite names, no __FULL_SWEEP__ sentinel",
+      "validate-artifact.sh PASS with one WARN (light-tier size target), no errors"
+    ]
   },
-  "dispatch_seq": 1
+  "next_steps": "Run /orchestrate 821 to execute the plan",
+  "phase_count": 3,
+  "estimated_hours": 3.25,
+  "dependency_waves": [[1], [2], [3]],
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1797026368_bdff7b_821",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 9
 }
