@@ -37,8 +37,8 @@ true, but it named no default, so nothing told an agent that it *should*, and no
 that a local solve had become the exception. The ruling names the default; it does not raise,
 lower, or otherwise touch `ceiling_usd`.
 
-Three surfaces carry it, and all three degrade to pre-ruling behaviour when the site is
-unresolved:
+Four surfaces carry it. The first three degrade to pre-ruling behaviour when the site is
+unresolved; the fourth is plan-side, self-declared, and enforced by no code at all:
 
 1. **The policy field.** `default_solve_site` in `offload-policy.json`, one of exactly two
    values, `cloud` or `local`. Its reader,
@@ -60,6 +60,16 @@ unresolved:
    and never touches `default_shape`. The rendered branch instructs the agent to say in its own
    artifact that the local solve was ASKED FOR rather than fallen back to — that instruction is
    what makes the asked-for case distinguishable from a silent fallback by a later reader.
+4. **The plan's per-phase annotation.** A plan phase that explicitly states its own solving site
+   overrides the dispatch block's resolved site for that one phase only — never by silence or
+   omission, which inherits the dispatch block's resolved site exactly as before this entry
+   existed. A `local` annotation under a `cloud` resolved default must name one of the four
+   admitted reasons from The Authorization Ladder below and record the fallback candidate,
+   exactly as an agent-side fallback must. A plan annotation can never raise spending: the
+   ceiling keeps exactly two sources (the policy file's `ceiling_usd` or an explicit
+   `--offload-ceiling`), and no plan field is a third source. No code enforces any of this — the
+   dispatch builder never reads plan content — so this surface is a declared convention, not a
+   mechanism, unlike the three above.
 
 ## The Authorization Ladder
 
@@ -72,29 +82,43 @@ estimate (`solver-offload-estimate.sh`) against the authorized ceiling (the stan
    in this cycle's own summary/artifact. This is an ORDINARY AGENT DECISION — no `user_decision`
    is raised, exactly as the agent already decides countless other in-scope implementation
    choices without asking.
-2. **Over the ceiling.** Do **not** offload — **and do not solve locally instead.** A local
-   solve is not the remedy for an over-ceiling estimate: under a `cloud` default solving site it
-   is the very outcome the ruling above forbids, and taking it silently would spend the local
-   machine's time on work that was supposed to be rented. The over-ceiling arm PARKS AND ASKS.
-   Record the candidate
+2. **Over the ceiling.** Do **not** offload on the agent's own say-so — spending above the
+   ceiling is never a decision this ladder lets an agent make unilaterally. Record the candidate
+   first, always
    (`solver-offload-ledger.sh record-candidate`, naming the target and the estimate) so the
-   missed opportunity is not lost, and return a blocking `user_decision` (shape 2,
-   `blocking: true`, per `context/standards/user-decision-contract.md`) naming the EXACT target
-   and estimate in `question`. This relays through the existing `pending_ask_user[]` ->
-   `AskUserQuestion` path with no new plumbing: the request parks and surfaces at the next turn
-   boundary, where the user is at a keyboard and can be asked. Money is spent only against a
-   standing authorization or a turn-boundary answer, never against an agent's own judgment in
-   the middle of a dispatch — the one invariant this whole ladder exists to hold.
+   missed opportunity is not lost, then take exactly one of two outcomes:
+   - **Park with a blocking `user_decision`** (shape 2, `blocking: true`, per
+     `context/standards/user-decision-contract.md`) naming the EXACT target and estimate in
+     `question`, where the phase judges the local run itself unaffordable or unsafe. This relays
+     through the existing `pending_ask_user[]` -> `AskUserQuestion` path with no new plumbing:
+     the request parks and surfaces at the next turn boundary, where the user is at a keyboard
+     and can be asked.
+   - **Fall back to a local solve**, on one of four admitted reasons — the target cannot travel
+     (its sources are untracked, so the bundle does not carry them); the estimate exceeds the
+     authorized ceiling and it has not been raised; cloud is unavailable (no token, provider
+     failure, dedicated-vCPU limit reached, preflight refusal); or the solve is cheap enough that
+     the offload round trip costs more than it saves — ANNOUNCING the fallback and its reason in
+     the agent's own artifact. A SILENT fallback — taking the local solve without naming a
+     reason and without recording the candidate — stays forbidden.
+
+   Money is spent only against a standing authorization or a turn-boundary answer, never against
+   an agent's own judgment in the middle of a dispatch — the one invariant this whole ladder
+   exists to hold. A local fallback spends nothing: it is the cheap side of the ladder, never a
+   second way to authorize cloud spend.
 
 **Money is never spent on an agent's own say-so above the authorized ceiling.** That ceiling is
 either the policy file's `ceiling_usd` or an explicit `--offload-ceiling` the user typed for
 this run; there is no third source.
 
 A `cloud` default solving site therefore cannot deadlock a build whose estimate exceeds the
-ceiling, because the over-ceiling arm has two named escapes rather than none: the operator can
-pass `--solve-local` to ask for the local solve outright, or the parked blocking `user_decision`
-surfaces at the next turn boundary and the ceiling can be raised for that run. Neither escape is
-a silent agent-side fallback, which is exactly the distinction the ruling turns on.
+ceiling: the over-ceiling arm now has three named escapes rather than none. The operator can
+pass `--solve-local` to ask for the local solve outright; the parked blocking `user_decision` can
+surface at the next turn boundary and the ceiling can be raised for that run; or the agent itself
+can take the announced local fallback on one of the four admitted reasons above. The first two
+escapes are never a silent agent-side fallback by construction — one is an explicit operator
+ask, the other a turn-boundary answer — and the third is an agent-side fallback by design, but
+never a SILENT one: the named reason and the recorded candidate are what keep it distinguishable
+from the fallback the ruling forbids.
 
 ## D1's Amendment: Recording the Turn-Boundary Answer Without a Blank Cheque
 

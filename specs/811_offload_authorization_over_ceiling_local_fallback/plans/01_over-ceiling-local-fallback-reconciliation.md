@@ -1,7 +1,7 @@
 # Implementation Plan: Task #811
 
 - **Task**: 811 - Offload authorization over ceiling local fallback
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.6 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/811_offload_authorization_over_ceiling_local_fallback/reports/01_offload-authorization-over-ceiling-local-fallback.md
@@ -74,31 +74,34 @@ Both flagged description lines were re-checked against live source-store state a
 | 2 | 2 | 1 |
 | 3 | 3 | 1, 2 |
 
-### Phase 1: Amend the ladder note and its registration descriptions [NOT STARTED]
+### Phase 1: Amend the ladder note and its registration descriptions [COMPLETED]
 
 **Goal**: The note states the fallback as an admitted outcome, names the plan as the fourth
 surface with its precedence, and both descriptions enumerating its subjects cover the change.
 
 **Tasks**:
-- [ ] Amend the over-ceiling arm (lines 75-87): keep `record-candidate` mandatory; then EITHER
+- [x] Amend the over-ceiling arm (lines 75-87): keep `record-candidate` mandatory; then EITHER
       park with a blocking `user_decision` (where the phase judges the local run itself
       unaffordable or unsafe) OR fall back to a local solve on one of the four admitted reasons
       (target cannot travel / over ceiling and not raised / cloud unavailable / cheap enough that
       the round trip costs more than it saves), announcing the fallback and its reason in the
-      agent's own artifact. A SILENT fallback stays forbidden.
-- [ ] Amend the closing paragraphs (93-97): the escapes now include the announced fallback;
+      agent's own artifact. A SILENT fallback stays forbidden. *(completed)*
+- [x] Amend the closing paragraphs (93-97): the escapes now include the announced fallback;
       keep `--solve-local` and the turn-boundary ceiling raise; replace the absolute "Neither
-      escape is a silent agent-side fallback" with the narrower true claim.
-- [ ] Leave line 89's invariant sentence byte-identical; confirm by `grep` after editing.
-- [ ] Add a fourth entry to the "Three surfaces carry it" list (line 40 onward) for a plan's
+      escape is a silent agent-side fallback" with the narrower true claim. *(completed)*
+- [x] Leave line 89's invariant sentence byte-identical; confirm by `grep` after editing.
+      *(completed: grep -c returns 1, byte-identical)*
+- [x] Add a fourth entry to the "Three surfaces carry it" list (line 40 onward) for a plan's
       per-phase solving-site annotation with the precedence of Decision 1, stating that no code
       enforces it. Fix the list's lead-in, which says "three" where it now enumerates four.
-- [ ] Review `README.md:77`'s registration description and `index-entries.json`'s `summary`
+      *(completed)*
+- [x] Review `README.md:77`'s registration description and `index-entries.json`'s `summary`
       against the amended content and state a conclusion on each. Both enumerate the note's
       subjects and both carry "a local solve is not the remedy", so both DO require amendment.
       Write the new description as a current-state enumeration, and the `Review conclusion` cell
-      naming the amended section rather than a draft lineage.
-- [ ] Update `index-entries.json`'s `line_count` for the note to the amended file's `wc -l`.
+      naming the amended section rather than a draft lineage. *(completed: both amended)*
+- [x] Update `index-entries.json`'s `line_count` for the note to the amended file's `wc -l`.
+      *(completed: 129 -> 153)*
 
 **Timing**: 0.6 hours
 

@@ -1,31 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/811_offload_authorization_over_ceiling_local_fallback/plans/01_over-ceiling-local-fallback-reconciliation.md",
-      "summary": "Light-tier 3-phase plan reconciling the over-ceiling arm with the cloud-default/local-fallback ruling across the ladder note, its two registration descriptions, the resolved-site dispatch render and Group 31, plus a redeploy phase."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; every edit site was re-confirmed by direct read at the starting commit and the one open design question (plan-vs-dispatch-block precedence) is settled in the plan itself.",
-    "evidence": [
-      "edit sites re-confirmed live: offload-authorization.md:75-97, orchestrate-build-dispatch.sh:765, test-orchestrate-build-dispatch.sh:2914",
-      "two additional carriers found and declared: solver/README.md:77 and index-entries.json (summary plus line_count 129)",
-      "Tier Justification selector run once per phase over its whole declared path set; validate-artifact.sh passes with one advisory size WARN"
-    ]
-  },
-  "phase_count": 3,
-  "estimated_hours": 1.6,
-  "dependency_waves": 3,
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 811 to execute the plan",
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1797017406_23f78c_811",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1797017406_23f78c",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 4
+  "dispatch_seq": 6
 }
