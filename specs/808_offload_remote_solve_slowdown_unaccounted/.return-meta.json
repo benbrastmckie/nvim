@@ -1,0 +1,53 @@
+{
+  "status": "researched",
+  "task_number": 808,
+  "dispatch_seq": 8,
+  "findings_count": 7,
+  "metadata": {
+    "session_id": "sess_1797026368_bdff7b_808",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/808_offload_remote_solve_slowdown_unaccounted/reports/01_offload-remote-solve-slowdown.md",
+      "summary": "Traces the task's cited '658s/909s, 2026-12-09, dependencies already built' first-run figure to its real source (specs/archive/025_prove_one_control_round_trips_from_a_rented_machine/reports/01_rented_machine_round_trip.md in the Sapience/sapience-hackathon repo, measured 2026-12-10 on a cold dependency build, not 2026-12-09 on a warm snapshot) and confirms via Reach.lean's git history that the target's own encoding grew between the two cited measurements (commit 3a09b05 landed between them), settling the local-difficulty hypothesis the task names first. Records the only existing CPU-identity data for the ccx43/hel1 shape (AMD EPYC-Milan, 8c2t) and the only existing same-shape hardware-variance measurement (~24% spread), both from an unrelated investigation. Recommends a same-source repeated-measurement campaign (affordable under the standing $5/run ceiling) rather than restating docs/offload.md's per-target figure as a range built from the two confounded endpoints."
+    }
+  ],
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "The task's own two-run premise is refuted on both the date/build-conditions axis and the encoding axis (confirmed via git history, not inferred), so the remaining work is not another research round but concrete, ordered execution -- add CPU-identity capture to the transport's existing remote-build-probe, then run a same-source repeated-measurement campaign against the current commit, then restate docs/offload.md's figure and sweep verdict from that campaign's honest spread -- spanning files in two repositories with a real dependency order (capture before campaign, campaign before restatement) and real rented-machine spend to authorize.",
+    "evidence": [
+      "premise claim 1 (two runs both with dependencies already built) refuted: the first run's own archived report states a cold dependency build",
+      "premise claim 2 (measured 2026-12-09) refuted: the archived report's own timestamps read 2026-12-10",
+      "premise claim 3 (same target/encoding) refuted: Reach.lean git history shows a spine-extension commit landed between the two cited measurements",
+      "remaining work has a clear dependency order across multiple files/repos (probe capture -> measurement campaign -> doc restatement), not an open question needing more research"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "When a task description cites a specific measured figure (a timing, a date, a condition) as its premise, grep every available machine-local record (runstate/ledger JSON, git history with -S/--follow, archived spec directories) for the literal figure before accepting it -- a false-positive substring match (a run_id's random numeric suffix, a cost figure from an unrelated machine) is easy to mistake for corroboration, and the real source can be a different date, a different build condition (cold vs. warm), or a different repository entirely than the description implies.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/808_offload_remote_solve_slowdown_unaccounted/reports/01_offload-remote-solve-slowdown.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["premise-verification", "figure-tracing", "git-history", "task-description-audit", "research-dispatch"]
+    },
+    {
+      "content": "Before attributing a wall-time gap between two runs of the same target to infrastructure variance (noisy neighbour, different physical host, throttling), check whether the two runs actually solved the same source commit and paid the same build conditions (cold dependency build vs. warm-snapshot reuse). A target's own encoding growing between two dates (confirmed via git log on the relevant source file, not inferred) is a cheap, decisive check that can fully or partly explain an apparent slowdown without renting anything.",
+      "category": "PATTERN",
+      "source_artifact": "specs/808_offload_remote_solve_slowdown_unaccounted/reports/01_offload-remote-solve-slowdown.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["confounded-comparison", "variance-vs-difficulty", "cloud-offload", "SMT-solve-timing"]
+    },
+    {
+      "content": "Hetzner ccx43 (hel1) resolves to an AMD EPYC-Milan generation CPU, 8 physical cores / 2 threads (16 vCPU). A same-shape hardware-variance measurement across two separate ccx43 rentals (from an unrelated cost-sweep investigation) found nominal clock 2196.918 vs 2399.996 MHz and fixed-work throughput 352 vs 284 kops/s -- about a 24% spread, the best available same-shape variance baseline for this account/provider pair. No run of the solver-offload transport itself has ever captured CPU identity (the remote-build-probe evidence label captures logs/traces/dynlib digests but not /proc/cpuinfo).",
+      "category": "INSIGHT",
+      "source_artifact": "specs/808_offload_remote_solve_slowdown_unaccounted/reports/01_offload-remote-solve-slowdown.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["hetzner-ccx43", "cpu-identity", "hardware-variance", "cloud-offload", "epyc-milan"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 808 to create an implementation plan"
+}

@@ -9689,7 +9689,7 @@
           "summary": "Traces the task's cited '658s/909s, 2026-12-09, dependencies already built' first-run figure to its real source (specs/archive/025_prove_one_control_round_trips_from_a_rented_machine/reports/01_rented_machine_round_trip.md in the Sapience/sapience-hackathon repo, measured 2026-12-10 on a cold dependency build, not 2026-12-09 on a warm snapshot) and confirms via Reach.lean's git history that the target's own encoding grew between the two cited measurements (commit 3a09b05 landed between them), settling the local-difficulty hypothesis the task names first. Records the only existing CPU-identity data for the ccx43/hel1 shape (AMD EPYC-Milan, 8c2t) and the only existing same-shape hardware-variance measurement (~24% spread), both from an unrelated investigation. Recommends a same-source repeated-measurement campaign (affordable under the standing $5/run ceiling) rather than restating docs/offload.md's per-target figure as a range built from the two confounded endpoints."
         }
       ],
-      "next_artifact_number": 1,
+      "next_artifact_number": 2,
       "audit_verdict": {
         "proposal": {
           "id": "offload_remote_solve_slowdown_unaccounted",
