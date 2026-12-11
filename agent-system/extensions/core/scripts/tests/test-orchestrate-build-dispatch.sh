@@ -2760,7 +2760,12 @@ build_fixture
 # extension), so this suite stays independent of solver-offload-policy-lib.sh's own real
 # file-reading logic, which test-solver-offload-policy.sh already covers.
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
-common_test_info "Group 31: <solver-cloud-context> injection (declared/undeclared task_type, absent policy, --offload-ceiling override)"
+#
+# Cases 5-8 cover the three-branch render keyed on the policy's default_solve_site: a resolved
+# `cloud` site states where solving BELONGS (and its over-ceiling arm refuses a local solve as
+# the remedy); an UNRESOLVED site renders byte-identically to the pre-change build; and
+# `--solve-local` wins over any policy site while still obeying the routing gate.
+common_test_info "Group 31: <solver-cloud-context> injection (declared/undeclared task_type, absent policy, --offload-ceiling override, default_solve_site branches, --solve-local)"
 
 # install_solver_cloud_manifest TASK_TYPE -- declares solver_cloud for exactly TASK_TYPE in a
 # fixture solver extension manifest at the fixture's own .claude/extensions/solver/manifest.json
@@ -2777,13 +2782,19 @@ remove_solver_cloud_manifest() {
   rm -rf "$FIXTURE/.claude/extensions/solver"
 }
 
-# install_solver_stub_policy_lib CEILING_OR_EMPTY SHAPE_JSON_OR_EMPTY -- deploys a stub
-# solver-offload-policy-lib.sh at the fixture's .claude/scripts/lib/. Each of
-# solver_offload_ceiling_usd/solver_offload_default_shape echoes its OWN given literal value
-# and returns 0, or (when given empty) returns 1 with no output -- signature-compatible with
-# the real reader's absent-safe contract, without depending on a real policy file on disk.
+# install_solver_stub_policy_lib CEILING_OR_EMPTY SHAPE_JSON_OR_EMPTY [SITE_OR_EMPTY] -- deploys
+# a stub solver-offload-policy-lib.sh at the fixture's .claude/scripts/lib/. Each of
+# solver_offload_ceiling_usd/solver_offload_default_shape/solver_offload_default_solve_site
+# echoes its OWN given literal value and returns 0, or (when given empty) returns 1 with no
+# output -- signature-compatible with the real reader's absent-safe contract, without depending
+# on a real policy file on disk.
+#
+# The third parameter defaults to EMPTY, which emits a solver_offload_default_solve_site that
+# returns 1 -- the unresolved-site branch. Omitting it therefore reproduces a pre-change build
+# exactly, which is what lets the existing cases below stay unchanged and what the byte-identity
+# case asserts against.
 install_solver_stub_policy_lib() {
-  local ceiling="$1" shape="$2"
+  local ceiling="$1" shape="$2" site="${3:-}"
   mkdir -p "$FIXTURE/.claude/scripts/lib"
   {
     echo '#!/usr/bin/env bash'
@@ -2797,8 +2808,20 @@ install_solver_stub_policy_lib() {
     else
       echo 'solver_offload_default_shape() { return 1; }'
     fi
+    if [ -n "$site" ]; then
+      echo "solver_offload_default_solve_site() { echo '${site}'; return 0; }"
+    else
+      echo 'solver_offload_default_solve_site() { return 1; }'
+    fi
   } > "$FIXTURE/.claude/scripts/lib/solver-offload-policy-lib.sh"
   chmod +x "$FIXTURE/.claude/scripts/lib/solver-offload-policy-lib.sh"
+}
+
+# extract_solver_cloud_block FILE -- echoes exactly the <solver-cloud-context> ...
+# </solver-cloud-context> region of a built dispatch file, for a byte comparison rather than a
+# substring match.
+extract_solver_cloud_block() {
+  sed -n '/^<solver-cloud-context>$/,/^<\/solver-cloud-context>$/p' "$1"
 }
 remove_solver_stub_policy_lib() {
   rm -f "$FIXTURE/.claude/scripts/lib/solver-offload-policy-lib.sh"
@@ -2872,6 +2895,86 @@ if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
   assert_contains "$content" "hetzner ccx43/hel1" "Case 4: the default shape is unaffected by the ceiling override"
 else
   common_test_fail "Group 31 Case 4: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# ─── default_solve_site branches (Cases 5-8) ───────────────────────────────────────────────────
+# The render is three branches in descending precedence: --solve-local given; the policy's
+# default_solve_site resolved; otherwise unresolved-and-byte-identical-to-before.
+
+# Case 5 (site=cloud, no flag): the block states where solving BELONGS, not that a machine
+# *can* run it; it names the both-places failure; and its over-ceiling arm explicitly refuses a
+# local solve as the remedy.
+install_solver_stub_policy_lib "5.00" "$STUB_SHAPE" "cloud"
+run_sut implement --seq 31
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content" "belongs on a rented machine" "Case 5 (site=cloud): solving is stated to BELONG on the rented machine"
+  assert_contains "$content" "not a choice to weigh" "Case 5: the site is stated as policy, not as agent discretion"
+  assert_contains "$content" "solves in BOTH places is a failure" "Case 5: a double solve is named as a failure"
+  assert_contains "$content" "do NOT solve locally instead" "Case 5: the over-ceiling arm refuses a local solve as the remedy (parks and asks instead)"
+  assert_contains "$content" "blocking user_decision" "Case 5: the over-ceiling arm still parks and asks"
+  assert_not_contains "$content" "a rented machine can run it instead of this one" "Case 5: the permissive pre-change wording is gone once a site resolves"
+else
+  common_test_fail "Group 31 Case 5: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# Case 6 (ABSENT site, no flag): BYTE-IDENTICAL to the pre-change render. This is a byte
+# comparison of the whole block against a fixture captured from the pre-change script at the
+# task's starting commit -- deliberately NOT assert_contains, because the existing Case 1
+# fragment checks would pass straight through a wording drift in this branch, which is exactly
+# the guarantee ("absent -> unchanged") that must not be allowed to erode.
+PRECHANGE_SOLVER_BLOCK="${WORKDIR}/g31-prechange-solver-block.txt"
+cat > "$PRECHANGE_SOLVER_BLOCK" <<'PRECHANGE_EOF'
+<solver-cloud-context>
+Cloud offload exists for this build: a rented machine can run it instead of this one.
+Standing authorization: up to $5.00 for one run, from the standing policy file.
+Default shape: hetzner ccx43/hel1.
+Under this ceiling: offload (solver-offload-run.sh) and report what it cost in your own artifact/summary -- an ordinary agent decision, no user_decision needed.
+Over this ceiling: do NOT offload. Record the candidate (solver-offload-ledger.sh record-candidate) and return a blocking user_decision naming the exact target and estimate -- it parks and surfaces at the next turn boundary. See context/project/solver/domain/offload-authorization.md for the full ladder.
+</solver-cloud-context>
+PRECHANGE_EOF
+install_solver_stub_policy_lib "5.00" "$STUB_SHAPE" ""
+run_sut implement --seq 31
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  extract_solver_cloud_block "$LAST_DISPATCH_FILE" > "${WORKDIR}/g31-actual-solver-block.txt"
+  if cmp -s "$PRECHANGE_SOLVER_BLOCK" "${WORKDIR}/g31-actual-solver-block.txt"; then
+    common_test_pass "Case 6 (site unresolved, no flag): the rendered block is BYTE-IDENTICAL to the pre-change render"
+  else
+    common_test_fail "Case 6 (site unresolved, no flag): rendered block is NOT byte-identical to the pre-change render" \
+      "$(diff "$PRECHANGE_SOLVER_BLOCK" "${WORKDIR}/g31-actual-solver-block.txt" 2>&1 | head -20)"
+  fi
+else
+  common_test_fail "Group 31 Case 6: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# Case 7 (--solve-local over a site=cloud policy): the flag wins over the policy site, the local
+# solve is attributed to the explicit ask, and the shape is untouched.
+install_solver_stub_policy_lib "5.00" "$STUB_SHAPE" "cloud"
+run_sut implement --seq 31 --solve-local
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content" "Solving stays on THIS machine" "Case 7 (--solve-local over site=cloud): the flag wins over the policy site"
+  assert_contains "$content" "explicitly asked for" "Case 7: the local solve is attributed to the explicit ask"
+  assert_contains "$content" "ASKED FOR rather than fallen back to" "Case 7: the artifact is instructed to distinguish the asked-for case from a silent fallback"
+  assert_contains "$content" "this invocation only, no sticky state" "Case 7: the flag is stated to carry no sticky state"
+  assert_not_contains "$content" "belongs on a rented machine" "Case 7: the cloud mandate wording is NOT also rendered (one branch, never both)"
+  assert_contains "$content" "hetzner ccx43/hel1" "Case 7: the default shape is unaffected by the flag"
+else
+  common_test_fail "Group 31 Case 7: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# Case 8 (--solve-local on an UNDECLARED task type): still nothing. This re-runs Case 2's gating
+# regression guard against the new branch -- the flag must not make the block appear for a task
+# type the manifest never declared solver_cloud for.
+tmp_state=$(mktemp)
+jq '.active_projects[0].task_type = "general"' "$FIXTURE/specs/state.json" > "$tmp_state"
+mv "$tmp_state" "$FIXTURE/specs/state.json"
+run_sut implement --seq 31 --solve-local
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content="$(cat "$LAST_DISPATCH_FILE")"
+  assert_not_contains "$content" "<solver-cloud-context>" "Case 8 (--solve-local, undeclared type): block still absent -- the flag does not bypass the routing gate"
+else
+  common_test_fail "Group 31 Case 8: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
 fi
 
 # Restore the original fixture state (no solver manifest, no stub policy lib, original

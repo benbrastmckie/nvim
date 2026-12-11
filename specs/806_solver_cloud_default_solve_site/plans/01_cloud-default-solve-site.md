@@ -274,16 +274,16 @@ its own without taking the ceiling and shape readers down with it.
 
 ---
 
-### Phase 3: Three-Branch Render in the Dispatch Builder, With Its Group 31 Cases [NOT STARTED]
+### Phase 3: Three-Branch Render in the Dispatch Builder, With Its Group 31 Cases [COMPLETED]
 
 **Goal**: a dispatch of a declared task type is told where solving belongs; an unresolved site
 with no flag given renders today's text byte-identically.
 
 **Tasks**:
-- [ ] Add a `--solve-local` parse arm and its default to
+- [x] Add a `--solve-local` parse arm and its default to
   `orchestrate-build-dispatch.sh`'s own argument handling, mirroring the existing
   `offload_ceiling_flag` plumbing (usage line, default, parse arm).
-- [ ] Rewrite the `solver_cloud_context` render as three branches:
+- [x] Rewrite the `solver_cloud_context` render as three branches: *(deviation: altered — four arms, not three: the resolved-site branch splits into cloud and local, since `default_solve_site` accepts both values)*
   - **site unresolved** (absent or invalid) **and** `--solve-local` not given → today's text,
     byte-identical;
   - **site `cloud`** → solving belongs on the rented machine, local solving is the exception
@@ -294,14 +294,14 @@ with no flag given renders today's text byte-identically.
     machine **because it was explicitly asked for**, with an instruction to say exactly that in
     the artifact/summary. This instruction is what makes the asked-for case distinguishable from
     a silent fallback. The flag wins over a `cloud` site and never touches `default_shape`.
-- [ ] Keep every existing degrade path byte-identical: an undeclared task type, an absent policy
+- [x] Keep every existing degrade path byte-identical: an undeclared task type, an absent policy
   file, a `routing_lookup_flat` miss, and a missing policy lib all still produce the same empty
   string.
-- [ ] Update the block's own header comment to describe the three branches and the flag's
+- [x] Update the block's own header comment to describe the three branches and the flag's
   precedence.
-- [ ] Extend `install_solver_stub_policy_lib` with a **third parameter** for the site, keeping
+- [x] Extend `install_solver_stub_policy_lib` with a **third parameter** for the site, keeping
   the group's stated stub-lib discipline (never the real solver extension).
-- [ ] Add four Group 31 cases: cloud-site mandate wording present; absent-site output
+- [x] Add four Group 31 cases: cloud-site mandate wording present; absent-site output
   **byte-identical** to the pre-change block (a byte comparison, not `assert_contains`);
   `--solve-local` wording present and attributed to the explicit ask; `--solve-local` on an
   **undeclared** task type still emits nothing (re-running Case 2's gating regression guard

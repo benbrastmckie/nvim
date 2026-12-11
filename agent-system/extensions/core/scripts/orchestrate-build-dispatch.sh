@@ -21,7 +21,8 @@
 # Usage:
 #   orchestrate-build-dispatch.sh <task_number> <phase> --session SID --seq N
 #     [--clean] [--lit] [--compare] [--gate] [--hard] [--fast] [--model M] [--focus "..."]
-#     [--territory "..."] [--offload-ceiling N] [--phase-number N] [--dispatch-start-ts TS]
+#     [--territory "..."] [--offload-ceiling N] [--solve-local] [--phase-number N]
+#     [--dispatch-start-ts TS]
 #     [--allow-terminal] [--spec-from-report] [--spec-from-description]
 #     [--plan-tier light|phased] [--probe-answer "..."]
 #
@@ -30,6 +31,14 @@
 # output below. Threaded exactly as --lit is: commands/orchestrate.md flag-table row ->
 # skill-orchestrate/SKILL.md passthrough -> orchestrate-cycle-plan.sh's own parse arm + forward
 # -> this script's parse arm -> the one conditional read inside solver_cloud_context's gather.
+#
+# --solve-local: the explicit way to ASK FOR a local solve, for this invocation only and with no
+# sticky state. Threaded through the identical six-site chain as --offload-ceiling above. Solving
+# otherwise belongs where the standing policy's default_solve_site says it belongs; this flag is
+# how the exception is requested, and the rendered block instructs the agent to say in its own
+# artifact that local solving was ASKED FOR -- which is what makes the asked-for case
+# distinguishable from a silent fallback. It wins over a `cloud` site and never touches
+# default_shape.
 #
 # --allow-terminal: forwarded verbatim as skill_validate_input's 2nd positional argument, so a
 # forced /orchestrate dispatch (--research/--plan/--implement on an already-terminal task) can
@@ -272,6 +281,7 @@ model_flag=""
 focus_prompt=""
 territory=""
 offload_ceiling_flag=""
+solve_local_flag="false"
 dispatch_start_ts=""
 phase_number=""
 allow_terminal="false"
@@ -298,6 +308,7 @@ while [ "$#" -gt 0 ]; do
     --focus) focus_prompt="${2:-}"; shift 2 ;;
     --territory) territory="${2:-}"; shift 2 ;;
     --offload-ceiling) offload_ceiling_flag="${2:-}"; shift 2 ;;
+    --solve-local) solve_local_flag="true"; shift ;;
     --dispatch-start-ts) dispatch_start_ts="${2:-}"; shift 2 ;;
     --allow-terminal) allow_terminal="true"; shift ;;
     --pending-gate-finding) pending_gate_finding="${2:-}"; shift 2 ;;
@@ -684,6 +695,19 @@ fi
 # dispatch for an undeclared task type, or a declared one with no policy file, is byte-identical
 # to a pre-change build. `--offload-ceiling N` (this invocation only, no sticky state) overrides
 # the policy's standing ceiling when given; it never widens or replaces the default_shape.
+#
+# THREE BRANCHES, in descending precedence, once a ceiling has resolved:
+#   1. `--solve-local` given -> solving stays on this machine BECAUSE IT WAS ASKED FOR, with an
+#      instruction to say exactly that in the artifact. The flag wins over any policy site, the
+#      same way --offload-ceiling wins over the standing ceiling, and never touches default_shape.
+#   2. the policy's default_solve_site resolves (`cloud` or `local`) -> the dispatch is told where
+#      solving BELONGS rather than that it may choose, and that a run solving in both places is a
+#      failure. The `cloud` arm's over-ceiling case parks and asks; it explicitly does NOT fall
+#      back to a local solve.
+#   3. otherwise -> the site is UNRESOLVED (field absent, unrecognized value, or a deployed policy
+#      lib predating the reader) and the render is BYTE-IDENTICAL to a pre-change build. This is
+#      the degrade-to-today guarantee: an absent or malformed site field never silently mandates
+#      a rent, and Group 31 asserts the byte-identity rather than a substring match.
 solver_cloud_context=""
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib/manifest-routing-lib.sh"
@@ -704,14 +728,63 @@ if [ -n "$_ROUTE_LAST_VALUE" ]; then
     fi
     if [ -n "$_solver_cloud_ceiling" ]; then
       _solver_cloud_shape="$(solver_offload_default_shape 2>/dev/null)" || _solver_cloud_shape=""
-      solver_cloud_context="<solver-cloud-context>"$'\n'
-      solver_cloud_context+="Cloud offload exists for this build: a rented machine can run it instead of this one."$'\n'
-      solver_cloud_context+="Standing authorization: up to \$${_solver_cloud_ceiling} for one run, from ${_solver_cloud_ceiling_source}."$'\n'
-      if [ -n "$_solver_cloud_shape" ]; then
-        solver_cloud_context+="Default shape: $(echo "$_solver_cloud_shape" | jq -r '"\(.provider) \(.server_type)/\(.location)"' 2>/dev/null)."$'\n'
+      # The site is resolved ONLY through the policy lib's own independently-failing reader. A
+      # lib that predates that reader (no such function) resolves to the unresolved branch, which
+      # is byte-identical to a pre-change build -- the same degrade-to-today posture as an
+      # absent field or an unrecognized value.
+      _solver_cloud_site=""
+      if declare -F solver_offload_default_solve_site >/dev/null 2>&1; then
+        _solver_cloud_site="$(solver_offload_default_solve_site 2>/dev/null)" || _solver_cloud_site=""
       fi
-      solver_cloud_context+="Under this ceiling: offload (solver-offload-run.sh) and report what it cost in your own artifact/summary -- an ordinary agent decision, no user_decision needed."$'\n'
-      solver_cloud_context+="Over this ceiling: do NOT offload. Record the candidate (solver-offload-ledger.sh record-candidate) and return a blocking user_decision naming the exact target and estimate -- it parks and surfaces at the next turn boundary. See context/project/solver/domain/offload-authorization.md for the full ladder."$'\n'
+      _solver_cloud_shape_line=""
+      if [ -n "$_solver_cloud_shape" ]; then
+        _solver_cloud_shape_line="Default shape: $(echo "$_solver_cloud_shape" | jq -r '"\(.provider) \(.server_type)/\(.location)"' 2>/dev/null)."
+      fi
+      solver_cloud_context="<solver-cloud-context>"$'\n'
+      if [ "$solve_local_flag" = "true" ]; then
+        # ─── Branch 3: local solving was EXPLICITLY ASKED FOR, this invocation only ───
+        # Wins over a `cloud` site, exactly as --offload-ceiling wins over the standing ceiling.
+        # The "say so in your artifact" instruction is load-bearing: it is what makes an
+        # asked-for local solve distinguishable from a silent fallback by a later reader.
+        solver_cloud_context+="Solving stays on THIS machine for this run, because a local solve was explicitly asked for (--solve-local, this invocation only, no sticky state)."$'\n'
+        solver_cloud_context+="Do not offload. Say in your own artifact/summary that the local solve was ASKED FOR rather than fallen back to -- a reader must be able to tell the two apart."$'\n'
+        solver_cloud_context+="Standing authorization, unused this run: up to \$${_solver_cloud_ceiling} for one run, from ${_solver_cloud_ceiling_source}."$'\n'
+        if [ -n "$_solver_cloud_shape_line" ]; then
+          solver_cloud_context+="${_solver_cloud_shape_line}"$'\n'
+        fi
+        solver_cloud_context+="See context/project/solver/domain/offload-authorization.md for the default solving site and this flag's place in the ladder."$'\n'
+      elif [ "$_solver_cloud_site" = "cloud" ]; then
+        # ─── Branch 2: the standing policy puts solving on the rented machine ───
+        solver_cloud_context+="Solving for this build belongs on a rented machine, not this one. That is the standing policy's default solving site, not a choice to weigh."$'\n'
+        solver_cloud_context+="Solving locally is the exception, taken only when it is asked for (--solve-local). A run that solves in BOTH places is a failure, not a safety margin."$'\n'
+        solver_cloud_context+="Standing authorization: up to \$${_solver_cloud_ceiling} for one run, from ${_solver_cloud_ceiling_source}."$'\n'
+        if [ -n "$_solver_cloud_shape_line" ]; then
+          solver_cloud_context+="${_solver_cloud_shape_line}"$'\n'
+        fi
+        solver_cloud_context+="Under this ceiling: offload (solver-offload-run.sh) and report what it cost in your own artifact/summary -- an ordinary agent decision, no user_decision needed."$'\n'
+        solver_cloud_context+="Over this ceiling: do NOT offload, and do NOT solve locally instead -- a local solve is not the remedy for an over-ceiling estimate. Record the candidate (solver-offload-ledger.sh record-candidate) and return a blocking user_decision naming the exact target and estimate -- it parks and surfaces at the next turn boundary. See context/project/solver/domain/offload-authorization.md for the full ladder."$'\n'
+      elif [ "$_solver_cloud_site" = "local" ]; then
+        # ─── Branch 2b: the standing policy puts solving on this machine ───
+        solver_cloud_context+="Solving for this build belongs on THIS machine. That is the standing policy's default solving site."$'\n'
+        solver_cloud_context+="Do not offload unless the task itself calls for it. A run that solves in BOTH places is a failure, not a safety margin."$'\n'
+        solver_cloud_context+="Standing authorization, if an offload is nonetheless warranted: up to \$${_solver_cloud_ceiling} for one run, from ${_solver_cloud_ceiling_source}."$'\n'
+        if [ -n "$_solver_cloud_shape_line" ]; then
+          solver_cloud_context+="${_solver_cloud_shape_line}"$'\n'
+        fi
+        solver_cloud_context+="See context/project/solver/domain/offload-authorization.md for the full ladder."$'\n'
+      else
+        # ─── Branch 1: the site is UNRESOLVED (field absent, unrecognized, or the deployed
+        # policy lib predates the reader) and no flag was given. This branch is BYTE-IDENTICAL
+        # to the pre-change render -- do not reword it; test-orchestrate-build-dispatch.sh's
+        # Group 31 asserts byte-identity of this whole block, not a substring match.
+        solver_cloud_context+="Cloud offload exists for this build: a rented machine can run it instead of this one."$'\n'
+        solver_cloud_context+="Standing authorization: up to \$${_solver_cloud_ceiling} for one run, from ${_solver_cloud_ceiling_source}."$'\n'
+        if [ -n "$_solver_cloud_shape_line" ]; then
+          solver_cloud_context+="${_solver_cloud_shape_line}"$'\n'
+        fi
+        solver_cloud_context+="Under this ceiling: offload (solver-offload-run.sh) and report what it cost in your own artifact/summary -- an ordinary agent decision, no user_decision needed."$'\n'
+        solver_cloud_context+="Over this ceiling: do NOT offload. Record the candidate (solver-offload-ledger.sh record-candidate) and return a blocking user_decision naming the exact target and estimate -- it parks and surfaces at the next turn boundary. See context/project/solver/domain/offload-authorization.md for the full ladder."$'\n'
+      fi
       solver_cloud_context+="</solver-cloud-context>"
     fi
     # No numeric ceiling resolved (absent/malformed/ceiling-missing policy file, and no
