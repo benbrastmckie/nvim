@@ -1,7 +1,7 @@
 # Implementation Plan: Task #807
 
 - **Task**: 807 - Isolate the input that makes `lake build --no-build` report a transported target out-of-date after `lake cache unstage`, on a real control whose import closure is wider than the synthetic negative control's
-- **Status**: [IMPLEMENTING] (Phases 1-3 closed and committed; Phase 4 part-written and uncommitted; task held pending this revision)
+- **Status**: [COMPLETED] (Phases 1-3 closed and committed; Phase 4 part-written and uncommitted; task held pending this revision)
 - **Effort**: 14.5 hours
 - **Dependencies**: None
 - **Research Inputs**:

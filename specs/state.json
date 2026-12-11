@@ -9563,10 +9563,10 @@
         "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh"
       ],
       "project_number": 807,
-      "status": "implementing",
+      "status": "completed",
       "created": "2026-12-11T15:33:52Z",
-      "last_updated": "2026-12-11T21:56:47Z",
-      "session_id": "sess_1797026207_0fcad3",
+      "last_updated": "2026-12-11T23:00:53Z",
+      "session_id": "sess_1797026368_bdff7b",
       "artifacts": [
         {
           "path": "specs/807_offload_replay_gate_real_control_refusal/reports/01_replay_gate_real_control_refusal.md",
@@ -9582,6 +9582,11 @@
           "path": "specs/807_offload_replay_gate_real_control_refusal/plans/02_cross-machine-key-divergence.md",
           "type": "plan",
           "summary": "cross machine key divergence (backfilled by --sync)"
+        },
+        {
+          "path": "specs/807_offload_replay_gate_real_control_refusal/summaries/02_cross-machine-key-divergence-summary.md",
+          "type": "summary",
+          "summary": "Closes Phases 4-8 of the revised plan; see this file's own Overview/What Changed/Decisions/Follow-ups for the full account."
         }
       ],
       "next_artifact_number": 3,
@@ -9632,7 +9637,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 3
-      }
+      },
+      "completion_summary": "Landed the remote-side evidence capture the diagnosis needed, extended the synthetic negative control to the real key-divergence-over-identical-content failure shape, widened the warm-snapshot fingerprint to the whole dependency closure (measured against the real target repository's own git history), wrote up the cross-machine mechanism with every claim marked at its measured strength and a conditional (not flat) ceiling answer, and redeployed cleanly -- all 7 FAILs recorded at the plan's starting commit are now cleared."
     },
     {
       "task_type": "general",
