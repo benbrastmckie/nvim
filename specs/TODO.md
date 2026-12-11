@@ -1,5 +1,5 @@
 ---
-next_project_number: 821
+next_project_number: 823
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 821
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,807,809,813,819 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,807,809,813,819,821,822 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,808,810,818,820 | 480,530,533,552,559,586,593,670,718,730,745,747,754,807,809 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,812,814,815,816,817 | 533,561,594,719,728,755,794,797,810 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
@@ -106,6 +106,11 @@ next_project_number: 821
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
 
+### Solver Extension
+
+821 [NOT STARTED] — Make the cloud offload transport build the same module set on...
+822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
+
 ### Orchestrate Triage
 
 809 [NOT STARTED] — Surface a blocked task's own reason on the first cycle...
@@ -125,6 +130,26 @@ next_project_number: 821
 ### Uncategorized
 
 ## Tasks
+
+### 822. Plan phase solving site declaration enforcement
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: solver-extension
+- **Dependencies**: None
+
+**Description**: Add declaration-side enforcement for a plan phase's solving site, so an over-ceiling local fallback is recorded rather than silently taken. The authorization ladder already names a plan's per-phase annotation as its fourth override surface and states that omission never wins, but nothing reads plan content to enforce it: the dispatch builder never reads a plan's body. Landing targets: a per-phase `**Solving Site**` field in the plan format (`agent-system/extensions/core/context/standards/plan-format.md`), modeled on the existing `**Verification Tier**` per-phase field with its advisory-WARN-then-`--strict` promotion as the rollout model; and a local-fallback recording subcommand on `agent-system/extensions/solver/scripts/solver-offload-ledger.sh`, which today carries only record-cost, record-load, record-candidate and view, with no local-fallback recording path. New plumbing plus new tests, which is why it is sited on its own rather than folded into the ladder amendment that surfaced it.
+
+---
+
+### 821. Controls generated glob set disagreement
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: solver-extension
+- **Dependencies**: None
+
+**Description**: Make the cloud offload transport build the same module set on both machines for a filesystem-resolved Lake glob target. `ControlsGenerated` is a Lake glob resolved from the filesystem over a directory `.gitignore:5` ignores outright, while the transport ships the committed tip as a bundle, so the local and remote sides build different module sets under one target name, by construction. Landing target: `agent-system/extensions/solver/scripts/solver-offload-run.sh` runs `scripts/gen-controls.sh` from the committed seeds on the remote before building, so generation reproduces the same module set on both sides; generation is deterministic and the seeds are committed, so no owner ruling is needed. This is set agreement under one target name, distinct from the adjacent work on one rented machine serving several targets. Evidence: two independent offload runs against ControlsGenerated and ControlsReach show the defect is not specific to either target.
+
+---
 
 ### 820. Redesign the task-status model and derive BLOCKED for dependency-gated tasks
 - **Status**: [NOT STARTED]

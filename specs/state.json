@@ -1,7 +1,105 @@
 {
   "version": "1.1.0",
-  "next_project_number": 821,
+  "next_project_number": 823,
   "active_projects": [
+    {
+      "project_number": 822,
+      "project_name": "plan_phase_solving_site_declaration_enforcement",
+      "status": "not_started",
+      "task_type": "meta",
+      "description": "Add declaration-side enforcement for a plan phase's solving site, so an over-ceiling local fallback is recorded rather than silently taken. The authorization ladder already names a plan's per-phase annotation as its fourth override surface and states that omission never wins, but nothing reads plan content to enforce it: the dispatch builder never reads a plan's body. Landing targets: a per-phase `**Solving Site**` field in the plan format (`agent-system/extensions/core/context/standards/plan-format.md`), modeled on the existing `**Verification Tier**` per-phase field with its advisory-WARN-then-`--strict` promotion as the rollout model; and a local-fallback recording subcommand on `agent-system/extensions/solver/scripts/solver-offload-ledger.sh`, which today carries only record-cost, record-load, record-candidate and view, with no local-fallback recording path. New plumbing plus new tests, which is why it is sited on its own rather than folded into the ladder amendment that surfaced it.",
+      "topic": "solver-extension",
+      "created": "2026-12-11T21:19:23Z",
+      "last_updated": "2026-12-11T21:19:23Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "plan_phase_solving_site_declaration_enforcement",
+          "project_number": null,
+          "title": "Add declaration-side enforcement for a plan phase solving site so an over-ceiling local fallback is recorded rather than silently taken"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 10,
+          "overlaps-open": 1,
+          "scope-blind": 46
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 810,
+            "project_name": "multi_target_offload_run_one_warm_machine",
+            "shared_paths": [
+              "agent-system/extensions/solver/scripts/solver-offload-ledger.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.01351684370833266
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 46
+      }
+    },
+    {
+      "project_number": 821,
+      "project_name": "controls_generated_glob_set_disagreement",
+      "status": "not_started",
+      "task_type": "meta",
+      "description": "Make the cloud offload transport build the same module set on both machines for a filesystem-resolved Lake glob target. `ControlsGenerated` is a Lake glob resolved from the filesystem over a directory `.gitignore:5` ignores outright, while the transport ships the committed tip as a bundle, so the local and remote sides build different module sets under one target name, by construction. Landing target: `agent-system/extensions/solver/scripts/solver-offload-run.sh` runs `scripts/gen-controls.sh` from the committed seeds on the remote before building, so generation reproduces the same module set on both sides; generation is deterministic and the seeds are committed, so no owner ruling is needed. This is set agreement under one target name, distinct from the adjacent work on one rented machine serving several targets. Evidence: two independent offload runs against ControlsGenerated and ControlsReach show the defect is not specific to either target.",
+      "topic": "solver-extension",
+      "created": "2026-12-11T21:18:59Z",
+      "last_updated": "2026-12-11T21:18:59Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "controls_generated_glob_set_disagreement",
+          "project_number": null,
+          "title": "Make the cloud offload transport build the same module set on both machines for a filesystem-resolved Lake glob target ControlsGenerated"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 8,
+          "scope-blind": 46,
+          "subset-of-open": 3
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "subset-of-open",
+            "project_number": 812,
+            "project_name": "cross_task_warm_solving_queue",
+            "shared_paths": [
+              "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.02441519609737214
+          },
+          {
+            "verdict": "subset-of-open",
+            "project_number": 810,
+            "project_name": "multi_target_offload_run_one_warm_machine",
+            "shared_paths": [
+              "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.031049401403536077
+          },
+          {
+            "verdict": "subset-of-open",
+            "project_number": 807,
+            "project_name": "offload_replay_gate_real_control_refusal",
+            "shared_paths": [
+              "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.02418448905546011
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 46
+      }
+    },
     {
       "project_number": 816,
       "project_name": "return_metadata_state_claim_freshness",
