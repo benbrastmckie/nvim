@@ -267,6 +267,29 @@ else
 fi
 runstate_close "evidence-dir" >/dev/null
 
+# (f) REGRESSION: the two labels the shipped transport actually uses -- "verify-gate-failure"
+# (the verify step's refusal-site capture, already covered above under a generic name) and
+# "remote-build-probe" (the build step's own unconditional capture) -- append as two
+# independent entries when both fire on the SAME run, in call order, with neither disturbing the
+# other. This pins the real label pair by name rather than only the generic append-only property
+# already proven above.
+runstate_open "evidence-two-real-labels" "lbl-evidence-two-real-labels" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+runstate_preserve_evidence "evidence-two-real-labels" "remote-build-probe" "$EVID_FILE_A" >/dev/null 2>&1
+runstate_preserve_evidence "evidence-two-real-labels" "verify-gate-failure" "$EVID_FILE_B" >/dev/null 2>&1
+EVID_REAL_FILE="$(_runstate_file evidence-two-real-labels)"
+EVID_REAL_LABELS="$(jq -r '.evidence[].label' "$EVID_REAL_FILE" | tr '\n' ' ')"
+if [ "$EVID_REAL_LABELS" = "remote-build-probe verify-gate-failure " ]; then
+  common_test_pass "runstate_preserve_evidence: 'remote-build-probe' and 'verify-gate-failure' append as two independent entries, in call order, on the same run"
+else
+  common_test_fail "runstate_preserve_evidence: 'remote-build-probe' and 'verify-gate-failure' append as two independent entries" "labels: $EVID_REAL_LABELS"
+fi
+if [ -d "$(_runstate_dir evidence-two-real-labels)/evidence/remote-build-probe" ] && [ -d "$(_runstate_dir evidence-two-real-labels)/evidence/verify-gate-failure" ]; then
+  common_test_pass "runstate_preserve_evidence: both real labels get their own distinct evidence/<label>/ directory"
+else
+  common_test_fail "runstate_preserve_evidence: both real labels get their own distinct evidence/<label>/ directory" "$(find "$(_runstate_dir evidence-two-real-labels)/evidence" 2>&1)"
+fi
+runstate_close "evidence-two-real-labels" >/dev/null
+
 # =====================================================================
 # Reaper tests: stub adapter, no live API call
 # =====================================================================

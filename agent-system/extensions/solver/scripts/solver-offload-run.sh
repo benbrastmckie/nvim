@@ -225,9 +225,11 @@ if [ "$DRY_RUN" -eq 1 ]; then
   REMOTE_REPO_DIR="${SCRATCH_ROOT}/remote-repo"
   REMOTE_STAGING_DIR="${SCRATCH_ROOT}/remote-staging"
   REMOTE_CACHE_DIR="${SCRATCH_ROOT}/remote-lake-cache"
+  REMOTE_EVIDENCE_DIR="${SCRATCH_ROOT}/remote-evidence-src"
 else
   REMOTE_REPO_DIR="/root/offload-repo"
   REMOTE_STAGING_DIR="/root/offload-staging"
+  REMOTE_EVIDENCE_DIR="/root/offload-evidence"
 fi
 mkdir -p "$SCRATCH_ROOT"
 
@@ -356,6 +358,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && cd ${REMOTE_REPO_DIR} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
       REMOTE_LOG="/root/offload-build.log"
       REMOTE_SENTINEL="/root/offload-build.done"
+      BUILD_REMOTE_FAILED=0
       if [ "$DRY_RUN" -eq 1 ]; then
         # No real remote and no real lake build under dry-run: seed a SYNTHETIC remote staging
         # directory and a matching SYNTHETIC remote lake-cache bookkeeping tree, so the "stage"
@@ -369,6 +372,18 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           echo '"2026-03-17"'
           echo "[\"${FAKE_HASH}\",\"dryrun-fake-artifact.ltar\"]"
         } > "${REMOTE_STAGING_DIR}/outputs.jsonl"
+        # A synthetic staged module and a synthetic native dependency, so the evidence-capture
+        # probe below (run for real against this local stand-in, not merely announced) has
+        # genuine content to find: a real *.trace naming a real ".so" path, so the probe's own
+        # resolve-from-the-trace and sha256sum steps are actually exercised rather than only
+        # reaching an empty-directory best-effort branch every time.
+        mkdir -p "${REMOTE_REPO_DIR}/.lake/build/lib/lean/Fake"
+        FAKE_SO_DIR="${SCRATCH_ROOT}/fake-native-lib"
+        mkdir -p "$FAKE_SO_DIR"
+        FAKE_SO_PATH="${FAKE_SO_DIR}/libFakeDryRun.so"
+        echo "fake native payload" > "$FAKE_SO_PATH"
+        printf '{"depHash":"deadbeef00000000","inputs":[["libs",[["import dynlibs",[["%s","aaaa1111bbbb2222"]]]]]]}' "$FAKE_SO_PATH" \
+          > "${REMOTE_REPO_DIR}/.lake/build/lib/lean/Fake/Module.trace"
       else
         _remote_exec "$HOST_IP" "setsid nohup bash -c '${BUILD_CMD}; echo \$? > ${REMOTE_SENTINEL}' > ${REMOTE_LOG} 2>&1 < /dev/null &"
         # Bounded local poll for the remote sentinel -- survives a dropped SSH connection
@@ -380,10 +395,47 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           fi
           if _remote_exec "$HOST_IP" "test -f ${REMOTE_SENTINEL} && cat ${REMOTE_SENTINEL}" 2>/dev/null | grep -qE '^[1-9]'; then
             echo "[FAIL] build: remote build exited non-zero -- see ${REMOTE_LOG} on the remote" >&2
-            RUN_FAILED=1; break 2
+            BUILD_REMOTE_FAILED=1
+            break
           fi
           sleep 15
         done
+      fi
+
+      # EVIDENCE CAPTURE -- unconditional, after the build step, on success as well as on
+      # failure (never only at the verify-refusal site; see this plan's own Decisions record for
+      # why the narrower site has no cost argument in its favour). NON-FATAL IN EVERY BRANCH: a
+      # failed fetch, an unreachable host, or a missing remote file never changes RUN_FAILED or
+      # the step's own outcome below -- a diagnostic that can fail a run is worse than no
+      # diagnostic. Captures, via solver-offload-remote-probe.sh run through the SAME
+      # _remote_exec seam real mode uses: the remote build log, the cache-env values, every
+      # staged module's own *.trace, and a sha256 digest of every `import dynlibs` member those
+      # traces name (resolved from the traces, never hard-coded).
+      echo "[INFO] build: capturing remote evidence (build log, cache env, staged module traces, import-dynlibs digests) -- best effort, never fatal"
+      if [ "$DRY_RUN" -eq 1 ]; then
+        REMOTE_PROBE_SCRIPT="${SCRIPT_DIR}/lib/solver-offload-remote-probe.sh"
+      else
+        if _remote_copy_to "$HOST_IP" "${SCRIPT_DIR}/lib/solver-offload-remote-probe.sh" "/root/solver-offload-remote-probe.sh"; then
+          REMOTE_PROBE_SCRIPT="/root/solver-offload-remote-probe.sh"
+        else
+          REMOTE_PROBE_SCRIPT=""
+          echo "[WARN] build: could not copy the remote probe script to the remote host -- evidence capture skipped for this run (non-fatal)" >&2
+        fi
+      fi
+      if [ -n "$REMOTE_PROBE_SCRIPT" ]; then
+        if ! _remote_exec "$HOST_IP" "bash '${REMOTE_PROBE_SCRIPT}' '${REMOTE_REPO_DIR}' '${REMOTE_EVIDENCE_DIR}' '${REMOTE_LOG}'" >&2; then
+          echo "[WARN] build: the remote evidence probe reported a non-zero exit (non-fatal -- the probe's own contract is best-effort and its exit status does not change this run's outcome)" >&2
+        fi
+        LOCAL_EVIDENCE_DIR="${SCRATCH_ROOT}/remote-evidence"
+        if _remote_copy_from "$HOST_IP" "$REMOTE_EVIDENCE_DIR" "$LOCAL_EVIDENCE_DIR" >/dev/null 2>&1; then
+          runstate_preserve_evidence "$RUN_ID" "remote-build-probe" "$LOCAL_EVIDENCE_DIR" || true
+        else
+          echo "[WARN] build: could not fetch the remote evidence directory home -- the remote build log, cache env, staged module traces and import-dynlibs digests were not preserved for this run (non-fatal)" >&2
+        fi
+      fi
+
+      if [ "$BUILD_REMOTE_FAILED" -eq 1 ]; then
+        RUN_FAILED=1; break
       fi
       runstate_mark "$RUN_ID" "build"
       ;;

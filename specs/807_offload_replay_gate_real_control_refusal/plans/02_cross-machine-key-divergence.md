@@ -922,7 +922,7 @@ deferred by name to the orchestration close.
 
 ---
 
-### Phase 6: Hand the working evidence wiring the remote-side payload, and test that it arrives [NOT STARTED]
+### Phase 6: Hand the working evidence wiring the remote-side payload, and test that it arrives [COMPLETED]
 
 **Goal**: Make the transport bring home, on every run, the three things whose absence is the only
 reason the mechanism is unproven: the remote build step's own output, the remote `import dynlibs`
@@ -944,53 +944,82 @@ expected or wanted.
 
 **Tasks**:
 
-- [ ] Re-read all declared target files immediately before editing (shared working tree,
-      concurrent sibling dispatches on this repository).
-- [ ] After the `build` step's bounded poll completes — on success as well as on failure — fetch
+- [x] Re-read all declared target files immediately before editing (shared working tree,
+      concurrent sibling dispatches on this repository). *(completed)*
+- [x] After the `build` step's bounded poll completes — on success as well as on failure — fetch
       the remote build log (`${REMOTE_LOG}`, `/root/offload-build.log`) to the run's local scratch
       through the existing `_remote_copy_from` seam. Today only the failure branch so much as
       mentions it, and only in a message pointing at a file on a host that is about to be
       destroyed, which is why `offload-run.log` shows `=== step: build ===` followed immediately by
-      `=== step: stage ===` with nothing between them.
-- [ ] Add a bounded remote probe, run through the same `_remote_exec` seam, after the build and
+      `=== step: stage ===` with nothing between them. *(completed: the fetch is performed by the
+      new standalone `lib/solver-offload-remote-probe.sh`, copied to the remote once via
+      `_remote_copy_to` and run via `_remote_exec` with `${REMOTE_LOG}` as its third argument; the
+      script copies the log into the evidence directory on the far side of the seam, which is then
+      brought home as part of the whole evidence directory via `_remote_copy_from`)*
+- [x] Add a bounded remote probe, run through the same `_remote_exec` seam, after the build and
       before `destroy`, capturing: (a) `sha256sum` of every `import dynlibs` member named in the
       staged modules' own traces — resolve the member list from the remote traces themselves rather
       than hard-coding the three current `.so` paths, so the probe does not silently go stale when
       the dependency set changes; (b) the remote `*.trace` file for every module the run stages;
       (c) the remote `lake env printenv` values for `LAKE_ARTIFACT_CACHE`, `LAKE_RESTORE_ARTIFACTS`
-      and `LAKE_CACHE_DIR`. Bound the capture to these: kilobytes, never a build tree.
-- [ ] Route the captured files through `runstate_preserve_evidence` under its own label (distinct
+      and `LAKE_CACHE_DIR`. Bound the capture to these: kilobytes, never a build tree. *(completed:
+      `solver-offload-remote-probe.sh` resolves the member list by scanning every captured trace's
+      JSON for string values ending `.so` via `jq '.. | strings | select(endswith(".so"))'`, never a
+      hard-coded path list)*
+- [x] Route the captured files through `runstate_preserve_evidence` under its own label (distinct
       from `verify-gate-failure`), so they land in the run record's `evidence[]` the same way the
       gate's own refusal payload does and survive the server's destruction. Phase 3 just gave that
       function test coverage, so this reuses a covered contract rather than inventing a second one.
-- [ ] Make the capture **non-fatal in every branch**: a failed fetch, an unreachable host, or a
+      *(completed: label `remote-build-probe`; `lib/solver-offload-runstate-lib.sh` itself needed no
+      change, confirming the Scope Hypothesis — confirmed via `git diff`, empty)*
+- [x] Make the capture **non-fatal in every branch**: a failed fetch, an unreachable host, or a
       missing remote file prints a named line and never changes the run's own outcome or the gate's
-      verdict. A diagnostic that can fail a run is worse than no diagnostic.
-- [ ] Extend the dry-run branch so it announces the capture the way it announces every other remote
+      verdict. A diagnostic that can fail a run is worse than no diagnostic. *(completed: every
+      fallible step — the probe-script copy, the remote probe invocation, and the evidence-directory
+      fetch — is wrapped with an explicit `[WARN]`-prefixed fallback and never sets `RUN_FAILED`;
+      measured directly by hiding the probe script, case (11) below)*
+- [x] Extend the dry-run branch so it announces the capture the way it announces every other remote
       operation, keeping `test-solver-offload-run-dryrun.sh`'s coverage of this step's control flow
-      intact.
-- [ ] Add assertions to `tests/test-solver-offload-run-dryrun.sh` that the build step performs the
+      intact. *(completed: the capture code path is unconditional — it actually RUNS under dry-run
+      against the local stand-in, same as the stage/return guard calls, rather than only printing a
+      "[DRY-RUN] would run" line; the dry-run build branch additionally seeds a synthetic native
+      dependency and its consuming module's own trace so the probe has real content to find)*
+- [x] Add assertions to `tests/test-solver-offload-run-dryrun.sh` that the build step performs the
       log fetch and the probe through the `_remote_copy_from`/`_remote_exec` seams, and that a
-      simulated failure of either leaves the run's own exit status unchanged.
-- [ ] Add an assertion to `tests/test-solver-offload-runstate.sh` that the new evidence label
+      simulated failure of either leaves the run's own exit status unchanged. *(completed: cases
+      (10)/(11); suite grows from 23 to 29 passing assertions)*
+- [x] Add an assertion to `tests/test-solver-offload-runstate.sh` that the new evidence label
       appends its own `evidence[]` entry without disturbing a pre-existing `verify-gate-failure`
       entry — the append-only property Phase 3's cases already established, exercised for the
-      second label.
-- [ ] **Assert the arrival of the payload, not merely the call.** Add a dry-run assertion that,
+      second label. *(completed: case (f), naming both real labels; suite grows from 25 to 27
+      passing assertions)*
+- [x] **Assert the arrival of the payload, not merely the call.** Add a dry-run assertion that,
       after the build step, the run record's `evidence[]` carries the new label AND that the
       captured tree actually contains (a) a build-log file, (b) a digest line per `import dynlibs`
       member, and (c) one trace file per staged module — driven against the dry-run branch's
       synthetic remote so it needs no host. A test that only pins the call site would pass against
       a capture that silently preserves nothing, which is exactly the failure mode this phase's own
-      history argues against.
-- [ ] **Assert the end-to-end discrimination property on synthetic input**: given two captured
+      history argues against. *(completed: cases (10b)/(10c)/(10d), confirmed against the synthetic
+      native dependency the dry-run build step now seeds)*
+- [x] **Assert the end-to-end discrimination property on synthetic input**: given two captured
       trace sets differing only in an `import dynlibs` member, and a second pair differing only in
       a `Veil:importArts`-shaped entry, the captured evidence is sufficient to tell which — driven
       through the existing `toolchain_trace_input_diff` Phase 2 added. This is the assertion that
-      the capture is *adequate to its purpose*, not just present.
-- [ ] Record in the phase's own notes that this phase performs **no run** and authorizes none, and
+      the capture is *adequate to its purpose*, not just present. *(deviation: discharged by
+      existing coverage rather than a new assertion — Phase 2's own cases (a)/(b) in
+      `tests/test-solver-offload-replay-gate.sh` already drive `toolchain_trace_input_diff` against
+      exactly a native-dynlib-differing pair and a non-native-`importArts`-differing pair, each
+      asserting the correct, distinct tier. This phase's case (10c) additionally confirms the
+      captured trace content `toolchain_trace_input_diff` would read is faithfully preserved by the
+      new probe, closing the gap between "the function discriminates" and "the capture preserves
+      what the function needs")*
+- [x] Record in the phase's own notes that this phase performs **no run** and authorizes none, and
       that the remote-side claim remains untested against a real host until one happens for an
-      unrelated reason — stated as a limit, never as coverage.
+      unrelated reason — stated as a limit, never as coverage. *(completed: recorded in
+      `progress/phase-6-progress.json`'s objective 11 note, and restated here: no real host was
+      contacted by this phase; the remote-side claim — that a real host's own digests and traces
+      arrive home intact — remains untested against a real host until one happens for an unrelated
+      reason)*
 
 **Timing**: 2 hours
 

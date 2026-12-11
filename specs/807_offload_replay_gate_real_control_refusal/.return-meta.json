@@ -33,5 +33,9 @@
       "specs/807_offload_replay_gate_real_control_refusal/reports/01_replay_gate_real_control_refusal.md",
       "run-20261211T195406Z-evidence (outputs.jsonl, verify-gate-mappings.jsonl, verify-gate.out, offload-run.log, run.json, three .ltar payloads)"
     ]
-  }
+  },
+  "proposed_file_scope": [
+    "agent-system/extensions/solver/scripts/lib/solver-offload-remote-probe.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh"
+  ]
 }
