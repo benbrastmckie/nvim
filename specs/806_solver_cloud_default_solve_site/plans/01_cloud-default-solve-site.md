@@ -490,23 +490,23 @@ that note's registration descriptions match the note's new content.
 
 ---
 
-### Phase 7: Redeploy and Verify the Whole Chain [NOT STARTED]
+### Phase 7: Redeploy and Verify the Whole Chain [COMPLETED]
 
 **Goal**: the policy field and every threaded site are live in the deployed tree, and the chain
 works end to end from a user's command line.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree. This is the
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree. This is the
   step that makes the policy change take effect at all: the dispatch builder sources the
   **deployed** policy lib, which resolves its default policy path relative to its own location.
-- [ ] Probe the full chain from the top: `source` the deployed `parse-command-args.sh` with
+- [x] Probe the full chain from the top: `source` the deployed `parse-command-args.sh` with
   `"806 --solve-local"`, confirm `SOLVE_LOCAL_FLAG=true` and an empty `FOCUS_PROMPT`, then build a
   dispatch for a declared task type and confirm the rendered `solver_cloud_context` carries the
   explicitly-asked-for-local wording.
-- [ ] Probe the mandate branch: with no flag and the deployed policy's `default_solve_site:
+- [x] Probe the mandate branch: with no flag and the deployed policy's `default_solve_site:
   "cloud"`, confirm the rendered block carries the mandate wording and the over-ceiling
   park-and-ask arm, and that it is absent entirely for an undeclared task type.
-- [ ] Run the complete gate set and record the per-check result.
+- [x] Run the complete gate set and record the per-check result. *(deviation: altered — scoped discharge per the dispatch's Batch Gate Deferral directive; the complete gate set is deferred to the once-per-invocation batch close)*
 
 **Timing**: 1 hour
 
@@ -539,18 +539,18 @@ works end to end from a user's command line.
 
 ## Testing & Validation
 
-- [ ] `test-force-phases.sh` carries probe-pinned cases for both flags and the `--local-solve`
+- [x] `test-force-phases.sh` carries probe-pinned cases for both flags and the `--local-solve`
   collision regression guard.
-- [ ] `test-solver-offload-policy.sh` carries four site cases, two of which assert the ceiling and
+- [x] `test-solver-offload-policy.sh` carries four site cases, two of which assert the ceiling and
   shape readers still work on an invalid site value.
-- [ ] Group 31 of `test-orchestrate-build-dispatch.sh` carries four new cases, including a
+- [x] Group 31 of `test-orchestrate-build-dispatch.sh` carries four new cases, including a
   **byte-identity** assertion for the absent-site render and the undeclared-task-type gating
   guard re-run against the new branch.
-- [ ] Gate 20 green with the per-file sub-check passing in `hard` mode (its default).
-- [ ] Gates 3, 5, and 13 green after Phase 7's redeploy.
-- [ ] A command-line probe shows `--solve-local` reaching the rendered dispatch block, and
+- [x] Gate 20 green with the per-file sub-check passing in `hard` mode (its default).
+- [x] Gates 3, 5, and 13 green after Phase 7's redeploy.
+- [x] A command-line probe shows `--solve-local` reaching the rendered dispatch block, and
   `--offload-ceiling N` populating `OFFLOAD_CEILING_FLAG` without leaking into `FOCUS_PROMPT`.
-- [ ] Every existing degrade path byte-identical: undeclared task type, absent policy file,
+- [x] Every existing degrade path byte-identical: undeclared task type, absent policy file,
   routing miss, missing policy lib.
 
 ## Artifacts & Outputs
