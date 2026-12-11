@@ -42,10 +42,11 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-11T03:45:04Z -- session sess_1796954972_9cee4b
+Recorded 2026-12-11T21:03:30Z -- session sess_1797017406_23f78c
 
 ```
-806 completed       Make the cloud the default solving site, with local solving asked for explicitly
+807 hold            Find why the offload replay gate refuses a real control whose import closure ...
+811 completed       offload_authorization_over_ceiling_local_fallback
 ```
 
 ### Dispatch order
@@ -57,9 +58,9 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 655, 670, 671, 674, 686, 718, 730, 745, 747, 754, 757, 768, 775, 794
-2. 561, 566, 576, 594, 605, 672, 679, 719, 728, 749, 755, 797, 801
-3. 454, 595, 720, 729, 769, 798
+1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 768, 775, 807, 809, 813, 819
+2. 561, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 794, 797, 801, 808, 810, 818, 820
+3. 454, 595, 720, 729, 769, 798, 812, 814, 815, 816, 817
 4. 596, 641, 721
 5. 642, 722
 
@@ -76,9 +77,10 @@ Settle which paths a phase commit may drop and from which root, detect a phase t
 
 **Batch 1** -- The last gate clause: declare generated paths, held behind the live cycle-budget repair
 
+No command until 809 lands -- blocked by an out-of-batch predecessor not in this batch.
+
 ```
-/orchestrate 655
-655 ready           Declare generated paths so they collapse in review
+655 blocked:809     Declare generated paths so they collapse in review
 ```
 
 <a id="milestone-m17"></a>
@@ -403,10 +405,23 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 672 HOLD            Classify every remaining project-root consumer as code-root, state-root or both
 674 HOLD            Build batch worktree cleanup, retention on partial batches, and orphan report...
 686 HOLD            Create the per-batch worktree and batch branch when isolation is declared on
+807 HOLD            Find why the offload replay gate refuses a real control whose import closure ...
 769 blocked:755     Bring the orchestrator eager-load budget back under baseline, trim before bump
+794 blocked:809     reduce_orchestrate_per_phase_overhead
 797 blocked:745     A command that answers which batch to run next, scoped to a goal and ranked b...
 798 blocked:797     A task can name a prerequisite in another repository, surfaced but never gating
+808 blocked:807     Account for the rented machine solving one control nearly three times slower ...
+810 blocked:807     multi_target_offload_run_one_warm_machine
+812 blocked:810     cross_task_warm_solving_queue
+814 blocked:794     revision_cannot_rebrief_live_dispatch
+815 blocked:533,794 memory_precondition_before_local_build
+816 blocked:794     return_metadata_state_claim_freshness
+817 blocked:533,794 halted_dispatch_is_resumable_not_terminal
+818 blocked:559     Evaluate and narrowly integrate the Jev decision model into the agent harness
+820 blocked:809     Redesign the task-status model and derive BLOCKED for dependency-gated tasks
 757 ready           fix_backlog_prompt_filter_arg_strlen
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...
-794 ready           reduce_orchestrate_per_phase_overhead
+809 ready           Surface a blocked task's own reason on the first cycle instead of dropping it...
+813 ready           Recommend a clean git tree before a NixOS rebuild in the nix extension
+819 ready           A spilled jq binding is unreachable via $ARGS.named, silently nulling a writt...
 ```
