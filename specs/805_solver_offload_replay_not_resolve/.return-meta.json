@@ -1,0 +1,83 @@
+{
+  "status": "researched",
+  "task_number": 805,
+  "phase": "research",
+  "dispatch_seq": 1,
+  "findings_count": 13,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/805_solver_offload_replay_not_resolve/reports/01_offload-replay-not-resolve.md",
+      "summary": "Refutes the absolute-build-path diagnosis, identifies the native dependency dynlib content hash as the real freshness discriminator (confirmed on the real control module's trace), measures two one-line knobs that each make a transplanted tree replay, names lake build --no-build as the mechanical replay gate and negative control, and records the preflight/policy default-shape and provider-diagnostic defects with their fixes."
+    }
+  ],
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Five work items span run.sh, preflight.sh, provider.sh, two doc surfaces, two existing test suites and one new test, with a hard ordering: set the environment and add the verification gate, then measure one live cross-machine run, then decide whether any dependency-tree carrier is needed, then redeploy and restore the policy ceiling last.",
+    "evidence": [
+      "task description's absolute-build-path diagnosis refuted by local measurement (identical depHash across two builds at different paths; full tree replayed at a third path)",
+      "real discriminator identified and confirmed on the real repository: 3 import-dynlibs content-hash inputs (smt, cvc5, auto) in the control module's trace",
+      "candidate 'carry the tree but exclude native .so' refuted by measurement (deleting a dynlib makes the target out-of-date)",
+      "two independent knobs measured to flip the up-to-date verdict on a tree matching the failure shape (LAKE_ARTIFACT_CACHE=true; lake build --old), neither set by the transport today",
+      "three code defects located by reading: stage/unstage run without LAKE_ARTIFACT_CACHE despite the guard header requiring it; no post-unstage verification exists at all; preflight hardcodes ccx13 against an authorized ccx43 and never sources the policy library",
+      "one question genuinely needs a live rental and is marked CORPUS-UNVERIFIED, making it a measurement phase inside the plan rather than another research round",
+      "ordering constraint: the redeploy and the ceiling_usd restore must land after the code changes, and the deployed policy mirror currently advertises 5.00 against a source-store hold of 0"
+    ]
+  },
+  "metadata": {
+    "session_id": "sess_1796948399_e0501d_805",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": [
+      "orchestrator",
+      "research",
+      "general-research-agent"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "A Lean module whose import closure crosses a precompileModules/extern_lib dependency records an 'import dynlibs' entry in its .trace inputs carrying that shared library's CONTENT HASH. That hash is a freshness input, so a cross-machine artifact transplant fails to replay whenever the two machines' dynlib bytes differ (NixOS vs Ubuntu linkage), no matter how faithfully the root package's own artifacts are carried. Absolute build paths are NOT a freshness input: two independent builds at different paths produce identical depHash and identical per-input hashes, differing only in the replayed diagnostic log text and setup.json's output path. Lake trusts the .hash sidecar and never re-reads the library's bytes unless --rehash is passed, but the file must be present: deleting it makes the consumer out-of-date.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/805_solver_offload_replay_not_resolve/reports/01_offload-replay-not-resolve.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "lake",
+        "freshness",
+        "precompileModules",
+        "dynlib",
+        "trace",
+        "cross-machine"
+      ]
+    },
+    {
+      "content": "lake build --no-build <target> is a deterministic, prospective replay gate: exit 0 with 'All targets up-to-date (N jobs).' when nothing would be built, exit 3 with 'error: target is out-of-date and needs to be rebuilt' plus the module name otherwise (measured on Lake 5.0.0-src+eb6cafb / Lean 4.35.0). It is strictly stronger than sampling ps for lean/cvc5 processes to prove no solve happened: exit 0 establishes that no job will run at all, whereas sampling can only report that no process was observed and can miss a short one. The same command with the transplant withheld is the matching negative control.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/805_solver_offload_replay_not_resolve/reports/01_offload-replay-not-resolve.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "lake",
+        "no-build",
+        "replay",
+        "negative control",
+        "verification gate"
+      ]
+    },
+    {
+      "content": "A shell command chain of the form 'VAR=value cmd1 && cmd2' scopes the assignment to cmd1 only; cmd2 runs without it. This bit the solver offload transport: LAKE_ARTIFACT_CACHE=true prefixes the remote 'lake build' but not the 'lake cache stage' after the &&, and the local 'lake cache unstage' sets it nowhere, even though both the guard library's header and cloud-offload.md assert the local unstage requires it. When a library header or context doc asserts an environment requirement, grep for the variable across the scripts rather than trusting the assertion.",
+      "category": "PATTERN",
+      "source_artifact": "specs/805_solver_offload_replay_not_resolve/reports/01_offload-replay-not-resolve.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "shell",
+        "environment variable",
+        "command chain",
+        "documentation drift",
+        "audit"
+      ]
+    }
+  ],
+  "modified_files": [
+    "specs/805_solver_offload_replay_not_resolve/reports/01_offload-replay-not-resolve.md"
+  ],
+  "next_steps": "Run /orchestrate 805 to create implementation plan"
+}

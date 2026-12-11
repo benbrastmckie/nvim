@@ -103,7 +103,7 @@ next_project_number: 807
 ### Uncategorized
 
 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
-805 [NOT STARTED] — Make an offloaded solve replay locally instead of re-solving,...
+805 [RESEARCHED] — Make an offloaded solve replay locally instead of re-solving,...
   └─ 806 [NOT STARTED] — Make the cloud the default solving site, with local solving...
 
 ## Tasks
@@ -128,9 +128,10 @@ SHARED FILE TERRITORY, stated so a batch can order it rather than discover it: a
 ---
 
 ### 805. Make an offloaded solve replay locally instead of re-solving, without poisoning the local .lake
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Dependencies**: None
+- **Research**: [805_solver_offload_replay_not_resolve/reports/01_offload-replay-not-resolve.md]
 
 **Description**: Make a remote solve replay locally instead of re-solving, and reconcile the preflight default shape with the authorized one. The offload transport provisions, builds and returns correctly today, but the final link does not replay: the carried outputs are re-solved on arrival, so a run pays for the remote solve and then solves again locally.
 
