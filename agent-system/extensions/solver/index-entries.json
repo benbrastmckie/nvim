@@ -181,7 +181,7 @@
     },
     {
       "path": "project/solver/domain/cloud-offload.md",
-      "line_count": 200,
+      "line_count": 332,
       "load_when": {
         "agents": [
           "solver-research-agent",
@@ -194,7 +194,7 @@
       },
       "domain": "project",
       "subdomain": "solver",
-      "summary": "The cloud offload transport: provider adapter seam, two-sided root-package guard, native-building-set fingerprint, resumable run script, warm image, the cost model (price table, cost library, ledger, estimator), and the toolchain's own caveats",
+      "summary": "The cloud offload transport: provider adapter seam, two-sided root-package guard, native-building-set fingerprint, resumable run script with its post-unstage replay gate, warm image, the cost model (price table, cost library, ledger, estimator), cross-machine freshness (the dependency dynlib content hash, the LAKE_ARTIFACT_CACHE 2x2, and why no dependency tree is carried), and the toolchain's own caveats",
       "keywords": [
         "cloud-offload",
         "lake",

@@ -185,6 +185,138 @@ Lake's own job count (1329 jobs, reproduced exactly across two independent real 
 the same dependency pins) -- stated explicitly as a **proxy, not a resource unit**. No new unit
 is invented here.
 
+## Cross-Machine Freshness: Why a Returned Solve Can Fail to Replay
+
+A root module carried home from a rented machine is not automatically up-to-date locally, and the
+reason is neither the build path nor the fidelity of the carried artifacts.
+
+### The mechanism: a native dependency's dynlib content hash
+
+A Lean module whose import closure crosses a `precompileModules` / `extern_lib` dependency records
+an `import dynlibs` entry in its `.trace` `inputs`, carrying that shared library's **content
+hash**:
+
+```
+["libs", [["import dynlibs", [[".../dep/.lake/build/lib/libdep_Dep.so", "4f7af029c97e921f"]]],
+          ["package external libraries", "00000000000006bb"],
+          ["module dynlibs",             "00000000000006bb"],
+          ["module plugins",             "00000000000006bb"]]]
+```
+
+On the real target repository's control module
+(`LogosAgentSystems/SF1/Controls/ReachEveryCommand.trace`, `depHash 9139088f476f79c2`) that input
+carries exactly three entries:
+
+| dependency library | recorded content hash |
+|---|---|
+| `.lake/packages/smt/.lake/build/lib/libsmt_Smt.so` | `c8f8de6e29e5bc92` |
+| `.lake/packages/cvc5/.lake/build/lib/libcvc5_cvc5.so` | `26547c7ed1e8e936` |
+| `.lake/packages/auto/.lake/build/lib/libauto_Auto.so` | `1fba1ebee78d0403` |
+
+These are the same three packages the fingerprint library's native-building-set derivation names.
+A control module's freshness therefore depends on the **bytes of three platform-linked shared
+libraries**. An Ubuntu-built and a NixOS-built `.so` of the same pinned revision differ in bytes,
+so the module is out-of-date locally however faithfully the root package itself is carried.
+
+**Absolute build path is NOT a freshness input.** Two independent builds of the same sources at
+two different absolute paths produce identical `depHash` and identical per-input hashes; the
+diff between their `.trace` files is confined to the `log` array (the replayed `lean` command
+line, which embeds paths) and `setup.json`'s output path. A root-package-only transplant replays
+at a third, unrelated path when no native dependency is involved. The source path appears in
+`inputs` as a *key*, paired with a hash that does not depend on it.
+
+### The dynlib must be present, but its bytes are not re-read
+
+Lake trusts the `.so.hash` sidecar rather than re-hashing the library: appending a byte to a
+dependency `.so` without touching its sidecar leaves the verdict up-to-date, while the same tree
+under `--rehash` ("hash all files for traces (do not trust `.hash` files)") reports out-of-date.
+So on a replay the carried library is never read, let alone loaded.
+
+It must nevertheless **exist as a file**: deleting a dependency's `.so` files while keeping
+everything else reports out-of-date, naming the dependency's own `:dynlib` job. Carrying a
+dependency tree with its native libraries stripped out therefore does not replay. Forging a
+sidecar to make an absent or stub library look fresh would be unsound and `--rehash` would expose
+it.
+
+### The decisive 2x2
+
+Measured on a tree built to the cross-machine failure shape -- dependency tree built
+independently, root build directory wiped and then restored by a real `lake cache stage` +
+`lake cache unstage`, and the dependency dynlib's `.hash` sidecar set to a different value (that
+is, "the native library present locally is not the one the root was built against", which is
+precisely what a NixOS/Ubuntu pair produces) -- then `lake build --no-build`:
+
+| | `LAKE_ARTIFACT_CACHE` unset | `LAKE_ARTIFACT_CACHE=true` |
+|---|---|---|
+| default | **exit 3, out-of-date** | exit 0, `All targets up-to-date (11 jobs).` |
+| `--old` | exit 0, `All targets up-to-date (11 jobs).` | exit 0, `All targets up-to-date (11 jobs).` |
+
+Each knob flips the verdict on its own. `LAKE_ARTIFACT_CACHE=true` plausibly resolves the
+module's outputs out of the content-addressed cache that `unstage` has just populated, instead of
+recomputing the dependency-side input; `--old` is documented as "only rebuild modified modules
+(ignore transitive deps)", so it plausibly drops the `import dynlibs` input from consideration.
+Which mechanism each knob uses is a hypothesis; that each one flips this tree is measured.
+
+A related property worth knowing before building a probe around this: a build performed **with**
+`LAKE_ARTIFACT_CACHE=true` writes its outputs into the content-addressed cache, and a later
+`--no-build` query against the **same** cache directory resolves them as up-to-date even with the
+variable unset. A probe that uses one cache directory for both sides of a simulated transport
+therefore measures nothing. One cache directory per side is both the correct isolation and the
+faithful model.
+
+### Decisions this settles
+
+- **`LAKE_ARTIFACT_CACHE=true` is the instrument, at all three staging sites.** The remote
+  `lake build` **and** the `lake cache stage` after it (one `export` at the head of the remote
+  shell, not a `VAR=value cmd` prefix, which would scope the assignment to `lake build` alone);
+  the local `lake cache unstage`; and the local replay gate with the build that follows it. The
+  local sites go through `toolchain_lake_cached` in `lib/solver-offload-toolchain-lib.sh`, a named
+  opt-in wrapper rather than a change to `toolchain_lake` itself, so the read-only
+  `lake cache --help` and `lake env printenv` probes are unaffected.
+- **`--old` is not adopted.** It flips the verdict too, but "ignore transitive deps" would also
+  suppress a genuine local dependency change, and confining it to the gate alone would need the
+  fingerprint as a compensating guard. The cache variable is what this transport's own
+  documentation already asserts is required, so setting it is a correction rather than a new
+  mechanism.
+- **The staging transport is kept; no dependency tree is carried.** A `lake pack` tarball has no
+  `outputs.jsonl`, so `guard_check_mappings`'s remote-side ownership derivation would have nothing
+  to read and would need re-anchoring on a tarball member list -- a weaker check. The guard needs
+  no change under the retained transport.
+- **Carrying a dependency tree into a live `.lake` is rejected, not managed.** The rented
+  machine's Ubuntu userland resolves `libc.so.6` to `/lib/x86_64-linux-gnu/libc.so.6` for both the
+  Lean binary and `libcvc5_cvc5.so`; a NixOS machine resolves the same lookup through `nix-ld` to
+  a `/nix/store` glibc. Neither path exists on the other machine, so unpacking the remote tree
+  over a live `.lake` would place foreign-linked native libraries where a later build that
+  genuinely needs cvc5 would load them. **This hazard is not disproved by the sidecar finding
+  above**: on a replay the library is never read and its bytes are trusted via the sidecar, so a
+  design that does carry a dependency tree faces the hazard exactly as measured. Carrying no
+  dependency tree removes it rather than managing it.
+- **A scratch replay root is also rejected.** It leaves the repository's own `.lake` permanently
+  cold, so every ordinary local `lake build` of an offloaded target still re-solves.
+
+### The replay gate
+
+`solver-offload-run.sh`'s `verify` step runs `lake build --no-build -o <scratch> --package
+<root_pkg> <target>` inside the same exclusive `flock` the `unstage` step uses, and fails the run
+on a non-zero exit. `-o` is required, not optional: Lake refuses `--package` without it
+(`error: --package requires -o`). The mappings file is written into the run's own scratch
+directory, never into the target repository.
+
+Exit 0 is the replay proof, answered before any job is dispatched. The process census that
+follows on the real build -- `pgrep -x lean` and `pgrep -x cvc5`, exact-name matching rather than
+`pgrep -f`, which would match the sampler's own command line -- is corroboration, not the gate: a
+sample can only report that it did not happen to see a solver and cannot exclude a short one.
+`tests/test-solver-offload-replay-gate.sh` is the negative control that keeps the gate honest, and
+it reproduces the failure shape above synthetically with no Lean dependency download.
+
+### Standing authorization
+
+The standing `ceiling_usd` in `offload-policy.json` is what authorizes spend, and the deployed
+`.claude/` mirror is what a dispatch actually reads at prompt-composition time. The two converge
+only on a redeploy, so a ceiling edit in the source store is not in force in a repository until
+`deploy-headless.sh` has run there. Treat the deployed mirror's value as the operative one when
+reasoning about what an automatic run may spend.
+
 ## The Toolchain's Own Caveats
 
 - The Lake artifact cache is documented as experimental.

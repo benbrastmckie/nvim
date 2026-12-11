@@ -279,6 +279,12 @@ run as written. No path outside this file is the sole carrier of a probe's conte
 
 ## See Also
 
+- `context/project/solver/domain/cloud-offload.md`, "Cross-Machine Freshness" — a different
+  question from this file's: not which declarations a declaration depends on, but why Lake
+  considers a BUILT module out of date. A module whose import closure crosses a
+  `precompileModules`/`extern_lib` dependency records that dependency's dynlib content hash in
+  its `.trace`, so an unexpected rebuild of a module you did not touch is usually a native
+  dependency's bytes changing, not a source or declaration dependency at all.
 - `context/project/lean4/patterns/external-library-dependency-assessment.md` — applies this same
   import-closure technique to a different question: not "what does this one declaration depend
   on inside my own repository" but "how much of an external library's source would actually need

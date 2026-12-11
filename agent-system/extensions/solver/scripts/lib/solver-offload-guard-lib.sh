@@ -59,11 +59,26 @@
 #
 # TOOLCHAIN CAVEATS (recorded here, where a reader meets them, not only in the context note):
 #   - The Lake artifact cache is documented as experimental.
-#   - Both the remote build and the local unstage need LAKE_ARTIFACT_CACHE=true.
+#   - LAKE_ARTIFACT_CACHE=true is needed at THREE sites, which the run script sets as follows:
+#     (1) the remote `lake build` AND the `lake cache stage` after it -- one `export` at the head
+#         of the remote shell, because a `VAR=value cmd` prefix would scope the assignment to
+#         `lake build` alone and the stage step would never see it;
+#     (2) the local `lake cache unstage`;
+#     (3) the local `verify` step's replay gate (`lake build --no-build`) and the corroborating
+#         build that follows it.
+#     Sites (2) and (3) go through `toolchain_lake_cached` in solver-offload-toolchain-lib.sh, a
+#     named opt-in wrapper rather than a change to `toolchain_lake` itself, so this library's own
+#     read-only probes are unaffected. See context/project/solver/domain/cloud-offload.md's
+#     "Cross-Machine Freshness" section for the measured 2x2 behind this.
 #   - A tool that reads the build directory afterward (rather than only the cache) needs
 #     LAKE_RESTORE_ARTIFACTS -- this guard itself never reads the build directory, only the
 #     staging directory and the cache's own outputs/ bookkeeping, so it needs neither variable
-#     set to operate; they matter to the CALLER's build/unstage steps, not to this check.
+#     set to operate; they matter to the CALLER's build/unstage/verify steps, not to this check.
+#   - This guard's own LOGIC needs no change under the cross-machine freshness finding: its
+#     remote-side check is anchored on `outputs.jsonl` and on
+#     $LAKE_CACHE_DIR/outputs/<pkg>/<hash>.json, and its local-side check on a sha256 of the
+#     validated outputs.jsonl -- all transport-level objects, none of them dependent on how
+#     freshness is resolved.
 #   - lean4 #15958: an `extern_lib`/custom-target job's artifacts are filed under whichever root
 #     fetched them first, and the dependency's own `enableArtifactCache` setting is ignored --
 #     this is the upstream mechanism this guard exists for (a dependency's native artifact can

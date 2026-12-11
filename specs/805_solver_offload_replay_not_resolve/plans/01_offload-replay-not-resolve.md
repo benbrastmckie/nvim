@@ -667,7 +667,7 @@ before editing, and reports any additional site rather than silently widening th
 
 ---
 
-### Phase 5: Record the Mechanism, the Measurement and the Decision [NOT STARTED]
+### Phase 5: Record the Mechanism, the Measurement and the Decision [COMPLETED]
 
 **Goal**: The real freshness mechanism, the 2x2 that settles the design, and the decision to keep
 the staging transport are recorded where the next reader of this transport will find them, and
@@ -675,7 +675,7 @@ findable from the Lean side.
 
 **Tasks**:
 
-- [ ] Add a new section to
+- [x] Add a new section to
   `context/project/solver/domain/cloud-offload.md` recording: the `import dynlibs` `.trace` input
   structure, quoted, with the three real entries measured on the control module
   (`libsmt_Smt.so c8f8de6e29e5bc92`, `libcvc5_cvc5.so 26547c7ed1e8e936`,
@@ -685,46 +685,46 @@ findable from the Lean side.
   `--old`; the decision to keep the staging transport, with `guard_check_mappings`'s
   `outputs.jsonl` anchoring as the reason; and that absolute build path is NOT a freshness input,
   so the carried-Ubuntu-library hazard is removed by carrying no dependency tree rather than
-  managed.
-- [ ] Record in the same section that the carried `.so` hazard is not disproved: on a replay the
+  managed. *(completed: "Cross-Machine Freshness: Why a Returned Solve Can Fail to Replay", with the trace structure quoted, all three measured entries, and every decision named)*
+- [x] Record in the same section that the carried `.so` hazard is not disproved: on a replay the
   library is never read and its bytes are trusted via the `.hash` sidecar, so any future design
-  that does carry a dependency tree into a live `.lake` faces the hazard exactly as measured.
-- [ ] Record the gap left open by this task: the deployed mirror advertised `ceiling_usd 5.00`
+  that does carry a dependency tree into a live `.lake` faces the hazard exactly as measured. *(completed)*
+- [x] Record the gap left open by this task: the deployed mirror advertised `ceiling_usd 5.00`
   while the source store held `0`, so the hold was not in force in this repository; Phase 6's
-  redeploy is what synchronises the two, and the ceiling it synchronises to is `5.00`.
-- [ ] Amend `scripts/lib/solver-offload-guard-lib.sh`'s header so its existing assertion that
+  redeploy is what synchronises the two, and the ceiling it synchronises to is `5.00`. *(completed: recorded as the operative-value rule -- the deployed mirror is what a dispatch reads, and the two converge only on a redeploy)*
+- [x] Amend `scripts/lib/solver-offload-guard-lib.sh`'s header so its existing assertion that
   "both the remote build and the local `unstage` need `LAKE_ARTIFACT_CACHE=true`" names the three
   sites the code now actually sets it at, including the new verify step. The guard's own logic is
   NOT changed — work item (b) is satisfied by the stronger statement that no guard change is
-  required under the retained staging transport.
-- [ ] Add a one-line pointer from
+  required under the retained staging transport. *(completed: the three sites are now named, with the reason the remote `export` is not a `VAR=value cmd` prefix; the guard's logic is unchanged and the header now says so explicitly)*
+- [x] Add a one-line pointer from
   `context/project/lean4/patterns/dependency-tracing.md` to the new `cloud-offload.md` section, so
   a proof author hitting an unexpected rebuild finds the mechanism from the Lean side. That file
   covers declaration dependencies; the pointer distinguishes build freshness as a separate
-  question.
-- [ ] Review `agent-system/extensions/solver/index-entries.json`'s `summary` for
+  question. *(completed: added to the See Also section, distinguishing build freshness from declaration dependency)*
+- [x] Review `agent-system/extensions/solver/index-entries.json`'s `summary` for
   `project/solver/domain/cloud-offload.md` against the new content and reach a stated conclusion.
   The current summary ENUMERATES the file's subjects ("provider adapter seam, two-sided
   root-package guard, native-building-set fingerprint, resumable run script, warm image, the cost
   model ..., and the toolchain's own caveats"), so adding a cross-machine-freshness section makes
   that enumeration incomplete: expect to extend it. Do not record "no change required" without
-  having read it against the written section.
-- [ ] Review `agent-system/extensions/solver/README.md`'s table row for the same file (line 75)
+  having read it against the written section. *(completed: EXTENDED -- the summary enumerates the file's subjects, so a new section made the enumeration incomplete)*
+- [x] Review `agent-system/extensions/solver/README.md`'s table row for the same file (line 75)
   against the new content and reach a stated conclusion. It carries the same enumeration as the
-  index summary plus a prior review note, so the same expectation applies.
-- [ ] Review `agent-system/extensions/lean/index-entries.json`'s `summary` for
+  index summary plus a prior review note, so the same expectation applies. *(completed: EXTENDED, with the stated conclusion written into the row's own Review conclusion column)*
+- [x] Review `agent-system/extensions/lean/index-entries.json`'s `summary` for
   `project/lean4/patterns/dependency-tracing.md` against the one-line pointer and reach a stated
   conclusion. Its summary describes four probe shapes and the `#print axioms` limitation, which a
   cross-reference pointer plausibly does not change — but state that conclusion from a read, not
   as an assumption. There is no README table row for this file in
   `agent-system/extensions/lean/README.md` (confirmed at plan time), so only the index summary
-  applies on the Lean side.
-- [ ] Reconcile both extensions' `index-entries.json` `line_count` fields for the two edited
+  applies on the Lean side. *(completed: NO CHANGE REQUIRED, concluded from a read of the summary and keywords -- the file's subject is unchanged and the addition is a See Also entry pointing at a different question; the pre-existing See Also entry is likewise unnamed in that summary. Confirmed 0 README table rows on the lean side)*
+- [x] Reconcile both extensions' `index-entries.json` `line_count` fields for the two edited
   markdown files by running `bash .claude/scripts/generate-context-line-counts.sh --write`, which
   writes to the source store and needs only the already-deployed `scripts/` tree, not a redeploy
   of this phase's own edits. No phase of this plan edits that script, so it carries no stale-logic
   hazard. Current values at plan time: `cloud-offload.md` 200 lines, `dependency-tracing.md` 286
-  lines.
+  lines. *(completed: 2 changed of 616 checked; both confirmed by direct comparison against wc -l, 332 and 292, not by the generator's exit code alone)*
 
 **Timing**: 1.5 hours
 
@@ -771,6 +771,48 @@ cross-cutting surface no single-file lint covers.
 - Gates 3, 5 and 13 are NOT asserted clean here. Gate 3's doc-lint Rule R could pass after the
   `line_count` reconciliation, but gate 5 cannot: five phases of undeployed source-store edits are
   now committed. All three are deferred BY NAME to Phase 6.
+
+#### Verification Notes (measured)
+
+- `verify-deploy.sh --skip-slow --only-gate 4` exits **0**: `[PASS] task-reference lint reports
+  no findings`, `1 check(s), 0 failure(s)`. Both edited markdown files are deliverables outside
+  `specs/**` and neither cites a task number.
+- `line_count` reconciliation confirmed BY COMPARISON, not by the generator's exit code:
+  `project/solver/domain/cloud-offload.md` recorded **332** / actual **332**;
+  `project/lean4/patterns/dependency-tracing.md` recorded **292** / actual **292**. The generator
+  reported 616 entries checked, 614 exact, 2 changed.
+- `run-all.sh --only test-index-entries-schema.sh,test-generate-context-line-counts.sh,test-lint-extension-readme-table.sh,test-solver-offload-guard.sh`
+  exits 0, **4 of 4** passing.
+- **Registration-description conclusions, each from a read of the written content**:
+  - `agent-system/extensions/solver/index-entries.json`, `project/solver/domain/cloud-offload.md`:
+    **EXTENDED.** The summary ENUMERATES the file's subjects, so a new section on cross-machine
+    freshness made the enumeration incomplete rather than merely less detailed. It now names the
+    replay gate on the run script and cross-machine freshness (the dependency dynlib content hash,
+    the `LAKE_ARTIFACT_CACHE` 2x2, and why no dependency tree is carried).
+  - `agent-system/extensions/solver/README.md`, same file's table row: **EXTENDED**, with the
+    conclusion written into the row's own `Review conclusion` column. The row's separate
+    authorization-ladder note remains correct and is still properly absent from an enumeration of
+    the transport's own subjects.
+  - `agent-system/extensions/lean/index-entries.json`,
+    `project/lean4/patterns/dependency-tracing.md`: **NO CHANGE REQUIRED** -- and this conclusion
+    is from a read, not an assumption. The summary names the file's own subject (tracing whether
+    one declaration depends on another; four probe shapes; why `#print axioms` cannot answer it),
+    which the addition does not alter: the addition is a `## See Also` entry pointing at a
+    DIFFERENT question (why Lake considers a built module out of date). The file's pre-existing
+    See Also entry is likewise not named in that summary, so naming only the new one would make
+    the summary inconsistent with its own convention. `grep -c 'dependency-tracing.md'
+    agent-system/extensions/lean/README.md` returns **0**, confirming the plan's prediction that
+    only the index summary applies on the Lean side.
+- Batch Gate Deferral honoured: the scoped discharge was
+  `verify-touched.sh --task-dir <task dir> --session <sid> --dispatch-seq 3 --jobs 4` over this
+  phase's six touched paths, run DETACHED under a bounded `kill -0` waiter (29 suites selected).
+  Result: **28 passed, 1 failed (1 EXPECTED, 0 NEW), 29 total**, plus the OWED fallback set at
+  **102 passed, 0 failed, 102 total**. The one expected failure is again
+  `test-gate-cache-equivalence.sh`, the documented pre-existing `load-sensitive` / `needs-owner`
+  row, unrelated to this work. Worth noting: the selected set included
+  `test-check-record-versioning.sh` and `test-record-version-patterns.sh`, both of which passed --
+  so the new prose carries no record-versioning language. The complete gate set is deferred to the
+  once-per-invocation batch close, not run independently here.
 
 ---
 
