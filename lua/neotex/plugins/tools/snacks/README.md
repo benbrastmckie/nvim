@@ -88,6 +88,17 @@ snacks/
 - **Treesitter integration** with block detection disabled
 - **Minimum size requirements** for scope detection
 
+### Todo Checklist Popup
+
+#### 10. **Scratch Buffers** (`scratch`)
+- Hosts the floating todo checklist popup opened by `<leader>tt`
+  (`lua/neotex/plugins/editor/which-key.lua`), at a fixed `file` path so the buffer is a
+  live checkmate.nvim buffer rather than one of snacks' own hashed-name scratch files
+- `autowrite` is disabled for this one popup; a custom `BufHidden` autocmd performs the
+  equivalent write deferred via `vim.schedule` instead -- see
+  `lua/neotex/plugins/tools/checkmate.lua`'s wiring for why the synchronous default would
+  silently defeat checkmate's own save serialization
+
 ## Configuration Details
 
 ### Dashboard Configuration
@@ -187,7 +198,6 @@ q  - Quit
 The following snacks components are intentionally disabled:
 
 - **profiler**: Performance profiling (not needed)
-- **scratch**: Scratch buffers (not used)
 - **scroll**: Smooth scrolling (conflicts with other plugins)
 - **terminal**: Terminal utilities (using toggleterm instead)
 - **toggle**: Buffer toggling (using custom solutions)

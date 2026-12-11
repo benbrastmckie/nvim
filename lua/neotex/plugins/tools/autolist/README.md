@@ -93,13 +93,6 @@ end
 :AutolistDecrementCheckbox " Toggle checkbox backward
 :AutolistNewBullet        " Create new bullet item
 :AutolistNewBulletBefore  " Create bullet before current
-:DebugMappings           " Debug Tab/Shift-Tab mappings
-```
-
-**Global Functions:**
-```lua
-_G.IncrementCheckbox = operations.toggle_checkbox
-_G.DecrementCheckbox = operations.toggle_checkbox_reverse
 ```
 
 ### 3. Integration Setup (`integration.lua`)
@@ -108,7 +101,7 @@ _G.DecrementCheckbox = operations.toggle_checkbox_reverse
 - Smart Tab/Shift-Tab handling for list contexts
 - Integration with completion systems
 - Filetype-specific behavior
-- Global state tracking for Tab behavior
+- Tab-usage state tracking, kept file-local to `list_operations.lua`
 
 ### 4. Utilities (`utils.lua`)
 
@@ -192,11 +185,33 @@ Defined in which-key configuration:
 
 ## Advanced Configuration
 
-### Global State Variables
-```lua
-_G._last_tab_was_indent = false    -- Tracks Tab usage for completion
-_G._prevent_cmp_menu = false       -- Controls completion menu behavior
-```
+### Tab-Usage State
+
+This module keeps its Tab-usage tracking file-local rather than exposing it as a global:
+`list_operations.lua` holds a module-local `last_tab_was_indent` flag, read and written only
+within that file. No `_G.*` variable is used anywhere in this module, per this config's
+no-global-variables convention.
+
+### Division of Labor with checkmate.nvim
+
+This module (autolist) and `checkmate.nvim` (the popup todo checklist on `<leader>tt`) both
+touch markdown checkboxes, but their scopes are deliberately disjoint rather than merged or
+forked:
+
+- **autolist** owns the regex-based checkbox cycle (`toggle_checkbox` /
+  `toggle_checkbox_reverse` in `util/list_operations.lua`) for every markdown buffer *outside*
+  the todo popup, plus ordered-list renumbering, insert-mode indent, and bullet-marker
+  cycling -- none of which checkmate provides.
+- **checkmate** owns the todo state machine *inside* the one popup file, with an "on hold"
+  state autolist's hand-rolled convention cannot express as config.
+
+Widening checkmate's `files` patterns to `*.md` (which would let this module's checkbox cycle
+be deleted outright, leaving a single state machine) was considered and rejected empirically:
+checkmate's `<CR>` list-continuation only engages on lines that already carry a checkbox
+marker, and it neither renumbers ordered lists nor collapses empty bullets -- confirmed by
+this task's own research report (see its F2-F4 findings). Widening `files` would silently
+break plain-bullet continuation and ordered-list renumbering across every markdown file this
+module currently handles. Re-read those findings before reopening the question.
 
 ### Autocmd Integration
 ```lua
@@ -217,7 +232,7 @@ vim.api.nvim_create_autocmd("FileType", {
 
 **Tab Key Not Working:**
 ```vim
-:DebugMappings  " Check current Tab mappings
+:verbose imap <Tab>  " Check what currently handles Tab in insert mode
 ```
 
 **List Not Auto-incrementing:**

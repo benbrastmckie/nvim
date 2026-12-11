@@ -29,11 +29,12 @@ Main initialization and coordination module for autolist utilities.
 Command definitions and implementations for autolist functionality.
 
 **Features:**
-- `:AutolistEnable` / `:AutolistDisable` - Toggle autolist functionality
+- `:AutolistIndent` / `:AutolistUnindent` - Indent/unindent the current list item
 - `:AutolistRecalculate` - Recalculate list item numbers
-- `:AutolistNewBullet` - Insert new bullet at current level
-- `:AutolistChangeMarker` - Change list marker type
-- Buffer-specific command registration
+- `:AutolistCycleNext` / `:AutolistCyclePrev` - Cycle between list marker types
+- `:AutolistIncrementCheckbox` / `:AutolistDecrementCheckbox` - Cycle checkbox state
+- `:AutolistNewBullet` / `:AutolistNewBulletBefore` - Insert a new bullet below/above
+- No `_G.*` globals: each command calls into `list_operations.lua` directly
 
 ### integration.lua
 Integration layer for autolist with other plugins and Neovim features.
@@ -58,11 +59,11 @@ Core list manipulation operations and algorithms.
 General utility functions supporting list operations.
 
 **Features:**
-- Text parsing and pattern matching
-- Position calculation and cursor management
-- Configuration option handling
-- Error handling and validation
-- Cross-platform path and encoding utilities
+- `is_list_item` - Detects whether a line is a `-`/`*`/`+`/numbered list item
+- `silent_exec` - Runs a function with autolist's own recalculate/indent notifications
+  suppressed
+- `close_completion_menu` - Closes an open blink.cmp popup, with a final deferred close
+  as a backstop; takes no delay argument
 
 ## Functionality
 

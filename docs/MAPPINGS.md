@@ -388,6 +388,7 @@ Ordinary markdown gets the global `document` group instead.
 | `<leader>tp` | Previous todo | Jump to previous TODO comment |
 | `<leader>tl` | Todo location list | Show TODOs in location list |
 | `<leader>tq` | Todo quickfix | Show TODOs in quickfix list |
+| `<leader>tt` | Todo checklist popup | Open the floating todo checklist (checkmate.nvim) |
 
 ### TEMPLATES (`<leader>T`)
 
@@ -469,7 +470,9 @@ Active in terminal buffers (`:terminal` command or toggleterm).
 
 ### Markdown Buffers
 
-Active in markdown files (`.md`, `.markdown` extensions).
+Active in markdown files (`.md`, `.markdown` extensions) other than the todo checklist
+popup, which uses checkmate.nvim's own buffer-local mappings instead (see "Todo Checklist
+Popup (checkmate.nvim)" below).
 
 | Key | Mode | Action | Description |
 |-----|------|--------|-------------|
@@ -480,9 +483,25 @@ Active in markdown files (`.md`, `.markdown` extensions).
 | `<S-Tab>` | i | Smart unindent | Unindent bullet and recalculate numbers |
 | `dd` | n | Delete and recalculate | Delete line and fix list numbering |
 | `d` | v | Delete and recalculate | Delete selection and fix numbering |
-| `<C-n>` | n | Toggle checkbox | Cycle checkbox status ([ ] � [x]) |
+| `<C-n>` | n | Toggle checkbox | Cycle checkbox status ([ ] -> [x]) |
 | `<C-c>` | n | Recalculate list | Fix all list numbering |
 | `>`, `<` | n | Indent/unindent | Adjust bullet indentation with recalculation |
+
+### Todo Checklist Popup (checkmate.nvim)
+
+Active only in the floating popup opened by `<leader>tt`. The default `<leader>T*`
+checkmate keymaps are disabled (`<leader>T` is the TEMPLATES group above); the mappings
+below replace them in this one buffer.
+
+| Key | Mode | Action | Description |
+|-----|------|--------|-------------|
+| `<CR>` | i | Todo continuation | checkmate's own list continuation (not autolist's) |
+| `<C-n>` | n, v | Cycle state forward | `□` -> `✔` -> `◐` -> `⏸` -> `□` |
+| `<A-n>` | n, v | Cycle state backward | Reverse of `<C-n>` |
+
+Four todo states round-trip to the four hand-rolled ASCII markers already used elsewhere
+in this config: `[ ]` (`□` unchecked), `[x]` (`✔` checked), `[.]` (`◐` in progress, counts
+as not done), `[:]` (`⏸` on hold, excluded from completion counts).
 
 ### Yanky (Clipboard Management)
 

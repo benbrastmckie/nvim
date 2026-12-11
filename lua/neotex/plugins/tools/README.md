@@ -17,6 +17,7 @@ tools/
 ├── yanky.lua          # Enhanced yank/paste
 ├── todo-comments.lua  # TODO comment management
 ├── luasnip.lua        # Snippet engine
+├── checkmate.lua      # Todo checklist popup state machine
 ├── autolist/          # Smart list handling
 │   ├── README.md      # Autolist documentation
 │   ├── init.lua       # Main autolist plugin
@@ -57,6 +58,7 @@ The tools module is organized into individual plugin configurations and speciali
 | **luasnip** | `luasnip.lua` | Snippet engine configuration |
 | **process-picker** | `process-picker.lua` | Telescope picker for background process management |
 | **stt** | `stt/` | Speech-to-text input with Vosk offline recognition |
+| **checkmate** | `checkmate.lua` | Todo checklist state machine, narrowly scoped to the `<leader>tt` popup file |
 
 ### Specialized Subdirectories
 
@@ -94,6 +96,12 @@ The tools module is organized into individual plugin configurations and speciali
   - Seamless list type cycling
   - Markdown and Neorg support
   - Smart indentation and continuation
+
+- **checkmate**: Todo checklist state machine for the `<leader>tt` popup
+  - Four todo states (`[ ]`, `[x]`, `[.]` in progress, `[:]` on hold) via config, not a fork
+  - Scoped narrowly to one popup file rather than all markdown -- autolist remains the
+    checkbox/renumbering mechanism for every other markdown buffer; see
+    `autolist/README.md`'s "Division of Labor with checkmate.nvim" for the full rationale
 
 - **todo-comments**: Project-wide TODO management
   - Highlight TODO, FIXME, NOTE, HACK, WARNING comments
@@ -162,6 +170,7 @@ return {
   firenvim_module,
   snacks_module,
   autolist_module,
+  checkmate_module,
   mini_module,
   surround_module,
   todo_comments_module,

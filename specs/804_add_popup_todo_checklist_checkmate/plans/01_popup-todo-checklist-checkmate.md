@@ -494,43 +494,56 @@ guard must cover it too and this phase's declared set extends accordingly.
 
 ---
 
-### Phase 5: Synchronize the Five Documentation Surfaces [NOT STARTED]
+### Phase 5: Synchronize the Five Documentation Surfaces [COMPLETED]
 
 **Goal**: `docs/MAPPINGS.md` and the four affected README files describe the shipped behavior —
 the popup keymap, the checkmate buffer-local group, the narrow-scope decision and its grounds,
 and the removal of the globals and `DebugMappings`.
 
 **Tasks**:
-- [ ] `docs/MAPPINGS.md`: add `<leader>tt` to the `### TODO (<leader>t)` table (line 382); add a
+- [x] `docs/MAPPINGS.md`: add `<leader>tt` to the `### TODO (<leader>t)` table (line 382); add a
   checkmate buffer-local subsection under `## Buffer-Specific Mappings` covering `<C-n>`/`<A-n>`
   cycling and the four states; correct the `### Markdown Buffers` table (line 470) to state that
   its mappings apply to markdown buffers *other than* the todo popup, and fix the mojibake in its
-  `<C-n>` row (`[ ] � [x]`).
-- [ ] `lua/neotex/plugins/tools/autolist/README.md`: delete the `### Global State Variables`
+  `<C-n>` row (`[ ] � [x]`). *(verified: `<leader>tt` row present, "Todo Checklist Popup
+  (checkmate.nvim)" subsection added, Markdown Buffers intro scoped, mojibake replaced with `->`)*
+- [x] `lua/neotex/plugins/tools/autolist/README.md`: delete the `### Global State Variables`
   block (lines 195-199) and replace it with a statement that the module keeps this state
   file-local; remove the two `_G.IncrementCheckbox`/`_G.DecrementCheckbox` lines (101-102) and the
   `:DebugMappings` references (96, 220); add a short section recording the division of labor with
   checkmate and why checkmate is deliberately scoped narrowly, citing the research report's
-  F2–F4 findings by section name rather than by task number.
-- [ ] `lua/neotex/plugins/tools/autolist/util/README.md`: update the `### commands.lua` and
-  `### utils.lua` descriptions to match the post-cleanup content.
-- [ ] `lua/neotex/plugins/tools/snacks/README.md`: change line 190's `- **scratch**: Scratch
-  buffers (not used)` to reflect that scratch is enabled and hosts the todo popup.
-- [ ] `lua/neotex/plugins/tools/README.md`: this file is the registration description for every
+  F2–F4 findings by section name rather than by task number. *(verified: block replaced by
+  "Tab-Usage State" and "Division of Labor with checkmate.nvim" sections; both global-function
+  lines and both `:DebugMappings` references removed; F2-F4 cited by section name only)*
+- [x] `lua/neotex/plugins/tools/autolist/util/README.md`: update the `### commands.lua` and
+  `### utils.lua` descriptions to match the post-cleanup content. *(verified: both sections
+  rewritten to list the actual current commands/functions)*
+- [x] `lua/neotex/plugins/tools/snacks/README.md`: change line 190's `- **scratch**: Scratch
+  buffers (not used)` to reflect that scratch is enabled and hosts the todo popup. *(verified:
+  "not used" line removed; new "Todo Checklist Popup" subsection added under Scratch Buffers)*
+- [x] `lua/neotex/plugins/tools/README.md`: this file is the registration description for every
   spec the tools registry holds, and it mirrors that registry in four separate places — the
   directory tree (line ~20), the plugin table (lines ~58-60), the `### List & Document
   Management` category block (lines ~91-96), and the illustrative `return { ... }` module list
   (lines ~160-175). Add `checkmate.lua` to each of the four, and state the division of labor with
   autolist in the category block. Reach an explicit conclusion on each of the four rather than
-  updating one and assuming the rest follow.
-- [ ] Review the registration description of each of the other READMEs touched — the
+  updating one and assuming the rest follow. *(verified: `checkmate.lua` added to the directory
+  tree, the plugin table, the category block (with division-of-labor sentence), and the module
+  list — all four confirmed by direct grep)*
+- [x] Review the registration description of each of the other READMEs touched — the
   `tools/README.md` row that points at `autolist/` and `snacks/` (lines ~63-64) — against the
   rewritten content, and record a stated conclusion (changed, or unchanged and why) rather than
-  assuming either is stable.
-- [ ] Re-read every changed hunk to confirm it lies inside prose/markdown and introduces no task
+  assuming either is stable. *(conclusion: unchanged. The `autolist/` row ("Smart list handling
+  for markdown and note-taking") and the `snacks/` row ("Collection of UI enhancements and
+  utilities") remain accurate one-line summaries after the rewrites — neither README's rewritten
+  content (global-state removal, checkmate division-of-labor note, scratch-buffer enablement)
+  changes what either subdirectory IS at the one-sentence level these rows operate at, so no
+  edit was made to either row.)*
+- [x] Re-read every changed hunk to confirm it lies inside prose/markdown and introduces no task
   number (`.claude/rules/no-task-references-in-deliverables.md`) and no record-versioning language
   (`.claude/rules/no-record-versioning-in-deliverables.md`) — these are deliverable files outside
-  `specs/**`, so both rules bind.
+  `specs/**`, so both rules bind. *(verified: `git diff` over all five files grepped for
+  task-number and record-versioning patterns — zero hits)*
 
 **Timing**: 1 hour
 
