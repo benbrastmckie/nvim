@@ -1,11 +1,113 @@
 {
-  "status": "in_progress",
-  "artifacts": [],
+  "status": "implemented",
+  "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/805_solver_offload_replay_not_resolve/summaries/01_offload-replay-not-resolve-summary.md",
+      "summary": "All six phases landed: the cache environment at all three staging sites, a post-unstage lake build --no-build replay gate with a pgrep -x solver census, a negative control demonstrated live in both failure directions, preflight's shape defaulted from the authorized policy with a refusal on a policy miss, a self-diagnosing missing provider.conf, the cross-machine freshness mechanism recorded, and ceiling_usd restored to 5.00 in a redeployed tree."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Made a returned remote solve replay locally instead of re-solving: the Lake artifact-cache environment is now set at all three staging sites (including the remote lake cache stage, which a VAR=value prefix had been skipping), and a new verify step runs lake build --no-build inside the unstage lock so a run that would solve again locally fails loudly rather than paying twice, corroborated by a pgrep -x lean/cvc5 census on the real build. Two new suites (test-solver-offload-replay-gate.sh, 8 assertions; test-solver-offload-preflight-shape.sh, 14) plus a new provider-seam case pin the behaviour, with the negative control demonstrated live in both failure directions. Preflight now defaults its probed shape from the authorized default_shape and refuses on a policy miss instead of falling back to the ccx13 literal; solver_offload_provider_load returns rather than exits so a missing provider.conf names itself on the terminal with no orphaned temp file; the dynlib-content-hash mechanism and its 2x2 are recorded in cloud-offload.md with a Lean-side pointer; and ceiling_usd is restored to 5.00 in both the source store and the redeployed tree, clearing the gate-5 drift finding that stood at the starting commit."
+  },
+  "modified_files": [
+    "agent-system/extensions/lean/context/project/lean4/patterns/dependency-tracing.md",
+    "agent-system/extensions/lean/index-entries.json",
+    "agent-system/extensions/solver/README.md",
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/context/project/solver/domain/offload-policy.json",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/solver/manifest.json",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-guard-lib.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-provider.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-toolchain-lib.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-preflight.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-preflight-shape.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-provider-seam.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A shell test that must prove an environment variable is load-bearing should call the SHIPPED library function on each side of the comparison, not a bare `env VAR=value cmd` restatement of what the function does. Measured consequence: binding a negative control's two cells to `toolchain_lake` (unset) vs `toolchain_lake_cached` (set) made the suite catch BOTH regression directions on live scratch reverts -- withholding the wrapper's assignment, AND the rejected design variant that moved the assignment into the shared base function (widening its blast radius). An `env`-prefix suite would have caught neither, because it would have kept passing while the shipped code changed underneath it.",
+      "category": "PATTERN",
+      "source_artifact": "specs/805_solver_offload_replay_not_resolve/summaries/01_offload-replay-not-resolve-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["negative-control", "test-design", "shipped-code-binding", "environment-variable", "regression-direction", "shell-testing"]
+    },
+    {
+      "content": "A `VAR=value cmd` prefix scopes the assignment to that ONE command. In a remote shell string of the form `VAR=true elan run ... lake build ... && elan run ... lake cache stage ...`, the second invocation after the `&&` never sees VAR -- which is exactly how a transport can set its cache variable on the build and still fail to set it on the staging step that produces the artifacts it carries home. Use one `export VAR=value &&` at the head of the shell instead. The same hazard applies to a `VAR=value shell_function` prefix in bash, where persistence across a FUNCTION call is posix-mode-dependent; a subshell with explicit `export` is unambiguous and also guarantees the child process environment.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/805_solver_offload_replay_not_resolve/summaries/01_offload-replay-not-resolve-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["var-value-prefix", "export", "remote-shell", "bash-function-assignment", "environment-scoping", "subshell"]
+    },
+    {
+      "content": "When a plan phase's verification criterion is a `grep -c '<string>'` count expected to reach 0, and the SAME task list requires writing a documentation note that must quote that string (a caller-usage shape, an error message), the criterion is unmeetable as written. Discharge it against intent with a sharper predicate -- here `grep -cE '^[[:space:]]*exit 2'` for executable statements only -- and name the remaining prose occurrences explicitly in the phase notes rather than silently reinterpreting the criterion or deleting the required documentation to satisfy a literal count.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/805_solver_offload_replay_not_resolve/summaries/01_offload-replay-not-resolve-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["verification-criterion", "grep-count", "unmeetable-as-written", "discharge-against-intent", "plan-authoring"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Lake cross-machine build freshness",
+      "predicate": "mechanism is",
+      "value": "A Lean module whose import closure crosses a precompileModules/extern_lib dependency records that dependency's dynlib CONTENT HASH as an `import dynlibs` entry in its .trace inputs. The real control module carries exactly three (libsmt_Smt.so, libcvc5_cvc5.so, libauto_Auto.so). An Ubuntu-built and a NixOS-built .so of the same pinned revision differ in bytes, so a root module carried home from a rented machine is out-of-date locally however faithfully the root package is carried. Absolute build path is NOT a freshness input: two independent builds at different paths produce identical depHash and identical per-input hashes.",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md"
+    },
+    {
+      "subject": "LAKE_ARTIFACT_CACHE and a populated Lake artifact cache",
+      "predicate": "measured behaviour is",
+      "value": "A build performed WITH LAKE_ARTIFACT_CACHE=true writes its outputs into the content-addressed cache, and a LATER `lake build --no-build` query against the SAME cache directory resolves them as up-to-date even with the variable unset. A probe that simulates a cross-machine transport using one shared cache directory for both sides therefore measures nothing -- its baseline case passes vacuously. One cache directory per simulated side is both the correct isolation and the faithful model. Discovered when a negative control's staging-withheld case passed where it had to fail.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh"
+    },
+    {
+      "subject": "lake build --package",
+      "predicate": "constraint is",
+      "value": "Lake refuses `--package` without `-o`: `error: --package requires -o`, measured on Lake 5.0.0-src+eb6cafb (Lean 4.35.0). A gate written as `lake build --no-build --package PKG TARGET` therefore exits 1 on every invocation, which is easily misread as the gate REFUSING rather than as an invalid command line. Pass `-o <scratch-path>` alongside it, writing the mappings file outside the target repository so the gate leaves the repo untouched.",
+      "ko_type": "correction",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+    },
+    {
+      "subject": "a library function that terminates the calling process",
+      "predicate": "decision is",
+      "value": "An `exit` from inside a shell library function takes the decision about how loudly to report away from the only code that knows how it was called. Measured consequence in the solver offload transport: solver_offload_provider_load called `exit 2`, and its one caller wrapped the call in `if ... 2>/tmp/file; then` in order to present the diagnostic itself -- so the ERROR line landed in the redirect target, the exit killed the script before the else-branch could print it, and a missing provider config produced a header line, nothing else, plus an orphaned temp file. Changed to `return 1`, with each caller responsible for its own report; the three callers that already wrote `|| exit 2` became live rather than unreachable.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-provider.sh"
+    },
+    {
+      "subject": "a preflight check that probes a configuration literal",
+      "predicate": "constraint is",
+      "value": "A preflight that probes a hardcoded shape establishes that SOME shape is available, not that the shape an automatic run would actually rent is. Defaulting the probed value from the same authorized policy the run reads closes the gap; a literal FALLBACK on a policy miss reintroduces it exactly, so the miss must refuse instead. The refusal has to cover every field the check consumes, not just the headline one -- leaving a location field empty makes the availability query run against an empty string, a nonsense probe whose pass establishes nothing.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-preflight.sh"
+    },
+    {
+      "subject": "proving that a cached/offloaded result is reused rather than recomputed",
+      "predicate": "decision is",
+      "value": "Prefer a PROSPECTIVE gate to an observational one. `lake build --no-build` answers whether a target is already up-to-date before any job is dispatched (exit 0 with 'All targets up-to-date (N jobs).'; exit 3 with 'error: target is out-of-date and needs to be rebuilt' plus the module name), whereas sampling for a solver process can only report that it did not happen to see one and cannot exclude a short run. Keep the process census as corroboration on the real build that follows, using `pgrep -x <name>` for exact-name matching -- `pgrep -f` would match the sampler's own command line and the build invocation itself, reporting a false positive on every run -- and `kill -0 \"$pid\"` for writer liveness.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1796948399_e0501d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 3
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 6,
+    "phases_total": 6
+  }
 }

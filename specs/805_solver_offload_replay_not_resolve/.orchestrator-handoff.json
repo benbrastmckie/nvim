@@ -1,37 +1,33 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "summary": "Authored a six-phase, four-wave plan built on the research report's replacement diagnosis (the native dependency dynlib content hash, not absolute build path) rather than on the task description's refuted one. The design sets LAKE_ARTIFACT_CACHE at all three staging sites through a new toolchain_lake_cached wrapper, adds a post-unstage lake build --no-build gate plus a pgrep -x process census inside the existing unstage flock, seeds a three-case negative control on the synthetic precompileModules workspace shape, defaults preflight from the authorized default_shape with a refusal rather than a literal fallback on a policy miss, changes solver_offload_provider_load to return 1 so a missing provider.conf reports on the terminal, records the mechanism and the 2x2 in cloud-offload.md, then restores ceiling_usd to 5.00 and redeploys. Gate baselines were measured at starting commit 06e477847 (gates 3 and 13 PASS; gate 5 FAIL with 1 pre-existing solver policy-drift finding, deferred by name to Phase 6) and the seven solver offload suites measured 7 of 7 green, so phase criteria are absolute rather than baseline-relative. No dependency tree is carried and no transport verb is swapped, so the libc-poisoning constraint the description frames as the hard part does not arise.",
+  "status": "implemented",
+  "dispatch_seq": 3,
+  "phases_completed": 6,
+  "phases_total": 6,
+  "summary": "All six plan phases landed and closed, each with its own commit. The cloud offload transport now sets LAKE_ARTIFACT_CACHE at all three staging sites (including the remote `lake cache stage`, which a VAR=value prefix had been skipping) and gates the replay with a new verify step running `lake build --no-build` inside the unstage lock, failing the run rather than re-solving locally, with a pgrep -x lean/cvc5 census on the real build as corroboration. Two new suites (replay-gate 8/8, preflight-shape 14/14) plus a new provider-seam case pin the behaviour, and the negative control was demonstrated live in both failure directions on scratch library reverts. Preflight defaults its probed shape from the authorized default_shape and refuses on a policy miss; solver_offload_provider_load returns instead of exiting so a missing provider.conf names itself on the terminal with no orphaned temp file; the dynlib-content-hash mechanism and its 2x2 are recorded in cloud-offload.md with a Lean-side pointer; ceiling_usd is restored to 5.00 and the tree redeployed (RESULT=landed_verify_clean, 43 checks 0 failures), with gates 3/5/13 PASS absolutely, clearing the policy-drift finding that stood at the starting commit.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/805_solver_offload_replay_not_resolve/plans/01_offload-replay-not-resolve.md",
-      "summary": "Six-phase, four-wave implementation plan for the offload replay gate, the preflight default-shape reconciliation, the provider diagnostic fix, the recorded mechanism, and the ceiling restore with redeploy."
+      "type": "summary",
+      "path": "specs/805_solver_offload_replay_not_resolve/summaries/01_offload-replay-not-resolve-summary.md",
+      "summary": "Implementation summary for all six phases: the three-site cache environment, the replay gate and census, the two new suites, the policy-sourced preflight shape, the self-diagnosing provider load, the recorded mechanism, and the restored ceiling with its redeploy."
     }
   ],
-  "phases_completed": 0,
-  "phases_total": 6,
   "blockers": [],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research that already refuted and replaced the description's own diagnosis; every phase has concrete file targets, measured gate and suite baselines, and a dischargeable criterion.",
-    "evidence": [
-      "validate-artifact.sh exits 0 with 0 warnings in both default and --strict mode",
-      "plan-file-scope-harvest.sh harvests all 17 declared paths including the __WHOLE_TREE__ sentinel, with no deployed-tree or shell-variable refusals",
-      "Gate baselines measured at starting commit 06e477847: gates 3 and 13 PASS, gate 5 FAIL with 1 finding (solver offload-policy.json drift), deferred by name to Phase 6",
-      "Solver suite baseline measured at 06e477847: 7 of 7 passing, so phase criteria are absolute rather than baseline-relative"
-    ]
-  },
-  "user_decision": {
-    "question": "The research report's recommendation 3 needs one live paid cross-machine rental (a short Hetzner CCX43 run) to confirm the root-package-only staging set actually replays on the real 12-package repository with the Phase 1 fix in place. Should that run be authorized as part of this task, or left as a follow-up once the ceiling is restored?",
-    "options": [
-      "Leave it as a follow-up - land all six phases (all free), and let the restored 5.00 ceiling authorize the confirmation run separately",
-      "Authorize the rental now - add a seventh phase that rents one machine, runs the full transport end to end, and records the process-sampled proof the owner's ruling describes"
-    ],
-    "recommended": "Leave it as a follow-up - land all six phases (all free), and let the restored 5.00 ceiling authorize the confirmation run separately",
-    "blocking": false,
-    "obligation": "Prove the local side invokes no solver on a target the cloud has already solved. The recommended route discharges this prospectively rather than retrospectively: Phase 1's lake build --no-build gate makes a re-solve a loud run failure instead of a silent double payment, Phase 2's three-case negative control fails when the fix is withheld, and Phase 1's pgrep -x census produces the owner's requested process-sampled evidence automatically on the first real run. What the rental would additionally establish is that the fix is SUFFICIENT on the real tree; what is established without it is that an insufficient fix can no longer pass silently."
-  },
-  "next_action_hint": "Run /orchestrate 805 to execute the plan, starting with wave 1 (Phases 1 and 3, disjoint file sets).",
-  "dispatch_seq": 2
+  "modified_files": [
+    "agent-system/extensions/lean/context/project/lean4/patterns/dependency-tracing.md",
+    "agent-system/extensions/lean/index-entries.json",
+    "agent-system/extensions/solver/README.md",
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/context/project/solver/domain/offload-policy.json",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/solver/manifest.json",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-guard-lib.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-provider.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-toolchain-lib.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-preflight.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-preflight-shape.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-provider-seam.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh"
+  ]
 }
