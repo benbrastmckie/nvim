@@ -28,6 +28,7 @@
       "lib/solver-offload-policy-lib.sh",
       "lib/solver-offload-provider-hetzner.sh",
       "lib/solver-offload-provider.sh",
+      "lib/solver-offload-remote-probe.sh",
       "lib/solver-offload-runstate-lib.sh",
       "lib/solver-offload-toolchain-lib.sh",
       "solver-offload-candidate-check.sh",
