@@ -42,10 +42,10 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-11T21:34:40Z -- session sess_1797024274_277328
+Recorded 2026-12-11T21:38:31Z -- session sess_1797024928_2a624d
 
 ```
-821 researched      controls_generated_glob_set_disagreement
+807 hold            Find why the offload replay gate refuses a real control whose import closure ...
 ```
 
 ### Dispatch order
