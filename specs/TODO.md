@@ -1,5 +1,5 @@
 ---
-next_project_number: 820
+next_project_number: 821
 ---
 
 # TODO
@@ -14,7 +14,7 @@ next_project_number: 820
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
 | 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,807,808,809,811,813,819 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,810,818 | 480,530,533,552,559,586,593,670,718,730,745,747,754,807,809 | core-agent-system, extensions, neovim, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,810,818,820 | 480,530,533,552,559,586,593,670,718,730,745,747,754,807,809 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,812,814,815,816,817 | 533,561,594,719,728,755,794,797,810 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -32,6 +32,7 @@ next_project_number: 820
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
+820 [NOT STARTED] — Redesign the task-status model and derive BLOCKED for...
 
 ### Extensions
 
@@ -125,6 +126,34 @@ next_project_number: 820
 ### Uncategorized
 
 ## Tasks
+
+### 820. Redesign the task-status model and derive BLOCKED for dependency-gated tasks
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 809
+
+**Description**: Redesign the agent system's task-status model so the states are orthogonal, minimal, and durably legible, and make a dependency-gated task read BLOCKED. SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY AFTERWARDS via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000).
+
+DRIVING DEFECT, measured live, not assumed: a task whose dependencies[] names a non-terminal task stays at its own resting status and is surfaced only as a transient blocked[] row by orchestrate-cycle-plan.sh's per-cycle eligibility pass. On sf1-engine task 166 (dependencies [164, 60]; 164 completed and archived, 60 status hold carrying an external-block hold_reason), `orchestrate-cycle-plan.sh --dry-run 166` returns a blocked[] row reading "dependencies[] names non-terminal task(s) 60 that are not in this batch" while state.json still records 166 as not_started. Nothing durable says the task is waiting, and nothing in TODO.md shows it either.
+
+DECIDED BY THE OPERATOR AT CREATION TIME, not open for re-litigation: BLOCKED for the dependency-gated case is DERIVED, never a stored status. state.json keeps the task's own resting status; TODO.md and /orchestrate render BLOCKED whenever dependencies[] names a non-terminal task. This is what preserves the property that makes the current split correct -- dependency gating is re-derived every cycle and never re-statuses a task, so a task becomes eligible the moment its predecessor completes, with no second manual unhold round-trip and no reconciler that can go stale against the real dependency graph. The design must state explicitly where the derivation is computed, which readers call it, and how TODO.md renders it without state.json carrying it.
+
+SECOND QUESTION, a real design decision rather than a lookup: today BLOCKED and PARTIAL are both documented as non-terminal exception states any command may resume from, and a failed orchestration lands in failed_tasks with no distinct status at all. Determine whether the model needs to distinguish (a) blocked-on-a-dependency, (b) blocked-on-an-external-cause, (c) a genuine orchestration failure needing human intervention, and (d) merely exhausting the cycle budget with real progress banked. The operator's starting proposal is a distinct FAILED for (c) with PARTIAL reserved for (d), but the task is FREE TO COLLAPSE any state it cannot justify -- including folding FAILED into a blocked-with-a-cause-field shape -- and collapsing is preferred over preserving a state for symmetry. Subject each candidate state to one test and record the verdict per state: name the question it answers that no other state answers, what writes it, what clears it, and what reads it. A state that fails that test is recommended for collapse, with the reason written down.
+
+REQUIRED GROUNDING, measured before any change is proposed: enumerate every current status value and every exception or derived signal across context/standards/status-markers.md, rules/state-management.md, docs/architecture/orchestrate-state-machine.md, update-task-status.sh's transition table, and orchestrate-cycle-plan.sh's own blocked/deferred/stop vocabulary. Report per value what writes it, what reads it, and what clears it. A finding that a proposed new state is already expressible in the current vocabulary is an acceptable and useful outcome, and should be reported rather than worked around.
+
+CONSTRAINT, blast radius: do NOT change the hold-sticky guard or hold's reversibility semantics without stating the full blast radius first. hold carries hold_reason, held_at and prior_status, where prior_status is precisely what makes preflight:unhold reversible rather than a one-way pause; update-task-status.sh's hold-sticky guard makes every operation except preflight:hold/unhold a no-op on a held task's status; and /orchestrate's forcing flags, update-task-status.sh's preflight/postflight target-argument-vs-resting-state mapping, and every status consumer all depend on these. The machine-liftable hold_until_condition carve-out is in scope to describe but not to widen.
+
+DELIVERABLE, not a report alone: a design record plus the concrete status-model change it specifies -- the status enum, the transition table, the per-value writer/reader/clearer assignment, and the TODO.md and state.json rendering. ACCEPTANCE: every current status value and derived signal is inventoried with its writer, reader and clearer before any change is proposed; each candidate state carries an explicit keep-or-collapse verdict with its reason; a dependency-gated task renders BLOCKED through a derivation with no stored status and no reconciler; hold's reversibility semantics and the hold-sticky guard are either untouched or changed with the blast radius stated by name; and the deployed tree is regenerated from the source store afterward.
+
+SCOPE BOUNDARY against an open sibling, decided at creation time: the record named external_prerequisite_declared_and_surfaced owns the CROSS-REPOSITORY external-prerequisite case -- a declared, explicitly non-gating advisory field naming a prerequisite in another store, surfaced at the batch-suggestion and pre-dispatch-review surfaces. This task does NOT design, rename, or absorb that field, and must not propose a status value that duplicates it. It overlaps that record on three files (scripts/update-task-status.sh, scripts/validate-state.sh, rules/state-management.md); this task is deliberately ordered FIRST so that the status enum is settled before that field is declared against it, and the overlap is recorded here rather than as a dependency edge. When case (b), blocked-on-an-external-cause, is evaluated, the correct finding may well be that the advisory-field design already answers it and no status value is warranted -- say so if that is what the inventory shows.
+
+PRIOR ART to read before designing, cited as durable anchors rather than re-derived: the closed records named carry_reason_on_dependency_edges and decide_disposition_for_terminal_dependency_edges already settled dependency-edge semantics, including what a reason on an edge carries and how an edge pointing at a terminal task is disposed of. Read their artifacts and build on their rulings instead of reopening them; a derived BLOCKED label computed from dependencies[] rests directly on both.
+
+RELATED OPEN RECORD, not a scope conflict: the record named blocked_task_reason_reaches_operator fixes the live routing defect by which a task whose STORED status is blocked with an empty dependencies[] array is silently skipped, converging the triage classifier's blocked row to needs_human. That record's account of which sites read a blocked status, and its measured classifier-versus-fallback disagreement, are a direct input to this task's writer/reader/clearer inventory. This task is ordered after it so the inventory is taken against the converged behaviour rather than the defective one.
+
+---
 
 ### 819. A spilled jq binding is unreachable via $ARGS.named, silently nulling a written field
 - **Status**: [NOT STARTED]
