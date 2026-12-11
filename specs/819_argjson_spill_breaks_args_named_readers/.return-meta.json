@@ -1,0 +1,52 @@
+{
+  "status": "tasks_created",
+  "summary": "Created 1 meta task (#819) for the state-write.sh spilled-binding / $ARGS.named unreachability defect. Description written via --arg and verified as a non-empty 6668-char string on read-back.",
+  "artifacts": [
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/TODO.md",
+      "summary": "Task #819 rendered into TODO.md (wave 1, Core Agent System topic group)"
+    },
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/state.json",
+      "summary": "active_projects entry #819 with audit_verdict recorded verbatim"
+    },
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/819_argjson_spill_breaks_args_named_readers/",
+      "summary": "Task directory created (empty; artifacts land here at research time)"
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1797018450_c3f9a1",
+    "duration_seconds": 210,
+    "agent_type": "meta-builder-agent",
+    "delegation_depth": 1,
+    "delegation_path": [
+      "orchestrator",
+      "meta",
+      "meta-builder-agent"
+    ],
+    "mode": "prompt",
+    "mode_target": "global",
+    "target_root": "/home/benjamin/.config/nvim",
+    "tasks_created": 1,
+    "task_numbers": [
+      819
+    ],
+    "allocated_in_mutex": true,
+    "route_verdict_creation_passed": false
+  },
+  "modified_files": [
+    "/home/benjamin/.config/nvim/specs/TODO.md",
+    "/home/benjamin/.config/nvim/specs/state.json"
+  ],
+  "proposed_file_scope": [
+    "agent-system/extensions/core/agents/meta-builder-agent.md",
+    "agent-system/extensions/core/scripts/state-write.sh",
+    "agent-system/extensions/core/scripts/tests/test-state-write-route-verdict-creation.sh"
+  ],
+  "errors": [],
+  "next_steps": "Run /orchestrate 819 to begin at research (no creation-time route verdict was recorded: the description asserts checkable facts about current code that research must verify)"
+}

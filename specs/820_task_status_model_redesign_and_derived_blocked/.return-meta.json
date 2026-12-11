@@ -1,0 +1,36 @@
+{
+  "status": "tasks_created",
+  "summary": "Created 1 meta task (#820) in /home/benjamin/.config/nvim for the task-status model redesign with a derived BLOCKED for dependency-gated tasks. Description written verbatim from the confirmed draft; dependency 809 carried with its semantic rationale; file_scope set to the seven source-store paths; no route_verdict recorded (start at research, per the confirmed entry-route cell).",
+  "artifacts": [
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/state.json",
+      "summary": "active_projects entry #820 task_status_model_redesign_and_derived_blocked added with audit_verdict recorded"
+    },
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/TODO.md",
+      "summary": "Task #820 rendered by generate-todo.sh"
+    },
+    {
+      "type": "task_directory",
+      "path": "/home/benjamin/.config/nvim/specs/820_task_status_model_redesign_and_derived_blocked/",
+      "summary": "Task directory created"
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1797013400_m8t4a2",
+    "agent_type": "meta-builder-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
+    "mode": "prompt",
+    "mode_target": "global",
+    "target_root": "/home/benjamin/.config/nvim",
+    "tasks_created": 1,
+    "task_numbers": [820],
+    "allocated_number_differs_from_dispatch_hint": true,
+    "dispatch_hint_number": 814,
+    "allocation_note": "814-819 were already in use at write time; state-write.sh --allocate-into derived 820 inside the mutex and regenerated next_project_number to 821."
+  },
+  "next_steps": "Run /orchestrate 820 once task #809 (blocked_task_reason_reaches_operator) is complete; 809 is a hard dependency so #820 is dependency-gated until then."
+}

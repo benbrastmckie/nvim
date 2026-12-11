@@ -1,0 +1,39 @@
+{
+  "status": "tasks_created",
+  "summary": "Created 1 task (#813, task_type=nix, topic='nix extension') for recommending a clean git tree before a NixOS rebuild in the nix extension source store. Four-path file_scope, no dependencies, no creation-time route verdict (starts at research).",
+  "artifacts": [
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/state.json",
+      "summary": "active_projects entry 813 nix_clean_tree_before_rebuild_recommendation with audit_verdict recorded"
+    },
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/TODO.md",
+      "summary": "Task 813 rendered into TODO.md by generate-todo.sh"
+    },
+    {
+      "type": "task_entry",
+      "path": "/home/benjamin/.config/nvim/specs/813_nix_clean_tree_before_rebuild_recommendation/",
+      "summary": "Task directory created for task 813 artifacts"
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1797011746_43473c",
+    "agent_type": "meta-builder-agent",
+    "duration_seconds": 180,
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
+    "mode": "prompt",
+    "mode_target": "global",
+    "target_root": "/home/benjamin/.config/nvim",
+    "tasks_created": 1,
+    "task_numbers": [813],
+    "entry_route": "research"
+  },
+  "modified_files": [
+    "/home/benjamin/.config/nvim/specs/state.json",
+    "/home/benjamin/.config/nvim/specs/TODO.md"
+  ],
+  "next_steps": "Run /orchestrate 813 to begin the research phase; research must verify the untracked-file flake-exclusion claim before any guidance is written."
+}
