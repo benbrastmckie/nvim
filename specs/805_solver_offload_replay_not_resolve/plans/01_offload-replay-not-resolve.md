@@ -450,7 +450,7 @@ failure shape and the suite must be strengthened before it is accepted.
 
 ---
 
-### Phase 3: Default Preflight's Shape From the Authorized Policy [NOT STARTED]
+### Phase 3: Default Preflight's Shape From the Authorized Policy [IN PROGRESS]
 
 **Goal**: A passing preflight establishes that the shape an automatic run would rent is
 available, rather than probing a literal nothing authorizes.
