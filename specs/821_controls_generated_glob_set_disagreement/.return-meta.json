@@ -1,10 +1,92 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 10,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/821_controls_generated_glob_set_disagreement/summaries/01_controls-generated-set-agreement-summary.md",
+      "summary": "All three phases completed: existence-gated scripts/check-controls.sh --dry-run regeneration clause added at both comparison points in solver-offload-run.sh (remote build, local verify), six new dry-run test assertions, redeploy clean (43 checks, 0 failures)."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Composed an existence-gated scripts/check-controls.sh --dry-run regeneration clause into solver-offload-run.sh's remote build step (BUILD_CMD) and local verify replay gate (inside the flock subshell), added a mirroring python3 bootstrap check, added six new dry-run test assertions (35/35 passing), and redeployed the converged source store cleanly."
+  },
+  "modified_files": [
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a shell command string is composed into a variable (e.g. BUILD_CMD) that a --dry-run code path only PRINTS and never executes, test coverage for an embedded clause's actual runtime behavior (no-op / invoked / non-blocking-on-failure) cannot be obtained by driving the --dry-run path itself. Instead, grep the real source line for the literal clause text (catches drift between the test's copy and the real clause), then eval that verified-identical copy directly in a scratch directory with a synthetic stub standing in for the gated command, followed by a marker command standing in for whatever real command follows the clause in the composed string.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/821_controls_generated_glob_set_disagreement/summaries/01_controls-generated-set-agreement-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["dry-run testing", "shell clause drift", "literal-copy eval", "bash test idiom", "composed-command testing"]
+    },
+    {
+      "content": "A Lake lean_lib target whose `globs` resolve from the filesystem (not from a tracked file list) will disagree between two machines under one target name whenever the generated directory is gitignored and the transport between them ships only a committed git bundle (or similar tracked-tip-only transfer) -- the remote resolves a near-empty set, the local side resolves whatever it last generated. Fix: an existence-gated regeneration step from committed seeds, run at every comparison point (every place a build/verify/replay-gate command resolves the same glob), `;`-terminated (never `&&`) so a generator failure never blocks the surrounding build/gate.",
+      "category": "PATTERN",
+      "source_artifact": "specs/821_controls_generated_glob_set_disagreement/summaries/01_controls-generated-set-agreement-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["Lake glob", "lean_lib globs", "git bundle transport", "set agreement", "existence-gated regeneration"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "solver-offload-run.sh's BUILD_CMD under --dry-run",
+      "value": "Under --dry-run, the build step's dry-run branch only prints the composed BUILD_CMD string and never executes it (it seeds synthetic staging content directly instead). Testing an embedded clause's actual runtime behavior requires a grep-verified literal copy evaluated directly in the test suite, not driving run_dryrun's own --dry-run path.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-run.sh:362-387"
+    },
+    {
+      "subject": "ControlsGenerated / cloud offload transport glob disagreement",
+      "value": "A Lake glob target resolved from the filesystem (ControlsGenerated) disagreed between local and remote builds under one target name because the generated directory is gitignored and the offload transport ships only the committed git bundle tip. Fixed by existence-gated regeneration from committed seeds (scripts/check-controls.sh --dry-run) at both comparison points: the remote build step and the local verify replay gate.",
+      "predicate": "finding is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+    },
+    {
+      "subject": "scripts/check-controls.sh runtime dependency",
+      "value": "check-controls.sh requires python3 on the remote image (not only lake/elan). solver-offload-run.sh's sync step now bootstraps python3 idempotently, mirroring the existing jq install-check precedent at the same site.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-run.sh:342-347"
+    },
+    {
+      "subject": "deploy-headless.sh's own internal verification",
+      "value": "deploy-headless.sh invokes verify-deploy.sh's full battery internally as part of its own deploy step. This is NOT an additional/forbidden full sweep under a multi-task batch's Batch Gate Deferral directive, since it is intrinsic to the single plan-mandated deploy-headless.sh call rather than an independently re-invoked second run.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": ".claude/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "git-commit-phase.sh staging scope",
+      "value": "git-commit-phase.sh correctly excludes unrelated pre-existing dirty paths (a sibling task's own .return-meta.json, specs/central-errors.jsonl, specs/events.jsonl, .claude-extensions.json) from a phase commit, deriving its stage list from the phase's own progress-file files_touched plus the fixed task-directory scope -- confirmed by diffing git status --porcelain before and after each of this task's three phase commits.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "specs/821_controls_generated_glob_set_disagreement"
+    },
+    {
+      "subject": ".claude/ gitignore scope",
+      "value": "The entire .claude/ directory is gitignored (.gitignore:6: /.claude/), so deploy-headless.sh's regeneration of the deployed mirror never needs separate git staging or committing -- only the source-store edit under agent-system/extensions/** is what git history tracks.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": ".gitignore:6"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797026368_bdff7b",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 10
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 3
+  }
 }

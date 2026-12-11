@@ -165,19 +165,19 @@ and declare it in this phase rather than deferring.
 
 ---
 
-### Phase 3: Redeploy the Converged Tree and Close [NOT STARTED]
+### Phase 3: Redeploy the Converged Tree and Close [COMPLETED]
 
 **Goal**: The deployed `.claude/**` mirror matches the converged source store, every
 deployed-vs-source drift check this task's edits moved is clean, and the task closes.
 
 **Tasks**:
-- [ ] Re-read tree state; confirm no foreign uncommitted modification outside this task's own
-      `file_scope` (the dispatch records one pre-existing dirty source-store path never to stage).
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
-- [ ] Re-run the dry-run suite against the now-current deployed mirror to confirm both clauses
-      carried across.
-- [ ] Record the Non-Goals follow-up (a `cloud-offload.md` subsection documenting the
-      existence-gated regeneration pattern) so it is not lost.
+- [x] Re-read tree state; confirm no foreign uncommitted modification outside this task's own
+      `file_scope` (the dispatch records one pre-existing dirty source-store path never to stage). *(completed: dirty-tree-warning path was already clean/committed by the time this phase ran; remaining dirty paths are unrelated sibling activity, never staged)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree. *(completed: landed_verify_clean, 43 checks, 0 failures)*
+- [x] Re-run the dry-run suite against the now-current deployed mirror to confirm both clauses
+      carried across. *(completed: 35 passed, 0 failed, directly against .claude/scripts/tests/test-solver-offload-run-dryrun.sh)*
+- [x] Record the Non-Goals follow-up (a `cloud-offload.md` subsection documenting the
+      existence-gated regeneration pattern) so it is not lost. *(completed: issue-record.sh entry iss_1797031263781_az6xmW)*
 
 **Timing**: 30 minutes
 
