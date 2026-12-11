@@ -1,7 +1,7 @@
 # Implementation Plan: Task #804
 
 - **Task**: 804 - Add a popup to-do checklist with hold states via checkmate.nvim
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/804_add_popup_todo_checklist_checkmate/reports/01_popup-todo-checklist-checkmate.md

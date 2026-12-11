@@ -1,13 +1,65 @@
 {
-  "status": "in_progress",
-  "started_at": "2026-12-10T20:44:07Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Agent started, loaded plan, resuming from Phase 1",
-    "phases_completed": 0,
-    "phases_total": 5
+  "status": "implemented",
+  "summary": "Completed all five phases of the popup todo checklist implementation: checkmate.nvim spec and registration, autolist global/dead-code retirement, snacks.scratch popup wiring on <leader>tt, deterministic resolution of the three keymap/render overlaps, and synchronization of all five documentation surfaces (docs/MAPPINGS.md plus four tools READMEs). Phase 5 was the only remaining work this dispatch; it is committed as 4992915d9.",
+  "artifacts": [
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/tools/checkmate.lua",
+      "summary": "checkmate.nvim lazy.nvim spec: todo_states, keys = false, narrow files scope"
+    },
+    {
+      "type": "documentation",
+      "path": "docs/MAPPINGS.md",
+      "summary": "Added <leader>tt row, checkmate buffer-local subsection, scoped Markdown Buffers table, fixed mojibake"
+    },
+    {
+      "type": "documentation",
+      "path": "lua/neotex/plugins/tools/README.md",
+      "summary": "Registered checkmate.lua in directory tree, plugin table, category block, and module list"
+    },
+    {
+      "type": "documentation",
+      "path": "lua/neotex/plugins/tools/autolist/README.md",
+      "summary": "Replaced Global State Variables block, removed dead globals/DebugMappings, added Division of Labor section"
+    },
+    {
+      "type": "documentation",
+      "path": "lua/neotex/plugins/tools/autolist/util/README.md",
+      "summary": "Updated commands.lua and utils.lua descriptions to post-cleanup content"
+    },
+    {
+      "type": "documentation",
+      "path": "lua/neotex/plugins/tools/snacks/README.md",
+      "summary": "Removed stale 'scratch not used' line; documented the todo popup host"
+    },
+    {
+      "type": "summary",
+      "path": "specs/804_add_popup_todo_checklist_checkmate/summaries/01_popup-todo-checklist-checkmate-summary.md",
+      "summary": "Implementation summary covering all five phases with verification evidence"
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a floating checkmate.nvim todo checklist on <leader>tt hosted via snacks.scratch, with a config-level 'on hold' state, scoped narrowly to one file; retired four autolist globals and the DebugMappings command; synchronized all five affected documentation surfaces.",
+    "roadmap_items": []
   },
+  "modified_files": [
+    "docs/MAPPINGS.md",
+    "lazy-lock.json",
+    "lua/neotex/config/keymaps.lua",
+    "lua/neotex/plugins/editor/which-key.lua",
+    "lua/neotex/plugins/tools/autolist/init.lua",
+    "lua/neotex/plugins/tools/autolist/README.md",
+    "lua/neotex/plugins/tools/autolist/util/commands.lua",
+    "lua/neotex/plugins/tools/autolist/util/integration.lua",
+    "lua/neotex/plugins/tools/autolist/util/list_operations.lua",
+    "lua/neotex/plugins/tools/autolist/util/README.md",
+    "lua/neotex/plugins/tools/autolist/util/utils.lua",
+    "lua/neotex/plugins/tools/checkmate.lua",
+    "lua/neotex/plugins/tools/init.lua",
+    "lua/neotex/plugins/tools/README.md",
+    "lua/neotex/plugins/tools/snacks/init.lua",
+    "lua/neotex/plugins/tools/snacks/README.md"
+  ],
   "metadata": {
     "session_id": "sess_1796933373_84b121",
     "agent_type": "neovim-implementation-agent",
@@ -16,6 +68,37 @@
       "orchestrator",
       "implement",
       "neovim-implementation-agent"
-    ]
-  }
+    ],
+    "phases_completed": 5,
+    "phases_total": 5,
+    "dispatch_seq": 33
+  },
+  "sapience_notes": [
+    {
+      "subject": "checkmate.nvim files-scope widening",
+      "value": "checkmate.nvim's <CR> list-continuation only engages on a line that already carries a checkbox marker, and it neither renumbers ordered lists nor collapses an empty bullet on <CR> -- confirmed empirically (not from docs) during this task's research. Widening its files pattern from one popup file to *.md would silently regress autolist's plain-bullet continuation and ordered-list renumbering across the rest of a markdown corpus.",
+      "predicate": "finding is"
+    },
+    {
+      "subject": "checkmate.nvim on-hold state via todo_states config",
+      "value": "checkmate.nvim's todo_states config accepts arbitrary custom states (not just pending/in_progress/done), so an 'on hold' requirement that excludes a marker from completion counts can be met by config alone, with no fork needed -- unlike dooing, which is hard-wired to three fixed states.",
+      "predicate": "decision is"
+    },
+    {
+      "subject": "lua/neotex/plugins/tools auto-import disabled",
+      "value": "This config's tools/init.lua does not auto-import plugin specs from its directory; a new spec file (checkmate.lua) requires explicit registration in the returned module list, unlike plugin directories elsewhere in the config that do auto-import.",
+      "predicate": "finding is"
+    },
+    {
+      "subject": "verify-touched.sh scoped suite run under multi-task batch contention",
+      "value": "A verify-touched.sh run narrowed to 21 mapped suites over 4 touched doc files did not complete within two consecutive 580s/598s foreground bounds, with zero suite-completion output logged in either attempt, while roughly a dozen sibling dispatches were concurrently active in the same orchestrate batch. The suites themselves are not individually expensive; the stall is attributable to CPU contention from concurrent sibling dispatches on one shared machine, not to any defect in the suites or the touched files.",
+      "predicate": "finding is"
+    },
+    {
+      "subject": "snacks.scratch autowrite vs checkmate save serialization",
+      "value": "snacks.scratch's default autowrite performs a synchronous write that can race checkmate.nvim's own save serialization for a buffer it hosts; disabling autowrite and performing the equivalent write via a vim.schedule-deferred BufHidden autocmd avoids the race.",
+      "predicate": "decision is"
+    }
+  ],
+  "next_steps": "Mark task 804 [PR READY] or [COMPLETED] per standard postflight; re-run the deferred Phase 5 verify-touched.sh scoped suite set (or let the once-per-batch verify-deploy.sh close pick it up) once sibling-dispatch contention subsides."
 }

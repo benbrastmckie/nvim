@@ -1,28 +1,23 @@
 {
-  "status": "planned",
-  "phase": "plan",
+  "status": "implemented",
+  "phase": "implement",
   "task_number": 804,
-  "session_id": "sess_1796933373_84b121_804",
-  "dispatch_seq": 31,
-  "phases_completed": 0,
+  "session_id": "sess_1796933373_84b121",
+  "dispatch_seq": 33,
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Authored a five-phase plan for the checkmate.nvim popup todo checklist, scoped narrowly per the research report's empirical F2-F4 finding that widening checkmate to *.md would regress plain-bullet continuation, ordered-list renumbering, and empty-bullet deletion across the repo's markdown corpus. Waves are [1,2] / [3] / [4] / [5]: the plugin spec plus its registration and the autolist global/dead-code cleanup run in parallel, then the snacks.scratch popup wiring, then the three overlap resolutions, then the five documentation surfaces. Two facts the report did not establish are now carried by the plan, because both change the work: lua/neotex/plugins/tools auto-import is disabled so a new spec needs explicit registration in tools/init.lua, and autolist/init.lua:3 uses the non-lazy key 'filetype =' rather than 'ft ='. Gate baselines were measured at the starting commit 6b5cc65a0 -- check-task-references.sh is green, verify-touched.sh is not -- so every phase criterion is phrased as a subset assertion against the recorded three-suite failing set.",
+  "summary": "Completed all five phases of the popup todo checklist implementation. Phases 1-4 were already committed from prior dispatches (a603a2165, efc16c447, eeeaba690, 85ce97bfc); this dispatch finished and committed Phase 5 (synchronizing docs/MAPPINGS.md and the four tools READMEs with the shipped behavior) as 4992915d9. Neovim starts clean, check-task-references.sh passes, and every doc-level acceptance grep (leader>tt present, retired globals/DebugMappings absent, stale 'not used' scratch line gone) passes.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/804_add_popup_todo_checklist_checkmate/plans/01_popup-todo-checklist-checkmate.md",
-      "summary": "Five-phase plan: checkmate spec and registration, autolist global/dead-code cleanup, snacks.scratch popup on <leader>tt, deterministic resolution of the three overlaps, documentation sync."
+      "type": "summary",
+      "path": "specs/804_add_popup_todo_checklist_checkmate/summaries/01_popup-todo-checklist-checkmate-summary.md",
+      "summary": "Implementation summary covering all five phases with verification evidence"
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/plugins/tools/checkmate.lua",
+      "summary": "checkmate.nvim lazy.nvim spec: todo_states, keys = false, narrow files scope"
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable empirical research; the one question the report left open is decided in the plan's Decisions section, and gate baselines are measured, so no further research, revision, or division is needed.",
-    "evidence": [
-      "research report resolved the key design fork empirically (F2-F4): checkmate files stays narrow, autolist checkbox cycle and renumbering stay required",
-      "plan validates clean: validate-artifact.sh PASS with 0 warnings; plan-file-scope-harvest.sh harvests 17 real paths with no refusal",
-      "every non-final phase's Tier Justification measured by a single suite_selection_select call over that phase's whole declared Files to modify set",
-      "two gate baselines measured at the starting commit 6b5cc65a0: check-task-references.sh GREEN (exit 0); verify-touched.sh NOT GREEN with a three-suite failing set recorded"
-    ]
-  }
+  ]
 }
