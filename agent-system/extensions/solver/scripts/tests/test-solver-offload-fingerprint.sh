@@ -133,26 +133,48 @@ else
 fi
 
 # =====================================================================
-# changing a LEAN-ONLY dependency's pin does NOT change the digest
+# REGRESSION / WIDENED COVERAGE (Phase 8): changing a LEAN-ONLY dependency's pin now DOES change
+# the digest -- the inverse of this suite's own earlier assertion, flipped deliberately because
+# the earlier assertion pinned the exact gap this phase closes. Measured against the real target
+# repository's own git history: one of its two `lake-manifest.json`-changing commits bumped a
+# Lean-only dependency's pin (Veil, plus two of its own transitive Lean-only dependencies)
+# WITHOUT touching any native-building dependency's pin -- precisely this case, not a synthetic
+# worry.
 # =====================================================================
 REPO4="$(make_fixture_repo "rev-native-aaa" "rev-lean-DIFFERENT")"
 FP_LEAN_PIN_CHANGED="$(fingerprint_compute "$REPO4")"
-if [ "$FP_LEAN_PIN_CHANGED" = "$FP_A" ]; then
-  common_test_pass "changing a Lean-only dependency's pin does NOT change the digest"
+if [ "$FP_LEAN_PIN_CHANGED" != "$FP_A" ]; then
+  common_test_pass "changing a Lean-only dependency's pin NOW changes the digest (widened coverage)"
 else
-  common_test_fail "changing a Lean-only dependency's pin does NOT change the digest" "A=$FP_A changed=$FP_LEAN_PIN_CHANGED"
+  common_test_fail "changing a Lean-only dependency's pin changes the digest" "unchanged: $FP_A"
 fi
 
 # =====================================================================
-# an undeterminable native set refuses (no .lake/packages at all -- a genuinely clean checkout)
+# WIDENED COVERAGE: fingerprint_compute no longer needs .lake/packages at all -- it reads only
+# lake-manifest.json's own top-level pins, which are present on a genuinely clean, just-cloned,
+# dependency-UNRESOLVED checkout. This is the positive counterpart of the precondition this
+# function used to have (see the library's own PRECONDITION note).
 # =====================================================================
 CLEAN_REPO="$(mktemp -d -p "$WORKDIR")"
 echo "leanprover/lean4:v4.35.0" > "${CLEAN_REPO}/lean-toolchain"
 jq -n '{packages: [{name: "nativedep", rev: "x", inputRev: "x"}]}' > "${CLEAN_REPO}/lake-manifest.json"
-if ! fingerprint_compute "$CLEAN_REPO" >/dev/null 2>&1; then
-  common_test_pass "an undeterminable native set (no .lake/packages at all) refuses rather than guessing"
+if fingerprint_compute "$CLEAN_REPO" >/dev/null 2>&1; then
+  common_test_pass "a genuinely clean checkout (no .lake/packages at all) now computes a digest successfully -- no dependency resolution needed"
 else
-  common_test_fail "an undeterminable native set refuses rather than guessing"
+  common_test_fail "a genuinely clean checkout computes a digest successfully" "$(fingerprint_compute "$CLEAN_REPO" 2>&1)"
+fi
+
+# =====================================================================
+# FAIL CLOSED, NARROWED: an EMPTY dependency list (not merely an unresolved one) still refuses
+# rather than fingerprinting over nothing.
+# =====================================================================
+EMPTY_REPO="$(mktemp -d -p "$WORKDIR")"
+echo "leanprover/lean4:v4.35.0" > "${EMPTY_REPO}/lean-toolchain"
+jq -n '{packages: []}' > "${EMPTY_REPO}/lake-manifest.json"
+if ! fingerprint_compute "$EMPTY_REPO" >/dev/null 2>&1; then
+  common_test_pass "an empty dependency list (lake-manifest.json with zero packages) refuses rather than fingerprinting over nothing"
+else
+  common_test_fail "an empty dependency list refuses rather than fingerprinting over nothing"
 fi
 
 # =====================================================================

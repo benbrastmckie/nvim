@@ -1,8 +1,48 @@
 #!/usr/bin/env bash
-# solver-offload-fingerprint-lib.sh - Computes a digest over exactly the inputs that invalidate
-# a built dependency tree: the `lean-toolchain` file's content, plus the pinned revision of
-# every dependency that builds a NATIVE artifact. A changed Lean-only dependency pin does NOT
-# invalidate the digest; a changed native-building dependency pin, or the toolchain itself, does.
+# solver-offload-fingerprint-lib.sh - Computes a digest over the inputs that invalidate a built
+# dependency tree: the `lean-toolchain` file's content, plus the pinned revision of EVERY
+# dependency in `lake-manifest.json` -- native-building or not. A changed pin for ANY dependency,
+# or the toolchain itself, invalidates the digest.
+#
+# WIDENED COVERAGE (Phase 8 of the task that reopened this decline): an earlier revision of this
+# function hashed only the NATIVE-building subset (see `_fingerprint_native_set` below), on the
+# reasoning that a Lean-only dependency's own compiled output is byte-reproducible across hosts
+# and so cannot itself be the cross-machine replay hazard. That reasoning covered the NATIVE
+# artifacts' own PIN changing, but not two things the cross-machine replay refusal this task
+# diagnosed turned out to also depend on: (1) a non-native dependency's own EXPORTED-ARTIFACT
+# hash (`<dep>:importArts`), which is a function of OLEANS EACH MACHINE BUILT FOR ITSELF and so
+# co-varies with the native artifacts across the same two hosts even though the dependency itself
+# builds no native code; (2) the fingerprint deciding SNAPSHOT REUSE ONLY -- it had no role at all
+# in deciding whether a target will actually REPLAY, which is a question about `depHash`
+# agreement, not about what changed since the last snapshot. Widening the digest to cover every
+# pin closes gap (1) at the fingerprint's own job (deciding reuse: a changed non-native pin now
+# correctly invalidates a stale snapshot before a cold build is spent on top of it, rather than
+# reusing a snapshot whose dependency closure has since moved). It does NOT, by itself, make a
+# target REPLAY -- see "WHAT THIS DOES NOT CLAIM" below and `fingerprint_compute`'s own header.
+#
+# MEASURED COST CHECK (the tension the original decline named): read against the real target
+# repository's OWN git history (`lake-manifest.json`'s full commit log in that repository, 2
+# commits total at measurement time), one of those two commits changed a Lean-only dependency's
+# pin (Veil, together with two of its own transitive Lean-only dependencies) WITHOUT changing any
+# native-building dependency's pin -- exactly the gap case this widening closes, demonstrated
+# rather than hypothesised. The sample is small (n=2 commits; this is the ENTIRE history of that
+# file in that repository at measurement time, not a filtered subset), so "roughly half of all
+# manifest-changing commits" is not a frequency safe to extrapolate from -- but it is sufficient
+# to answer the actual cost question this phase exists to settle: the non-native closure is NOT
+# static in this repository's own real history, so a widened fingerprint is not invalidating on a
+# scenario that never happens. Carried as the primary mechanism on this basis.
+#
+# WHAT THIS DOES NOT CLAIM: widening the fingerprint does not transport or pin the built native
+# artifacts themselves, and does not make `depHash` agree by construction the way doing so would.
+# It only ensures a STALE snapshot is not silently reused once ANY dependency's pin has moved --
+# stopping a doomed run earlier (before a cold-build cost is layered on top of a bad snapshot
+# choice), never making a run succeed that would otherwise fail its own replay gate. Pinning the
+# built `.so` set through the transport (the OTHER ranked fix shape this task records) is the
+# mechanism that would make a target replay by construction; it needs a REMOTE build environment
+# to provision and verify a native-artifact transport path against, which this phase does not
+# have authorization to rent (see this task's own Non-Goals: "Renting a machine. Nothing below
+# needs one."), and is recorded as the still-preferred, not-yet-built mechanism rather than
+# claimed as delivered. A recorded limit is this phase's deliverable too.
 #
 # NATIVE-BUILDING SET IS DERIVED, NEVER HARDCODED, FROM A SINGLE STATIC SIGNAL: a
 # `precompileModules := true` / `precompileModules = true` setting, or an `extern_lib`
@@ -31,17 +71,21 @@
 # FAIL CLOSED: if the dependency list itself cannot be read (no lake-manifest.json) or is
 # empty, this refuses with a named error rather than silently fingerprinting over nothing.
 #
-# PRECONDITION ON A GENUINELY CLEAN CHECKOUT: this check reads under
-# <repo_dir>/.lake/packages/<dep>/, which does not exist at all until dependencies have been
-# resolved -- `lake-manifest.json` itself IS present immediately on a fresh `git clone` (a
-# tracked lockfile), so the dependency NAME/REVISION list is always readable, but the
-# native-building SET is not determinable until dependencies are resolved. On a checkout with NO
-# `.lake/packages` at all, this library correctly refuses (an empty derived set, per the plan's
-# own stated contract: "refuse with a named error if it cannot be determined, rather than
-# silently fingerprinting over a short list") rather than guessing. `solver-offload-preflight.sh`
-# check (h) is the sanctioned place this resolution happens: `lake env printenv` clones every
-# pinned dependency at its EXACT manifest revision (confirmed live, never an upgrade) without
-# building anything -- see Phase 8's clean-checkout rehearsal for the concrete handling.
+# PRECONDITION, NARROWED BY THE WIDENING ABOVE: `_fingerprint_native_set` below still reads under
+# <repo_dir>/.lake/packages/<dep>/ to derive which dependencies declare a native build, and that
+# directory does not exist until dependencies have been resolved. `fingerprint_compute` itself,
+# however, no longer calls `_fingerprint_native_set` at all (see WIDENED COVERAGE above): it reads
+# only `lake-manifest.json`'s own top-level `name`/`rev` pairs, which -- unlike the per-dependency
+# `.lake/packages/` tree -- IS present immediately on a fresh `git clone` (a tracked lockfile).
+# `fingerprint_compute` is therefore now computable on a genuinely clean, dependency-unresolved
+# checkout; `_fingerprint_native_set` itself is retained (for any future caller wanting the
+# native-only subset specifically, and for its own existing test coverage) but is DEAD CODE from
+# `fingerprint_compute`'s own point of view, not removed only because removing a function outside
+# this phase's own motivating change is unneeded churn. `solver-offload-preflight.sh` check (h)'s
+# own dependency-resolution step remains useful for `toolchain_assert_staging_support` and for a
+# future caller of `_fingerprint_native_set`; its comment naming it as `fingerprint_compute`'s own
+# precondition is now stale and is left as a known, out-of-scope-for-this-phase staleness rather
+# than silently rewritten (that file is not among this phase's declared Files to modify).
 #
 # Sourced only, never executed directly.
 
@@ -111,9 +155,11 @@ _fingerprint_native_set() {
 }
 
 # fingerprint_compute <repo_dir> -- echoes a sha256 hex digest over the lean-toolchain content
-# plus "<name>:<rev>" for every member of the derived native-building set, sorted by name for
-# stability. Returns 1 (no stdout) on any failure (missing toolchain pin, undeterminable native
-# set).
+# plus "<name>:<rev>" for EVERY dependency declared in lake-manifest.json, sorted by name for
+# stability -- WIDENED (Phase 8) from the native-only subset; see WIDENED COVERAGE above for why.
+# Returns 1 (no stdout) on any failure (missing toolchain pin, missing/unreadable/empty
+# lake-manifest.json). Needs no dependency resolution (`.lake/packages/`) at all -- unlike
+# `_fingerprint_native_set`, it reads only the manifest's own top-level pins.
 fingerprint_compute() {
   local repo_dir="$1"
   local pin="${repo_dir}/lean-toolchain"
@@ -122,23 +168,22 @@ fingerprint_compute() {
     return 1
   fi
 
-  local native_set
-  native_set="$(_fingerprint_native_set "$repo_dir")" || return 1
-  if [ -z "$native_set" ]; then
-    echo "ERROR: fingerprint_compute: the native-building dependency set is EMPTY -- refusing rather than fingerprinting over nothing (this is almost certainly a detection bug, not a real zero-native-dependency repository, given this transport's own known cvc5/auto/smt dependencies)" >&2
+  local manifest="${repo_dir}/lake-manifest.json"
+  if [ ! -f "$manifest" ] || [ ! -r "$manifest" ]; then
+    echo "ERROR: fingerprint_compute: no readable lake-manifest.json at ${manifest}" >&2
     return 1
   fi
 
-  local manifest="${repo_dir}/lake-manifest.json"
+  local all_deps
+  all_deps="$(jq -r '.packages[]? | "\(.name):\(.rev // "")"' "$manifest" 2>/dev/null | sort)"
+  if [ -z "$all_deps" ]; then
+    echo "ERROR: fingerprint_compute: lake-manifest.json at ${manifest} lists no dependencies -- refusing rather than fingerprinting over nothing" >&2
+    return 1
+  fi
+
   local payload
-  payload="$(cat "$pin")"
-  local dep rev
-  while IFS= read -r dep; do
-    [ -n "$dep" ] || continue
-    rev="$(jq -r --arg d "$dep" '.packages[] | select(.name == $d) | .rev // empty' "$manifest" 2>/dev/null)"
-    payload="${payload}
-${dep}:${rev}"
-  done <<< "$(echo "$native_set" | sort)"
+  payload="$(cat "$pin")
+${all_deps}"
 
   if command -v sha256sum >/dev/null 2>&1; then
     echo -n "$payload" | sha256sum | awk '{print $1}'
