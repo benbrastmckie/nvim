@@ -42,11 +42,10 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-11T21:03:30Z -- session sess_1797017406_23f78c
+Recorded 2026-12-11T21:34:40Z -- session sess_1797024274_277328
 
 ```
-807 hold            Find why the offload replay gate refuses a real control whose import closure ...
-811 completed       offload_authorization_over_ceiling_local_fallback
+821 researched      controls_generated_glob_set_disagreement
 ```
 
 ### Dispatch order
@@ -59,9 +58,9 @@ queue is what overrides that reading, placed here so a reader meets it before an
 per-milestone `/orchestrate` line below.
 
 1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 768, 775, 807, 809, 813, 819
-2. 561, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 794, 797, 801, 808, 810, 818, 820
-3. 454, 595, 720, 729, 769, 798, 812, 814, 815, 816, 817
-4. 596, 641, 721
+2. 561, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 794, 797, 801, 808, 818, 820, 821
+3. 454, 595, 720, 729, 769, 798, 810, 814, 815, 816, 817
+4. 596, 641, 721, 812, 822
 5. 642, 722
 
 See also: [Rules, conventions and repo context](#roadmap-context)
@@ -411,7 +410,7 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 797 blocked:745     A command that answers which batch to run next, scoped to a goal and ranked b...
 798 blocked:797     A task can name a prerequisite in another repository, surfaced but never gating
 808 blocked:807     Account for the rented machine solving one control nearly three times slower ...
-810 blocked:807     multi_target_offload_run_one_warm_machine
+810 blocked:807,821 multi_target_offload_run_one_warm_machine
 812 blocked:810     cross_task_warm_solving_queue
 814 blocked:794     revision_cannot_rebrief_live_dispatch
 815 blocked:533,794 memory_precondition_before_local_build
@@ -419,6 +418,8 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 817 blocked:533,794 halted_dispatch_is_resumable_not_terminal
 818 blocked:559     Evaluate and narrowly integrate the Jev decision model into the agent harness
 820 blocked:809     Redesign the task-status model and derive BLOCKED for dependency-gated tasks
+821 blocked:807     controls_generated_glob_set_disagreement
+822 blocked:810     plan_phase_solving_site_declaration_enforcement
 757 ready           fix_backlog_prompt_filter_arg_strlen
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...
 809 ready           Surface a blocked task's own reason on the first cycle instead of dropping it...
