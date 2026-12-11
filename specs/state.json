@@ -632,6 +632,7 @@
       "description": "Let one cloud offload run build several Lake targets on one rented machine, so a batch of solving work pays one provision, one teardown and one hourly minimum instead of one per target.\n\nWHY THIS IS OPEN. scripts/solver-offload-run.sh takes a single --target (its own `--target)` parse case) and its nine-step lifecycle is preflight -> provision -> sync -> build -> stage -> return -> unstage -> verify -> destroy, with disposal guaranteed on every exit path. context/project/solver/domain/cloud-offload.md states the consequence: \"every target is a server this same run created and destroys within the hour.\" Billing is a one-hour minimum -- every row in the offload ledger is charged exactly $0.4431, the ccx43/hel1 hourly rate in context/project/solver/domain/offload-pricing.json, whether the recorded wall was 94 s, 169 s or 2032 s. So N targets cost N x $0.4431 and N boot sequences even when the real compute is minutes. A consuming repository declined to rent a 114-module sweep on exactly this arithmetic, choosing a 3-hour local run instead; under a multi-target run the same sweep is one target (a glob library) and one hourly minimum.\n\nNOT A ONE-LINER, AND HERE IS WHY. TARGET is interpolated UNQUOTED into the remote build command, a `lake build --package <pkg> <target>` that would already accept several names. But it is passed QUOTED as a single argument at two local call sites: the verify step replay gate (`lake build --no-build ... --package \"$ROOT_PKG\" \"$TARGET\"`) and the corroborating build that follows it. TARGET must become an array threaded through all three sites. Downstream recorders assume one target per run and need to carry a list: scripts/solver-offload-ledger.sh (its target column), scripts/solver-offload-estimate.sh, and scripts/lib/solver-offload-runstate-lib.sh (runstate_open takes a single target argument).\n\nMUST SURVIVE UNCHANGED. The replay gate as the run-failure condition: a run whose returned artifacts do not replay must still fail rather than exit 0 and pay for the same solve twice -- scripts/tests/test-solver-offload-replay-gate.sh is its negative control. Also the disposal guarantee on every exit path, the label-scoped destroy, and --run-id step resumption. A multi-target run raises a question the single-target gate never had to answer: whether verify is all-or-nothing across the target list or per-target, and what partial replay means for the run verdict. Decide it explicitly and record the decision.\n\nSETTLE BY MEASUREMENT, NOT ASSUMPTION. Whether the remote build needs an explicit job limit. A ccx43 carries 64 GB against the 62 GB of one dispatching machine, and a local 6-wide batch of weight-1 generated modules has been observed exhausting memory and reaching 0 GiB available. A wide multi-target build on the rented machine is therefore not automatically safe merely because it is not local.\n\nVERIFICATION WITHOUT RENTING. scripts/tests/test-solver-offload-run-dryrun.sh exercises every step with no live API call and no real machine: the provider adapter is swapped for a stub via SOLVER_OFFLOAD_PROVIDER and remote operations run locally. A multi-target path can be proven there before any paid run.\n\nDELIVERABLE RULE: files written outside specs/ must not cite task numbers and must not narrate their own draft history; cite file names, line anchors, section headings or verified facts.",
       "dependencies": [
         807,
+        808,
         821
       ],
       "file_scope": [
@@ -687,6 +688,9 @@
       },
       "dependency_rationale": {
         "821": {
+          "kind": "serialization"
+        },
+        "808": {
           "kind": "serialization"
         }
       }
@@ -9679,20 +9683,34 @@
         807
       ],
       "file_scope": [
+        ".claude-extensions.json",
+        "/home/benjamin/Projects/Sapience/sapience-hackathon/LogosAgentSystems/SF1/costs.tsv",
+        "/home/benjamin/Projects/Sapience/sapience-hackathon/docs/offload.md",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/solver/README.md",
         "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
         "agent-system/extensions/solver/context/project/solver/domain/offload-pricing.md",
-        "agent-system/extensions/solver/scripts/solver-offload-estimate.sh"
+        "agent-system/extensions/solver/index-entries.json",
+        "agent-system/extensions/solver/scripts/lib/solver-offload-remote-probe.sh",
+        "agent-system/extensions/solver/scripts/solver-offload-estimate.sh",
+        "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
+        "specs/808_offload_remote_solve_slowdown_unaccounted/records/variance-campaign.jsonl"
       ],
       "project_number": 808,
-      "status": "planning",
+      "status": "planned",
       "created": "2026-12-11T15:34:58Z",
-      "last_updated": "2026-12-11T23:15:05Z",
-      "session_id": "sess_1797026368_bdff7b_808",
+      "last_updated": "2026-12-11T23:29:28Z",
+      "session_id": "sess_1797026368_bdff7b",
       "artifacts": [
         {
           "path": "specs/808_offload_remote_solve_slowdown_unaccounted/reports/01_offload-remote-solve-slowdown.md",
           "type": "report",
           "summary": "Traces the task's cited '658s/909s, 2026-12-09, dependencies already built' first-run figure to its real source (specs/archive/025_prove_one_control_round_trips_from_a_rented_machine/reports/01_rented_machine_round_trip.md in the Sapience/sapience-hackathon repo, measured 2026-12-10 on a cold dependency build, not 2026-12-09 on a warm snapshot) and confirms via Reach.lean's git history that the target's own encoding grew between the two cited measurements (commit 3a09b05 landed between them), settling the local-difficulty hypothesis the task names first. Records the only existing CPU-identity data for the ccx43/hel1 shape (AMD EPYC-Milan, 8c2t) and the only existing same-shape hardware-variance measurement (~24% spread), both from an unrelated investigation. Recommends a same-source repeated-measurement campaign (affordable under the standing $5/run ceiling) rather than restating docs/offload.md's per-target figure as a range built from the two confounded endpoints."
+        },
+        {
+          "path": "specs/808_offload_remote_solve_slowdown_unaccounted/plans/01_reach-solve-variance-campaign.md",
+          "type": "plan",
+          "summary": "Six-phase plan: local difficulty measurement, probe CPU-identity capture, redeploy, five-run campaign, per-target figure restated as a measured range."
         }
       ],
       "next_artifact_number": 2,
@@ -9731,13 +9749,15 @@
         }
       },
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "The task's own two-run premise is refuted on both the date/build-conditions axis and the encoding axis (confirmed via git history, not inferred), so the remaining work is not another research round but concrete, ordered execution -- add CPU-identity capture to the transport's existing remote-build-probe, then run a same-source repeated-measurement campaign against the current commit, then restate docs/offload.md's figure and sweep verdict from that campaign's honest spread -- spanning files in two repositories with a real dependency order (capture before campaign, campaign before restatement) and real rented-machine spend to authorize.",
+        "verdict": "implement",
+        "rationale": "The research round refuted the task's premise on three axes and the remaining work is concrete, ordered execution across two repositories with a real dependency chain (local measurement and probe edit, then redeploy, then campaign, then restatement); nothing is left that another research round could answer.",
         "evidence": [
-          "premise claim 1 (two runs both with dependencies already built) refuted: the first run's own archived report states a cold dependency build",
-          "premise claim 2 (measured 2026-12-09) refuted: the archived report's own timestamps read 2026-12-10",
-          "premise claim 3 (same target/encoding) refuted: Reach.lean git history shows a spine-extension commit landed between the two cited measurements",
-          "remaining work has a clear dependency order across multiple files/repos (probe capture -> measurement campaign -> doc restatement), not an open question needing more research"
+          "route_verdict stored in specs/state.json for this task reads phased_plan, mapping to Plan Tier: phased",
+          "plan-time measurement: every Controls.Reach row in the consuming repo's costs.tsv was written by 4ffc6b6, which predates the 3a09b05 encoding growth, so the record-only route the description names is exhausted and one fresh local measurement is required",
+          "plan-time measurement: ^sat trace count in Reach.lean is 28 at 4ffc6b6 (965 lines), 28 at 3a09b05 (extended spine), 33 at d024ba0 (1188 lines) -- three distinct encodings",
+          "plan-time measurement: docs/offload.md is 308 lines and its One target section carries only the second run's figures, so nothing there needs correcting -- only restating",
+          "offload-policy.json ceiling_usd is 5.00 per run against ~0.4431 per observed ControlsReach run, so the five-run campaign is the ladder's under-ceiling arm and raises no blocking user_decision",
+          "suite_selection_select was run once per phase over each phase's whole declared path set; validate-artifact.sh passes in both default and --strict mode with 0 warnings"
         ]
       },
       "route_verdict_history": [
@@ -9746,6 +9766,13 @@
           "phase": "research",
           "dispatch_seq": 8,
           "timestamp": "2026-12-11T23:14:37Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 11,
+          "timestamp": "2026-12-11T23:29:28Z",
           "disposition": "accepted"
         }
       ],

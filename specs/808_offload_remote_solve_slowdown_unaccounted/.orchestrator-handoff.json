@@ -1,0 +1,28 @@
+{
+  "task_number": 808,
+  "phase": "plan",
+  "status": "planned",
+  "session_id": "sess_1797026368_bdff7b_808",
+  "dispatch_seq": 11,
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Authored a six-phase, five-wave implementation plan from the research round's refutation of the task's two-run premise. The plan does not build a range from the two confounded historical endpoints: it measures the post-extension local Controls.Reach cost (plan-time measurement confirmed every existing local row predates the encoding growth), adds CPU-identity capture to the transport's remote-build-probe with test coverage and registration-surface updates, redeploys the stale solver tree, runs a five-run same-commit ccx43/hel1 campaign at ~2.22 USD total under the standing per-run ceiling, then restates docs/offload.md's per-target figure as a range whose endpoints are both measurements of one encoding. validate-artifact.sh passes in default and --strict mode with 0 warnings; the suite selector was run once per phase over each phase's whole declared path set.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/808_offload_remote_solve_slowdown_unaccounted/plans/01_reach-solve-variance-campaign.md",
+      "summary": "Six-phase plan: local difficulty measurement, probe CPU-identity capture, redeploy, five-run campaign, per-target figure restated as a measured range."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "The research round refuted the task's premise on three axes and the remaining work is concrete, ordered execution across two repositories with a real dependency chain; nothing is left that another research round could answer.",
+    "evidence": [
+      "stored route_verdict for this task is phased_plan, mapping to Plan Tier: phased",
+      "plan-time measurement: every Controls.Reach row in costs.tsv predates the 3a09b05 encoding growth, so the record-only route is exhausted",
+      "plan-time measurement: docs/offload.md carries only the second run's figures, so it needs restating rather than correcting",
+      "offload-policy.json ceiling_usd 5.00 per run covers each of the five campaign runs individually, raising no blocking user_decision"
+    ]
+  }
+}
