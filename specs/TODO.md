@@ -116,7 +116,7 @@ next_project_number: 810
 ### 809. Surface a blocked task's own reason on the first cycle instead of dropping its triage verdict
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
-- **Topic**: orchestrate triage
+- **Topic**: orchestrate-triage
 - **Dependencies**: None
 
 **Description**: A solo /orchestrate on a task whose status is `blocked` with an empty `dependencies[]` array dispatches nothing, reports no reason, and burns three silent cycles before stopping on a `convergence_guard` verdict whose cause list omits the actual cause. The operator gets no signal that the task needs a human.

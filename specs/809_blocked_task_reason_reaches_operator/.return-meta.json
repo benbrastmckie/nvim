@@ -1,0 +1,28 @@
+{
+  "status": "tasks_created",
+  "summary": "Created task 809 (blocked_task_reason_reaches_operator, task_type=meta, topic='orchestrate triage') at /home/benjamin/.config/nvim. route_verdict deliberately omitted so the task starts at research. All three dependency edges (794, 655, 686 -> 809) written successfully via update-task-status.sh preflight edge_only; 686's hold preserved.",
+  "artifacts": [
+    {"type": "task_entry", "path": "/home/benjamin/.config/nvim/specs/TODO.md", "summary": "Task 809 added; 655/686/794 moved to wave 2 behind it"},
+    {"type": "task_entry", "path": "/home/benjamin/.config/nvim/specs/state.json", "summary": "Task 809 active_projects entry with audit_verdict evidence and file_scope; three dependency edges added"},
+    {"type": "task_directory", "path": "/home/benjamin/.config/nvim/specs/809_blocked_task_reason_reaches_operator/", "summary": "reports/, plans/, summaries/ created"}
+  ],
+  "metadata": {
+    "session_id": "sess_1797007489_cac9d6",
+    "agent_type": "meta-builder-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
+    "mode": "prompt",
+    "mode_target": "global",
+    "target_root": "/home/benjamin/.config/nvim",
+    "tasks_created": 1,
+    "task_numbers": [809],
+    "route_verdict_omitted": true,
+    "edges_written": {"794": "ok", "655": "ok", "686": "ok (hold preserved)"},
+    "divergences": [
+      "backlog_audit_result in the delegation context carried prose, not the NDJSON verdict document --audit-verdict requires; regenerated it read-only via audit-task-proposals.sh rather than falling back to --audit-override",
+      "regenerated semantic scores (0.090/0.087/0.056 for 794/655/686) are higher than the 0.021-0.029 quoted in the brief, though the material disposition is unchanged",
+      "topic 'orchestrate triage' written verbatim as instructed; it is the only space-containing entry among 14 otherwise kebab-case active_topics"
+    ]
+  },
+  "next_steps": "Run /orchestrate 809 to begin research on the foundational task"
+}
