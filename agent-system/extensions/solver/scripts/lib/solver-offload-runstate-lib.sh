@@ -73,7 +73,7 @@ runstate_open() {
     '{run_id: $run_id, label: $label, provider: $provider, server_type: $server_type,
       location: $location, target_repo: $target_repo, target: $target,
       opened_at: $now, last_updated: $now, phase_reached: "opened",
-      closed_at: null, resources: []}')"
+      closed_at: null, resources: [], steps: [{phase: "opened", at: $now}]}')"
 
   _runstate_write_atomic "$run_id" "$content"
 }
@@ -117,6 +117,17 @@ runstate_record_resource() {
 
 # runstate_mark <run_id> <phase> -- records the step reached (preflight, provision, sync, build,
 # stage, return, unstage, destroy, ...). Updates last_updated.
+#
+# Keeps BOTH a last-write-wins `phase_reached` (what the reaper and every existing reader
+# consume) and an APPEND-ONLY `steps[]` history of `{phase, at}` entries. The two are not
+# redundant: `phase_reached` answers "where did this run get to", which is all disposal needs,
+# while `steps[]` answers "how long did each step take", which `phase_reached` structurally
+# cannot -- it is overwritten on every mark, so a finished run retains exactly one timestamp and
+# every per-step duration is unrecoverable from the record. That gap is not hypothetical: a real
+# run's remote build time once had to be BOUNDED by a live SSH process census rather than read
+# off its own run.json, because the record kept only the last phase and its time. A repeated
+# phase appends a further entry rather than replacing the earlier one, so a resumed or retried
+# step is visible as the retry it was instead of silently overwriting its own first attempt.
 runstate_mark() {
   local run_id="$1" phase="$2"
   local file content now
@@ -126,7 +137,10 @@ runstate_mark() {
     return 1
   fi
   now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  content="$(jq --arg phase "$phase" --arg now "$now" '.phase_reached = $phase | .last_updated = $now' "$file")" \
+  content="$(jq --arg phase "$phase" --arg now "$now" \
+    '.phase_reached = $phase
+     | .last_updated = $now
+     | .steps = ((.steps // []) + [{phase: $phase, at: $now}])' "$file")" \
     || { echo "ERROR: runstate_mark: jq transform failed" >&2; return 1; }
   _runstate_write_atomic "$run_id" "$content"
 }
@@ -196,6 +210,44 @@ runstate_record_load() {
 # closed_at == null. A run directory whose run.json is missing or unreadable is reported to
 # stderr and skipped (fail-closed in the sense of never silently treating unreadable as closed,
 # but non-fatal to the listing as a whole).
+# runstate_preserve_evidence <run_id> <label> <path>... -- copies each existing <path> into the
+# run's own durable directory, under evidence/<label>/, and records the destination on run.json's
+# append-only `evidence[]` array. Best effort by contract: a missing path is skipped, and NO
+# failure here is ever fatal to the caller -- preserving evidence must never be able to fail a
+# step that has already reached its verdict.
+#
+# WHY THIS EXISTS. A failing step's diagnostic payload (a staged artifact mapping, a gate's
+# captured output) is written into the run's SCRATCH directory, which lives under `mktemp -d`.
+# That directory is volatile: it survives the process but not a reboot or a /tmp sweep, and it is
+# not where any reader looks. The run record, by contrast, is durable and is exactly what a later
+# diagnosis opens. A real replay-gate failure was diagnosable only because its scratch payload
+# happened to still be on disk and was copied out BY HAND before it was lost -- the evidence for
+# the one question the run existed to answer came within a reboot of vanishing. A failure that
+# destroys its own evidence is a failure that has to be paid for twice.
+runstate_preserve_evidence() {
+  local run_id="$1" label="$2"; shift 2
+  local dir dest file content now rel copied=0
+  dir="$(_runstate_dir "$run_id")"
+  [ -d "$dir" ] || return 0
+  dest="${dir}/evidence/${label}"
+  mkdir -p "$dest" 2>/dev/null || return 0
+  for file in "$@"; do
+    [ -n "$file" ] || continue
+    [ -e "$file" ] || continue
+    cp -r "$file" "$dest/" 2>/dev/null && copied=$((copied + 1))
+  done
+  [ "$copied" -gt 0 ] || return 0
+  now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  rel="evidence/${label}"
+  content="$(jq --arg label "$label" --arg path "$rel" --arg now "$now" --argjson n "$copied" \
+    '.last_updated = $now
+     | .evidence = ((.evidence // []) + [{label: $label, path: $path, items: $n, at: $now}])' \
+    "${dir}/run.json" 2>/dev/null)" || return 0
+  _runstate_write_atomic "$run_id" "$content" || return 0
+  echo "[INFO] runstate: preserved ${copied} evidence item(s) for '${label}' at ${dest}" >&2
+  return 0
+}
+
 runstate_list_open() {
   local root dir run_id file closed
   root="$(_runstate_root)"

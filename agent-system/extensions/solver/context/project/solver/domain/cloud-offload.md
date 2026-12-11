@@ -108,6 +108,32 @@ toolchain's own cache directory, guarding against lean4 #16924 (non-atomic concu
 no hash check on read). `lake pack`/`lake unpack` is the stated fallback for a staging path that
 cannot be used -- heavier, no per-module dedup, but moves the same outputs.
 
+**Run record**: `lib/solver-offload-runstate-lib.sh` keeps three things on each run's own
+`run.json`, and the distinction between the first two matters. `phase_reached` is
+last-write-wins and answers "where did this run get to" -- all disposal and reaping need.
+`steps[]` is append-only `{phase, at}` and answers "how long did each step take", which
+`phase_reached` structurally cannot: it is overwritten on every mark, so a finished run would
+otherwise retain exactly one timestamp and every per-step duration would be unrecoverable. A
+repeated phase appends rather than replacing, so a retried step reads as the retry it was.
+`evidence[]` records what `runstate_preserve_evidence` copied into the run's own durable
+`evidence/<label>/` directory: a failing step's diagnostic payload is written to scratch under
+`mktemp -d`, which survives the process but not a reboot, and is not where a later diagnosis
+looks. The `verify` step calls it on refusal with the gate's output, its mappings file and the
+returned staging tree -- the last carrying the `outputs.jsonl` whose `inputs` hash set is what
+names a mismatching input. Best effort by contract at both sites: a copy failure never changes a
+step's verdict.
+
+**Snapshot reporting, not snapshot reaping**: `solver-offload-reap.sh` destroys servers; a
+snapshot is deliberately outside its remit, because a warm dependency snapshot is what makes the
+next run cheap and deleting one is a decision with a real cost, never a cleanup default. What the
+reaper does owe the operator is the figure, since a snapshot bills for storage from the moment it
+exists: every run of the reaper lists each snapshot's id, size, creation time and description,
+and says plainly that reap will not remove it. The listing comes from the OPTIONAL
+`provider_snapshot_list_all`, which is deliberately not one of the fourteen contract functions
+above -- callers guard on `declare -F`, so an adapter that cannot enumerate snapshots stays
+loadable and conformant, and the reaper reports "unreported, not absent" rather than implying
+none exist. The section never touches the reaper's exit code.
+
 **Disposal**: one shared function, `dispose_owned_by_label`
 (`lib/solver-offload-dispose-lib.sh`), is the disposal AUTHORITY behind all three places this
 transport tears a resource down -- `solver-offload-run.sh`'s `EXIT` trap,

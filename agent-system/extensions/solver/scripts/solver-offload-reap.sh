@@ -141,6 +141,34 @@ provider_list_all | while IFS= read -r line; do
   echo "  - $line"
 done
 
+echo ""
+echo "=== snapshots on the account (storage cost; reap NEVER destroys these) ==="
+# Reporting only, and deliberately so. A warm dependency snapshot is what makes the next run
+# cheap, so removing one is a policy decision with a real cost attached -- it is not cleanup and
+# it is not the reaper's to take. What the reaper OWES the operator is the figure: a snapshot
+# bills for storage from the moment it exists, and reporting nothing about it is how
+# `--dry-run` came to print "nothing to do" with gigabytes sitting on the account. This section
+# never touches UNDESTROYED and so never changes this script's exit code.
+if declare -F provider_snapshot_list_all >/dev/null 2>&1; then
+  _snap_out="$(provider_snapshot_list_all 2>/dev/null || true)"
+  if [ -z "$_snap_out" ]; then
+    echo "  (none)"
+  else
+    _snap_count=0
+    _snap_gb_total=0
+    while IFS='|' read -r _sid _ssize _screated _sdesc; do
+      [ -n "$_sid" ] || continue
+      _snap_count=$((_snap_count + 1))
+      _snap_gb_total="$(awk -v a="$_snap_gb_total" -v b="${_ssize:-0}" 'BEGIN{printf "%.2f", a + b}')"
+      echo "  - ${_sid}  ${_ssize} GB  created ${_screated}"
+      [ -n "$_sdesc" ] && echo "      ${_sdesc}"
+    done <<< "$_snap_out"
+    echo "  ${_snap_count} snapshot(s), ${_snap_gb_total} GB total -- delete with 'provider_snapshot_delete <id>' only as a deliberate decision"
+  fi
+else
+  echo "  (this provider adapter does not implement provider_snapshot_list_all -- snapshots unreported, not absent)"
+fi
+
 if [ "$DRY_RUN" -eq 1 ]; then
   if [ "$UNDESTROYED" -gt 0 ]; then
     echo ""
@@ -148,7 +176,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
     exit 1
   fi
   echo ""
-  echo "=== DRY-RUN: nothing to do ==="
+  echo "=== DRY-RUN: nothing to do (servers and run records only; any snapshot listed above is retained by design) ==="
   exit 0
 fi
 

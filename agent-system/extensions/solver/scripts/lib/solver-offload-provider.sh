@@ -57,7 +57,7 @@ solver_offload_provider_config_path() {
   echo "${XDG_CONFIG_HOME:-$HOME/.config}/solver-offload/provider.conf"
 }
 
-# _solver_offload_provider_contract -- the eleven required function names, one per line.
+# _solver_offload_provider_contract -- the fourteen required function names, one per line.
 _solver_offload_provider_contract() {
   cat <<'EOF'
 provider_preflight

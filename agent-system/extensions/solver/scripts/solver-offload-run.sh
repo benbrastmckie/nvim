@@ -518,6 +518,14 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           echo "[FAIL] verify: the replay gate REFUSED -- 'lake build --no-build -o <scratch>/verify-gate-mappings.jsonl --package ${ROOT_PKG} ${TARGET}' exited ${gate_rc}, so the artifacts returned from the remote did NOT replay and this run would solve the same target again locally. The gate named:" >&2
           grep -E 'out-of-date|needs to be rebuilt|error' "$GATE_OUT_FILE" >&2 2>/dev/null || echo "  (no out-of-date line in the gate's output -- see ${GATE_OUT_FILE})" >&2
           echo "[FAIL] verify: this is a transport failure, not a warning -- a run that re-solves locally pays for the remote solve and then solves again. Do NOT weaken this gate to a warning; record the tree's state and the module named above." >&2
+          # Preserve the gate's own diagnostic payload into the DURABLE run record before this
+          # step's scratch directory (under `mktemp -d`) becomes unreachable. The returned
+          # staging tree carries outputs.jsonl -- the artifact mapping whose `inputs` hash set
+          # is what names the mismatching input -- and that mapping is the whole basis of any
+          # later diagnosis. Best effort, never fatal: the gate's verdict above stands either
+          # way, and a copy failure must not turn a diagnosed failure into an undiagnosed one.
+          runstate_preserve_evidence "$RUN_ID" "verify-gate-failure" \
+            "$GATE_OUT_FILE" "$GATE_MAPPINGS" "$STAGING_LOCAL" || true
           RUN_FAILED=1; break
         fi
         echo "[PASS] verify: replay gate clean -- '${TARGET}' is already up-to-date locally after unstage (no jobs to run)"

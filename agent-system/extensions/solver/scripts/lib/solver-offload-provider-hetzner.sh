@@ -313,6 +313,24 @@ provider_snapshot_find() {
       '[.[] | select(.description // "" | contains($needle))] | sort_by(.created) | reverse | .[0].id // empty' 2>/dev/null
 }
 
+# provider_snapshot_list_all -- OPTIONAL, display only. Prints every snapshot on the account as
+# "id|size_gb|created|description" lines. Deliberately NOT part of the fourteen-function adapter
+# contract in lib/solver-offload-provider.sh: a caller must guard on `declare -F` before using
+# it, so an adapter that cannot enumerate snapshots stays loadable and conformant rather than
+# being broken by this addition.
+#
+# WHY A SNAPSHOT NEEDS REPORTING AT ALL. The reaper destroys servers, and a snapshot is
+# deliberately outside its remit -- a warm dependency snapshot is the thing that makes the next
+# run cheap, so deleting one is a policy decision with a real cost, never a cleanup default.
+# But a snapshot still accrues storage charges for as long as it exists, and reporting nothing
+# about it let `reap --dry-run` print "nothing to do" while gigabytes sat on the account. Saying
+# what is there, and saying plainly that reap will not remove it, is the honest middle: it
+# neither hides the cost nor arrogates the decision.
+provider_snapshot_list_all() {
+  _hetzner_hcloud image list --type snapshot -o json 2>/dev/null \
+    | jq -r '.[] | "\(.id)|\((.image_size // 0) * 100 | round / 100)|\(.created)|\(.description // "")"' 2>/dev/null
+}
+
 # provider_quota_report -- prints current dedicated-vCPU usage across the WHOLE account
 # (unfiltered -- usage accounting must see every server, including another task's) and states
 # explicitly that no account-limit GET endpoint exists to compare it against. This is an
