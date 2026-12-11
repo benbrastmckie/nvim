@@ -1,5 +1,5 @@
 ---
-next_project_number: 810
+next_project_number: 813
 ---
 
 # TODO
@@ -13,9 +13,9 @@ next_project_number: 810
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,807,808,809 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801 | 480,530,533,552,586,593,670,718,730,745,747,754,809 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,769,798 | 561,594,719,728,755,797 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,807,808,809,811 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,810 | 480,530,533,552,586,593,670,718,730,745,747,754,807,809 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,769,798,812 | 561,594,719,728,755,797,810 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
@@ -107,11 +107,82 @@ next_project_number: 810
 ### Cloud Offload
 
 807 [NOT STARTED] — Find why the offload replay gate refuses a real control whose...
+  └─ 810 [NOT STARTED] — Let one cloud offload run build several Lake targets on one...
+    └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
 808 [NOT STARTED] — Account for the rented machine solving one control nearly...
+811 [NOT STARTED] — Reconcile the over-ceiling arm of the offload authorization...
 
 ### Uncategorized
 
 ## Tasks
+
+### 812. Cross task warm solving queue
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: cloud-offload
+- **Dependencies**: Task 810
+
+**Description**: Drain a whole batch's cloud-sited solving work through one warm rented machine, in one continuous sequence, instead of one provision and teardown per phase -- so a large solver-intensive batch is economical rather than merely possible.
+
+THE AIM, STATED BY THE OPERATOR. Avoid occupying the local machine with computational work that belongs on rented hardware; run low-intensity, fast work locally; and stack the rest into a single continuous sequence of requests against a machine kept warm for the duration, rather than paying a provision, a teardown and an hourly minimum per target.
+
+WHAT ALREADY EXISTS, AND WHAT IT IS NOT. The "warm image" in context/project/solver/domain/cloud-offload.md is a DISK SNAPSHOT, not a live machine: scripts/solver-offload-snapshot.sh pays the cold dependency build once, snapshots it with a fingerprint stamped into the description, and destroys the machine; later runs provision FROM that snapshot and so skip the dependency build. That saves setup time, not provisioning. Every run remains one-shot: cloud-offload.md states "every target is a server this same run created and destroys within the hour", and --run-id resumption is crash recovery rather than stacking. So the economical-batch property the operator wants does not exist yet at either layer.
+
+THE TWO LAYERS, AND WHY THIS IS THE SECOND. Multi-target-per-run is the transport-layer half and has its own task: one provision, several Lake targets, one teardown. THIS task is the orchestrator-layer half: collecting every cloud-sited solving target ACROSS the tasks of an orchestrate batch and dispatching them as one warm sequence. The two compose; this one is pointless without the first, which is why the dependency edge exists. It may also turn out that multi-target-per-run alone is sufficient for realistic batches, in which case the honest outcome of this task is to say so and close rather than to build a scheduler nobody needs -- establish that before building.
+
+WHAT HAS TO BE DECIDED, NOT JUST BUILT. (1) Where the collection happens: scripts/orchestrate-cycle-plan.sh already composes per-task dispatch and knows the batch membership, but a solving target is named inside a PLAN PHASE, which the orchestrator deliberately does not read (the Context Flatness Constraint in skills/skill-orchestrate/SKILL.md forbids the lead reading plans). So either phases must declare their cloud targets somewhere the orchestrator may read, or the collection must happen inside a dispatched agent rather than the lead. This is the central design question and it is a real constraint, not a detail. (2) How a warm machine's lifetime is bounded and who guarantees disposal when the sequence spans several dispatches -- the current disposal guarantee is per-run and trap-based, and a machine outliving one run has no such owner. A leaked dedicated instance bills by the hour. (3) How the replay gate works across a sequence: today verify runs per run, immediately after unstage. (4) What happens when one target in the sequence fails: does the machine stay warm for the rest, and does the batch's own failure accounting change.
+
+CONSTRAINT WORTH KNOWING UP FRONT. The account's dedicated-vCPU limit was recorded as 19 and one ccx43 is 16, so there is no parallel fleet to schedule across; this is a serial queue on one machine, which simplifies the design and should be stated as a premise rather than rediscovered.
+
+DONE WHEN the collection site is decided against the Context Flatness Constraint with the decision recorded, a warm machine's lifetime and disposal owner are specified and tested without renting, and either a batch of cloud-sited targets demonstrably runs through one machine or the task records why multi-target-per-run alone already suffices.
+
+DELIVERABLE RULE: files written outside specs/ must not cite task numbers and must not narrate their own draft history; cite file names, line anchors, section headings or verified facts.
+
+---
+
+### 811. Offload authorization over ceiling local fallback
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: cloud-offload
+- **Dependencies**: None
+
+**Description**: Reconcile the over-ceiling arm of the offload authorization ladder with the standing cloud-default, local-fallback ruling, so a dispatch reading the ladder is not told the opposite of the operator policy it is dispatched under.
+
+THE CONTRADICTION, LOCATED. context/project/solver/domain/offload-authorization.md's "The Authorization Ladder" section gives the over-ceiling arm as: "do **not** offload -- **and do not solve locally instead.** A local solve is not the remedy for an over-ceiling estimate: under a `cloud` default solving site it is the very outcome the ruling above forbids ... The over-ceiling arm PARKS AND ASKS." The same section's closing paragraphs name only two escapes, --solve-local and a turn-boundary ceiling raise, and insist "Neither escape is a silent agent-side fallback".
+
+THE STANDING RULING IS NOW DIFFERENT. Cloud is the DEFAULT solving site; local is a permitted FALLBACK, taken on a named reason and announced, never silently. The admitted reasons are: the target cannot travel (its sources are untracked, so the bundle does not carry them); the estimate exceeds the authorized ceiling and it has not been raised; cloud is unavailable (no token, provider failure, dedicated-vCPU limit reached, preflight refusal); or the solve is cheap enough that the offload round trip costs more than it saves. Under that ruling the over-ceiling arm records the candidate and MAY then fall back to local, announcing the fallback and its reason. Parking with a blocking user_decision stays available where a phase judges the local run itself unaffordable or unsafe, but it is no longer the only outcome.
+
+THE INVARIANT THAT MUST NOT MOVE. Money is never spent above the authorized ceiling on an agent's own say-so. That ceiling is either the policy file's ceiling_usd or an explicit --offload-ceiling for the run, and there is no third source. Softening the local-fallback prohibition must not become a way to authorize spending; the fallback is the CHEAP side of the ladder, and recording the candidate via solver-offload-ledger.sh record-candidate stays mandatory so a missed opportunity is still visible.
+
+WORK. (1) Amend the ladder's over-ceiling arm and its closing paragraphs to state the fallback as an admitted outcome with its naming and announcement requirement, keeping the spending invariant intact and keeping the parked blocking user_decision as the judged-unsafe exit. (2) The same document's "Three surfaces carry it" list describes the dispatch block as rendering in branches; check the rendered `cloud` branch text in scripts/orchestrate-build-dispatch.sh against the amended ladder and bring it into agreement -- today that branch tells a dispatch "Over this ceiling: do NOT offload, and do NOT solve locally instead". (3) Add, to the rendered branch and the ladder both, an explicit statement of PRECEDENCE between the dispatch block and a plan's own per-phase solving-site annotation. A plan is currently an undocumented fourth override surface: a consuming repository's plan annotated two of thirteen phases as cloud and left the rest local by omission, and that silently beat default_solve_site: cloud with no flag, warning or ledger record, producing exactly the local solve the ladder calls forbidden. The ladder names three surfaces and should name the plan as the fourth, with its precedence stated. (4) Keep the byte-identical unresolved-site rendering that test-orchestrate-build-dispatch.sh asserts as a byte comparison; this amendment changes the resolved-cloud branch only.
+
+A SEPARATE, CHEAPER ENFORCEMENT WORTH RECORDING EITHER WAY. The declaration side, not a refusal: a plan phase that solves should be required to state its site, and a `local` statement should name its reason, so siting local by omission becomes a format finding rather than silence. A local solve of a solving target should also land a ledger row carrying its reason, so the fallback is visible after the fact; nothing records one today. Decide whether that belongs here or in its own task, and say which.
+
+DELIVERABLE RULE: files written outside specs/ must not cite task numbers and must not narrate their own draft history; cite file names, line anchors, section headings or verified facts.
+
+---
+
+### 810. Multi target offload run one warm machine
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: cloud-offload
+- **Dependencies**: Task 807
+
+**Description**: Let one cloud offload run build several Lake targets on one rented machine, so a batch of solving work pays one provision, one teardown and one hourly minimum instead of one per target.
+
+WHY THIS IS OPEN. scripts/solver-offload-run.sh takes a single --target (its own `--target)` parse case) and its nine-step lifecycle is preflight -> provision -> sync -> build -> stage -> return -> unstage -> verify -> destroy, with disposal guaranteed on every exit path. context/project/solver/domain/cloud-offload.md states the consequence: "every target is a server this same run created and destroys within the hour." Billing is a one-hour minimum -- every row in the offload ledger is charged exactly $0.4431, the ccx43/hel1 hourly rate in context/project/solver/domain/offload-pricing.json, whether the recorded wall was 94 s, 169 s or 2032 s. So N targets cost N x $0.4431 and N boot sequences even when the real compute is minutes. A consuming repository declined to rent a 114-module sweep on exactly this arithmetic, choosing a 3-hour local run instead; under a multi-target run the same sweep is one target (a glob library) and one hourly minimum.
+
+NOT A ONE-LINER, AND HERE IS WHY. TARGET is interpolated UNQUOTED into the remote build command, a `lake build --package <pkg> <target>` that would already accept several names. But it is passed QUOTED as a single argument at two local call sites: the verify step replay gate (`lake build --no-build ... --package "$ROOT_PKG" "$TARGET"`) and the corroborating build that follows it. TARGET must become an array threaded through all three sites. Downstream recorders assume one target per run and need to carry a list: scripts/solver-offload-ledger.sh (its target column), scripts/solver-offload-estimate.sh, and scripts/lib/solver-offload-runstate-lib.sh (runstate_open takes a single target argument).
+
+MUST SURVIVE UNCHANGED. The replay gate as the run-failure condition: a run whose returned artifacts do not replay must still fail rather than exit 0 and pay for the same solve twice -- scripts/tests/test-solver-offload-replay-gate.sh is its negative control. Also the disposal guarantee on every exit path, the label-scoped destroy, and --run-id step resumption. A multi-target run raises a question the single-target gate never had to answer: whether verify is all-or-nothing across the target list or per-target, and what partial replay means for the run verdict. Decide it explicitly and record the decision.
+
+SETTLE BY MEASUREMENT, NOT ASSUMPTION. Whether the remote build needs an explicit job limit. A ccx43 carries 64 GB against the 62 GB of one dispatching machine, and a local 6-wide batch of weight-1 generated modules has been observed exhausting memory and reaching 0 GiB available. A wide multi-target build on the rented machine is therefore not automatically safe merely because it is not local.
+
+VERIFICATION WITHOUT RENTING. scripts/tests/test-solver-offload-run-dryrun.sh exercises every step with no live API call and no real machine: the provider adapter is swapped for a stub via SOLVER_OFFLOAD_PROVIDER and remote operations run locally. A multi-target path can be proven there before any paid run.
+
+DELIVERABLE RULE: files written outside specs/ must not cite task numbers and must not narrate their own draft history; cite file names, line anchors, section headings or verified facts.
+
+---
 
 ### 809. Surface a blocked task's own reason on the first cycle instead of dropping its triage verdict
 - **Status**: [NOT STARTED]
