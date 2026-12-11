@@ -311,7 +311,7 @@ until Phase 6 and `verify-touched.sh` would read the deployed mirror.
 
 ---
 
-### Phase 2: Seed the Negative Control [NOT STARTED]
+### Phase 2: Seed the Negative Control [IN PROGRESS]
 
 **Goal**: A suite that fails when the Phase 1 fix is withheld, so a silent return to local solving
 trips a gate rather than costing money.
