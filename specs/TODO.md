@@ -13,9 +13,9 @@ next_project_number: 825
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,813,819,821,823,824 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,810,818,820 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,821 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,769,798,812,814,815,816,817,822 | 533,561,594,719,728,755,794,797,810 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,810,813,819,823,824 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,812,818,820,822 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,810 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,769,798,814,815,816,817 | 533,561,594,719,728,755,794,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
@@ -108,7 +108,6 @@ next_project_number: 825
 
 ### Solver Extension
 
-821 [IMPLEMENTING] — Make the cloud offload transport build the same module set on...
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 
 ### Orchestrate Triage
@@ -203,12 +202,13 @@ ACCEPTANCE: the chosen posture is recorded with its reason and the two rejected 
 ---
 
 ### 821. Controls generated glob set disagreement
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: solver-extension
 - **Dependencies**: Task 807
 - **Research**: [821_controls_generated_glob_set_disagreement/reports/01_controls-generated-glob-disagreement.md]
 - **Plan**: [821_controls_generated_glob_set_disagreement/plans/01_controls-generated-set-agreement.md]
+- **Summary**: [821_controls_generated_glob_set_disagreement/summaries/01_controls-generated-set-agreement-summary.md]
 
 **Description**: Make the cloud offload transport build the same module set on both machines for a filesystem-resolved Lake glob target. `ControlsGenerated` is a Lake glob resolved from the filesystem over a directory `.gitignore:5` ignores outright, while the transport ships the committed tip as a bundle, so the local and remote sides build different module sets under one target name, by construction. Landing target: `agent-system/extensions/solver/scripts/solver-offload-run.sh` runs `scripts/gen-controls.sh` from the committed seeds on the remote before building, so generation reproduces the same module set on both sides; generation is deterministic and the seeds are committed, so no owner ruling is needed. This is set agreement under one target name, distinct from the adjacent work on one rented machine serving several targets. Evidence: two independent offload runs against ControlsGenerated and ControlsReach show the defect is not specific to either target.
 

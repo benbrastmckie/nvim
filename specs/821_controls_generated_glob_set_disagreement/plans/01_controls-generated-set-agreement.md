@@ -1,7 +1,7 @@
 # Implementation Plan: Task #821
 
 - **Task**: 821 - Controls generated glob set disagreement
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.25 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/821_controls_generated_glob_set_disagreement/reports/01_controls-generated-glob-disagreement.md
