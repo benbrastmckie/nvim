@@ -1078,7 +1078,7 @@ the assumed path.
 
 ---
 
-### Phase 7: Extend the synthetic control toward the shape that actually fires [NOT STARTED]
+### Phase 7: Extend the synthetic control toward the shape that actually fires [COMPLETED]
 
 **Goal**: Reproduce synthetically, or establish and record that it cannot be reproduced
 synthetically, the shape the real failure takes: a key divergence over byte-identical outputs,
@@ -1088,38 +1088,53 @@ module importing one native dep) demonstrably does not model what fires.
 
 **Tasks**:
 
-- [ ] Re-read `tests/test-solver-offload-replay-gate.sh` immediately before editing.
-- [ ] Add a case asserting the **contrast that carries the elimination argument**: a module whose
+- [x] Re-read `tests/test-solver-offload-replay-gate.sh` immediately before editing. *(completed)*
+- [x] Add a case asserting the **contrast that carries the elimination argument**: a module whose
       `import dynlibs` trace is the nil hash replays across a staging round trip whose `libTrace`
       member has been made to differ, while a sibling module that does carry the dynlib member does
       not. This is the synthetic analogue of the one key that matched on the real run, and it is the
       assertion that makes the elimination argument testable rather than merely narrated.
-- [ ] Add a case asserting **key divergence over identical content**: after a real `stage` round
+      *(completed: case (vii), a new `Root/NoDeps.lean` sibling inside the `root` package with no
+      imports at all; its own trace carries the measured-live NIL hash `00000000000006bb` for
+      `import dynlibs`, exactly the real `Expect.trace` shape)*
+- [x] Add a case asserting **key divergence over identical content**: after a real `stage` round
       trip, alter the native dependency's built `.so` in a way that changes its content hash while
       leaving every consuming module's own source and compiled outputs untouched, and assert that
       the gate refuses while the staged `.ltar` for the consuming module remains byte-identical to
       what the round trip produced. The assertion to make is the *conjunction* — refusal AND
-      byte-identical payload — since either half alone is already covered.
-- [ ] Carry forward the lesson Phase 1 measured the hard way: a bare `.hash` sidecar tamper and a
+      byte-identical payload — since either half alone is already covered. *(completed: case (viii),
+      asserting the conjunction of (vii)'s refusal on `Root.Basic` AND `Root.Basic.olean`'s own
+      sha256 unchanged before/after the dep divergence)*
+- [x] Carry forward the lesson Phase 1 measured the hard way: a bare `.hash` sidecar tamper and a
       bare `.trace` `depHash`-field edit are both **rescued** by `toolchain_lake_cached`, because
       the cache lookup recomputes `depHash` from the real files. Any new case must therefore drive
       genuine content divergence, as Phase 1's cases (v) and (vi) ended up doing, and must say so
-      in its own comment so the next author does not re-derive it.
-- [ ] Add a non-vacuousness precondition for each new case in the shape of the existing
+      in its own comment so the next author does not re-derive it. *(completed: cases (vii)/(viii)
+      drive a genuine rebuild of `dep` with different real source content on the LOCAL side only,
+      never a sidecar/trace-field tamper; the case's own comment states this explicitly)*
+- [x] Add a non-vacuousness precondition for each new case in the shape of the existing
       `import dynlibs` check: assert the relevant trace input is present before asserting any
-      verdict about it, and name it rather than passing silently when it is absent.
-- [ ] **Record the negative result if it is the real one.** A single machine cannot genuinely
+      verdict about it, and name it rather than passing silently when it is absent. *(completed: the
+      precondition asserting `Root.NoDeps`'s trace carries the nil `import dynlibs` hash)*
+- [x] **Record the negative result if it is the real one.** A single machine cannot genuinely
       produce two differently-linked `.so` files for the same source, so true cross-machine
       non-reproducibility may not be synthesizable here. If so, implement the closest faithful
       model (a deliberately altered `.so`, which reproduces the *consuming* trace's divergence even
       if not its cause) and state in the suite's header block, in one short paragraph, exactly what
       is modelled and what is not. A recorded limit is this task's deliverable too; a forced green
-      assertion is not.
-- [ ] Extend the suite's header block to say, in one sentence, what the control did not model
+      assertion is not. *(completed: this IS the real negative result — a single machine cannot link
+      two genuinely different `.so` files from identical source the way two hosts would, so cases
+      (vii)/(viii) model the divergence via a real rebuild of `dep` with different content, and the
+      header block's new paragraph states exactly this: what is modelled (a `libTrace` member
+      differing, reproducing the key-divergence-over-identical-content shape) and what is not
+      (linker-level cross-machine non-reproducibility itself))*
+- [x] Extend the suite's header block to say, in one sentence, what the control did not model
       before this phase: a root module importing one native dep exercises the dynlib member's
-      presence, not its cross-machine agreement.
-- [ ] Keep every lake invocation inside the suite's existing per-side `LAKE_CACHE_DIR` scratch
-      isolation; never touch the real toolchain cache.
+      presence, not its cross-machine agreement. *(completed: the header's new "WHAT THE ORIGINAL
+      TWO-SURFACE CONTROL DID NOT MODEL" paragraph)*
+- [x] Keep every lake invocation inside the suite's existing per-side `LAKE_CACHE_DIR` scratch
+      isolation; never touch the real toolchain cache. *(completed: cases (vii)/(viii) reuse the
+      existing `lake_in` wrapper exclusively, same as every other case)*
 
 **Timing**: 2 hours
 
@@ -1140,6 +1155,15 @@ Confirm by running the suite and reading its own `Results:` line. If the altered
 out to be rescued as well, that is a finding that further narrows what any synthetic control can
 model, and it is recorded as the measured outcome and carried into Phase 4's write-up rather than
 forced.
+
+**Measured at implementation time**: the suite's entry count, re-measured rather than trusted, was
+**21** (not the 15 the Scope Hypothesis carried — Phase 2's own exit count was already higher than
+the figure recorded in this plan). The suite grows to **26 passing assertions, 0 failed** (+5: the
+nil-trace precondition, the two-half contrast, the byte-identity conjunction, and the restore).
+The altered-content case is confirmed **not** rescued by `toolchain_lake_cached`, as predicted —
+dep's real, rebuilt content is what the recompute reads, so the cache lookup finds no matching
+entry. Reverting the perturbation (restoring `dep`'s original content and rebuilding) flips
+`Root.Basic` back to up-to-date, confirming the case is not vacuous.
 
 **Files to modify**:
 

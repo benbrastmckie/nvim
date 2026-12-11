@@ -51,15 +51,40 @@
 # actually need is a change that alters what a fresh recompute itself produces: real, rebuilt
 # content for tier 2; real, edited-then-reverted file bytes for tier 3.
 #
-# THE SEVEN CASES (i)-(iv) are tier 1, unchanged in mechanism from the original two-surface suite;
-# (v) is tier 2; (vi) is tier 3's refusal and its own restore; a trailing assertion checks tiers
-# (i)/(v)/(vi) all produce the SAME bare "out-of-date" text, Lake's own non-diagnostic message:
-#   (i)   staging WITHHELD          -- root build wiped, nothing restored        -> out-of-date (3)
-#   (ii)  staging applied, env WITHHELD (`toolchain_lake`)        -> out-of-date (3)
-#   (iii) staging applied, env SET  (`toolchain_lake_cached`)     -> up-to-date  (0)
-#   (iv)  the shipped verify step's invocation form carries `-o` alongside `--package`
-#   (v)   leandep's real content diverges from what root was staged against, env SET -> out-of-date (3)
-#   (vi)  root's own module content edited then reverted, env SET -> out-of-date (3), then up-to-date (0)
+# THE NINE CASES (i)-(iv) are tier 1, unchanged in mechanism from the original two-surface suite;
+# (v) is tier 2; (vi) is tier 3's refusal and its own restore; (vii)/(viii) reach the shape that
+# ACTUALLY FIRED on the real control -- a key divergence over byte-identical content, and the
+# elimination-argument contrast between a dynlib-carrying module and a nil-dynlib sibling under
+# the SAME divergence; a trailing assertion checks tiers (i)/(v)/(vi) all produce the SAME bare
+# "out-of-date" text, Lake's own non-diagnostic message:
+#   (i)    staging WITHHELD          -- root build wiped, nothing restored        -> out-of-date (3)
+#   (ii)   staging applied, env WITHHELD (`toolchain_lake`)        -> out-of-date (3)
+#   (iii)  staging applied, env SET  (`toolchain_lake_cached`)     -> up-to-date  (0)
+#   (iv)   the shipped verify step's invocation form carries `-o` alongside `--package`
+#   (v)    leandep's real content diverges from what root was staged against, env SET -> out-of-date (3)
+#   (vi)   root's own module content edited then reverted, env SET -> out-of-date (3), then up-to-date (0)
+#   (vii)  dep's real content diverges on the LOCAL side only, env SET: Root.Basic (has the
+#          dynlib member) -> out-of-date (3); Root.NoDeps (no dynlib member at all, no other
+#          dependency either) -> up-to-date (0), the SAME contrast the real run's one matching
+#          key (a nil-dynlib module) demonstrated against everything else that refused
+#   (viii) under the SAME (vii) divergence, Root.Basic's own compiled `.olean` bytes are
+#          unchanged -- the refusal is a KEY mismatch over identical content, not a content
+#          mismatch
+#
+# WHAT THE ORIGINAL TWO-SURFACE CONTROL DID NOT MODEL, stated once here rather than re-derived by
+# a future reader: a root module importing one native dep exercises the dynlib member's
+# PRESENCE (tier 1) but never its CROSS-MACHINE AGREEMENT -- whether two builds of the same
+# dependency, on two different machines, produce the same `libTrace` member. Cases (vii)/(viii)
+# add that: not "does a dynlib make the key depend on something native" (already covered by
+# (i)-(iv)) but "does a real, genuine divergence in that native artifact's content survive a
+# faithful content transport as a KEY mismatch over byte-identical output" (the shape the second
+# real round trip actually measured). RECORDED LIMIT: a single machine cannot produce two
+# differently-LINKED `.so` files from the SAME source the way two differently-provisioned hosts
+# would; (vii)/(viii) model the divergence via a genuinely different REBUILD of `dep` (real,
+# different content, not a sidecar/trace-field tamper -- those were measured to be rescued, see
+# "MEASURED CORRECTION" below), which reproduces the KEY-DIVERGENCE-OVER-IDENTICAL-CONTENT shape
+# without claiming to reproduce the LINKER-level cross-machine non-reproducibility that causes it
+# on a real pair of hosts.
 #
 # All numbered cases drive the SAME invocation form the shipped verify step uses --
 # `build --no-build -o <scratch> --package root Root` -- including the `-o`, which Lake REQUIRES
@@ -233,11 +258,20 @@ path = "../leandep"
 [[lean_lib]]
 name = "Root"
 EOF
-  echo 'import Root.Basic' > "${ws}/root/Root.lean"
+  printf 'import Root.Basic\nimport Root.NoDeps\n' > "${ws}/root/Root.lean"
   cat > "${ws}/root/Root/Sibling.lean" <<'EOF'
 module
 
 public def siblingValue : Nat := 99
+EOF
+  # Phase 7's nil-dynlib-trace sibling: a module inside the SAME root package that imports
+  # NOTHING -- no `dep`, no `leandep`, no `Root.Sibling`. Its own trace carries no `import
+  # dynlibs` input at all, the exact shape of the real control's `Expect` module (whose nil
+  # dynlib trace is what let it survive a cross-machine divergence that refused everything else).
+  cat > "${ws}/root/Root/NoDeps.lean" <<'EOF'
+module
+
+public def noDepsValue : Nat := 1
 EOF
   cat > "${ws}/root/Root/Basic.lean" <<'EOF'
 module
@@ -488,6 +522,89 @@ if [ $? -eq 0 ] && echo "$OUT_VI_RESTORE" | grep -q 'up-to-date'; then
   common_test_pass "(vi) restore: reverting root's own module content byte-for-byte flips the SAME tree back to up-to-date -- (vi) is not vacuous"
 else
   common_test_fail "(vi) restore: reverting root's own module content flips the tree back to up-to-date" "out=$OUT_VI_RESTORE"
+fi
+
+# ---------------------------------------------------------------------
+# (vii)/(viii) PHASE 7: the shape that actually fires -- a key divergence over byte-identical
+# output, and the elimination-argument contrast on the real control's own terms (a nil-dynlib
+# module replays; its dynlib-carrying sibling does not, under the SAME divergence).
+#
+# dep's own REAL .so content is changed by rebuilding dep WITH DIFFERENT SOURCE on the LOCAL
+# side only, never touching root's own files at all -- the faithful model of "the native library
+# each machine links for itself differs in bytes", per the MEASURED CORRECTION above: a bare
+# sidecar tamper is rescued by toolchain_lake_cached; only genuine content divergence reproduces
+# a non-rescuable refusal, exactly as tiers 2 and 3 above required for their own surfaces.
+#
+# A single machine cannot produce two differently-LINKED .so files from the SAME source the way
+# two differently-provisioned hosts would -- this is the closest faithful model available locally
+# (real, different, rebuilt content, not a sidecar/trace-field tamper), and the limit is recorded
+# here rather than hidden: this case does not establish that dep's .so bytes differ for the
+# cross-machine reason (linker/platform non-reproducibility); it establishes that a `libTrace`
+# member differing is sufficient to produce the refusal-over-identical-content shape, which is
+# the property the real run actually measured and the property the gate's refusal turns on.
+# ---------------------------------------------------------------------
+DEP_BASIC="${B_WS}/dep/Dep/Basic.lean"
+cp "$DEP_BASIC" "${DEP_BASIC}.orig"
+cat > "$DEP_BASIC" <<'EOF'
+module
+
+public def depValue : Nat := 4141
+EOF
+if ! lake_in "$LOCAL_CACHE" plain "${B_WS}/dep" build >/dev/null 2>&1; then
+  common_test_fail "(vii)/(viii) setup: the stand-in LOCAL dep rebuilds with its diverged content" "rebuild failed -- environment problem, not the assertion under test"
+else
+  # Non-vacuousness: Root.NoDeps's own trace must genuinely carry the NIL hash for 'import
+  # dynlibs' (`00000000000006bb`, measured live -- a module with no native dependency at all
+  # still carries the KEY with the nil value, never an absent key; this is exactly the real
+  # `Expect.trace` shape the task description measured) -- otherwise the contrast below asserts
+  # nothing.
+  NODEPS_TRACE="${A_WS}/root/.lake/build/lib/lean/Root/NoDeps.trace"
+  if [ -f "$NODEPS_TRACE" ] && grep -q '"import dynlibs", "00000000000006bb"' "$NODEPS_TRACE"; then
+    common_test_pass "(vii) precondition: Root.NoDeps's own trace carries the NIL 'import dynlibs' hash (00000000000006bb) -- the nil-trace contrast is reproduced, not assumed, matching the real 'Expect' module's own measured shape"
+  else
+    common_test_fail "(vii) precondition: Root.NoDeps's own trace carries the nil 'import dynlibs' hash" "$(cat "$NODEPS_TRACE" 2>&1 || echo "missing: $NODEPS_TRACE")"
+  fi
+
+  ROOT_BASIC_OLEAN="${B_WS}/root/.lake/build/lib/lean/Root/Basic.olean"
+  OLEAN_HASH_BEFORE="$(sha256sum "$ROOT_BASIC_OLEAN" 2>/dev/null | awk '{print $1}')"
+
+  OUT_VII_BASIC="$(lake_in "$LOCAL_CACHE" cached "${B_WS}/root" build --no-build -o "${WORKDIR}/gate-vii-basic.jsonl" --package root Root.Basic 2>&1)"
+  RC_VII_BASIC=$?
+  OUT_VII_NODEPS="$(lake_in "$LOCAL_CACHE" cached "${B_WS}/root" build --no-build -o "${WORKDIR}/gate-vii-nodeps.jsonl" --package root Root.NoDeps 2>&1)"
+  RC_VII_NODEPS=$?
+
+  OLEAN_HASH_AFTER="$(sha256sum "$ROOT_BASIC_OLEAN" 2>/dev/null | awk '{print $1}')"
+
+  if [ "$RC_VII_BASIC" -ne 0 ] && echo "$OUT_VII_BASIC" | grep -q 'out-of-date'; then
+    common_test_pass "(vii) the elimination-argument contrast, half A: Root.Basic (carries the dynlib member) refuses after dep's REAL content diverges on the local side -- exit ${RC_VII_BASIC}"
+  else
+    common_test_fail "(vii) the elimination-argument contrast, half A: Root.Basic refuses" "rc=$RC_VII_BASIC out=$OUT_VII_BASIC"
+  fi
+  if [ "$RC_VII_NODEPS" -eq 0 ]; then
+    common_test_pass "(vii) the elimination-argument contrast, half B: Root.NoDeps (carries NO dynlib member) stays up-to-date under the SAME dep divergence -- the synthetic analogue of the one real key that matched"
+  else
+    common_test_fail "(vii) the elimination-argument contrast, half B: Root.NoDeps stays up-to-date" "rc=$RC_VII_NODEPS out=$OUT_VII_NODEPS"
+  fi
+
+  if [ -n "$OLEAN_HASH_BEFORE" ] && [ "$OLEAN_HASH_BEFORE" = "$OLEAN_HASH_AFTER" ]; then
+    common_test_pass "(viii) key divergence over identical content: Root.Basic's own compiled .olean bytes are UNCHANGED by dep's content divergence (sha256 ${OLEAN_HASH_BEFORE:0:12}...) -- the refusal in (vii) is a KEY mismatch over a faithful content transport, not a content mismatch, exactly as the real run's shared payload was found byte-identical under two different keys"
+  else
+    common_test_fail "(viii) key divergence over identical content: Root.Basic's own .olean bytes are unchanged" "before=$OLEAN_HASH_BEFORE after=$OLEAN_HASH_AFTER"
+  fi
+fi
+
+# Restore dep's content byte-for-byte and rebuild -- the positive control that keeps (vii)/(viii)
+# non-vacuous and leaves the tree clean for anything that runs after this suite.
+cp "${DEP_BASIC}.orig" "$DEP_BASIC"
+if ! lake_in "$LOCAL_CACHE" plain "${B_WS}/dep" build >/dev/null 2>&1; then
+  common_test_fail "(vii)/(viii) restore: the stand-in LOCAL dep rebuilds after its content is reverted" "rebuild failed"
+else
+  OUT_VII_RESTORE="$(lake_in "$LOCAL_CACHE" cached "${B_WS}/root" build --no-build -o "${WORKDIR}/gate-vii-restore.jsonl" --package root Root.Basic 2>&1)"
+  if [ $? -eq 0 ] && echo "$OUT_VII_RESTORE" | grep -q 'up-to-date'; then
+    common_test_pass "(vii)/(viii) restore: reverting dep's content byte-for-byte and rebuilding flips Root.Basic back to up-to-date -- (vii)/(viii) are not vacuous"
+  else
+    common_test_fail "(vii)/(viii) restore: reverting dep's content flips Root.Basic back to up-to-date" "out=$OUT_VII_RESTORE"
+  fi
 fi
 
 # ---------------------------------------------------------------------
