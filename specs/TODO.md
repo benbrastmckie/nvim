@@ -1,5 +1,5 @@
 ---
-next_project_number: 823
+next_project_number: 825
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 823
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,807,809,813,819 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,807,809,813,819,823,824 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,808,818,820,821 | 480,530,533,552,559,586,593,670,718,730,745,747,754,807,809 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,810,814,815,816,817 | 533,561,594,719,728,755,794,797,821 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,812,822 | 454,595,720,810 | neovim, agent-system, solver-extension, ... |
@@ -120,6 +120,14 @@ next_project_number: 823
 
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
+### Agent System Safety
+
+823 [NOT STARTED] — Decide and implement a posture for git stash push...
+
+### Agent System Quality
+
+824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
+
 ### Cloud Offload
 
 807 [HOLD] — Find why the offload replay gate refuses a real control whose...
@@ -130,6 +138,60 @@ next_project_number: 823
 ### Uncategorized
 
 ## Tasks
+
+### 824. Reconcile light tier plan size target with per site edit lists
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system-quality
+- **Dependencies**: None
+
+**Description**: Reconcile the light-tier plan size target with the one plan shape that legitimately exceeds it: a plan whose body is an enumerated per-site edit list.
+
+MEASURED INCIDENT: a light-tier plan for a mechanical, 8-site source-form edit landed at 12509 bytes against the tier's ~10240 byte target, raising a `validate-artifact.sh` WARN. The planner had already trimmed once, from 15090 bytes, and stopped rather than cut either the per-site edit list or two recorded hazard notes. Both of those are the parts an implementer actually consumes. The WARN was correct about the size and wrong about what to do.
+
+THE TENSION TO RESOLVE: the size target exists to stop a light-tier plan from becoming an essay, and it mostly works. But a plan that enumerates N concrete edit sites grows linearly in N while its reasoning stays constant, so for large-N mechanical work the target penalises exactly the specificity that makes such a plan cheap to execute. A planner facing the WARN has two bad options -- cut the list and hand the implementer a re-derivation job, or ship the WARN and teach the next reader that the WARN is ignorable.
+
+ESTABLISH THE RATE FIRST, do not design from one incident: survey this source store's existing plans for how often a light-tier plan exceeds the target and what the overage consists of. If the overage is usually prose rather than enumeration, the target is working and this incident is the exception -- say so, and the right remedy may be nothing more than a sentence in the format doc. A single observation does not establish a pattern.
+
+THE OPTIONS, each argued with what it costs:
+(a) Document an enumeration allowance in the light-tier guidance -- the target applies to a plan's reasoning, not to a bounded, mechanical per-site list. Costs: a judgment call moves into the planner's hands, and 'it's a list' is a cheap excuse for a long plan.
+(b) Make `validate-artifact.sh` measure the target against the plan MINUS its enumerated regions, so the check matches the intent mechanically. Costs: the checker needs a reliable way to recognise an enumerated region, which is a new parsing surface and a new way to be wrong.
+(c) Raise the light-tier target outright. Costs: the weakest option -- it relaxes the check for every plan to accommodate one shape, and gives back the essay-prevention the target was for.
+
+DO NOT make the WARN disappear by raising the number until the observed size fits. If the conclusion is that 12.5 KB genuinely was too long and the plan should have been split into two phases' worth of detail, say that instead -- a finding that the target is correct and the plan was at fault is the preferred outcome, not a lesser one.
+
+EDIT TARGETS (source store, never the deployed mirror): `agent-system/extensions/core/context/formats/plan-format.md` for guidance, and `agent-system/extensions/core/scripts/validate-artifact.sh` only if option (b) lands. Confirm where the ~10 KB figure actually lives before editing -- it may be in the script, the format doc, or both, and a change to one without the other leaves them disagreeing.
+
+ACCEPTANCE: the survey's finding is stated with its numbers; the chosen posture is recorded with its reason and the two rejected options argued on their own merits; if the checker changed, a run demonstrates it passing the measured 12.5 KB enumerated plan AND still warning on a same-size plan that is prose, shown by runs rather than asserted; the checker's existing tests still pass; and the guidance and the implementation state the same figure.
+
+---
+
+### 823. Close keep index pathspec stash gap in destructive git guard
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system-safety
+- **Dependencies**: None
+
+**Description**: Decide and implement a posture for `git stash push --keep-index -- <pathspec>`, which discards working-tree content for the named paths yet is currently permitted by both the rule text and the guard.
+
+MEASURED INCIDENT: an implementation dispatch ran `git stash push --keep-index -- import_history.py` to diff a file's pre- and post-edit compiled output. The command reverted that file's working-tree content mid-phase. The agent noticed immediately and popped the stash, so nothing was lost -- but nothing in the system stopped it, warned about it, or would have caught it had the agent not noticed. The recovery was the agent's attentiveness, not a control.
+
+WHY IT IS PERMITTED TODAY: `rules/git-workflow.md`'s "No Destructive Git on Uncommitted Work" section lists bare `git stash` / `git stash push` as forbidden on a dirty tree ("reverts the tree under concurrency"), then lists `git stash push -- <pathspec>` under an explicit **Not blocked** heading. The `--keep-index` pathspec form falls under that second line. The distinction the rule draws is whole-tree versus pathspec -- but the hazard it names (reverting content a concurrent writer may be mid-edit on) applies to a pathspec form just as well, only to fewer paths.
+
+SETTLE THE QUESTION, do not assume the remedy: the pathspec carve-out may be load-bearing. Establish FIRST, by reading the guard and searching this source store, whether any sanctioned workflow actually relies on `git stash push -- <pathspec>`; a carve-out with no live consumer is a different decision from one with several. State which you found.
+
+THE OPTIONS, each to be argued on its own merits with what it costs:
+(a) Extend the dirty-tree predicate to the pathspec form (with or without `--keep-index`), making it snapshot-exemptible like its siblings. Costs: any genuine pathspec-stash workflow now needs a snapshot first.
+(b) Block only `--keep-index`, on the reading that `--keep-index` is the flag that makes the working-tree revert surprising (it preserves the index, so `git status` looks less alarming than the tree actually is). Costs: a narrow, flag-shaped rule that a future reader may not be able to re-derive the reason for.
+(c) Leave the guard alone and fix only the rule text, so the "Not blocked" line stops reading as an endorsement and names the revert explicitly. Costs: nothing mechanical changes; the next agent is informed but still unimpeded.
+
+DO NOT widen the guard beyond the measured hazard. The goal is that a command which discards uncommitted working-tree content is either blocked or visibly flagged as doing so -- not that every stash form becomes unavailable.
+
+EDIT TARGETS (source store, never the deployed mirror): `agent-system/extensions/core/hooks/guard-destructive-git.sh` for any predicate change and `agent-system/extensions/core/rules/git-workflow.md` for the rule text. Whichever option lands, the rule text must change: option (a) and (b) move the form out of "Not blocked", and option (c) is a text change by definition.
+
+ACCEPTANCE: the chosen posture is recorded with its reason and the two rejected options argued on their own merits; if the guard changed, a test demonstrates the newly-blocked form exiting 2 on a dirty tree AND the still-permitted forms exiting 0, shown by runs rather than asserted; the snapshot exemption still releases the block where its siblings' does; the guard's existing tests still pass; and `rules/git-workflow.md`'s Not-blocked list no longer describes a content-discarding command as unblocked without saying so.
+
+---
 
 ### 822. Plan phase solving site declaration enforcement
 - **Status**: [NOT STARTED]
