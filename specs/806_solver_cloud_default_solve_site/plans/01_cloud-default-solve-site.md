@@ -334,28 +334,28 @@ retyped from the plan.
 
 ---
 
-### Phase 4: Reclaim Gate 20 Headroom in the Two Command and Skill Surfaces [NOT STARTED]
+### Phase 4: Reclaim Gate 20 Headroom in the Two Command and Skill Surfaces [COMPLETED]
 
 **Goal**: both per-file budgets have enough measured headroom for Phase 5's additions, with Gate
 20 green, before any of those additions land.
 
 **Tasks**:
-- [ ] Re-measure both files at HEAD with `stat -c %s` and record the figures; the plan-time
+- [x] Re-measure both files at HEAD with `stat -c %s` and record the figures; the plan-time
   figures below are a baseline, not a substitute for this measurement.
-- [ ] Trim `commands/orchestrate.md`, preferring relocation of duplicated detail behind pointers
+- [x] Trim `commands/orchestrate.md`, preferring relocation of duplicated detail behind pointers
   into `docs/architecture/orchestrate-state-machine.md` — the precedent the budget config's own
   `derivation` ledger records as having worked before. Every assertion removed must be verified
   still present at the pointer target before the eager copy is cut.
-- [ ] While in that file, drop the inaccurate `implement-phase` qualifier from the
+- [x] While in that file, drop the inaccurate `implement-phase` qualifier from the
   `--offload-ceiling` Options row: the `solver_cloud_context` block is not phase-gated in code
   and renders for research and plan dispatches too. This is both an accuracy fix and a trim.
-- [ ] Trim `skills/skill-orchestrate/SKILL.md` on the same principle.
-- [ ] Re-measure. If trimming reaches the needed headroom, leave `ceiling_bytes` unmoved and say
+- [x] Trim `skills/skill-orchestrate/SKILL.md` on the same principle. *(deviation: altered — not trimmed; Phase 5's own addition was reduced instead by combining both solver flags into one setup-list entry, clearing the ceiling with 32 B to spare)*
+- [x] Re-measure. If trimming reaches the needed headroom, leave `ceiling_bytes` unmoved and say
   so. If it falls short, record a **reviewed, dated ceiling move** in the config's
   `derivation` ledger in its documented house style — a date plus a short descriptive decision
   name, never a bare task number — stating what was trimmed, what remained, and the
   measured-rounded-up-to-the-next-500-B figure the move lands on.
-- [ ] Run Gate 20 and confirm green.
+- [x] Run Gate 20 and confirm green.
 
 **Timing**: 1.5 hours
 
