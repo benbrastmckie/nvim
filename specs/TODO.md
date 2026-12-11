@@ -121,7 +121,7 @@ next_project_number: 821
   └─ 808 [NOT STARTED] — Account for the rented machine solving one control nearly...
   └─ 810 [NOT STARTED] — Let one cloud offload run build several Lake targets on one...
     └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
-811 [PLANNING] — Reconcile the over-ceiling arm of the offload authorization...
+811 [PLANNED] — Reconcile the over-ceiling arm of the offload authorization...
 
 ### Uncategorized
 
@@ -490,11 +490,12 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 811. Offload authorization over ceiling local fallback
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: None
 - **Research**: [811_offload_authorization_over_ceiling_local_fallback/reports/01_offload-authorization-over-ceiling-local-fallback.md]
+- **Plan**: [811_offload_authorization_over_ceiling_local_fallback/plans/01_over-ceiling-local-fallback-reconciliation.md]
 
 **Description**: Reconcile the over-ceiling arm of the offload authorization ladder with the standing cloud-default, local-fallback ruling, so a dispatch reading the ladder is not told the opposite of the operator policy it is dispatched under.
 

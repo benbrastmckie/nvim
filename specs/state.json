@@ -319,17 +319,20 @@
     {
       "project_number": 811,
       "project_name": "offload_authorization_over_ceiling_local_fallback",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "topic": "cloud-offload",
       "description": "Reconcile the over-ceiling arm of the offload authorization ladder with the standing cloud-default, local-fallback ruling, so a dispatch reading the ladder is not told the opposite of the operator policy it is dispatched under.\n\nTHE CONTRADICTION, LOCATED. context/project/solver/domain/offload-authorization.md's \"The Authorization Ladder\" section gives the over-ceiling arm as: \"do **not** offload -- **and do not solve locally instead.** A local solve is not the remedy for an over-ceiling estimate: under a `cloud` default solving site it is the very outcome the ruling above forbids ... The over-ceiling arm PARKS AND ASKS.\" The same section's closing paragraphs name only two escapes, --solve-local and a turn-boundary ceiling raise, and insist \"Neither escape is a silent agent-side fallback\".\n\nTHE STANDING RULING IS NOW DIFFERENT. Cloud is the DEFAULT solving site; local is a permitted FALLBACK, taken on a named reason and announced, never silently. The admitted reasons are: the target cannot travel (its sources are untracked, so the bundle does not carry them); the estimate exceeds the authorized ceiling and it has not been raised; cloud is unavailable (no token, provider failure, dedicated-vCPU limit reached, preflight refusal); or the solve is cheap enough that the offload round trip costs more than it saves. Under that ruling the over-ceiling arm records the candidate and MAY then fall back to local, announcing the fallback and its reason. Parking with a blocking user_decision stays available where a phase judges the local run itself unaffordable or unsafe, but it is no longer the only outcome.\n\nTHE INVARIANT THAT MUST NOT MOVE. Money is never spent above the authorized ceiling on an agent's own say-so. That ceiling is either the policy file's ceiling_usd or an explicit --offload-ceiling for the run, and there is no third source. Softening the local-fallback prohibition must not become a way to authorize spending; the fallback is the CHEAP side of the ladder, and recording the candidate via solver-offload-ledger.sh record-candidate stays mandatory so a missed opportunity is still visible.\n\nWORK. (1) Amend the ladder's over-ceiling arm and its closing paragraphs to state the fallback as an admitted outcome with its naming and announcement requirement, keeping the spending invariant intact and keeping the parked blocking user_decision as the judged-unsafe exit. (2) The same document's \"Three surfaces carry it\" list describes the dispatch block as rendering in branches; check the rendered `cloud` branch text in scripts/orchestrate-build-dispatch.sh against the amended ladder and bring it into agreement -- today that branch tells a dispatch \"Over this ceiling: do NOT offload, and do NOT solve locally instead\". (3) Add, to the rendered branch and the ladder both, an explicit statement of PRECEDENCE between the dispatch block and a plan's own per-phase solving-site annotation. A plan is currently an undocumented fourth override surface: a consuming repository's plan annotated two of thirteen phases as cloud and left the rest local by omission, and that silently beat default_solve_site: cloud with no flag, warning or ledger record, producing exactly the local solve the ladder calls forbidden. The ladder names three surfaces and should name the plan as the fourth, with its precedence stated. (4) Keep the byte-identical unresolved-site rendering that test-orchestrate-build-dispatch.sh asserts as a byte comparison; this amendment changes the resolved-cloud branch only.\n\nA SEPARATE, CHEAPER ENFORCEMENT WORTH RECORDING EITHER WAY. The declaration side, not a refusal: a plan phase that solves should be required to state its site, and a `local` statement should name its reason, so siting local by omission becomes a format finding rather than silence. A local solve of a solving target should also land a ledger row carrying its reason, so the fallback is visible after the fact; nothing records one today. Decide whether that belongs here or in its own task, and say which.\n\nDELIVERABLE RULE: files written outside specs/ must not cite task numbers and must not narrate their own draft history; cite file names, line anchors, section headings or verified facts.",
       "file_scope": [
-        "agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md",
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
-        "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh"
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+        "agent-system/extensions/solver/README.md",
+        "agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md",
+        "agent-system/extensions/solver/index-entries.json"
       ],
       "created": "2026-12-11T17:27:27Z",
-      "last_updated": "2026-12-11T19:53:23Z",
+      "last_updated": "2026-12-11T20:07:39Z",
       "audit_verdict": {
         "proposal": {
           "id": "offload_authorization_over_ceiling_local_fallback",
@@ -370,14 +373,14 @@
         },
         "degradations_count": 46
       },
-      "session_id": "sess_1797017406_23f78c_811",
+      "session_id": "sess_1797017406_23f78c",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Scope is a bounded wording reconciliation across three already-located surfaces (one doc, one script line, one test assertion) plus a precedence statement; no open design question beyond a precedence direction the plan itself should settle, and no code premise left to verify beyond what this report already confirmed by direct read.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research; every edit site was re-confirmed by direct read at the starting commit and the one open design question (plan-vs-dispatch-block precedence) is settled in the plan itself.",
         "evidence": [
-          "exact edit sites localized to offload-authorization.md lines 75-97, orchestrate-build-dispatch.sh line 765, and test-orchestrate-build-dispatch.sh:2914",
-          "no new mechanism required for items 1-4",
-          "declaration/ledger enforcement idea explicitly deferred to a separate follow-on task, kept out of this plan's scope"
+          "edit sites re-confirmed live: offload-authorization.md:75-97, orchestrate-build-dispatch.sh:765, test-orchestrate-build-dispatch.sh:2914",
+          "two additional carriers found and declared: solver/README.md:77 and index-entries.json (summary plus line_count 129)",
+          "Tier Justification selector run once per phase over its whole declared path set; validate-artifact.sh passes with one advisory size WARN"
         ]
       },
       "route_verdict_history": [
@@ -387,6 +390,13 @@
           "dispatch_seq": 2,
           "timestamp": "2026-12-11T19:36:40Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 4,
+          "timestamp": "2026-12-11T20:07:39Z",
+          "disposition": "accepted"
         }
       ],
       "artifacts": [
@@ -394,6 +404,11 @@
           "path": "specs/811_offload_authorization_over_ceiling_local_fallback/reports/01_offload-authorization-over-ceiling-local-fallback.md",
           "type": "report",
           "summary": "Localizes the ladder-vs-dispatch contradiction to offload-authorization.md lines 75-97 and orchestrate-build-dispatch.sh line 765 (resolved-cloud branch only); confirms the unresolved-site branch and its Case 6 byte-identity fixture need no edits; names test-orchestrate-build-dispatch.sh:2914 as the one stale assertion; confirms no existing vocabulary for a plan's per-phase solving-site annotation; recommends a separate follow-on task for the declaration/ledger enforcement mechanism, modeled on the existing **Verification Tier** per-phase field precedent."
+        },
+        {
+          "path": "specs/811_offload_authorization_over_ceiling_local_fallback/plans/01_over-ceiling-local-fallback-reconciliation.md",
+          "type": "plan",
+          "summary": "Light-tier 3-phase plan: ladder note plus registration descriptions, dispatch render plus Group 31, redeploy."
         }
       ],
       "next_artifact_number": 2,

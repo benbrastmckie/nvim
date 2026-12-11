@@ -1,0 +1,26 @@
+{
+  "task_number": 811,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a light-tier 3-phase plan for the over-ceiling local-fallback reconciliation. Phase 1 amends the ladder note plus the two hand-authored descriptions that enumerate its subjects (solver/README.md row and index-entries.json summary, including its stale line_count 129); Phase 2 reconciles the resolved-cloud and resolved-local dispatch arms and Group 31's one stale assertion while leaving Case 6's byte-identity fixture untouched; Phase 3 redeploys, since the source-store edit is inert until deployed. The plan settles the precedence ruling the task left open: a resolved policy site governs, and a plan's per-phase annotation overrides it only when explicit and reason-named, never by omission.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/811_offload_authorization_over_ceiling_local_fallback/plans/01_over-ceiling-local-fallback-reconciliation.md",
+      "summary": "Light-tier 3-phase plan: ladder note plus registration descriptions, dispatch render plus Group 31, redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; every edit site was re-confirmed by direct read at the starting commit and the one open design question (plan-vs-dispatch-block precedence) is settled in the plan itself.",
+    "evidence": [
+      "edit sites re-confirmed live: offload-authorization.md:75-97, orchestrate-build-dispatch.sh:765, test-orchestrate-build-dispatch.sh:2914",
+      "two additional carriers found and declared: solver/README.md:77 and index-entries.json (summary plus line_count 129)",
+      "Tier Justification selector run once per phase over its whole declared path set; validate-artifact.sh passes with one advisory size WARN"
+    ]
+  },
+  "dispatch_seq": 4
+}
