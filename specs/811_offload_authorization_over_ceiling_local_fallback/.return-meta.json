@@ -1,0 +1,37 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1797017406_23f78c_811",
+  "dispatch_seq": 2,
+  "findings_count": 7,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/811_offload_authorization_over_ceiling_local_fallback/reports/01_offload-authorization-over-ceiling-local-fallback.md",
+      "summary": "Localizes the ladder-vs-dispatch contradiction to offload-authorization.md lines 75-97 and orchestrate-build-dispatch.sh line 765 (resolved-cloud branch only); confirms the unresolved-site branch and its Case 6 byte-identity fixture need no edits; names test-orchestrate-build-dispatch.sh:2914 as the one stale assertion; confirms no existing vocabulary for a plan's per-phase solving-site annotation; recommends a separate follow-on task for the declaration/ledger enforcement mechanism, modeled on the existing **Verification Tier** per-phase field precedent."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "In orchestrate-build-dispatch.sh's solver_cloud_context render, the resolved-cloud over-ceiling sentence (\"do NOT offload, and do NOT solve locally instead\") lives ONLY in the resolved `_solver_cloud_site = cloud` branch; the unresolved-site branch (byte-identity-pinned by test-orchestrate-build-dispatch.sh Group 31 Case 6) never carried that clause, so amending the fallback policy touches exactly one line of the script and exactly one test assertion, not the byte-identity fixture.",
+      "category": "PATTERN",
+      "source_artifact": "specs/811_offload_authorization_over_ceiling_local_fallback/reports/01_offload-authorization-over-ceiling-local-fallback.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["solver_cloud_context", "offload-authorization", "byte-identity fixture", "Group 31", "orchestrate-build-dispatch.sh"]
+    },
+    {
+      "content": "plan-format.md's **Verification Tier** per-phase field is the established precedent for rolling out a new required-per-phase declaration field in this codebase: advisory WARN in default mode via scripts/validate-artifact.sh, promotable to error only under --strict. Any future per-phase declaration requirement (e.g. a solving-site field) should copy this rollout shape rather than inventing a new enforcement posture.",
+      "category": "PATTERN",
+      "source_artifact": "specs/811_offload_authorization_over_ceiling_local_fallback/reports/01_offload-authorization-over-ceiling-local-fallback.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["plan-format.md", "Verification Tier", "validate-artifact.sh", "advisory enforcement", "--strict"]
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Scope is a bounded wording reconciliation across three already-located surfaces (one doc, one script line, one test assertion) plus a precedence statement; no open design question beyond a precedence direction the plan itself should settle, and no code premise left to verify beyond what this report already confirmed by direct read.",
+    "evidence": ["exact edit sites localized to offload-authorization.md lines 75-97, orchestrate-build-dispatch.sh line 765, and test-orchestrate-build-dispatch.sh:2914", "no new mechanism required for items 1-4", "declaration/ledger enforcement idea explicitly deferred to a separate follow-on task, kept out of this plan's scope"]
+  },
+  "next_steps": "Run /orchestrate 811 to create implementation plan"
+}
