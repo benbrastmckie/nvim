@@ -1,0 +1,30 @@
+{
+  "task_number": 806,
+  "phase": "plan",
+  "status": "planned",
+  "session_id": "sess_1796954972_9cee4b_806",
+  "dispatch_seq": 2,
+  "phases_completed": 0,
+  "phases_total": 7,
+  "summary": "Wrote a seven-phase plan making the cloud the default solving site. All seven premise claims the dispatch flagged were re-derived against live state: five confirmed unchanged, two stale (the ceiling is already back to 5.00 and the transport dependency is completed), so the plan writes a real mandate rather than aspiration behind a 0 ceiling. Gate 20 baselines were measured at the starting commit and the per-file collision is confirmed certain, so it carries its own phase; Gate 20 was additionally derived to read the source store only, removing a false deferral obligation from two phases. validate-artifact.sh passes with 0 warnings in default and strict mode, and the file-scope harvest yields 16 clean entries including the __WHOLE_TREE__ sentinel for the redeploy phase.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/806_solver_cloud_default_solve_site/plans/01_cloud-default-solve-site.md",
+      "summary": "Seven-phase plan: policy field with an independently-failing reader, three-branch dispatch render, --solve-local threaded the full six-site chain, a dedicated Gate 20 headroom phase, the ruling recorded with both registration descriptions reconciled, and a final redeploy-and-verify phase."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against research whose every load-bearing claim re-derived clean at plan time; no further research, revision, or division needed.",
+    "evidence": [
+      "All seven premise claims flagged for re-validation checked against live state; the two stale ones resolve in the permissive direction",
+      "Gate 20 baselines measured at starting commit 724cf9142: 161 B and 143 B per-file headroom, eager total 78,768 B against 79,900 B, CHECK PASSED",
+      "Deployed-vs-source drift gates derived as 3, 5, 13 from gate-registry.data's input_corpus and deferred by name to the redeploy phase",
+      "suite_selection_select run once per phase over each phase's whole declared path set; no __FULL_SWEEP__ sentinel in any set",
+      "validate-artifact.sh PASSES with 0 warnings in both default and --strict mode"
+    ]
+  },
+  "notes": "Declared file_scope is three paths short of what the plan needs: agent-system/extensions/solver/README.md and docs/architecture/orchestrate-state-machine.md join it, plus the __WHOLE_TREE__ sentinel. plan-file-scope-harvest.sh picks all three up at plan postflight. Shared territory on agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh with the phase-overhead task and the on-hold two-root-contract task needs a serializing edge if any pair is batched."
+}
