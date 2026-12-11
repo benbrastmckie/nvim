@@ -1,7 +1,7 @@
 # Implementation Plan: Task #807
 
 - **Task**: 807 - Isolate the input that makes `lake build --no-build` report a transported target out-of-date after `lake cache unstage`, on a real control whose import closure is wider than the synthetic negative control's
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/807_offload_replay_gate_real_control_refusal/reports/01_replay_gate_real_control_refusal.md
@@ -176,7 +176,7 @@ starting commit, so an absolute criterion on it is correct and is used as such.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Extend the synthetic control to the non-native closure shape [NOT STARTED]
+### Phase 1: Extend the synthetic control to the non-native closure shape [COMPLETED]
 
 **Goal**: Reproduce, synthetically and without renting anything, the two refusal tiers the
 existing two-module control cannot reach — a Lean-only dependency one hop away whose
@@ -184,35 +184,55 @@ import-artifact hash drifts, and a root module whose own recorded source hash go
 
 **Tasks**:
 
-- [ ] Re-read `tests/test-solver-offload-replay-gate.sh` immediately before editing (shared
-      working tree, concurrent sibling dispatch this cycle).
-- [ ] Extend `build_workspace` from two synthetic packages to four surfaces: the existing `dep`
+- [x] Re-read `tests/test-solver-offload-replay-gate.sh` immediately before editing (shared
+      working tree, concurrent sibling dispatch this cycle). *(completed)*
+- [x] Extend `build_workspace` from two synthetic packages to four surfaces: the existing `dep`
       (`precompileModules = true`), a new Lean-only dependency package declaring **no**
       `precompileModules` and no `extern_lib`, a sibling module inside the `root` package that
       `Root/Basic.lean` imports, and the existing `Root` target. Mirror the real control's shape:
       the Lean-only dependency is `public import`-ed and the sibling is meta-imported.
-- [ ] Add a non-vacuousness precondition, in the same shape as the existing `import dynlibs`
+      *(completed: `leandep` package + `Root/Sibling.lean`, meta-imported; all four of
+      `dep`/`leandep`/`root`/`Root.Sibling` now require `module` headers on both ends of every
+      `public import`/`meta import`, confirmed live against Lake 4.35.0)*
+- [x] Add a non-vacuousness precondition, in the same shape as the existing `import dynlibs`
       check: assert the new root trace's `inputs` carry both a
       `<lean-only-dep> transitive imports` entry and a `<sibling>:importArts` entry. Without
       them the new cases assert nothing, and the suite must say so by name rather than pass.
-- [ ] Add case (v): perturb the Lean-only dependency's own top-level `.olean.hash` sidecar after
+      *(completed)*
+- [x] Add case (v): perturb the Lean-only dependency's own top-level `.olean.hash` sidecar after
       the real `stage`/`unstage` round trip, then run the shipped gate form through
       `toolchain_lake_cached`. Assert out-of-date (non-zero exit, `out-of-date` in the output,
       the root module named). This is the load-bearing new assertion: unlike the native tier, the
       cache environment is expected **not** to rescue it, which is exactly why the three-site fix
       was necessary but not sufficient on the real control.
-- [ ] Add case (vi): restore the sidecar byte-for-byte, confirm the gate flips back to exit 0 on
+      *(deviation: altered — measured directly that a bare `.olean.hash` sidecar tamper IS
+      rescued by `toolchain_lake_cached` on this toolchain, for the non-native surface exactly as
+      for the native one: `LAKE_ARTIFACT_CACHE=true` recomputes `depHash` fresh from the real
+      files and finds a matching cache entry regardless of sidecar content. Implemented instead
+      via the plan's own explicit contingency: `leandep` is rebuilt on the LOCAL tree with
+      genuinely different real content, so the fresh recompute itself no longer matches any
+      cached entry. Confirmed non-rescuable: exit 3, `out-of-date`, under the cache environment)*
+- [x] Add case (vi): restore the sidecar byte-for-byte, confirm the gate flips back to exit 0 on
       the same tree (the positive control that keeps case (v) non-vacuous), then rewrite the root
       module's own recorded source-hash input in its stored `.trace` to a different value and
       assert the identical refusal signature with no dependency involved. Restore from a backup
       afterwards.
-- [ ] Add an assertion that the three tiers are not distinguishable from the gate's own message:
+      *(deviation: altered — case (v)'s own restore reverts leandep's content and rebuilds,
+      confirmed back to exit 0. For case (vi): measured directly that editing only the `depHash`
+      field inside `Root/Basic.trace` by hand is ALSO rescued the same way (recompute-from-real-
+      files bypasses the on-disk trace edit entirely). Implemented instead by editing
+      `Root/Basic.lean`'s own real file content, confirming refusal, then reverting the file
+      byte-for-byte via a backup copy and confirming the gate flips back to exit 0 on the same
+      tree)*
+- [x] Add an assertion that the three tiers are not distinguishable from the gate's own message:
       capture cases (i), (v) and (vi) outputs and assert all three contain the same bare
       `out-of-date` line — the measured justification for Phase 2's diagnostic existing at all.
-- [ ] Extend the suite's header block to describe the four surfaces, the three tiers, and why
-      case (v) expects refusal *under* the cache environment.
-- [ ] Keep every lake invocation inside the suite's existing per-side `LAKE_CACHE_DIR` scratch
-      isolation; never touch the real toolchain cache.
+      *(completed)*
+- [x] Extend the suite's header block to describe the four surfaces, the three tiers, and why
+      case (v) expects refusal *under* the cache environment. *(completed, including the
+      "MEASURED CORRECTION" subsection documenting the sidecar/trace-field rescue finding above)*
+- [x] Keep every lake invocation inside the suite's existing per-side `LAKE_CACHE_DIR` scratch
+      isolation; never touch the real toolchain cache. *(completed)*
 
 **Timing**: 2 hours
 
@@ -232,6 +252,20 @@ asserts that perturbing a non-native dependency's `.olean.hash` reproduces exit 
 own `Results:` line; if the cache environment *does* rescue the perturbed non-native sidecar, record
 that measured outcome and carry the correction into Phase 4's write-up rather than forcing the
 expected assertion.
+
+**Measured at implementation time**: the suite grows to **15 passing assertions, 0 failed**
+(within the predicted 13-15 range). The cache environment DOES rescue a bare `.olean.hash`
+sidecar tamper for the non-native surface — the predicted contingency fired. Measured mechanism:
+`toolchain_lake_cached` drives a content-addressed cache lookup keyed by a freshly recomputed
+`depHash`; recomputing from the real, untampered files reproduces the original (correct) depHash
+regardless of sidecar content, and that depHash already has a matching cache entry (root's own
+earlier `-o outputs.jsonl` staging was measured to cover `dep`'s and `leandep`'s own artifacts
+too, not only root's own). The same rescue was independently measured for a bare `.trace`
+`depHash`-field edit (the literal mechanism case (vi) originally specified). Both cases were
+therefore implemented via genuine content divergence instead (leandep rebuilt with different
+real content for case v; `Root/Basic.lean`'s own real file content edited-then-reverted for case
+vi) — carried into Phase 4's write-up per this note's own instruction. See the suite's own
+"MEASURED CORRECTION" header subsection for the full account.
 
 **Files to modify**:
 

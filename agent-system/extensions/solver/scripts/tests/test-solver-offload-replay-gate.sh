@@ -4,21 +4,64 @@
 # target the remote already solved -- so a silent regression trips a suite instead of silently
 # costing a rented machine plus a local solve.
 #
-# WHAT IT REPRODUCES: a module whose import closure crosses a `precompileModules` dependency
-# records an `import dynlibs` trace input carrying that dependency dynlib's CONTENT HASH. An
-# Ubuntu-built and a NixOS-built `.so` of the same pinned revision differ in bytes, so a root
-# module carried home from a rented machine is out-of-date locally however faithfully the root
-# package itself is carried. This suite builds that exact shape synthetically -- two local
-# packages, `dep` with `precompileModules = true` and `root` importing it -- and models the
-# cross-machine `.so` pair by perturbing the dependency dynlib's `.hash` sidecar. No Lean
-# dependency download, no network, no cloud spend.
+# FOUR SYNTHETIC SURFACES, THREE REFUSAL TIERS. A real refused replay turned out to have at least
+# three structurally distinct causes behind Lake's one identical "target is out-of-date" message,
+# and only one of them is modelled by a two-module workspace. This suite now builds FOUR surfaces
+# to reach all three:
+#   `dep`     -- `precompileModules = true`, the only surface with a native `.so` -- tier 1.
+#   `leandep` -- a Lean-only dependency, no `precompileModules`, no `extern_lib` -- tier 2.
+#   `Root/Sibling.lean` -- a module inside the SAME `root` package, `meta import`-ed by the
+#               traced module rather than being the target -- also feeds tier 2's diagnostic
+#               (a `transitive imports (meta)` / `:importArts (meta)` input, distinct from the
+#               `(public)` one `leandep` produces).
+#   `Root/Basic.lean` -- the traced target itself -- tier 3 turns on ITS OWN recorded source hash,
+#               no dependency involved at all.
+# `Root/Basic.lean` carries `module`, `public import Dep.Basic`, `public import LeanDep.Basic`,
+# and `meta import Root.Sibling` -- Lean 4.35.0 requires every module on either side of a
+# `public`/`meta` import to itself carry a `module` header, confirmed live (a plain, non-`module`
+# `Dep.Basic` refused with "cannot import non-`module` Dep.Basic from `module`").
 #
-# THE THREE CASES:
+# TIER 1 (native dynlib content hash): an Ubuntu-built and a NixOS-built `.so` of the same pinned
+# revision differ in bytes, so a root module carried home from a rented machine is out-of-date
+# locally however faithfully the root package itself is carried. Modelled by perturbing `dep`'s
+# dynlib `.hash` sidecar.
+#
+# TIER 2 (non-native dependency hash): modelled NOT by perturbing `leandep`'s own `.hash` sidecar
+# in isolation -- that was TRIED FIRST and MEASURED to be insufficient on this toolchain (see
+# "MEASURED CORRECTION" below) -- but by making `leandep`'s REAL, REBUILT content on the LOCAL
+# side genuinely differ from what the REMOTE side's `root` was staged against. This is the
+# faithful model of "the local machine's copy of a Lean-only dependency is not the one the root
+# was built against", the non-native sibling of tier 1's cross-machine `.so` mismatch.
+#
+# TIER 3 (the target's own stale recorded source hash): modelled by editing `Root/Basic.lean`'s
+# REAL file content after the tree is unstaged, then reverting it byte-for-byte. No dependency is
+# involved; the refusal and its reversal both turn on the target module's own content alone.
+#
+# MEASURED CORRECTION (do not re-introduce without re-measuring): a plan for this suite expected a
+# bare sidecar/trace-field tamper -- `leandep`'s `.hash` sidecar, or the `depHash` field inside
+# `Root/Basic.trace` itself -- to survive refusal under `toolchain_lake_cached`, by analogy with
+# tier 1's native case. Measured directly on this toolchain (Lean/Lake 4.35.0, commit
+# eb6cafb7290e8bd5f2937522d8d804f58f02bafc): it does NOT. `LAKE_ARTIFACT_CACHE=true` drives a
+# content-addressed cache lookup keyed by a FRESHLY RECOMPUTED `depHash`; recomputing from
+# unperturbed real files reproduces the ORIGINAL (correct) depHash regardless of what a sidecar or
+# a `.trace` field on disk says, and that original depHash already has a matching cache entry (the
+# one `root`'s own earlier `-o outputs.jsonl` mapping staged, which was measured to cover `dep`'s
+# and `leandep`'s own artifacts too, not only `root`'s). A bare metadata tamper is therefore
+# self-healing under cache mode for EVERY surface, native or not -- what tier 2 and tier 3 both
+# actually need is a change that alters what a fresh recompute itself produces: real, rebuilt
+# content for tier 2; real, edited-then-reverted file bytes for tier 3.
+#
+# THE SEVEN CASES (i)-(iv) are tier 1, unchanged in mechanism from the original two-surface suite;
+# (v) is tier 2; (vi) is tier 3's refusal and its own restore; a trailing assertion checks tiers
+# (i)/(v)/(vi) all produce the SAME bare "out-of-date" text, Lake's own non-diagnostic message:
 #   (i)   staging WITHHELD          -- root build wiped, nothing restored        -> out-of-date (3)
 #   (ii)  staging applied, env WITHHELD (`toolchain_lake`)        -> out-of-date (3)
 #   (iii) staging applied, env SET  (`toolchain_lake_cached`)     -> up-to-date  (0)
+#   (iv)  the shipped verify step's invocation form carries `-o` alongside `--package`
+#   (v)   leandep's real content diverges from what root was staged against, env SET -> out-of-date (3)
+#   (vi)  root's own module content edited then reverted, env SET -> out-of-date (3), then up-to-date (0)
 #
-# All three drive the SAME invocation form the shipped verify step uses --
+# All numbered cases drive the SAME invocation form the shipped verify step uses --
 # `build --no-build -o <scratch> --package root Root` -- including the `-o`, which Lake REQUIRES
 # alongside `--package` ("error: `--package` requires `-o`"). Pinning the whole form here means a
 # future edit that drops `-o` fails this suite instead of producing an exit-1 invocation error at
@@ -27,7 +70,9 @@
 # Case (ii) is the regression test proper: it is the cell the transport sat in before the cache
 # environment was set on the local side, and it is the case that would have caught the defect.
 # Case (iii) is the positive control that keeps (i) and (ii) from passing vacuously -- it asserts
-# the SAME tree flips to up-to-date under the real `toolchain_lake_cached` wrapper.
+# the SAME tree flips to up-to-date under the real `toolchain_lake_cached` wrapper. Case (v)'s own
+# restore (leandep's content reverted and rebuilt) and case (vi)'s own restore play the same
+# non-vacuousness role for tiers 2 and 3.
 #
 # WHY THE REAL LIBRARY FUNCTIONS, NOT A BARE `env LAKE_ARTIFACT_CACHE=true lake ...`: cases (ii)
 # and (iii) differ ONLY in which of `toolchain_lake` / `toolchain_lake_cached` they call, so this
@@ -47,12 +92,12 @@
 # remote's own cached build would satisfy the stand-in local side's query. One cache per side is
 # what keeps case (i) a real negative control, and it is also the faithful model.
 #
-# COST CLASS: this suite runs real `lake build` invocations against synthetic two-module packages.
-# Measured wall time is a few seconds, dominated by elan/lake startup rather than compilation. It
-# carries NO row in the advisory `tests/suite-cost-hints.txt`, so `suite_selection_by_cost_class`
-# buckets it `unknown` -- never silently folded into `free` -- and a `--cost-class free` narrowed
-# run therefore does not pull it in. That is the intended conservative placement; it is not an
-# omission.
+# COST CLASS: this suite runs real `lake build` invocations against synthetic four-module
+# packages. Measured wall time is a few seconds, dominated by elan/lake startup rather than
+# compilation. It carries NO row in the advisory `tests/suite-cost-hints.txt`, so
+# `suite_selection_by_cost_class` buckets it `unknown` -- never silently folded into `free` -- and
+# a `--cost-class free` narrowed run therefore does not pull it in. That is the intended
+# conservative placement; it is not an omission.
 #
 # Exit codes: 0 all cases PASS; 1 at least one case FAILED; 2 environment error (including the
 # named elan/toolchain skip below -- a loud, named refusal, never a silent pass).
@@ -129,12 +174,15 @@ lake_in() {
 }
 
 # ---------------------------------------------------------------------
-# Build the synthetic failure shape: `dep` (precompileModules) + `root` importing it.
+# Build the synthetic failure shape: `dep` (precompileModules, tier 1) + `leandep` (Lean-only,
+# tier 2) + `Root/Sibling.lean` (meta-imported sibling inside `root`, feeds tier 2's `(meta)`
+# input) + `root` (whose traced module, `Root/Basic.lean`, is itself tier 3's subject).
 # ---------------------------------------------------------------------
 build_workspace() {
-  local ws="$1"
-  mkdir -p "${ws}/dep/Dep" "${ws}/root/Root"
+  local ws="$1" leandep_val="${2:-7}"
+  mkdir -p "${ws}/dep/Dep" "${ws}/leandep/LeanDep" "${ws}/root/Root"
   echo "$PIN" > "${ws}/dep/lean-toolchain"
+  echo "$PIN" > "${ws}/leandep/lean-toolchain"
   echo "$PIN" > "${ws}/root/lean-toolchain"
   cat > "${ws}/dep/lakefile.toml" <<'EOF'
 name = "dep"
@@ -144,8 +192,32 @@ defaultTargets = ["Dep"]
 name = "Dep"
 precompileModules = true
 EOF
-  echo 'import Dep.Basic' > "${ws}/dep/Dep.lean"
-  echo 'def depValue : Nat := 41' > "${ws}/dep/Dep/Basic.lean"
+  # `Dep.Basic` carries `module` + `public def`: `Root/Basic.lean` (below) is itself a `module`
+  # file and Lake 4.35.0 refuses "cannot import non-`module` Dep.Basic from `module`" otherwise --
+  # measured live, not assumed.
+  cat > "${ws}/dep/Dep.lean" <<'EOF'
+module
+
+public import Dep.Basic
+EOF
+  cat > "${ws}/dep/Dep/Basic.lean" <<'EOF'
+module
+
+public def depValue : Nat := 41
+EOF
+  cat > "${ws}/leandep/lakefile.toml" <<'EOF'
+name = "leandep"
+defaultTargets = ["LeanDep"]
+
+[[lean_lib]]
+name = "LeanDep"
+EOF
+  echo 'import LeanDep.Basic' > "${ws}/leandep/LeanDep.lean"
+  cat > "${ws}/leandep/LeanDep/Basic.lean" <<EOF
+module
+
+public def leanDepValue : Nat := ${leandep_val}
+EOF
   cat > "${ws}/root/lakefile.toml" <<'EOF'
 name = "root"
 defaultTargets = ["Root"]
@@ -154,11 +226,28 @@ defaultTargets = ["Root"]
 name = "dep"
 path = "../dep"
 
+[[require]]
+name = "leandep"
+path = "../leandep"
+
 [[lean_lib]]
 name = "Root"
 EOF
   echo 'import Root.Basic' > "${ws}/root/Root.lean"
-  printf 'import Dep.Basic\n\ndef rootValue : Nat := depValue + 1\n' > "${ws}/root/Root/Basic.lean"
+  cat > "${ws}/root/Root/Sibling.lean" <<'EOF'
+module
+
+public def siblingValue : Nat := 99
+EOF
+  cat > "${ws}/root/Root/Basic.lean" <<'EOF'
+module
+
+public import Dep.Basic
+public import LeanDep.Basic
+meta import Root.Sibling
+
+def rootValue : Nat := depValue + leanDepValue + 1
+EOF
 }
 
 # Tree A stands in for the REMOTE (the machine that solved); tree B for the LOCAL side. Each is
@@ -198,6 +287,25 @@ else
   exit 1
 fi
 
+# Same precondition, for the two surfaces cases (v)/(vi) below depend on: without these two
+# inputs, the non-native (tier 2) and meta-imported-sibling shapes are assumed, not reproduced.
+if grep -q 'LeanDep.Basic:importArts' "$ROOT_TRACE" && grep -q 'transitive imports (public)' "$ROOT_TRACE"; then
+  common_test_pass "the synthetic root module's trace carries a 'LeanDep.Basic:importArts' / 'transitive imports (public)' input -- the non-native dependency shape is reproduced, not assumed"
+else
+  common_test_fail "the synthetic root module's trace carries a 'LeanDep.Basic:importArts' / 'transitive imports (public)' input" "no such input in ${ROOT_TRACE}; without it case (v) asserts nothing"
+  echo ""
+  echo "Results: ${PASSED} passed, ${FAILED} failed"
+  exit 1
+fi
+if grep -q 'Root.Sibling:importArts (meta)' "$ROOT_TRACE" && grep -q 'transitive imports (meta)' "$ROOT_TRACE"; then
+  common_test_pass "the synthetic root module's trace carries a 'Root.Sibling:importArts (meta)' / 'transitive imports (meta)' input -- the meta-imported sibling shape is reproduced, not assumed"
+else
+  common_test_fail "the synthetic root module's trace carries a 'Root.Sibling:importArts (meta)' / 'transitive imports (meta)' input" "no such input in ${ROOT_TRACE}; this is the shape the real control's own 'Expect transitive imports (meta)' input named"
+  echo ""
+  echo "Results: ${PASSED} passed, ${FAILED} failed"
+  exit 1
+fi
+
 # ---------------------------------------------------------------------
 # (i) staging WITHHELD: B's root build directory wiped, nothing restored.
 # ---------------------------------------------------------------------
@@ -209,10 +317,10 @@ if [ "$RC_I" -ne 0 ] && echo "$OUT_I" | grep -q 'out-of-date'; then
 else
   common_test_fail "(i) staging withheld: the gate reports out-of-date" "rc=$RC_I out=$OUT_I"
 fi
-if echo "$OUT_I" | grep -q 'Root.Basic'; then
-  common_test_pass "(i) the gate NAMES the offending root module (Root.Basic), so a real refusal is actionable"
+if echo "$OUT_I" | grep -qE 'Root(\.(Basic|Sibling))?'; then
+  common_test_pass "(i) the gate NAMES the offending module under Root (Root, Root.Basic, or Root.Sibling, whichever the build graph reaches first with nothing restored), so a real refusal is actionable"
 else
-  common_test_fail "(i) the gate NAMES the offending root module (Root.Basic)" "$OUT_I"
+  common_test_fail "(i) the gate NAMES the offending module under Root" "$OUT_I"
 fi
 
 # ---------------------------------------------------------------------
@@ -304,6 +412,93 @@ if [ -f "$RUN_SCRIPT" ]; then
   fi
 else
   common_test_fail "(iv) solver-offload-run.sh is present to check the gate's invocation form against" "no file at ${RUN_SCRIPT}"
+fi
+
+# ---------------------------------------------------------------------
+# (v) TIER 2: leandep's real content diverges from what root was staged against, environment SET.
+#
+# NOT a bare `.hash` sidecar tamper -- see "MEASURED CORRECTION" in the header comment for why
+# that was tried first and found to be rescued by toolchain_lake_cached on this toolchain, for
+# BOTH the native and the non-native surface alike. What actually reproduces a non-rescuable tier
+# 2 refusal is the same thing tier 1's REAL cross-machine case is (a genuinely different build on
+# each side): leandep is rebuilt on the LOCAL tree with DIFFERENT content, so a fresh recompute of
+# its own depHash no longer matches the one `root`'s earlier staging round trip cached.
+# ---------------------------------------------------------------------
+LEANDEP_BASIC="${B_WS}/leandep/LeanDep/Basic.lean"
+cat > "$LEANDEP_BASIC" <<'EOF'
+module
+
+public def leanDepValue : Nat := 999
+EOF
+if ! lake_in "$LOCAL_CACHE" plain "${B_WS}/leandep" build >/dev/null 2>&1; then
+  common_test_fail "(v) setup: the stand-in LOCAL leandep rebuilds with its diverged content" "rebuild failed -- environment problem, not the assertion under test"
+else
+  OUT_V="$(lake_in "$LOCAL_CACHE" cached "${B_WS}/root" build --no-build -o "${WORKDIR}/gate-v.jsonl" --package root Root 2>&1)"
+  RC_V=$?
+  if [ "$RC_V" -ne 0 ] && echo "$OUT_V" | grep -q 'out-of-date'; then
+    common_test_pass "(v) leandep's real content diverges from what root was staged against, cache environment SET: the gate still reports out-of-date (exit ${RC_V}) -- a non-native dependency mismatch is NOT rescued by LAKE_ARTIFACT_CACHE any more than tier 1's native mismatch would be if the .so content itself (not just its sidecar) genuinely differed"
+  else
+    common_test_fail "(v) leandep's real content diverges from what root was staged against, cache environment SET: the gate reports out-of-date" "rc=$RC_V out=$OUT_V"
+  fi
+fi
+
+# Positive control / non-vacuousness for (v): revert leandep's content byte-for-byte and rebuild;
+# the SAME tree must flip back to up-to-date.
+cat > "$LEANDEP_BASIC" <<EOF
+module
+
+public def leanDepValue : Nat := 7
+EOF
+if ! lake_in "$LOCAL_CACHE" plain "${B_WS}/leandep" build >/dev/null 2>&1; then
+  common_test_fail "(v) restore: the stand-in LOCAL leandep rebuilds after its content is reverted" "rebuild failed -- environment problem, not the assertion under test"
+else
+  OUT_V_RESTORE="$(lake_in "$LOCAL_CACHE" cached "${B_WS}/root" build --no-build -o "${WORKDIR}/gate-v-restore.jsonl" --package root Root 2>&1)"
+  if [ $? -eq 0 ] && echo "$OUT_V_RESTORE" | grep -q 'up-to-date'; then
+    common_test_pass "(v) restore: reverting leandep's content byte-for-byte and rebuilding flips the SAME tree back to up-to-date -- (v) is not vacuous"
+  else
+    common_test_fail "(v) restore: reverting leandep's content flips the tree back to up-to-date" "out=$OUT_V_RESTORE"
+  fi
+fi
+
+# ---------------------------------------------------------------------
+# (vi) TIER 3: the target module's OWN recorded source hash goes stale, no dependency involved.
+#
+# Also NOT a bare `.trace` field edit -- see "MEASURED CORRECTION" in the header comment. Editing
+# only the `depHash` field (or an inputs[] entry) inside Root/Basic.trace by hand was measured to
+# be rescued identically: toolchain_lake_cached recomputes depHash fresh from the real files and
+# finds the original (unedited) depHash already cached. What actually reproduces tier 3 is editing
+# the target module's REAL file content -- the one thing a cache lookup cannot rescue, because no
+# cache entry for the NEW content has ever been staged -- then reverting it byte-for-byte.
+# ---------------------------------------------------------------------
+ROOT_BASIC_LEAN="${B_WS}/root/Root/Basic.lean"
+cp "$ROOT_BASIC_LEAN" "${ROOT_BASIC_LEAN}.orig"
+printf '\n-- tier-3 probe: this comment has no semantic effect\n' >> "$ROOT_BASIC_LEAN"
+OUT_VI="$(lake_in "$LOCAL_CACHE" cached "${B_WS}/root" build --no-build -o "${WORKDIR}/gate-vi.jsonl" --package root Root 2>&1)"
+RC_VI=$?
+if [ "$RC_VI" -ne 0 ] && echo "$OUT_VI" | grep -q 'out-of-date'; then
+  common_test_pass "(vi) root's own module content edited, cache environment SET: the gate reports out-of-date (exit ${RC_VI}) with NO dependency involved -- the third tier the dispatch's own forensic reconstruction found and the original two-surface control could not reach"
+else
+  common_test_fail "(vi) root's own module content edited, cache environment SET: the gate reports out-of-date" "rc=$RC_VI out=$OUT_VI"
+fi
+
+# Restore byte-for-byte: the positive control that keeps (vi) non-vacuous.
+cp "${ROOT_BASIC_LEAN}.orig" "$ROOT_BASIC_LEAN"
+OUT_VI_RESTORE="$(lake_in "$LOCAL_CACHE" cached "${B_WS}/root" build --no-build -o "${WORKDIR}/gate-vi-restore.jsonl" --package root Root 2>&1)"
+if [ $? -eq 0 ] && echo "$OUT_VI_RESTORE" | grep -q 'up-to-date'; then
+  common_test_pass "(vi) restore: reverting root's own module content byte-for-byte flips the SAME tree back to up-to-date -- (vi) is not vacuous"
+else
+  common_test_fail "(vi) restore: reverting root's own module content flips the tree back to up-to-date" "out=$OUT_VI_RESTORE"
+fi
+
+# ---------------------------------------------------------------------
+# All three tiers (i native/withheld, v non-native, vi the target's own source) produce the SAME
+# bare "out-of-date" text -- Lake's own refusal message does not distinguish them. This is the
+# measured justification for Phase 2's per-input diagnostic existing at all.
+# ---------------------------------------------------------------------
+if echo "$OUT_I" | grep -q 'out-of-date' && echo "$OUT_V" | grep -q 'out-of-date' && echo "$OUT_VI" | grep -q 'out-of-date'; then
+  common_test_pass "tiers (i)/(v)/(vi) all produce the identical bare 'out-of-date' refusal text, confirming the gate's own message cannot discriminate between a withheld-staging baseline, a non-native dependency mismatch, and the target's own stale source hash"
+else
+  common_test_fail "tiers (i)/(v)/(vi) all produce the identical bare 'out-of-date' refusal text" "i=$OUT_I v=$OUT_V vi=$OUT_VI"
 fi
 
 # ---------------------------------------------------------------------
