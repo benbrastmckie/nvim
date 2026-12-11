@@ -387,23 +387,23 @@ phase's own hypothesis for the component figures), so this phase must reclaim or
 
 ---
 
-### Phase 5: Thread `--solve-local` Through the Remaining Four Sites [NOT STARTED]
+### Phase 5: Thread `--solve-local` Through the Remaining Four Sites [COMPLETED]
 
 **Goal**: the flag reaches the dispatch builder from a user's actual command line, through every
 intermediate site `--offload-ceiling` uses.
 
 **Tasks**:
-- [ ] `commands/orchestrate.md`: add a `--solve-local` Options row; add
+- [x] `commands/orchestrate.md`: add a `--solve-local` Options row; add
   `solve_local_flag={SOLVE_LOCAL_FLAG}` to the `args:` string of the Skill invocation block; add
   `"solve_local_flag": "{SOLVE_LOCAL_FLAG}",` to the JSON delegation-context block.
-- [ ] `skills/skill-orchestrate/SKILL.md`: add the setup-list key and the `nohup` passthrough
+- [x] *(deviation: altered — ONE combined setup entry for both solver flags, per Phase 4's measured decision)* `skills/skill-orchestrate/SKILL.md`: add the setup-list key and the `nohup` passthrough
   line, both mirroring the existing `offload_ceiling_flag` lines.
-- [ ] `orchestrate-cycle-plan.sh`: add the usage line, the default, the parse arm, and the
+- [x] `orchestrate-cycle-plan.sh`: add the usage line, the default, the parse arm, and the
   `build_args+=` forward, mirroring the three existing `offload_ceiling_flag` sites.
-- [ ] Refresh `measured_bytes` and `measured_at` in `orchestrator-context-budget.json` for both
+- [x] Refresh `measured_bytes` and `measured_at` in `orchestrator-context-budget.json` for both
   per-file entries to the post-addition figures (the stored values were already stale before this
   task began; Gate 20 measures live, so this is a record refresh, not a gate fix).
-- [ ] Re-run Gate 20 and confirm green against whatever ceiling Phase 4 left in place.
+- [x] Re-run Gate 20 and confirm green against whatever ceiling Phase 4 left in place.
 
 **Timing**: 1.25 hours
 
