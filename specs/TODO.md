@@ -1,5 +1,5 @@
 ---
-next_project_number: 818
+next_project_number: 819
 ---
 
 # TODO
@@ -14,7 +14,7 @@ next_project_number: 818
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
 | 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,807,808,809,811,813 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,810 | 480,530,533,552,586,593,670,718,730,745,747,754,807,809 | core-agent-system, extensions, neovim, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,810,818 | 480,530,533,552,559,586,593,670,718,730,745,747,754,807,809 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,812,814,815,816,817 | 533,561,594,719,728,755,794,797,810 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -84,6 +84,7 @@ next_project_number: 818
 552 [NOT STARTED] — Extend the bounded-waiter lint beyond Rule 2 to the...
   └─ 561 [NOT STARTED] — Record the load-sized bound and the diagnostic-preserving...
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
+  └─ 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans
@@ -123,6 +124,77 @@ next_project_number: 818
 ### Uncategorized
 
 ## Tasks
+
+### 818. Evaluate and narrowly integrate the Jev decision model into the agent harness
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system
+- **Dependencies**: Task 559
+
+**Description**: Evaluate whether TypeSafe's Jev decision model belongs in this agent harness, and if so integrate it at one narrow site. Research first; a verdict of NO INTEGRATION is an acceptable and successful outcome.
+
+== EDIT TARGET ==
+
+The source store under `/home/benjamin/.config/nvim/agent-system/extensions/`. Re-derive it rather than trusting this note: `source_dir` lives PER-EXTENSION at `.extensions.<name>.source_dir` in `<project-root>/.claude-extensions.json`, not as a top-level key, so a top-level `jq -r '.source_dir'` returns null and must not be read as the key being absent. Never hand-author under `.claude/**` — the loader regenerates that tree and silently wipes hand edits.
+
+== WHAT JEV IS, verified live against api.typesafe.ai; do not re-derive ==
+
+A System One decision model. `POST /v1/systemone` with one `state` string plus a `questions` object returns TYPED answers with probabilities and never generated text. Four question types, all confirmed working in a single call sharing one state:
+
+- `noul` — one probability.
+- `choice` — winning label, per-label probabilities, confidence. `criteria` is a label->description OBJECT.
+- `score` — continuous 0-1 with a legend and confidence. `criteria` is an ARRAY.
+- `box` — normalized top/bottom/left/right rectangle. Requires header `TypeSafe-Danger-Zone-Images: true`; without it, 400 "Images are experimental".
+
+`jev-latest` and `jev-preview` both currently resolve to `jev-1.14.0`. Pinned `jev-1.13.0` and `jev-1.14.0` are callable although `GET /v1/models` advertises only the two aliases. Bare `jev-1.14` is a 400. Auth is `Authorization: Bearer $TYPESAFE_API_KEY`, exported machine-wide from `/run/secrets/typesafe_api_key`. Small calls measured 282-374 input tokens, so `state` is expanded substantially server-side.
+
+CRITICAL PROPERTY: Jev returns NO reasoning or justification, only numbers.
+
+== THE ARCHITECTURAL FACT THAT MAKES THIS WORTH ASKING ==
+
+Grounded by grep: NO script anywhere under `agent-system/extensions/*/scripts/` calls any model API. Zero hits for api.anthropic.com, api.openai.com, ANTHROPIC_API_KEY, OPENAI_API_KEY, or a curl to any `/v1/messages`/`/v1/chat` endpoint. Today every judgment is made either by a dispatched subagent — expensive and context-accumulating, but it produces reasoning and citations — or by a mechanical script, which is cheap and deterministic but purely lexical. Jev would introduce a THIRD tier: cheap typed judgment at script cost. That is real new capability AND a new dependency class (network, secret, latency, partial failure) in a script layer that currently has none. Treat "should this tier exist at all, and if so how narrowly" as a live question whose honest answer may be "nowhere".
+
+== THE CENTRAL TENSION, not a footnote ==
+
+This system's culture is evidence-based throughout — `context/contracts/reference-grounding.md`, `adversarial-verification.md`, and the audit-evidence document `state-write.sh` demands before it will record a verdict. A bare probability with no justification is a poor fit anywhere a REASON must be persisted and later re-read. Any design must confront this directly. The partial mitigation to evaluate: record the probability, the question type and the model ID wherever a Jev answer influences a decision, so a later reader can audit what judged what.
+
+== CANDIDATE SITE 1, and why it is CONTESTED ==
+
+Pass 2 of backlog reconciliation (`scripts/audit-task-proposals.sh`, `context/patterns/backlog-reconciliation.md`). Pass 2 is an IDF-weighted Jaccard token-overlap shortlist, documented verbatim as "No stemming, no embeddings, no external model call", deliberately recall-biased. The script's header states "THE SCRIPT NEVER DECIDES DUPLICATION" and that a caller or human renders the final ruling. So there is an acknowledged gap between a lexical shortlist and a semantic verdict. Measured today on one real proposal against 85 active projects: 62 verdicts emitted, far too many to adjudicate by hand and trivially cheap for a `noul` per shortlisted pair.
+
+BUT open task 559 already owns this exact miscalibration, and it is unblocked (its only dependency, 492, is closed). 559 measured `duplicate-of-open` emitted for SIX open records with `mechanical_class: "none"` and `shared_paths: []` — no file overlap at all — at semantic scores of 0.41-0.48. Its stated diagnosis is that "the problem is the LABEL, not the recall", and its three candidate fixes are all mechanical: require mechanical corroboration before the `duplicate-of-open` label may be used; weight shared paths by specificity so a catch-all README counts for less than a leaf file; or raise the semantic threshold for the uncorroborated case only. It also carries a standing NO SUPPRESSION guarantee — every corpus record must still receive some verdict.
+
+THE RESEARCH MUST THEREFORE ANSWER A SHARPER QUESTION than "would Jev help here": after 559's mechanical fix lands, does a Jev `noul` still add anything the corrected predicate does not? If a threshold tweak and a specificity weighting fix the label problem, a network model call at this site is exactly the overengineering this task is instructed to avoid. Read 559's full record and `backlog-reconciliation.md`'s False-Negative Posture and D5 before forming a view. The dependency edge on 559 exists for this reason, not merely to avoid an edit conflict.
+
+== CANDIDATE SITE 2 ==
+
+The creation-time route verdict. `scripts/lib/route-verdict-vocabulary.sh` defines `ROUTE_VERDICT_CREATION_VALUES` as exactly three members — `implement_direct`, `light_plan`, `phased_plan` — a closed three-way set, textbook `choice` shape. Today it is derived by agent judgment at creation time (`meta-interview.md` Step 4.6 / Stage 4.8 CreationTimeRouteEstimate). This site has no contested territory. Any integration MUST preserve the existing rule that the field is OMITTED when a description asserts a checkable fact about current code, rather than always emitting a verdict; and note `needs_more_research` and `divide` are refused at the write layer and must never be proposed at creation time.
+
+== WHERE IT PLAUSIBLY DOES NOT BELONG — say so explicitly rather than quietly expanding ==
+
+Anything already mechanical and deterministic (status transitions, lint gates, path-scope checks) gains nothing and loses auditability. The email extension's classify step is already served by dedicated wrapper binaries. And any site whose output must record WHY, per the central tension above.
+
+== RESEARCH OBLIGATIONS — systematic online research as of late 2026, BEFORE any design ==
+
+- Survey current best practice for integrating System One / decision models into agent tooling: calibration, threshold selection, when a probability should GATE an action versus merely RANK or SHORTLIST, abstention and escalate-to-a-stronger-model patterns, and how practitioners handle a model that returns no explanation.
+- Confirm current TypeSafe guidance from its own docs: rate limits, batching many questions against one state (already observed working, and likely the key efficiency lever), what 1.14's experimental status implies for pinning, and any published calibration or eval data per question type.
+- Check the published literature on one-pass decision models for documented failure classes bearing specifically on near-duplicate detection and on routing.
+- Establish what the `confidence` field actually means. Measured: a `choice` returned confidence 0.37 with probabilities 0.58/0.42/0.0, and a `score` returned confidence 0.36 — plausibly low confidence on genuinely ambiguous input, which is encouraging but UNCALIBRATED as far as we know. Any threshold must be grounded in evidence, never picked.
+
+== DESIGN CONSTRAINTS — optimized, not overengineered ==
+
+- Prefer ONE narrow site proven end to end over a general-purpose "Jev capability layer". A shared library is justified only if two or more sites genuinely warrant it.
+- Degrade, never block: absent key, no network, timeout, non-2xx, or an answer that fails a sanity check must all fall back to today's behavior. Jev must never become a hard dependency of task creation or orchestration.
+- `TYPESAFE_API_KEY` arrives from the environment via a sops secret. It must never reach a prompt, an artifact, a log line, or a committed file.
+- State and bound cost and latency, using the 282-374 input-token figures as the baseline.
+- Record the probability, question type and model ID wherever a Jev answer influences a decision.
+- A verdict of "no integration warranted" is a successful outcome if the evidence supports it. Leave it genuinely available.
+
+== VERIFICATION THE PLAN MUST REQUIRE ==
+
+Any new script passes the repo's shellcheck gate and carries its own suite in the established `scripts/tests/` style; the integration is demonstrated on real corpus data (the ~90-project backlog) with before/after behavior shown; the degraded path is exercised deliberately (unset key, forced timeout, forced non-2xx) and shown to fall back cleanly; every changed file is a source-store path, not a `.claude/**` mirror; and a reload/deploy reproduces the result in a consuming repo's regenerated `.claude/` tree.
+
+---
 
 ### 817. Halted dispatch is resumable not terminal
 - **Status**: [NOT STARTED]
