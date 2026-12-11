@@ -1,0 +1,18 @@
+[
+  {
+    "question": "Task #803 just completed by narrowing the fresh-repo gitignore default, and both its research and plan rounds ruled that task #764 (carve out a gitignored-specs exemption in task-landing-verify.sh's V2 attribution predicate) is superseded -- its design was only correct under the checker-side disposition #803 rejected. #764 is now admitted for a planning round this run. What should happen to it?",
+    "answer": "Abandon #764",
+    "cycle": 9,
+    "timestamp": "2026-12-10T22:07:54Z",
+    "description_fingerprint": "7746d787d841d00c082bb8786eddd85d81ccae12ec9f7507de6c042b2c5ab633",
+    "obligation": "Dispose of 764 without spending a planning round on a premise 803's landed ruling superseded; preserve its research artifact as the record of the exemption-declaration vs. witness-substitution question."
+  },
+  {
+    "question": "803's ruling supersedes 764's premise. What should happen to 764?",
+    "answer": "Abandon 764",
+    "cycle": 9,
+    "timestamp": "2026-12-10T22:07:59Z",
+    "description_fingerprint": "7746d787d841d00c082bb8786eddd85d81ccae12ec9f7507de6c042b2c5ab633",
+    "obligation": "Dispose of 764 without a planning round on a superseded premise."
+  }
+]
