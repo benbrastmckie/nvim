@@ -9414,70 +9414,20 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1796933373_84b121",
-    "recorded_at": "2026-12-11T00:05:31Z",
+    "session_id": "sess_1796948399_e0501d",
+    "recorded_at": "2026-12-11T02:09:08Z",
     "tasks": [
       {
-        "number": 542,
-        "title": "Record the launch-side PID-fidelity condition on the bounded-waiter detach form",
-        "outcome": "completed",
-        "milestone": "M17"
-      },
-      {
-        "number": 764,
-        "title": "Carve out the gitignored-specs case in task-landing-verify.sh's V2 attribution predicate",
-        "outcome": "researched",
-        "milestone": null
-      },
-      {
-        "number": 799,
-        "title": "Turn recorded conclusion channel (b) evidence into open tasks, ranked by recurrence",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 803,
-        "title": "landing_verify_v2_vs_specs_ignore_posture",
-        "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 804,
-        "title": "add_popup_todo_checklist_checkmate",
+        "number": 805,
+        "title": "Make an offloaded solve replay locally instead of re-solving, without poisoning the local .lake",
         "outcome": "completed",
         "milestone": null
       }
     ],
-    "milestones": [
-      "M17"
-    ],
+    "milestones": [],
     "route_verdicts": [
       {
-        "task": 542,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 803,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 542,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 804,
+        "task": 805,
         "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
@@ -9485,39 +9435,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 803,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 804,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 764,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 799,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 799,
+        "task": 805,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
