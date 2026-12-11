@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 807,
+  "next_project_number": 809,
   "active_projects": [
     {
       "project_number": 806,
@@ -8866,6 +8866,93 @@
         "consumed_seq": 36
       },
       "completion_summary": "Implemented all six phases of the plan giving the conclusion stage's channel (b) evidence an operator-gated promotion path into /telemetry --meta: a shared jq class-fold module, a new cross-invocation recurrence-ranked reader, a curated gate-collision alias seed, a new meta-builder-agent evidence_issue_citations field, the full discovery/BacklogReconciliation/delegation wiring into --meta, and a redeploy that resolved every deferred deployed-vs-source drift gate (3, 5, 13 all green)."
+    },
+    {
+      "task_type": "general",
+      "topic": "cloud-offload",
+      "title": "Find why the offload replay gate refuses a real control whose import closure crosses a sibling module and a Lean-only package",
+      "project_name": "offload_replay_gate_real_control_refusal",
+      "description": "Isolate the input that makes `lake build --no-build` report a transported target out-of-date after `lake cache unstage`, on a real control whose import closure is wider than the synthetic negative control's, and then decide what the transport must do about it. WHY THIS IS OPEN. One real round trip of the deployed transport (`solver-offload-run.sh`, Hetzner ccx43/hel1, target `ControlsReach`, warm dependency snapshot reused, measured 2026-12-11) failed its own `verify` replay gate: `lake build --no-build -o <scratch> --package LogosAgentSystems ControlsReach` exited 3 naming `LogosAgentSystems.SF1.Controls.Reach` out-of-date. The documented three-site `LAKE_ARTIFACT_CACHE=true`/`LAKE_RESTORE_ARTIFACTS=true` fix was independently CONFIRMED PRESENT at all three sites, not omitted at any: a live SSH read of the remote command line showed one `export` preceding both `lake build` and `lake cache stage` in the same shell (not a `VAR=value` prefix scoped to the build alone), and a source read of `lib/solver-offload-toolchain-lib.sh`'s `toolchain_lake_cached` confirmed both variables exported around the local `unstage` and `verify` calls. The gate's refusal was then corroborated independently by an ordinary local build: no `lake-build-guard: REPLAY:` marker, `lean` observed in 1916 of 1948 one-second census samples across ~2092 s, total wall ~2106 s -- a genuine re-solve paying the SMT cost a second time, which is the exact double payment the gate exists to prevent. GROUND, MEASURED, NOT INFERRED. The native-dynlib hazard that `context/project/solver/domain/cloud-offload.md`'s decisive 2x2 models and fixes for is RULED OUT for this run: `Reach.trace`'s own recorded `import dynlibs` content hashes for the three native dependencies (`libsmt_Smt.so c8f8de6e29e5bc92`, `libcvc5_cvc5.so 26547c7ed1e8e936`, `libauto_Auto.so 1fba1ebee78d0403`) were read off disk and are byte-identical to the consuming machine's own current `.hash` sidecars. So the three-site fix is necessary but was NOT sufficient here, and the 2x2's synthetic tree does not model whatever is firing. TWO NAMED, UNCONFIRMED CANDIDATES, both absent from the existing two-module synthetic control (`scripts/tests/test-solver-offload-replay-gate.sh`, one `root` module directly importing one native `dep`): `Reach.trace`'s `inputs` additionally carry `\"Veil transitive imports (public)\"`/`\"Veil:importArts\"` -- a separate, non-native, Lean-only package one hop away -- and `\"LogosAgentSystems.SF1.Controls.Expect transitive imports (meta)\"`/`\"...:importArts (meta)\"` -- a sibling module inside the SAME root package, imported by `Reach.lean` rather than being the target. Confirming which, if either, is the actual mismatch means recomputing Lake's own import-artifact hash for `Expect`/`Veil` outside the shipped tooling. EVIDENCE PRESERVED AND WHERE IT IS. The failing run's own staged payload survives, copied out of a volatile scratch directory before it was lost: the consuming repository holds `staging/outputs.jsonl` (the returned artifact mapping, carrying the `inputs` hash set this diagnosis turns on), the two `.ltar` payloads, `verify-gate-mappings.jsonl` and the gate's captured output, under that task's own notes directory in the Sapience/sapience-hackathon repository (run id `run-20261211T074637Z-3274803`). The failure is NOT reproducible in place any more: the corroborating local build repopulated the artifact cache, so re-running the gate on that tree now exits 0. Any diagnosis works from the preserved payload, or from a fresh run, never from that tree's current state. WORK. (1) Read the preserved `outputs.jsonl`'s `inputs` for `Reach.trace` and establish, per input, which hash the consuming machine computes for the same input -- the per-input comparison the gate itself never prints. (2) Decide, from that comparison, whether the mismatch is the Lean-only package hop, the sibling root-package module, both, or a third thing neither candidate names. (3) Extend the synthetic negative control to the shape that actually reproduces it, so the failure is covered by a test that runs without renting anything. (4) State plainly whether the transport can be made to replay such a target at all, or whether the staging approach has a ceiling here -- a negative answer is a real answer and must be recorded as one, not worked around. (5) If and only if (2) identifies a fixable cause, fix it in the transport and show the gate passing on a real control. LEFT OUT: the unexplained remote-solve slowdown measured on the same run (a separate task); any change to the controls' own encoding; renting a machine for anything (1) to (3) can settle from the preserved payload. DONE WHEN the mismatching input is named with the two hashes that differ, the synthetic control reproduces the failure without renting, and either the gate passes on a real control or the ceiling is written down with the measurement that establishes it.",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+        "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+        "agent-system/extensions/solver/scripts/lib/solver-offload-toolchain-lib.sh",
+        "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh"
+      ],
+      "project_number": 807,
+      "status": "not_started",
+      "created": "2026-12-11T15:33:52Z",
+      "last_updated": "2026-12-11T15:33:52Z",
+      "session_id": "sess_1797003232_4fb2aa",
+      "artifacts": [],
+      "next_artifact_number": 1,
+      "audit_verdict": {
+        "proposal": {
+          "id": "offload_replay_gate_real_control_refusal",
+          "project_number": null,
+          "title": "Find why the offload replay gate refuses a real control whose import closure crosses a sibling module and a Lean-only package"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 8,
+          "scope-blind": 46
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 46
+      }
+    },
+    {
+      "task_type": "general",
+      "topic": "cloud-offload",
+      "title": "Account for the rented machine solving one control nearly three times slower than the same machine shape did two days earlier",
+      "project_name": "offload_remote_solve_slowdown_unaccounted",
+      "description": "Establish why the same SMT solve took 2.7-2.8x longer on the same rented machine shape than it had two days before, because the standing verdict against renting a control sweep currently rests on a figure nobody can account for. THE MEASUREMENT. Two runs, the same target (`ControlsReach`), the same instance shape (Hetzner ccx43, 16 dedicated vCPU, 64 GB, hel1), both with dependencies already built so neither paid cold dependency-tree cost: the first solved in 658 s (inside a 909 s total, measured 2026-12-09); the second took approximately 1800-1860 s of remote solve inside a 2032 s total (measured 2026-12-11). The slowdown is isolated to the solve step itself -- dependency bring-up was skipped entirely on the second run because a warm snapshot was reused, so the usual explanation for a slower run does not apply here. WHY THIS MATTERS MORE THAN IT LOOKS. The per-target cost figure that the consuming repository's `docs/offload.md` now carries, and the sweep verdict resting on it, are both computed from a wall time whose variance is unmeasured. A sweep's arithmetic multiplies that figure by the number of targets, so an unexplained factor of nearly three propagates straight into the decision. Either the 658 s figure or the 1800-1860 s figure is unrepresentative, and which one it is changes the answer. A second consideration: the second run's own wall time had to be BOUNDED by a live SSH process census rather than read off the record, because the run state keeps only the last phase reached and its timestamp -- so even the slower figure is a bracket, not a reading. HYPOTHESES, NONE TESTED. Noisy-neighbour contention on shared infrastructure despite the dedicated-vCPU instance class; a different physical host or CPU generation behind the same instance name; account-level throttling; a difference in what the warm snapshot's prebuilt tree let the solver skip or not skip; or a real change in the target's own solving difficulty between the two dates. The last is checkable locally and cheaply, and should be checked first precisely because it costs nothing. WORK. (1) Rule the cheap hypothesis out or in first: establish whether the target's own local solve time changed between the two dates, from whatever local timing record exists, before renting anything. (2) Record what the provider actually gives for an instance of this shape -- CPU model and flags as the rented machine reports them -- so two runs can be compared on more than the instance name. (3) Take enough repeated measurements of the same target on the same shape to say whether 658 s or ~1800 s is the outlier, and what the spread is. A single further run cannot settle a variance question and should not be presented as if it had. (4) State the per-target cost figure as a range with the spread this establishes, and say plainly whether the sweep verdict changes under the honest range rather than under either endpoint. LEFT OUT: the replay-gate refusal measured on the same run, which has its own task and is the more fundamental blocker -- this task assumes nothing about whether that gate can be made to pass, since the solve cost is paid either way; any change to the controls' encoding; and any change to the cost model's price table. DONE WHEN the local-difficulty hypothesis is settled, the rented machine's own CPU identity is recorded for a run of this shape, the spread across repeated runs is measured rather than assumed, and the per-target figure in the consuming repository's offload write-up is restated as a range whose endpoints are both measurements.",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+        "agent-system/extensions/solver/context/project/solver/domain/offload-pricing.md",
+        "agent-system/extensions/solver/scripts/solver-offload-estimate.sh"
+      ],
+      "project_number": 808,
+      "status": "not_started",
+      "created": "2026-12-11T15:34:58Z",
+      "last_updated": "2026-12-11T15:34:58Z",
+      "session_id": "sess_1797003298_3fa997",
+      "artifacts": [],
+      "next_artifact_number": 1,
+      "audit_verdict": {
+        "proposal": {
+          "id": "offload_remote_solve_slowdown_unaccounted",
+          "project_number": null,
+          "title": "Account for the rented machine solving one control nearly three times slower than the same machine shape did two days earlier"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 8,
+          "overlaps-open": 1,
+          "scope-blind": 46
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 807,
+            "project_name": "offload_replay_gate_real_control_refusal",
+            "shared_paths": [
+              "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.1420190576683526
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 46
+      }
     }
   ],
   "completed_projects": [],
