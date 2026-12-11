@@ -13,8 +13,8 @@ next_project_number: 807
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,789,794,805 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,797,801,806 | 480,530,533,552,586,593,670,718,730,745,747,754,789,805 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,789,794,806 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,797,801 | 480,530,533,552,586,593,670,718,730,745,747,754,789 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798 | 561,594,719,728,755,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -103,8 +103,7 @@ next_project_number: 807
 ### Uncategorized
 
 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
-805 [IMPLEMENTING] — Make an offloaded solve replay locally instead of re-solving,...
-  └─ 806 [NOT STARTED] — Make the cloud the default solving site, with local solving...
+806 [NOT STARTED] — Make the cloud the default solving site, with local solving...
 
 ## Tasks
 
@@ -128,11 +127,12 @@ SHARED FILE TERRITORY, stated so a batch can order it rather than discover it: a
 ---
 
 ### 805. Make an offloaded solve replay locally instead of re-solving, without poisoning the local .lake
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Dependencies**: None
 - **Research**: [805_solver_offload_replay_not_resolve/reports/01_offload-replay-not-resolve.md]
 - **Plan**: [805_solver_offload_replay_not_resolve/plans/01_offload-replay-not-resolve.md]
+- **Summary**: [805_solver_offload_replay_not_resolve/summaries/01_offload-replay-not-resolve-summary.md]
 
 **Description**: Make a remote solve replay locally instead of re-solving, and reconcile the preflight default shape with the authorized one. The offload transport provisions, builds and returns correctly today, but the final link does not replay: the carried outputs are re-solved on arrival, so a run pays for the remote solve and then solves again locally.
 

@@ -35,21 +35,41 @@
       "category": "PATTERN",
       "source_artifact": "specs/805_solver_offload_replay_not_resolve/summaries/01_offload-replay-not-resolve-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["negative-control", "test-design", "shipped-code-binding", "environment-variable", "regression-direction", "shell-testing"]
+      "suggested_keywords": [
+        "negative-control",
+        "test-design",
+        "shipped-code-binding",
+        "environment-variable",
+        "regression-direction",
+        "shell-testing"
+      ]
     },
     {
       "content": "A `VAR=value cmd` prefix scopes the assignment to that ONE command. In a remote shell string of the form `VAR=true elan run ... lake build ... && elan run ... lake cache stage ...`, the second invocation after the `&&` never sees VAR -- which is exactly how a transport can set its cache variable on the build and still fail to set it on the staging step that produces the artifacts it carries home. Use one `export VAR=value &&` at the head of the shell instead. The same hazard applies to a `VAR=value shell_function` prefix in bash, where persistence across a FUNCTION call is posix-mode-dependent; a subshell with explicit `export` is unambiguous and also guarantees the child process environment.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/805_solver_offload_replay_not_resolve/summaries/01_offload-replay-not-resolve-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["var-value-prefix", "export", "remote-shell", "bash-function-assignment", "environment-scoping", "subshell"]
+      "suggested_keywords": [
+        "var-value-prefix",
+        "export",
+        "remote-shell",
+        "bash-function-assignment",
+        "environment-scoping",
+        "subshell"
+      ]
     },
     {
       "content": "When a plan phase's verification criterion is a `grep -c '<string>'` count expected to reach 0, and the SAME task list requires writing a documentation note that must quote that string (a caller-usage shape, an error message), the criterion is unmeetable as written. Discharge it against intent with a sharper predicate -- here `grep -cE '^[[:space:]]*exit 2'` for executable statements only -- and name the remaining prose occurrences explicitly in the phase notes rather than silently reinterpreting the criterion or deleting the required documentation to satisfy a literal count.",
       "category": "INSIGHT",
       "source_artifact": "specs/805_solver_offload_replay_not_resolve/summaries/01_offload-replay-not-resolve-summary.md",
       "confidence": 0.75,
-      "suggested_keywords": ["verification-criterion", "grep-count", "unmeetable-as-written", "discharge-against-intent", "plan-authoring"]
+      "suggested_keywords": [
+        "verification-criterion",
+        "grep-count",
+        "unmeetable-as-written",
+        "discharge-against-intent",
+        "plan-authoring"
+      ]
     }
   ],
   "sapience_notes": [
@@ -106,7 +126,11 @@
     "session_id": "sess_1796948399_e0501d",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   }

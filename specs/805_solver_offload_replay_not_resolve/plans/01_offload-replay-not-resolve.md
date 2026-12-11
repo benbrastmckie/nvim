@@ -1,7 +1,7 @@
 # Implementation Plan: Task #805
 
 - **Task**: 805 - Make a remote solve replay locally instead of re-solving, and reconcile the preflight default shape with the authorized one
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 8 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/805_solver_offload_replay_not_resolve/reports/01_offload-replay-not-resolve.md
