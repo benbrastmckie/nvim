@@ -13,8 +13,8 @@ next_project_number: 807
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,789,794 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,797,801 | 480,530,533,552,586,593,670,718,730,745,747,754,789 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,655,670,671,674,686,718,730,745,747,754,757,768,775,794 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,672,679,719,728,749,755,797,801 | 480,530,533,552,586,593,670,718,730,745,747,754 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798 | 561,594,719,728,755,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -58,15 +58,14 @@ next_project_number: 807
 
 ### Orchestrator
 
+655 [NOT STARTED] — Declare generated paths so they collapse in review
 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
   └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
-789 [PARTIAL] — Stop a rolling-dispatch call from shrinking the shared cycle...
-  └─ 655 [NOT STARTED] — Declare generated paths so they collapse in review
-  └─ 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-  └─ 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
-    └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
+686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
+797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
+  └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
 
 ### Agent System
 
@@ -396,7 +395,7 @@ DONE WHEN: each investigation target above has a stated disposition backed by ev
 ---
 
 ### 789. Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop the convergence guard from counting an aux-only remedy cycle as idle
-- **Status**: [PARTIAL]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None

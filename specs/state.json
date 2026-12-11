@@ -7909,7 +7909,7 @@
     {
       "project_name": "orchestrate_cycle_budget_and_convergence_guard",
       "title": "Stop a rolling-dispatch call from shrinking the shared cycle pool, and stop the convergence guard from counting an aux-only remedy cycle as idle",
-      "status": "partial",
+      "status": "completed",
       "task_type": "meta",
       "priority": "high",
       "topic": "orchestrator",
@@ -7925,8 +7925,8 @@
         "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"
       ],
       "created": "2026-12-09T04:11:31Z",
-      "last_updated": "2026-12-09T07:03:46Z",
-      "session_id": "sess_1796793478_629f09",
+      "last_updated": "2026-12-11T05:58:37Z",
+      "session_id": "sess_1796968658_1a95af",
       "artifacts": [
         {
           "path": "specs/789_orchestrate_cycle_budget_and_convergence_guard/reports/01_cycle-budget-convergence-guard.md",
