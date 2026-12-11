@@ -2911,11 +2911,29 @@ if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
   assert_contains "$content" "belongs on a rented machine" "Case 5 (site=cloud): solving is stated to BELONG on the rented machine"
   assert_contains "$content" "not a choice to weigh" "Case 5: the site is stated as policy, not as agent discretion"
   assert_contains "$content" "solves in BOTH places is a failure" "Case 5: a double solve is named as a failure"
-  assert_contains "$content" "do NOT solve locally instead" "Case 5: the over-ceiling arm refuses a local solve as the remedy (parks and asks instead)"
-  assert_contains "$content" "blocking user_decision" "Case 5: the over-ceiling arm still parks and asks"
+  assert_contains "$content" "do NOT offload on your own say-so" "Case 5: the over-ceiling arm still refuses to offload unilaterally"
+  assert_contains "$content" "solver-offload-ledger.sh record-candidate" "Case 5: recording the candidate stays mandatory"
+  assert_contains "$content" "fall back to a local solve on one of the four admitted reasons" "Case 5: an announced local fallback is now an admitted outcome of the over-ceiling arm"
+  assert_contains "$content" "announcing the fallback and its reason" "Case 5: the fallback must be announced, never silent"
+  assert_contains "$content" "A silent fallback stays forbidden" "Case 5: a silent fallback is still forbidden"
+  assert_contains "$content" "A plan phase may override this resolved site" "Case 5: the precedence sentence renders in the resolved-cloud arm"
+  assert_contains "$content" "blocking user_decision" "Case 5: the over-ceiling arm can still park and ask when the local run is judged unaffordable or unsafe"
   assert_not_contains "$content" "a rented machine can run it instead of this one" "Case 5: the permissive pre-change wording is gone once a site resolves"
 else
   common_test_fail "Group 31 Case 5: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# Case 5b (site=local, no flag): the resolved-local arm carries the same precedence sentence as
+# the resolved-cloud arm (Decision 2 of this task's plan: leaving it silent on one arm would
+# reproduce the same gap in mirror form). No case existed for this arm before.
+install_solver_stub_policy_lib "5.00" "$STUB_SHAPE" "local"
+run_sut implement --seq 31
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content" "belongs on THIS machine" "Case 5b (site=local): solving is stated to belong on this machine"
+  assert_contains "$content" "A plan phase may override this resolved site" "Case 5b: the precedence sentence renders in the resolved-local arm too"
+else
+  common_test_fail "Group 31 Case 5b: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
 fi
 
 # Case 6 (ABSENT site, no flag): BYTE-IDENTICAL to the pre-change render. This is a byte

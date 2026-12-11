@@ -145,27 +145,31 @@ note body, `README.md:77`, the `index-entries.json` summary). Confirm at HEAD wi
 
 ---
 
-### Phase 2: Reconcile the rendered resolved-site branches and Group 31 [NOT STARTED]
+### Phase 2: Reconcile the rendered resolved-site branches and Group 31 [COMPLETED]
 
 **Goal**: The dispatch a solver/lean4 agent actually receives says what the amended ladder says,
 and the suite pins the new wording instead of the retired clause.
 
 **Tasks**:
-- [ ] Re-read `orchestrate-build-dispatch.sh:756-786` immediately before editing (sibling
+- [x] Re-read `orchestrate-build-dispatch.sh:756-786` immediately before editing (sibling
       concurrency), then rewrite the resolved-`cloud` arm's over-ceiling line (765) to match the
       amended ladder: `record-candidate` mandatory, then the announced fallback OR the parked
-      blocking `user_decision`.
-- [ ] Add the precedence sentence to the resolved-`cloud` arm and the resolved-`local` arm
+      blocking `user_decision`. *(completed)*
+- [x] Add the precedence sentence to the resolved-`cloud` arm and the resolved-`local` arm
       (766-774). Do NOT touch the unresolved arm (775-786) or the `--solve-local` arm (744-755).
-- [ ] Update the arm's leading comment if it now mis-describes the rendered text.
-- [ ] Replace line 2914's `assert_contains "do NOT solve locally instead"` with assertions
+      *(completed)*
+- [x] Update the arm's leading comment if it now mis-describes the rendered text.
+      *(completed: no change needed, comments still accurate)*
+- [x] Replace line 2914's `assert_contains "do NOT solve locally instead"` with assertions
       pinning the new language (an admitted-reason phrase, the announcement requirement, the
       precedence sentence) plus one on the retained `record-candidate`. Rephrase line 2915's
       assertion message so `blocking user_decision` reads as the judged-unsafe path rather than
-      the sole path; the literal substring stays.
-- [ ] Add a small case for the resolved-`local` arm (`install_solver_stub_policy_lib ...
+      the sole path; the literal substring stays. *(completed)*
+- [x] Add a small case for the resolved-`local` arm (`install_solver_stub_policy_lib ...
       "local"`) asserting the precedence sentence renders there; that arm has no case today.
-- [ ] Leave Case 6 (2921-2948) and its `PRECHANGE_SOLVER_BLOCK` heredoc byte-identical.
+      *(completed: Case 5b)*
+- [x] Leave Case 6 (2921-2948) and its `PRECHANGE_SOLVER_BLOCK` heredoc byte-identical.
+      *(completed: untouched, verified via cmp -s in the suite run)*
 
 **Timing**: 0.6 hours
 

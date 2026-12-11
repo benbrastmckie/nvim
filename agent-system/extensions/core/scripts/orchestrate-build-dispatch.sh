@@ -762,7 +762,8 @@ if [ -n "$_ROUTE_LAST_VALUE" ]; then
           solver_cloud_context+="${_solver_cloud_shape_line}"$'\n'
         fi
         solver_cloud_context+="Under this ceiling: offload (solver-offload-run.sh) and report what it cost in your own artifact/summary -- an ordinary agent decision, no user_decision needed."$'\n'
-        solver_cloud_context+="Over this ceiling: do NOT offload, and do NOT solve locally instead -- a local solve is not the remedy for an over-ceiling estimate. Record the candidate (solver-offload-ledger.sh record-candidate) and return a blocking user_decision naming the exact target and estimate -- it parks and surfaces at the next turn boundary. See context/project/solver/domain/offload-authorization.md for the full ladder."$'\n'
+        solver_cloud_context+="Over this ceiling: do NOT offload on your own say-so. Record the candidate (solver-offload-ledger.sh record-candidate), then either return a blocking user_decision naming the exact target and estimate -- it parks and surfaces at the next turn boundary -- or fall back to a local solve on one of the four admitted reasons (target cannot travel / estimate exceeds the ceiling and it has not been raised / cloud unavailable / cheap enough that the round trip costs more than it saves), announcing the fallback and its reason in your own artifact. A silent fallback stays forbidden. See context/project/solver/domain/offload-authorization.md for the full ladder."$'\n'
+        solver_cloud_context+="A plan phase may override this resolved site for itself alone by stating its own site explicitly; silence or omission never overrides it. A phase overriding to local under this default must name one of the four admitted reasons above and record the fallback, exactly as an agent-side fallback must."$'\n'
       elif [ "$_solver_cloud_site" = "local" ]; then
         # ─── Branch 2b: the standing policy puts solving on this machine ───
         solver_cloud_context+="Solving for this build belongs on THIS machine. That is the standing policy's default solving site."$'\n'
@@ -772,6 +773,7 @@ if [ -n "$_ROUTE_LAST_VALUE" ]; then
           solver_cloud_context+="${_solver_cloud_shape_line}"$'\n'
         fi
         solver_cloud_context+="See context/project/solver/domain/offload-authorization.md for the full ladder."$'\n'
+        solver_cloud_context+="A plan phase may override this resolved site for itself alone by stating its own site explicitly; silence or omission never overrides it."$'\n'
       else
         # ─── Branch 1: the site is UNRESOLVED (field absent, unrecognized, or the deployed
         # policy lib predates the reader) and no flag was given. This branch is BYTE-IDENTICAL
