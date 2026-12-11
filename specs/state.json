@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 809,
+  "next_project_number": 810,
   "active_projects": [
     {
       "project_number": 806,
@@ -943,7 +943,8 @@
       "description": "Reduce the fixed per-phase overhead `/orchestrate` pays on a multi-phase implementation plan, and tighten the phase-sizing guidance that produces phase counts out of proportion to the ordering constraints actually present.\n\nMEASURED MOTIVATION, from one `/orchestrate --hard --fable` run in a consumer repository (9-phase plan, 11 cycles, 6 content commits, roughly eleven hours wall clock):\n\n1. FIXED PER-PHASE COST PAID ONCE PER PHASE, NOT ONCE PER TASK. Each implement dispatch wrote its own prediction record, pre-edit and post-edit verification regimes, `handoffs/phase-N-handoff-*.md`, `progress/phase-N-progress.json`, a `records/phaseN-logs/` directory, and a phase commit. Nine phases paid that scaffolding nine times. Per-dispatch subagent token cost ran 186k-294k with 32-82 tool calls each.\n\n2. THE PHASE COUNT WAS NOT DRIVEN BY THE ORDERING CONSTRAINTS. The plan declared 9 phases across 7 dependency waves, so almost nothing ran concurrently and the scaffolding above was serialized at full price. The genuine ordering constraint in that work was ONE edge -- generated artifacts had to be regenerated after the code edits that re-stale them. A plan honoring that single edge needs roughly four phases, not nine in seven waves.\n\n3. ONE PHASE PER DISPATCH, BY DISPATCH DESIGN. Every implement dispatch returned `partial` after closing exactly one phase, so the number of Agent round trips equals the number of phases. Each round trip re-reads its dispatch file and re-establishes context the previous dispatch had already built. Whether a dispatch may close more than one phase when the phases share file territory and verification regime is the central question this task should settle.\n\nINVESTIGATION TARGETS, to be confirmed or refuted rather than accepted from this list:\n- Which per-phase artifacts are load-bearing for crash recovery (the checkpoint-before-overflow guarantee) and which are produced because the templates ask for them. Cutting a recovery artifact is not in scope; cutting a redundant one is.\n- Whether `plans/` phase-sizing guidance should carry an explicit floor on phase size, or a stated rule that a phase boundary requires a real ordering or territory constraint rather than a thematic grouping.\n- Whether the single-phase-per-dispatch convention is a hard contract or an emergent habit of the dispatch prompt's wording, and what the cost and risk of a multi-phase dispatch would be.\n- The orchestrate-side cycle cost: 11 cycles for one task, each running a full `orchestrate-cycle-plan.sh` admission and routing pass (status refresh, eligibility, four defer gates, self-modification tie-breaker, convergence guard, dispatch-file composition) to dispatch exactly one agent.\n\nEVIDENCE ALREADY RECORDED AND CITABLE: that run's conclusion stage recorded 14 channel (b) proposals as `conclusion_proposal_recorded` events, including three separate classes describing one harness behaviour (a foreground Bash call moved to the background at roughly 180s regardless of a raised 600000ms timeout parameter, contradicting `external-process-wait.md`'s documented idiom), the `setsid nohup ... & pid=$!` pid-capture trap, and a `verify-touched.sh` fallback set containing suites that structurally cannot pass in a consumer repository because they require a source-store tree. Those are separately actionable and are NOT this task's subject; this task is the phase-overhead and phase-sizing question alone.\n\nNON-GOALS: do not weaken the postflight boundary, the context flatness guarantee, or any handoff validation. Do not remove an artifact that crash recovery reads. Reducing cost by reducing recoverability is the failure mode this task must avoid.\n\nLANDING TARGET: edits under `agent-system/extensions/core/` -- the phase-sizing guidance the planner reads, the implement dispatch's own artifact requirements, and if the investigation supports it the single-phase-per-dispatch convention -- plus a record stating per investigation target whether it was changed, narrowed or kept, and why.\n\nDONE WHEN: each investigation target above has a stated disposition backed by evidence; every artifact or phase-boundary requirement removed is shown not to be read by crash recovery; and the projected per-phase cost reduction is stated against the measured figures recorded above.",
       "dependencies": [
         795,
-        796
+        796,
+        809
       ],
       "effort": "4-6 hours",
       "file_scope": [
@@ -962,6 +963,9 @@
           "kind": "serialization"
         },
         "796": {
+          "kind": "serialization"
+        },
+        "809": {
           "kind": "serialization"
         }
       }
@@ -6005,7 +6009,8 @@
         688,
         701,
         717,
-        789
+        789,
+        809
       ],
       "file_scope": [
         "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
@@ -6292,6 +6297,9 @@
         "789": {
           "kind": "serialization",
           "consumes": "Task 789 (stop a rolling-dispatch call from shrinking the shared cycle pool, and stop the convergence guard from counting an aux-only remedy cycle as idle) declares agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh, which this task also declares. The backlog audit returned subset-of-open on exactly that shared path. The edge direction is deliberate and must not be reversed: 789 is a small, self-contained bug fix to two defects in that file and must land FIRST. An edge in the other direction would block the fix indefinitely -- this task carries many dependencies of its own and/or is on hold -- while the false early stops the fix removes keep recurring on every batch run."
+        },
+        "809": {
+          "kind": "serialization"
         }
       }
     },
@@ -6305,7 +6313,8 @@
       "topic": "orchestrator",
       "dependencies": [
         669,
-        789
+        789,
+        809
       ],
       "file_scope": [
         "agent-system/extensions/core/scripts/batch-worktree.sh",
@@ -6512,6 +6521,9 @@
         "789": {
           "kind": "serialization",
           "consumes": "Task 789 (stop a rolling-dispatch call from shrinking the shared cycle pool, and stop the convergence guard from counting an aux-only remedy cycle as idle) declares agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh, which this task also declares. The backlog audit returned subset-of-open on exactly that shared path. The edge direction is deliberate and must not be reversed: 789 is a small, self-contained bug fix to two defects in that file and must land FIRST. An edge in the other direction would block the fix indefinitely -- this task carries many dependencies of its own and/or is on hold -- while the false early stops the fix removes keep recurring on every batch run."
+        },
+        "809": {
+          "kind": "serialization"
         }
       }
     },
@@ -8953,6 +8965,73 @@
         },
         "degradations_count": 46
       }
+    },
+    {
+      "project_number": 809,
+      "project_name": "blocked_task_reason_reaches_operator",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Surface a blocked task's own reason on the first cycle instead of dropping its triage verdict",
+      "description": "A solo /orchestrate on a task whose status is `blocked` with an empty `dependencies[]` array dispatches nothing, reports no reason, and burns three silent cycles before stopping on a `convergence_guard` verdict whose cause list omits the actual cause. The operator gets no signal that the task needs a human.\n\nMEASURED, with the defect localized to two sites in one file. `scripts/orchestrate-cycle-plan.sh:3217` emits an `out_blocked_rows` entry carrying `triage_reason[$t]` for group `needs_human`, so a needs_human verdict reaches the operator. The group-dispatch switch beginning at `scripts/orchestrate-cycle-plan.sh:3198` has NO case arm for group `skip` at all, so a `skip` verdict falls through with no row, no log and no reason. That same file's degraded inline fallback table at line 2466 maps `blocked) triage_group[$t]=\"needs_human\"` -- the correct behaviour -- while the LIVE classifier, `scripts/orchestrate-triage-classify.sh`, returns `skip` for the same input. The live classifier and its own documented-parity fallback therefore disagree on exactly this row, and the live path is the silent one.\n\nReproduced end to end against a real blocked task (status `blocked`, `dependencies: []`): `orchestrate-triage-classify.sh mt <N>` returns `{\"group\":\"skip\",\"status\":\"blocked\",\"handoff_state\":\"blockers\",\"blocker_count\":1,\"reason\":\"task #<N> is blocked with no tracked dependencies; likely externally or manually blocked (mt skips)\"}`. That reason string is computed and then discarded. Three consecutive cycles each emitted `{\"dispatch\":[],\"aux_dispatch\":[],\"deferred\":[],\"blocked\":[],\"stop\":null}`. The third hit `CONVERGENCE_IDLE_LIMIT=3` and stopped with `stop_reason: \"convergence_guard\"`, whose message names six candidate causes (acquire-time lock conflict, orchestrate-build-dispatch.sh failure, identity-seq mismatch, identical-dispatch halt, H1 hard-mode phase-selection refusal, unresolvable project_name) plus a seventh deferred one -- none of them \"the task is blocked and needs a human\" -- and suggests `--allow-self-modifying`, which is irrelevant to this case.\n\nWHY THE EXISTING JUSTIFICATION DOES NOT HOLD: `scripts/orchestrate-triage-classify.sh`'s header paragraph (around lines 160-182) documents the `mt`-skips / `single`-escalates divergence as deliberate design, stating \"Converging `single` to `skip` here would introduce a new defect (a solo /orchestrate on a genuinely blocked task would do nothing at all), not fix one\". That reasoning depends on a solo invocation reaching a single-task engine's Stage 4 `#### State: blocked` handler, which always escalated to a human. `commands/orchestrate.md` records that engine as deleted, and `skills/skill-orchestrate/SKILL.md` states one engine drives every invocation -- \"a single task number is a batch of size one through the SAME four-move loop, no separate single-task code path\". So `mt` is the only engine, the `single` arm is unreachable, and that header's own stated audit discriminator (\"does the OTHER engine's own handler implement the divergence in its own code, or does only this shared table assert it?\") resolves to: only this shared table asserts it.\n\nDO:\n1. Change the live classifier's non-discharged `blocked` + `mt` row from `skip` to `needs_human`, so it agrees with the fallback table in orchestrate-cycle-plan.sh. Preserve the existing reason string -- it is already operator-useful, and the out_blocked_rows path carries it through unchanged.\n2. Rewrite the stale header paragraph to state the current single-engine design on its own terms, citing the single-engine fact and the fallback-parity requirement as durable anchors.\n3. Add an explicit `skip)` case arm to the group-dispatch switch that logs the dropped group and its task number, so a future verdict routed to a group with no arm is visible instead of invisible. This is the generalizing half: step 1 converges the specific row, step 3 ensures the next such drop announces itself.\n4. Extend the parity coverage under scripts/tests/ so this row is asserted. The classifier header references a \"Group 13 parity fixture in tests/test-orchestrate-cycle-plan.sh\" that asserts the fallback table and the live classifier agree; it evidently does not cover the blocked row, since they disagree there today. Determine whether the fixture omits `blocked` or asserts the wrong value, and close the coverage gap -- a passing parity fixture over a disagreeing pair is itself a finding worth recording in the summary.\n\nACCEPTANCE: a solo /orchestrate on a non-discharged blocked task with an empty `dependencies[]` array surfaces that task's own blocked reason in `blocked[]` on its FIRST cycle, not after three silent ones, and never reaches `convergence_guard` for this case. Both named test files pass. A group with no case arm in the dispatch switch produces a log line naming the group and task rather than silence.\n\nNON-GOALS: do not converge the DISCHARGED blocked case -- it already routes correctly via `previous_status` and both arms agree there. Do not weaken the `unknown` row, which the archived `orchestrate_eligibility_not_status_gated` report's Decision 3 leaves deliberately untouched. Do not widen into the handoff-relay knock-on described below; it was considered and deliberately kept out of scope.\n\nKNOWN KNOCK-ON, out of scope here and recorded for separate treatment: because no dispatch runs for such a task, no postflight runs, so nothing reads its `.orchestrator-handoff.json`. A real blocked task's handoff carried a populated `blockers[]` naming a genuine route decision; `pending_ask_user` stayed empty and the decision never reached the operator, who had to diagnose it by hand. Closing that gap touches skill-orchestrate/SKILL.md and the postflight boundary, so it belongs to its own task.\n\nDELIVERABLE RULE: files written outside specs/ must not cite task numbers and must not narrate their own draft history; cite file names, line anchors, section headings or verified facts.",
+      "topic": "orchestrate triage",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/orchestrate-triage-classify.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-triage-classify.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"
+      ],
+      "artifacts": [],
+      "audit_verdict": {
+        "proposal": {
+          "id": "blocked_task_reason_reaches_operator",
+          "project_number": null,
+          "title": "Surface a blocked task's own reason on the first cycle instead of dropping its triage verdict"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 97,
+          "overlaps-open": 3,
+          "scope-blind": 46
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 794,
+            "project_name": "reduce_orchestrate_per_phase_overhead",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.09045150939947119
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 655,
+            "project_name": "branch_aware_orchestration_and_squash_landing",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.08746762442925048
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 686,
+            "project_name": "batch_worktree_creation_when_isolation_on",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+              "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.05586812371022125
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 46
+      }
     }
   ],
   "completed_projects": [],
@@ -8977,7 +9056,8 @@
     "typescript-extension",
     "sapience",
     "agent-system-git-surface",
-    "solver-extension"
+    "solver-extension",
+    "orchestrate triage"
   ],
   "vault_count": 1,
   "vault_history": [

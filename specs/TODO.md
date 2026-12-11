@@ -1,5 +1,5 @@
 ---
-next_project_number: 809
+next_project_number: 810
 ---
 
 # TODO
@@ -13,8 +13,8 @@ next_project_number: 809
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,655,670,671,674,686,718,730,745,747,754,757,768,775,794,807,808 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,672,679,719,728,749,755,797,801 | 480,530,533,552,586,593,670,718,730,745,747,754 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,807,808,809 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801 | 480,530,533,552,586,593,670,718,730,745,747,754,809 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798 | 561,594,719,728,755,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -58,11 +58,11 @@ next_project_number: 809
 
 ### Orchestrator
 
-655 [NOT STARTED] — Declare generated paths so they collapse in review
 670 [HOLD] — Build the two-root contract in the dispatch composer and the...
   └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
+655 [NOT STARTED] — Declare generated paths so they collapse in review
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
   └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
@@ -99,6 +99,11 @@ next_project_number: 809
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
 
+### Orchestrate Triage
+
+809 [NOT STARTED] — Surface a blocked task's own reason on the first cycle...
+  └─ 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
+
 ### Cloud Offload
 
 807 [NOT STARTED] — Find why the offload replay gate refuses a real control whose...
@@ -106,9 +111,37 @@ next_project_number: 809
 
 ### Uncategorized
 
-794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
-
 ## Tasks
+
+### 809. Surface a blocked task's own reason on the first cycle instead of dropping its triage verdict
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrate triage
+- **Dependencies**: None
+
+**Description**: A solo /orchestrate on a task whose status is `blocked` with an empty `dependencies[]` array dispatches nothing, reports no reason, and burns three silent cycles before stopping on a `convergence_guard` verdict whose cause list omits the actual cause. The operator gets no signal that the task needs a human.
+
+MEASURED, with the defect localized to two sites in one file. `scripts/orchestrate-cycle-plan.sh:3217` emits an `out_blocked_rows` entry carrying `triage_reason[$t]` for group `needs_human`, so a needs_human verdict reaches the operator. The group-dispatch switch beginning at `scripts/orchestrate-cycle-plan.sh:3198` has NO case arm for group `skip` at all, so a `skip` verdict falls through with no row, no log and no reason. That same file's degraded inline fallback table at line 2466 maps `blocked) triage_group[$t]="needs_human"` -- the correct behaviour -- while the LIVE classifier, `scripts/orchestrate-triage-classify.sh`, returns `skip` for the same input. The live classifier and its own documented-parity fallback therefore disagree on exactly this row, and the live path is the silent one.
+
+Reproduced end to end against a real blocked task (status `blocked`, `dependencies: []`): `orchestrate-triage-classify.sh mt <N>` returns `{"group":"skip","status":"blocked","handoff_state":"blockers","blocker_count":1,"reason":"task #<N> is blocked with no tracked dependencies; likely externally or manually blocked (mt skips)"}`. That reason string is computed and then discarded. Three consecutive cycles each emitted `{"dispatch":[],"aux_dispatch":[],"deferred":[],"blocked":[],"stop":null}`. The third hit `CONVERGENCE_IDLE_LIMIT=3` and stopped with `stop_reason: "convergence_guard"`, whose message names six candidate causes (acquire-time lock conflict, orchestrate-build-dispatch.sh failure, identity-seq mismatch, identical-dispatch halt, H1 hard-mode phase-selection refusal, unresolvable project_name) plus a seventh deferred one -- none of them "the task is blocked and needs a human" -- and suggests `--allow-self-modifying`, which is irrelevant to this case.
+
+WHY THE EXISTING JUSTIFICATION DOES NOT HOLD: `scripts/orchestrate-triage-classify.sh`'s header paragraph (around lines 160-182) documents the `mt`-skips / `single`-escalates divergence as deliberate design, stating "Converging `single` to `skip` here would introduce a new defect (a solo /orchestrate on a genuinely blocked task would do nothing at all), not fix one". That reasoning depends on a solo invocation reaching a single-task engine's Stage 4 `#### State: blocked` handler, which always escalated to a human. `commands/orchestrate.md` records that engine as deleted, and `skills/skill-orchestrate/SKILL.md` states one engine drives every invocation -- "a single task number is a batch of size one through the SAME four-move loop, no separate single-task code path". So `mt` is the only engine, the `single` arm is unreachable, and that header's own stated audit discriminator ("does the OTHER engine's own handler implement the divergence in its own code, or does only this shared table assert it?") resolves to: only this shared table asserts it.
+
+DO:
+1. Change the live classifier's non-discharged `blocked` + `mt` row from `skip` to `needs_human`, so it agrees with the fallback table in orchestrate-cycle-plan.sh. Preserve the existing reason string -- it is already operator-useful, and the out_blocked_rows path carries it through unchanged.
+2. Rewrite the stale header paragraph to state the current single-engine design on its own terms, citing the single-engine fact and the fallback-parity requirement as durable anchors.
+3. Add an explicit `skip)` case arm to the group-dispatch switch that logs the dropped group and its task number, so a future verdict routed to a group with no arm is visible instead of invisible. This is the generalizing half: step 1 converges the specific row, step 3 ensures the next such drop announces itself.
+4. Extend the parity coverage under scripts/tests/ so this row is asserted. The classifier header references a "Group 13 parity fixture in tests/test-orchestrate-cycle-plan.sh" that asserts the fallback table and the live classifier agree; it evidently does not cover the blocked row, since they disagree there today. Determine whether the fixture omits `blocked` or asserts the wrong value, and close the coverage gap -- a passing parity fixture over a disagreeing pair is itself a finding worth recording in the summary.
+
+ACCEPTANCE: a solo /orchestrate on a non-discharged blocked task with an empty `dependencies[]` array surfaces that task's own blocked reason in `blocked[]` on its FIRST cycle, not after three silent ones, and never reaches `convergence_guard` for this case. Both named test files pass. A group with no case arm in the dispatch switch produces a log line naming the group and task rather than silence.
+
+NON-GOALS: do not converge the DISCHARGED blocked case -- it already routes correctly via `previous_status` and both arms agree there. Do not weaken the `unknown` row, which the archived `orchestrate_eligibility_not_status_gated` report's Decision 3 leaves deliberately untouched. Do not widen into the handoff-relay knock-on described below; it was considered and deliberately kept out of scope.
+
+KNOWN KNOCK-ON, out of scope here and recorded for separate treatment: because no dispatch runs for such a task, no postflight runs, so nothing reads its `.orchestrator-handoff.json`. A real blocked task's handoff carried a populated `blockers[]` naming a genuine route decision; `pending_ask_user` stayed empty and the decision never reached the operator, who had to diagnose it by hand. Closing that gap touches skill-orchestrate/SKILL.md and the postflight boundary, so it belongs to its own task.
+
+DELIVERABLE RULE: files written outside specs/ must not cite task numbers and must not narrate their own draft history; cite file names, line anchors, section headings or verified facts.
+
+---
 
 ### 808. Account for the rented machine solving one control nearly three times slower than the same machine shape did two days earlier
 - **Status**: [NOT STARTED]
@@ -339,7 +372,7 @@ DONE WHEN
 - **Effort**: 4-6 hours
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
-- **Dependencies**: Task 795, Task 796
+- **Dependencies**: Task 795, Task 796, Task 809
 
 **Description**: Reduce the fixed per-phase overhead `/orchestrate` pays on a multi-phase implementation plan, and tighten the phase-sizing guidance that produces phase counts out of proportion to the ordering constraints actually present.
 
@@ -1256,7 +1289,7 @@ Every module under the five audited subtrees carries a preserve-or-drop verdict 
 - **Held**: 2026-11-23
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 669, Task 789
+- **Dependencies**: Task 669, Task 789, Task 809
 
 **Description**: Create the per-batch worktree and batch branch when isolation is declared on
 
@@ -1416,7 +1449,7 @@ VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION b
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 513, Task 517, Task 553, Task 598, Task 654, Task 657, Task 688, Task 701, Task 717, Task 789
+- **Dependencies**: Task 513, Task 517, Task 553, Task 598, Task 654, Task 657, Task 688, Task 701, Task 717, Task 789, Task 809
 
 **Description**: RE-GROUNDED 2026-11-24 ON THE /slice RULING. specs/decisions/slice-command-one-path-to-review.md gives this record's generated-path declaration a second consumer and overturns the ground it was last given ("Verdict on each open record", this record's row). A slice is a declared set of paths cut from the work-branch tip, and it is refused when it is over a size bar ("The size bar"). That bar counts added lines over the slice's paths, and "What is counted" in the same section excludes paths declared generated from the line count while still listing them. The declaration of generated paths is this record's. Until it exists every path counts toward the bar and the /slice proposal prompt says so, which makes the bar wrong, on the high side, in any repository that commits generated files: the ruling calls this a hard edge from the accuracy of the bar onto this record, not from the bar's existence.
 
