@@ -134,7 +134,15 @@
           "summary": "Confirms the ControlsGenerated glob/git-bundle module-set mismatch, corrects the task description's named fix command (check-controls.sh --dry-run, not bare gen-controls.sh), and recommends an existence-gated regeneration clause in solver-offload-run.sh's BUILD_CMD plus a symmetric local-side fix for the verify step's parity gap."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "dependencies": [
+        807
+      ],
+      "dependency_rationale": {
+        "807": {
+          "kind": "serialization"
+        }
+      }
     },
     {
       "project_number": 816,
@@ -10604,57 +10612,18 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797017406_23f78c",
-    "recorded_at": "2026-12-11T21:03:30Z",
+    "session_id": "sess_1797024274_277328",
+    "recorded_at": "2026-12-11T21:34:40Z",
     "tasks": [
       {
-        "number": 807,
-        "title": "Find why the offload replay gate refuses a real control whose import closure crosses a sibling module and a Lean-only package",
-        "outcome": "hold",
-        "milestone": null
-      },
-      {
-        "number": 811,
-        "title": "offload_authorization_over_ceiling_local_fallback",
-        "outcome": "completed",
+        "number": 821,
+        "title": "controls_generated_glob_set_disagreement",
+        "outcome": "researched",
         "milestone": null
       }
     ],
     "milestones": [],
-    "route_verdicts": [
-      {
-        "task": 807,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 811,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 807,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 811,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      }
-    ],
+    "route_verdicts": [],
     "spawned_tasks": []
   }
 }
