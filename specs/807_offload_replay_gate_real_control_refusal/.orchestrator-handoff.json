@@ -1,0 +1,26 @@
+{
+  "task_number": 807,
+  "phase": "plan",
+  "status": "planned",
+  "dispatch_seq": 3,
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Authored a five-phase plan from the research report, with all four load-bearing hashes re-derived first-hand at plan time (Reach.lean 0fb8d22ffde46adb stored vs 47b7b2c1c8174ed5 recomputed; depHash 1d8fc34e1a2c893e vs a1ddd00c04e0d393) and every gate/suite baseline measured against starting commit 14175c911. Two premises were corrected: the evidence-capture wiring is present and its absence from the failing run is explained by commit 6dcd9ce74 postdating that run by about six hours, so no fix is owed; and the dispatch's 'gate now exits 0 on that tree' premise is superseded. Research recommendation 5's fingerprint-widening branch is an explicit non-goal with the reason stated, since it is a cost-policy change outside this task's DONE WHEN; its actionable half ships as Phase 2's per-input diagnostic.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/807_offload_replay_gate_real_control_refusal/plans/01_replay-gate-non-native-closure.md",
+      "summary": "Five-phase plan: extend the synthetic replay-gate control to the non-native dependency and stale-root-trace tiers, add a per-input trace diff to the verify step's refusal, cover the evidence-capture path, record the three-tier diagnosis and the no-ceiling verdict in cloud-offload.md, then redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report whose four load-bearing figures were re-derived first-hand at plan time; every phase has concrete file targets and measured verification baselines.",
+    "evidence": [
+      "validate-artifact.sh: PASS, 0 warnings",
+      "plan-file-scope-harvest.sh yields 9 entries with no drops or refusals",
+      "baselines measured at starting commit 14175c911: replay-gate suite 8/0 green, runstate suite 16/0 green, gate 4 green, gate 3 red with 7 enumerated FAILs"
+    ]
+  }
+}

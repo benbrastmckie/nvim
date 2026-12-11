@@ -1,51 +1,40 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/807_offload_replay_gate_real_control_refusal/reports/01_replay_gate_real_control_refusal.md",
-      "summary": "Diagnoses the real-control verify-gate refusal: proves ltar content transport is byte-faithful, reproduces the exact failure twice locally (a non-native dependency hash-sidecar mismatch, and an independently-discovered stale root-module trace), and recommends extending the synthetic control, adding a per-input diagnostic, widening the fingerprint, and fixing the undocumented evidence-capture gap."
-    }
-  ],
-  "next_steps": "Run /orchestrate 807 to create an implementation plan from this report's five recommendations.",
-  "metadata": {
-    "session_id": "sess_1797017406_23f78c_807",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  },
-  "memory_candidates": [
-    {
-      "content": "On this repo's Lean v4.35.0 toolchain, Lake's per-source-file trace hash (Module.recFetchInput) is a pure, deterministic, line-ending-normalized content hash (Hash.ofText = mix(Hash.nil=1723, hash(str.crlfToLf)) via mixHash) recomputed fresh on every invocation -- confirmed path-independent and mtime-independent by direct experiment (bind-mount to a different absolute path; touch to 2020/2030). A non-native dependency's own exported-artifact hash (e.g. Veil's top-level .olean.hash sidecar), unlike a native .so's sidecar, is NOT separately guarded by the solver-offload fingerprint (which only covers native-building dependency pins) -- tampering it alone reproduces 'lake build --no-build' exit 3 'target is out-of-date' identically to a real cross-machine replay failure, with no rented machine needed.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/807_offload_replay_gate_real_control_refusal/reports/01_replay_gate_real_control_refusal.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["lake", "lean4", "trace-hash", "solver-offload", "replay-gate", "importArts"]
-    },
-    {
-      "content": "The identical 'lake build --no-build' exit-3 'target is out-of-date' message is produced by at least three structurally distinct mechanisms: (1) a native dynlib content-hash mismatch (cloud-offload.md's documented 2x2), (2) a non-native dependency's own artifact-hash sidecar differing from what's currently resolved, and (3) the target module's own recorded source-file hash going stale relative to its current (unchanged) bytes, observed directly and unprompted in a live repo. The bare error text never distinguishes these; a per-input diff between the staged mapping and a fresh --no-build dry run's own *.trace.nobuild output is required to tell them apart.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/807_offload_replay_gate_real_control_refusal/reports/01_replay_gate_real_control_refusal.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["lake", "replay-gate", "diagnostics", "solver-offload", "cache-key"]
-    },
-    {
-      "content": "To test Lake/Lean path-sensitivity of a build without copying a large (multi-GB) repository or renting a machine, bind-mount the real repo onto a different absolute path inside an unprivileged user+mount namespace (`unshare --mount --map-root-user` then `mount --bind` then `mount -o remount,bind,ro` for safety) and run the build from the new path. Works without root on a NixOS machine with unprivileged user namespaces enabled; the namespace and its mounts only exist for the lifetime of that one Bash invocation.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/807_offload_replay_gate_real_control_refusal/reports/01_replay_gate_real_control_refusal.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["unshare", "bind-mount", "user-namespace", "path-sensitivity-test", "nixos"]
+      "type": "plan",
+      "path": "specs/807_offload_replay_gate_real_control_refusal/plans/01_replay-gate-non-native-closure.md",
+      "summary": "Five-phase plan: extend the synthetic replay-gate control to the non-native dependency and stale-root-trace tiers, add a per-input trace diff to the verify step's refusal, cover the evidence-capture path, record the three-tier diagnosis and the no-ceiling verdict in cloud-offload.md, then redeploy."
     }
   ],
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "Five distinct recommendations span different files (test fixtures, the verify-step's own diagnostic output, the fingerprint/snapshot-reuse logic, and the undocumented evidence-capture wiring) with a natural dependency order (extend the synthetic control and diagnostic first, since they validate the fingerprint change); this is not a single-phase or atomic edit.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report whose four load-bearing figures were re-derived first-hand at plan time; every phase has concrete file targets and measured verification baselines.",
     "evidence": [
-      "5 recommendations touching at least 4 distinct files/mechanisms",
-      "the fingerprint-widening recommendation depends on the extended synthetic control existing first to avoid a blind change",
-      "no code fix was made in this research round; everything is forward work",
-      "the original run's specific root cause (Veil vs. Expect, for that run) remains unrecoverable -- a planner should treat this as settled and not re-task recovering it"
+      "validate-artifact.sh: PASS, 0 warnings",
+      "plan-file-scope-harvest.sh yields 9 entries with no drops or refusals",
+      "baselines measured at starting commit 14175c911: replay-gate suite 8/0 green, runstate suite 16/0 green, gate 4 green, gate 3 red with 7 enumerated FAILs",
+      "the two differing hashes required by DONE WHEN re-derived live: Reach.lean 0fb8d22ffde46adb (stored) vs 47b7b2c1c8174ed5 (recomputed)"
     ]
   },
-  "dispatch_seq": 1
+  "next_steps": "Run /orchestrate 807 to execute the plan",
+  "phase_count": 5,
+  "estimated_hours": 7,
+  "dependency_waves": [[1, 3], [2], [4], [5]],
+  "memory_candidates": [
+    {
+      "content": "Lake's one-line 'target is out-of-date' refusal is produced by at least three structurally distinct causes, and the message does not distinguish them: (1) a native dependency dynlib's content hash in the module's 'import dynlibs' trace input; (2) a NON-native, Lean-only dependency's own exported-artifact hash reaching the consumer through its 'transitive imports'/'importArts' inputs; (3) the target module's OWN recorded source-file hash going stale relative to its current bytes, with no dependency involved at all. Tier 2 matters because the LAKE_ARTIFACT_CACHE=true fix that rescues tier 1 does not rescue it, so a fix verified against a native-only synthetic control is necessary but not sufficient. The diagnostic that actually discriminates is a per-input diff of the stored <module>.trace against the <module>.trace.nobuild that 'lake build --no-build' itself writes beside it — available at no extra Lean invocation, and the only comparison that reaches tier 3.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/807_offload_replay_gate_real_control_refusal/plans/01_replay-gate-non-native-closure.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["lake-trace", "dephash", "replay-gate", "cross-machine-freshness", "import-artifacts", "trace-nobuild"]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1797017406_23f78c_807",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 3
 }

@@ -319,7 +319,7 @@
     {
       "project_number": 811,
       "project_name": "offload_authorization_over_ceiling_local_fallback",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "topic": "cloud-offload",
       "description": "Reconcile the over-ceiling arm of the offload authorization ladder with the standing cloud-default, local-fallback ruling, so a dispatch reading the ladder is not told the opposite of the operator policy it is dispatched under.\n\nTHE CONTRADICTION, LOCATED. context/project/solver/domain/offload-authorization.md's \"The Authorization Ladder\" section gives the over-ceiling arm as: \"do **not** offload -- **and do not solve locally instead.** A local solve is not the remedy for an over-ceiling estimate: under a `cloud` default solving site it is the very outcome the ruling above forbids ... The over-ceiling arm PARKS AND ASKS.\" The same section's closing paragraphs name only two escapes, --solve-local and a turn-boundary ceiling raise, and insist \"Neither escape is a silent agent-side fallback\".\n\nTHE STANDING RULING IS NOW DIFFERENT. Cloud is the DEFAULT solving site; local is a permitted FALLBACK, taken on a named reason and announced, never silently. The admitted reasons are: the target cannot travel (its sources are untracked, so the bundle does not carry them); the estimate exceeds the authorized ceiling and it has not been raised; cloud is unavailable (no token, provider failure, dedicated-vCPU limit reached, preflight refusal); or the solve is cheap enough that the offload round trip costs more than it saves. Under that ruling the over-ceiling arm records the candidate and MAY then fall back to local, announcing the fallback and its reason. Parking with a blocking user_decision stays available where a phase judges the local run itself unaffordable or unsafe, but it is no longer the only outcome.\n\nTHE INVARIANT THAT MUST NOT MOVE. Money is never spent above the authorized ceiling on an agent's own say-so. That ceiling is either the policy file's ceiling_usd or an explicit --offload-ceiling for the run, and there is no third source. Softening the local-fallback prohibition must not become a way to authorize spending; the fallback is the CHEAP side of the ladder, and recording the candidate via solver-offload-ledger.sh record-candidate stays mandatory so a missed opportunity is still visible.\n\nWORK. (1) Amend the ladder's over-ceiling arm and its closing paragraphs to state the fallback as an admitted outcome with its naming and announcement requirement, keeping the spending invariant intact and keeping the parked blocking user_decision as the judged-unsafe exit. (2) The same document's \"Three surfaces carry it\" list describes the dispatch block as rendering in branches; check the rendered `cloud` branch text in scripts/orchestrate-build-dispatch.sh against the amended ladder and bring it into agreement -- today that branch tells a dispatch \"Over this ceiling: do NOT offload, and do NOT solve locally instead\". (3) Add, to the rendered branch and the ladder both, an explicit statement of PRECEDENCE between the dispatch block and a plan's own per-phase solving-site annotation. A plan is currently an undocumented fourth override surface: a consuming repository's plan annotated two of thirteen phases as cloud and left the rest local by omission, and that silently beat default_solve_site: cloud with no flag, warning or ledger record, producing exactly the local solve the ladder calls forbidden. The ladder names three surfaces and should name the plan as the fourth, with its precedence stated. (4) Keep the byte-identical unresolved-site rendering that test-orchestrate-build-dispatch.sh asserts as a byte comparison; this amendment changes the resolved-cloud branch only.\n\nA SEPARATE, CHEAPER ENFORCEMENT WORTH RECORDING EITHER WAY. The declaration side, not a refusal: a plan phase that solves should be required to state its site, and a `local` statement should name its reason, so siting local by omission becomes a format finding rather than silence. A local solve of a solving target should also land a ledger row carrying its reason, so the fallback is visible after the fact; nothing records one today. Decide whether that belongs here or in its own task, and say which.\n\nDELIVERABLE RULE: files written outside specs/ must not cite task numbers and must not narrate their own draft history; cite file names, line anchors, section headings or verified facts.",
@@ -329,7 +329,7 @@
         "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh"
       ],
       "created": "2026-12-11T17:27:27Z",
-      "last_updated": "2026-12-11T19:36:40Z",
+      "last_updated": "2026-12-11T19:53:23Z",
       "audit_verdict": {
         "proposal": {
           "id": "offload_authorization_over_ceiling_local_fallback",
@@ -370,7 +370,7 @@
         },
         "degradations_count": 46
       },
-      "session_id": "sess_1797017406_23f78c",
+      "session_id": "sess_1797017406_23f78c_811",
       "route_verdict": {
         "verdict": "light_plan",
         "rationale": "Scope is a bounded wording reconciliation across three already-located surfaces (one doc, one script line, one test assertion) plus a precedence statement; no open design question beyond a precedence direction the plan itself should settle, and no code premise left to verify beyond what this report already confirmed by direct read.",
@@ -396,7 +396,12 @@
           "summary": "Localizes the ladder-vs-dispatch contradiction to offload-authorization.md lines 75-97 and orchestrate-build-dispatch.sh line 765 (resolved-cloud branch only); confirms the unresolved-site branch and its Case 6 byte-identity fixture need no edits; names test-orchestrate-build-dispatch.sh:2914 as the one stale assertion; confirms no existing vocabulary for a plan's per-phase solving-site annotation; recommends a separate follow-on task for the declaration/ledger enforcement mechanism, modeled on the existing **Verification Tier** per-phase field precedent."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 2
+      }
     },
     {
       "project_number": 810,
@@ -9345,21 +9350,31 @@
       "description": "Isolate the input that makes `lake build --no-build` report a transported target out-of-date after `lake cache unstage`, on a real control whose import closure is wider than the synthetic negative control's, and then decide what the transport must do about it. WHY THIS IS OPEN. One real round trip of the deployed transport (`solver-offload-run.sh`, Hetzner ccx43/hel1, target `ControlsReach`, warm dependency snapshot reused, measured 2026-12-11) failed its own `verify` replay gate: `lake build --no-build -o <scratch> --package LogosAgentSystems ControlsReach` exited 3 naming `LogosAgentSystems.SF1.Controls.Reach` out-of-date. The documented three-site `LAKE_ARTIFACT_CACHE=true`/`LAKE_RESTORE_ARTIFACTS=true` fix was independently CONFIRMED PRESENT at all three sites, not omitted at any: a live SSH read of the remote command line showed one `export` preceding both `lake build` and `lake cache stage` in the same shell (not a `VAR=value` prefix scoped to the build alone), and a source read of `lib/solver-offload-toolchain-lib.sh`'s `toolchain_lake_cached` confirmed both variables exported around the local `unstage` and `verify` calls. The gate's refusal was then corroborated independently by an ordinary local build: no `lake-build-guard: REPLAY:` marker, `lean` observed in 1916 of 1948 one-second census samples across ~2092 s, total wall ~2106 s -- a genuine re-solve paying the SMT cost a second time, which is the exact double payment the gate exists to prevent. GROUND, MEASURED, NOT INFERRED. The native-dynlib hazard that `context/project/solver/domain/cloud-offload.md`'s decisive 2x2 models and fixes for is RULED OUT for this run: `Reach.trace`'s own recorded `import dynlibs` content hashes for the three native dependencies (`libsmt_Smt.so c8f8de6e29e5bc92`, `libcvc5_cvc5.so 26547c7ed1e8e936`, `libauto_Auto.so 1fba1ebee78d0403`) were read off disk and are byte-identical to the consuming machine's own current `.hash` sidecars. So the three-site fix is necessary but was NOT sufficient here, and the 2x2's synthetic tree does not model whatever is firing. TWO NAMED, UNCONFIRMED CANDIDATES, both absent from the existing two-module synthetic control (`scripts/tests/test-solver-offload-replay-gate.sh`, one `root` module directly importing one native `dep`): `Reach.trace`'s `inputs` additionally carry `\"Veil transitive imports (public)\"`/`\"Veil:importArts\"` -- a separate, non-native, Lean-only package one hop away -- and `\"LogosAgentSystems.SF1.Controls.Expect transitive imports (meta)\"`/`\"...:importArts (meta)\"` -- a sibling module inside the SAME root package, imported by `Reach.lean` rather than being the target. Confirming which, if either, is the actual mismatch means recomputing Lake's own import-artifact hash for `Expect`/`Veil` outside the shipped tooling. EVIDENCE PRESERVED AND WHERE IT IS. The failing run's own staged payload survives, copied out of a volatile scratch directory before it was lost: the consuming repository holds `staging/outputs.jsonl` (the returned artifact mapping, carrying the `inputs` hash set this diagnosis turns on), the two `.ltar` payloads, `verify-gate-mappings.jsonl` and the gate's captured output, under that task's own notes directory in the Sapience/sapience-hackathon repository (run id `run-20261211T074637Z-3274803`). The failure is NOT reproducible in place any more: the corroborating local build repopulated the artifact cache, so re-running the gate on that tree now exits 0. Any diagnosis works from the preserved payload, or from a fresh run, never from that tree's current state. WORK. (1) Read the preserved `outputs.jsonl`'s `inputs` for `Reach.trace` and establish, per input, which hash the consuming machine computes for the same input -- the per-input comparison the gate itself never prints. (2) Decide, from that comparison, whether the mismatch is the Lean-only package hop, the sibling root-package module, both, or a third thing neither candidate names. (3) Extend the synthetic negative control to the shape that actually reproduces it, so the failure is covered by a test that runs without renting anything. (4) State plainly whether the transport can be made to replay such a target at all, or whether the staging approach has a ceiling here -- a negative answer is a real answer and must be recorded as one, not worked around. (5) If and only if (2) identifies a fixable cause, fix it in the transport and show the gate passing on a real control. LEFT OUT: the unexplained remote-solve slowdown measured on the same run (a separate task); any change to the controls' own encoding; renting a machine for anything (1) to (3) can settle from the preserved payload. DONE WHEN the mismatching input is named with the two hashes that differ, the synthetic control reproduces the failure without renting, and either the gate passes on a real control or the ceiling is written down with the measurement that establishes it.",
       "dependencies": [],
       "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/solver/README.md",
         "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
-        "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+        "agent-system/extensions/solver/index-entries.json",
+        "agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh",
         "agent-system/extensions/solver/scripts/lib/solver-offload-toolchain-lib.sh",
-        "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh"
+        "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+        "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh",
+        "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh"
       ],
       "project_number": 807,
-      "status": "researched",
+      "status": "planned",
       "created": "2026-12-11T15:33:52Z",
-      "last_updated": "2026-12-11T19:52:46Z",
+      "last_updated": "2026-12-11T20:07:21Z",
       "session_id": "sess_1797017406_23f78c",
       "artifacts": [
         {
           "path": "specs/807_offload_replay_gate_real_control_refusal/reports/01_replay_gate_real_control_refusal.md",
           "type": "report",
           "summary": "Diagnoses the real-control verify-gate refusal: proves ltar content transport is byte-faithful, reproduces the exact failure twice locally (a non-native dependency hash-sidecar mismatch, and an independently-discovered stale root-module trace), and recommends extending the synthetic control, adding a per-input diagnostic, widening the fingerprint, and fixing the undocumented evidence-capture gap."
+        },
+        {
+          "path": "specs/807_offload_replay_gate_real_control_refusal/plans/01_replay-gate-non-native-closure.md",
+          "type": "plan",
+          "summary": "Five-phase plan: extend the synthetic replay-gate control to the non-native dependency and stale-root-trace tiers, add a per-input trace diff to the verify step's refusal, cover the evidence-capture path, record the three-tier diagnosis and the no-ceiling verdict in cloud-offload.md, then redeploy."
         }
       ],
       "next_artifact_number": 2,
@@ -9381,13 +9396,13 @@
         "degradations_count": 46
       },
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "Five distinct recommendations span different files (test fixtures, the verify-step's own diagnostic output, the fingerprint/snapshot-reuse logic, and the undocumented evidence-capture wiring) with a natural dependency order (extend the synthetic control and diagnostic first, since they validate the fingerprint change); this is not a single-phase or atomic edit.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a stable research report whose four load-bearing figures were re-derived first-hand at plan time; every phase has concrete file targets and measured verification baselines.",
         "evidence": [
-          "5 recommendations touching at least 4 distinct files/mechanisms",
-          "the fingerprint-widening recommendation depends on the extended synthetic control existing first to avoid a blind change",
-          "no code fix was made in this research round; everything is forward work",
-          "the original run's specific root cause (Veil vs. Expect, for that run) remains unrecoverable -- a planner should treat this as settled and not re-task recovering it"
+          "validate-artifact.sh: PASS, 0 warnings",
+          "plan-file-scope-harvest.sh yields 9 entries with no drops or refusals",
+          "baselines measured at starting commit 14175c911: replay-gate suite 8/0 green, runstate suite 16/0 green, gate 4 green, gate 3 red with 7 enumerated FAILs",
+          "the two differing hashes required by DONE WHEN re-derived live: Reach.lean 0fb8d22ffde46adb (stored) vs 47b7b2c1c8174ed5 (recomputed)"
         ]
       },
       "route_verdict_history": [
@@ -9397,8 +9412,20 @@
           "dispatch_seq": 1,
           "timestamp": "2026-12-11T19:52:46Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 3,
+          "timestamp": "2026-12-11T20:07:21Z",
+          "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 1
+      }
     },
     {
       "task_type": "general",
