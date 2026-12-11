@@ -181,6 +181,30 @@ else
 fi
 
 # =====================================================================
+# (4b) the replay-gate "verify" step is a MEMBER of STEPS and is actually reached under
+#      --dry-run. A structural assertion plus a behavioural one, because either alone is weak:
+#      the grep alone would pass on a step declared but never reachable, and the output check
+#      alone would pass on a step that printed from some other code path. The verify step is what
+#      turns a returned remote solve that did not replay into a loud run failure instead of a
+#      silent double payment, so its removal must fail a suite rather than pass quietly.
+# =====================================================================
+if grep -qE '^STEPS=\(.*[( ]verify[) ].*\)$' "$RUN_SCRIPT"; then
+  common_test_pass "(4b) 'verify' is a declared member of the STEPS array"
+else
+  common_test_fail "(4b) 'verify' is a declared member of the STEPS array" "STEPS line: $(grep -n '^STEPS=' "$RUN_SCRIPT")"
+fi
+if echo "$OUT" | grep -q "=== step: verify "; then
+  common_test_pass "(4b) the 'verify' step is reached under --dry-run"
+else
+  common_test_fail "(4b) the 'verify' step is reached under --dry-run" "$OUT"
+fi
+if echo "$OUT" | grep -qF "would run: lake build --no-build"; then
+  common_test_pass "(4b) the verify step's dry-run branch reports the replay gate it would run"
+else
+  common_test_fail "(4b) the verify step's dry-run branch reports the replay gate it would run" "$OUT"
+fi
+
+# =====================================================================
 # (5) resume-from-each-step: re-invoking with the SAME --run-id after full completion does not
 #     re-create a server (provider_create called exactly once)
 # =====================================================================

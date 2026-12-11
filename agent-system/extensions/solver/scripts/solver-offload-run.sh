@@ -488,7 +488,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         LOCK_FILE="${CACHE_DIR}/.solver-offload-unstage.lock"
         (
           flock -w 300 9 || { echo "[FAIL] verify: could not acquire lock within 300s" >&2; exit 1; }
-          echo "[DRY-RUN] would run: lake build --no-build --package ${ROOT_PKG} ${TARGET} (replay gate)"
+          echo "[DRY-RUN] would run: lake build --no-build -o <scratch>/verify-gate-mappings.jsonl --package ${ROOT_PKG} ${TARGET} (replay gate)"
           echo "[DRY-RUN] would then sample for 'lean' and 'cvc5' processes for the whole of the real build"
         ) 9>"$LOCK_FILE"
         verify_rc=$?
@@ -501,15 +501,21 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         LOCK_FILE="${CACHE_DIR}/.solver-offload-unstage.lock"
         mkdir -p "$(dirname "$LOCK_FILE")" 2>/dev/null || true
         GATE_OUT_FILE="${SCRATCH_ROOT}/verify-gate.out"
+        # `-o` is REQUIRED, not optional decoration: Lake refuses `--package` without it
+        # ("error: `--package` requires `-o`", measured on Lake 5.0.0-src+eb6cafb / Lean 4.35.0).
+        # Without it this gate would exit 1 on every real run and be misread as a refused replay
+        # rather than an invalid invocation. The mappings file is written into THIS RUN's scratch
+        # directory, never into the target repository -- the gate must leave the repo untouched.
+        GATE_MAPPINGS="${SCRATCH_ROOT}/verify-gate-mappings.jsonl"
         (
           flock -w 300 9 || { echo "[FAIL] verify: could not acquire lock within 300s" >&2; exit 1; }
-          toolchain_lake_cached "$REPO" build --no-build --package "$ROOT_PKG" "$TARGET" \
-            > "$GATE_OUT_FILE" 2>&1
+          toolchain_lake_cached "$REPO" build --no-build -o "$GATE_MAPPINGS" \
+            --package "$ROOT_PKG" "$TARGET" > "$GATE_OUT_FILE" 2>&1
         ) 9>"$LOCK_FILE"
         gate_rc=$?
         cat "$GATE_OUT_FILE" 2>/dev/null || true
         if [ "$gate_rc" -ne 0 ]; then
-          echo "[FAIL] verify: the replay gate REFUSED -- 'lake build --no-build --package ${ROOT_PKG} ${TARGET}' exited ${gate_rc}, so the artifacts returned from the remote did NOT replay and this run would solve the same target again locally. The gate named:" >&2
+          echo "[FAIL] verify: the replay gate REFUSED -- 'lake build --no-build -o <scratch>/verify-gate-mappings.jsonl --package ${ROOT_PKG} ${TARGET}' exited ${gate_rc}, so the artifacts returned from the remote did NOT replay and this run would solve the same target again locally. The gate named:" >&2
           grep -E 'out-of-date|needs to be rebuilt|error' "$GATE_OUT_FILE" >&2 2>/dev/null || echo "  (no out-of-date line in the gate's output -- see ${GATE_OUT_FILE})" >&2
           echo "[FAIL] verify: this is a transport failure, not a warning -- a run that re-solves locally pays for the remote solve and then solves again. Do NOT weaken this gate to a warning; record the tree's state and the module named above." >&2
           RUN_FAILED=1; break
@@ -531,7 +537,8 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         rm -f "$CENSUS_FILE"
         (
           flock -w 300 9 || { echo "[FAIL] verify: could not acquire lock for the corroborating build within 300s" >&2; exit 1; }
-          toolchain_lake_cached "$REPO" build --package "$ROOT_PKG" "$TARGET" > "$BUILD_LOG" 2>&1 &
+          toolchain_lake_cached "$REPO" build -o "${SCRATCH_ROOT}/verify-build-mappings.jsonl" \
+            --package "$ROOT_PKG" "$TARGET" > "$BUILD_LOG" 2>&1 &
           _build_pid=$!
           while kill -0 "$_build_pid" 2>/dev/null; do
             for _proc in lean cvc5; do

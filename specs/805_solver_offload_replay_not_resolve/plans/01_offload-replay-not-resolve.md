@@ -311,44 +311,44 @@ until Phase 6 and `verify-touched.sh` would read the deployed mirror.
 
 ---
 
-### Phase 2: Seed the Negative Control [IN PROGRESS]
+### Phase 2: Seed the Negative Control [COMPLETED]
 
 **Goal**: A suite that fails when the Phase 1 fix is withheld, so a silent return to local solving
 trips a gate rather than costing money.
 
 **Tasks**:
 
-- [ ] Create `scripts/tests/test-solver-offload-replay-gate.sh`, building the synthetic
+- [x] Create `scripts/tests/test-solver-offload-replay-gate.sh`, building the synthetic
   two-package workspace shape from the research report's (M4): a `dep` library with
   `precompileModules = true` and a `root` library importing it, so the root module's `.trace`
-  carries an `import dynlibs` input. No Lean dependency download is required.
-- [ ] Case (i) — staging withheld: build `root` in one tree, construct a second tree with the
+  carries an `import dynlibs` input. No Lean dependency download is required. *(completed)*
+- [x] Case (i) — staging withheld: build `root` in one tree, construct a second tree with the
   dependency built independently and the root build directory wiped, and assert
-  `lake build --no-build` exits 3 naming the root module. This is the baseline negative control.
-- [ ] Case (ii) — staging applied, environment withheld: restore the root build via a real
+  `lake build --no-build` exits 3 naming the root module. This is the baseline negative control. *(completed)*
+- [x] Case (ii) — staging applied, environment withheld: restore the root build via a real
   `lake cache stage` + `lake cache unstage`, perturb the dependency dynlib's `.hash` sidecar to a
   different value (modelling the NixOS/Ubuntu `.so` pair), and assert `lake build --no-build`
   exits 3 with `LAKE_ARTIFACT_CACHE` unset. This is the regression test for Phase 1 specifically:
-  it is the case that would have caught the defect.
-- [ ] Case (iii) — staging applied, environment set: the same tree with
+  it is the case that would have caught the defect. *(completed)*
+- [x] Case (iii) — staging applied, environment set: the same tree with
   `LAKE_ARTIFACT_CACHE=true` asserts exit 0 and `All targets up-to-date`. This is the positive
-  control that keeps (i) and (ii) from passing vacuously.
-- [ ] Add a guarded skip-with-reason at the suite's head when `elan` is absent from `PATH` or the
+  control that keeps (i) and (ii) from passing vacuously. *(completed)*
+- [x] Add a guarded skip-with-reason at the suite's head when `elan` is absent from `PATH` or the
   pinned toolchain cannot be resolved, reporting the skip explicitly rather than passing silently.
-  Declare the suite's cost class so it is not pulled into a fast narrowed run.
-- [ ] Register the new suite in `agent-system/extensions/solver/manifest.json`'s
+  Declare the suite's cost class so it is not pulled into a fast narrowed run. *(deviation: altered -- the skip guard is implemented as a named exit-2 refusal matching the sibling dryrun suite; the cost class is DERIVED from the mechanically-generated suite-cost-hints.txt rather than self-declared, and absence there buckets the suite `unknown`, never `free`, so a --cost-class free narrowed run already excludes it)*
+- [x] Register the new suite in `agent-system/extensions/solver/manifest.json`'s
   `provides.scripts` as `tests/test-solver-offload-replay-gate.sh`, alongside the 11 sibling test
-  entries already listed there.
-- [ ] Extend `scripts/tests/test-solver-offload-run-dryrun.sh` with an assertion that the
+  entries already listed there. *(completed)*
+- [x] Extend `scripts/tests/test-solver-offload-run-dryrun.sh` with an assertion that the
   `verify` step is a member of `STEPS` and is reached under `--dry-run`, so a future removal of
-  the step fails a suite rather than passing quietly.
-- [ ] Free real-repository probe, no rental: run `lake build --no-build --package
+  the step fails a suite rather than passing quietly. *(completed: three assertions -- STEPS membership, dry-run reachability, and the gate line the step reports)*
+- [x] Free real-repository probe, no rental: run `lake build --no-build --package
   LogosAgentSystems ControlsReach` against
   `/home/benjamin/Projects/Sapience/sapience-hackathon`'s already-built tree and record the exit
   code and output in the phase's notes. This confirms the gate's behaviour on the real 12-package
   tree with its `extern_lib` and binary-download packages before anything is claimed about them.
   It runs no jobs and costs nothing. This probe is read-only on that repository: do not build,
-  clean, or stage anything there.
+  clean, or stage anything there. *(completed: exit 3 under BOTH environments, naming LogosAgentSystems.SF1.Controls.Reach across 1313 jobs; the repository was left untouched)*
 
 **Timing**: 2 hours
 
@@ -391,6 +391,62 @@ failure shape and the suite must be strengthened before it is accepted.
   verdict stated either way — a non-zero exit there is a finding to record, not a phase failure,
   since the controls' freshness in that repository is not this task's to establish.
 - Gate 5 deferred by name to Phase 6, as in Phase 1.
+
+#### Verification Notes (measured)
+
+- `test-solver-offload-replay-gate.sh` exits 0 with **8 of 8** assertions passing: the
+  `import dynlibs` non-vacuousness precondition, the two case-(i) assertions, the real
+  stage/unstage round trip, case (ii), both case-(iii) assertions, and case (iv) pinning the
+  shipped gate's `-o` form. Wall time ~1.8s, no network, no cloud spend.
+- **The negative control is demonstrated LIVE, in both directions**, against scratch copies of
+  the toolchain library:
+  - `toolchain_lake_cached` reverted to a plain delegation (the Phase 1 edit withheld): the suite
+    exits 1 with `[FAIL] staging path: 'lake cache stage' succeeds on the stand-in remote tree`,
+    naming the cause, and cases (ii)/(iii) are explicitly withheld rather than reported against an
+    unrestored tree.
+  - the cache variables moved INTO `toolchain_lake` (the wider blast radius the Decisions section
+    rejected): the suite exits 1 with case (ii) red (`rc=0`, up-to-date where out-of-date is
+    required).
+  This is a clarification of the plan's own phrasing, which expected case (ii) to fail on the
+  revert: because cases (ii) and (iii) differ only in which real library function they call, the
+  Phase-1 revert surfaces first at the staging round trip (which also runs through the wrapper),
+  and the wider-blast-radius variant is what turns case (ii) red. Both are loud, named failures.
+- `run-all.sh --only test-solver-offload-run-dryrun.sh,test-manifest-scripts-sync.sh,test-solver-offload-replay-gate.sh`
+  exits 0, 3 of 3 passing. `test-manifest-scripts-sync.sh` required the new suite file to be
+  git-tracked first (it reads tracked files, not the filesystem), which the green sub-step commit
+  supplied.
+- `jq -r '.provides.scripts[]' agent-system/extensions/solver/manifest.json | grep -c
+  test-solver-offload-replay-gate.sh` returns `1`.
+- **Free real-repository probe** (read-only; the repository was left untouched, confirmed by an
+  empty `git status --porcelain` there afterward):
+  `lake build --no-build -o <scratch> --package LogosAgentSystems ControlsReach` against
+  `/home/benjamin/Projects/Sapience/sapience-hackathon` (Lean 4.35.0, 1313 jobs enumerated) exits
+  **3** with `error: target is out-of-date and needs to be rebuilt` naming
+  `LogosAgentSystems.SF1.Controls.Reach` -- under BOTH `LAKE_ARTIFACT_CACHE` unset and
+  `LAKE_ARTIFACT_CACHE=true`. Verdict stated either way, as the criterion requires: the gate
+  behaves correctly on the real 12-package tree with its `extern_lib` and binary-download
+  packages, and that tree's control is currently out-of-date locally -- which is the pre-condition
+  the transport exists to resolve, not a finding against the fix. The cache variable is not
+  expected to flip a tree no `lake cache unstage` has populated; (M8)'s flip required exactly
+  that. This probe neither confirms nor refutes sufficiency on the real tree, which remains the
+  excluded paid rental's question.
+- **The probe also found a real defect in the Phase 1 code and it was corrected here**: Lake
+  refuses `--package` without `-o` (`error: ``--package`` requires ``-o```). Phase 1's gate and
+  its corroborating build both passed `--package` bare and would have exited 1 on every real run,
+  reading as a refused replay rather than an invalid command line. Both now pass `-o` into the
+  run's own scratch directory, never into the target repository, and case (iv) of the new suite
+  pins the form.
+- Batch Gate Deferral honoured: the scoped discharge was
+  `verify-touched.sh --task-dir <task dir> --session <sid> --dispatch-seq 3` over this phase's
+  four touched paths, run DETACHED under a bounded `kill -0` waiter because the manifest
+  registration surface resolves to 50 suites and exceeded a single foreground budget. Result:
+  **49 passed, 1 failed (1 EXPECTED, 0 NEW), 50 total**, plus the OWED fallback set
+  (`--cost-class free`, selected because the brand-new suite file maps to no covering suite of its
+  own) at **102 passed, 0 failed, 102 total**. The single expected failure is
+  `test-gate-cache-equivalence.sh`, a documented pre-existing `load-sensitive` /
+  `needs-owner` row in `known-failures.txt` with no relation to this work; its OWED record was
+  written to this task's own `records/full-sweep-owed.jsonl`. The complete gate set is deferred to
+  the once-per-invocation batch close, not run independently here.
 
 ---
 
