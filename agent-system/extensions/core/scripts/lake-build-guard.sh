@@ -263,6 +263,37 @@
 #                                   hatch, not test-only: it unblocks a caller hitting a
 #                                   newly-added Lake subcommand without a source-store update.
 #
+#   LAKE_BUILD_GUARD_ARTIFACT_CACHE - "true" (the DEFAULT) exports LAKE_ARTIFACT_CACHE=true and
+#                                   LAKE_RESTORE_ARTIFACTS=true into the wrapped build's own
+#                                   environment; any other value exports neither. Like
+#                                   EXTRA_SUBCOMMANDS above this is a production knob, not
+#                                   test-only: it is how a caller that must leave the artifact
+#                                   cache alone opts out. See ARTIFACT CACHE below.
+#
+# ARTIFACT CACHE (build mode, on by default):
+#   Lake's content-addressed artifact cache is what lets a build RESOLVE a module's recorded
+#   outputs instead of recomputing them, and it is the only mechanism by which outputs carried in
+#   from elsewhere -- the solver extension's cloud-offload transport stages them there with
+#   `lake cache unstage` -- are reused rather than re-solved. Measured (solver extension's
+#   context/project/solver/domain/cloud-offload.md, "The decisive 2x2"): on a tree whose native
+#   dependency's dynlib sidecar differs from the one the root was built against, which is exactly
+#   what a cross-machine return produces, `lake build --no-build` reports OUT-OF-DATE with
+#   LAKE_ARTIFACT_CACHE unset and UP-TO-DATE with it set. Unset, a returned solve is silently
+#   solved again locally.
+#   Both variables are set, matching solver-offload-toolchain-lib.sh's toolchain_lake_cached:
+#   LAKE_ARTIFACT_CACHE=true enables the cache, and LAKE_RESTORE_ARTIFACTS=true materializes the
+#   resolved outputs into <root>/.lake/build, which every caller that reads build-directory paths
+#   (rather than only the cache) needs.
+#   AN ALREADY-EXPORTED VALUE IS HONORED, never overwritten: a caller that has deliberately set
+#   either variable keeps its own value. Only an unset variable is defaulted.
+#   SCOPE: the export happens inside run_lake_foreground(), so it reaches the wrapped `lake`
+#   child and nothing wider -- never `status`, `preflight` or `result` mode, and never the
+#   guard's own `resolve_lake_bin` probe. `$LAKE_BIN` is invoked in exactly one place in this
+#   script, so a process-level export from that function cannot reach a second lake invocation.
+#   The REPLAY fingerprint is deliberately NOT widened to cover these variables: the default is
+#   uniform across callers, and a caller opting out is asking for a different build, not a
+#   differently-keyed one.
+#
 set -euo pipefail
 
 # --- Test seams (see header) ---
@@ -272,6 +303,7 @@ LAKE_BUILD_GUARD_MEMINFO_PATH="${LAKE_BUILD_GUARD_MEMINFO_PATH:-/proc/meminfo}"
 LAKE_BUILD_GUARD_FINGERPRINT="${LAKE_BUILD_GUARD_FINGERPRINT:-stat}"
 LAKE_BUILD_GUARD_MEMORY_BOUND="${LAKE_BUILD_GUARD_MEMORY_BOUND:-0}"
 LAKE_BUILD_GUARD_EXTRA_SUBCOMMANDS="${LAKE_BUILD_GUARD_EXTRA_SUBCOMMANDS:-}"
+LAKE_BUILD_GUARD_ARTIFACT_CACHE="${LAKE_BUILD_GUARD_ARTIFACT_CACHE:-true}"
 
 # --- Internal defaults (never hardcoded byte/GB constants -- ratios and percentages only) ---
 DEFAULT_LOCK_TIMEOUT=600      # seconds a waiter blocks before giving up (exit 75)
@@ -845,6 +877,14 @@ cmd_preflight() {
 # `BUILD_OUTPUT="$(lake build 2>&1)"` call site this guard is meant to be droppable into.
 run_lake_foreground() {
   local -a cmd
+
+  # Artifact cache for the wrapped build only (see ARTIFACT CACHE in the header). An
+  # already-exported value wins; only an unset variable is defaulted.
+  if [ "$LAKE_BUILD_GUARD_ARTIFACT_CACHE" = "true" ]; then
+    export LAKE_ARTIFACT_CACHE="${LAKE_ARTIFACT_CACHE:-true}"
+    export LAKE_RESTORE_ARTIFACTS="${LAKE_RESTORE_ARTIFACTS:-true}"
+  fi
+
   if [ "${MEMORY_BOUND:-false}" = "true" ]; then
     if have_systemd_run; then
       cmd=(systemd-run --user --scope --quiet --collect \
