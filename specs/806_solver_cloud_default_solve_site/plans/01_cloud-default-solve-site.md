@@ -229,24 +229,24 @@ Phases within the same wave can execute in parallel.
 
 ---
 
-### Phase 2: Policy Field and an Independently-Failing Site Reader [NOT STARTED]
+### Phase 2: Policy Field and an Independently-Failing Site Reader [COMPLETED]
 
 **Goal**: `offload-policy.json` can express where solving belongs, and the reader for it fails on
 its own without taking the ceiling and shape readers down with it.
 
 **Tasks**:
-- [ ] Add `"default_solve_site": "cloud"` to
+- [x] Add `"default_solve_site": "cloud"` to
   `agent-system/extensions/solver/context/project/solver/domain/offload-policy.json`, plus one
   sentence in the existing `_header` (the file's own convention for explaining a field).
-- [ ] Add `solver_offload_default_solve_site()` to the policy lib: read the policy, take
+- [x] Add `solver_offload_default_solve_site()` to the policy lib: read the policy, take
   `.default_solve_site // empty`, accept **only** `cloud` or `local`, otherwise return 1 with a
   stderr note naming the file and the offending value (matching the malformed-JSON and
   missing-ceiling precedents, which both write to stderr so a typo is not silently invisible).
-- [ ] Do **not** add the new field to `solver_offload_policy_read`'s validation gate, and do not
+- [x] Do **not** add the new field to `solver_offload_policy_read`'s validation gate, and do not
   make `solver_offload_ceiling_usd` or `solver_offload_default_shape` consult it.
-- [ ] Extend the library's own header comment to name the new reader and its independent-failure
+- [x] Extend the library's own header comment to name the new reader and its independent-failure
   posture alongside the existing absent-safe contract.
-- [ ] Extend `test-solver-offload-policy.sh` with four cases: present-`cloud`; present-`local`;
+- [x] Extend `test-solver-offload-policy.sh` with four cases: present-`cloud`; present-`local`;
   **absent** → returns 1 with no stdout **and** `solver_offload_ceiling_usd` /
   `solver_offload_default_shape` still readable; **invalid value** → returns 1 with a stderr note
   naming the value **and** both other readers still readable. The two "and still readable"

@@ -135,6 +135,118 @@ else
   common_test_fail "ceiling-missing policy: solver_offload_default_shape also refuses" "rc=$RC_NOCEILING_SHAPE out=$OUT_NOCEILING_SHAPE"
 fi
 
+# =====================================================================
+# Case 5: default_solve_site -- present `cloud`, present `local`, absent, and an
+# unrecognized value.
+#
+# The two "and both other readers still read" assertions below are the ones that pin the
+# INDEPENDENT FAILURE decision: default_solve_site is deliberately NOT part of
+# solver_offload_policy_read's whole-policy gate, so a typo in it must degrade to "site
+# unresolved, behaviour unchanged" rather than to "nothing is offloaded". Without these two
+# assertions, folding the field into that gate would pass the suite while silently turning a
+# one-character typo into a total offload stop.
+# =====================================================================
+SITE_CLOUD_FILE="${WORKDIR}/site-cloud-policy.json"
+cat > "$SITE_CLOUD_FILE" <<'EOF'
+{
+  "ceiling_usd": 7.5,
+  "default_solve_site": "cloud",
+  "default_shape": {"provider": "stubprov", "server_type": "ccx43", "location": "hel1"}
+}
+EOF
+export SOLVER_OFFLOAD_POLICY_FILE="$SITE_CLOUD_FILE"
+
+SITE_CLOUD="$(solver_offload_default_solve_site)"
+RC_SITE_CLOUD=$?
+if [ "$RC_SITE_CLOUD" -eq 0 ] && [ "$SITE_CLOUD" = "cloud" ]; then
+  common_test_pass "default_solve_site=cloud: reader echoes 'cloud' and returns 0"
+else
+  common_test_fail "default_solve_site=cloud: reader echoes 'cloud' and returns 0" "rc=$RC_SITE_CLOUD site=$SITE_CLOUD"
+fi
+
+SITE_LOCAL_FILE="${WORKDIR}/site-local-policy.json"
+cat > "$SITE_LOCAL_FILE" <<'EOF'
+{
+  "ceiling_usd": 7.5,
+  "default_solve_site": "local",
+  "default_shape": {"provider": "stubprov", "server_type": "ccx43", "location": "hel1"}
+}
+EOF
+export SOLVER_OFFLOAD_POLICY_FILE="$SITE_LOCAL_FILE"
+
+SITE_LOCAL="$(solver_offload_default_solve_site)"
+RC_SITE_LOCAL=$?
+if [ "$RC_SITE_LOCAL" -eq 0 ] && [ "$SITE_LOCAL" = "local" ]; then
+  common_test_pass "default_solve_site=local: reader echoes 'local' and returns 0"
+else
+  common_test_fail "default_solve_site=local: reader echoes 'local' and returns 0" "rc=$RC_SITE_LOCAL site=$SITE_LOCAL"
+fi
+
+# Absent field: non-zero, no stdout, and NO stderr note -- an absent field is the documented
+# normal state for a policy written before this field existed, not a defect to flag.
+SITE_ABSENT_FILE="${WORKDIR}/site-absent-policy.json"
+cat > "$SITE_ABSENT_FILE" <<'EOF'
+{
+  "ceiling_usd": 7.5,
+  "default_shape": {"provider": "stubprov", "server_type": "ccx43", "location": "hel1"}
+}
+EOF
+export SOLVER_OFFLOAD_POLICY_FILE="$SITE_ABSENT_FILE"
+
+OUT_SITE_ABSENT="$(solver_offload_default_solve_site 2>"${WORKDIR}/site-absent.stderr")"
+RC_SITE_ABSENT=$?
+STDERR_SITE_ABSENT="$(cat "${WORKDIR}/site-absent.stderr")"
+if [ "$RC_SITE_ABSENT" -ne 0 ] && [ -z "$OUT_SITE_ABSENT" ] && [ -z "$STDERR_SITE_ABSENT" ]; then
+  common_test_pass "default_solve_site absent: non-zero, no stdout, and silent on stderr"
+else
+  common_test_fail "default_solve_site absent: non-zero, no stdout, and silent on stderr" "rc=$RC_SITE_ABSENT out=$OUT_SITE_ABSENT stderr=$STDERR_SITE_ABSENT"
+fi
+
+# INDEPENDENCE ASSERTION 1 (absent site): ceiling and shape both still read.
+CEILING_SITE_ABSENT="$(solver_offload_ceiling_usd)"
+RC_CSA=$?
+SHAPE_SITE_ABSENT="$(solver_offload_default_shape)"
+RC_SSA=$?
+if [ "$RC_CSA" -eq 0 ] && [ "$CEILING_SITE_ABSENT" = "7.5" ] && [ "$RC_SSA" -eq 0 ] && [ -n "$SHAPE_SITE_ABSENT" ]; then
+  common_test_pass "default_solve_site absent: solver_offload_ceiling_usd and solver_offload_default_shape both still read (independent failure)"
+else
+  common_test_fail "default_solve_site absent: ceiling and shape must both still read" "rc_ceiling=$RC_CSA ceiling=$CEILING_SITE_ABSENT rc_shape=$RC_SSA shape=$SHAPE_SITE_ABSENT"
+fi
+
+# Unrecognized value: non-zero, no stdout, and a stderr note naming the offending value.
+SITE_BAD_FILE="${WORKDIR}/site-bad-policy.json"
+cat > "$SITE_BAD_FILE" <<'EOF'
+{
+  "ceiling_usd": 7.5,
+  "default_solve_site": "clod",
+  "default_shape": {"provider": "stubprov", "server_type": "ccx43", "location": "hel1"}
+}
+EOF
+export SOLVER_OFFLOAD_POLICY_FILE="$SITE_BAD_FILE"
+
+OUT_SITE_BAD="$(solver_offload_default_solve_site 2>"${WORKDIR}/site-bad.stderr")"
+RC_SITE_BAD=$?
+STDERR_SITE_BAD="$(cat "${WORKDIR}/site-bad.stderr")"
+if [ "$RC_SITE_BAD" -ne 0 ] && [ -z "$OUT_SITE_BAD" ] \
+   && echo "$STDERR_SITE_BAD" | grep -q "clod" \
+   && echo "$STDERR_SITE_BAD" | grep -q "site-bad-policy.json"; then
+  common_test_pass "default_solve_site unrecognized: non-zero, no stdout, stderr names both the file and the offending value"
+else
+  common_test_fail "default_solve_site unrecognized: non-zero, no stdout, stderr names file and value" "rc=$RC_SITE_BAD out=$OUT_SITE_BAD stderr=$STDERR_SITE_BAD"
+fi
+
+# INDEPENDENCE ASSERTION 2 (invalid site): ceiling and shape both still read. This is the
+# assertion that would fail if the site field were folded into the whole-policy gate.
+CEILING_SITE_BAD="$(solver_offload_ceiling_usd)"
+RC_CSB=$?
+SHAPE_SITE_BAD="$(solver_offload_default_shape)"
+RC_SSB=$?
+if [ "$RC_CSB" -eq 0 ] && [ "$CEILING_SITE_BAD" = "7.5" ] && [ "$RC_SSB" -eq 0 ] && [ -n "$SHAPE_SITE_BAD" ]; then
+  common_test_pass "default_solve_site unrecognized: solver_offload_ceiling_usd and solver_offload_default_shape both still read (independent failure)"
+else
+  common_test_fail "default_solve_site unrecognized: ceiling and shape must both still read" "rc_ceiling=$RC_CSB ceiling=$CEILING_SITE_BAD rc_shape=$RC_SSB shape=$SHAPE_SITE_BAD"
+fi
+
 unset SOLVER_OFFLOAD_POLICY_FILE
 
 # =====================================================================

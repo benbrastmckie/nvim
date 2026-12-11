@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # solver-offload-policy-lib.sh - Absent-safe reader for the solver extension's cloud offload
-# standing authorization (offload-policy.json: ceiling_usd, default_shape, provider).
+# standing authorization (offload-policy.json: ceiling_usd, default_shape, provider,
+# default_solve_site).
 #
 # ABSENCE IS THE NORMAL PATH, NOT AN ERROR: every function below returns 1 with NO stdout when
 # the policy file is absent, malformed, or carries no numeric ceiling_usd. A caller (the Stage
@@ -8,6 +9,16 @@
 # return from solver_offload_ceiling_usd the same way it treats an absent file: nothing is
 # offloaded. This mirrors cost_table_path()/cost_lookup_shape()'s own miss-is-empty-and-1
 # contract in solver-offload-cost-lib.sh -- never fabricate a ceiling or a shape.
+#
+# INDEPENDENT FAILURE FOR default_solve_site: solver_offload_default_solve_site validates ONLY
+# its own field and is deliberately NOT part of solver_offload_policy_read's whole-policy gate.
+# A one-character typo in default_solve_site must therefore degrade to "the site is unresolved,
+# render exactly what was rendered before this field existed" -- it must NOT mean "nothing is
+# offloaded", and it must NOT stop solver_offload_ceiling_usd or solver_offload_default_shape
+# from reading. Those two readers consequently never consult the site field. The reverse
+# direction is intentional and not a coupling defect: the site reader does go through
+# solver_offload_policy_read, so a policy with no numeric ceiling_usd yields an unresolved site
+# too -- a cloud mandate under a policy that authorizes no spend at all would be incoherent.
 #
 # Reads agent-system/extensions/solver/context/project/solver/domain/offload-policy.json by
 # default (git-tracked). SOLVER_OFFLOAD_POLICY_FILE overrides the path, for test fixtures.
@@ -70,4 +81,35 @@ solver_offload_default_shape() {
   [ -n "$shape" ] || return 1
   echo "$shape"
   return 0
+}
+
+# solver_offload_default_solve_site -- echoes the policy's declared default solving site, which is
+# one of exactly two accepted values: `cloud` or `local`. Returns 1 with NO stdout when the
+# policy cannot be read, when the field is absent, or when it carries any other value. An ABSENT
+# field is the documented normal state for a policy written before this field existed and is NOT
+# noted on stderr; an UNRECOGNIZED value IS noted on stderr naming the file and the offending
+# value, matching the malformed-JSON and missing-ceiling precedents above, so a typo is not
+# silently invisible.
+#
+# A non-zero return means "the site is unresolved" and the caller must render exactly what it
+# rendered before this field existed -- never a mandate to rent. See the INDEPENDENT FAILURE
+# note in this file's header for why this reader is not folded into the whole-policy gate.
+solver_offload_default_solve_site() {
+  local policy site file
+  policy="$(solver_offload_policy_read)" || return 1
+  site="$(echo "$policy" | jq -r '.default_solve_site // empty')"
+  if [ -z "$site" ]; then
+    return 1
+  fi
+  case "$site" in
+    cloud|local)
+      echo "$site"
+      return 0
+      ;;
+    *)
+      file="$(solver_offload_policy_path)"
+      echo "ERROR: solver_offload_default_solve_site: ${file} declares default_solve_site='${site}', which is neither 'cloud' nor 'local' -- treating the site as unresolved (behaviour unchanged from before this field existed)" >&2
+      return 1
+      ;;
+  esac
 }
