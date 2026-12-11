@@ -70,3 +70,42 @@ toolchain_cache_dir() {
   local repo_dir="$1"
   toolchain_lake "$repo_dir" env printenv LAKE_CACHE_DIR 2>/dev/null
 }
+
+# toolchain_lake_cached <repo_dir> ARGS... -- the OPT-IN cached form of toolchain_lake: sets
+# LAKE_ARTIFACT_CACHE=true and LAKE_RESTORE_ARTIFACTS=true for the duration of ONE delegated
+# toolchain_lake call, then delegates unchanged.
+#
+# WHY THIS IS A SEPARATE FUNCTION, not a change to toolchain_lake itself: toolchain_lake is also
+# what toolchain_assert_staging_support uses for its read-only `lake cache --help` and
+# `lake --version` probes, and what toolchain_cache_dir uses for `lake env printenv`. Setting the
+# artifact-cache variables inside toolchain_lake would apply them to every one of those too -- a
+# wider blast radius than the fix needs. A named wrapper keeps the variable names in exactly one
+# place while making the opt-in visible at each call site that genuinely needs it.
+#
+# WHICH SITES NEED IT: the three staging-path sites of this transport --
+#   1. the REMOTE `lake build` + `lake cache stage` pair (set by `export` inside
+#      solver-offload-run.sh's own BUILD_CMD remote shell, not through this wrapper, because that
+#      shell runs on the rented machine and never sources this library);
+#   2. the LOCAL `lake cache unstage` (solver-offload-run.sh's `unstage` step);
+#   3. the LOCAL `lake build --no-build` replay gate and the real build that follows it
+#      (solver-offload-run.sh's `verify` step).
+# Measured: on a tree built to the cross-machine failure shape, `lake build --no-build` returns
+# exit 3 with no environment set and exit 0 under LAKE_ARTIFACT_CACHE=true alone. Omitting it on
+# the local side is what made a returned remote solve re-solve on arrival.
+#
+# LAKE_RESTORE_ARTIFACTS is set alongside it because a caller that reads the BUILD DIRECTORY
+# afterward (rather than only the cache) needs the artifacts materialised there -- the verify
+# step's own real build does exactly that.
+toolchain_lake_cached() {
+  local repo_dir="$1"; shift
+  # A subshell with explicit `export`, deliberately NOT a `VAR=value toolchain_lake ...` prefix:
+  # the prefix form's persistence across a SHELL FUNCTION call is posix-mode-dependent in bash,
+  # and the variables must reach the `elan run ... lake` CHILD PROCESS's environment, not merely
+  # the calling shell's variable namespace. A subshell export is unambiguous on both counts and
+  # leaves the caller's own environment untouched.
+  (
+    export LAKE_ARTIFACT_CACHE=true
+    export LAKE_RESTORE_ARTIFACTS=true
+    toolchain_lake "$repo_dir" "$@"
+  )
+}

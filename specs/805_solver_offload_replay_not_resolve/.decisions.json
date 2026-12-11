@@ -1,0 +1,10 @@
+[
+  {
+    "question": "The research report's recommendation 3 needs one live paid cross-machine rental (a short Hetzner CCX43 run) to confirm the root-package-only staging set actually replays on the real 12-package repository with the Phase 1 fix in place. Should that run be authorized as part of this task, or left as a follow-up once the ceiling is restored?",
+    "answer": "Leave it as a follow-up - land all six phases (all free), and let the restored 5.00 ceiling authorize the confirmation run separately",
+    "cycle": 1,
+    "timestamp": "2026-12-11T00:47:55Z",
+    "description_fingerprint": "b81cfb015bb2998a8cfd3576a61cb650f2bb44167cb72d64c77b151786302c10",
+    "obligation": "Prove the local side invokes no solver on a target the cloud has already solved. The recommended route discharges this prospectively rather than retrospectively: Phase 1's lake build --no-build gate makes a re-solve a loud run failure instead of a silent double payment, Phase 2's three-case negative control fails when the fix is withheld, and Phase 1's pgrep -x census produces the owner's requested process-sampled evidence automatically on the first real run. What the rental would additionally establish is that the fix is SUFFICIENT on the real tree; what is established without it is that an insufficient fix can no longer pass silently."
+  }
+]

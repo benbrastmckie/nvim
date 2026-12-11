@@ -1,7 +1,7 @@
 # Implementation Plan: Task #805
 
 - **Task**: 805 - Make a remote solve replay locally instead of re-solving, and reconcile the preflight default shape with the authorized one
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 8 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/805_solver_offload_replay_not_resolve/reports/01_offload-replay-not-resolve.md
@@ -212,44 +212,44 @@ not baseline-relative.
 
 ---
 
-### Phase 1: Set the Replay Environment and Gate the Replay [NOT STARTED]
+### Phase 1: Set the Replay Environment and Gate the Replay [COMPLETED]
 
 **Goal**: The local side of the transport leaves the offloaded target genuinely up-to-date, and a
 run that re-solves fails loudly instead of exiting 0.
 
 **Tasks**:
 
-- [ ] Add `toolchain_lake_cached()` to `scripts/lib/solver-offload-toolchain-lib.sh`: sets
+- [x] Add `toolchain_lake_cached()` to `scripts/lib/solver-offload-toolchain-lib.sh`: sets
   `LAKE_ARTIFACT_CACHE=true` and `LAKE_RESTORE_ARTIFACTS=true` for the duration of one delegated
   `toolchain_lake` call, documenting in its header comment that it is the opt-in form for the
   three staging-path sites and that `toolchain_lake` itself is deliberately left unchanged so the
-  read-only `lake cache --help` probe is unaffected.
-- [ ] In `scripts/solver-offload-run.sh`'s `build` step, stop relying on the `VAR=value cmd`
+  read-only `lake cache --help` probe is unaffected. *(completed)*
+- [x] In `scripts/solver-offload-run.sh`'s `build` step, stop relying on the `VAR=value cmd`
   prefix that scopes the assignment to `lake build` alone: `export LAKE_ARTIFACT_CACHE=true` once
-  at the head of `BUILD_CMD`'s remote shell so the `lake cache stage` after the `&&` inherits it.
-- [ ] In the `unstage` step, replace `toolchain_lake "$REPO" cache unstage "$STAGING_LOCAL"` with
-  the `toolchain_lake_cached` form, keeping the call inside the existing `flock`.
-- [ ] Add a `verify` step to the `STEPS` array between `unstage` and `destroy`, with its own
+  at the head of `BUILD_CMD`'s remote shell so the `lake cache stage` after the `&&` inherits it. *(completed)*
+- [x] In the `unstage` step, replace `toolchain_lake "$REPO" cache unstage "$STAGING_LOCAL"` with
+  the `toolchain_lake_cached` form, keeping the call inside the existing `flock`. *(completed)*
+- [x] Add a `verify` step to the `STEPS` array between `unstage` and `destroy`, with its own
   `runstate_mark "$RUN_ID" "verify"`, so it participates in the existing resumable step loop
-  exactly as the other steps do.
-- [ ] Implement the `verify` step's gate: `toolchain_lake_cached "$REPO" build --no-build
+  exactly as the other steps do. *(completed)*
+- [x] Implement the `verify` step's gate: `toolchain_lake_cached "$REPO" build --no-build
   --package "$ROOT_PKG" "$TARGET"`, run INSIDE the same exclusive `flock` the `unstage` step uses
   (the same lock file, re-acquired or held), mirroring the remote build's own `--package` scoping.
   Exit 0 is the replay proof. A non-zero exit sets `RUN_FAILED=1` and breaks, reporting the
-  module the gate named and that the run re-solved rather than replayed.
-- [ ] Implement the corroborating census on the real build that follows the gate: run
+  module the gate named and that the run re-solved rather than replayed. *(completed)*
+- [x] Implement the corroborating census on the real build that follows the gate: run
   `toolchain_lake_cached "$REPO" build --package "$ROOT_PKG" "$TARGET"` detached, capture its PID,
   and sample for solver processes until it exits. Writer liveness uses `kill -0 "$BUILD_PID"` per
   `context/patterns/bounded-build-waiter.md`; the solver census uses `pgrep -x lean` and
   `pgrep -x cvc5` — exact-name matching, deliberately NOT `pgrep -f`, which would match the
   sampler's own command line and the `lake build` invocation itself and report a false positive.
   Any census hit fails the run with the sampled process name, discharging the owner's ruling's
-  "sample for the whole of a local run" requirement on a real run.
-- [ ] Extend the `DRY_RUN` branch of the new step so dry-run mode exercises the step's control
+  "sample for the whole of a local run" requirement on a real run. *(completed)*
+- [x] Extend the `DRY_RUN` branch of the new step so dry-run mode exercises the step's control
   flow and its lock without invoking the real toolchain, matching how the existing `unstage` step
-  already handles dry-run.
-- [ ] Update the step list in `scripts/solver-offload-run.sh`'s own header comment block (the
-  `# STEPS` comment at line 10) to name the new step.
+  already handles dry-run. *(completed)*
+- [x] Update the step list in `scripts/solver-offload-run.sh`'s own header comment block (the
+  `# STEPS` comment at line 10) to name the new step. *(completed)*
 
 **Timing**: 1.5 hours
 
@@ -286,6 +286,28 @@ until Phase 6 and `verify-touched.sh` would read the deployed mirror.
 - Gates 3, 5 and 13 are NOT asserted in this phase: gate 5 is the deployed-vs-source drift gate
   and these source-store edits are undeployed until Phase 6, where it is asserted clean. Deferred
   by name to Phase 6.
+
+#### Verification Notes (measured)
+
+- Source-store run (the true read for undeployed edits, as the Tier Justification specifies):
+  `run-all.sh --only test-solver-offload-candidate-check.sh,test-solver-offload-dispose.sh,test-solver-offload-run-dryrun.sh`
+  reports `3 passed, 0 failed, 0 skipped, 3 total`, exit 0.
+- `solver-offload-run.sh --dry-run` against a scratch stub adapter prints
+  `=== step: verify ===` between `unstage` and `destroy`, followed by both dry-run gate lines,
+  and the run exits 0.
+- `grep -n 'LAKE_ARTIFACT_CACHE\|LAKE_RESTORE_ARTIFACTS'` over the two edited files shows the
+  variables set on three distinct paths: the remote `BUILD_CMD` shell (reaching both
+  `lake build` and the `lake cache stage` after the `&&`), the local `cache unstage` call, and
+  the verify step's gate and corroborating build -- no longer the remote `lake build` alone.
+- `toolchain_lake_cached`'s subshell-export form was probed live with a stand-in
+  `toolchain_lake`: both variables are visible in the delegated child's environment and neither
+  leaks back into the caller's.
+- Batch Gate Deferral honoured: the scoped discharge was
+  `verify-touched.sh --task-dir <task dir>` over this phase's three touched paths, which selected
+  and passed 3 suites (`0 owed, 0 no-suite-by-class`). That invocation reads the DEPLOYED mirror,
+  which does not yet carry these edits -- the source-store run above is the true read. The
+  complete gate set is deferred to the once-per-invocation batch close, not run independently
+  here.
 
 ---
 

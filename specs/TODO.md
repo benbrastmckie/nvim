@@ -103,7 +103,7 @@ next_project_number: 807
 ### Uncategorized
 
 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
-805 [PLANNED] — Make an offloaded solve replay locally instead of re-solving,...
+805 [IMPLEMENTING] — Make an offloaded solve replay locally instead of re-solving,...
   └─ 806 [NOT STARTED] — Make the cloud the default solving site, with local solving...
 
 ## Tasks
@@ -128,7 +128,7 @@ SHARED FILE TERRITORY, stated so a batch can order it rather than discover it: a
 ---
 
 ### 805. Make an offloaded solve replay locally instead of re-solving, without poisoning the local .lake
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Dependencies**: None
 - **Research**: [805_solver_offload_replay_not_resolve/reports/01_offload-replay-not-resolve.md]

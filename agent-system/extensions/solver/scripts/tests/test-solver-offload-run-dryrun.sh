@@ -138,18 +138,18 @@ run_dryrun() {
 }
 
 # =====================================================================
-# (1) step ordering: a full successful dry-run exits 0 and shows all 8 steps in order
+# (1) step ordering: a full successful dry-run exits 0 and shows all 9 steps in order
 # =====================================================================
 export XDG_STATE_HOME="${WORKDIR}/state1"; mkdir -p "$XDG_STATE_HOME"
 unset SOLVER_OFFLOAD_TEST_FAIL_AT
 OUT="$(run_dryrun "ordering-run")"
 CODE=$?
-EXPECTED_ORDER="preflight provision sync build stage return unstage destroy"
+EXPECTED_ORDER="preflight provision sync build stage return unstage verify destroy"
 ACTUAL_ORDER="$(echo "$OUT" | grep -oE '=== step: [a-z]+' | awk '{print $3}' | tr '\n' ' ' | sed 's/ $//')"
 if [ "$CODE" -eq 0 ] && [ "$ACTUAL_ORDER" = "$EXPECTED_ORDER" ]; then
-  common_test_pass "step ordering: all 8 steps run in the declared order on a clean dry-run"
+  common_test_pass "step ordering: all 9 steps run in the declared order on a clean dry-run"
 else
-  common_test_fail "step ordering: all 8 steps run in the declared order on a clean dry-run" "code=$CODE order=[$ACTUAL_ORDER] out=$OUT"
+  common_test_fail "step ordering: all 9 steps run in the declared order on a clean dry-run" "code=$CODE order=[$ACTUAL_ORDER] out=$OUT"
 fi
 
 # =====================================================================

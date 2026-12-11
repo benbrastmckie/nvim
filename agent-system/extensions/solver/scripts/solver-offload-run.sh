@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# solver-offload-run.sh - The resumable, eight-step cloud offload transport: provision, sync,
-# remote build, stage, return, unstage, destroy -- guaranteed disposal on every exit path.
+# solver-offload-run.sh - The resumable, nine-step cloud offload transport: provision, sync,
+# remote build, stage, return, unstage, verify, destroy -- guaranteed disposal on every exit
+# path.
 #
 # Usage:
 #   solver-offload-run.sh --repo DIR --package ROOTPKG --target TARGET
@@ -9,7 +10,12 @@
 #
 # STEPS (each recorded via runstate_mark, each individually idempotent, re-invocation with the
 # SAME --run-id resumes at the first incomplete step):
-#   preflight -> provision -> sync -> build -> stage -> return -> unstage -> destroy
+#   preflight -> provision -> sync -> build -> stage -> return -> unstage -> verify -> destroy
+#
+# The "verify" step is the REPLAY GATE: after unstage, `lake build --no-build` must report the
+# offloaded target already up-to-date. Exit 0 there is the replay proof; a non-zero exit means the
+# returned artifacts did NOT replay and the local side is about to solve again, which this
+# transport reports as a run FAILURE rather than exiting 0 and paying for the same solve twice.
 #
 # DRY-RUN (--dry-run, or SOLVER_OFFLOAD_DRY_RUN=1): every remote operation (SSH exec, file
 # transfer) is routed through _remote_exec/_remote_copy_to/_remote_copy_from, which under
@@ -225,7 +231,7 @@ else
 fi
 mkdir -p "$SCRATCH_ROOT"
 
-STEPS=(preflight provision sync build stage return unstage destroy)
+STEPS=(preflight provision sync build stage return unstage verify destroy)
 step_index() {
   local s i=0
   for s in "${STEPS[@]}"; do
@@ -340,7 +346,14 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
     build)
       # --package is ALWAYS passed explicitly (never the default root) -- see Phase 4's own
       # plan task list.
-      BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && cd ${REMOTE_REPO_DIR} && LAKE_ARTIFACT_CACHE=true elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
+      # LAKE_ARTIFACT_CACHE is EXPORTED once at the head of the remote shell, deliberately NOT
+      # written as a `VAR=value elan run ...` prefix: the prefix form scopes the assignment to the
+      # `lake build` command alone, so the `lake cache stage` after the `&&` -- which is what
+      # actually populates the staging set this transport carries home -- would never see it.
+      # LAKE_RESTORE_ARTIFACTS is exported alongside it for the same reason the local
+      # toolchain_lake_cached wrapper sets it: a step that reads the build directory rather than
+      # only the cache needs the artifacts materialised there.
+      BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && cd ${REMOTE_REPO_DIR} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
       REMOTE_LOG="/root/offload-build.log"
       REMOTE_SENTINEL="/root/offload-build.done"
       if [ "$DRY_RUN" -eq 1 ]; then
@@ -437,7 +450,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         mkdir -p "$(dirname "$LOCK_FILE")" 2>/dev/null || true
         (
           flock -w 300 9 || { echo "[FAIL] unstage: could not acquire lock within 300s" >&2; exit 1; }
-          toolchain_lake "$REPO" cache unstage "$STAGING_LOCAL"
+          toolchain_lake_cached "$REPO" cache unstage "$STAGING_LOCAL"
         ) 9>"$LOCK_FILE"
         unstage_rc=$?
       fi
@@ -446,6 +459,106 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         RUN_FAILED=1; break
       fi
       runstate_mark "$RUN_ID" "unstage"
+      ;;
+
+    verify)
+      # THE REPLAY GATE. This is the step that makes "the cloud solved it" mean "the local side
+      # does not solve it again". `lake build --no-build` runs NO jobs: it answers, before
+      # anything starts, whether the target is already up-to-date. Exit 0 with "All targets
+      # up-to-date (N jobs)." is the replay proof; a non-zero exit (measured: 3, with
+      # "error: target is out-of-date and needs to be rebuilt" naming the module) means the
+      # returned artifacts did not replay and this run is about to pay for the same solve twice.
+      #
+      # WHY PROSPECTIVE, NOT OBSERVED: a `ps` sample can only report that it did not happen to
+      # see a solver, and cannot exclude a short one. `--no-build` answers the question before any
+      # job is dispatched. The process census below is CORROBORATION on the real build that
+      # follows, not the gate itself.
+      #
+      # WHY INSIDE THE UNSTAGE LOCK: LAKE_ARTIFACT_CACHE restores are non-atomic with no hash
+      # check on read (lean4 #16924), so the gate reads the cache under the SAME exclusive lock
+      # file the unstage step writes it under, never after that lock is released.
+      if [ "$DRY_RUN" -eq 1 ]; then
+        # Dry-run exercises this step's control flow and its lock without invoking the real
+        # toolchain -- the staged content under dry-run is synthetic (no real .ltar archives), so
+        # a real `lake build --no-build` against it would report a genuine, meaningless failure.
+        # Same shape as the unstage step's own dry-run branch: a scratch lock file, so the
+        # locking behaviour itself stays under test.
+        CACHE_DIR="${SCRATCH_ROOT}/fake-unstage-lock-dir"
+        mkdir -p "$CACHE_DIR"
+        LOCK_FILE="${CACHE_DIR}/.solver-offload-unstage.lock"
+        (
+          flock -w 300 9 || { echo "[FAIL] verify: could not acquire lock within 300s" >&2; exit 1; }
+          echo "[DRY-RUN] would run: lake build --no-build --package ${ROOT_PKG} ${TARGET} (replay gate)"
+          echo "[DRY-RUN] would then sample for 'lean' and 'cvc5' processes for the whole of the real build"
+        ) 9>"$LOCK_FILE"
+        verify_rc=$?
+        if [ "$verify_rc" -ne 0 ]; then
+          echo "[FAIL] verify: dry-run gate branch failed" >&2
+          RUN_FAILED=1; break
+        fi
+      else
+        CACHE_DIR="$(toolchain_cache_dir "$REPO")"
+        LOCK_FILE="${CACHE_DIR}/.solver-offload-unstage.lock"
+        mkdir -p "$(dirname "$LOCK_FILE")" 2>/dev/null || true
+        GATE_OUT_FILE="${SCRATCH_ROOT}/verify-gate.out"
+        (
+          flock -w 300 9 || { echo "[FAIL] verify: could not acquire lock within 300s" >&2; exit 1; }
+          toolchain_lake_cached "$REPO" build --no-build --package "$ROOT_PKG" "$TARGET" \
+            > "$GATE_OUT_FILE" 2>&1
+        ) 9>"$LOCK_FILE"
+        gate_rc=$?
+        cat "$GATE_OUT_FILE" 2>/dev/null || true
+        if [ "$gate_rc" -ne 0 ]; then
+          echo "[FAIL] verify: the replay gate REFUSED -- 'lake build --no-build --package ${ROOT_PKG} ${TARGET}' exited ${gate_rc}, so the artifacts returned from the remote did NOT replay and this run would solve the same target again locally. The gate named:" >&2
+          grep -E 'out-of-date|needs to be rebuilt|error' "$GATE_OUT_FILE" >&2 2>/dev/null || echo "  (no out-of-date line in the gate's output -- see ${GATE_OUT_FILE})" >&2
+          echo "[FAIL] verify: this is a transport failure, not a warning -- a run that re-solves locally pays for the remote solve and then solves again. Do NOT weaken this gate to a warning; record the tree's state and the module named above." >&2
+          RUN_FAILED=1; break
+        fi
+        echo "[PASS] verify: replay gate clean -- '${TARGET}' is already up-to-date locally after unstage (no jobs to run)"
+
+        # CORROBORATION: run the real build and sample for solver processes for the whole of it.
+        # After a clean gate this build has no jobs to run, so ANY `lean` or `cvc5` process
+        # observed here is a solve the gate did not predict -- which fails the run with the
+        # sampled name.
+        #
+        # pgrep -x (EXACT process-name match), deliberately NOT pgrep -f: a full-command-line
+        # match would hit this sampler's own command line and the `elan run ... lake build`
+        # invocation itself, reporting a false positive on every single run. Writer liveness is
+        # `kill -0` on the captured PID, per context/patterns/bounded-build-waiter.md -- never
+        # `ps | grep` and never `pgrep -f`.
+        BUILD_LOG="${SCRATCH_ROOT}/verify-realbuild.log"
+        CENSUS_FILE="${SCRATCH_ROOT}/verify-census-hits"
+        rm -f "$CENSUS_FILE"
+        (
+          flock -w 300 9 || { echo "[FAIL] verify: could not acquire lock for the corroborating build within 300s" >&2; exit 1; }
+          toolchain_lake_cached "$REPO" build --package "$ROOT_PKG" "$TARGET" > "$BUILD_LOG" 2>&1 &
+          _build_pid=$!
+          while kill -0 "$_build_pid" 2>/dev/null; do
+            for _proc in lean cvc5; do
+              if pgrep -x "$_proc" >/dev/null 2>&1; then
+                echo "${_proc}" >> "$CENSUS_FILE"
+              fi
+            done
+            sleep 1
+          done
+          wait "$_build_pid"
+        ) 9>"$LOCK_FILE"
+        build_rc=$?
+        CENSUS_HITS=""
+        if [ -f "$CENSUS_FILE" ]; then
+          CENSUS_HITS="$(sort -u "$CENSUS_FILE" | tr '\n' ' ')"
+        fi
+        if [ "$build_rc" -ne 0 ]; then
+          echo "[FAIL] verify: the corroborating real build exited ${build_rc} even though the gate was clean -- see ${BUILD_LOG}" >&2
+          RUN_FAILED=1; break
+        fi
+        if [ -n "$CENSUS_HITS" ]; then
+          echo "[FAIL] verify: process census observed a LOCAL SOLVER running during a build the gate said had no jobs: ${CENSUS_HITS}-- the cloud already solved this target and the local side solved it again. This is the exact double payment the transport exists to prevent." >&2
+          RUN_FAILED=1; break
+        fi
+        echo "[PASS] verify: process census clean -- no 'lean' and no 'cvc5' process observed for the whole of the local build"
+      fi
+      runstate_mark "$RUN_ID" "verify"
       ;;
 
     destroy)
