@@ -13,9 +13,9 @@ next_project_number: 831
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,813,819,823,826,827,828,829,830 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,810,818,820,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,827 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,769,798,812,814,815,816,817,822 | 533,561,594,719,728,755,794,797,810 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,810,813,819,823,826,828,829,830 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,812,818,820,822,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,810 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,769,798,814,815,816,817 | 533,561,594,719,728,755,794,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
@@ -109,7 +109,6 @@ next_project_number: 831
 
 ### Solver Extension
 
-827 [IMPLEMENTING] — Make solver-offload-run.sh refuse rather than report, and...
 828 [PLANNED] — Give the offload resource model a deliverable concept, so a...
 829 [PLANNED] — Make the Hetzner capacity check able to refuse a doomed...
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
@@ -134,9 +133,9 @@ next_project_number: 831
 ### Cloud Offload
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
-826 [NOT STARTED] — Make a transported solve replay locally on a real control, so...
 810 [NOT STARTED] — Let one cloud offload run build several Lake targets on one...
   └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
+826 [NOT STARTED] — Make a transported solve replay locally on a real control, so...
 
 ### Uncategorized
 
@@ -177,12 +176,13 @@ next_project_number: 831
 ---
 
 ### 827. Offload run refuse and bound
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: general
 - **Topic**: solver-extension
 - **Dependencies**: Task 825
 - **Research**: [827_offload_run_refuse_and_bound/reports/01_offload-run-refuse-and-bound.md]
 - **Plan**: [827_offload_run_refuse_and_bound/plans/01_offload-run-refuse-and-bound.md]
+- **Summary**: [827_offload_run_refuse_and_bound/summaries/01_offload-run-refuse-and-bound-summary.md]
 
 **Description**: Make solver-offload-run.sh refuse rather than report, and bound its own build. Five fixes, all in that one file, each measured on a paid run rather than inferred. (1) BUILD_CMD issues one whole-target `lake build` with no bound: on a ccx43 (16 dedicated cores, 61 GiB) Lake took 16 concurrent solver-backed modules and the kernel killed 22 Lean processes and the cvc5 binary itself, building 6 of 118 modules with 77 OOM-kill events in dmesg. Lake v5.0.0-src+eb6cafb has NO job-ceiling option -- `-j`, `--jobs=N`, `--jobs N` all exit "unknown option" and `lake --help` lists no parallelism flag -- so the bound must come from asking Lake for a bounded explicit module list per invocation, which is how the consuming repository already bounds the same work (its own batch partition, capacity calibrated against available memory). The batch lists come FROM the repository being built, not from this transport: the transport must carry no repository-specific memory knowledge. (2) The cold path installs only jq and python3 and then invokes elan, so a cold boot dies at the first remote command with "bash: line 1: elan: command not found". solver-offload-snapshot.sh lines 142-147 already solve this for its own cold boot (apt-get build-essential curl git ca-certificates unzip jq, then elan-init, commented "paid ONCE here"), so the remedy is a shared bootstrap rather than a second copy -- or, if a cold Lean build is out of scope for this script, provision must REFUSE when no fingerprint-matching snapshot exists instead of falling back with an [INFO] line. (3) The build step's local poll deadline is hard-coded at 7200 s with no flag or env override, and on expiry the loop simply ends without setting the failure flag, so a timed-out build is recorded as PASSED, after which the run stages an empty directory and destroys a machine that was still working. Make the deadline configurable and record expiry as a failure. (4) The pin gate is asked its question before the dependency closure materializes, so on a freshly synced remote it reads no cvc5 lakefile and reports a pin it could not read -- the remote half of the assertion never fires. Move it after the closure exists. (5) That same invocation is joined with `;` rather than `&&`, so a remote assertion records but does not block. Why these belong in one task: they share one file, and three of them are why separate paid runs died.
 

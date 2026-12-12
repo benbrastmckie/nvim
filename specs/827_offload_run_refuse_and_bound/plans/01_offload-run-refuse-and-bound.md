@@ -1,7 +1,7 @@
 # Implementation Plan: Task #827
 
 - **Task**: 827 - Offload run refuse and bound
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: Task 825 (completed)
 - **Research Inputs**: specs/827_offload_run_refuse_and_bound/reports/01_offload-run-refuse-and-bound.md

@@ -1,10 +1,103 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 7,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/827_offload_run_refuse_and_bound/summaries/01_offload-run-refuse-and-bound-summary.md",
+      "summary": "All five solver-offload-run.sh fixes landed and verified: configurable build deadline with expiry-as-failure, cold-boot snapshot refusal, additive &&-joined pin gate, optional --batch-list with a per-batch bounded build loop, and a clean redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Landed all five described defects in agent-system/extensions/solver/scripts/solver-offload-run.sh across six serial phases (configurable build deadline recording expiry as failure, cold-boot snapshot refusal, an additive &&-joined pin gate after each side's dependency closure, an optional --batch-list per-batch bounded build loop, and a redeploy). The dry-run suite grew from 47 to 65 passing cases, the replay-gate suite stays at 26/26, and the deployed mirror is byte-identical to the source store with deploy-headless.sh reporting a clean 43/43-check verification."
+  },
+  "modified_files": [
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a command string is composed locally then wrapped in a remote `bash -c '...'` (single-quoted) invocation, any already-embedded single quotes inside that string (e.g. `$(tr -d '[:space:]' < file)`) only survive if every unquoted segment between quote-toggle points contains NO whitespace -- whitespace in an unquoted segment splits the remote command into multiple words. When adding new content to such a string, prefer resolving any complex sub-parsing (e.g. jq filters with pipes/spaces) LOCALLY and embedding only the final literal result, rather than adding more single-quoted fragments to the remote string.",
+      "category": "PATTERN",
+      "source_artifact": "specs/827_offload_run_refuse_and_bound/summaries/01_offload-run-refuse-and-bound-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "bash quoting",
+        "remote command composition",
+        "ssh exec string",
+        "single-quote nesting",
+        "lake toolchain"
+      ]
+    },
+    {
+      "content": "A `# shellcheck disable=SC2034` comment placed above a single physical line that assigns multiple variables separated by semicolons (e.g. `A=1; B=2; C=3`) only suppresses the warning for the FIRST variable on that line, not all of them. Each variable needing suppression must be on its own line with its own disable comment immediately above it.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/827_offload_run_refuse_and_bound/summaries/01_offload-run-refuse-and-bound-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "shellcheck",
+        "SC2034",
+        "disable comment",
+        "semicolon-joined assignment"
+      ]
+    },
+    {
+      "content": "For an existence-gated shell clause that must be a no-op PASS when the gated file is absent but must BLOCK (propagate a non-zero exit) when the file is present and fails, use `{ ! [ -f FILE ] || CMD ; }` rather than `{ [ -f FILE ] && CMD ; }`. The latter's brace-group exit status is non-zero whenever the file is simply absent (the `&&` short-circuits on the failed `-f` test), which is wrong whenever this clause is itself joined with `&&` into a surrounding command chain -- it would abort the whole chain on mere absence. The `! ... || ...` form is true (a pass) on absence and still propagates CMD's own exit code when CMD actually runs.",
+      "category": "PATTERN",
+      "source_artifact": "specs/827_offload_run_refuse_and_bound/summaries/01_offload-run-refuse-and-bound-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "existence-gated shell clause",
+        "repo-agnostic transport",
+        "bash brace group exit status",
+        "&&-join vs ;-join"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Lake build concurrency (Lake v5.0.0-src+eb6cafb)",
+      "value": "Lake has no job-ceiling CLI flag at all -- `-j`, `--jobs=N`, and `--jobs N` all exit with 'unknown option', and `lake --help` lists no parallelism flag. Lake's own default concurrency is a fixed 8 concurrent jobs regardless of `nproc` (not scaled to core count), so memory-per-job scales with available RAM at a fixed job count rather than with core count. The only way to bound Lake's own concurrency is `LEAN_NUM_THREADS` set on the `lake` process, or bounding the module list Lake is even offered (a batch partition).",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+    },
+    {
+      "subject": "check-controls.sh --emit-batches JSON-Lines schema (consuming repository)",
+      "value": "Writes one JSON object per batch, in build order, before the pin gate and before any build: {\"batch\":N,\"total_weight\":W,\"modules\":[\"Fully.Qualified.Name\", ...]}. A non-zero exit means the generated module tree was stale when the partition was computed -- the file is still written but a consumer must treat that as 'do not use this file', a hard refusal rather than a warning. The file deliberately carries no per-module weight constant or capacity figure, so a consumer needs no repository-specific memory knowledge -- it only ever consumes an already-computed partition.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+    },
+    {
+      "subject": "solver-offload-run.sh's BUILD_CMD string and its reliance on a single-quote-balance idiom",
+      "value": "BUILD_CMD is composed locally then wrapped in a remote `bash -c '...'` single-quoted invocation. The existing `$(tr -d '[:space:]' < lean-toolchain)` idiom survives that wrapping only because every unquoted segment between its quote-toggle points contains no whitespace. Adding a new jq pipe filter directly into this string (e.g. `.modules | join(\" \")`, which contains a space) would break this balance and silently corrupt the composed remote command. The correct remedy, applied in this task, is to resolve any such sub-parsing locally and embed only the final literal result -- never add more single-quoted fragments containing whitespace to the remote string.",
+      "predicate": "constraint is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+    },
+    {
+      "subject": "check-pins.sh's own documented asymmetry between the remote and local hops of an offload transport",
+      "value": "On a freshly cloned remote, the dependency closure (.lake/packages) does not exist yet when a pin-assertion gate would run before any build -- the gate 'asserts nothing at all' there, not a check that failed. On the local hop, the developer's own built tree already has a real closure, so the same gate there is meaningful immediately. A pin gate added to a transport must therefore run the remote hop's check AFTER the real dependency build, never before it, even though an analogous regeneration clause on the same transport correctly runs BEFORE the build for an unrelated reason (populating a glob-resolved generated module set).",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797091276_04c57e",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 6,
+    "phases_total": 6
   }
 }

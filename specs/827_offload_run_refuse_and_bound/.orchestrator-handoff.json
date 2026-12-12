@@ -1,28 +1,20 @@
 {
-  "task_number": 827,
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
+  "status": "implemented",
+  "dispatch_seq": 7,
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Wrote a six-phase light-tier plan for the five solver-offload-run.sh fixes: configurable build deadline with expiry recorded as failure, cold-boot refusal instead of an unsurvivable fallback, an additive and-joined check-pins.sh gate placed after each side's dependency closure, an optional caller-supplied batch-list input with a hard refusal contract, the per-batch lake build loop, and a closing redeploy phase declaring __WHOLE_TREE__. Resolved the three design choices research deliberately deferred: implement the --emit-batches consumer path rather than LEAN_NUM_THREADS, refuse on a missing snapshot rather than extract a shared bootstrap, and never invert the existing deliberate semicolon-join. Re-checked every cited line number against live source and confirmed all five defects unchanged. Recorded one issue (light-tier size overage, 18648 bytes against the ~10KB advisory target, accepted rather than deleting measured suite lists) and one win (the validator's Tier Justification measurement check caught two under-verified lines and surfaced that the cloud-offload.md documentation work was outside this task's one-file scope).",
+  "summary": "Landed all five described defects in solver-offload-run.sh across six serial phases: a configurable build deadline that records expiry as failure, a hard refusal on a missing fingerprint-matching snapshot, an additive &&-joined pin gate after each side's dependency closure materializes, an optional caller-supplied --batch-list mode with a per-batch bounded build loop, and a final redeploy. The dry-run suite grew from 47 to 65 passing cases and the replay-gate suite stays at 26/26; the deployed mirror is byte-identical to the source store with deploy-headless.sh reporting a clean 43/43-check verification.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/827_offload_run_refuse_and_bound/plans/01_offload-run-refuse-and-bound.md",
-      "summary": "Six-phase light-tier plan landing all five solver-offload-run.sh fixes plus redeploy, with the three research-deferred design decisions recorded."
+      "type": "summary",
+      "path": "specs/827_offload_run_refuse_and_bound/summaries/01_offload-run-refuse-and-bound-summary.md",
+      "summary": "All five solver-offload-run.sh fixes landed and verified, with plan deviations and decisions recorded."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/827_offload_run_refuse_and_bound/handoffs/phase-6-handoff-20261212T184500Z.md",
+      "summary": "Phase 6 (final) progressive handoff recording completion state, key decisions, and what not to try."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; all five defects re-confirmed against live source and the three deferred design choices are now decided and recorded, so no further research, revision, or division is needed.",
-    "evidence": [
-      "all five cited line numbers re-checked live this round and confirmed unchanged",
-      "three research-deferred decisions resolved in the plan's Decisions section with grounds",
-      "every phase's Tier Justification measured by a single suite_selection_select call over its declared path set",
-      "validate-artifact.sh passes with one advisory size warning only"
-    ]
-  },
-  "session_id": "sess_1797091276_04c57e_827",
-  "dispatch_seq": 4
+  ]
 }
