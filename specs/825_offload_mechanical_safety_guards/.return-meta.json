@@ -1,101 +1,65 @@
 {
-  "status": "researched",
-  "dispatch_seq": 1,
+  "status": "planned",
+  "dispatch_seq": 2,
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/825_offload_mechanical_safety_guards/reports/01_offload-safety-guards-research.md",
-      "summary": "Confirms all three offload safety gaps against code and run records, corrects the description's cost figures, and decides an owner-stamp reap predicate, a three-outcome cost-on-close rule, and a policy-level cumulative ceiling."
+      "type": "plan",
+      "path": "specs/825_offload_mechanical_safety_guards/plans/01_offload-mechanical-safety-guards.md",
+      "summary": "Four-phase plan: owner-stamped reap predicate, explicit cost state on every close, cumulative ceiling checked before each rental, then docs and a redeploy of this repository only."
     }
   ],
-  "next_steps": "Create a four-phase implementation plan (Guard 1, Guard 2, Guard 3, docs and redeploy) from the report's Decisions and Recommendations.",
+  "next_steps": "Run /orchestrate 825 to execute the plan",
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "Three small guards with a real order (the owner stamp feeds the cumulative check, cost-on-close feeds its sum) across about twelve files, ending in a redeploy to three repositories.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against re-validated research and a green measured baseline; three departures from the report are decided and recorded, none needing research, division, or a user ruling.",
     "evidence": [
-      "premise claims checked: Guards 1 and 3 confirmed; Guard 2 confirmed but its cited figures corrected (5 machines, 4 costed, 3.1017 USD)",
-      "no open unknown blocks planning; one bounded judgment left to the planner (reap-found-nothing cost outcome)",
-      "about 90 lines over 7 scripts plus 5 test suites and 3 docs; dependency order 1 -> 2 -> 3 -> docs/redeploy",
-      "not divisible: all three guards edit solver-offload-runstate-lib.sh and two edit solver-offload-run.sh",
-      "risk: shared territory with not-started tasks 810 and 812; guard is ineffective in any repository not redeployed"
+      "premise re-validated at ba626c9be: reap loop, run-record cost figures (5 rented, 4 costed, 2.6586 USD), policy ceiling, and deployed-copy state all confirmed or corrected",
+      "baseline measured: 12 covering suites pass from the source store in 31 s; shellcheck 0 findings; gates 3, 4, 5, 13, 26 green",
+      "report Decision 5 corrected: no-resource needs disposal evidence because dispose_owned_by_label never resolves a recovered intent entry",
+      "report Decision 8 corrected: an open same-owner record is charged, not refused, to avoid serializing concurrent offloads",
+      "redeploy limited to this repository under the pull-only consumer rule; sapience-hackathon and sf1-engine stay exposed until reloaded from inside"
     ]
   },
-  "landing_target": {
-    "resolved": true,
-    "kind": "library module",
-    "target": "agent-system/extensions/solver/scripts/ (solver-offload-reap.sh, solver-offload-run.sh, solver-offload-ledger.sh, lib/solver-offload-runstate-lib.sh, lib/solver-offload-policy-lib.sh), documented in agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md and offload-authorization.md",
-    "obstruction": null
-  },
-  "proposed_file_scope": [
-    "agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh",
-    "agent-system/extensions/solver/scripts/lib/solver-offload-policy-lib.sh",
-    "agent-system/extensions/solver/scripts/solver-offload-reap.sh",
-    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
-    "agent-system/extensions/solver/scripts/solver-offload-snapshot.sh",
-    "agent-system/extensions/solver/scripts/solver-offload-ledger.sh",
-    "agent-system/extensions/solver/scripts/solver-offload-estimate.sh",
-    "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh",
-    "agent-system/extensions/solver/scripts/tests/test-solver-offload-ledger.sh",
-    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
-    "agent-system/extensions/solver/scripts/tests/test-solver-offload-policy.sh",
-    "agent-system/extensions/solver/scripts/tests/test-solver-offload-estimate.sh",
-    "agent-system/extensions/solver/context/project/solver/domain/offload-policy.json",
-    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
-    "agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md",
-    "agent-system/extensions/solver/index-entries.json"
-  ],
-  "modified_files": [
-    "specs/825_offload_mechanical_safety_guards/reports/01_offload-safety-guards-research.md"
-  ],
   "memory_candidates": [
     {
-      "content": "solver-offload run.json is not a heartbeat: nothing writes to it between the sync and build marks (measured 3141-3724 s on completed runs, 7200 s by design), so any staleness-based orphan test under two hours would classify a healthy mid-build run as dead.",
+      "content": "In the solver offload transport, a run record alone cannot prove no machine existed. dispose_owned_by_label deliberately never resolves a recovered intent entry (id_known false) to the real id it finds by label query, so a create call that succeeded but returned no parseable id leaves an intent-only resources[] on a run that was billed. Any rule inferring zero cost or nothing-rented from the absence of an id_known true server needs the closing site own disposal evidence as well.",
       "category": "INSIGHT",
-      "source_artifact": "specs/825_offload_mechanical_safety_guards/reports/01_offload-safety-guards-research.md",
-      "confidence": 0.9,
-      "suggested_keywords": [
-        "solver-offload",
-        "reap",
-        "staleness",
-        "run.json",
-        "orphan"
-      ]
-    },
-    {
-      "content": "CLAUDE_CODE_SESSION_ID is inherited by every subagent of a root Claude Code session and is already used as an ownership stamp (skill-base.sh cc_session_id, matched in subagent-postflight.sh with a no-match-acts-on-nothing fail-safe); it is the available key for scoping shared on-disk state to one session.",
-      "category": "PATTERN",
-      "source_artifact": "specs/825_offload_mechanical_safety_guards/reports/01_offload-safety-guards-research.md",
+      "source_artifact": "specs/825_offload_mechanical_safety_guards/plans/01_offload-mechanical-safety-guards.md",
       "confidence": 0.85,
       "suggested_keywords": [
-        "CLAUDE_CODE_SESSION_ID",
-        "ownership",
-        "session",
-        "shared state"
-      ]
-    },
-    {
-      "content": "solver-offload-estimate.sh takes its cost range from every closed run record with a non-null cost_usd, and jq evaluates 0 // empty as 0, so writing an explicit zero cost on a failed or nothing-rented run pulls the estimate low end to zero unless the estimator filters on the cost basis.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/825_offload_mechanical_safety_guards/reports/01_offload-safety-guards-research.md",
-      "confidence": 0.9,
-      "suggested_keywords": [
         "solver-offload",
-        "estimate",
-        "cost_usd",
-        "jq",
-        "ledger"
+        "dispose_owned_by_label",
+        "intent entry",
+        "cost_basis",
+        "run.json"
       ]
     }
   ],
   "metadata": {
     "session_id": "sess_1797069855_ffcba7_825",
-    "agent_type": "solver-research-agent",
-    "duration_seconds": 900,
+    "agent_type": "planner-agent",
+    "duration_seconds": 858,
     "delegation_depth": 1,
     "delegation_path": [
       "orchestrator",
-      "research",
-      "solver-research-agent"
+      "plan",
+      "planner-agent"
+    ],
+    "phase_count": 4,
+    "estimated_hours": 5,
+    "dependency_waves": [
+      [
+        1
+      ],
+      [
+        2
+      ],
+      [
+        3
+      ],
+      [
+        4
+      ]
     ]
   }
 }

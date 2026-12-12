@@ -1,0 +1,27 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "dispatch_seq": 2,
+  "summary": "Wrote a four-phase, 5-hour plan for the three offload guards: owner-stamped reap predicate, explicit cost state on every close, cumulative ceiling before each rental, then docs and a redeploy of this repository. It corrects two research decisions (zero-cost rule, open-sibling refusal) and limits the redeploy to this repository, leaving sapience-hackathon and sf1-engine exposed until each is reloaded from inside. Baseline suites and gates were measured green at ba626c9be; four issue-log entries recorded.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/825_offload_mechanical_safety_guards/plans/01_offload-mechanical-safety-guards.md",
+      "summary": "Four-phase plan: owner-stamped reap predicate, explicit cost state on every close, cumulative ceiling checked before each rental, then docs and a redeploy of this repository only."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 4,
+  "blockers": [],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against re-validated research and a green measured baseline; three departures from the report are decided and recorded, none needing research, division, or a user ruling.",
+    "evidence": [
+      "premise re-validated at ba626c9be: reap loop, run-record cost figures (5 rented, 4 costed, 2.6586 USD), policy ceiling, and deployed-copy state all confirmed or corrected",
+      "baseline measured: 12 covering suites pass from the source store in 31 s; shellcheck 0 findings; gates 3, 4, 5, 13, 26 green",
+      "report Decision 5 corrected: no-resource needs disposal evidence because dispose_owned_by_label never resolves a recovered intent entry",
+      "report Decision 8 corrected: an open same-owner record is charged, not refused, to avoid serializing concurrent offloads",
+      "redeploy limited to this repository under the pull-only consumer rule; sapience-hackathon and sf1-engine stay exposed until reloaded from inside"
+    ]
+  }
+}
