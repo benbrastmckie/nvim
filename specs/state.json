@@ -11246,18 +11246,37 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797024928_2a624d",
-    "recorded_at": "2026-12-11T21:38:31Z",
+    "session_id": "sess_1797069855_ffcba7",
+    "recorded_at": "2026-12-12T11:40:23Z",
     "tasks": [
       {
-        "number": 807,
-        "title": "Find why the offload replay gate refuses a real control whose import closure crosses a sibling module and a Lean-only package",
-        "outcome": "hold",
-        "milestone": null
+        "number": 825,
+        "title": "offload_mechanical_safety_guards",
+        "outcome": "completed",
+        "milestone": "M25"
       }
     ],
-    "milestones": [],
-    "route_verdicts": [],
+    "milestones": [
+      "M25"
+    ],
+    "route_verdicts": [
+      {
+        "task": 825,
+        "verdict": "phased_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 825,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      }
+    ],
     "spawned_tasks": []
   }
 }
