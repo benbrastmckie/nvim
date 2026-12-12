@@ -3,27 +3,37 @@
 - **Task**: 826 - Make a transported solve replay locally on a real control (offload replay artifact pinning)
 - **Status**: [BLOCKED]
 - **Started**: 2026-12-12T19:49:15Z
-- **Completed**: 2026-12-12T20:33:15Z
-- **Effort**: about 45 minutes of agent time; 0.00 USD rented; no solve run in either place
-- **Dependencies**: One live cross-repository dependency: a real (non-dry-run) rented run of the
-  consuming repository (`/home/benjamin/Projects/Sapience/sapience-hackathon`) reaching its
-  `verify` step. None exists.
+- **Completed**: 2026-12-12T22:10:00Z (dispatch 6; not a completed task: the last phase is held)
+- **Effort**: about 45 minutes of agent time in dispatch 3 and 80 in dispatch 6; **0.4431 USD
+  rented** (one run, `ccx43`/`hel1`, one billed hour, against the 5.00 USD ceiling); the solve
+  ran on the rented machine only, nothing was solved locally
+- **Dependencies**: One owner ruling: whether the completion criterion is met without a `verify`
+  mark in a run record (see Overview).
 - **Artifacts**: plans/01_replay-transport-instruments.md, reports/01_offload-replay-artifact-pinning.md,
-  handoffs/phase-{1..7}-handoff-*.md, records/full-sweep-owed.jsonl
+  records/replay-witness.md, records/local-gate-preflight.md, handoffs/phase-{1..9}-handoff-*.md,
+  records/full-sweep-owed.jsonl
 - **Standards**: summary-format.md, status-markers.md, artifact-management.md, tasks.md
 
 ## Overview
 
-Six of seven phases are closed and committed. The four transport-side instruments the owner's
-recorded decision named are landed in the source store and redeployed here: the same-source
-link-divergence cases in the synthetic replay-gate control, a remote probe that captures the
-native artifacts whether or not a module's key names them, a cross-machine diagnostic wired into
-the `verify` step, and a corrected "Cross-Machine Freshness" account in `cloud-offload.md`.
+Eight of nine phases are closed and committed. Phases 1-6 landed the four transport-side
+instruments the owner's first decision named and redeployed them. Dispatch 6 spent the owner's
+second authorization: one rented run of one control, `ControlsReach`, from this repository's
+deployed transport against the durable consuming checkout at its committed flag.
 
-**The task's completion criterion is not met.** No real control's transported artifacts have
-been accepted by the local toolchain. The final phase is `[BLOCKED]`: no closed, non-dry-run run
-record for the consuming repository carries a `verify` step. Nothing was rented, provisioned,
-reaped or solved by this dispatch. A blocking decision on how to obtain the witness is returned.
+**The replay gate passed on a real control for the first time on record.** Run
+`t826-witness-reach-1797109054` returned its artifacts, the local toolchain accepted them
+(`lake build --no-build` exit 0, `Replayed LogosAgentSystems.SF1.Controls.Reach`, `All targets
+up-to-date (1313 jobs).`), and the pin gate was clean. Remote and local keys agree at
+`2d29b0f688fbcfc6`, where the same gate had exited 3 one minute before launch.
+
+**The run nonetheless closed as FAILED and the completion criterion is not claimed.** The
+`verify` step's process census matches `lean` machine-wide, and another Claude Code session's
+Lean language server was running; one census sample named `lean`, the step failed, and `steps[]`
+carries no `verify`. A PID-recording sampler attributes the hit to that server's two processes
+and nothing else, and an `strace` execve census of the same build repeated at zero cost shows no
+`lean` and no `cvc5`. Whether that satisfies the criterion without the mark is returned as a
+blocking owner decision. The final phase is `[BLOCKED]` on it.
 
 ## What Changed
 
@@ -64,7 +74,41 @@ on a synthetic pair and untaken. Both registration descriptions were rewritten.
 
 **Phase 6, redeploy** (`a078c8887`). `deploy-headless.sh` landed `RESULT=landed_verify_clean`.
 
-### Verification, as observed
+**Phases 7-9, dispatch 6** (`3cf628996`, `2983124c6`; Phase 9 uncommitted, held).
+
+- *The run* (Phase 8). `solver-offload-run.sh --repo
+  /home/benjamin/Projects/Sapience/sapience-hackathon --package LogosAgentSystems --target
+  ControlsReach`, warm snapshot `467988095`, 3230 s wall (remote module build 2773 s), server
+  destroyed, 0 servers on the account afterwards. Cost as the ledger recorded it: 0.4431 USD,
+  `billed-hours`. Steps: `opened, preflight, provision, sync, build, stage, return, unstage,
+  destroy`.
+- *The verify step, part by part.* Replay gate: exit 0. Pin gate: `every pin agrees`.
+  Corroborating build: exit 0, `Build completed successfully (1313 jobs).` Process census: one
+  sample, `lean`; `[FAIL] verify: process census observed a LOCAL SOLVER`.
+- *Attribution.* 2684 one-second samples over the run: `cvc5` in none; from `unstage` to close,
+  all 238 read `lean=[3656852,4171582]`, the `--worker` and `--server` of a `lean-lsp-mcp` server
+  under a separate session in `hackathon-frontend`, started 08:03 and 00:41 local. Seen before
+  launch, not touched, and reported to the orchestrator at launch.
+- *Exact census, zero cost, 21:52:55Z.* Gate form again: exit 0, output byte-identical to the
+  transport's. Corroborating build under `strace -f -e trace=execve`: `bash` 1, `tr` 1, `elan` 1,
+  `lake` 1, `git` 36; no `lean`, no `cvc5`.
+- *The pre-flight* (Phase 7, closed with exclusions). Before launch: checkout clean at `7f208c0`,
+  gate exit 3, class `refused-replay` at job 1312/1313, stored `1d8fc34e1a2c893e` against
+  recompute `2d29b0f688fbcfc6`. The plan revision that sequenced a local evaluation of
+  `task808-run3c`'s payload before the rental landed three minutes after launch; its unstage
+  half is closed as four reasoned exclusions.
+- *Found along the way.* `task808-run3c`'s archives (no flag, 2026-12-11) and this run's are
+  byte-identical; only the key differs, `f06271cf338d8065` against `2d29b0f688fbcfc6`.
+- *Evidence.* The transport preserves nothing when the census fails after a passing gate. The
+  step's scratch files and this dispatch's sampler and execve logs were copied into the run
+  record with `runstate_preserve_evidence` under two new labels; `steps[]`, `closed_at` and the
+  cost fields are as the run wrote them.
+- *Scoped verification.* `verify-touched.sh --task-dir` over the two records and the plan: 102
+  passed, 0 failed (1 suite selected, 2 owed, 1 no-suite-by-class). Phases 7 and 8 declare
+  `Verification Tier: full`; the complete gate set was not run by this dispatch and is deferred
+  to the once-per-batch close. No source-store path was touched, so no redeploy was needed.
+
+### Verification, as observed (Phases 1-6)
 
 | Check | Result |
 |---|---|
@@ -128,7 +172,17 @@ Each description claim was checked against the report, the plan and live state.
 - **Seed-pinning was re-run here before being recorded as verified**: seed unstaged in the
   dependency's directory gives `Unpacked Dep.Basic`, `Unpacked Dep`, equal `.so` sha256, equal
   root key and gate exit 0; unstaged in the root's directory it is missed silently, gate exit 3.
-- **No rental.** The plan forbids one under every outcome of the final phase.
+- **One rental, on the owner's cycle-3 authorization**, estimated 0.44-0.89 USD from the
+  ledger's own spread, under the 5.00 USD ceiling; the campaign check admitted it at 0 spent.
+  The authorization is spent and no second run was launched.
+- **The other session's `lean` processes were left alone.** They were seen before launch and
+  would foreseeably trip the census. Stopping them was not this task's to do, and wrapping or
+  narrowing the census to get a mark would have been changing a gate to pass it. The run went
+  ahead because the gate verdict was the open question and is independent of the census.
+- **The criterion is not claimed.** The revised plan admits a claim on a local gate exit 0
+  against a flagged payload, which is on record; the owner's recorded obligation names the
+  `verify` mark only, and the transport reported FAIL. Setting that FAIL aside is the owner's
+  call.
 
 ## Plan Deviations
 
@@ -145,7 +199,14 @@ Each description claim was checked against the report, the plan and live state.
   Finding 6, not its Finding 2 or Appendix; each was re-read from both traces.
 - **Task 7.1** altered: each record matching the query is additionally checked for being a real
   run.
-- **Tasks 7.2 and 7.3** skipped: neither outcome occurred.
+- **Tasks 7.2 and 7.3** (of the plan as it stood in dispatch 3) skipped: neither outcome occurred.
+- **Dispatch 6, ordering**: the rental (now Phase 8) ran before the local pre-flight (now Phase
+  7) was in the plan. Phase 8's first task, the go/no-go gate, is skipped with that reason.
+- **Phase 7** closed `[COMPLETED WITH EXCLUSIONS]`: the unstage of `task808-run3c`'s payload, the
+  refusal diagnostic, the two `records/local-gate*.out` files and the go/no-go sentence.
+- **Phase 9, record order** altered: the witness record leads with the run's verdict and points
+  to `records/local-gate-preflight.md` for the pre-flight.
+- **Evidence preservation** added: two labels appended to a closed run record's `evidence[]`.
 
 ## Impacts
 
@@ -153,10 +214,15 @@ Each description claim was checked against the report, the plan and live state.
   never built locally, and leaves the build directory as found.
 - A run under the flag brings home native digests, Lake hashes and link traces. The link traces
   are the capture that answers both open questions about seed-pinning on a real pair.
-- **The consuming repository does not have these instruments.** Its deployed
-  `solver-offload-remote-probe.sh` and `solver-offload-toolchain-lib.sh` differ from the source
-  store (126 and 228 lines there, 201 and 586 here). A run launched from its own deployed scripts
-  before a redeploy there carries neither. Nothing was changed there.
+- **The consuming repository now has these instruments.** Read at 21:57Z, its deployed
+  `solver-offload-remote-probe.sh`, `solver-offload-toolchain-lib.sh` and `solver-offload-run.sh`
+  equal this source store's; another session regenerated that tree at 21:15:48Z. Dispatch 3
+  measured 126 and 228 lines there. Nothing was changed there by this task.
+- **In the consuming checkout**, untracked only: two artifacts in the toolchain's shared Lake
+  cache, the restored `Reach` build products, and regenerated variants under the ignored
+  `Controls/Generated/`. `git status --porcelain` is empty at `7f208c0`.
+- **`ControlsReach` is now up to date locally** from the rented build. A local `lake build` of
+  that target replays and does not solve, for as long as the checkout's sources and pins stand.
 - The redeploy here carried the pre-existing uncommitted edit to
   `agent-system/extensions/core/index-entries.json` into the deployed tree. This task did not
   stage that file.
@@ -165,9 +231,15 @@ Each description claim was checked against the report, the plan and live state.
 
 ## Follow-ups
 
-- **The witness.** Blocked on the returned decision. Measured for it: three earlier real
-  `ControlsReach` runs on `ccx43`/`hel1` took 56-65 minutes end to end and are recorded at
-  0.4431, 0.8862 and 0.8862 USD.
+- **The criterion.** Blocked on the returned decision: accept the gate's exit 0, the clean pin
+  gate and the attributed census as the witness; or require a clean `verify` mark, which needs
+  the other session's language server stopped and a new authorization for a second run; or fix
+  the census first.
+- **The census cannot pass beside a Lean language server.** `pgrep -x lean` is machine-wide. A
+  census scoped to the corroborating build's own process tree would keep everything it is there
+  to detect. Not built here: it changes a gate, and needs its own plan, suite cases and redeploy.
+- **A census failure after a passing gate preserves nothing.** Only the gate-refusal branch
+  calls `runstate_preserve_evidence`. Not built here.
 - **Record a dry run on the run record.** A `dry_run` field would let a reader tell a real
   `verify` mark from a dry-run one without inspecting evidence. Not built here.
 - **Preserve a passing gate's output and census.** Only the `verify` mark survives a pass.
@@ -182,8 +254,11 @@ Each description claim was checked against the report, the plan and live state.
 
 - Plan: specs/826_offload_replay_artifact_pinning/plans/01_replay-transport-instruments.md
 - Report: specs/826_offload_replay_artifact_pinning/reports/01_offload-replay-artifact-pinning.md
-- Hold: specs/826_offload_replay_artifact_pinning/handoffs/phase-7-handoff-20261212T203214Z.md
+- Witness record: specs/826_offload_replay_artifact_pinning/records/replay-witness.md
+- Pre-flight record: specs/826_offload_replay_artifact_pinning/records/local-gate-preflight.md
+- Hold: specs/826_offload_replay_artifact_pinning/handoffs/phase-9-handoff-20261212T220501Z.md
+- Run record: `~/.local/state/solver-offload/runs/t826-witness-reach-1797109054/`
 - Decision of record: specs/826_offload_replay_artifact_pinning/.decisions.json
 - Run records read: `~/.local/state/solver-offload/runs/{t39-dryrun-1797096615,t39-controlsgen-1797096728,run-20261211T195406Z-1253823,task808-run1,task808-run2,task808-run3c}/`
-- Issue log: specs/826_offload_replay_artifact_pinning/issues.jsonl (five entries this dispatch:
-  two wins, three issues)
+- Issue log: specs/826_offload_replay_artifact_pinning/issues.jsonl (dispatch 3: five entries;
+  dispatch 6: six entries, two wins and four issues)

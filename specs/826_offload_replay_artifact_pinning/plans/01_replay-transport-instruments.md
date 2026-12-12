@@ -862,18 +862,21 @@ on the module's own recorded source hash, which the flag does not touch.
   its probe's `so-digests.txt` names real libraries rather than a stand-in.
 - No second run was launched on this authorization.
 
-### Phase 9: Record the Replay Witness and Close Honestly [NOT STARTED]
+### Phase 9: Record the Replay Witness and Close Honestly [BLOCKED]
 
 **Goal**: `records/replay-witness.md` states exactly what was shown and what was not, from the
 records it was read out of, and the completion criterion is claimed only if a `verify` mark was
 earned.
 
 **Tasks**:
-- [ ] Write `records/replay-witness.md` covering, in order: Phase 7's free local evaluation -- the
+- [x] *(altered: the record leads with the run's verdict and points to
+      `records/local-gate-preflight.md` for the pre-flight, which evaluated the gate before the
+      unstage only)* Write `records/replay-witness.md` covering, in order: Phase 7's free local evaluation -- the
       first genuine evaluation of the gate against returned artifacts on record -- with its failure
       class and its diagnostic lines; Phase 8's outcome with its run id and cost; and which of the
       two, if either, meets the criterion.
-- [ ] State what the historical record does NOT show, so it is not re-read as evidence later:
+- [x] *(re-read from the four run records: last job tags `[702/1308]`, `[701/1142]`,
+      `[703/1308]`; seven native libraries named, not three)* State what the historical record does NOT show, so it is not re-read as evidence later:
       `task808-run1`, `task808-run2` and `task808-run3c` each reached `unstage` and then failed
       `verify` inside the cvc5 package's own native static libraries (`libcvc5.a`, `libcadical.a`,
       `libgmp.a`) at job 666-703 of 1308, in the ephemeral clone
@@ -882,10 +885,17 @@ earned.
       not a refused replay and says nothing about the returned artifacts. The one record carrying a
       `verify` mark, `t39-dryrun-1797096615`, marked `build` through `verify` at the same timestamp
       17:31:22Z under `--dry-run` and ran no gate.
-- [ ] Claim the criterion only on a `verify` mark from Phase 8, or on a Phase 7 gate exit 0 against
+- [ ] *(open -- the one live blocker. No `verify` mark was earned: the census failed the arm
+      after a passing gate and a clean pin gate. A local gate exit 0 against a payload built
+      under the flag IS on record, with an execve census showing no `lean` and no `cvc5` started
+      by the build; but claiming on it means setting aside a FAIL the transport itself reported,
+      and the owner's recorded obligation names the `verify` mark only. The criterion is NOT
+      claimed; a blocking decision is returned.)* Claim the criterion only on a `verify` mark from Phase 8, or on a Phase 7 gate exit 0 against
       a payload the record shows was built under the flag. On anything else, state the condition
       still outstanding and return `partial` with that as the one live blocker.
-- [ ] Record whether the consuming repository's deployed `solver-offload-remote-probe.sh` and
+- [x] *(read 21:57Z: both now EQUAL this source store's, 201 and 586 lines, as does
+      `solver-offload-run.sh`; that tree was regenerated at 21:15:48Z by another session. Nothing
+      changed there by this task.)* Record whether the consuming repository's deployed `solver-offload-remote-probe.sh` and
       `solver-offload-toolchain-lib.sh` equal this source store's, and change nothing there.
       Measured at the prior round: both DIFFER (126 and 228 lines deployed there against 201 and
       586 in the source store), so a run launched from THAT repository's own deployed scripts would
