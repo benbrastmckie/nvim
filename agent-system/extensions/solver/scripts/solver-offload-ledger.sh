@@ -10,6 +10,7 @@
 #   solver-offload-ledger.sh record-load <run_id> [<bytes_available>]
 #   solver-offload-ledger.sh record-candidate <target> <estimate_low_usd> <estimate_high_usd> <reason>
 #   solver-offload-ledger.sh view [--target NAME]
+#   solver-offload-ledger.sh check-campaign <run_id> <ceiling_usd>
 #
 # record-cost      writes a CLOSED run's cost state via runstate_record_cost, with exactly one
 #                  of three outcomes (cost_basis):
@@ -51,7 +52,26 @@
 #                  a run with no machine shows 0 and NO-RESOURCE. --target NAME restricts to
 #                  runs whose target matches NAME.
 #
-# Exit codes: 0 success; 1 a run/record/price lookup failed; 2 usage/environment error.
+# check-campaign   the cumulative ceiling. Answers one question before a rental: would this
+#                  caller's recorded spend, plus one billed hour of <run_id>'s own shape, exceed
+#                  <ceiling_usd>? The campaign is "every run record whose owner equals
+#                  <run_id>'s own owner" -- nothing is persisted for it and nothing waits on it.
+#                  Summed over those records, excluding <run_id> itself:
+#                    closed, cost_basis billed-hours        its cost_usd
+#                    closed, numeric cost_usd, no basis     its cost_usd
+#                    closed, cost_basis no-resource         0
+#                    open                                   the billed hours elapsed since it
+#                                                           opened, at its own shape's rate
+#                  An open record is charged, never refused on: two offloads running at once
+#                  under one identity is ordinary and must not be serialized. REFUSES (exit 1,
+#                  naming the record) when any counted record's cost is unknown or its shape has
+#                  no price-table entry -- a sum with a hole in it is not a sum -- and when the
+#                  total exceeds <ceiling_usd>. A run with no owner has no campaign: it says so
+#                  and admits. Candidate records are never counted. Prints spent, next, and
+#                  ceiling on every outcome.
+#
+# Exit codes: 0 success (check-campaign: admitted); 1 a run/record/price lookup failed
+# (check-campaign: refused); 2 usage/environment error.
 
 set -uo pipefail
 
@@ -67,6 +87,7 @@ Usage: solver-offload-ledger.sh record-cost <run_id> [--resource-destroyed]
        solver-offload-ledger.sh record-load <run_id> [<bytes_available>]
        solver-offload-ledger.sh record-candidate <target> <estimate_low_usd> <estimate_high_usd> <reason>
        solver-offload-ledger.sh view [--target NAME]
+       solver-offload-ledger.sh check-campaign <run_id> <ceiling_usd>
 EOF
 }
 
@@ -247,7 +268,113 @@ cmd_view() {
   return 0
 }
 
+# _campaign_refuse <message...> -- prints a check-campaign refusal to stderr, followed by the one
+# instruction every refusal shares: this is the over-ceiling arm of the authorization ladder,
+# not an error to retry around.
+_campaign_refuse() {
+  echo "[REFUSED] campaign ceiling: $*" >&2
+  echo "          Do not rent on your own say-so. Take the over-ceiling arm of the authorization ladder (offload-authorization.md): record the candidate with 'solver-offload-ledger.sh record-candidate', then return a blocking user_decision or announce a local fallback." >&2
+}
+
+cmd_check_campaign() {
+  local run_id="$1" ceiling="$2"
+  local file owner provider server_type location
+  file="$(_runstate_file "$run_id")"
+  if [ ! -f "$file" ]; then
+    _campaign_refuse "no run.json for run '${run_id}' -- cannot evaluate"
+    return 1
+  fi
+  owner="$(jq -r '.owner // empty' "$file" 2>/dev/null)"
+  if [ -z "$owner" ]; then
+    echo "[ADMITTED] campaign check: run '${run_id}' carries no owner, so it belongs to no campaign -- not checked against campaign_ceiling_usd ${ceiling}"
+    return 0
+  fi
+
+  provider="$(jq -r '.provider // empty' "$file")"
+  server_type="$(jq -r '.server_type // empty' "$file")"
+  location="$(jq -r '.location // empty' "$file")"
+  local own_entry next_usd
+  own_entry="$(cost_lookup_shape "$provider" "$server_type" "$location")"
+  if [ -z "$own_entry" ]; then
+    _campaign_refuse "no price-table entry for this run's own shape (${provider}, ${server_type}, ${location}) -- cannot price the next rental for run '${run_id}'"
+    return 1
+  fi
+  next_usd="$(echo "$own_entry" | jq -r '.hourly_usd')"
+
+  local root dir f fields rid candidate rowner closed_at opened_at basis cost rprov rst rloc
+  local spent="0" counted=0 amount entry elapsed billed now_epoch breakdown=""
+  now_epoch="$(date -u +%s)"
+  root="$(_runstate_root)"
+  for dir in "$root"/*/; do
+    [ -d "$dir" ] || continue
+    f="${dir}run.json"
+    [ -f "$f" ] || continue
+    # One read per record; the unit separator keeps empty fields in place (a tab would not).
+    fields="$(jq -r '[(.run_id // ""), (.candidate // false), (.owner // ""), (.closed_at // ""),
+                      (.opened_at // ""), (.cost_basis // ""),
+                      (if (.cost_usd | type) == "number" then .cost_usd else "" end),
+                      (.provider // ""), (.server_type // ""), (.location // "")]
+                     | map(tostring) | join("\u001f")' "$f" 2>/dev/null)" || {
+      echo "WARNING: check-campaign: unreadable run record at ${f} -- skipped" >&2
+      continue
+    }
+    IFS=$'\x1f' read -r rid candidate rowner closed_at opened_at basis cost rprov rst rloc <<<"$fields"
+    [ "$rid" = "$run_id" ] && continue
+    [ "$candidate" = "true" ] && continue
+    [ "$rowner" = "$owner" ] || continue
+
+    if [ -z "$closed_at" ]; then
+      # Open sibling: charged for the billed hours it has already run up, at its own rate.
+      entry="$(cost_lookup_shape "$rprov" "$rst" "$rloc")"
+      if [ -z "$entry" ]; then
+        _campaign_refuse "open run '${rid}' has no price-table entry for its shape (${rprov}, ${rst}, ${rloc}) -- this caller's spend cannot be summed"
+        return 1
+      fi
+      elapsed=$(( now_epoch - $(date -u -d "$opened_at" +%s 2>/dev/null || echo "$now_epoch") ))
+      billed="$(cost_billed_hours "$elapsed")"
+      amount="$(awk -v h="$(echo "$entry" | jq -r '.hourly_usd')" -v bh="$billed" 'BEGIN { printf "%.6f", h * bh }')"
+      breakdown+="  - ${rid}: ${amount} (open, ${billed} billed hour(s) so far)"$'\n'
+    else
+      case "$basis" in
+        no-resource)
+          amount="0"
+          ;;
+        billed-hours|"")
+          if [ -z "$cost" ]; then
+            _campaign_refuse "closed run '${rid}' carries no recorded cost -- this caller's spend cannot be summed. Resolve it with 'solver-offload-ledger.sh record-cost ${rid}', then retry."
+            return 1
+          fi
+          amount="$cost"
+          ;;
+        *)
+          _campaign_refuse "run '${rid}' has an unknown cost ($(jq -r '.cost_unknown_reason // "no reason recorded"' "$f" 2>/dev/null)) -- this caller's spend cannot be summed. Resolve it with 'solver-offload-ledger.sh record-cost ${rid}' (bills opened-to-closed), then retry."
+          return 1
+          ;;
+      esac
+      breakdown+="  - ${rid}: ${amount} (${basis:-numeric cost, no basis})"$'\n'
+    fi
+    spent="$(awk -v a="$spent" -v b="$amount" 'BEGIN { printf "%.6f", a + b }')"
+    counted=$((counted + 1))
+  done
+
+  local total summary
+  total="$(awk -v a="$spent" -v b="$next_usd" 'BEGIN { printf "%.6f", a + b }')"
+  summary="spent ${spent} across ${counted} other record(s) owned by '${owner}' + next ${next_usd} (one billed hour of ${server_type}/${location}) = ${total} against campaign_ceiling_usd ${ceiling}"
+  if awk -v t="$total" -v c="$ceiling" 'BEGIN { exit !(t > c) }'; then
+    _campaign_refuse "${summary} -- over the ceiling"
+    [ -n "$breakdown" ] && printf '%s' "$breakdown" >&2
+    return 1
+  fi
+  echo "[ADMITTED] campaign check: ${summary}"
+  return 0
+}
+
 case "$cmd" in
+  check-campaign)
+    [ $# -eq 2 ] || { echo "Error: check-campaign requires exactly <run_id> <ceiling_usd>" >&2; usage >&2; exit 2; }
+    echo "$2" | grep -Eq '^[0-9]+(\.[0-9]+)?$' || { echo "Error: check-campaign: <ceiling_usd> must be a non-negative number, got '$2'" >&2; exit 2; }
+    cmd_check_campaign "$1" "$2" || exit 1
+    ;;
   record-cost)
     _rc_run_id=""
     _rc_destroyed=0

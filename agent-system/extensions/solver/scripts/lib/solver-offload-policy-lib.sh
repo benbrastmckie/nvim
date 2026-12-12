@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # solver-offload-policy-lib.sh - Absent-safe reader for the solver extension's cloud offload
-# standing authorization (offload-policy.json: ceiling_usd, default_shape, provider,
-# default_solve_site).
+# standing authorization (offload-policy.json: ceiling_usd, campaign_ceiling_usd, default_shape,
+# provider, default_solve_site).
 #
 # ABSENCE IS THE NORMAL PATH, NOT AN ERROR: every function below returns 1 with NO stdout when
 # the policy file is absent, malformed, or carries no numeric ceiling_usd. A caller (the Stage
@@ -19,6 +19,12 @@
 # direction is intentional and not a coupling defect: the site reader does go through
 # solver_offload_policy_read, so a policy with no numeric ceiling_usd yields an unresolved site
 # too -- a cloud mandate under a policy that authorizes no spend at all would be incoherent.
+#
+# INDEPENDENT FAILURE FOR campaign_ceiling_usd, in BOTH directions: solver_offload_campaign_ceiling_usd
+# reads the policy file directly and validates ONLY its own field. A missing or mistyped
+# campaign_ceiling_usd therefore never stops the three readers above from reading, and a policy
+# with no numeric ceiling_usd does not hide a readable campaign ceiling from the rental entry
+# points that check it.
 #
 # Reads agent-system/extensions/solver/context/project/solver/domain/offload-policy.json by
 # default (git-tracked). SOLVER_OFFLOAD_POLICY_FILE overrides the path, for test fixtures.
@@ -112,4 +118,29 @@ solver_offload_default_solve_site() {
       return 1
       ;;
   esac
+}
+
+# solver_offload_campaign_ceiling_usd -- echoes the policy's cumulative ceiling (a bare number):
+# the most the runs opened by ONE caller identity may spend in total, checked before each
+# additional rental by solver-offload-ledger.sh's `check-campaign`. Returns 1 with NO stdout
+# when the file is absent, unparseable, or carries no campaign_ceiling_usd -- all silent on
+# stderr, since a policy without the field is the documented "no cumulative check" state (and
+# an unparseable file is already reported by solver_offload_policy_read). A campaign_ceiling_usd
+# that is present but NOT a number IS noted on stderr naming the file and the offending value,
+# so a typo is not silently invisible.
+#
+# A non-zero return means "there is no cumulative ceiling to check against": the caller skips
+# the check and says so. See the INDEPENDENT FAILURE note in this file's header.
+solver_offload_campaign_ceiling_usd() {
+  local file value
+  file="$(solver_offload_policy_path)"
+  [ -f "$file" ] || return 1
+  value="$(jq -c '.campaign_ceiling_usd // empty' "$file" 2>/dev/null)" || return 1
+  [ -n "$value" ] || return 1
+  if ! echo "$value" | jq -e 'numbers' >/dev/null 2>&1; then
+    echo "ERROR: solver_offload_campaign_ceiling_usd: ${file} declares campaign_ceiling_usd=${value}, which is not a number -- treating the cumulative ceiling as absent (no cumulative check)" >&2
+    return 1
+  fi
+  echo "$value" | jq -r '.'
+  return 0
 }

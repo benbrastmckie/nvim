@@ -250,6 +250,110 @@ else
 fi
 
 # =====================================================================
+# check-campaign: the cumulative ceiling's sum rules. A separate state directory, so the sums
+# below are over exactly the records this section writes. Fixture rate: testx/testloc1 at 1.5/h.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-campaign"
+mkdir -p "$XDG_STATE_HOME"
+# shellcheck source=/dev/null
+source "$RUNSTATE_LIB"
+
+# camp_record <run_id> <owner|-> <jq-filter> -- opens a record on the fixture shape under
+# <owner> ("-" opens it with no owner at all), then applies <jq-filter> to it.
+camp_record() {
+  local rid="$1" rowner="$2" filter="$3" cfile
+  if [ "$rowner" = "-" ]; then
+    ( unset SOLVER_OFFLOAD_OWNER CLAUDE_CODE_SESSION_ID; runstate_open "$rid" "lbl-$rid" "stubprov" "testx" "testloc1" "/tmp/x" "TargetCamp" >/dev/null )
+  else
+    ( export SOLVER_OFFLOAD_OWNER="$rowner"; runstate_open "$rid" "lbl-$rid" "stubprov" "testx" "testloc1" "/tmp/x" "TargetCamp" >/dev/null )
+  fi
+  cfile="$(_runstate_file "$rid")"
+  jq "$filter" "$cfile" > "${cfile}.new" && mv "${cfile}.new" "$cfile"
+}
+CLOSED='.opened_at = "2026-01-01T00:00:00Z" | .closed_at = "2026-01-01T01:00:00Z"'
+
+camp_record "camp-self" "owner-a" '.'                                                   # the run being checked (open)
+camp_record "camp-a1"   "owner-a" "$CLOSED | .cost_usd = 3.0 | .cost_basis = \"billed-hours\""
+camp_record "camp-a2"   "owner-a" "$CLOSED | .cost_usd = 0 | .cost_basis = \"no-resource\""
+camp_record "camp-a3"   "owner-a" "$CLOSED | .cost_usd = 0.25"                          # numeric cost, no basis
+camp_record "camp-b1"   "owner-b" "$CLOSED | .cost_usd = 100 | .cost_basis = \"billed-hours\""
+camp_record "camp-n1"   "-"       "$CLOSED | .cost_usd = 100 | .cost_basis = \"billed-hours\""
+run_ledger record-candidate TargetCamp 50 60 "a candidate is not a rental" >/dev/null
+
+# Same owner counted (3.0 + 0 + 0.25 = 3.25), other owner / ownerless / candidate not; plus one
+# billed hour of the run's own shape (1.5) = 4.75. Admitted at 4.75 exactly, refused just below.
+CAMP_OK="$(run_ledger check-campaign camp-self 4.75 2>&1)"
+RC_CAMP_OK=$?
+if [ "$RC_CAMP_OK" -eq 0 ] && grep -q "spent 3.250000 across 3 other record(s) owned by 'owner-a'" <<<"$CAMP_OK" && grep -q "next 1.5" <<<"$CAMP_OK" && grep -q "= 4.750000 against campaign_ceiling_usd 4.75" <<<"$CAMP_OK"; then
+  common_test_pass "check-campaign: sums only the caller's own records (billed, no-resource as 0, bare numeric), ignores another owner, an ownerless record, and a candidate, and admits at exactly the ceiling"
+else
+  common_test_fail "check-campaign: sums only the caller's own records and admits at exactly the ceiling" "rc=$RC_CAMP_OK out=$CAMP_OK"
+fi
+
+CAMP_OVER="$(run_ledger check-campaign camp-self 4.74 2>&1)"
+RC_CAMP_OVER=$?
+if [ "$RC_CAMP_OVER" -eq 1 ] && grep -q "^\[REFUSED\] campaign ceiling: spent 3.250000" <<<"$CAMP_OVER" && grep -q "next 1.5" <<<"$CAMP_OVER" && grep -q "campaign_ceiling_usd 4.74" <<<"$CAMP_OVER" && grep -q "over-ceiling arm of the authorization ladder" <<<"$CAMP_OVER"; then
+  common_test_pass "check-campaign: a total over the ceiling is refused (exit 1), stating spent, next, and ceiling, and routing to the over-ceiling arm"
+else
+  common_test_fail "check-campaign: a total over the ceiling is refused, stating spent, next, and ceiling, and routing to the over-ceiling arm" "rc=$RC_CAMP_OVER out=$CAMP_OVER"
+fi
+
+# An OPEN sibling of the same owner is charged its elapsed billed hours (opened 90 minutes ago
+# -> 2 billed hours -> 3.0), never refused on: 3.25 + 3.0 + 1.5 = 7.75.
+camp_record "camp-a4" "owner-a" ".opened_at = \"$(date -u -d '90 minutes ago' +%Y-%m-%dT%H:%M:%SZ)\""
+CAMP_SIB_OK="$(run_ledger check-campaign camp-self 7.75 2>&1)"
+RC_SIB_OK=$?
+CAMP_SIB_OVER="$(run_ledger check-campaign camp-self 7.74 2>&1)"
+RC_SIB_OVER=$?
+if [ "$RC_SIB_OK" -eq 0 ] && grep -q "spent 6.250000 across 4 other record(s)" <<<"$CAMP_SIB_OK" && [ "$RC_SIB_OVER" -eq 1 ] && grep -q "camp-a4: 3.000000 (open, 2 billed hour(s) so far)" <<<"$CAMP_SIB_OVER"; then
+  common_test_pass "check-campaign: an open same-owner sibling is charged its elapsed billed hours at its own rate, not refused on"
+else
+  common_test_fail "check-campaign: an open same-owner sibling is charged its elapsed billed hours at its own rate, not refused on" "ok rc=$RC_SIB_OK out=$CAMP_SIB_OK / over rc=$RC_SIB_OVER out=$CAMP_SIB_OVER"
+fi
+
+# An unknown cost on any counted record is a refusal that names the record, whatever the
+# ceiling -- a sum with a hole in it is not a sum.
+camp_record "camp-a5" "owner-a" "$CLOSED | .cost_usd = null | .cost_basis = \"unknown\" | .cost_unknown_reason = \"server-gone-before-reap\""
+CAMP_UNK="$(run_ledger check-campaign camp-self 1000000 2>&1)"
+RC_CAMP_UNK=$?
+if [ "$RC_CAMP_UNK" -eq 1 ] && grep -q "run 'camp-a5' has an unknown cost (server-gone-before-reap)" <<<"$CAMP_UNK"; then
+  common_test_pass "check-campaign: an unknown cost on a counted record refuses, naming the record and its reason, even under a huge ceiling"
+else
+  common_test_fail "check-campaign: an unknown cost on a counted record refuses, naming the record and its reason" "rc=$RC_CAMP_UNK out=$CAMP_UNK"
+fi
+rm -rf "$(_runstate_dir camp-a5)"
+
+# A price-table miss on a counted OPEN record is the same kind of hole.
+camp_record "camp-a6" "owner-a" '.location = "nowhere"'
+CAMP_MISS="$(run_ledger check-campaign camp-self 1000000 2>&1)"
+RC_CAMP_MISS=$?
+if [ "$RC_CAMP_MISS" -eq 1 ] && grep -q "open run 'camp-a6' has no price-table entry" <<<"$CAMP_MISS"; then
+  common_test_pass "check-campaign: a price-table miss on a counted open record refuses, naming the record"
+else
+  common_test_fail "check-campaign: a price-table miss on a counted open record refuses, naming the record" "rc=$RC_CAMP_MISS out=$CAMP_MISS"
+fi
+rm -rf "$(_runstate_dir camp-a6)"
+
+# A run with no owner has no campaign: it says so and is admitted, even under a ceiling of 0.
+camp_record "camp-ownerless" "-" '.'
+CAMP_NOOWN="$(run_ledger check-campaign camp-ownerless 0 2>&1)"
+RC_CAMP_NOOWN=$?
+if [ "$RC_CAMP_NOOWN" -eq 0 ] && grep -q "carries no owner, so it belongs to no campaign" <<<"$CAMP_NOOWN"; then
+  common_test_pass "check-campaign: a run with no owner has no campaign -- it says so and is admitted"
+else
+  common_test_fail "check-campaign: a run with no owner has no campaign -- it says so and is admitted" "rc=$RC_CAMP_NOOWN out=$CAMP_NOOWN"
+fi
+
+# A ceiling that is not a number is a usage error (exit 2), never an admission.
+run_ledger check-campaign camp-self "ten" >/dev/null 2>&1
+RC_CAMP_USAGE=$?
+if [ "$RC_CAMP_USAGE" -eq 2 ]; then
+  common_test_pass "check-campaign: a non-numeric ceiling is a usage error (exit 2), never an admission"
+else
+  common_test_fail "check-campaign: a non-numeric ceiling is a usage error (exit 2), never an admission" "rc=$RC_CAMP_USAGE"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

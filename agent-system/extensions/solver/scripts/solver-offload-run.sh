@@ -49,6 +49,8 @@ source "${SCRIPT_DIR}/lib/solver-offload-guard-lib.sh"
 source "${SCRIPT_DIR}/lib/solver-offload-toolchain-lib.sh"
 # shellcheck source=/dev/null
 source "${SCRIPT_DIR}/lib/solver-offload-fingerprint-lib.sh"
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/solver-offload-policy-lib.sh"
 
 usage() {
   cat <<'EOF'
@@ -199,6 +201,24 @@ do_destroy() {
 
 trap 'do_destroy' EXIT
 
+# campaign_ceiling_check <context> -- the cumulative ceiling, checked before this script rents
+# anything. With no readable campaign_ceiling_usd in the offload policy there is nothing to
+# check against, and that is said in one line. With one readable, the ledger's check-campaign
+# decides, and ANY failure to evaluate -- a refusal, a hole in the sum, a missing ledger -- is a
+# refusal here: a ceiling that cannot be checked has not been met.
+campaign_ceiling_check() {
+  local context="$1" campaign_ceiling
+  if ! campaign_ceiling="$(solver_offload_campaign_ceiling_usd)"; then
+    echo "[INFO] ${context}: no readable campaign_ceiling_usd in the offload policy -- cumulative ceiling check skipped"
+    return 0
+  fi
+  if bash "${SCRIPT_DIR}/solver-offload-ledger.sh" check-campaign "$RUN_ID" "$campaign_ceiling"; then
+    return 0
+  fi
+  echo "[FAIL] ${context}: the cumulative ceiling check (campaign_ceiling_usd ${campaign_ceiling}) did not admit this rental -- nothing was created" >&2
+  return 1
+}
+
 # =====================================================================
 # Step dispatch: resume at the first incomplete step.
 # =====================================================================
@@ -276,6 +296,11 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       fi
       if ! provider_preflight; then
         echo "[FAIL] preflight: provider_preflight failed" >&2
+        RUN_FAILED=1; break
+      fi
+      # Last, and before any create call: would this rental take the caller's own chain of
+      # rentals over the cumulative ceiling?
+      if ! campaign_ceiling_check "preflight"; then
         RUN_FAILED=1; break
       fi
       runstate_mark "$RUN_ID" "preflight"

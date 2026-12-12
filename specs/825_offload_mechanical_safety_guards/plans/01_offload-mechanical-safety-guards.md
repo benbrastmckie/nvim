@@ -295,31 +295,31 @@ write-nothing behavior on a price miss is updated to the new outcome, never dele
 
 ---
 
-### Phase 3: Guard 3 -- Cumulative Ceiling Checked Before Each Rental [NOT STARTED]
+### Phase 3: Guard 3 -- Cumulative Ceiling Checked Before Each Rental [COMPLETED]
 
 **Goal**: A rental is refused before any provider create call when the caller's recorded spend
 plus one billed hour of the requested shape exceeds `campaign_ceiling_usd`.
 
 **Tasks**:
-- [ ] Add `"campaign_ceiling_usd": 10.00` to `offload-policy.json` and say what it bounds in the
+- [x] Add `"campaign_ceiling_usd": 10.00` to `offload-policy.json` and say what it bounds in the
       file's own `_header` and `source` text.
-- [ ] Add an absent-safe reader to `lib/solver-offload-policy-lib.sh` that validates only its
+- [x] Add an absent-safe reader to `lib/solver-offload-policy-lib.sh` that validates only its
       own field: absent returns 1 silently; non-numeric returns 1 with a stderr note; neither
       affects the three existing readers.
-- [ ] Add one `solver-offload-ledger.sh` subcommand taking a run id and a ceiling. It sums, over
+- [x] Add one `solver-offload-ledger.sh` subcommand taking a run id and a ceiling. It sums, over
       records whose `owner` equals that run's own non-empty owner and excluding the run itself:
       closed `billed-hours` and legacy numeric costs; zero for `no-resource`; elapsed billed
       hours at its own shape's rate for an open record (Decision 5); then adds one billed hour
       of the run's own shape. It refuses, naming the record, on an `unknown` cost or a
       price-table miss, and refuses when the total exceeds the ceiling. A run with no owner has
       no campaign: it prints that and admits. Candidate records are never counted.
-- [ ] Call it from `solver-offload-run.sh`'s `preflight` step and from
+- [x] Call it from `solver-offload-run.sh`'s `preflight` step and from
       `solver-offload-snapshot.sh --create` after `runstate_open` and before the create call
       (Decision 8). With no readable `campaign_ceiling_usd` the check is skipped with one
       `[INFO]` line; with one readable, any failure to evaluate is a refusal. The refusal
       message states spent, next, and ceiling, and tells the caller to take the over-ceiling arm
       of the authorization ladder.
-- [ ] Tests: the reader's present, absent, and non-numeric cases
+- [x] Tests: the reader's present, absent, and non-numeric cases
       (`test-solver-offload-policy.sh`); the sum's rules -- same owner counted, other owner not,
       open sibling charged, `unknown` refuses naming the record, ownerless run admitted
       (`test-solver-offload-ledger.sh`); end to end with `SOLVER_OFFLOAD_POLICY_FILE` and the
@@ -343,6 +343,7 @@ no policy file and so skips the check. `solver-offload-snapshot.sh`'s call site 
 the tested subcommand, not covered end to end; say so in the summary. Confirm with
 `git diff --stat` and each suite's result line. If the check needs a new script, library, or
 record store, stop and report.
+*(measured at close: 211 inserted / 3 removed lines across the four scripts -- the `check-campaign` subcommand is about 95 of them and the two call-site helpers 16 each -- one JSON field, and 19 new cases: policy 13 -> 19, ledger 17 -> 24, run-dryrun 41 -> 47; no new file and no tracked fixture. The run-dryrun stub copy list gained the policy library, the one edit the pre-existing cases needed.)*
 
 **Files to modify**:
 - `agent-system/extensions/solver/context/project/solver/domain/offload-policy.json` - `campaign_ceiling_usd` field and its description

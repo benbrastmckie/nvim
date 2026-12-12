@@ -247,6 +247,92 @@ else
   common_test_fail "default_solve_site unrecognized: ceiling and shape must both still read" "rc_ceiling=$RC_CSB ceiling=$CEILING_SITE_BAD rc_shape=$RC_SSB shape=$SHAPE_SITE_BAD"
 fi
 
+# =====================================================================
+# Case 6: campaign_ceiling_usd -- present, absent, non-numeric, and no file at all. The reader
+# validates only its own field, in both directions: a bad campaign ceiling never stops the
+# other readers, and a policy with no numeric ceiling_usd does not hide a readable campaign
+# ceiling.
+# =====================================================================
+CAMP_FILE="${WORKDIR}/campaign-present-policy.json"
+cat > "$CAMP_FILE" <<'EOF'
+{
+  "ceiling_usd": 5.0,
+  "campaign_ceiling_usd": 10.00,
+  "default_shape": {"provider": "stubprov", "server_type": "testx", "location": "testloc1"}
+}
+EOF
+export SOLVER_OFFLOAD_POLICY_FILE="$CAMP_FILE"
+CAMP="$(solver_offload_campaign_ceiling_usd 2>"${WORKDIR}/camp-present.err")"
+RC_CAMP=$?
+if [ "$RC_CAMP" -eq 0 ] && [ -n "$CAMP" ] && awk -v v="$CAMP" 'BEGIN { exit !(v == 10) }' && [ ! -s "${WORKDIR}/camp-present.err" ]; then
+  common_test_pass "campaign_ceiling_usd present: reader echoes the number and returns 0"
+else
+  common_test_fail "campaign_ceiling_usd present: reader echoes the number and returns 0" "rc=$RC_CAMP out=$CAMP err=$(cat "${WORKDIR}/camp-present.err")"
+fi
+
+# Absent field: non-zero, no stdout, silent on stderr -- the documented "no cumulative check"
+# state. PRESENT_FILE (Case 1) is a valid policy that simply predates the field.
+export SOLVER_OFFLOAD_POLICY_FILE="$PRESENT_FILE"
+CAMP_ABSENT="$(solver_offload_campaign_ceiling_usd 2>"${WORKDIR}/camp-absent.err")"
+RC_CAMP_ABSENT=$?
+if [ "$RC_CAMP_ABSENT" -ne 0 ] && [ -z "$CAMP_ABSENT" ] && [ ! -s "${WORKDIR}/camp-absent.err" ]; then
+  common_test_pass "campaign_ceiling_usd absent: non-zero, no stdout, and silent on stderr"
+else
+  common_test_fail "campaign_ceiling_usd absent: non-zero, no stdout, and silent on stderr" "rc=$RC_CAMP_ABSENT out=$CAMP_ABSENT err=$(cat "${WORKDIR}/camp-absent.err")"
+fi
+
+# No file at all: same answer, same silence.
+export SOLVER_OFFLOAD_POLICY_FILE="${WORKDIR}/does-not-exist-policy.json"
+CAMP_NOFILE="$(solver_offload_campaign_ceiling_usd 2>"${WORKDIR}/camp-nofile.err")"
+RC_CAMP_NOFILE=$?
+if [ "$RC_CAMP_NOFILE" -ne 0 ] && [ -z "$CAMP_NOFILE" ] && [ ! -s "${WORKDIR}/camp-nofile.err" ]; then
+  common_test_pass "campaign_ceiling_usd with no policy file: non-zero, no stdout, and silent on stderr"
+else
+  common_test_fail "campaign_ceiling_usd with no policy file: non-zero, no stdout, and silent on stderr" "rc=$RC_CAMP_NOFILE out=$CAMP_NOFILE err=$(cat "${WORKDIR}/camp-nofile.err")"
+fi
+
+# Non-numeric: non-zero, no stdout, stderr names the file and the offending value.
+CAMP_BAD_FILE="${WORKDIR}/campaign-bad-policy.json"
+cat > "$CAMP_BAD_FILE" <<'EOF'
+{
+  "ceiling_usd": 5.0,
+  "campaign_ceiling_usd": "ten",
+  "default_shape": {"provider": "stubprov", "server_type": "testx", "location": "testloc1"}
+}
+EOF
+export SOLVER_OFFLOAD_POLICY_FILE="$CAMP_BAD_FILE"
+CAMP_BAD="$(solver_offload_campaign_ceiling_usd 2>"${WORKDIR}/camp-bad.err")"
+RC_CAMP_BAD=$?
+if [ "$RC_CAMP_BAD" -ne 0 ] && [ -z "$CAMP_BAD" ] && grep -qF "$CAMP_BAD_FILE" "${WORKDIR}/camp-bad.err" && grep -qF '"ten"' "${WORKDIR}/camp-bad.err"; then
+  common_test_pass "campaign_ceiling_usd non-numeric: non-zero, no stdout, stderr names both the file and the offending value"
+else
+  common_test_fail "campaign_ceiling_usd non-numeric: non-zero, no stdout, stderr names both the file and the offending value" "rc=$RC_CAMP_BAD out=$CAMP_BAD err=$(cat "${WORKDIR}/camp-bad.err")"
+fi
+
+# Independent failure, direction 1: the bad campaign ceiling stops none of the other readers.
+CEILING_CAMP_BAD="$(solver_offload_ceiling_usd 2>/dev/null)"
+RC_CCB=$?
+SHAPE_CAMP_BAD="$(solver_offload_default_shape 2>/dev/null)"
+RC_SCB=$?
+if [ "$RC_CCB" -eq 0 ] && [ "$CEILING_CAMP_BAD" = "5.0" ] && [ "$RC_SCB" -eq 0 ] && [ -n "$SHAPE_CAMP_BAD" ]; then
+  common_test_pass "campaign_ceiling_usd non-numeric: solver_offload_ceiling_usd and solver_offload_default_shape both still read (independent failure)"
+else
+  common_test_fail "campaign_ceiling_usd non-numeric: ceiling and shape must both still read" "rc_ceiling=$RC_CCB ceiling=$CEILING_CAMP_BAD rc_shape=$RC_SCB shape=$SHAPE_CAMP_BAD"
+fi
+
+# Independent failure, direction 2: a policy with NO numeric ceiling_usd still yields its
+# campaign ceiling -- the cumulative bound does not vanish because the per-run one is missing.
+CAMP_ONLY_FILE="${WORKDIR}/campaign-only-policy.json"
+echo '{"campaign_ceiling_usd": 12.5}' > "$CAMP_ONLY_FILE"
+export SOLVER_OFFLOAD_POLICY_FILE="$CAMP_ONLY_FILE"
+CAMP_ONLY="$(solver_offload_campaign_ceiling_usd 2>/dev/null)"
+RC_CAMP_ONLY=$?
+if [ "$RC_CAMP_ONLY" -eq 0 ] && [ "$CAMP_ONLY" = "12.5" ] && ! solver_offload_ceiling_usd >/dev/null 2>&1; then
+  common_test_pass "campaign_ceiling_usd reads from a policy with no numeric ceiling_usd (validates only its own field)"
+else
+  common_test_fail "campaign_ceiling_usd reads from a policy with no numeric ceiling_usd (validates only its own field)" "rc=$RC_CAMP_ONLY out=$CAMP_ONLY"
+fi
+
 unset SOLVER_OFFLOAD_POLICY_FILE
 
 # =====================================================================

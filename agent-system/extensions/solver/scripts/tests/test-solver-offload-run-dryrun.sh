@@ -129,6 +129,10 @@ cp "${LIB_DIR}/solver-offload-remote-probe.sh" "${STUB_SCRIPTS_DIR}/lib/"
 # library; both resolve from the run script's own directory, so they are copied beside it.
 cp "${SCRIPT_DIR}/../solver-offload-ledger.sh" "${STUB_SCRIPTS_DIR}/"
 cp "${LIB_DIR}/solver-offload-cost-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
+# The run script reads the cumulative ceiling through the policy library. No policy FILE sits
+# beside this stub tree, so every case that does not name one via SOLVER_OFFLOAD_POLICY_FILE
+# runs with no cumulative ceiling and the check is skipped.
+cp "${LIB_DIR}/solver-offload-policy-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 
 # A pricing table built in this suite's own work directory, pricing exactly the shape every
 # run_dryrun call below uses by default (the stub provider, the run script's default server
@@ -637,6 +641,103 @@ if [ "$CODE16F" -eq 0 ] && jq -e '.closed_at != null and .cost_basis == "unknown
 else
   common_test_fail "(16f) with no ledger to call, the run still exits 0 and its record keeps the explicit unknown default" "code=$CODE16F $(cost_state "$REC16F") out=$OUT16F"
 fi
+
+# =====================================================================
+# (17) CUMULATIVE CEILING, end to end. A policy file named via SOLVER_OFFLOAD_POLICY_FILE
+# carries campaign_ceiling_usd 10; the default shape is priced at 1.5/h (RUN_PRICING above).
+# Every run here opens under one explicit owner identity.
+# =====================================================================
+CAMP_POLICY="${WORKDIR}/campaign-policy.json"
+echo '{"ceiling_usd": 5.00, "campaign_ceiling_usd": 10.00}' > "$CAMP_POLICY"
+NOCAMP_POLICY="${WORKDIR}/no-campaign-policy.json"
+echo '{"ceiling_usd": 5.00}' > "$NOCAMP_POLICY"
+export SOLVER_OFFLOAD_OWNER="owner-campaign"
+export STUB_OWNED_FILE="${WORKDIR}/owned-campaign.txt"
+unset SOLVER_OFFLOAD_TEST_FAIL_AT
+
+# seed_spend <state-dir> <run_id> <owner> <cost_usd> -- writes one CLOSED, billed run record.
+seed_spend() {
+  local sdir="${WORKDIR}/$1/solver-offload/runs/$2"
+  mkdir -p "$sdir"
+  jq -n --arg rid "$2" --arg owner "$3" --argjson cost "$4" '
+    {run_id: $rid, label: $rid, provider: "stubrun", server_type: "ccx43", location: "hel1",
+     owner: $owner, target_repo: "placeholder", target: "LogosAgentSystems",
+     opened_at: "2026-01-01T00:00:00Z", last_updated: "2026-01-01T01:00:00Z",
+     phase_reached: "destroy", closed_at: "2026-01-01T01:00:00Z",
+     cost_usd: $cost, cost_basis: "billed-hours",
+     resources: [{type: "server", value: "seeded-server", id_known: true}]}' > "${sdir}/run.json"
+}
+
+# (17a) same-owner spend of 9.0 + one billed hour (1.5) = 10.5 > 10: refused at preflight,
+# before any provider create call; the refused run's own record closes as no-resource.
+export XDG_STATE_HOME="${WORKDIR}/state-campaign-over"; mkdir -p "$XDG_STATE_HOME"
+seed_spend state-campaign-over seeded-own-1 "owner-campaign" 4.5
+seed_spend state-campaign-over seeded-own-2 "owner-campaign" 4.5
+: > "$STUB_CREATE_LOG"; : > "$STUB_DESTROY_LOG"; : > "$STUB_OWNED_FILE"
+export SOLVER_OFFLOAD_POLICY_FILE="$CAMP_POLICY"
+OUT17A="$(run_dryrun "campaign-over-run")"
+CODE17A=$?
+STEPS17A="$(echo "$OUT17A" | grep -oE '=== step: [a-z]+' | awk '{print $3}' | tr '\n' ' ')"
+if [ "$CODE17A" -ne 0 ] && [ ! -s "$STUB_CREATE_LOG" ] && [ "$STEPS17A" = "preflight " ] && grep -q "\[REFUSED\] campaign ceiling: spent 9.000000" <<<"$OUT17A"; then
+  common_test_pass "(17a) same-owner spend over the cumulative ceiling fails the run at preflight (non-zero exit, no later step, provider create never called)"
+else
+  common_test_fail "(17a) same-owner spend over the cumulative ceiling fails the run at preflight (non-zero exit, no later step, provider create never called)" "code=$CODE17A steps=[$STEPS17A] create-log=$(cat "$STUB_CREATE_LOG") out=$OUT17A"
+fi
+REC17A="$(run_record state-campaign-over campaign-over-run)"
+if jq -e '.closed_at != null and (([.steps[].phase] | index("preflight")) == null) and (.resources | length) == 0 and .cost_basis == "no-resource" and .cost_usd == 0 and .owner == "owner-campaign"' "$REC17A" >/dev/null 2>&1; then
+  common_test_pass "(17b) the refused run's own record closes as cost_basis no-resource -- a refusal rents nothing"
+else
+  common_test_fail "(17b) the refused run's own record closes as cost_basis no-resource -- a refusal rents nothing" "$(jq -c '{closed_at, steps, resources, cost_basis, cost_usd, owner}' "$REC17A" 2>&1)"
+fi
+if grep -q "over-ceiling arm of the authorization ladder" <<<"$OUT17A" && grep -q "campaign_ceiling_usd 10" <<<"$OUT17A" && grep -q "next 1.5" <<<"$OUT17A"; then
+  common_test_pass "(17c) the refusal states spent, next, and ceiling, and routes the caller to the over-ceiling arm of the authorization ladder"
+else
+  common_test_fail "(17c) the refusal states spent, next, and ceiling, and routes the caller to the over-ceiling arm of the authorization ladder" "$OUT17A"
+fi
+
+# (17d) the SAME spend under another owner is not this caller's campaign: the run is admitted
+# and completes.
+export XDG_STATE_HOME="${WORKDIR}/state-campaign-other"; mkdir -p "$XDG_STATE_HOME"
+seed_spend state-campaign-other seeded-other-1 "owner-someone-else" 4.5
+seed_spend state-campaign-other seeded-other-2 "owner-someone-else" 4.5
+: > "$STUB_CREATE_LOG"; : > "$STUB_OWNED_FILE"
+OUT17D="$(run_dryrun "campaign-other-run")"
+CODE17D=$?
+if [ "$CODE17D" -eq 0 ] && [ -s "$STUB_CREATE_LOG" ] && grep -q "\[ADMITTED\] campaign check: spent 0 across 0 other record(s) owned by 'owner-campaign'" <<<"$OUT17D"; then
+  common_test_pass "(17d) another owner's spend is not counted: the run is admitted and completes"
+else
+  common_test_fail "(17d) another owner's spend is not counted: the run is admitted and completes" "code=$CODE17D create-log=$(cat "$STUB_CREATE_LOG") out=$OUT17D"
+fi
+
+# (17e) a policy with NO campaign_ceiling_usd skips the check, in one line, even with the
+# caller's own spend far over what the ceiling would have been.
+export XDG_STATE_HOME="${WORKDIR}/state-campaign-absent"; mkdir -p "$XDG_STATE_HOME"
+seed_spend state-campaign-absent seeded-own-3 "owner-campaign" 400
+: > "$STUB_CREATE_LOG"; : > "$STUB_OWNED_FILE"
+export SOLVER_OFFLOAD_POLICY_FILE="$NOCAMP_POLICY"
+OUT17E="$(run_dryrun "campaign-absent-run")"
+CODE17E=$?
+if [ "$CODE17E" -eq 0 ] && [ -s "$STUB_CREATE_LOG" ] && [ "$(grep -c "cumulative ceiling check skipped" <<<"$OUT17E")" = "1" ]; then
+  common_test_pass "(17e) a policy with no campaign_ceiling_usd skips the cumulative check with one [INFO] line and the run proceeds"
+else
+  common_test_fail "(17e) a policy with no campaign_ceiling_usd skips the cumulative check with one [INFO] line and the run proceeds" "code=$CODE17E out=$OUT17E"
+fi
+
+# (17f) with a ceiling readable, a check that cannot be EVALUATED is a refusal, not a pass: no
+# ledger beside the run script means the sum cannot be taken.
+export XDG_STATE_HOME="${WORKDIR}/state-campaign-noledger"; mkdir -p "$XDG_STATE_HOME"
+: > "$STUB_CREATE_LOG"; : > "$STUB_OWNED_FILE"
+export SOLVER_OFFLOAD_POLICY_FILE="$CAMP_POLICY"
+mv "${STUB_SCRIPTS_DIR}/solver-offload-ledger.sh" "${STUB_SCRIPTS_DIR}/solver-offload-ledger.sh.hidden"
+OUT17F="$(run_dryrun "campaign-noledger-run")"
+CODE17F=$?
+mv "${STUB_SCRIPTS_DIR}/solver-offload-ledger.sh.hidden" "${STUB_SCRIPTS_DIR}/solver-offload-ledger.sh"
+if [ "$CODE17F" -ne 0 ] && [ ! -s "$STUB_CREATE_LOG" ] && grep -q "did not admit this rental" <<<"$OUT17F"; then
+  common_test_pass "(17f) with a ceiling readable, a check that cannot be evaluated refuses the rental (provider create never called)"
+else
+  common_test_fail "(17f) with a ceiling readable, a check that cannot be evaluated refuses the rental (provider create never called)" "code=$CODE17F create-log=$(cat "$STUB_CREATE_LOG") out=$OUT17F"
+fi
+unset SOLVER_OFFLOAD_POLICY_FILE SOLVER_OFFLOAD_OWNER
 
 # =====================================================================
 # Summary
