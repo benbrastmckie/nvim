@@ -111,7 +111,7 @@ next_project_number: 831
 
 827 [PLANNED] — Make solver-offload-run.sh refuse rather than report, and...
 828 [PLANNED] — Give the offload resource model a deliverable concept, so a...
-829 [PLANNING] — Make the Hetzner capacity check able to refuse a doomed...
+829 [PLANNED] — Make the Hetzner capacity check able to refuse a doomed...
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 
 ### Orchestrate Triage
@@ -153,11 +153,12 @@ next_project_number: 831
 ---
 
 ### 829. Offload capacity headroom refusal
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: general
 - **Topic**: solver-extension
 - **Dependencies**: None
 - **Research**: [829_offload_capacity_headroom_refusal/reports/01_capacity-headroom-refusal-research.md]
+- **Plan**: [829_offload_capacity_headroom_refusal/plans/01_capacity-headroom-refusal.md]
 
 **Description**: Make the Hetzner capacity check able to refuse a doomed provision, and read location availability rather than published prices. Measured: solver-offload-preflight.sh reported 0 servers and 0 dedicated vCPU cores in use and PASSed every check; the launch 40 s later was refused with "dedicated core limit exceeded (resource_limit_exceeded)" because another session had taken the allowance in between. provider_quota_report already sums live account-wide dedicated cores CORRECTLY, then prints two [INFO] lines and explicitly declines to compute headroom -- so preflight check (f), the one check positioned to refuse this for the price of a read, can never FAIL. There is genuinely no API to ask: GET /v1/limits, /v1/quotas and /v1/resource_limits all return 404, /v1/pricing carries no limit-shaped key, and `hcloud server create` has no --dry-run or --validate on 1.64.1-dev. So the missing piece is not an endpoint but a RECORDED limit to compare the live sum against, measured empirically in the interval [16,31] (16 in use plus 16 requested was refused, while a single 16-core dedicated server provisions fine). On the lease question: a separate lockfile is the wrong implementation, because the provider's own server list IS the authoritative live registry -- crash-proof and already queried every preflight -- so the headroom check subsumes a lease at no extra cost, while a lockfile would add a stale-lease liveness hazard after any crash. The residual race (two sessions both see headroom, both create) degrades to exactly today's refusal, merely far rarer. Second, independent fix in the same territory: a server type can publish a location rate while being unavailable in that location, so availability must be read from locations[].available and never inferred from the presence of a prices[] entry -- a trap that would otherwise send a run at a shape that cannot boot. A reference implementation of the headroom comparison already exists in the consuming repository (written there because this source store was out of that task's siting) and can be absorbed rather than redesigned.
 

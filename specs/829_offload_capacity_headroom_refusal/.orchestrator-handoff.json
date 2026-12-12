@@ -1,0 +1,27 @@
+{
+  "task_number": 829,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a light-tier 3-phase plan for the Hetzner capacity headroom refusal. Phase 1 gives provider_quota_report a <server_type> <location> signature, a recorded conservative dedicated-core limit with the [16, 31] interval in a comment, a shared-request bypass, an availability-correct alternative-shape listing reusing provider_server_types, and folds check (f)'s exit code into preflight's FAILURES. Phase 2 adds the missing regression coverage. Phase 3 redeploys and defers the complete gate set to the orchestration close. The description's 'second independent fix' was confirmed already correctly implemented, so the plan preserves rather than adds it.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/829_offload_capacity_headroom_refusal/plans/01_capacity-headroom-refusal.md",
+      "summary": "Light-tier 3-phase plan for the headroom refusal, preflight FAILURES accounting, test coverage, and redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a research round that confirmed every premise and found a directly absorbable reference implementation; no further research, revision, or division needed.",
+    "evidence": [
+      "three files, all confirmed present at authoring time; all four comment-correction targets located by line",
+      "Tier Justification selector run once per non-final phase over its whole declared path set; real suite names returned, no sentinel",
+      "validate-artifact.sh PASS (one advisory size WARN, recorded in issues.jsonl)"
+    ]
+  },
+  "session_id": "sess_1797091276_04c57e_829",
+  "dispatch_seq": 6
+}

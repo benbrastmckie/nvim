@@ -1,52 +1,31 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/829_offload_capacity_headroom_refusal/reports/01_capacity-headroom-refusal-research.md",
-      "summary": "Confirms check (f) can never fail today, finds a complete tested reference implementation in a different repository to absorb, and confirms the availability-vs-price fix is already correctly implemented in this source store."
+      "type": "plan",
+      "path": "specs/829_offload_capacity_headroom_refusal/plans/01_capacity-headroom-refusal.md",
+      "summary": "Light-tier 3-phase plan: real headroom comparison in provider_quota_report plus check (f) FAILURES accounting, regression coverage in the preflight-shape suite, then redeploy and close."
     }
   ],
-  "next_steps": "Run /orchestrate 829 to create an implementation plan",
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a research round that confirmed every premise and found a directly absorbable reference implementation; no further research, revision, or division needed.",
+    "evidence": [
+      "three files, all confirmed present at authoring time; all four comment-correction targets located by line",
+      "Tier Justification selector run once per non-final phase over its whole declared path set; real suite names returned, no sentinel",
+      "validate-artifact.sh PASS (one advisory size WARN, recorded in issues.jsonl)"
+    ]
+  },
+  "next_steps": "Run /orchestrate 829 to execute the plan",
+  "phase_count": 3,
+  "estimated_hours": 1.75,
+  "dependency_waves": [[1], [2], [3]],
+  "memory_candidates": [],
   "metadata": {
     "session_id": "sess_1797091276_04c57e_829",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
   },
-  "memory_candidates": [
-    {
-      "content": "When a task description names 'a reference implementation already exists in the consuming repository', search sibling repositories under ~/Projects for the matching script by grepping for the task's own distinctive domain terms (e.g. 'resource_limit_exceeded', 'dedicated_core') rather than assuming it is only a prose description -- a complete, tested, standalone script can exist there even with zero call sites wiring it in, found via `grep -rln` across ~/Projects for the incident's own error-text terms.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/829_offload_capacity_headroom_refusal/reports/01_capacity-headroom-refusal-research.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["cross-repository", "reference-implementation", "source-store-siting", "solver-offload"]
-    },
-    {
-      "content": "solver-offload-run.sh's own internal 'preflight' step (inside its STEPS loop) is a separate code path from the standalone solver-offload-preflight.sh script: the former only calls provider_preflight (generic reachability) and campaign_ceiling_check (task-825 Guard 3, dollar ceiling), never provider_quota_report. A fix landed only in the standalone script does not gate the actual provisioning path invoked by solver-offload-run.sh -- a race between two separately-run scripts persists until the same check is wired into run.sh's own preflight case too.",
-      "category": "PATTERN",
-      "source_artifact": "specs/829_offload_capacity_headroom_refusal/reports/01_capacity-headroom-refusal-research.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["solver-offload-run", "preflight", "campaign_ceiling_check", "race-condition", "provider_quota_report"]
-    },
-    {
-      "content": "Hetzner Cloud's server-type availability must be read from locations[].available, never inferred from prices[] membership -- a shape (confirmed live: cpx51 in fsn1/nbg1/hel1) can carry a published hourly rate for a location while available:false there (deprecation window). This source store's provider_server_types already implements this correctly and has since its initial commit; it is the correctness pattern to preserve/reuse, not a defect to fix, whenever porting similar shape-selection logic from elsewhere.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/829_offload_capacity_headroom_refusal/reports/01_capacity-headroom-refusal-research.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["hetzner", "locations.available", "availability-vs-price", "provider_server_types", "deprecation"]
-    }
-  ],
-  "dispatch_seq": 3,
-  "next": {
-    "verdict": "light_plan",
-    "rationale": "Two-file edit (adapter function signature/body, one preflight call site) plus one test-suite addition, no dependency waves or redeploy step needed for this task itself, and every premise claim in the description was checked -- several re-verified live -- and confirmed, with a directly portable reference implementation already found. A short plan naming the exact edit sites and verification commands adds value over implement_direct given the contract-function signature change and new test cases, but no phasing is needed.",
-    "evidence": [
-      "file_scope is exactly two files plus an obvious third (test suite)",
-      "every description premise claim confirmed, several re-verified live this session",
-      "complete tested reference implementation found and absorbable, no redesign needed",
-      "no concurrent-sibling file-scope overlap this cycle",
-      "no redeploy or cross-repository action required by this task itself"
-    ]
-  }
+  "dispatch_seq": 6
 }
