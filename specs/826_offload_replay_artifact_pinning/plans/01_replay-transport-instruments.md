@@ -450,41 +450,43 @@ refusal branch is not reachable under dry-run, so its wiring is confirmed by rea
 
 ---
 
-### Phase 5: Correct the Cross-Machine Freshness Account [NOT STARTED]
+### Phase 5: Correct the Cross-Machine Freshness Account [COMPLETED]
 
 **Goal**: `cloud-offload.md` says what was measured, what is adopted, and what is designed and
 untaken, and its two registration descriptions match it.
 
 **Tasks**:
-- [ ] State the tier that fires on a real control as measured: the per-input comparison for one
+- [x] State the tier that fires on a real control as measured: the per-input comparison for one
       control, the two differing dynlib hash pairs, the agreeing third dynlib (equal on Lake's
       hash and on sha256), and tier 2 excluded by direct observation. Replace the
       by-elimination and not-independently-excluded statements this supersedes.
-- [ ] Restate the worked tier-3 example: the stored value is the hash of the file's earlier
+- [x] Restate the worked tier-3 example: the stored value is the hash of the file's earlier
       committed content, so tier 3 is a local staleness shape and not a cross-machine cause.
-- [ ] Add the fourth refusal shape: the consumer's dependency closure was never built.
-- [ ] Record the flag as adopted in the consuming repository under an owner ruling: the
+- [x] Add the fourth refusal shape: the consumer's dependency closure was never built.
+- [x] Record the flag as adopted in the consuming repository under an owner ruling: the
       mechanism, key agreement for one control by a fold that reproduces Lake's own keys, the
       assertion in its narrowed form (independence from byte differences between two links of
       the same Lean modules, the solver binary being identical on both machines), the pin gate
       that stands in for the omitted inputs, and Lake's own statement that it does not check
       the flag.
-- [ ] Record what a control artifact carries: a `sat trace` leaves nothing in the olean, so
+- [x] Record what a control artifact carries: a `sat trace` leaves nothing in the olean, so
       output equality says nothing about verdicts and is not evidence for the flag. Name the
       discriminating measurement: per-command verdict agreement between a remote and a local
       build over the whole suite, refuted variants included.
-- [ ] State where a replay is read from: a run record's `verify` step, written only after the
+- [x] State where a replay is read from: a run record's `verify` step, written only after the
       gate exits 0, the pin gate passes and the census is clean. Assert no particular run.
-- [ ] Record seed-pinning as designed, verified on a synthetic pair and untaken: the direction
+      *(deviation: altered — the note adds that a `--dry-run` record marks `verify` without
+      running a gate and carries no field saying so, and that only the mark survives a pass)*
+- [x] Record seed-pinning as designed, verified on a synthetic pair and untaken: the direction
       and timing, the three constraints (cache scope, saved trace before cache, the shared
       facet), the two questions open on a real pair, its cost, and the recipe that reproduces
       the synthetic result. Record key rewriting on arrival as rejected on its merits.
-- [ ] Bring the replay-gate, evidence-capture and synthetic-control passages in line with
+- [x] Bring the replay-gate, evidence-capture and synthetic-control passages in line with
       Phases 1-4.
-- [ ] Read the `README.md` reference row and the `index-entries.json` `summary` for this note
+- [x] Read the `README.md` reference row and the `index-entries.json` `summary` for this note
       against the rewritten content and reach a stated conclusion on each. Both currently
       enumerate subjects this phase overturns.
-- [ ] Regenerate the note's `line_count`:
+- [x] Regenerate the note's `line_count`:
       `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md`
       (the full repository-relative path; the bare index path is refused with exit 2).
 
@@ -527,6 +529,8 @@ their deployed copies are current.
 - `generate-context-line-counts.sh --check` passes.
 - Both registration descriptions carry a recorded conclusion in the phase notes.
 - Every hash quoted in the note appears in the report's Finding 2 table or its Appendix.
+  *(deviation: altered — six output-artifact hashes are quoted from the report's Finding 6 and
+  were re-read from both traces)*
 - Gates 3, 5 and 13 are deferred to Phase 6.
 
 ---
