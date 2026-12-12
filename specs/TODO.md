@@ -13,8 +13,8 @@ next_project_number: 832
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,810,813,819,823,826,830,831 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,812,818,820,822,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,810 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,810,813,819,823,826,830 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,812,818,820,822,824,831 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,810,826 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,814,815,816,817 | 533,561,594,719,728,755,794,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -109,8 +109,8 @@ next_project_number: 832
 
 ### Solver Extension
 
-831 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
+831 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 
 ### Orchestrate Triage
 
@@ -134,7 +134,7 @@ next_project_number: 832
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 810 [NOT STARTED] — Let one cloud offload run build several Lake targets on one...
   └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
-826 [PLANNING] — Make a transported solve replay locally on a real control, so...
+826 [PLANNED] — Make a transported solve replay locally on a real control, so...
 
 ### Uncategorized
 
@@ -144,7 +144,7 @@ next_project_number: 832
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: solver-extension
-- **Dependencies**: None
+- **Dependencies**: Task 826
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/solver/scripts/solver-offload-run.sh (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -231,11 +231,12 @@ DONE WHEN a provisioned machine has swap before any build starts, the amount and
 ---
 
 ### 826. Offload replay artifact pinning
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: solver
 - **Topic**: cloud-offload
 - **Dependencies**: None
 - **Research**: [826_offload_replay_artifact_pinning/reports/01_offload-replay-artifact-pinning.md]
+- **Plan**: [826_offload_replay_artifact_pinning/plans/01_replay-transport-instruments.md]
 
 **Description**: Make a transported solve replay locally on a real control, so a cloud-built proof is witnessed by the local toolchain rather than reported by the remote one. WHY THIS IS THE ONE THAT MATTERS. The stated aim of the whole cloud-offload transport is: run heavy solving on rented hardware, bring the built artifacts home, and have the local Lean toolchain accept them without re-solving. The first half works. The second half has never once succeeded on a real target. Every remote run on record reports `verify=FAIL` -- the replay gate refusing the transported artifacts -- which leaves exactly two outcomes, both of which defeat the purpose: re-solve locally and pay the full cost a second time (measured at roughly 47 minutes for one control), or accept the remote machine's own word that the proof checked. Witnessing the proof IS the replay gate passing; there is no separate thing to build for it. GROUND, ALREADY MEASURED, DO NOT RE-DERIVE. A prior round diagnosed the refusal and found three structurally distinct causes behind one identical Lake message ("target is out-of-date and needs to be rebuilt", which does not discriminate between them): a native dependency's dynlib content hash; a non-native dependency's or meta-imported sibling's exported-artifact hash; and the target module's own recorded source hash. Lake hashes a module's own source fresh on every invocation with no sidecar trust, verified against Lake's own source and confirmed deterministic across runs; absolute build path is not a freshness input for the full real import closure, and mtime is irrelevant. One reproduced refusal of the third shape carried stored `0fb8d22ffde46adb` against a fresh recompute of `47b7b2c1c8174ed5` on byte-identical content, with the enclosing depHash reading `1d8fc34e1a2c893e` stored against `a1ddd00c04e0d393` fresh. The staging and `.ltar` content transport itself is faithful: staged and locally rebuilt content hashes and byte sizes agree for every module the transport stages. So the payload arrives intact and the KEYS disagree -- that is the entire problem. WHY THE EXISTING FIX DOES NOT CLOSE IT. The warm-snapshot fingerprint was widened to hash every dependency's pin rather than only the native-building subset. That change is correct for what it decides -- it stops a stale snapshot being reused before a cold build is layered on top of a bad choice -- and its own source says plainly that it does NOT transport or pin the built native artifacts and does NOT make depHash agree by construction, and so never makes a run succeed that would otherwise fail its own replay gate. The fix that would close it was ranked, recorded, and then parked with no task owning it. This task owns it. TWO CANDIDATE SHAPES, AND THE SECOND IS BLOCKED ON AN OWNER RULING. (1) PIN THE BUILT ARTIFACT SET THROUGH THE TRANSPORT so the consuming machine's recomputed inputs agree with the stored trace by construction rather than by luck. This is the shape the prior round ranked first and is the default route here. (2) ADOPT `platformIndependent = true` on the control libs, which drops `import dynlibs` from the freshness key entirely and is plausibly far cheaper. It is NOT authorized and must not be adopted in this task without an explicit owner ruling, because it asserts that a control's olean does not depend on the solver binary that elaborated it -- a soundness claim, not bookkeeping, for SMT-elaborated modules. If that assertion is false, the gate would pass while witnessing proofs never really checked against the right solver, which inverts the purpose of witnessing. Treat it as a live alternative to cost out and recommend on, never as a route to take unilaterally. WORK. (1) Establish, for one real control, which of the three tiers actually fires now that the fingerprint is widened and remote-side evidence capture is in place -- the per-input comparison the gate itself never prints, available from the existing captured evidence without renting anything. (2) Design the pinning shape against that finding and say precisely which recomputed input it makes agree and why. (3) Cost out the `platformIndependent` alternative honestly, including what measurement would discriminate its soundness question, and recommend between the two without deciding the soundness call. (4) Extend the synthetic replay-gate control so the shape that actually fires is covered by a test that rents nothing. (5) Land the chosen mechanism and show the gate passing -- a local `lake build --no-build` exiting 0 against transported artifacts, with the replay marker present and no re-solve visible in a process census. CROSS-REPO PREREQUISITE, SURFACED NOT ASSUMED. The real control and its Lean sources live in the sapience-hackathon repository, whose own replay-key-agreement task is PARTIAL and parked on a separate, cheaper question: Lake takes its job count from `nproc`, Hetzner is fixed at roughly 2 GB per shared core and 4 GB per dedicated core making memory per job invariant across every shape, so a bigger machine is strictly neutral and a concurrency cap is the fix -- but `-j`, `--jobs=4` and `--jobs 4` are each rejected outright by that repository's pinned Lake 5.0.0. That question is answerable locally for nothing, and one untested candidate worth trying first is that `nproc` honours `sched_getaffinity`, so a `taskset`-constrained build may cap jobs with no Lake flag at all. Settle it there before any rental is considered here. NON-GOALS. Do not rent any machine until the concurrency question above is settled -- every rental so far has failed its own gate by design, and more of them buy timing data rather than a witnessed proof. Do not adopt `platformIndependent = true` without an owner ruling. Do not revisit the widened fingerprint, label-scoped disposal, or the "still running, not mine" report, all of which are correct. Do not take on the three mechanical offload guards (reap ownership, cost recording, campaign budget) -- they have their own task. Do not measure solve variance; that is a separate parked task whose premise was already corrected. DONE WHEN one real control's transported artifacts are accepted by the local toolchain -- `lake build --no-build` exits 0 with the replay marker and no re-solve in a process census -- the tier that was actually firing is named with the two hashes that differed, the synthetic control covers that shape without renting, and the `platformIndependent` alternative is either ruled on by the owner or recorded as a costed, untaken option with the discriminating measurement named.
 

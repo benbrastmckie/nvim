@@ -1,16 +1,33 @@
 {
-  "status": "in_progress",
-  "started_at": "2026-12-12T18:42:05Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Planner agent started; no plan written yet"
+  "status": "planned",
+  "started_at": "2026-12-12T19:25:00Z",
+  "completed_at": "2026-12-12T19:55:00Z",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/826_offload_replay_artifact_pinning/plans/01_replay-transport-instruments.md",
+      "summary": "Seven-phase plan landing the four transport-side instruments under the flag-as-mechanism ruling (same-source link-divergence synthetic cases, flag-independent remote probe, cross-machine verify diagnostic, cloud-offload.md correction with seed-pinning recorded as untaken), a redeploy, and a final phase that records the real-control replay from a consuming-repository run record or holds on that condition. No rental and no solve in any phase."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against the research report and the recorded owner decision; Phases 1-6 are executable now and only the final witness phase waits on a consuming-repository run reaching verify.",
+    "evidence": [
+      "validate-artifact.sh plan (default and --strict): PASS, 0 warnings",
+      "baselines measured at starting commit 4477da4be: replay-gate 26/0, dry-run 65/0, runstate 47/0, 7- and 10-suite selector sets green, shellcheck 0 findings on 7 scripts, gates 3,4,5,13,26 PASS",
+      "consuming-repository run t39-controlsgen-1797096728 closed at its build step (exit 137); no run record with a verify step exists, so the final phase is a hold, not a rental"
+    ]
   },
+  "next_steps": "Run /orchestrate 826 to execute the plan",
+  "memory_candidates": [],
   "metadata": {
     "session_id": "sess_1797098692_74f0bd_826",
     "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 7,
+    "estimated_hours": 9,
+    "dependency_waves": [[1, 2], [3], [4], [5], [6], [7]]
   },
   "dispatch_seq": 2
 }

@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "Wrote a seven-phase plan that follows the recorded owner decision: platformIndependent is the mechanism of record, so only the transport-side instruments are planned (link-divergence synthetic cases, probe fix, cross-machine verify diagnostic, cloud-offload.md correction with seed-pinning recorded as designed, synthetically verified and untaken), then a redeploy. The final phase records the real-control replay from a consuming-repository run record; at plan time no such record exists (the newest run there closed at its build step with exit 137), so that phase is a hold and never a rental. Three issue-log entries were recorded this dispatch.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/826_offload_replay_artifact_pinning/plans/01_replay-transport-instruments.md",
+      "summary": "Seven-phase plan: four transport-side instruments, redeploy, and a conditional witness phase; no rental and no solve in any phase."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 7,
+  "blockers": [],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against the research report and the recorded owner decision; Phases 1-6 are executable now and only the final witness phase waits on a consuming-repository run reaching verify.",
+    "evidence": [
+      "validate-artifact.sh plan (default and --strict): PASS, 0 warnings",
+      "baselines measured at starting commit 4477da4be: replay-gate 26/0, dry-run 65/0, runstate 47/0, 7- and 10-suite selector sets green, shellcheck 0 findings on 7 scripts, gates 3,4,5,13,26 PASS",
+      "consuming-repository run t39-controlsgen-1797096728 closed at its build step (exit 137); no run record with a verify step exists, so the final phase is a hold, not a rental"
+    ]
+  },
+  "next_action_hint": "Run /orchestrate 826 to execute the plan",
+  "dispatch_seq": 2
+}
