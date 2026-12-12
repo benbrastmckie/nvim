@@ -115,6 +115,22 @@ printenv` -- confirmed live to clone every pinned dependency at its exact manife
 an upgrade -- which remains useful for the staging-subcommand assertion and for the native-set
 derivation above, even though the digest itself does not need it.
 
+**The stamp carries its own recipe version.** The widening above is not a one-time event: the
+digest's own input set has already changed shape once (native-only subset -> whole dependency
+closure), and every snapshot stamped under the narrower recipe became silently unmatchable the
+moment it did, with nothing in the stamp itself to say why. `fingerprint_stamp`
+(`lib/solver-offload-fingerprint-lib.sh`) now emits `fp:v<VERSION>:<hex>`, where `<VERSION>` is
+`FINGERPRINT_RECIPE_VERSION`, bumped by exactly 1 every time `fingerprint_compute`'s own input
+set changes shape again. A legacy bare `fp:<hex>` stamp (every snapshot built before this
+versioning existed) parses as recipe version `unversioned`, never as a parse error. The
+reuse-lookup sites that actually decide (`solver-offload-snapshot.sh --find`/`--create`) use this
+to distinguish, on an exact-match miss, "the newest existing snapshot's recipe version differs
+from the current one" (a rebuild is expected regardless of the repository's state) from "the
+newest existing snapshot shares the current recipe version but a different hash" (the repository
+itself moved) -- printed as a single, strictly non-deciding diagnostic line; it never changes
+which snapshot is reused or the calling script's exit status, and stays silent when no
+`fp:`-stamped snapshot exists at all.
+
 ## The Run Script
 
 Nine resumable steps, each recorded via `runstate_mark`: `preflight -> provision -> sync ->
@@ -172,14 +188,25 @@ points. Best effort by contract at every site: a copy failure never changes a st
 
 **Snapshot reporting, not snapshot reaping**: `solver-offload-reap.sh` destroys servers; a
 snapshot is deliberately outside its remit, because a warm dependency snapshot is what makes the
-next run cheap and deleting one is a decision with a real cost, never a cleanup default. What the
-reaper does owe the operator is the figure, since a snapshot bills for storage from the moment it
-exists: every run of the reaper lists each snapshot's id, size, creation time and description,
-and says plainly that reap will not remove it. The listing comes from the OPTIONAL
+next run cheap and deleting one is a decision with a real cost, never a cleanup default. This
+promise is MECHANICALLY enforced, not merely a policy this script follows: `dispose_owned_by_label`
+(`lib/solver-offload-dispose-lib.sh`) -- the single disposal-authority function every one of the
+reaper's own per-run destroy calls routes through, see **Disposal** below -- excludes any target
+of resolved type `snapshot` from the destroy set entirely, under every classification and under
+dry-run alike, reporting it `[RETAINED]` instead of `[DESTROYED]`. A labeled snapshot the reaper's
+per-run call surfaces can therefore never reach `provider_destroy`, structurally, regardless of
+what this script does or does not do itself. What the reaper does separately owe the operator is
+the figure, since a snapshot bills for storage from the moment it exists: every run of the reaper
+ALSO lists each snapshot's id, size, creation time and description, in a second, independent
+reporting section covering every snapshot on the account (not only this run's own labeled one),
+and says plainly that reap will not remove it. That listing comes from the OPTIONAL
 `provider_snapshot_list_all`, which is deliberately not one of the fourteen contract functions
 above -- callers guard on `declare -F`, so an adapter that cannot enumerate snapshots stays
 loadable and conformant, and the reaper reports "unreported, not absent" rather than implying
-none exist. The section never touches the reaper's exit code.
+none exist. Neither section ever touches the reaper's exit code. The deliberate, single-id
+deletion path for a snapshot an operator genuinely wants gone is `provider_snapshot_delete <id>`
+(used by `--prune`'s printed instructions) -- the exclusion above removes snapshots only from the
+automatic, label-query-driven destroy path, never from that explicit act.
 
 **Disposal**: one shared function, `dispose_owned_by_label`
 (`lib/solver-offload-dispose-lib.sh`), is the disposal AUTHORITY behind all three places this
@@ -197,10 +224,16 @@ the run's own recorded `resources[]` entries: a match against an already-known i
 teardown; a match against an unresolved intent entry is the understood empty-identifier recovery
 case; a resource with no match at all is a genuine, unanticipated leak, reported loudly
 (`[LEAK DETECTED]`, stderr) and recorded durably before the destroy attempt -- every kind is
-still destroyed regardless of classification, only the reporting differs. The standalone
-`solver-offload-reap.sh` keeps its distinct role as the OUT-OF-PROCESS recovery path for a kill
-that prevents any `EXIT` trap from firing at all; it is not wired to run automatically from
-either of the other two scripts.
+still destroyed regardless of classification, only the reporting differs, WITH ONE TYPE-SCOPED
+EXCLUSION: a target whose resolved type is `snapshot` is never passed to `provider_destroy` at
+all, under any classification and under dry-run alike, reported `[RETAINED]` instead (see
+**Snapshot reporting, not snapshot reaping** above) -- `id_known` bookkeeping on a snapshot's own
+run-record entry still keeps its classification accurate for an operator reading that line, but
+the exclusion itself is unconditional on type, not merely on classification; a caller wanting a
+snapshot gone reaches for `provider_snapshot_delete <id>` instead, never this function. The
+standalone `solver-offload-reap.sh` keeps its distinct role as the OUT-OF-PROCESS recovery path
+for a kill that prevents any `EXIT` trap from firing at all; it is not wired to run automatically
+from either of the other two scripts.
 
 **Which runs a reap may touch**: the run-state directory is one per user, shared by every
 session on the machine, so "every open record" includes records another live session is still

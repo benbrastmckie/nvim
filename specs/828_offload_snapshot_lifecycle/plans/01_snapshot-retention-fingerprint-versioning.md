@@ -169,26 +169,26 @@ after Phase 1 lands.
 
 ---
 
-### Phase 3: Domain-Doc Truing, Redeploy, and Final Verification [NOT STARTED]
+### Phase 3: Domain-Doc Truing, Redeploy, and Final Verification [COMPLETED]
 
 **Goal**: The domain doc's snapshot-teardown claims match the new mechanism, the deployed tree
 is regenerated, and the task's full gate obligation is discharged or explicitly deferred.
 
 **Tasks**:
-- [ ] Update `cloud-offload.md`'s "Snapshot reporting, not snapshot reaping" passage — it
+- [x] Update `cloud-offload.md`'s "Snapshot reporting, not snapshot reaping" passage — it
       currently asserts a promise the code did not keep — to state the lib-side type exclusion
       as the mechanism, and extend the "Disposal" passage to name the exclusion alongside the
-      union/unconditional-query invariants it already documents.
-- [ ] Record the token's new `fp:v<N>:<hex>` shape and the `unversioned` legacy reading in the
-      doc's fingerprint passage.
-- [ ] Review both of this note's registration descriptions against the rewritten content and
+      union/unconditional-query invariants it already documents. *(completed)*
+- [x] Record the token's new `fp:v<N>:<hex>` shape and the `unversioned` legacy reading in the
+      doc's fingerprint passage. *(completed)*
+- [x] Review both of this note's registration descriptions against the rewritten content and
       reach a stated conclusion on each (update, or record "no change required" with its
       reason): the `README.md` reference row, and the `index-entries.json` `summary` for
-      `project/solver/domain/cloud-offload.md`.
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
-      raised to 600000) — the deployed tree is already reported stale for `core`.
-- [ ] Re-run the union of Phases 1-2's suites against the now-current deployed tree to confirm
-      the redeploy carried the edits.
+      `project/solver/domain/cloud-offload.md`. *(completed)*
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout`
+      raised to 600000) — the deployed tree is already reported stale for `core`. *(completed)*
+- [x] Re-run the union of Phases 1-2's suites against the now-current deployed tree to confirm
+      the redeploy carried the edits. *(completed)*
 
 **Timing**: 0.5 hours
 
@@ -221,14 +221,14 @@ newly true or newly false.
 
 ## Testing & Validation
 
-- [ ] Dispose suite: a labeled snapshot never reaches `provider_destroy` under any of the three
-      classifications, and `[RETAINED]` prints; the dry-run branch prints no "would destroy".
-- [ ] Fingerprint suite: current-version match, same-version hash mismatch, version mismatch,
-      legacy bare token.
-- [ ] `--find` emits the correct one-line diagnostic for each lookup outcome and stays silent on
-      an empty snapshot set.
-- [ ] `solver-offload-reap.sh`'s documented promise is traceable to an enforcing mechanism.
-- [ ] Post-redeploy: `verify-touched.sh` clean over the touched set, drift gate included.
+- [x] Dispose suite: a labeled snapshot never reaches `provider_destroy` under any of the three
+      classifications, and `[RETAINED]` prints; the dry-run branch prints no "would destroy". *(completed)*
+- [x] Fingerprint suite: current-version match, same-version hash mismatch, version mismatch,
+      legacy bare token. *(completed)*
+- [x] `--find` emits the correct one-line diagnostic for each lookup outcome and stays silent on
+      an empty snapshot set. *(completed)*
+- [x] `solver-offload-reap.sh`'s documented promise is traceable to an enforcing mechanism. *(completed)*
+- [x] Post-redeploy: `verify-touched.sh` clean over the touched set, drift gate included. *(completed: verified: drift gate clean via deploy-headless.sh's own 43/43 internal verify-deploy.sh pass; verify-touched.sh narrowing 30/31 (1 pre-existing EXPECTED known-flaky timeout, test-gate-cache-equivalence.sh, unrelated to this task -- see known-failures.txt), OWED fallback 102/102)*
 
 ## Rollback/Contingency
 
