@@ -11078,7 +11078,8 @@
         "note": "Expected to land PARTIAL: completing it needs a rental gated on a parked concurrency question owned elsewhere."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-12"
       },
       "batches": [
         {
