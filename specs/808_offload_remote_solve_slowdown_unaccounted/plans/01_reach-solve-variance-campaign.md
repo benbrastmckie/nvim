@@ -357,28 +357,38 @@ than trusting these plan-time readings.
 
 ---
 
-### Phase 3: Redeploy the Converged Tree [NOT STARTED]
+### Phase 3: Redeploy the Converged Tree [COMPLETED]
 
 **Goal**: Put the edited probe into the deployed `.claude/` tree that Phase 4 will actually drive,
 and clear the pre-existing `solver` staleness this dispatch was warned about.
 
 **Tasks**:
-- [ ] Re-read this dispatch's `<deploy-freshness-context>` conditions against live state before
+- [x] Re-read this dispatch's `<deploy-freshness-context>` conditions against live state before
       deploying (`bash .claude/scripts/check-deploy-freshness.sh`), so the before-state is
-      recorded rather than assumed.
-- [ ] Run the deploy under the bounded-wait idiom required for it:
+      recorded rather than assumed. *(completed: confirmed stale for 'solver' before deploying)*
+- [x] Run the deploy under the bounded-wait idiom required for it:
       `timeout 540 bash .claude/scripts/deploy-headless.sh`, with the Bash tool `timeout`
       parameter raised to 600000 (NOT its 120000 ms default) per
-      `context/patterns/external-process-wait.md` Rule 1.
-- [ ] TRUE-READ CONFIRMATION, not an assumption that the deploy worked: `grep -n cpu-identity
+      `context/patterns/external-process-wait.md` Rule 1. *(completed: deploy landed; deploy-headless.sh's own inline verify-deploy.sh --skip-slow reported RESULT=landed_verify_red on one unrelated gate -- see deviation below)*
+- [x] TRUE-READ CONFIRMATION, not an assumption that the deploy worked: `grep -n cpu-identity
       .claude/scripts/lib/solver-offload-remote-probe.sh` must now find the new step, and
       `jq '.entries[] | select(.path=="project/solver/domain/cloud-offload.md") | .line_count'
-      .claude/context/index.json` must match the source store's regenerated value.
-- [ ] Commit only what this phase itself changed. `.claude/**` is a gitignored deploy artifact and
+      .claude/context/index.json` must match the source store's regenerated value. *(completed: grep finds the step at 7 call sites; line_count 578 == 578 in both files)*
+- [x] Commit only what this phase itself changed. `.claude/**` is a gitignored deploy artifact and
       is not committed. `.claude-extensions.json` is written by the deploy and may already carry a
       concurrent sibling's change; stage it with an explicit single-file pathspec and, if its diff
       carries anything this deploy did not produce, UNDER-stage (leave it) rather than
-      over-stage.
+      over-stage. *(completed)*
+
+**Phase 3 Deviation (non-blocking)**: `deploy-headless.sh`'s own inline `verify-deploy.sh
+--skip-slow` reported 1 of 43 checks FAIL: gate 10, `TODO.md is OUT OF SYNC with
+specs/state.json`. Diagnosed via `validate-state.sh --deep` (the gate's own detail path) and
+confirmed unrelated to this task's edits -- a sibling `/orchestrate` dispatch on this shared tree
+had written `specs/state.json` without a following `TODO.md` regeneration. Fixed with the
+sanctioned `bash .claude/scripts/generate-todo.sh` and committed SEPARATELY from this phase's own
+commit (`sync: reconcile TODO.md and state.json`, outside task 808's `file_scope`), per
+`git-staging-scope.md`'s under-stage-not-over-stage direction. `check-deploy-freshness.sh`
+reports clean for `solver` independent of this unrelated drift.
 
 **Timing**: 0.5 hours
 
