@@ -182,20 +182,35 @@ a direct source-store invocation per the pre-redeploy true-read rule.
 
 ---
 
-### Phase 3: Redeploy and Close [NOT STARTED]
+### Phase 3: Redeploy and Close [COMPLETED]
 
 **Goal**: The deployed mirror matches the source store and the task's gates are discharged.
 
 **Tasks**:
-- [ ] `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout` raised to
+- [x] `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout` raised to
       600000, per external-process-wait.md Rule 1) -- this also clears the pre-existing `core`
-      staleness this dispatch was warned about.
-- [ ] Record as a note (not an action) that `sf1-engine` and `sapience-hackathon` each carry
+      staleness this dispatch was warned about. *(completed: RESULT=landed_verify_clean, 43
+      check(s) 0 failure(s))*
+- [x] Record as a note (not an action) that `sf1-engine` and `sapience-hackathon` each carry
       their own deployed mirrors of these two files and must redeploy independently; this task
-      has no mechanism to redeploy another repository and must not attempt it.
-- [ ] Record the two follow-ups the research round named: wiring the same comparison into
+      has no mechanism to redeploy another repository and must not attempt it. *(recorded as a
+      note below; no redeploy attempted against either repository)*
+- [x] Record the two follow-ups the research round named: wiring the same comparison into
       `solver-offload-run.sh`'s own preflight step, and adding the alternative shapes to
-      `offload-pricing.json` so a fallback can be priced.
+      `offload-pricing.json` so a fallback can be priced. *(recorded as notes below)*
+
+**Notes (not actions taken by this task)**:
+- `/home/benjamin/Projects/Sapience/sf1-engine/.claude/scripts/` and
+  `/home/benjamin/Projects/Sapience/sapience-hackathon/.claude/scripts/` each carry their own
+  deployed mirror of `solver-offload-provider-hetzner.sh` and `solver-offload-preflight.sh` and
+  must redeploy independently once this fix lands upstream; neither repository was touched by
+  this task.
+- Follow-up: wire the same headroom comparison into `solver-offload-run.sh`'s own preflight
+  step (beside its existing `campaign_ceiling_check` call) so the actual two-invocation race the
+  originating incident measured is closed, not only the standalone advisory script.
+- Follow-up: add the shared alternative shapes this refusal can now name to the tracked
+  `offload-pricing.json`, so a same-cycle fallback can be priced through
+  `solver-offload-estimate.sh` rather than left unpriced.
 
 **Timing**: 0.25 hours
 
