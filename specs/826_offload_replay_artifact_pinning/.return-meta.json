@@ -1,0 +1,102 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/826_offload_replay_artifact_pinning/reports/01_offload-replay-artifact-pinning.md",
+      "summary": "Names the firing tier on the real control Reach by direct remote-vs-local trace comparison (two import-dynlib hashes differ, everything else agrees), refutes four description premises, designs and synthetically verifies seed-pinning, costs the already-adopted platformIndependent flag, and finds three transport-side diagnostic gaps."
+    }
+  ],
+  "dispatch_seq": 1,
+  "next_steps": "Plan the recommended route (report Recommendations 1-5): same-source link-divergence synthetic cases, cross-machine verify diagnostic, probe dynlib enumeration fix, cloud-offload.md correction, redeploy, then witness the gate from the consuming repository run. Do not rent from this task while run t39-controlsgen-1797096728 is open.",
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Every open question a planner needs is answered, and the work is four source-store edit areas with a real order (test fixture first, then diagnostic and probe, then the doc, then redeploy) plus a closing phase conditional on another repository.",
+    "evidence": [
+      "premise claims checked: 4 refuted or stale, 3 confirmed; none left unchecked",
+      "8 source-store files across scripts, lib, tests and context; shared territory with tasks 825/827/828",
+      "dependency order: synthetic fixture -> diagnostic/probe -> doc -> redeploy -> cross-repo witness",
+      "not divisible: every piece serves one gate and shares the replay-gate suite",
+      "risk: a live rented run by another session on the same suite; a second rental is barred by policy"
+    ]
+  },
+  "proposed_file_scope": [
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-toolchain-lib.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-remote-probe.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/solver/README.md"
+  ],
+  "landing_target": {
+    "resolved": true,
+    "kind": "library-module",
+    "target": "agent-system/extensions/solver/scripts/ (verify-step diagnostic, remote probe, replay-gate negative control) and agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md#Cross-Machine Freshness",
+    "obstruction": null
+  },
+  "user_decision": {
+    "question": "The owner ruling adopting platformIndependent = true is already recorded in the consuming repository (sapience-hackathon task 39, 2026-12-12T00:25:29Z) and the flag is committed on its nine control libraries, so the real control keys agree by construction with no transport change. Should this task still build artifact-set pinning into the transport, or take the flag as the mechanism of record and land only the transport-side instruments?",
+    "options": [
+      "Flag as mechanism of record: land the cross-machine verify diagnostic, the probe fix, the same-source link-divergence synthetic cases and the cloud-offload.md correction; witness the gate from the consuming repository own rented run; record seed-pinning as designed, synthetically verified and untaken",
+      "Also build seed-pinning now: seed the consuming machine native dynlib set into the solving machine cache at snapshot creation, with a digest-equality refusal and a fingerprint recipe bump, verified by one rented snapshot rebuild (about one billed hour, $0.44)"
+    ],
+    "recommended": "Flag as mechanism of record: land the cross-machine verify diagnostic, the probe fix, the same-source link-divergence synthetic cases and the cloud-offload.md correction; witness the gate from the consuming repository own rented run; record seed-pinning as designed, synthetically verified and untaken",
+    "blocking": false,
+    "obligation": "That one real control transported artifacts are accepted by the local toolchain (lake build --no-build exit 0, replay marker, clean process census): under the recommended route this rests on the key agreement the flag gives (fold-verified for Reach: both sides compute 2d29b0f688fbcfc6) and must be shown by the run record of the consuming repository rented run, not assumed from the prediction."
+  },
+  "memory_candidates": [
+    {
+      "content": "Lake v4.35.0 writes <module>.trace.nobuild on a --no-build refusal only if <module>.trace already exists (Lake/Build/Common.lean buildAction). For a module never built locally, creating an empty placeholder .trace makes --no-build write the full recomputed inputs tree and depHash without building anything -- the way to get a consuming machine wanted key and per-input values for an offloaded target.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/826_offload_replay_artifact_pinning/reports/01_offload-replay-artifact-pinning.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "lake",
+        "trace.nobuild",
+        "depHash",
+        "replay gate",
+        "no-build"
+      ]
+    },
+    {
+      "content": "weakLinkArgs on a precompileModules library (e.g. -Wl,--build-id=0x...) is excluded from the Lake trace, so setting it on one of two synthetic workspaces produces a differently linked .so from identical source on one machine: importArts, source hash and compiled olean all agree while the import-dynlibs hash differs. This reproduces cross-machine link divergence without a second host.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/826_offload_replay_artifact_pinning/reports/01_offload-replay-artifact-pinning.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "lake",
+        "weakLinkArgs",
+        "precompileModules",
+        "import dynlibs",
+        "synthetic control"
+      ]
+    },
+    {
+      "content": "lake cache unstage files mappings under the workspace ROOT package scope. To seed a dependency own job outputs (.o, .so, module .ltar) into another cache, the mappings must land under that dependency scope (outputs/<dep>/); unstaged from the root they are silently ignored with every command exiting 0. A saved trace also takes precedence over a cache mapping (getArtifacts?), so a seed must precede the dependency build.",
+      "category": "CONFIG",
+      "source_artifact": "specs/826_offload_replay_artifact_pinning/reports/01_offload-replay-artifact-pinning.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "lake cache",
+        "unstage",
+        "cacheScope",
+        "artifact cache",
+        "dynlib"
+      ]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1797098692_74f0bd_826",
+    "agent_type": "solver-research-agent",
+    "duration_seconds": 1286,
+    "delegation_depth": 1,
+    "delegation_path": [
+      "orchestrator",
+      "research",
+      "solver-research-agent"
+    ],
+    "findings_count": 10
+  }
+}
