@@ -311,6 +311,14 @@ detection signal the admission dimension reads to recognize a same-claim pair. S
 `context/patterns/batch-orchestration-guardrails.md`'s whole-tree-claim subsection for the full
 mechanism and hazard rationale.
 
+**`.claude-extensions.json` declaration requirement.** A phase that runs `deploy-headless.sh`
+MUST additionally list `` `.claude-extensions.json` `` itself as a real entry in that phase's
+`Files to modify` block, not merely the `` `__WHOLE_TREE__` `` sentinel above: `deploy-headless.sh`
+rewrites that tracked file as a side effect of regeneration, and the sentinel's deliberate
+slashlessness makes it inert against `git-commit-scoped.sh`'s V10 containment guard, which drops
+any path absent from the declared `file_scope` rather than treating the sentinel as standing in
+for every real path.
+
 **Coupled-generated-surface declaration obligation.** A phase whose steps move a quantity that
 some generated artifact DERIVES — a line count, a module inventory, a status block — MUST
 declare that generated artifact's own path as an entry in the SAME phase's `Files to modify`
