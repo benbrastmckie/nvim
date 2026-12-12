@@ -195,7 +195,7 @@
     {
       "project_number": 829,
       "project_name": "offload_capacity_headroom_refusal",
-      "status": "researching",
+      "status": "researched",
       "task_type": "general",
       "description": "Make the Hetzner capacity check able to refuse a doomed provision, and read location availability rather than published prices. Measured: solver-offload-preflight.sh reported 0 servers and 0 dedicated vCPU cores in use and PASSed every check; the launch 40 s later was refused with \"dedicated core limit exceeded (resource_limit_exceeded)\" because another session had taken the allowance in between. provider_quota_report already sums live account-wide dedicated cores CORRECTLY, then prints two [INFO] lines and explicitly declines to compute headroom -- so preflight check (f), the one check positioned to refuse this for the price of a read, can never FAIL. There is genuinely no API to ask: GET /v1/limits, /v1/quotas and /v1/resource_limits all return 404, /v1/pricing carries no limit-shaped key, and `hcloud server create` has no --dry-run or --validate on 1.64.1-dev. So the missing piece is not an endpoint but a RECORDED limit to compare the live sum against, measured empirically in the interval [16,31] (16 in use plus 16 requested was refused, while a single 16-core dedicated server provisions fine). On the lease question: a separate lockfile is the wrong implementation, because the provider's own server list IS the authoritative live registry -- crash-proof and already queried every preflight -- so the headroom check subsumes a lease at no extra cost, while a lockfile would add a stale-lease liveness hazard after any crash. The residual race (two sessions both see headroom, both create) degrades to exactly today's refusal, merely far rarer. Second, independent fix in the same territory: a server type can publish a location rate while being unavailable in that location, so availability must be read from locations[].available and never inferred from the presence of a prices[] entry -- a trap that would otherwise send a run at a shape that cannot boot. A reference implementation of the headroom comparison already exists in the consuming repository (written there because this source store was out of that task's siting) and can be absorbed rather than redesigned.",
       "topic": "solver-extension",
@@ -205,7 +205,7 @@
         "agent-system/extensions/solver/scripts/solver-offload-preflight.sh"
       ],
       "created": "2026-12-12T08:58:36Z",
-      "last_updated": "2026-12-12T16:02:05Z",
+      "last_updated": "2026-12-12T16:14:44Z",
       "audit_verdict": {
         "proposal": {
           "id": "offload_capacity_headroom_refusal",
@@ -223,7 +223,35 @@
         },
         "degradations_count": 49
       },
-      "session_id": "sess_1797091276_04c57e_829"
+      "session_id": "sess_1797091276_04c57e",
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Two-file edit (adapter function signature/body, one preflight call site) plus one test-suite addition, no dependency waves or redeploy step needed for this task itself, and every premise claim in the description was checked -- several re-verified live -- and confirmed, with a directly portable reference implementation already found. A short plan naming the exact edit sites and verification commands adds value over implement_direct given the contract-function signature change and new test cases, but no phasing is needed.",
+        "evidence": [
+          "file_scope is exactly two files plus an obvious third (test suite)",
+          "every description premise claim confirmed, several re-verified live this session",
+          "complete tested reference implementation found and absorbable, no redesign needed",
+          "no concurrent-sibling file-scope overlap this cycle",
+          "no redeploy or cross-repository action required by this task itself"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 3,
+          "timestamp": "2026-12-12T16:14:44Z",
+          "disposition": "accepted"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "specs/829_offload_capacity_headroom_refusal/reports/01_capacity-headroom-refusal-research.md",
+          "type": "report",
+          "summary": "Confirms check (f) can never fail today, finds a complete tested reference implementation in a different repository to absorb, and confirms the availability-vs-price fix is already correctly implemented in this source store."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 823,
