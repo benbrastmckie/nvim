@@ -102,6 +102,19 @@
 #     two sides' `libdep_Dep.so` differ in sha256, so a linker that ignores the argument fails
 #     the case loudly instead of letting it pass vacuously.
 #
+# THE DIAGNOSTIC'S OWN COVERAGE. Beside the gate cases, this suite unit-tests the two comparisons
+# the verify step prints on a refusal, and keeps them apart:
+#   local staleness  -- `toolchain_trace_input_diff`: the consuming machine's own stored trace
+#                       against its own recompute (synthetic trace-file pairs, cases (a)-(e));
+#   cross-machine    -- `toolchain_trace_cross_machine_diff` and the entry point
+#                       `toolchain_replay_refusal_diagnostic`: the remote build's captured trace
+#                       against the local recompute. Covered three ways: against the input trees
+#                       of one REAL control (embedded below as fixtures, cases (g)/(h)); against
+#                       real `lake` on the link-divergence pair, inline in cases (ix)-(xi), where
+#                       the consuming side's module was never built locally and the remote
+#                       evidence is produced by the shipped probe itself; and against two real
+#                       gate failure lists that must classify differently (case (j)).
+#
 # All numbered cases drive the SAME invocation form the shipped verify step uses --
 # `build --no-build -o <scratch> --package root Root` -- including the `-o`, which Lake REQUIRES
 # alongside `--package` ("error: `--package` requires `-o`"). Pinning the whole form here means a
@@ -714,6 +727,26 @@ ld_round_trip() {
   return 0
 }
 
+# ld_diagnose <tag> -- runs the shipped diagnostic entry point on LD_B for the gate output the
+# last `ld_round_trip <tag>` left in LD_OUT, against remote evidence the SHIPPED PROBE collects
+# from LD_A -- so the layout the probe writes and the layout the diagnostic reads are tested
+# against each other, not each against a restatement of the other. <cache_dir> defaults to the
+# pair's local cache. Sets LD_DIAG to the diagnostic's output and LD_AS_FOUND to 1 when LD_B's
+# `.lake` tree lists identically before and after the call.
+ld_diagnose() {
+  local tag="$1" cache="${2:-$LD_LOCAL_CACHE}"
+  local evidence="${WORKDIR}/ld-remote-evidence-${tag}"
+  local gate_out="${WORKDIR}/gate-ld-${tag}.out"
+  local before after
+  rm -rf "$evidence"
+  bash "${LIB_DIR}/solver-offload-remote-probe.sh" "${LD_A}/root" "$evidence" "" >/dev/null 2>&1
+  printf '%s\n' "$LD_OUT" > "$gate_out"
+  before="$(find "${LD_B}/root/.lake" 2>/dev/null | sort)"
+  LD_DIAG="$( export LAKE_CACHE_DIR="$cache"; toolchain_replay_refusal_diagnostic "${LD_B}/root" "$gate_out" "$evidence" root Root 2>&1 )"
+  after="$(find "${LD_B}/root/.lake" 2>/dev/null | sort)"
+  if [ "$before" = "$after" ]; then LD_AS_FOUND=1; else LD_AS_FOUND=0; fi
+}
+
 # LD_A is built under the cache environment (the solving side stages from its cache); LD_B is
 # built WITHOUT it, as an ordinary local build is, which leaves LD_B's own cache holding nothing
 # of its own and so keeps a refusal there a real refusal.
@@ -772,6 +805,34 @@ else
     common_test_fail "(ix) Root/Basic.olean is byte-identical on the two sides" "A=${LD_A_OLEAN_SHA:-(none)} B=${LD_B_OLEAN_SHA:-(none)}"
   fi
 
+  # ---- (ix) the cross-machine diagnostic on the refused gate. Root.Basic was NEVER BUILT on
+  # LD_B since its root build was wiped, so there is no local trace and no `.trace.nobuild`: the
+  # diagnostic has to obtain the local recompute through a placeholder trace, and must leave the
+  # build directory exactly as it found it.
+  if [ "${LD_RC:-}" = "3" ]; then
+    ld_diagnose ix
+    LD_DIAG_DYN_LINES="$(echo "$LD_DIAG" | grep -c "cross-machine.*differing input")"
+    if echo "$LD_DIAG" | grep -q 'failure-list class: REFUSED REPLAY' \
+        && echo "$LD_DIAG" | grep -qF "differing input 'dep/.lake/build/lib/libdep_Dep.so' [native dynlib content hash]: remote=${LD_DYN_A} local=${LD_DYN_B}" \
+        && [ "$LD_DIAG_DYN_LINES" -eq 1 ]; then
+      common_test_pass "(ix) the cross-machine diagnostic names EXACTLY the one differing input -- the dep dynlib, path-normalized, with the solving side's and the consuming side's hashes -- for a module never built locally"
+    else
+      common_test_fail "(ix) the cross-machine diagnostic names exactly the one differing dynlib input with both hashes" "expected remote=${LD_DYN_A} local=${LD_DYN_B}; got: $LD_DIAG"
+    fi
+    if echo "$LD_DIAG" | grep -q "'Root.Basic' was never built locally"; then
+      common_test_pass "(ix) the diagnostic labels the never-built module on its LOCAL STALENESS line rather than reporting a missing trace as a finding"
+    else
+      common_test_fail "(ix) the diagnostic labels the never-built module on its local-staleness line" "$LD_DIAG"
+    fi
+    if [ "$LD_AS_FOUND" -eq 1 ] && [ ! -e "${LD_B}/root/.lake/build/lib/lean/Root/Basic.trace" ] && [ ! -e "${LD_B}/root/.lake/build/lib/lean/Root/Basic.trace.nobuild" ]; then
+      common_test_pass "(ix) the diagnostic leaves the consuming side's build directory AS FOUND -- no placeholder trace, no recomputed sidecar, no directory it created"
+    else
+      common_test_fail "(ix) the diagnostic leaves the consuming side's build directory as found" "$(find "${LD_B}/root/.lake/build" 2>&1 | head -20)"
+    fi
+  else
+    common_test_fail "(ix) the cross-machine diagnostic runs on a refused gate" "the gate did not refuse (rc=${LD_RC:-unset}), so there is nothing to diagnose"
+  fi
+
   # ---- (x) the flag on BOTH sides: replays.
   ld_root_flag on "$LD_A"
   ld_root_flag on "$LD_B"
@@ -791,6 +852,38 @@ else
     else
       common_test_fail "(x) the flagged trace carries 'import dynlibs' at the nil hash (${NIL_HASH})" "got '${LD_DYN_FLAGGED:-(none)}' in ${LD_A_TRACE}"
     fi
+
+    # ---- (x) the diagnostic's AGREEMENT verdict, on real keys. The round trip above replays,
+    # so there is no refusal to diagnose; one is produced WITHOUT disturbing any key, by
+    # unstaging into a fresh cache a copy of the staged set from which Root.Basic's own mapping
+    # line is withheld. Root.Basic is then out-of-date for want of an artifact, not for want of
+    # key agreement -- and the diagnostic must say exactly that.
+    LD_FLAGGED_KEY="$(jq -r '.depHash // empty' "$LD_A_TRACE" 2>/dev/null)"
+    LD_PARTIAL_STAGED="${WORKDIR}/ld-staged-x-partial"
+    LD_PARTIAL_CACHE="${WORKDIR}/lake-cache-ld-partial"
+    rm -rf "$LD_PARTIAL_STAGED" "$LD_PARTIAL_CACHE"
+    mkdir -p "$LD_PARTIAL_CACHE"
+    cp -r "${WORKDIR}/ld-staged-x" "$LD_PARTIAL_STAGED"
+    if [ -n "$LD_FLAGGED_KEY" ] && grep -q "\"${LD_FLAGGED_KEY}\"" "${LD_PARTIAL_STAGED}/outputs.jsonl" 2>/dev/null; then
+      grep -v "\"${LD_FLAGGED_KEY}\"" "${WORKDIR}/ld-staged-x/outputs.jsonl" > "${LD_PARTIAL_STAGED}/outputs.jsonl"
+      rm -rf "${LD_B}/root/.lake/build"
+      lake_in "$LD_PARTIAL_CACHE" cached "${LD_B}/root" cache unstage "$LD_PARTIAL_STAGED" >/dev/null 2>&1
+      LD_OUT="$(lake_in "$LD_PARTIAL_CACHE" cached "${LD_B}/root" build --no-build -o "${WORKDIR}/gate-ld-x-partial.jsonl" --package root Root 2>&1)"
+      LD_RC=$?
+      if [ "$LD_RC" -eq 3 ] && echo "$LD_OUT" | grep -q '^- Root.Basic$'; then
+        ld_diagnose x-partial "$LD_PARTIAL_CACHE"
+        if echo "$LD_DIAG" | grep -qF "'Root.Basic' -- remote and local agree on every input and on the key (${LD_FLAGGED_KEY})" \
+            && ! echo "$LD_DIAG" | grep -q 'differing input'; then
+          common_test_pass "(x) with the flag on both sides the cross-machine diagnostic reports AGREEMENT on every input and on the key (${LD_FLAGGED_KEY}), although the two dynlibs still differ -- a refusal there is named as not a key disagreement"
+        else
+          common_test_fail "(x) with the flag on both sides the cross-machine diagnostic reports agreement on every input and on the key" "$LD_DIAG"
+        fi
+      else
+        common_test_fail "(x) agreement setup: withholding Root.Basic's own mapping makes the gate name Root.Basic" "rc=$LD_RC out=$LD_OUT"
+      fi
+    else
+      common_test_fail "(x) agreement setup: the staged outputs.jsonl carries a line for the flagged Root.Basic key" "key='${LD_FLAGGED_KEY:-(none)}' outputs.jsonl: $(cat "${LD_PARTIAL_STAGED}/outputs.jsonl" 2>&1)"
+    fi
   fi
 
   # ---- (xi) the flag on the SOLVING side only: refused.
@@ -805,13 +898,23 @@ else
     else
       common_test_fail "(xi) the flag on the solving side only: the gate reports out-of-date (exit 3)" "rc=$LD_RC out=$LD_OUT -- if this replays, case (x) is not evidence about the consuming side's flag; do NOT weaken this assertion"
     fi
+    if [ "$LD_RC" -eq 3 ]; then
+      ld_diagnose xi
+      if echo "$LD_DIAG" | grep -q "'import dynlibs' is at the nil hash on the remote side while the local side lists 1 member(s) (dep/.lake/build/lib/libdep_Dep.so)" \
+          && echo "$LD_DIAG" | grep -q 'one-sided platformIndependent' \
+          && ! echo "$LD_DIAG" | grep -q 'differing input'; then
+        common_test_pass "(xi) the cross-machine diagnostic reports the ONE-SIDED FLAG shape -- nil 'import dynlibs' on the solving side, one listed member on the consuming side -- once, and not as an 'absent' dynlib"
+      else
+        common_test_fail "(xi) the cross-machine diagnostic reports the one-sided flag shape" "$LD_DIAG"
+      fi
+    fi
   fi
 fi
 
 # ---------------------------------------------------------------------
 # All three tiers (i native/withheld, v non-native, vi the target's own source) produce the SAME
 # bare "out-of-date" text -- Lake's own refusal message does not distinguish them. This is the
-# measured justification for Phase 2's per-input diagnostic existing at all.
+# measured justification for the per-input diagnostics existing at all.
 # ---------------------------------------------------------------------
 if echo "$OUT_I" | grep -q 'out-of-date' && echo "$OUT_V" | grep -q 'out-of-date' && echo "$OUT_VI" | grep -q 'out-of-date'; then
   common_test_pass "tiers (i)/(v)/(vi) all produce the identical bare 'out-of-date' refusal text, confirming the gate's own message cannot discriminate between a withheld-staging baseline, a non-native dependency mismatch, and the target's own stale source hash"
@@ -900,15 +1003,143 @@ else
 fi
 
 # (f) call-site pin, in the shape of case (iv): the shipped verify step actually calls the
-# diagnostic at its refusal site.
+# diagnostic at its refusal site -- the per-input comparison itself, or the entry point that
+# wraps it together with the cross-machine comparison.
 if [ -f "$RUN_SCRIPT" ]; then
-  if grep -q 'toolchain_trace_input_diff "\$REPO"' "$RUN_SCRIPT"; then
-    common_test_pass "(iv-style) the shipped verify step calls toolchain_trace_input_diff at its refusal site"
+  if grep -qE 'toolchain_(trace_input_diff|replay_refusal_diagnostic) "\$REPO"' "$RUN_SCRIPT"; then
+    common_test_pass "(iv-style) the shipped verify step calls the per-input diagnostic at its refusal site"
   else
-    common_test_fail "(iv-style) the shipped verify step calls toolchain_trace_input_diff at its refusal site" "no such call in ${RUN_SCRIPT}"
+    common_test_fail "(iv-style) the shipped verify step calls the per-input diagnostic at its refusal site" "no call to toolchain_trace_input_diff or toolchain_replay_refusal_diagnostic on \"\$REPO\" in ${RUN_SCRIPT}"
   fi
 else
   common_test_fail "(iv-style) solver-offload-run.sh is present to check the call site against" "no file at ${RUN_SCRIPT}"
+fi
+
+# ---------------------------------------------------------------------
+# toolchain_trace_cross_machine_diff against ONE REAL CONTROL'S input trees.
+#
+# The three fixtures below are the `{depHash, inputs}` projection of three real traces of one
+# control module, embedded so the comparison stays re-derivable after the run evidence they were
+# read from is gone:
+#   REAL_REMOTE   the trace a rented Ubuntu host wrote for the module (no flag);
+#   REAL_BUILT    the consuming NixOS machine's own stored trace for it (no flag, and built from
+#                 an EARLIER version of the module's source);
+#   REAL_FLAGGED  the consuming machine's recompute with `platformIndependent = true` on the
+#                 module's library.
+# Every hash is verbatim. The consuming machine's checkout prefix is replaced by
+# `/home/user/consumer-repo`; a leaf's path is a caption and never enters the key, which is
+# exactly why the comparison normalizes it.
+# ---------------------------------------------------------------------
+REAL_MODULE="LogosAgentSystems.SF1.Controls.Reach"
+REAL_DIR="${WORKDIR}/real-shape"
+mkdir -p "$REAL_DIR"
+cat > "${REAL_DIR}/remote.trace" <<'EOF'
+{"depHash":"f06271cf338d8065","inputs":[["deps",[["LogosAgentSystems/ControlsReach:extraDep",[["@LogosAgentSystems:extraDep","00000000000006bb"]]],["imports",[["Veil transitive imports (public)","9c40767be0f2bc03"],["Veil:importArts","555900cbde64a00d"],["LogosAgentSystems.SF1.Controls.Expect transitive imports (meta)","00000000000006bb"],["LogosAgentSystems.SF1.Controls.Expect:importArts (meta)","86c5f24d7f62e67c"]]]]],["libs",[["import dynlibs",[["/root/offload-repo/.lake/packages/smt/.lake/build/lib/libsmt_Smt.so","296109e3aaa73869"],["/root/offload-repo/.lake/packages/cvc5/.lake/build/lib/libcvc5_cvc5.so","26547c7ed1e8e936"],["/root/offload-repo/.lake/packages/auto/.lake/build/lib/libauto_Auto.so","6fc04ba60366fd22"]]],["package external libraries","00000000000006bb"],["module dynlibs","00000000000006bb"],["module plugins","00000000000006bb"]]],["Lean 4.35.0, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc","407ce514b71d5a10"],["/root/offload-repo/LogosAgentSystems/SF1/Controls/Reach.lean","47b7b2c1c8174ed5"],["options",[["-Dweak.veil.smt.trust=false","3d4d411fa5649d20"]]],["isModule: true","760fcc16989f4b9b"],["Module.name: LogosAgentSystems.SF1.Controls.Reach","faa3a85ce6f8bcb5"],["Package.id?: (some LogosAgentSystems)","6f261aadbb909904"],["Module.leanArgs: #[]","00000000000006bb"]]}
+EOF
+cat > "${REAL_DIR}/local-built.trace" <<'EOF'
+{"depHash":"1d8fc34e1a2c893e","inputs":[["deps",[["LogosAgentSystems/ControlsReach:extraDep",[["@LogosAgentSystems:extraDep","00000000000006bb"]]],["imports",[["Veil transitive imports (public)","9c40767be0f2bc03"],["Veil:importArts","555900cbde64a00d"],["LogosAgentSystems.SF1.Controls.Expect transitive imports (meta)","00000000000006bb"],["LogosAgentSystems.SF1.Controls.Expect:importArts (meta)","86c5f24d7f62e67c"]]]]],["libs",[["import dynlibs",[["/home/user/consumer-repo/.lake/packages/smt/.lake/build/lib/libsmt_Smt.so","c8f8de6e29e5bc92"],["/home/user/consumer-repo/.lake/packages/cvc5/.lake/build/lib/libcvc5_cvc5.so","26547c7ed1e8e936"],["/home/user/consumer-repo/.lake/packages/auto/.lake/build/lib/libauto_Auto.so","1fba1ebee78d0403"]]],["package external libraries","00000000000006bb"],["module dynlibs","00000000000006bb"],["module plugins","00000000000006bb"]]],["Lean 4.35.0, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc","407ce514b71d5a10"],["/home/user/consumer-repo/LogosAgentSystems/SF1/Controls/Reach.lean","0fb8d22ffde46adb"],["options",[["-Dweak.veil.smt.trust=false","3d4d411fa5649d20"]]],["isModule: true","760fcc16989f4b9b"],["Module.name: LogosAgentSystems.SF1.Controls.Reach","faa3a85ce6f8bcb5"],["Package.id?: (some LogosAgentSystems)","6f261aadbb909904"],["Module.leanArgs: #[]","00000000000006bb"]]}
+EOF
+cat > "${REAL_DIR}/local-flagged.trace.nobuild" <<'EOF'
+{"depHash":"2d29b0f688fbcfc6","inputs":[["deps",[["LogosAgentSystems/ControlsReach:extraDep",[["@LogosAgentSystems:extraDep","00000000000006bb"]]],["imports",[["Veil transitive imports (public)","9c40767be0f2bc03"],["Veil:importArts","555900cbde64a00d"],["LogosAgentSystems.SF1.Controls.Expect transitive imports (meta)","00000000000006bb"],["LogosAgentSystems.SF1.Controls.Expect:importArts (meta)","86c5f24d7f62e67c"]]]]],["libs",[["import dynlibs","00000000000006bb"],["package external libraries","00000000000006bb"],["module dynlibs","00000000000006bb"],["module plugins","00000000000006bb"]]],["Lean 4.35.0, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc","407ce514b71d5a10"],["/home/user/consumer-repo/LogosAgentSystems/SF1/Controls/Reach.lean","47b7b2c1c8174ed5"],["options",[["-Dweak.veil.smt.trust=false","3d4d411fa5649d20"]]],["isModule: true","760fcc16989f4b9b"],["Module.name: LogosAgentSystems.SF1.Controls.Reach","faa3a85ce6f8bcb5"],["Package.id?: (some LogosAgentSystems)","6f261aadbb909904"],["Module.leanArgs: #[]","00000000000006bb"]]}
+EOF
+
+# (g) remote against the unflagged local trace: exactly two of the three dynlibs differ.
+OUT_REAL_G="$(toolchain_trace_cross_machine_diff "${REAL_DIR}/remote.trace" "${REAL_DIR}/local-built.trace" "$REAL_MODULE" 2>&1)"
+REAL_G_DYN_LINES="$(echo "$OUT_REAL_G" | grep -c 'native dynlib content hash')"
+if echo "$OUT_REAL_G" | grep -qF "differing input 'smt/.lake/build/lib/libsmt_Smt.so' [native dynlib content hash]: remote=296109e3aaa73869 local=c8f8de6e29e5bc92" \
+    && echo "$OUT_REAL_G" | grep -qF "differing input 'auto/.lake/build/lib/libauto_Auto.so' [native dynlib content hash]: remote=6fc04ba60366fd22 local=1fba1ebee78d0403" \
+    && [ "$REAL_G_DYN_LINES" -eq 2 ]; then
+  common_test_pass "(g) real control, remote vs unflagged local: the cross-machine comparison names EXACTLY libsmt_Smt.so and libauto_Auto.so, each with its remote and local hash"
+else
+  common_test_fail "(g) real control, remote vs unflagged local: exactly libsmt_Smt.so and libauto_Auto.so are named with both hash pairs" "$OUT_REAL_G"
+fi
+if ! echo "$OUT_REAL_G" | grep -q 'libcvc5_cvc5.so'; then
+  common_test_pass "(g) real control: libcvc5_cvc5.so, which agrees across the two machines, is NOT named"
+else
+  common_test_fail "(g) real control: libcvc5_cvc5.so is not named" "$OUT_REAL_G"
+fi
+if ! echo "$OUT_REAL_G" | grep -q "a dependency's import artifacts" && ! echo "$OUT_REAL_G" | grep -q '(absent)'; then
+  common_test_pass "(g) real control: no import-artifact input differs and no path-keyed input reads as absent on one side -- key normalization holds across /root/offload-repo and the local checkout"
+else
+  common_test_fail "(g) real control: no import-artifact input differs and no input reads as absent on one side" "$OUT_REAL_G"
+fi
+if echo "$OUT_REAL_G" | grep -qF "differing input 'LogosAgentSystems/SF1/Controls/Reach.lean' [the module's own source -- the two sides built different source]: remote=47b7b2c1c8174ed5 local=0fb8d22ffde46adb"; then
+  common_test_pass "(g) real control: the stale local trace's source hash is named as the two sides having built DIFFERENT SOURCE, apart from the dynlib divergence"
+else
+  common_test_fail "(g) real control: the differing source hash is named as different source" "$OUT_REAL_G"
+fi
+
+# (h) remote against the FLAGGED local recompute: the one-sided-flag shape, reported once.
+OUT_REAL_H="$(toolchain_trace_cross_machine_diff "${REAL_DIR}/remote.trace" "${REAL_DIR}/local-flagged.trace.nobuild" "$REAL_MODULE" 2>&1)"
+if echo "$OUT_REAL_H" | grep -q "'import dynlibs' is at the nil hash on the local side while the remote side lists 3 member(s)" \
+    && echo "$OUT_REAL_H" | grep -q 'one-sided platformIndependent' \
+    && echo "$OUT_REAL_H" | grep -q 'remote=f06271cf338d8065 local=2d29b0f688fbcfc6' \
+    && ! echo "$OUT_REAL_H" | grep -q 'differing input'; then
+  common_test_pass "(h) real control, remote vs flagged local recompute: the ONE-SIDED FLAG shape is reported (nil on the local side, three members on the remote), with both keys and no other differing input"
+else
+  common_test_fail "(h) real control, remote vs flagged local recompute: the one-sided flag shape is reported with both keys and no other differing input" "$OUT_REAL_H"
+fi
+
+# ---------------------------------------------------------------------
+# (j) toolchain_gate_failure_class: two REAL gate failure lists classify differently. Both texts
+# are taken from real gate outputs, the consuming repository's path replaced by `<consumer>` and
+# the second list shortened to three of its entries.
+#   - a gate that stopped in the consumer's DEPENDENCY CLOSURE (a dependency package cloned but
+#     never built): no entry is a module of the consuming repository;
+#   - a REFUSED REPLAY: every entry is one.
+# ---------------------------------------------------------------------
+CLASS_REPO="${WORKDIR}/class-repo"
+mkdir -p "${CLASS_REPO}/LogosAgentSystems/SF1/Controls/Generated"
+for _m in BlockedUnnamedRefuted UnnamedUnrecordedRefuted HoldAdmitsCompletedRefuted; do
+  : > "${CLASS_REPO}/LogosAgentSystems/SF1/Controls/Generated/${_m}.lean"
+done
+cat > "${WORKDIR}/gate-depclosure.out" <<'EOF'
+✖ [666/1308] Running cvc5/cvc5Enums
+error: target is out-of-date and needs to be rebuilt
+✖ [696/1308] Running libcadical
+error: no such file or directory (error code: 2)
+  file: <consumer>/.lake/packages/cvc5/cvc5-Linux-x86_64-static/lib/libcadical.a
+✖ [697/1308] Running libcvc5
+error: no such file or directory (error code: 2)
+  file: <consumer>/.lake/packages/cvc5/cvc5-Linux-x86_64-static/lib/libcvc5.a
+Some required targets logged failures:
+- cvc5/cvc5Enums
+- libcadical
+- libcvc5
+error: build failed
+EOF
+cat > "${WORKDIR}/gate-refused.out" <<'EOF'
+✖ [1311/1430] Building LogosAgentSystems.SF1.Controls.Generated.BlockedUnnamedRefuted
+error: target is out-of-date and needs to be rebuilt
+✖ [1312/1430] Building LogosAgentSystems.SF1.Controls.Generated.UnnamedUnrecordedRefuted
+error: target is out-of-date and needs to be rebuilt
+✖ [1313/1430] Building LogosAgentSystems.SF1.Controls.Generated.HoldAdmitsCompletedRefuted
+error: target is out-of-date and needs to be rebuilt
+Some required targets logged failures:
+- LogosAgentSystems.SF1.Controls.Generated.BlockedUnnamedRefuted
+- LogosAgentSystems.SF1.Controls.Generated.UnnamedUnrecordedRefuted
+- LogosAgentSystems.SF1.Controls.Generated.HoldAdmitsCompletedRefuted
+error: build failed
+EOF
+CLASS_DEP="$(toolchain_gate_failure_class "$CLASS_REPO" "${WORKDIR}/gate-depclosure.out")"
+CLASS_REFUSED="$(toolchain_gate_failure_class "$CLASS_REPO" "${WORKDIR}/gate-refused.out")"
+if [ "$CLASS_DEP" = "dependency-closure-not-built" ] && [ "$CLASS_REFUSED" = "refused-replay" ]; then
+  common_test_pass "(j) the two real failure lists classify DIFFERENTLY: a list naming no root-package module is 'dependency-closure-not-built', a list of root-package modules is 'refused-replay'"
+else
+  common_test_fail "(j) the two real failure lists classify differently" "dependency-closure list -> '${CLASS_DEP}', root-module list -> '${CLASS_REFUSED}'"
+fi
+OUT_CLASS_DEP="$(toolchain_replay_refusal_diagnostic "$CLASS_REPO" "${WORKDIR}/gate-depclosure.out" "${WORKDIR}/no-such-evidence" LogosAgentSystems ControlsReach 2>&1)"
+if echo "$OUT_CLASS_DEP" | grep -q 'CONSUMER DEPENDENCY CLOSURE NOT BUILT' && echo "$OUT_CLASS_DEP" | grep -q 'NOT a refused replay' \
+    && ! echo "$OUT_CLASS_DEP" | grep -q 'cross-machine' && [ ! -e "${CLASS_REPO}/.lake" ]; then
+  common_test_pass "(j) for a dependency-closure failure the entry point says so, says it is NOT a refused replay, runs no per-module comparison and touches nothing in the repository"
+else
+  common_test_fail "(j) for a dependency-closure failure the entry point says so and runs no per-module comparison" "$OUT_CLASS_DEP"
+fi
+: > "${WORKDIR}/gate-nolist.out"
+if [ "$(toolchain_gate_failure_class "$CLASS_REPO" "${WORKDIR}/gate-nolist.out")" = "no-failure-list" ]; then
+  common_test_pass "(j) a gate output with no failure list is classified 'no-failure-list', never as either verdict"
+else
+  common_test_fail "(j) a gate output with no failure list is classified 'no-failure-list'" "$(toolchain_gate_failure_class "$CLASS_REPO" "${WORKDIR}/gate-nolist.out")"
 fi
 
 # ---------------------------------------------------------------------

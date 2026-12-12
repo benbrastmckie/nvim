@@ -301,37 +301,37 @@ Confirm (a) with `ls` on a local dependency build directory; record (b) as uncon
 
 ---
 
-### Phase 3: Cross-Machine Trace Diagnostic in the Toolchain Library [NOT STARTED]
+### Phase 3: Cross-Machine Trace Diagnostic in the Toolchain Library [COMPLETED]
 
 **Goal**: One library function turns a refused gate's output and a directory of remote traces
 into named, labelled findings, and is tested against real `lake` and the real control's inputs.
 
 **Tasks**:
-- [ ] First, embed inline in the suite the `{depHash, inputs}` projection of three real `Reach`
+- [x] First, embed inline in the suite the `{depHash, inputs}` projection of three real `Reach`
       traces (about 1.3 KB each): the remote one from
       `~/.local/state/solver-offload/runs/task808-run3c/evidence/remote-build-probe/remote-evidence/traces/Reach.trace`,
       and the consuming repository's local `Reach.trace` and `Reach.trace.nobuild`. If any is
       gone, build the case from the leaves the report's Finding 2 table quotes and state that
       in the case's own comment.
-- [ ] Add a cross-machine comparison beside `toolchain_trace_input_diff`: remote captured trace
+- [x] Add a cross-machine comparison beside `toolchain_trace_input_diff`: remote captured trace
       against the local recompute. Normalize path-bearing leaf keys first (a dynlib to its path
       below `.lake/packages/`, the module's own source to its path below its repository root).
-- [ ] Label every line by comparison: cross-machine lines distinctly from the existing
+- [x] Label every line by comparison: cross-machine lines distinctly from the existing
       stored-against-recomputed lines, which are kept and relabelled as local staleness.
-- [ ] Classify each cross-machine difference: a native dynlib hash; a dependency's import
+- [x] Classify each cross-machine difference: a native dynlib hash; a dependency's import
       artifacts; the module's own source (the two sides built different source); one side
       carrying `import dynlibs` at the nil hash while the other lists members (the flag set on
       one side only); unclassified. Report explicit agreement when no input differs.
-- [ ] Recompute for a module never built locally: where no local trace exists, create an empty
+- [x] Recompute for a module never built locally: where no local trace exists, create an empty
       placeholder, run the shipped gate form once to obtain the recomputed inputs, then remove
       the placeholder and what the run wrote beside it. Never touch an existing trace; remove
       the placeholder under a trap.
-- [ ] Classify a gate output whose failure list names no root-package module as "consumer
+- [x] Classify a gate output whose failure list names no root-package module as "consumer
       dependency closure not built", distinct from a refused replay.
-- [ ] Expose these through one entry function taking the repository, the gate's output file, a
+- [x] Expose these through one entry function taking the repository, the gate's output file, a
       remote-traces directory and the gate's own package and target arguments. Best effort and
       never fatal, as the existing diagnostic is.
-- [ ] Unit cases: the real remote trace against the real local built trace names exactly
+- [x] Unit cases: the real remote trace against the real local built trace names exactly
       `libsmt_Smt.so` and `libauto_Auto.so` with both hash pairs and does not name
       `libcvc5_cvc5.so`; the real remote trace against the flagged local recompute reports the
       one-sided-flag shape; on Phase 1's pair the link-divergence case names the one dynlib, the
@@ -339,7 +339,11 @@ into named, labelled findings, and is tested against real `lake` and the real co
       never-built module yields a named input and leaves the build directory as found; a
       dependency-closure failure list and a root-module failure list (text taken from two real
       gate outputs, consumer path replaced by a placeholder) classify differently.
-- [ ] By hand, not committed: confirm the real-shape case fails when key normalization is
+      *(deviation: altered — the flag case's agreement verdict is obtained on a refusal produced
+      by withholding Root.Basic's own staged mapping, since a replaying gate leaves nothing to
+      diagnose; and the suite's call-site pin accepts the entry function as well, so Phase 4's
+      wiring does not turn it red)*
+- [x] By hand, not committed: confirm the real-shape case fails when key normalization is
       removed.
 
 **Timing**: 2 hours
