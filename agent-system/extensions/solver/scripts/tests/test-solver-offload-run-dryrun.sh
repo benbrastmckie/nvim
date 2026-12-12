@@ -867,6 +867,69 @@ fi
 unset SOLVER_OFFLOAD_POLICY_FILE SOLVER_OFFLOAD_OWNER
 
 # =====================================================================
+# (18) --batch-list REFUSAL CONTRACT. Absent is today's unchanged single-invocation behavior; a
+# well-formed file parses and ships; a malformed line or a missing file is a hard refusal
+# (exit 2) BEFORE any resource is ever created -- never a warning, never a silent fallback to
+# the whole-target build.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-batch-list"; mkdir -p "$XDG_STATE_HOME"
+: > "$STUB_CREATE_LOG"
+
+# (18a) no --batch-list flag: unaffected, behaves exactly as every other default case in this
+# suite (confirmed redundantly here for locality with the other --batch-list cases).
+OUT18A="$(run_dryrun "batch-list-absent-run")"
+CODE18A=$?
+if [ "$CODE18A" -eq 0 ]; then
+  common_test_pass "(18a) with no --batch-list flag, the run behaves exactly as the unflagged default (unchanged single-invocation behavior)"
+else
+  common_test_fail "(18a) with no --batch-list flag, the run behaves exactly as the unflagged default" "code=$CODE18A out=$OUT18A"
+fi
+
+# (18b) a well-formed batch-list file: valid JSON Lines, each line an object with an integer
+# 'batch' and a non-empty string array 'modules' -- the exact shape check-controls.sh
+# --emit-batches writes. Parses and the run proceeds (exit 0); no resource-creation impact at
+# the validation layer itself.
+GOOD_BATCH_LIST="${WORKDIR}/batch-list-good.jsonl"
+cat > "$GOOD_BATCH_LIST" <<'EOF'
+{"batch":1,"total_weight":4,"modules":["LogosAgentSystems.SF1.Controls.Generated.Example1","LogosAgentSystems.SF1.Controls.Generated.Example2"]}
+{"batch":2,"total_weight":2,"modules":["LogosAgentSystems.SF1.Controls.Generated.Example3"]}
+EOF
+: > "$STUB_CREATE_LOG"
+OUT18B="$(run_dryrun "batch-list-good-run" --batch-list "$GOOD_BATCH_LIST")"
+CODE18B=$?
+if [ "$CODE18B" -eq 0 ] && [ -s "$STUB_CREATE_LOG" ]; then
+  common_test_pass "(18b) a well-formed --batch-list file parses, ships, and the run proceeds and completes"
+else
+  common_test_fail "(18b) a well-formed --batch-list file parses, ships, and the run proceeds" "code=$CODE18B create-log=$(cat "$STUB_CREATE_LOG" 2>/dev/null) out=$OUT18B"
+fi
+
+# (18c) a malformed line (missing 'modules'): a hard refusal (exit 2), before any resource is
+# created -- never a warning, never a silent fallback to the whole-target build.
+BAD_BATCH_LIST="${WORKDIR}/batch-list-bad.jsonl"
+cat > "$BAD_BATCH_LIST" <<'EOF'
+{"batch":1,"total_weight":4,"modules":["LogosAgentSystems.SF1.Controls.Generated.Example1"]}
+{"batch":2,"total_weight":2}
+EOF
+: > "$STUB_CREATE_LOG"
+OUT18C="$(run_dryrun "batch-list-bad-run" --batch-list "$BAD_BATCH_LIST")"
+CODE18C=$?
+if [ "$CODE18C" -eq 2 ] && [ ! -s "$STUB_CREATE_LOG" ] && grep -qF "is not a valid batch object" <<<"$OUT18C"; then
+  common_test_pass "(18c) a malformed batch-list line is a hard refusal (exit 2), naming the bad line, with no resource ever created"
+else
+  common_test_fail "(18c) a malformed batch-list line is a hard refusal (exit 2), with no resource ever created" "code=$CODE18C create-log=$(cat "$STUB_CREATE_LOG" 2>/dev/null) out=$OUT18C"
+fi
+
+# (18d) a missing --batch-list file: a hard refusal (exit 2), before any resource is created.
+: > "$STUB_CREATE_LOG"
+OUT18D="$(run_dryrun "batch-list-missing-run" --batch-list "${WORKDIR}/does-not-exist.jsonl")"
+CODE18D=$?
+if [ "$CODE18D" -eq 2 ] && [ ! -s "$STUB_CREATE_LOG" ] && grep -qF "does not exist" <<<"$OUT18D"; then
+  common_test_pass "(18d) a missing --batch-list file is a hard refusal (exit 2), with no resource ever created"
+else
+  common_test_fail "(18d) a missing --batch-list file is a hard refusal (exit 2), with no resource ever created" "code=$CODE18D create-log=$(cat "$STUB_CREATE_LOG" 2>/dev/null) out=$OUT18D"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

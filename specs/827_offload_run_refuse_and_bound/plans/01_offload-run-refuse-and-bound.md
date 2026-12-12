@@ -228,19 +228,25 @@ hop this phase edits — discharged pre-redeploy by the direct source-store runs
 
 ---
 
-### Phase 4: Optional Batch-List Input and Its Refusal Contract [NOT STARTED]
+### Phase 4: Optional Batch-List Input and Its Refusal Contract [COMPLETED]
 
 **Goal**: The transport accepts a caller-supplied JSON-Lines batch partition and refuses an
 unusable one, holding no repository-specific memory knowledge itself.
 
 **Tasks**:
-- [ ] Add `--batch-list FILE`; absent means today's single-invocation behavior, unchanged.
-- [ ] When given, validate: exists, non-empty, every line an object with an integer `batch` and a
+- [x] Add `--batch-list FILE`; absent means today's single-invocation behavior, unchanged. *(completed)*
+- [x] When given, validate: exists, non-empty, every line an object with an integer `batch` and a
       non-empty string array `modules` (via the `jq` both paths already require). Any failure is a
       `[FAIL]` refusal — never a warning, never a silent fallback to the whole-target build.
-- [ ] Header-comment the producer contract (a non-zero `--emit-batches` exit means the file must
+      *(completed: implemented as a hard `exit 2` usage/environment refusal during CLI parsing,
+      before any resource is ever created -- the existing convention this script's own
+      `--repo`/`--package`/`--target` presence check and the Phase 1 deadline-value check both
+      already use)*
+- [x] Header-comment the producer contract (a non-zero `--emit-batches` exit means the file must
       not be used) and that this transport never computes or interprets weight or capacity.
-- [ ] Ship the validated batch list to the remote alongside the repository bundle.
+      *(completed, in `usage()`)*
+- [x] Ship the validated batch list to the remote alongside the repository bundle. *(completed, in
+      the "sync" step via the same `_remote_copy_to` seam the bundle itself uses)*
 
 **Timing**: 1.25 hours
 

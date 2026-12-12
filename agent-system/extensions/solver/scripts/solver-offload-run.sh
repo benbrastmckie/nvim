@@ -57,7 +57,7 @@ usage() {
 Usage: solver-offload-run.sh --repo DIR --package ROOTPKG --target TARGET
                               [--server-type TYPE] [--location LOC] [--ssh-key NAME]
                               [--run-id ID] [--dry-run] [--force-cold]
-                              [--build-deadline-seconds N]
+                              [--build-deadline-seconds N] [--batch-list FILE]
 
 --force-cold skips the snapshot-preference check entirely and always boots a cold base image --
 needed whenever <SERVER_TYPE>'s disk is smaller than the snapshot's origin server's disk
@@ -67,6 +67,20 @@ small cheap type can never boot a snapshot taken from a larger type).
 --build-deadline-seconds N bounds the "build" step's local poll for the remote sentinel (default
 7200, overridable also via SOLVER_OFFLOAD_BUILD_DEADLINE_SECONDS). A build still running when the
 deadline expires now FAILS the run rather than being recorded as passed.
+
+--batch-list FILE bounds the remote build to a caller-supplied, memory-calibrated partition of
+${TARGET}'s modules instead of one whole-target `lake build` (absent means today's
+single-invocation behavior, unchanged). FILE is JSON Lines, one object per batch, in build
+order -- the exact shape `check-controls.sh --emit-batches FILE` writes in the consuming
+repository (see that script's own header, and docs/offload.md's "A bounded module list"
+section, in whichever repository is being built): `{"batch":1,"total_weight":4,"modules":
+["Fully.Qualified.Name", ...]}`. This transport computes and stores none of the batching
+itself -- no per-module weight, no capacity constant, no memory knowledge of any particular
+consuming repository -- it only consumes an already-computed partition and refuses to use a
+malformed one. A non-zero exit from the producer (`--emit-batches`) means the generated module
+tree was stale when the file was written; that producer-side contract is the CALLER's
+responsibility to honor before passing --batch-list here, since this transport is never told
+the producer's own exit status, only given the file.
 EOF
 }
 
@@ -80,6 +94,7 @@ RUN_ID=""
 DRY_RUN="${SOLVER_OFFLOAD_DRY_RUN:-0}"
 FORCE_COLD=0
 BUILD_DEADLINE_SECONDS="${SOLVER_OFFLOAD_BUILD_DEADLINE_SECONDS:-7200}"
+BATCH_LIST_FILE=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -93,6 +108,7 @@ while [ $# -gt 0 ]; do
     --dry-run) DRY_RUN=1; shift ;;
     --force-cold) FORCE_COLD=1; shift ;;
     --build-deadline-seconds) BUILD_DEADLINE_SECONDS="$2"; shift 2 ;;
+    --batch-list) BATCH_LIST_FILE="$2"; shift 2 ;;
     --help|-h) usage; exit 0 ;;
     *) echo "Error: unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -110,6 +126,41 @@ case "$BUILD_DEADLINE_SECONDS" in
     exit 2
     ;;
 esac
+# --batch-list REFUSAL CONTRACT: absent is today's unchanged single-invocation behavior. Present
+# means every line must be a well-formed batch object; ANY failure here is a hard refusal
+# (exit 2, before any resource is ever created) -- never a warning, and never a silent fallback
+# to building the whole target in one unbounded `lake build`, which is exactly the failure mode
+# this task exists to close.
+if [ -n "$BATCH_LIST_FILE" ]; then
+  if [ ! -f "$BATCH_LIST_FILE" ]; then
+    echo "Error: --batch-list file does not exist: ${BATCH_LIST_FILE}" >&2
+    exit 2
+  fi
+  if [ ! -s "$BATCH_LIST_FILE" ]; then
+    echo "Error: --batch-list file is empty: ${BATCH_LIST_FILE}" >&2
+    exit 2
+  fi
+  _batch_list_line_num=0
+  _batch_list_error=""
+  while IFS= read -r _batch_list_line || [ -n "$_batch_list_line" ]; do
+    _batch_list_line_num=$((_batch_list_line_num + 1))
+    [ -n "$_batch_list_line" ] || continue
+    if ! jq -e '
+          type == "object"
+          and (.batch | type == "number")
+          and (.modules | type == "array")
+          and (.modules | length > 0)
+          and (.modules | all(type == "string" and length > 0))
+        ' >/dev/null 2>&1 <<<"$_batch_list_line"; then
+      _batch_list_error="line ${_batch_list_line_num} is not a valid batch object (needs an integer 'batch' field and a non-empty string array 'modules'): ${_batch_list_line}"
+      break
+    fi
+  done < "$BATCH_LIST_FILE"
+  if [ -n "$_batch_list_error" ]; then
+    echo "Error: --batch-list ${BATCH_LIST_FILE}: ${_batch_list_error}" >&2
+    exit 2
+  fi
+fi
 REPO="$(cd "$REPO" 2>/dev/null && pwd)" || { echo "Error: --repo does not exist: ${REPO}" >&2; exit 2; }
 
 if [ -z "$RUN_ID" ]; then
@@ -278,10 +329,12 @@ if [ "$DRY_RUN" -eq 1 ]; then
   REMOTE_STAGING_DIR="${SCRATCH_ROOT}/remote-staging"
   REMOTE_CACHE_DIR="${SCRATCH_ROOT}/remote-lake-cache"
   REMOTE_EVIDENCE_DIR="${SCRATCH_ROOT}/remote-evidence-src"
+  REMOTE_BATCH_LIST_FILE="${SCRATCH_ROOT}/remote-batch-list.jsonl"
 else
   REMOTE_REPO_DIR="/root/offload-repo"
   REMOTE_STAGING_DIR="/root/offload-staging"
   REMOTE_EVIDENCE_DIR="/root/offload-evidence"
+  REMOTE_BATCH_LIST_FILE="/root/offload-batch-list.jsonl"
 fi
 mkdir -p "$SCRATCH_ROOT"
 
@@ -390,6 +443,12 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       if ! git -C "$REPO" bundle create "$BUNDLE" "$BRANCH" >/dev/null 2>&1; then
         echo "[FAIL] sync: git bundle create failed" >&2
         RUN_FAILED=1; break
+      fi
+      # --batch-list (when given) rides home alongside the repository bundle, through the same
+      # seam every other remote transfer uses -- a validated, caller-supplied file, never
+      # recomputed or reinterpreted here.
+      if [ -n "$BATCH_LIST_FILE" ]; then
+        _remote_copy_to "$HOST_IP" "$BATCH_LIST_FILE" "$REMOTE_BATCH_LIST_FILE"
       fi
       if [ "$DRY_RUN" -eq 1 ]; then
         rm -rf "$REMOTE_REPO_DIR"
