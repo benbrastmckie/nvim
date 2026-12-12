@@ -100,4 +100,27 @@ else
   echo "[WARN] remote-probe: no jq available -- import-dynlibs member list could not be resolved from the captured traces" >> "${EVIDENCE_DIR}/so-digests.txt"
 fi
 
+# (5) the machine's own CPU identity -- model, flags and topology -- so a run of this shape can
+# be compared against another run of the same shape on more than the instance name. `lscpu` is
+# preferred (a few dozen lines); where it is unavailable, fall back to `/proc/cpuinfo`'s own
+# first processor block plus its `flags` line, never the whole file on a many-vCPU machine.
+if command -v lscpu >/dev/null 2>&1; then
+  lscpu > "${EVIDENCE_DIR}/cpu-identity.txt" 2>&1 \
+    || echo "[WARN] remote-probe: lscpu failed" > "${EVIDENCE_DIR}/cpu-identity.txt"
+elif [ -r /proc/cpuinfo ]; then
+  awk '/^processor/{n++} n>1{exit} {print}' /proc/cpuinfo > "${EVIDENCE_DIR}/cpu-identity.txt" 2>/dev/null \
+    || echo "[WARN] remote-probe: could not read /proc/cpuinfo" > "${EVIDENCE_DIR}/cpu-identity.txt"
+  if [ ! -s "${EVIDENCE_DIR}/cpu-identity.txt" ]; then
+    echo "[WARN] remote-probe: /proc/cpuinfo read produced no output" > "${EVIDENCE_DIR}/cpu-identity.txt"
+  fi
+else
+  echo "[WARN] remote-probe: no lscpu and no readable /proc/cpuinfo -- CPU identity not captured" > "${EVIDENCE_DIR}/cpu-identity.txt"
+fi
+{
+  command -v nproc >/dev/null 2>&1 && echo "nproc: $(nproc 2>/dev/null)" \
+    || echo "[WARN] remote-probe: nproc not available"
+  command -v free >/dev/null 2>&1 && free -h 2>/dev/null \
+    || echo "[WARN] remote-probe: free not available"
+} >> "${EVIDENCE_DIR}/cpu-identity.txt" 2>&1
+
 exit 0

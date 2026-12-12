@@ -243,7 +243,7 @@ again, which is itself reportable and changes which commit Phase 4 holds fixed.
 
 ---
 
-### Phase 2: Capture the Rented Machine's CPU Identity in the Remote Build Probe [NOT STARTED]
+### Phase 2: Capture the Rented Machine's CPU Identity in the Remote Build Probe [IN PROGRESS]
 
 **Goal**: Make CPU model, flags and topology a bounded, best-effort, every-run member of the
 `remote-build-probe` evidence payload, with test coverage and with every registration surface
