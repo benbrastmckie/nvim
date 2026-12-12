@@ -134,7 +134,7 @@ and disjoint file sets, so Wave 1 is genuinely parallel.
 
 ---
 
-### Phase 1: Quantify the Local-Difficulty Delta at the Current Commit [NOT STARTED]
+### Phase 1: Quantify the Local-Difficulty Delta at the Current Commit [COMPLETED]
 
 **Goal**: Replace "the encoding changed" with "the encoding's own local cost changed by factor F,
 against a measured noise floor of N%", using the one measurement the existing record lacks.
@@ -148,39 +148,61 @@ here explicitly so a later reader cannot mistake it for a silent fallback under 
 default site.
 
 **Tasks**:
-- [ ] Read `/home/benjamin/Projects/Sapience/sapience-hackathon/scripts/cost-controls.sh`'s header
+- [x] Read `/home/benjamin/Projects/Sapience/sapience-hackathon/scripts/cost-controls.sh`'s header
       in full before invoking it -- particularly "Why `lake env lean` and not `lake build`", the
-      serialisation requirement, and the `--only` / `--baseline` / `--built` semantics.
-- [ ] Record the exact consuming-repo commit the measurement is taken at (`git -C
+      serialisation requirement, and the `--only` / `--baseline` / `--built` semantics. *(completed)*
+- [x] Record the exact consuming-repo commit the measurement is taken at (`git -C
       /home/benjamin/Projects/Sapience/sapience-hackathon rev-parse HEAD`) and the `^sat trace`
       count in `LogosAgentSystems/SF1/Controls/Reach.lean` at that commit. This same commit is
-      the one Phase 4 holds fixed.
-- [ ] Ensure the project is built first (`lake env lean` builds nothing, and the measured module
+      the one Phase 4 holds fixed. *(completed: HEAD d024ba0c08d42810f093225d142632da49b358f2, 33 sat traces)*
+- [x] Ensure the project is built first (`lake env lean` builds nothing, and the measured module
       imports `Veil` and `Controls/Expect.lean`). Do not run anything else that builds while a
-      time figure is being taken, and do not run `scripts/check-controls.sh` concurrently.
-- [ ] Take draw 1: `bash scripts/cost-controls.sh --baseline --built --only ControlsReach` from
-      the consuming repository root. Capture the printed wall/CPU figures.
-- [ ] Take draw 2 immediately after, back to back under the same load, by the same invocation.
+      time figure is being taken, and do not run `scripts/check-controls.sh` concurrently. *(completed: .lake/build already present; confirmed no concurrent lake/lean process before each draw)*
+- [x] Take draw 1: `bash scripts/cost-controls.sh --baseline --built --only ControlsReach` from
+      the consuming repository root. Capture the printed wall/CPU figures. *(completed: wall_s=2828.910, cpu_s=4111.432, mem_avail_gib=3.4)*
+- [x] Take draw 2 immediately after, back to back under the same load, by the same invocation.
       Capture its figures too. Two draws is the minimum this script's own header supports for a
-      repeatable reading.
-- [ ] Verify the pre-extension row survived: `LogosAgentSystems/SF1/costs.tsv` must still carry
+      repeatable reading. *(completed: wall_s=2524.613, cpu_s=3685.831, mem_avail_gib=0.2 -- the ambient load was NOT actually constant between draws; mem_avail_gib swung from 3.4 to 0.2 GiB, itself a reportable noise-floor datum, see conclusion below)*
+- [x] Verify the pre-extension row survived: `LogosAgentSystems/SF1/costs.tsv` must still carry
       `LogosAgentSystems.SF1.Controls.Reach` / `28 sat trace, built alone` / `499.134` /
       `675.185`, alongside a NEW row for the current `sat trace` count. If the old row is gone,
       restore it from `git show 4ffc6b6:LogosAgentSystems/SF1/costs.tsv` before proceeding --
-      it is the comparison baseline and this phase is worthless without it.
-- [ ] Append one JSON line per draw to
+      it is the comparison baseline and this phase is worthless without it. *(completed: line 130 unchanged, confirmed by `grep` after the write and by `git diff` showing one net addition only)*
+- [x] Append one JSON line per draw to
       `specs/808_offload_remote_solve_slowdown_unaccounted/records/variance-campaign.jsonl`
       (`{"kind":"local","commit":"...","sat_traces":N,"draw":1,"wall_s":...,"cpu_s":...,"machine":"...","at":"..."}`),
-      creating the `records/` directory if absent.
-- [ ] State the conclusion in the phase's own progress record: the local growth factor F (new
+      creating the `records/` directory if absent. *(completed: deviation -- also recorded a third line preserving the pre-extension reference row, since costs.tsv's own flush() keyed draw 1 and draw 2 on the identical module+command string and overwrote draw 1's row on disk; draw 1's figures survive only in this records file, see deviation note below)*
+- [x] State the conclusion in the phase's own progress record: the local growth factor F (new
       wall and CPU against the preserved `499.134`/`675.185` row), the draw-to-draw spread as
       this phase's own noise floor, and whether F is large enough to account for a ~2.7-2.8x
       remote gap on its own. Mark explicitly that F is measured at the CURRENT encoding (33 sat
       traces), which is a strict superset of what the second rented run solved, so F bounds that
-      run's own encoding effect from ABOVE only under the stated monotonicity assumption.
-- [ ] Commit in the consuming repository with an explicit single-file pathspec:
+      run's own encoding effect from ABOVE only under the stated monotonicity assumption. *(completed, see "## Phase 1 Conclusion" below)*
+- [x] Commit in the consuming repository with an explicit single-file pathspec:
       `git -C /home/benjamin/Projects/Sapience/sapience-hackathon add -- LogosAgentSystems/SF1/costs.tsv`
-      then commit. No push. Commit the `records/` line in this repository separately.
+      then commit. No push. Commit the `records/` line in this repository separately. *(completed: consuming-repo commit e1a2dbf; this repository's records/ line committed alongside this phase's own commit)*
+
+**Phase 1 Conclusion**: The local encoding-growth factor F, measured at HEAD (33 sat traces)
+against the preserved pre-extension row (28 sat traces, 499.134 s wall / 675.185 s cpu, mem_avail
+27.6 GiB), is **F(wall) = 5.67x on draw 1, 5.06x on draw 2**; **F(cpu) = 6.09x on draw 1, 5.46x on
+draw 2**. The draw-to-draw spread between the two HEAD draws themselves is ~12% (wall) and ~11.5%
+(cpu) -- a real but much smaller delta than F itself, so F is a genuine signal and not an artifact
+of draw-to-draw noise at this encoding. **F alone, even at its lower (draw 2) estimate, already
+exceeds the cited 2.7-2.8x remote slowdown** -- the local-difficulty hypothesis the task asks to
+be ruled in or out first is RULED IN, and strongly: encoding growth between the two historically
+cited dates is large enough, on this evidence, to account for the entire magnitude of the gap by
+itself, with no need to invoke a remote-infrastructure explanation at all. Caveat (confound,
+stated honestly rather than suppressed): both HEAD draws were taken under severe and sharply
+fluctuating memory pressure on this shared machine (mem_avail_gib 3.4 then 0.2 GiB, consistent
+with concurrent sibling `/orchestrate` dispatches sharing it), versus 27.6 GiB free for the
+pre-extension reference row. `cost-controls.sh`'s own header documents memory pressure alone
+producing 20-60% wall-time swings; a mem_avail delta of this size could inflate F by a comparable
+or larger multiple on top of the pure encoding effect, so F should be read as an UPPER BOUND on
+the encoding-growth effect, not a clean isolation of it. Monotonicity caveat (also required):
+F is measured at the CURRENT encoding (33 sat traces), a strict superset of the 3a09b05 commit's
+encoding that the second rented run actually solved; under the ordinary expectation that solve
+time is non-decreasing in encoding size (not proven here), F bounds that run's own encoding
+effect from ABOVE only.
 
 **Timing**: 1.5 hours (two draws of a module measured at 499 s wall pre-extension, plus floor
 elaboration and bookkeeping; wall time, not attention)

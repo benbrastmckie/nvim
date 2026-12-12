@@ -5,6 +5,13 @@
     "session_id": "sess_1797026368_bdff7b",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  }
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ]
+  },
+  "proposed_file_scope": [
+    "LogosAgentSystems/SF1/costs.tsv"
+  ]
 }
