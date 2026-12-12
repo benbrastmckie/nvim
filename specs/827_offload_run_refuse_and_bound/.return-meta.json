@@ -1,0 +1,47 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/827_offload_run_refuse_and_bound/reports/01_offload-run-refuse-and-bound.md",
+      "summary": "Locates all five described defects by exact line number in solver-offload-run.sh, verifies each directly against the consuming repository's own check-controls.sh/check-pins.sh and docs/offload.md (read-only), surfaces an undocumented LEAN_NUM_THREADS concurrency lever and the already-specified --emit-batches consumer contract for fix (1), flags the fix(3)/fix(1) deadline-concurrency coupling, and recommends an additive (not inverting) fix for (4)/(5) that respects task 821's own tested ;-join decision."
+    }
+  ],
+  "next_steps": "Run /orchestrate 827 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1797091276_04c57e_827",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 5
+  },
+  "memory_candidates": [
+    {
+      "content": "The consuming repository for the solver cloud-offload transport (~/Projects/Sapience/sapience-hackathon) documents, in docs/offload.md, a measured LEAN_NUM_THREADS lever that bounds Lake's own build-job concurrency exactly and monotonically (=2/=4/=8/=16 honored precisely), independent of nproc (Lake's default concurrency is a fixed 8 regardless of core count). No -j/--jobs flag exists in Lake 5.0.0-src+eb6cafb. This is a reusable fact for any future Lake-build-concurrency-bounding task on this toolchain pin.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/827_offload_run_refuse_and_bound/reports/01_offload-run-refuse-and-bound.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["lake", "LEAN_NUM_THREADS", "concurrency", "solver-offload", "lean4"]
+    },
+    {
+      "content": "check-controls.sh (consuming repo for solver offload) exposes --emit-batches FILE: a documented JSON-Lines consumer contract (one {batch,total_weight,modules} object per line, build order, modules already respecting the repo's own calibrated memory capacity) so an external, repo-agnostic transport can build a large generated-module target in memory-bounded batches without carrying any repository-specific memory knowledge itself. Non-zero exit means the file must not be used.",
+      "category": "PATTERN",
+      "source_artifact": "specs/827_offload_run_refuse_and_bound/reports/01_offload-run-refuse-and-bound.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["emit-batches", "lake-build-batching", "solver-offload", "consumer-contract", "cloud-offload"]
+    },
+    {
+      "content": "In solver-offload-run.sh, the existence-gated `check-controls.sh --dry-run` regeneration clauses (added by task 821) are deliberately ;-joined to the step that follows, specifically so a non-zero generator exit never blocks the real build -- this is a tested, intentional decision, not an oversight. A later fix wanting a pin-gate assertion inside the same consuming-repo script to actually block must NOT flip that ; to && on the existing clause (doing so reintroduces the stale-module-set-blocks-build bug task 821 fixed); the correct shape is a second, separate, &&-joined invocation of just the pin-check portion, positioned after the dependency closure materializes.",
+      "category": "PATTERN",
+      "source_artifact": "specs/827_offload_run_refuse_and_bound/reports/01_offload-run-refuse-and-bound.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["solver-offload-run", "pin-gate", "semicolon-vs-ampersand", "check-pins", "task-821"]
+    }
+  ],
+  "dispatch_seq": 1,
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Single landing file, every defect located by exact line number and independently verified against primary cross-repo sources; the remaining work is a genuine design decision for fix (1)'s mechanism choice and fix (4)/(5)'s additive shape, which a plan should record explicitly, but no further research or code exploration is needed to make that decision.",
+    "evidence": ["single-file edit (solver-offload-run.sh)", "all five defects confirmed by direct line-number reading, not inferred", "cross-repo mechanism (check-pins.sh, docs/offload.md) read directly and fully, not partially", "two fixes (1 and 4/5) carry a real design choice the plan must record, not merely execute"]
+  }
+}
