@@ -321,7 +321,7 @@ by the direct source-store run below.
 
 ---
 
-### Phase 6: Redeploy and Close [NOT STARTED]
+### Phase 6: Redeploy and Close [COMPLETED]
 
 **Goal**: The deployed mirror matches the source store and this invocation's gate obligation is
 satisfied.
