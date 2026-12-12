@@ -415,10 +415,10 @@ if [ "$CODE10" -eq 0 ] && echo "$OUT10" | grep -qF "capturing remote evidence"; 
 else
   common_test_fail "(10) the build step announces and performs remote evidence capture on a clean dry run" "code=$CODE10 out=$OUT10"
 fi
-if [ -f "${EVID_DIR}/build.log" ] && [ -f "${EVID_DIR}/cache-env.txt" ] && [ -f "${EVID_DIR}/so-digests.txt" ] && [ -d "${EVID_DIR}/traces" ]; then
-  common_test_pass "(10b) evidence arrival: the captured tree contains the build log, cache-env, so-digests.txt and a traces/ directory, not merely a requested-but-empty capture"
+if [ -f "${EVID_DIR}/build.log" ] && [ -f "${EVID_DIR}/cache-env.txt" ] && [ -f "${EVID_DIR}/so-digests.txt" ] && [ -d "${EVID_DIR}/traces" ] && [ -s "${EVID_DIR}/cpu-identity.txt" ]; then
+  common_test_pass "(10b) evidence arrival: the captured tree contains the build log, cache-env, so-digests.txt, a traces/ directory and a non-empty cpu-identity.txt, not merely a requested-but-empty capture"
 else
-  common_test_fail "(10b) evidence arrival: the captured tree contains the build log, cache-env, so-digests.txt and traces/" "$(find "${EVID_DIR}" 2>&1)"
+  common_test_fail "(10b) evidence arrival: the captured tree contains the build log, cache-env, so-digests.txt, traces/ and cpu-identity.txt" "$(find "${EVID_DIR}" 2>&1)"
 fi
 if grep -q 'libFakeDryRun.so' "${EVID_DIR}/so-digests.txt" 2>/dev/null && [ -s "${EVID_DIR}/traces/Module.trace" ]; then
   common_test_pass "(10c) evidence arrival: a real digest line names the synthetic import-dynlibs member (resolved from the trace, not hard-coded), and the consuming module's own trace is copied intact"

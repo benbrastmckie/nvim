@@ -161,9 +161,14 @@ input. The `build` step calls it unconditionally, on success as well as on failu
 `remote-build-probe`): the remote build's own log, the three cache-environment variables as read
 back on the remote, and -- per staged module -- its own `*.trace` plus a sha256 digest of every
 `import dynlibs` member that trace names (resolved from the trace itself, never a hard-coded path
-list). The build-step capture exists because the refusal-only site leaves no baseline to compare
-a future refusal against, and the remote host is equally reachable at both points. Best effort by
-contract at every site: a copy failure never changes a step's verdict.
+list), and the machine's own CPU identity (`lscpu`, falling back to `/proc/cpuinfo`'s first
+processor block plus its `flags` line, plus `nproc` and `free -h`) into `cpu-identity.txt`. This
+CPU-identity capture is what lets two runs of the same declared shape ("ccx43" or similar) be
+compared by the hardware the provider actually handed each run, rather than by instance-type name
+alone -- the payload's only member naming anything about the physical machine underneath the
+declared shape. The build-step capture exists because the refusal-only site leaves
+no baseline to compare a future refusal against, and the remote host is equally reachable at both
+points. Best effort by contract at every site: a copy failure never changes a step's verdict.
 
 **Snapshot reporting, not snapshot reaping**: `solver-offload-reap.sh` destroys servers; a
 snapshot is deliberately outside its remit, because a warm dependency snapshot is what makes the

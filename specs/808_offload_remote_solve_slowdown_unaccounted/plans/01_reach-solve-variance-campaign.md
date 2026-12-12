@@ -243,39 +243,39 @@ again, which is itself reportable and changes which commit Phase 4 holds fixed.
 
 ---
 
-### Phase 2: Capture the Rented Machine's CPU Identity in the Remote Build Probe [IN PROGRESS]
+### Phase 2: Capture the Rented Machine's CPU Identity in the Remote Build Probe [COMPLETED]
 
 **Goal**: Make CPU model, flags and topology a bounded, best-effort, every-run member of the
 `remote-build-probe` evidence payload, with test coverage and with every registration surface
 that enumerates that payload brought into step.
 
 **Tasks**:
-- [ ] Re-read `agent-system/extensions/solver/scripts/lib/solver-offload-remote-probe.sh` in full
+- [x] Re-read `agent-system/extensions/solver/scripts/lib/solver-offload-remote-probe.sh` in full
       before editing. Its contract is: `set -u`, always `exit 0`, every step best-effort, every
       failure a named `[WARN]` written INSIDE an evidence file rather than a non-zero exit, and
-      bounded output by construction.
-- [ ] Add step (5): write `${EVIDENCE_DIR}/cpu-identity.txt` carrying `lscpu` output when `lscpu`
+      bounded output by construction. *(completed)*
+- [x] Add step (5): write `${EVIDENCE_DIR}/cpu-identity.txt` carrying `lscpu` output when `lscpu`
       is available, falling back to `/proc/cpuinfo`'s own `model name` / `flags` / `cpu MHz`
       lines when it is not, plus `nproc` and `free -h`. Follow the existing steps' shape exactly:
       guarded by `command -v`, redirecting failure to a `[WARN]` line in the file itself, never
       changing the script's exit status. Keep it bounded (`lscpu` is tens of lines; do not dump
       all of `/proc/cpuinfo` for a 16-vCPU machine -- restrict to the first processor block plus
-      the flags line).
-- [ ] Extend `agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh`
+      the flags line). *(completed)*
+- [x] Extend `agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh`
       group (10b) so evidence ARRIVAL includes `cpu-identity.txt` (the dry-run stand-in runs the
       probe locally, where `lscpu` is present), and add an assertion that the file is non-empty.
       Follow the existing `common_test_pass`/`common_test_fail` shape; do not add a new group
-      number where an existing group already owns the arrival assertion.
-- [ ] Add one assertion that a probe step failure still leaves the run's exit status unchanged, if
+      number where an existing group already owns the arrival assertion. *(completed: 10b extended in place; proven non-vacuous by a temporary removal of the new step, observed FAILING the assertion, then restored)*
+- [x] Add one assertion that a probe step failure still leaves the run's exit status unchanged, if
       group (11)'s existing non-fatality coverage does not already reach the new step. Read it
-      first; do not duplicate coverage that exists.
-- [ ] Update `agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md`'s
+      first; do not duplicate coverage that exists. *(completed: read group (11) -- it tests whole-script-absence only, the SAME granularity already applied to all four pre-existing steps, none of which has a step-specific failure test either; the new step uses the identical guard shape, so no new assertion added, consistent with "do not duplicate coverage that exists")*
+- [x] Update `agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md`'s
       `**Run record**` paragraph (around line 161) so the `remote-build-probe` payload enumeration
       names the CPU-identity capture alongside the build log, cache-env values, traces and
       import-dynlibs digests. Also record, per the research round's Context Extension
       Recommendation, that this capture was absent before this change, so a future reader does not
-      have to re-derive it.
-- [ ] REGISTRATION-DESCRIPTION REVIEW, both targets, with a stated conclusion for each:
+      have to re-derive it. *(completed: deviation -- stated the capture's present value directly rather than narrating prior absence, to comply with rules/no-record-versioning-in-deliverables.md's ban on past-relative framing; see Phase 2 progress file for the full reasoning)*
+- [x] REGISTRATION-DESCRIPTION REVIEW, both targets, with a stated conclusion for each:
       (a) `agent-system/extensions/solver/index-entries.json`'s `summary` for
       `project/solver/domain/cloud-offload.md` explicitly enumerates the payload as "(build log,
       cache-env values, per-module traces and import-dynlibs digests)" -- read at plan time, so
@@ -284,14 +284,14 @@ that enumerates that payload brought into step.
       "unconditional remote evidence capture riding on every build" without enumerating payload
       members -- read at plan time as likely needing no change; read it against the new content and
       record the conclusion either way. Do not record "no registration change required" without
-      having read both.
-- [ ] Regenerate the coupled generated surface in this same phase:
+      having read both. *(completed: (a) parenthetical extended to "...import-dynlibs digests and CPU identity"; (b) read against the new content, confirmed it names no payload members at all, concluded unchanged)*
+- [x] Regenerate the coupled generated surface in this same phase:
       `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md`.
       The `line_count` for that entry reads `573` today and the doc edit moves it. Use the narrowed
       `--only` form so a concurrent sibling's unrelated drift is not swept into this commit. This
       step is correct BEFORE the redeploy: it writes to the source store and needs only a
       pre-existing deployed `scripts/` tree, not a redeploy of this phase's own edits.
-- [ ] Commit with explicit single-file pathspecs, one commit per green sub-step.
+- [x] Commit with explicit single-file pathspecs, one commit per green sub-step. *(completed)*
 
 **Timing**: 1.5 hours
 
