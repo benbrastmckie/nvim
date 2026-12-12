@@ -109,7 +109,7 @@ next_project_number: 833
 
 ### Solver Extension
 
-831 [RESEARCHED] — SOURCE STORE IS THE EDIT TARGET:...
+831 [PLANNED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 832 [NOT STARTED] — Scope the offload verify step's process census to the...
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 
@@ -151,11 +151,12 @@ next_project_number: 833
 ---
 
 ### 831. Offload swap and thread lever
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: solver-extension
 - **Dependencies**: Task 826
 - **Research**: [831_offload_swap_and_thread_lever/reports/01_swap-provision-and-thread-lever.md]
+- **Plan**: [831_offload_swap_and_thread_lever/plans/01_swap-provision-and-thread-lever.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/solver/scripts/solver-offload-run.sh (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

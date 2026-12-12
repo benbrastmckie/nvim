@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "summary": "Authored a light-tier 4-phase plan for the offload transport's swap gap and thread lever. Phase 1 adds idempotent swap provisioning plus a post-create assertion inside solver-offload-run.sh's provision step, real-mode branch only so --dry-run never runs fallocate/mkswap/swapon locally; Phase 2 lands the --lean-num-threads passthrough at both BUILD_CMD sites; Phase 3 writes cloud-offload.md's remote-memory-profile section with the provision-and-assert decision, the thread lever's honestly-bounded framing, and the still-open --batch-list gap; Phase 4 redeploys and discharges the drift gates the earlier phases defer. Every premise re-validation grep in the dispatch's Carried-Figure block confirmed at HEAD, and the run's own remote measurements are recorded as carried-not-re-verified since they came from another repository and a machine that no longer exists.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/831_offload_swap_and_thread_lever/plans/01_swap-provision-and-thread-lever.md",
+      "summary": "Light-tier 4-phase plan covering swap provisioning with assertion, the LEAN_NUM_THREADS passthrough, the cloud-offload.md memory profile, and the closing redeploy."
+    }
+  ],
+  "phases_completed": 0,
+  "phases_total": 4,
+  "blockers": [],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research whose findings all re-confirmed at HEAD; no further research, revision, or division needed.",
+    "evidence": [
+      "validate-artifact.sh: PASS (1 warning, the advisory light-tier size target only)",
+      "plan-file-scope-harvest.sh harvests all 6 declared paths including the __WHOLE_TREE__ sentinel, none dropped",
+      "Every premise re-validation grep in the dispatch's Carried-Figure block confirmed at HEAD",
+      "Tier Justification suite lists measured by suite_selection_select over each non-final phase's final declared path set"
+    ]
+  },
+  "dispatch_seq": 2
+}

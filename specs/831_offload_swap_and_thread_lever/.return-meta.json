@@ -1,45 +1,40 @@
 {
-  "status": "researched",
-  "dispatch_seq": 1,
-  "metadata": {
-    "session_id": "sess_1797115621_82864c_831",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 9
-  },
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/831_offload_swap_and_thread_lever/reports/01_swap-provision-and-thread-lever.md",
-      "summary": "Confirms the solver-offload-run.sh provision step as the correct site for idempotent, dry-run-safe swap provisioning; identifies the BUILD_CMD export pattern for a LEAN_NUM_THREADS passthrough; and flags that the dispatch's 'LEAN_NUM_THREADS sets Lake concurrency exactly' claim is an external, twice-carried-unverified citation that conflicts in framing with this repo's own internally-verified falsification (specs/archive/097), recommending the passthrough land as mechanical plumbing without re-asserting the contested figure."
+      "type": "plan",
+      "path": "specs/831_offload_swap_and_thread_lever/plans/01_swap-provision-and-thread-lever.md",
+      "summary": "Light-tier 4-phase plan: idempotent swap provisioning plus post-create assertion in solver-offload-run.sh's provision step, the --lean-num-threads passthrough at both BUILD_CMD sites, cloud-offload.md's remote-memory-profile section with the decision record and the --batch-list gap, and a closing redeploy."
     }
   ],
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Two source-store files, clear insertion points already located by line number, and no open design question left for a planner to resolve beyond ordering the four scope items -- a light plan can sequence the edits directly from this report's Recommendations.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research whose findings all re-confirmed at HEAD; no further research, revision, or division needed.",
     "evidence": [
-      "exact insertion sites identified (provision step line 437-443, BUILD_CMD lines 574/576)",
-      "existing precedent patterns found for every new flag (--build-deadline-seconds, --batch-list)",
-      "no unresolved cross-repo or generated-surface coupling",
-      "one documentation framing caveat flagged but not blocking (Recommendation 3/4 give exact wording)"
+      "validate-artifact.sh: PASS (1 warning, the advisory light-tier size target only)",
+      "plan-file-scope-harvest.sh harvests all 6 declared paths including the __WHOLE_TREE__ sentinel, none dropped",
+      "Every premise re-validation grep in the dispatch's Carried-Figure block confirmed at HEAD",
+      "Tier Justification suite lists measured by suite_selection_select over each non-final phase's final declared path set"
     ]
   },
+  "next_steps": "Run /orchestrate 831 to execute the plan",
+  "phase_count": 4,
+  "estimated_hours": 5,
+  "dependency_waves": [[1], [2], [3], [4]],
   "memory_candidates": [
     {
-      "content": "In agent-system/extensions/solver/scripts/solver-offload-run.sh, _remote_exec under --dry-run executes its command via a LOCAL bash -c rather than SSH. Any new bootstrap/install logic (e.g. swap provisioning) must be placed inside the real-mode-only branch of an explicit DRY_RUN if/else, never called through _remote_exec unconditionally, or dry-run testing will execute real system commands (fallocate/mkswap/swapon, apt-get, etc.) on the local development machine.",
+      "content": "When authoring a plan phase's Tier Justification, run suite_selection_select only AFTER the phase's Files to modify set is closed. Two plan-format obligations systematically grow that set late: the registration-description review obligation (which adds an extension's README.md and index-entries.json when a registered context note's content changes) and the coupled-generated-surface obligation. Measured instance: adding solver README.md to a phase already declaring cloud-offload.md and index-entries.json widened the selector's output from 8 real suites to 27, because README.md is read by the whole extension-docs lint family. A justification measured before the set closed under-verifies and is caught only by validate-artifact.sh's advisory check.",
       "category": "PATTERN",
-      "source_artifact": "specs/831_offload_swap_and_thread_lever/reports/01_swap-provision-and-thread-lever.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["solver-offload", "dry-run", "_remote_exec", "swap", "bootstrap"]
-    },
-    {
-      "content": "The claim 'LEAN_NUM_THREADS sets Lake's build-job concurrency exactly (2->2,4->4,16->16)' is an external citation from sapience-hackathon/docs/offload.md, carried into this repo's specs/826 and specs/827 reports both times explicitly marked [CARRIED-UNVERIFIED]. This repo's own internally-run controlled A/B (specs/archive/097) found LEAN_NUM_THREADS changes a lean process's own internal elaboration thread-pool size but does NOT change Lake's job-scheduler concurrency (max concurrent lean processes stayed at 1 regardless), on a narrow-fan-out test project. Document the variable as a peak-memory/thread-pool lever, not a job-scheduler-concurrency lever, unless a fresh wide-fan-out experiment is run in this repo.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/831_offload_swap_and_thread_lever/reports/01_swap-provision-and-thread-lever.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["LEAN_NUM_THREADS", "carried-unverified", "lake-build-guard", "concurrency", "solver-offload"]
+      "source_artifact": "specs/831_offload_swap_and_thread_lever/plans/01_swap-provision-and-thread-lever.md",
+      "confidence": 0.72,
+      "suggested_keywords": ["tier-justification", "suite-selection", "plan-authoring", "registration-description", "files-to-modify", "validate-artifact"]
     }
   ],
-  "next_steps": "Run /orchestrate 831 to create implementation plan"
+  "metadata": {
+    "session_id": "sess_1797115621_82864c_831",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 2
 }
