@@ -1,0 +1,45 @@
+{
+  "status": "researched",
+  "dispatch_seq": 1,
+  "metadata": {
+    "session_id": "sess_1797115621_82864c_831",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 9
+  },
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/831_offload_swap_and_thread_lever/reports/01_swap-provision-and-thread-lever.md",
+      "summary": "Confirms the solver-offload-run.sh provision step as the correct site for idempotent, dry-run-safe swap provisioning; identifies the BUILD_CMD export pattern for a LEAN_NUM_THREADS passthrough; and flags that the dispatch's 'LEAN_NUM_THREADS sets Lake concurrency exactly' claim is an external, twice-carried-unverified citation that conflicts in framing with this repo's own internally-verified falsification (specs/archive/097), recommending the passthrough land as mechanical plumbing without re-asserting the contested figure."
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Two source-store files, clear insertion points already located by line number, and no open design question left for a planner to resolve beyond ordering the four scope items -- a light plan can sequence the edits directly from this report's Recommendations.",
+    "evidence": [
+      "exact insertion sites identified (provision step line 437-443, BUILD_CMD lines 574/576)",
+      "existing precedent patterns found for every new flag (--build-deadline-seconds, --batch-list)",
+      "no unresolved cross-repo or generated-surface coupling",
+      "one documentation framing caveat flagged but not blocking (Recommendation 3/4 give exact wording)"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "In agent-system/extensions/solver/scripts/solver-offload-run.sh, _remote_exec under --dry-run executes its command via a LOCAL bash -c rather than SSH. Any new bootstrap/install logic (e.g. swap provisioning) must be placed inside the real-mode-only branch of an explicit DRY_RUN if/else, never called through _remote_exec unconditionally, or dry-run testing will execute real system commands (fallocate/mkswap/swapon, apt-get, etc.) on the local development machine.",
+      "category": "PATTERN",
+      "source_artifact": "specs/831_offload_swap_and_thread_lever/reports/01_swap-provision-and-thread-lever.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["solver-offload", "dry-run", "_remote_exec", "swap", "bootstrap"]
+    },
+    {
+      "content": "The claim 'LEAN_NUM_THREADS sets Lake's build-job concurrency exactly (2->2,4->4,16->16)' is an external citation from sapience-hackathon/docs/offload.md, carried into this repo's specs/826 and specs/827 reports both times explicitly marked [CARRIED-UNVERIFIED]. This repo's own internally-run controlled A/B (specs/archive/097) found LEAN_NUM_THREADS changes a lean process's own internal elaboration thread-pool size but does NOT change Lake's job-scheduler concurrency (max concurrent lean processes stayed at 1 regardless), on a narrow-fan-out test project. Document the variable as a peak-memory/thread-pool lever, not a job-scheduler-concurrency lever, unless a fresh wide-fan-out experiment is run in this repo.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/831_offload_swap_and_thread_lever/reports/01_swap-provision-and-thread-lever.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["LEAN_NUM_THREADS", "carried-unverified", "lake-build-guard", "concurrency", "solver-offload"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 831 to create implementation plan"
+}
