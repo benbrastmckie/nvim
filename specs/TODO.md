@@ -13,8 +13,8 @@ next_project_number: 831
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,813,819,823,824,825,826,827,828,829,830 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,810,818,820 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,827 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,813,819,823,824,825,826,827,829,830 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,810,818,820,828 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,825,827 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,812,814,815,816,817,822 | 533,561,594,719,728,755,794,797,810 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -110,9 +110,9 @@ next_project_number: 831
 ### Solver Extension
 
 827 [NOT STARTED] — Make solver-offload-run.sh refuse rather than report, and...
-828 [NOT STARTED] — Give the offload resource model a deliverable concept, so a...
 829 [NOT STARTED] — Make the Hetzner capacity check able to refuse a doomed...
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
+828 [NOT STARTED] — Give the offload resource model a deliverable concept, so a...
 
 ### Orchestrate Triage
 
@@ -134,7 +134,7 @@ next_project_number: 831
 ### Cloud Offload
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
-825 [NOT STARTED] — Close three small, mechanical safety gaps in the solver...
+825 [RESEARCHED] — Close three small, mechanical safety gaps in the solver...
 826 [NOT STARTED] — Make a transported solve replay locally on a real control, so...
 810 [NOT STARTED] — Let one cloud offload run build several Lake targets on one...
   └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
@@ -167,7 +167,7 @@ next_project_number: 831
 - **Status**: [NOT STARTED]
 - **Task Type**: general
 - **Topic**: solver-extension
-- **Dependencies**: None
+- **Dependencies**: Task 825
 
 **Description**: Give the offload resource model a deliverable concept, so a snapshot survives the run that creates it, and stamp the fingerprint recipe version so a widened digest function is diagnosable rather than silent. Measured: solver-offload-snapshot.sh --create built snapshot 467944360 with the correct stamp, then its own EXIT trap destroyed it as a detected leak and exited 0 -- the script paid for a full cold dependency build and deleted its only product. The mechanism: provider_snapshot_create stamps the run label onto the image, provider_list_owned returns labeled SNAPSHOTS as well as servers, and dispose_owned_by_label destroys every target regardless of classification (its own header states "Every kind is destroyed regardless of classification -- only the reporting differs"). So recording the snapshot as a run resource is NECESSARY BUT NOT SUFFICIENT: with id_known set it merely reclassifies the image from leak to anticipated, silencing the [LEAK DETECTED] line while provider_destroy still deletes it. The fix needs an explicit retain or dispose-exclusion. The working remedy is already proven live, applied by hand: `hcloud image enable-protection <id> delete` then `hcloud image remove-label <id> solver-offload-run`, which works because the two surfaces do not overlap -- the disposal path selects purely on the label while provider_snapshot_find substring-matches the DESCRIPTION and never reads a label, so stripping the label hides an image from disposal while leaving it fully discoverable for reuse. The same shared library also breaks solver-offload-reap.sh's own promise that reap never destroys these, since the reaper passes the same label to the same function. Batched into this task because it shares solver-offload-snapshot.sh: fingerprint_compute emits a bare digest over lean-toolchain plus every lake-manifest.json pin, and the stamp carries only `fp:<hex>` with no record of which recipe produced it. When the digest FUNCTION was widened, every existing stamp became unmatchable with no migration path and no diagnostic distinguishing "the repository moved" from "the recipe changed" -- confirmed by an empty git diff over the digest's only two inputs between the snapshot's build commit and the tip. Stamp the recipe version so the mismatch is legible.
 
@@ -194,10 +194,11 @@ next_project_number: 831
 ---
 
 ### 825. Offload mechanical safety guards
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: solver
 - **Topic**: cloud-offload
 - **Dependencies**: None
+- **Research**: [825_offload_mechanical_safety_guards/reports/01_offload-safety-guards-research.md]
 
 **Description**: Close three small, mechanical safety gaps in the solver cloud-offload transport: a session reaping another session's run records, spend that the ledger silently under-reports, and an uncapped chain of rentals inside one campaign. SCOPE DISCIPLINE, READ THIS FIRST. This task is deliberately small and must stay small. It is three independent guards, each a handful of lines against an existing script, with no new abstraction, no scheduler, no formal model and no global mutex. If any guard starts to need a design document, stop and say so rather than growing it -- the economics of batched cloud solving are owned by the multi-target-per-run and warm-queue tasks, and the replay correctness problem is owned by the replay-pinning task. This one only stops three specific, measured, cheap-to-prevent harms. GUARD 1, THE ONE THAT ACTUALLY DESTROYED SOMETHING: a session must not reap a run record it does not own. Measured 2026-12-12: a bare `solver-offload-reap.sh --dry-run` issued from one session reported it WOULD DESTROY server 180207689, which belonged to a concurrently-running dispatch in a DIFFERENT repository, because a reap with no run_id argument iterates every OPEN record in a run-state directory shared by every session on the machine. This is not hypothetical -- server 180210979 was destroyed mid-build about 11 minutes in by something other than its own dispatch: `phase_reached` stuck at `sync`, `closed_at` set with no `destroy` step ever recorded in its own run.json, a combination that transport's own code cannot produce. One billed hour bought nothing. THE FIX IS AN OWNERSHIP PREDICATE, NOT A LOCK: stamp each run record with the identity of the session (or repository) that opened it, and have a no-run_id reap consider only records carrying this caller's own identity, while continuing to REPORT the others exactly as it already reports unowned provider resources. NOTE CAREFULLY WHAT IS ALREADY CORRECT AND MUST NOT BE TOUCHED: label-scoped `provider_list_owned` is already the unconditional teardown authority for WHICH RESOURCES A GIVEN RUN OWNS, including its recovery from a kill between intent-to-create and id-return, and the reaper's "still running, not mine" visibility report is already printed and already never used to decide destruction. The missing property is strictly one layer up -- WHICH RUNS A SESSION MAY REAP -- and the fix must not weaken either existing property. An orphaned record from a session that is genuinely gone must still be reclaimable, so state how (an explicit `--all` or a staleness threshold), because a predicate that strands dead sessions' servers forever would trade one leak for another. GUARD 2, SPEND MUST BE OBSERVABLE: a rental that dies early or is destroyed externally currently records no `cost_usd`, so the ledger under-reports real spend. Measured on one campaign: six machines were rented, three recorded a cost (totalling 2.2155 USD), and two (a 6 s run and a 2651 s run) recorded nothing, making six billed hours read as roughly 2.2 USD when the honest floor is about 3.5. The ledger is a read-and-annotate layer over the existing run.json records rather than a second logging mechanism, so the fix belongs at the point a run closes on ANY path, including a failed provision and an external destruction, and a run whose cost genuinely cannot be determined should record that fact explicitly rather than leaving the field absent and reading as zero. GUARD 3, A CAMPAIGN NEEDS A CEILING TOO: offload-policy.json's ceiling_usd is 5.00 PER RUN and nothing bounds how many runs an agent may chain, which is the gap one campaign walked through -- six rentals against a plan that had budgeted 2.22 USD for five. Add the smallest thing that stops an unbounded chain: a cumulative budget an agent checks before each additional rental, scoped to one invocation with no sticky state, in keeping with how the existing per-invocation offload flags already work. Decide and record whether this belongs in offload-policy.json beside the per-run ceiling or as a per-invocation argument, and prefer whichever adds fewer moving parts. NON-GOALS. No formal or mathematical model of the protocol -- these three guards are justified by the incidents above and need no proof obligation. No global lock, mutex, queue or scheduler; serializing all offload work would be a worse outcome than the problem. No change to the replay gate, the warm-snapshot fingerprint, label-scoped disposal, or the "still running, not mine" report. No snapshot auto-pruning (snapshots are retained by design; two images totalling 5.19 GB is a known, accepted cost with a manual --prune, and changing that is a separate judgment). No rented machine for any part of this work -- every figure above is already in the run records. DONE WHEN a no-run_id reap provably cannot destroy another session's resources while a genuinely orphaned record remains reclaimable by a stated route, a run that fails or is destroyed externally records a cost (or an explicit unknown) on every close path, an unbounded chain of rentals is refused by a cumulative check, and each of the three guards has a test that runs against the existing stub provider adapters without renting anything.
 

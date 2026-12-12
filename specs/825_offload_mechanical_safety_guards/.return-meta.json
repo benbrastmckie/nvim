@@ -1,0 +1,101 @@
+{
+  "status": "researched",
+  "dispatch_seq": 1,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/825_offload_mechanical_safety_guards/reports/01_offload-safety-guards-research.md",
+      "summary": "Confirms all three offload safety gaps against code and run records, corrects the description's cost figures, and decides an owner-stamp reap predicate, a three-outcome cost-on-close rule, and a policy-level cumulative ceiling."
+    }
+  ],
+  "next_steps": "Create a four-phase implementation plan (Guard 1, Guard 2, Guard 3, docs and redeploy) from the report's Decisions and Recommendations.",
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Three small guards with a real order (the owner stamp feeds the cumulative check, cost-on-close feeds its sum) across about twelve files, ending in a redeploy to three repositories.",
+    "evidence": [
+      "premise claims checked: Guards 1 and 3 confirmed; Guard 2 confirmed but its cited figures corrected (5 machines, 4 costed, 3.1017 USD)",
+      "no open unknown blocks planning; one bounded judgment left to the planner (reap-found-nothing cost outcome)",
+      "about 90 lines over 7 scripts plus 5 test suites and 3 docs; dependency order 1 -> 2 -> 3 -> docs/redeploy",
+      "not divisible: all three guards edit solver-offload-runstate-lib.sh and two edit solver-offload-run.sh",
+      "risk: shared territory with not-started tasks 810 and 812; guard is ineffective in any repository not redeployed"
+    ]
+  },
+  "landing_target": {
+    "resolved": true,
+    "kind": "library module",
+    "target": "agent-system/extensions/solver/scripts/ (solver-offload-reap.sh, solver-offload-run.sh, solver-offload-ledger.sh, lib/solver-offload-runstate-lib.sh, lib/solver-offload-policy-lib.sh), documented in agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md and offload-authorization.md",
+    "obstruction": null
+  },
+  "proposed_file_scope": [
+    "agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-policy-lib.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-reap.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-snapshot.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-ledger.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-estimate.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-ledger.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-policy.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-estimate.sh",
+    "agent-system/extensions/solver/context/project/solver/domain/offload-policy.json",
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md",
+    "agent-system/extensions/solver/index-entries.json"
+  ],
+  "modified_files": [
+    "specs/825_offload_mechanical_safety_guards/reports/01_offload-safety-guards-research.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "solver-offload run.json is not a heartbeat: nothing writes to it between the sync and build marks (measured 3141-3724 s on completed runs, 7200 s by design), so any staleness-based orphan test under two hours would classify a healthy mid-build run as dead.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/825_offload_mechanical_safety_guards/reports/01_offload-safety-guards-research.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "solver-offload",
+        "reap",
+        "staleness",
+        "run.json",
+        "orphan"
+      ]
+    },
+    {
+      "content": "CLAUDE_CODE_SESSION_ID is inherited by every subagent of a root Claude Code session and is already used as an ownership stamp (skill-base.sh cc_session_id, matched in subagent-postflight.sh with a no-match-acts-on-nothing fail-safe); it is the available key for scoping shared on-disk state to one session.",
+      "category": "PATTERN",
+      "source_artifact": "specs/825_offload_mechanical_safety_guards/reports/01_offload-safety-guards-research.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "CLAUDE_CODE_SESSION_ID",
+        "ownership",
+        "session",
+        "shared state"
+      ]
+    },
+    {
+      "content": "solver-offload-estimate.sh takes its cost range from every closed run record with a non-null cost_usd, and jq evaluates 0 // empty as 0, so writing an explicit zero cost on a failed or nothing-rented run pulls the estimate low end to zero unless the estimator filters on the cost basis.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/825_offload_mechanical_safety_guards/reports/01_offload-safety-guards-research.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "solver-offload",
+        "estimate",
+        "cost_usd",
+        "jq",
+        "ledger"
+      ]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1797069855_ffcba7_825",
+    "agent_type": "solver-research-agent",
+    "duration_seconds": 900,
+    "delegation_depth": 1,
+    "delegation_path": [
+      "orchestrator",
+      "research",
+      "solver-research-agent"
+    ]
+  }
+}
