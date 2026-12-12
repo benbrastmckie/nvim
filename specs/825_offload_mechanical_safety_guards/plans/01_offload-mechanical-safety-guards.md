@@ -1,7 +1,7 @@
 # Implementation Plan: Task #825
 
 - **Task**: 825 - Offload mechanical safety guards
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/825_offload_mechanical_safety_guards/reports/01_offload-safety-guards-research.md

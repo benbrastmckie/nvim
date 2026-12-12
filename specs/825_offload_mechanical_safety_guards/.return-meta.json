@@ -1,17 +1,142 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 3,
   "started_at": "2026-12-12T10:37:26Z",
-  "artifacts": [],
-  "modified_files": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Agent started, parsing plan"
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/825_offload_mechanical_safety_guards/summaries/01_offload-mechanical-safety-guards-summary.md",
+      "summary": "Implementation summary: three offload guards (owner-scoped reap, explicit cost state on every close, cumulative ceiling), per-phase verification, the one excluded suite, and the two sibling repositories still exposed."
+    },
+    {
+      "type": "implementation",
+      "path": "agent-system/extensions/solver/scripts/solver-offload-reap.sh",
+      "summary": "Reaper with the ownership predicate: bare reap acts only on the caller's own run records; <run_id> and --all reclaim orphans."
+    },
+    {
+      "type": "implementation",
+      "path": "agent-system/extensions/solver/scripts/solver-offload-ledger.sh",
+      "summary": "Ledger with three-outcome record-cost (billed-hours, no-resource, unknown) and the check-campaign cumulative-ceiling subcommand."
+    },
+    {
+      "type": "implementation",
+      "path": "agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh",
+      "summary": "Run-state library: owner stamp in runstate_open, explicit unknown-cost default in runstate_close."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added three guards to the solver cloud-offload transport: a reap with no run_id acts only on run records stamped with the caller's own identity (orphans reclaimed by <run_id> or --all), every close path leaves cost_basis billed-hours / no-resource / unknown on its record, and a campaign_ceiling_usd (10.00) is checked by ledger check-campaign before each rental. 51 new stub-provider test cases; this repository redeployed; nothing rented. sapience-hackathon and sf1-engine still hold a reaper without the predicate until each is reloaded from inside itself.",
+    "roadmap_items": [
+      "Nothing rented is lost, and nothing billed goes unreported"
+    ]
   },
+  "modified_files": [
+    "agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-policy-lib.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-reap.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-snapshot.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-ledger.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-estimate.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-ledger.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-estimate.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-policy.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-candidate-check.sh",
+    "agent-system/extensions/solver/context/project/solver/domain/offload-policy.json",
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/solver/README.md",
+    ".claude-extensions.json",
+    "specs/825_offload_mechanical_safety_guards/plans/01_offload-mechanical-safety-guards.md",
+    "specs/825_offload_mechanical_safety_guards/summaries/01_offload-mechanical-safety-guards-summary.md",
+    "specs/825_offload_mechanical_safety_guards/handoffs/phase-1-handoff-20261212T104020Z.md",
+    "specs/825_offload_mechanical_safety_guards/handoffs/phase-2-handoff-20261212T104912Z.md",
+    "specs/825_offload_mechanical_safety_guards/handoffs/phase-3-handoff-20261212T105438Z.md",
+    "specs/825_offload_mechanical_safety_guards/records/full-sweep-owed.jsonl"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A phase that runs deploy-headless.sh rewrites the tracked root file .claude-extensions.json. The __WHOLE_TREE__ file_scope sentinel does not contain that path for git-commit-scoped.sh's V10 containment, so the phase-closing commit drops it (exit 7) unless the plan lists .claude-extensions.json under Files to modify. Remedy in-dispatch: update-task-status.sh preflight N implement SID --file-scope-add, then a scoped follow-up commit of that one path.",
+      "category": "PATTERN",
+      "source_artifact": "specs/825_offload_mechanical_safety_guards/summaries/01_offload-mechanical-safety-guards-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "deploy-headless",
+        "claude-extensions.json",
+        "file_scope",
+        "__WHOLE_TREE__",
+        "V10"
+      ]
+    },
+    {
+      "content": "When reading several possibly-empty jq fields into bash variables with one `read`, do not use @tsv: tab is IFS whitespace, so consecutive empty fields collapse and every later variable shifts. Join on the unit separator (join(\"\\u001f\")) and read with IFS=$'\\x1f', which is non-whitespace and preserves empty fields.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/825_offload_mechanical_safety_guards/summaries/01_offload-mechanical-safety-guards-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "bash",
+        "read",
+        "IFS",
+        "jq",
+        "@tsv",
+        "empty fields"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Solver offload run-record ownership (solver-offload-reap.sh)",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "value": "A reap with no run_id acts only on open run records whose owner stamp equals the caller's identity (SOLVER_OFFLOAD_OWNER, else CLAUDE_CODE_SESSION_ID); unstamped records and identity-less callers own nothing. Orphans are reclaimed by an explicit run_id or --all, both unguarded. A staleness threshold was rejected because a healthy build leaves run.json unwritten for most of an hour, so no age separates a dead run from a live one. It is an ownership predicate, not a lock.",
+      "confidence": 0.95
+    },
+    {
+      "subject": "Solver offload cost_basis rule (record-cost)",
+      "predicate": "constraint is",
+      "ko_type": "insight",
+      "value": "A run record alone cannot prove no machine existed: a create call that succeeds without returning a parseable id leaves an intent-only resources[] entry, and disposal never resolves it to the real id. So no-resource (cost 0) is recorded only when the record holds no known server id AND the closing site saw disposal destroy nothing; otherwise the run is billed-hours. The closing site passes --resource-destroyed as that evidence.",
+      "confidence": 0.95
+    },
+    {
+      "subject": "Solver offload cumulative ceiling (campaign_ceiling_usd)",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "value": "The cumulative bound is a policy-file field (campaign_ceiling_usd, initially 10.00 USD, twice the 5.00 per-run ceiling) checked by solver-offload-ledger.sh check-campaign from both rental entry points before any create call. A per-invocation argument was rejected because an opt-in bound bounds nothing when omitted. The campaign is the set of run records carrying the caller's owner stamp, i.e. the agent session, which is wider than one /orchestrate invocation. An open same-owner run is charged its elapsed billed hours, never refused on, so concurrent offloads are not serialized.",
+      "confidence": 0.95
+    },
+    {
+      "subject": "Per-run ceiling_usd vs campaign_ceiling_usd enforcement",
+      "value": "No code compares an estimate against offload-policy.json's ceiling_usd: it is only rendered into dispatch text, and the comparison is the agent's own. campaign_ceiling_usd is the only offload spending bound the transport itself enforces. --offload-ceiling overrides ceiling_usd only.",
+      "confidence": 0.9
+    },
+    {
+      "subject": "Deployed copies of solver-offload-reap.sh in sapience-hackathon and sf1-engine (2026-12-12)",
+      "value": "Both repositories' deployed reapers differ from the source store and contain no ownership predicate, so a bare reap issued from either still sweeps every open run record on the machine, including other repositories'. Each is closed only by reloading from inside itself (bash .claude/scripts/deploy-headless.sh); the source repository does not deploy into consumers. sf1-engine's deploy was already stale beforehand.",
+      "confidence": 0.9
+    },
+    {
+      "subject": "test-gate-cache-equivalence.sh on the nvim source-store host (2026-12-12)",
+      "value": "The suite exceeded run-all.sh's 600 s per-suite bound both inside a 37-suite parallel pool and when run alone via --only, with every case it reached passing (13 alone). Its cost hint says 543 s and known-failures.txt registers it load-sensitive, so it reports EXPECTED rather than NEW, but its verdict is currently unobtainable on this host. Any verify-touched.sh run over docs or index-entries paths selects it and costs 10 or more minutes for no verdict.",
+      "confidence": 0.85
+    }
+  ],
+  "next_steps": "Reload sapience-hackathon and sf1-engine from inside each (bash .claude/scripts/deploy-headless.sh) to close the foreign-reap exposure there; the complete gate set is owed by the batch stage.",
   "metadata": {
     "session_id": "sess_1797069855_ffcba7",
     "agent_type": "solver-implementation-agent",
+    "duration_seconds": 3684,
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "solver-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "solver-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4,
+    "issue_log_contribution": 5
   }
 }
