@@ -194,7 +194,15 @@
         "agent-system/extensions/core/scripts/validate-artifact.sh"
       ],
       "created": "2026-12-11T21:45:58Z",
-      "last_updated": "2026-12-11T21:45:58Z"
+      "last_updated": "2026-12-11T21:45:58Z",
+      "dependencies": [
+        593
+      ],
+      "dependency_rationale": {
+        "593": {
+          "kind": "serialization"
+        }
+      }
     },
     {
       "project_number": 822,
