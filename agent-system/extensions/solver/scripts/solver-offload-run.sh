@@ -601,18 +601,35 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           echo '"2026-03-17"'
           echo "[\"${FAKE_HASH}\",\"dryrun-fake-artifact.ltar\"]"
         } > "${REMOTE_STAGING_DIR}/outputs.jsonl"
-        # A synthetic staged module and a synthetic native dependency, so the evidence-capture
+        # Synthetic staged modules and synthetic native dependencies, so the evidence-capture
         # probe below (run for real against this local stand-in, not merely announced) has
-        # genuine content to find: a real *.trace naming a real ".so" path, so the probe's own
-        # resolve-from-the-trace and sha256sum steps are actually exercised rather than only
-        # reaching an empty-directory best-effort branch every time.
-        mkdir -p "${REMOTE_REPO_DIR}/.lake/build/lib/lean/Fake"
+        # genuine content to find and BOTH halves of its dynlib resolution are exercised rather
+        # than only reaching an empty-directory best-effort branch every time:
+        #   Fake/Module.trace          names a real ".so" path OUTSIDE the repository -- reached
+        #                              only by the probe's resolve-from-the-trace half.
+        #   Fake/Flagged/Module.trace  carries `import dynlibs` at the nil hash and names NO
+        #                              member, the shape `platformIndependent = true` produces.
+        #                              It shares its basename with the trace above, so a flat
+        #                              copy keeps only one of the two.
+        #   libfakepkg_FakePkg.so      a dynlib under a fake dependency package's own build
+        #                              directory, with its `.so.hash` sidecar and `.so.trace`,
+        #                              that NO staged trace names -- reached only by the
+        #                              probe's build-directory glob half.
+        mkdir -p "${REMOTE_REPO_DIR}/.lake/build/lib/lean/Fake/Flagged"
         FAKE_SO_DIR="${SCRATCH_ROOT}/fake-native-lib"
         mkdir -p "$FAKE_SO_DIR"
         FAKE_SO_PATH="${FAKE_SO_DIR}/libFakeDryRun.so"
         echo "fake native payload" > "$FAKE_SO_PATH"
         printf '{"depHash":"deadbeef00000000","inputs":[["libs",[["import dynlibs",[["%s","aaaa1111bbbb2222"]]]]]]}' "$FAKE_SO_PATH" \
           > "${REMOTE_REPO_DIR}/.lake/build/lib/lean/Fake/Module.trace"
+        printf '{"depHash":"deadbeef00000001","inputs":[["libs",[["import dynlibs","00000000000006bb"]]]]}' \
+          > "${REMOTE_REPO_DIR}/.lake/build/lib/lean/Fake/Flagged/Module.trace"
+        FAKE_PKG_LIB_DIR="${REMOTE_REPO_DIR}/.lake/packages/fakepkg/.lake/build/lib"
+        mkdir -p "$FAKE_PKG_LIB_DIR"
+        echo "fake package native payload" > "${FAKE_PKG_LIB_DIR}/libfakepkg_FakePkg.so"
+        printf 'cccc3333dddd4444' > "${FAKE_PKG_LIB_DIR}/libfakepkg_FakePkg.so.hash"
+        printf '{"depHash":"deadbeef00000002","inputs":[["FakePkg.Basic:o","eeee5555ffff6666"]],"outputs":"cccc3333dddd4444.so"}' \
+          > "${FAKE_PKG_LIB_DIR}/libfakepkg_FakePkg.so.trace"
       else
         _remote_exec "$HOST_IP" "setsid nohup bash -c '${BUILD_CMD}; echo \$? > ${REMOTE_SENTINEL}' > ${REMOTE_LOG} 2>&1 < /dev/null &"
         # Bounded local poll for the remote sentinel -- survives a dropped SSH connection
@@ -652,9 +669,11 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       # the step's own outcome below -- a diagnostic that can fail a run is worse than no
       # diagnostic. Captures, via solver-offload-remote-probe.sh run through the SAME
       # _remote_exec seam real mode uses: the remote build log, the cache-env values, every
-      # staged module's own *.trace, and a sha256 digest of every `import dynlibs` member those
-      # traces name (resolved from the traces, never hard-coded).
-      echo "[INFO] build: capturing remote evidence (build log, cache env, staged module traces, import-dynlibs digests) -- best effort, never fatal"
+      # module's own *.trace (flat and path-preserving), and for every native dynlib its sha256
+      # digest, Lake's own content hash and its link trace. The dynlib set is the union of the
+      # members those traces name and the libraries present in the package build directories,
+      # so it is captured whether or not a module's key names any dynlib (never hard-coded).
+      echo "[INFO] build: capturing remote evidence (build log, cache env, module traces, native dynlib digests, Lake hashes and link traces) -- best effort, never fatal"
       if [ "$DRY_RUN" -eq 1 ]; then
         REMOTE_PROBE_SCRIPT="${SCRIPT_DIR}/lib/solver-offload-remote-probe.sh"
       else
@@ -669,17 +688,17 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         if ! _remote_exec "$HOST_IP" "bash '${REMOTE_PROBE_SCRIPT}' '${REMOTE_REPO_DIR}' '${REMOTE_EVIDENCE_DIR}' '${REMOTE_LOG}'" >&2; then
           echo "[WARN] build: the remote evidence probe reported a non-zero exit (non-fatal -- the probe's own contract is best-effort and its exit status does not change this run's outcome)" >&2
         fi
-        # The probe above (lib/solver-offload-remote-probe.sh, out of this task's own edit
-        # scope) does not know about the controls-regeneration and pin-gate logs BUILD_CMD
-        # writes beside it -- copy both into the probe's own evidence directory, best effort,
-        # AFTER the probe has created it, so they ride home in the same fetch below rather
-        # than being lost when this machine is destroyed.
+        # The probe above (lib/solver-offload-remote-probe.sh) does not know about the
+        # controls-regeneration and pin-gate logs BUILD_CMD writes beside it -- copy both into
+        # the probe's own evidence directory, best effort, AFTER the probe has created it, so
+        # they ride home in the same fetch below rather than being lost when this machine is
+        # destroyed.
         _remote_exec "$HOST_IP" "cp /root/offload-controls-regen.log '${REMOTE_EVIDENCE_DIR}/controls-regen.log' 2>/dev/null; cp /root/offload-pins.log '${REMOTE_EVIDENCE_DIR}/pins.log' 2>/dev/null; true" >/dev/null 2>&1 || true
         LOCAL_EVIDENCE_DIR="${SCRATCH_ROOT}/remote-evidence"
         if _remote_copy_from "$HOST_IP" "$REMOTE_EVIDENCE_DIR" "$LOCAL_EVIDENCE_DIR" >/dev/null 2>&1; then
           runstate_preserve_evidence "$RUN_ID" "remote-build-probe" "$LOCAL_EVIDENCE_DIR" || true
         else
-          echo "[WARN] build: could not fetch the remote evidence directory home -- the remote build log, cache env, staged module traces and import-dynlibs digests were not preserved for this run (non-fatal)" >&2
+          echo "[WARN] build: could not fetch the remote evidence directory home -- the remote build log, cache env, module traces and native dynlib digests, Lake hashes and link traces were not preserved for this run (non-fatal)" >&2
         fi
       fi
 

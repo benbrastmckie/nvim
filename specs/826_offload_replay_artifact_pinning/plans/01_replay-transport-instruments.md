@@ -231,33 +231,33 @@ finding to record, not an assertion to weaken.
 
 ---
 
-### Phase 2: Remote Probe Captures Native Artifacts Independently of the Key [NOT STARTED]
+### Phase 2: Remote Probe Captures Native Artifacts Independently of the Key [COMPLETED]
 
 **Goal**: A run under the flag brings home the native digests, Lake content hashes and link
 traces it brings home without the flag, and every module trace is resolvable by its path.
 
 **Tasks**:
-- [ ] Resolve the dynlib set as the union of the `.so` strings the captured traces name and the
+- [x] Resolve the dynlib set as the union of the `.so` strings the captured traces name and the
       libraries found by globbing `<repo>/.lake/packages/*/.lake/build/lib/*.so` and
       `<repo>/.lake/build/lib/*.so`. No library name is hard-coded.
-- [ ] For each resolved dynlib, record its `.so.hash` sidecar value beside its sha256, and copy
+- [x] For each resolved dynlib, record its `.so.hash` sidecar value beside its sha256, and copy
       its `.so.trace` into a package-qualified location in the evidence directory. A missing
       sidecar or trace writes a named `[WARN]` line into the evidence itself.
-- [ ] Copy module traces path-preserving (relative to `.lake/build`) in addition to the existing
+- [x] Copy module traces path-preserving (relative to `.lake/build`) in addition to the existing
       flat `traces/` directory, which stays for its current readers.
-- [ ] Make `$HOME/.elan/bin` visible before the probe tests for `elan`, so the cache-environment
+- [x] Make `$HOME/.elan/bin` visible before the probe tests for `elan`, so the cache-environment
       capture does not depend on the remote shell's inherited `PATH`.
-- [ ] Keep the probe's contract: always exit 0, every step best-effort, output bounded to
+- [x] Keep the probe's contract: always exit 0, every step best-effort, output bounded to
       kilobytes. Bring its header comment in line with what it captures.
-- [ ] In `solver-offload-run.sh`: extend the dry-run stand-in with a staged trace whose
+- [x] In `solver-offload-run.sh`: extend the dry-run stand-in with a staged trace whose
       `import dynlibs` is the nil hash, a fake dynlib with `.so.hash` and `.so.trace` under a
       fake package's build directory, and two module traces sharing a basename in different
       directories; bring the build step's capture comments and messages in line.
-- [ ] In the dry-run suite: assert a digest line and a Lake-hash line for the fake package
+- [x] In the dry-run suite: assert a digest line and a Lake-hash line for the fake package
       dynlib although no staged trace names it; assert its link trace arrived; assert both
       same-basename traces are present path-preserving; keep the existing arrival and
       non-fatality cases green.
-- [ ] By hand, not committed: confirm the new digest assertion fails when the glob half of the
+- [x] By hand, not committed: confirm the new digest assertion fails when the glob half of the
       union is removed.
 
 **Timing**: 1.5 hours

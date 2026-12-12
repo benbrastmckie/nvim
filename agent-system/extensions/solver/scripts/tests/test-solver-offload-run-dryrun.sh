@@ -474,6 +474,12 @@ fi
 # CONTAINS content (arrival, not merely the call): the build.log placeholder, the cache-env
 # probe output, the so-digests.txt digest for the synthetic native dependency the dry-run build
 # step seeds, and a copy of that dependency's own consuming module trace.
+#
+# Cases (10e)-(10h) cover the capture that must NOT depend on a module's key naming its dynlibs.
+# The dry-run build step seeds a dynlib under a fake dependency package's build directory that
+# no staged trace names, beside a staged trace whose `import dynlibs` is the nil hash (the shape
+# `platformIndependent = true` produces) and that shares its basename with the other staged
+# trace. The native record and both traces must still arrive.
 # =====================================================================
 export XDG_STATE_HOME="${WORKDIR}/state-evidence"; mkdir -p "$XDG_STATE_HOME"
 unset SOLVER_OFFLOAD_TEST_FAIL_AT
@@ -495,6 +501,43 @@ if grep -q 'libFakeDryRun.so' "${EVID_DIR}/so-digests.txt" 2>/dev/null && [ -s "
   common_test_pass "(10c) evidence arrival: a real digest line names the synthetic import-dynlibs member (resolved from the trace, not hard-coded), and the consuming module's own trace is copied intact"
 else
   common_test_fail "(10c) evidence arrival: a real digest line names the synthetic import-dynlibs member and the module's own trace is copied" "so-digests: $(cat "${EVID_DIR}/so-digests.txt" 2>&1); traces: $(ls -la "${EVID_DIR}/traces" 2>&1)"
+fi
+# (10e) a digest line for the package dynlib NO staged trace names.
+if ! grep -rq 'libfakepkg_FakePkg.so' "${EVID_DIR}/traces" 2>/dev/null \
+    && grep -qE '^[0-9a-f]{64}  .*/\.lake/packages/fakepkg/\.lake/build/lib/libfakepkg_FakePkg\.so$' "${EVID_DIR}/so-digests.txt" 2>/dev/null; then
+  common_test_pass "(10e) flag-independent capture: so-digests.txt carries a sha256 line for the fake package dynlib although no captured module trace names it"
+else
+  common_test_fail "(10e) flag-independent capture: so-digests.txt carries a sha256 line for the fake package dynlib although no captured module trace names it" "so-digests: $(cat "${EVID_DIR}/so-digests.txt" 2>&1); traces naming it: $(grep -rl 'libfakepkg_FakePkg.so' "${EVID_DIR}/traces" 2>&1)"
+fi
+# (10f) Lake's own content hash for it, read from the .so.hash sidecar.
+if grep -qE '^cccc3333dddd4444  .*/libfakepkg_FakePkg\.so$' "${EVID_DIR}/so-lake-hashes.txt" 2>/dev/null; then
+  common_test_pass "(10f) flag-independent capture: so-lake-hashes.txt carries the fake package dynlib's own .so.hash sidecar value"
+else
+  common_test_fail "(10f) flag-independent capture: so-lake-hashes.txt carries the fake package dynlib's own .so.hash sidecar value" "$(cat "${EVID_DIR}/so-lake-hashes.txt" 2>&1)"
+fi
+# (10g) its link trace, filed under the package that built it; and a dynlib with NO sidecar and
+# NO link trace (the trace-named one outside the repository) is named by a [WARN] line in the
+# evidence rather than dropped silently.
+if [ -s "${EVID_DIR}/so-traces/fakepkg/libfakepkg_FakePkg.so.trace" ] \
+    && grep -q '^so-traces/fakepkg/libfakepkg_FakePkg.so.trace  ' "${EVID_DIR}/so-link-traces.txt" 2>/dev/null; then
+  common_test_pass "(10g) flag-independent capture: the fake package dynlib's link trace arrived, package-qualified, and is indexed in so-link-traces.txt"
+else
+  common_test_fail "(10g) flag-independent capture: the fake package dynlib's link trace arrived, package-qualified" "$(find "${EVID_DIR}/so-traces" 2>&1); index: $(cat "${EVID_DIR}/so-link-traces.txt" 2>&1)"
+fi
+if grep -q '^\[WARN\].*libFakeDryRun\.so' "${EVID_DIR}/so-lake-hashes.txt" 2>/dev/null \
+    && grep -q '^\[WARN\].*libFakeDryRun\.so' "${EVID_DIR}/so-link-traces.txt" 2>/dev/null; then
+  common_test_pass "(10g') a dynlib with no .so.hash sidecar and no .so.trace is named by a [WARN] line in each evidence file, never dropped silently"
+else
+  common_test_fail "(10g') a dynlib with no .so.hash sidecar and no .so.trace is named by a [WARN] line in each evidence file" "hashes: $(cat "${EVID_DIR}/so-lake-hashes.txt" 2>&1); link traces: $(cat "${EVID_DIR}/so-link-traces.txt" 2>&1)"
+fi
+# (10h) two module traces sharing a basename both arrive, path-preserving, and are distinct.
+EVID_T_A="${EVID_DIR}/traces-by-path/lib/lean/Fake/Module.trace"
+EVID_T_B="${EVID_DIR}/traces-by-path/lib/lean/Fake/Flagged/Module.trace"
+if [ -s "$EVID_T_A" ] && [ -s "$EVID_T_B" ] && ! cmp -s "$EVID_T_A" "$EVID_T_B" \
+    && grep -q '"import dynlibs","00000000000006bb"' "$EVID_T_B"; then
+  common_test_pass "(10h) path-preserving capture: both same-basename module traces arrive under traces-by-path/ with distinct content, the nil-dynlibs one among them"
+else
+  common_test_fail "(10h) path-preserving capture: both same-basename module traces arrive under traces-by-path/ with distinct content" "$(find "${EVID_DIR}/traces-by-path" 2>&1)"
 fi
 EVID_LABELS10="$(jq -r '.evidence[]?.label' "${EVID_RUN_DIR}/run.json" 2>/dev/null)"
 if echo "$EVID_LABELS10" | grep -qx "remote-build-probe"; then
