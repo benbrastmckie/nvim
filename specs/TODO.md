@@ -1,5 +1,5 @@
 ---
-next_project_number: 831
+next_project_number: 832
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 831
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,810,813,819,823,826,830 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,810,813,819,823,826,830,831 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,812,818,820,822,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,810 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,814,815,816,817 | 533,561,594,719,728,755,794,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
@@ -109,6 +109,7 @@ next_project_number: 831
 
 ### Solver Extension
 
+831 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 
 ### Orchestrate Triage
@@ -133,11 +134,52 @@ next_project_number: 831
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 810 [NOT STARTED] — Let one cloud offload run build several Lake targets on one...
   └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
-826 [RESEARCHED] — Make a transported solve replay locally on a real control, so...
+826 [PLANNING] — Make a transported solve replay locally on a real control, so...
 
 ### Uncategorized
 
 ## Tasks
+
+### 831. Offload swap and thread lever
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: solver-extension
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/solver/scripts/solver-offload-run.sh (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+ORIGIN: observed during an /orchestrate run over a lean4 control-modelling task in the Sapience/sapience-hackathon repository, 2026-12-12, whose operator requires that solving run on rented hardware rather than the local machine. Filed here because the edit target is this repository's own source store.
+
+SEVERITY: blocking. It is the sole remaining obstruction on a paid suite build that has now failed twice, and the diagnosis below was reached only after a third paid run.
+
+## The defect
+
+Provisioned machines get no swap, and nothing in the transport ever mentions swap. A module whose elaboration exceeds physical RAM therefore cannot complete on a rented machine, while the same module completes on a local machine that has swap to page into. The transport silently offers less capability than the developer's own box at the same nominal memory figure.
+
+MEASURED. Run t39-controlsgen-1797096728 (ccx43/hel1, 64 GB / 61 GiB usable, warm image, 35-batch partition) reached batch 6 of 35 cleanly -- 0 oom-kill events in dmesg, 42-51 GB available, 6 concurrent lean children -- and died at batch 7:
+
+  x [1311/1311] Building LogosAgentSystems.SF1.Controls.Generated.ReviseCloseAsRead (623s)
+  error: Lean exited with code 137
+
+ReviseCloseAsRead was the ONLY module in that batch (total_weight 1), so the batch partition was already at the finest granularity it can express. The same module completes LOCALLY in 411.133 s. `free` on the dispatching machine reports SwapTotal 33052920 kB with 29964360 kB free, and /proc/meminfo reports Committed_AS 104305252 kB against a CommitLimit of 65604384 kB -- the local machine is overcommitted by roughly 38 GB and paging. The rented ccx43 reports `Swap: 0B`. A grep for swapfile, swapon, SwapTotal and SwapFree across scripts/solver-offload-*.sh and context/project/solver/domain/cloud-offload.md returns no hits anywhere.
+
+THREE COMPETING EXPLANATIONS WERE REFUTED BY MEASUREMENT, not argument, before this one was reached. (a) "Genuinely larger remote peak": refuted 18 of 18 -- every module measured on both machines peaks LOWER on the remote, mean -8.5 GiB, because the remote runs 16 hardware threads against local 24 and Lean's arena scales with thread count. (b) "Residual memory across batches": refuted structurally and empirically -- the remote build.log carries six separate `Build completed successfully` lines, so each batch is its own lake process whose memory the kernel reclaims at exit; the post-kill probe showed 60Gi of 61Gi free; and batches 4, 5 and 6 were ALSO single-module and all passed with RISING peaks (33 -> 35 -> 36 GiB), so there is no degradation to accumulate. (c) "Lean intra-process thread count": cannot explain it, since the remote already runs fewer threads than the machine where the module succeeds.
+
+## Scope
+
+1. Create swap on the provisioned machine, after boot and before BUILD_CMD issues. A ccx43 carries local NVMe, so the space is already paid for; 32 GiB is the figure the measurement above supports (the module's own demand exceeds 43.7 GiB of RAM, established below, against 61 GiB usable). Site it so every provisioned shape inherits it rather than only the one shape this run used.
+
+2. Decide whether swap presence becomes a preflight assertion. A provisioned machine with no swap and a build whose recorded peak approaches usable RAM is the exact configuration that failed here; refusing is defensible, and so is provisioning swap unconditionally and asserting afterwards. Record which and why.
+
+3. Land the BUILD_CMD LEAN_NUM_THREADS passthrough, which this transport still does not carry. Measurement elsewhere established that LEAN_NUM_THREADS on the lake process sets Lake's build-job concurrency exactly (2->2, 4->4, 16->16) against a fixed default of 8, so it is a real lever on peak memory even though item (c) above rules it out as this failure's cause.
+
+4. State in context/project/solver/domain/cloud-offload.md what a provisioned machine's memory profile actually is, so a consumer sizing a build against it is not comparing a swap-backed local figure with a swapless remote one.
+
+CORROBORATING EVIDENCE for the demand figure, worth preserving because it is what makes the RAM-only reading falsifiable: StartIgnoresPool has a HIGHER recorded local peak (47.3 GiB) and a SHORTER local wall (292.8 s) than ReviseCloseAsRead (42.5 GiB, 411.1 s), yet StartIgnoresPool COMPLETED on the remote at 43.7 GiB. So ReviseCloseAsRead's true demand exceeds 43.7 GiB while its recorded peak ranks below StartIgnoresPool's -- the consuming repository's instrument mis-ranks precisely the two modules nearest the ceiling, because it defines peak from MemAvailable alone with no swap term. That instrument defect is the consuming repository's own to fix and is NOT in scope here; it is named only because it is why the demand figure cannot be read off the recorded peaks.
+
+DONE WHEN a provisioned machine has swap before any build starts, the amount and its derivation are recorded rather than asserted, the swap-presence decision in item 2 is stated, the LEAN_NUM_THREADS passthrough is landed, and cloud-offload.md states the remote memory profile honestly. Verify through scripts/tests/test-solver-offload-run-dryrun.sh, which exercises every step with no live API call -- note that --dry-run on the real transport is NOT free and bills one hour, so the stub path is the correct verification surface.
+
+---
 
 ### 830. Create a logos extension on top of typst: house rules, conventions and lints for Logos manuals
 - **Status**: [NOT STARTED]
@@ -189,7 +231,7 @@ next_project_number: 831
 ---
 
 ### 826. Offload replay artifact pinning
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: solver
 - **Topic**: cloud-offload
 - **Dependencies**: None
