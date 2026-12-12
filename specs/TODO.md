@@ -109,9 +109,9 @@ next_project_number: 831
 
 ### Solver Extension
 
-827 [RESEARCHED] — Make solver-offload-run.sh refuse rather than report, and...
-828 [RESEARCHED] — Give the offload resource model a deliverable concept, so a...
-829 [RESEARCHED] — Make the Hetzner capacity check able to refuse a doomed...
+827 [PLANNED] — Make solver-offload-run.sh refuse rather than report, and...
+828 [PLANNING] — Give the offload resource model a deliverable concept, so a...
+829 [PLANNING] — Make the Hetzner capacity check able to refuse a doomed...
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 
 ### Orchestrate Triage
@@ -153,7 +153,7 @@ next_project_number: 831
 ---
 
 ### 829. Offload capacity headroom refusal
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: general
 - **Topic**: solver-extension
 - **Dependencies**: None
@@ -164,7 +164,7 @@ next_project_number: 831
 ---
 
 ### 828. Offload snapshot lifecycle
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: general
 - **Topic**: solver-extension
 - **Dependencies**: Task 825
@@ -175,11 +175,12 @@ next_project_number: 831
 ---
 
 ### 827. Offload run refuse and bound
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: general
 - **Topic**: solver-extension
 - **Dependencies**: Task 825
 - **Research**: [827_offload_run_refuse_and_bound/reports/01_offload-run-refuse-and-bound.md]
+- **Plan**: [827_offload_run_refuse_and_bound/plans/01_offload-run-refuse-and-bound.md]
 
 **Description**: Make solver-offload-run.sh refuse rather than report, and bound its own build. Five fixes, all in that one file, each measured on a paid run rather than inferred. (1) BUILD_CMD issues one whole-target `lake build` with no bound: on a ccx43 (16 dedicated cores, 61 GiB) Lake took 16 concurrent solver-backed modules and the kernel killed 22 Lean processes and the cvc5 binary itself, building 6 of 118 modules with 77 OOM-kill events in dmesg. Lake v5.0.0-src+eb6cafb has NO job-ceiling option -- `-j`, `--jobs=N`, `--jobs N` all exit "unknown option" and `lake --help` lists no parallelism flag -- so the bound must come from asking Lake for a bounded explicit module list per invocation, which is how the consuming repository already bounds the same work (its own batch partition, capacity calibrated against available memory). The batch lists come FROM the repository being built, not from this transport: the transport must carry no repository-specific memory knowledge. (2) The cold path installs only jq and python3 and then invokes elan, so a cold boot dies at the first remote command with "bash: line 1: elan: command not found". solver-offload-snapshot.sh lines 142-147 already solve this for its own cold boot (apt-get build-essential curl git ca-certificates unzip jq, then elan-init, commented "paid ONCE here"), so the remedy is a shared bootstrap rather than a second copy -- or, if a cold Lean build is out of scope for this script, provision must REFUSE when no fingerprint-matching snapshot exists instead of falling back with an [INFO] line. (3) The build step's local poll deadline is hard-coded at 7200 s with no flag or env override, and on expiry the loop simply ends without setting the failure flag, so a timed-out build is recorded as PASSED, after which the run stages an empty directory and destroys a machine that was still working. Make the deadline configurable and record expiry as a failure. (4) The pin gate is asked its question before the dependency closure materializes, so on a freshly synced remote it reads no cvc5 lakefile and reports a pin it could not read -- the remote half of the assertion never fires. Move it after the closure exists. (5) That same invocation is joined with `;` rather than `&&`, so a remote assertion records but does not block. Why these belong in one task: they share one file, and three of them are why separate paid runs died.
 

@@ -38,7 +38,7 @@
     {
       "project_number": 827,
       "project_name": "offload_run_refuse_and_bound",
-      "status": "researched",
+      "status": "planned",
       "task_type": "general",
       "description": "Make solver-offload-run.sh refuse rather than report, and bound its own build. Five fixes, all in that one file, each measured on a paid run rather than inferred. (1) BUILD_CMD issues one whole-target `lake build` with no bound: on a ccx43 (16 dedicated cores, 61 GiB) Lake took 16 concurrent solver-backed modules and the kernel killed 22 Lean processes and the cvc5 binary itself, building 6 of 118 modules with 77 OOM-kill events in dmesg. Lake v5.0.0-src+eb6cafb has NO job-ceiling option -- `-j`, `--jobs=N`, `--jobs N` all exit \"unknown option\" and `lake --help` lists no parallelism flag -- so the bound must come from asking Lake for a bounded explicit module list per invocation, which is how the consuming repository already bounds the same work (its own batch partition, capacity calibrated against available memory). The batch lists come FROM the repository being built, not from this transport: the transport must carry no repository-specific memory knowledge. (2) The cold path installs only jq and python3 and then invokes elan, so a cold boot dies at the first remote command with \"bash: line 1: elan: command not found\". solver-offload-snapshot.sh lines 142-147 already solve this for its own cold boot (apt-get build-essential curl git ca-certificates unzip jq, then elan-init, commented \"paid ONCE here\"), so the remedy is a shared bootstrap rather than a second copy -- or, if a cold Lean build is out of scope for this script, provision must REFUSE when no fingerprint-matching snapshot exists instead of falling back with an [INFO] line. (3) The build step's local poll deadline is hard-coded at 7200 s with no flag or env override, and on expiry the loop simply ends without setting the failure flag, so a timed-out build is recorded as PASSED, after which the run stages an empty directory and destroys a machine that was still working. Make the deadline configurable and record expiry as a failure. (4) The pin gate is asked its question before the dependency closure materializes, so on a freshly synced remote it reads no cvc5 lakefile and reports a pin it could not read -- the remote half of the assertion never fires. Move it after the closure exists. (5) That same invocation is joined with `;` rather than `&&`, so a remote assertion records but does not block. Why these belong in one task: they share one file, and three of them are why separate paid runs died.",
       "topic": "solver-extension",
@@ -46,10 +46,12 @@
         825
       ],
       "file_scope": [
-        "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+        "__WHOLE_TREE__",
+        "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+        "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh"
       ],
       "created": "2026-12-12T08:58:36Z",
-      "last_updated": "2026-12-12T16:13:55Z",
+      "last_updated": "2026-12-12T16:23:14Z",
       "audit_verdict": {
         "proposal": {
           "id": "offload_run_refuse_and_bound",
@@ -96,13 +98,13 @@
       },
       "session_id": "sess_1797091276_04c57e",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Single landing file, every defect located by exact line number and independently verified against primary cross-repo sources; the remaining work is a genuine design decision for fix (1)'s mechanism choice and fix (4)/(5)'s additive shape, which a plan should record explicitly, but no further research or code exploration is needed to make that decision.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research; all five defects re-confirmed against live source and the three deferred design choices are now decided and recorded, so no further research, revision, or division is needed.",
         "evidence": [
-          "single-file edit (solver-offload-run.sh)",
-          "all five defects confirmed by direct line-number reading, not inferred",
-          "cross-repo mechanism (check-pins.sh, docs/offload.md) read directly and fully, not partially",
-          "two fixes (1 and 4/5) carry a real design choice the plan must record, not merely execute"
+          "all five cited line numbers re-checked live this round and confirmed unchanged",
+          "three research-deferred decisions resolved in the plan's Decisions section with grounds",
+          "every phase's Tier Justification measured by a single suite_selection_select call over its declared path set",
+          "validate-artifact.sh passes with one advisory size warning only"
         ]
       },
       "route_verdict_history": [
@@ -112,6 +114,13 @@
           "dispatch_seq": 1,
           "timestamp": "2026-12-12T16:13:55Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 4,
+          "timestamp": "2026-12-12T16:23:14Z",
+          "disposition": "accepted"
         }
       ],
       "artifacts": [
@@ -119,14 +128,24 @@
           "path": "specs/827_offload_run_refuse_and_bound/reports/01_offload-run-refuse-and-bound.md",
           "type": "report",
           "summary": "Locates all five described defects by exact line number in solver-offload-run.sh, verifies each directly against the consuming repository's own check-controls.sh/check-pins.sh and docs/offload.md (read-only), surfaces an undocumented LEAN_NUM_THREADS concurrency lever and the already-specified --emit-batches consumer contract for fix (1), flags the fix(3)/fix(1) deadline-concurrency coupling, and recommends an additive (not inverting) fix for (4)/(5) that respects task 821's own tested ;-join decision."
+        },
+        {
+          "path": "specs/827_offload_run_refuse_and_bound/plans/01_offload-run-refuse-and-bound.md",
+          "type": "plan",
+          "summary": "Six-phase light-tier plan landing all five solver-offload-run.sh fixes plus redeploy, with the three research-deferred design decisions recorded."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 1
+      }
     },
     {
       "project_number": 828,
       "project_name": "offload_snapshot_lifecycle",
-      "status": "researched",
+      "status": "planning",
       "task_type": "general",
       "description": "Give the offload resource model a deliverable concept, so a snapshot survives the run that creates it, and stamp the fingerprint recipe version so a widened digest function is diagnosable rather than silent. Measured: solver-offload-snapshot.sh --create built snapshot 467944360 with the correct stamp, then its own EXIT trap destroyed it as a detected leak and exited 0 -- the script paid for a full cold dependency build and deleted its only product. The mechanism: provider_snapshot_create stamps the run label onto the image, provider_list_owned returns labeled SNAPSHOTS as well as servers, and dispose_owned_by_label destroys every target regardless of classification (its own header states \"Every kind is destroyed regardless of classification -- only the reporting differs\"). So recording the snapshot as a run resource is NECESSARY BUT NOT SUFFICIENT: with id_known set it merely reclassifies the image from leak to anticipated, silencing the [LEAK DETECTED] line while provider_destroy still deletes it. The fix needs an explicit retain or dispose-exclusion. The working remedy is already proven live, applied by hand: `hcloud image enable-protection <id> delete` then `hcloud image remove-label <id> solver-offload-run`, which works because the two surfaces do not overlap -- the disposal path selects purely on the label while provider_snapshot_find substring-matches the DESCRIPTION and never reads a label, so stripping the label hides an image from disposal while leaving it fully discoverable for reuse. The same shared library also breaks solver-offload-reap.sh's own promise that reap never destroys these, since the reaper passes the same label to the same function. Batched into this task because it shares solver-offload-snapshot.sh: fingerprint_compute emits a bare digest over lean-toolchain plus every lake-manifest.json pin, and the stamp carries only `fp:<hex>` with no record of which recipe produced it. When the digest FUNCTION was widened, every existing stamp became unmatchable with no migration path and no diagnostic distinguishing \"the repository moved\" from \"the recipe changed\" -- confirmed by an empty git diff over the digest's only two inputs between the snapshot's build commit and the tip. Stamp the recipe version so the mismatch is legible.",
       "topic": "solver-extension",
@@ -140,7 +159,7 @@
         "agent-system/extensions/solver/scripts/lib/solver-offload-fingerprint-lib.sh"
       ],
       "created": "2026-12-12T08:58:36Z",
-      "last_updated": "2026-12-12T16:14:19Z",
+      "last_updated": "2026-12-12T16:15:23Z",
       "audit_verdict": {
         "proposal": {
           "id": "offload_snapshot_lifecycle",
@@ -163,7 +182,7 @@
           "kind": "serialization"
         }
       },
-      "session_id": "sess_1797091276_04c57e",
+      "session_id": "sess_1797091276_04c57e_828",
       "route_verdict": {
         "verdict": "light_plan",
         "rationale": "Premises in the task description all checked out cleanly against live code (confirmed, not refuted); the change spans four files plus two existing test suites but is two tightly-related, non-divisible fixes sharing one file (solver-offload-snapshot.sh) with no dependency-wave structure -- a single plan naming the edit sites and verification explicitly suffices.",
@@ -190,12 +209,17 @@
           "summary": "Confirms the snapshot-destroyed-regardless-of-classification mechanism in dispose_owned_by_label, the matching gap in solver-offload-reap.sh's 'never destroys snapshots' promise, and the dead fingerprint_matches comparison path; recommends a type-scoped dispose-exclusion in the shared dispose library plus a versioned fp:v<N>:<hex> stamp with diagnosis at the actual find/create call sites."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 2
+      }
     },
     {
       "project_number": 829,
       "project_name": "offload_capacity_headroom_refusal",
-      "status": "researched",
+      "status": "planning",
       "task_type": "general",
       "description": "Make the Hetzner capacity check able to refuse a doomed provision, and read location availability rather than published prices. Measured: solver-offload-preflight.sh reported 0 servers and 0 dedicated vCPU cores in use and PASSed every check; the launch 40 s later was refused with \"dedicated core limit exceeded (resource_limit_exceeded)\" because another session had taken the allowance in between. provider_quota_report already sums live account-wide dedicated cores CORRECTLY, then prints two [INFO] lines and explicitly declines to compute headroom -- so preflight check (f), the one check positioned to refuse this for the price of a read, can never FAIL. There is genuinely no API to ask: GET /v1/limits, /v1/quotas and /v1/resource_limits all return 404, /v1/pricing carries no limit-shaped key, and `hcloud server create` has no --dry-run or --validate on 1.64.1-dev. So the missing piece is not an endpoint but a RECORDED limit to compare the live sum against, measured empirically in the interval [16,31] (16 in use plus 16 requested was refused, while a single 16-core dedicated server provisions fine). On the lease question: a separate lockfile is the wrong implementation, because the provider's own server list IS the authoritative live registry -- crash-proof and already queried every preflight -- so the headroom check subsumes a lease at no extra cost, while a lockfile would add a stale-lease liveness hazard after any crash. The residual race (two sessions both see headroom, both create) degrades to exactly today's refusal, merely far rarer. Second, independent fix in the same territory: a server type can publish a location rate while being unavailable in that location, so availability must be read from locations[].available and never inferred from the presence of a prices[] entry -- a trap that would otherwise send a run at a shape that cannot boot. A reference implementation of the headroom comparison already exists in the consuming repository (written there because this source store was out of that task's siting) and can be absorbed rather than redesigned.",
       "topic": "solver-extension",
@@ -205,7 +229,7 @@
         "agent-system/extensions/solver/scripts/solver-offload-preflight.sh"
       ],
       "created": "2026-12-12T08:58:36Z",
-      "last_updated": "2026-12-12T16:14:44Z",
+      "last_updated": "2026-12-12T16:15:35Z",
       "audit_verdict": {
         "proposal": {
           "id": "offload_capacity_headroom_refusal",
@@ -223,7 +247,7 @@
         },
         "degradations_count": 49
       },
-      "session_id": "sess_1797091276_04c57e",
+      "session_id": "sess_1797091276_04c57e_829",
       "route_verdict": {
         "verdict": "light_plan",
         "rationale": "Two-file edit (adapter function signature/body, one preflight call site) plus one test-suite addition, no dependency waves or redeploy step needed for this task itself, and every premise claim in the description was checked -- several re-verified live -- and confirmed, with a directly portable reference implementation already found. A short plan naming the exact edit sites and verification commands adds value over implement_direct given the contract-function signature change and new test cases, but no phasing is needed.",
@@ -251,7 +275,12 @@
           "summary": "Confirms check (f) can never fail today, finds a complete tested reference implementation in a different repository to absorb, and confirms the availability-vs-price fix is already correctly implemented in this source store."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 3
+      }
     },
     {
       "project_number": 823,

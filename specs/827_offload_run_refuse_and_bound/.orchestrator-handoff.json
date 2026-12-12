@@ -1,0 +1,28 @@
+{
+  "task_number": 827,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Wrote a six-phase light-tier plan for the five solver-offload-run.sh fixes: configurable build deadline with expiry recorded as failure, cold-boot refusal instead of an unsurvivable fallback, an additive and-joined check-pins.sh gate placed after each side's dependency closure, an optional caller-supplied batch-list input with a hard refusal contract, the per-batch lake build loop, and a closing redeploy phase declaring __WHOLE_TREE__. Resolved the three design choices research deliberately deferred: implement the --emit-batches consumer path rather than LEAN_NUM_THREADS, refuse on a missing snapshot rather than extract a shared bootstrap, and never invert the existing deliberate semicolon-join. Re-checked every cited line number against live source and confirmed all five defects unchanged. Recorded one issue (light-tier size overage, 18648 bytes against the ~10KB advisory target, accepted rather than deleting measured suite lists) and one win (the validator's Tier Justification measurement check caught two under-verified lines and surfaced that the cloud-offload.md documentation work was outside this task's one-file scope).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/827_offload_run_refuse_and_bound/plans/01_offload-run-refuse-and-bound.md",
+      "summary": "Six-phase light-tier plan landing all five solver-offload-run.sh fixes plus redeploy, with the three research-deferred design decisions recorded."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; all five defects re-confirmed against live source and the three deferred design choices are now decided and recorded, so no further research, revision, or division is needed.",
+    "evidence": [
+      "all five cited line numbers re-checked live this round and confirmed unchanged",
+      "three research-deferred decisions resolved in the plan's Decisions section with grounds",
+      "every phase's Tier Justification measured by a single suite_selection_select call over its declared path set",
+      "validate-artifact.sh passes with one advisory size warning only"
+    ]
+  },
+  "session_id": "sess_1797091276_04c57e_827",
+  "dispatch_seq": 4
+}

@@ -1,47 +1,40 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/827_offload_run_refuse_and_bound/reports/01_offload-run-refuse-and-bound.md",
-      "summary": "Locates all five described defects by exact line number in solver-offload-run.sh, verifies each directly against the consuming repository's own check-controls.sh/check-pins.sh and docs/offload.md (read-only), surfaces an undocumented LEAN_NUM_THREADS concurrency lever and the already-specified --emit-batches consumer contract for fix (1), flags the fix(3)/fix(1) deadline-concurrency coupling, and recommends an additive (not inverting) fix for (4)/(5) that respects task 821's own tested ;-join decision."
+      "type": "plan",
+      "path": "specs/827_offload_run_refuse_and_bound/plans/01_offload-run-refuse-and-bound.md",
+      "summary": "Six-phase light-tier plan landing all five solver-offload-run.sh fixes (deadline, cold-boot refusal, pin gate, batch-list input, per-batch loop) plus redeploy, with the three research-deferred design decisions recorded."
     }
   ],
-  "next_steps": "Run /orchestrate 827 to create implementation plan",
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; all five defects re-confirmed against live source and the three deferred design choices are now decided and recorded, so no further research, revision, or division is needed.",
+    "evidence": [
+      "all five cited line numbers re-checked live this round and confirmed unchanged",
+      "three research-deferred decisions resolved in the plan's Decisions section with grounds",
+      "every phase's Tier Justification measured by a single suite_selection_select call over its declared path set",
+      "validate-artifact.sh passes with one advisory size warning only"
+    ]
+  },
   "metadata": {
     "session_id": "sess_1797091276_04c57e_827",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 5
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 5,
+    "dependency_waves": [[1], [2], [3], [4], [5], [6]]
   },
   "memory_candidates": [
     {
-      "content": "The consuming repository for the solver cloud-offload transport (~/Projects/Sapience/sapience-hackathon) documents, in docs/offload.md, a measured LEAN_NUM_THREADS lever that bounds Lake's own build-job concurrency exactly and monotonically (=2/=4/=8/=16 honored precisely), independent of nproc (Lake's default concurrency is a fixed 8 regardless of core count). No -j/--jobs flag exists in Lake 5.0.0-src+eb6cafb. This is a reusable fact for any future Lake-build-concurrency-bounding task on this toolchain pin.",
+      "content": "Adding a registered context note's registration-description review targets (an extension's README.md row and its index-entries.json summary) to a phase's Files to modify multiplies that phase's measured Tier Justification suite list: index-entries.json alone expands the selector output by ~26 further suite basenames (schema, lint, reachability, inventory suites). Since the justification must name the selector's resolved suites verbatim, the authoring cost of attaching a small doc edit to a code phase is far higher than the edit itself. Practical consequence for plan authoring: site registered-context-note documentation in its own task or its own phase rather than bolting it onto a code phase, and run suite_selection_select over the candidate Files to modify set BEFORE committing to a phase's shape, not after writing it.",
       "category": "INSIGHT",
-      "source_artifact": "specs/827_offload_run_refuse_and_bound/reports/01_offload-run-refuse-and-bound.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["lake", "LEAN_NUM_THREADS", "concurrency", "solver-offload", "lean4"]
-    },
-    {
-      "content": "check-controls.sh (consuming repo for solver offload) exposes --emit-batches FILE: a documented JSON-Lines consumer contract (one {batch,total_weight,modules} object per line, build order, modules already respecting the repo's own calibrated memory capacity) so an external, repo-agnostic transport can build a large generated-module target in memory-bounded batches without carrying any repository-specific memory knowledge itself. Non-zero exit means the file must not be used.",
-      "category": "PATTERN",
-      "source_artifact": "specs/827_offload_run_refuse_and_bound/reports/01_offload-run-refuse-and-bound.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["emit-batches", "lake-build-batching", "solver-offload", "consumer-contract", "cloud-offload"]
-    },
-    {
-      "content": "In solver-offload-run.sh, the existence-gated `check-controls.sh --dry-run` regeneration clauses (added by task 821) are deliberately ;-joined to the step that follows, specifically so a non-zero generator exit never blocks the real build -- this is a tested, intentional decision, not an oversight. A later fix wanting a pin-gate assertion inside the same consuming-repo script to actually block must NOT flip that ; to && on the existing clause (doing so reintroduces the stale-module-set-blocks-build bug task 821 fixed); the correct shape is a second, separate, &&-joined invocation of just the pin-check portion, positioned after the dependency closure materializes.",
-      "category": "PATTERN",
-      "source_artifact": "specs/827_offload_run_refuse_and_bound/reports/01_offload-run-refuse-and-bound.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["solver-offload-run", "pin-gate", "semicolon-vs-ampersand", "check-pins", "task-821"]
+      "source_artifact": "specs/827_offload_run_refuse_and_bound/plans/01_offload-run-refuse-and-bound.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["tier-justification", "suite-selection", "plan-authoring", "index-entries", "registration-description", "files-to-modify"]
     }
   ],
-  "dispatch_seq": 1,
-  "next": {
-    "verdict": "light_plan",
-    "rationale": "Single landing file, every defect located by exact line number and independently verified against primary cross-repo sources; the remaining work is a genuine design decision for fix (1)'s mechanism choice and fix (4)/(5)'s additive shape, which a plan should record explicitly, but no further research or code exploration is needed to make that decision.",
-    "evidence": ["single-file edit (solver-offload-run.sh)", "all five defects confirmed by direct line-number reading, not inferred", "cross-repo mechanism (check-pins.sh, docs/offload.md) read directly and fully, not partially", "two fixes (1 and 4/5) carry a real design choice the plan must record, not merely execute"]
-  }
+  "next_steps": "Run /orchestrate 827 to execute the plan",
+  "dispatch_seq": 4
 }
