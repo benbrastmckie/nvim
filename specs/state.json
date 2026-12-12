@@ -1,7 +1,94 @@
 {
   "version": "1.1.0",
-  "next_project_number": 832,
+  "next_project_number": 833,
   "active_projects": [
+    {
+      "project_number": 832,
+      "project_name": "offload_verify_census_scope_to_build_tree",
+      "status": "not_started",
+      "task_type": "meta",
+      "description": "Scope the offload verify step's process census to the corroborating build's own process tree, and preserve the verify step's outputs on success as well as on failure. DEFECT. In `agent-system/extensions/solver/scripts/solver-offload-run.sh` the verify step runs a corroborating real build after the replay gate and the pin gate have passed, and samples for solver processes for the whole of it with a bare `pgrep -x lean` / `pgrep -x cvc5` (line 956). That matches by process name across the whole machine, although the enclosing loop already holds the build's pid in `$_build_pid`. Any Lean language server alive anywhere on the machine (`lean --server` / `lean --worker`, for example under lean-lsp-mcp in another session) is therefore reported as a local re-solve, the run closes FAILED, and no `verify` mark is written, because `runstate_mark ... verify` sits after the census check and its `break`. MEASURED, DO NOT RE-DERIVE: run t826-witness-reach-1797109054 passed the replay gate (`lake build --no-build` exit 0, \"Replayed LogosAgentSystems.SF1.Controls.Reach\") and the pin gate and then failed on a census hit naming `lean`; a PID-recording sampler attributed the hit to pids 4171582 and 3656852, another session's language server alive since hours before launch, and an strace execve census of a repeat of the same build showed 40 successful execs (bash, tr, elan, lake, git) with no lean and no cvc5. Record: specs/826_offload_replay_artifact_pinning/records/replay-witness.md. FIX. Count a process only when it is a descendant of `$_build_pid`: for each candidate pid whose comm is exactly `lean` or `cvc5`, walk the ppid chain through `/proc/<pid>/stat` until it reaches `$_build_pid` (a hit) or pid 1 / 0 (not a hit). A `/proc` entry that vanishes at any point of the walk is not-a-descendant: never an error, never a hit. Read the ppid as the field after the LAST `)` in the stat line, since comm may itself contain spaces or parentheses. State the walk's one known blind spot (a descendant that re-parents to init escapes it) and note cgroup v2 as the cheaper single read that closes it (start the build in its own scope and read that scope's `cgroup.procs` once per sample; this machine runs cgroup v2), then say which was taken and why. On a hit, record the matched pid, its parent and its command line beside the name, so a hit is attributable from the run record alone. The census is inline in the non-dry-run branch and no suite reaches it today, so lift it into a sourced library function that takes the root pid as an argument. TESTS, RENTING NOTHING. (a) A foreign process whose comm is `lean` and which is NOT a descendant of the root pid must NOT register a hit. (b) A genuine descendant whose comm is `lean`, at grandchild depth and not only as a direct child, MUST register a hit. Mutation-check both: restoring the bare `pgrep -x` must turn (a) red, and a walk that inspects only the direct parent must turn (b) red; leave neither mutant in the tree. SIBLING ITEM, SAME STEP. A passing verify step preserves nothing into the run record but the mark: `verify-gate.out`, `verify-gate-mappings.jsonl`, `verify-pins.log`, `verify-realbuild.log` and the census result live in a `mktemp -d` scratch directory and are lost, so a successful witness leaves no gate output behind it. The gate-refusal and pin-refusal branches already preserve their evidence; the census-hit branch and the corroborating-build-failure branch preserve nothing either. Preserve the gate output, gate mappings, pin log, corroborating build log and census result through `runstate_preserve_evidence` on success and on those two failure branches, under labels that distinguish a pass from each failure. Correct `agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md`, which states that the gate output and census are not preserved, and redeploy. NON-GOALS. No rental and no solve. Do not change the replay gate, the pin gate, or the `verify` mark's meaning as a conjunction of every check in the arm. Do not switch to `pgrep -f`, whose command-line match hits the sampler and the `lake build` invocation themselves. Do not signal or stop any process the census finds. DONE WHEN both tests pass and both mutants turn their test red, the existing dry-run, replay-gate and run-state suites still pass, a passing verify step leaves its gate output, pin log and census result in the run record, and `cloud-offload.md` describes the scoped census and the preserved evidence.",
+      "topic": "solver-extension",
+      "dependencies": [
+        826
+      ],
+      "dependency_rationale": {
+        "826": {
+          "kind": "serialization"
+        }
+      },
+      "file_scope": [
+        "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+        "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+        "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh"
+      ],
+      "created": "2026-12-12T22:16:29Z",
+      "last_updated": "2026-12-12T22:16:29Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "offload_verify_census_scope_to_build_tree",
+          "project_number": null,
+          "title": "Scope the offload verify step's process census to the corroborating build's own process tree, and preserve the verify step's outputs on success"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 14,
+          "overlaps-open": 3,
+          "scope-blind": 48,
+          "subset-of-open": 1
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 812,
+            "project_name": "cross_task_warm_solving_queue",
+            "shared_paths": [
+              "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+              "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.06493173090769946
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 810,
+            "project_name": "multi_target_offload_run_one_warm_machine",
+            "shared_paths": [
+              "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+              "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.08654397041862269
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 808,
+            "project_name": "offload_remote_solve_slowdown_unaccounted",
+            "shared_paths": [
+              "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.0631230006652778
+          },
+          {
+            "verdict": "subset-of-open",
+            "project_number": 826,
+            "project_name": "offload_replay_artifact_pinning",
+            "shared_paths": [
+              "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+              "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+              "specs/826_offload_replay_artifact_pinning/records/replay-witness.md"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.08660343820571031
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 48
+      }
+    },
     {
       "project_number": 831,
       "project_name": "offload_swap_and_thread_lever",
@@ -10688,13 +10775,13 @@
     {
       "project_number": 826,
       "project_name": "offload_replay_artifact_pinning",
-      "status": "partial",
+      "status": "implementing",
       "task_type": "solver",
       "topic": "cloud-offload",
       "description": "Make a transported solve replay locally on a real control, so a cloud-built proof is witnessed by the local toolchain rather than reported by the remote one. WHY THIS IS THE ONE THAT MATTERS. The stated aim of the whole cloud-offload transport is: run heavy solving on rented hardware, bring the built artifacts home, and have the local Lean toolchain accept them without re-solving. The first half works. The second half has never once succeeded on a real target. Every remote run on record reports `verify=FAIL` -- the replay gate refusing the transported artifacts -- which leaves exactly two outcomes, both of which defeat the purpose: re-solve locally and pay the full cost a second time (measured at roughly 47 minutes for one control), or accept the remote machine's own word that the proof checked. Witnessing the proof IS the replay gate passing; there is no separate thing to build for it. GROUND, ALREADY MEASURED, DO NOT RE-DERIVE. A prior round diagnosed the refusal and found three structurally distinct causes behind one identical Lake message (\"target is out-of-date and needs to be rebuilt\", which does not discriminate between them): a native dependency's dynlib content hash; a non-native dependency's or meta-imported sibling's exported-artifact hash; and the target module's own recorded source hash. Lake hashes a module's own source fresh on every invocation with no sidecar trust, verified against Lake's own source and confirmed deterministic across runs; absolute build path is not a freshness input for the full real import closure, and mtime is irrelevant. One reproduced refusal of the third shape carried stored `0fb8d22ffde46adb` against a fresh recompute of `47b7b2c1c8174ed5` on byte-identical content, with the enclosing depHash reading `1d8fc34e1a2c893e` stored against `a1ddd00c04e0d393` fresh. The staging and `.ltar` content transport itself is faithful: staged and locally rebuilt content hashes and byte sizes agree for every module the transport stages. So the payload arrives intact and the KEYS disagree -- that is the entire problem. WHY THE EXISTING FIX DOES NOT CLOSE IT. The warm-snapshot fingerprint was widened to hash every dependency's pin rather than only the native-building subset. That change is correct for what it decides -- it stops a stale snapshot being reused before a cold build is layered on top of a bad choice -- and its own source says plainly that it does NOT transport or pin the built native artifacts and does NOT make depHash agree by construction, and so never makes a run succeed that would otherwise fail its own replay gate. The fix that would close it was ranked, recorded, and then parked with no task owning it. This task owns it. TWO CANDIDATE SHAPES, AND THE SECOND IS BLOCKED ON AN OWNER RULING. (1) PIN THE BUILT ARTIFACT SET THROUGH THE TRANSPORT so the consuming machine's recomputed inputs agree with the stored trace by construction rather than by luck. This is the shape the prior round ranked first and is the default route here. (2) ADOPT `platformIndependent = true` on the control libs, which drops `import dynlibs` from the freshness key entirely and is plausibly far cheaper. It is NOT authorized and must not be adopted in this task without an explicit owner ruling, because it asserts that a control's olean does not depend on the solver binary that elaborated it -- a soundness claim, not bookkeeping, for SMT-elaborated modules. If that assertion is false, the gate would pass while witnessing proofs never really checked against the right solver, which inverts the purpose of witnessing. Treat it as a live alternative to cost out and recommend on, never as a route to take unilaterally. WORK. (1) Establish, for one real control, which of the three tiers actually fires now that the fingerprint is widened and remote-side evidence capture is in place -- the per-input comparison the gate itself never prints, available from the existing captured evidence without renting anything. (2) Design the pinning shape against that finding and say precisely which recomputed input it makes agree and why. (3) Cost out the `platformIndependent` alternative honestly, including what measurement would discriminate its soundness question, and recommend between the two without deciding the soundness call. (4) Extend the synthetic replay-gate control so the shape that actually fires is covered by a test that rents nothing. (5) Land the chosen mechanism and show the gate passing -- a local `lake build --no-build` exiting 0 against transported artifacts, with the replay marker present and no re-solve visible in a process census. CROSS-REPO PREREQUISITE, SURFACED NOT ASSUMED. The real control and its Lean sources live in the sapience-hackathon repository, whose own replay-key-agreement task is PARTIAL and parked on a separate, cheaper question: Lake takes its job count from `nproc`, Hetzner is fixed at roughly 2 GB per shared core and 4 GB per dedicated core making memory per job invariant across every shape, so a bigger machine is strictly neutral and a concurrency cap is the fix -- but `-j`, `--jobs=4` and `--jobs 4` are each rejected outright by that repository's pinned Lake 5.0.0. That question is answerable locally for nothing, and one untested candidate worth trying first is that `nproc` honours `sched_getaffinity`, so a `taskset`-constrained build may cap jobs with no Lake flag at all. Settle it there before any rental is considered here. NON-GOALS. Do not rent any machine until the concurrency question above is settled -- every rental so far has failed its own gate by design, and more of them buy timing data rather than a witnessed proof. Do not adopt `platformIndependent = true` without an owner ruling. Do not revisit the widened fingerprint, label-scoped disposal, or the \"still running, not mine\" report, all of which are correct. Do not take on the three mechanical offload guards (reap ownership, cost recording, campaign budget) -- they have their own task. Do not measure solve variance; that is a separate parked task whose premise was already corrected. DONE WHEN one real control's transported artifacts are accepted by the local toolchain -- `lake build --no-build` exits 0 with the replay marker and no re-solve in a process census -- the tier that was actually firing is named with the two hashes that differed, the synthetic control covers that shape without renting, and the `platformIndependent` alternative is either ruled on by the owner or recorded as a costed, untaken option with the discriminating measurement named.",
       "dependencies": [],
       "created": "2026-12-12T08:48:25Z",
-      "last_updated": "2026-12-12T22:07:16Z",
+      "last_updated": "2026-12-12T22:12:02Z",
       "audit_verdict": {
         "proposal": {
           "id": "offload_replay_artifact_pinning",

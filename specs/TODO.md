@@ -1,5 +1,5 @@
 ---
-next_project_number: 832
+next_project_number: 833
 ---
 
 # TODO
@@ -14,7 +14,7 @@ next_project_number: 832
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
 | 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,810,813,819,823,826,830 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,812,818,820,822,824,831 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,810,826 | core-agent-system, extensions, neovim, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,812,818,820,822,824,831,832 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,810,826 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,814,815,816,817 | 533,561,594,719,728,755,794,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -111,6 +111,7 @@ next_project_number: 832
 
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 831 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+832 [NOT STARTED] — Scope the offload verify step's process census to the...
 
 ### Orchestrate Triage
 
@@ -134,11 +135,21 @@ next_project_number: 832
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 810 [NOT STARTED] — Let one cloud offload run build several Lake targets on one...
   └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
-826 [PARTIAL] — Make a transported solve replay locally on a real control, so...
+826 [IMPLEMENTING] — Make a transported solve replay locally on a real control, so...
 
 ### Uncategorized
 
 ## Tasks
+
+### 832. Offload verify census scope to build tree
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: solver-extension
+- **Dependencies**: Task 826
+
+**Description**: Scope the offload verify step's process census to the corroborating build's own process tree, and preserve the verify step's outputs on success as well as on failure. DEFECT. In `agent-system/extensions/solver/scripts/solver-offload-run.sh` the verify step runs a corroborating real build after the replay gate and the pin gate have passed, and samples for solver processes for the whole of it with a bare `pgrep -x lean` / `pgrep -x cvc5` (line 956). That matches by process name across the whole machine, although the enclosing loop already holds the build's pid in `$_build_pid`. Any Lean language server alive anywhere on the machine (`lean --server` / `lean --worker`, for example under lean-lsp-mcp in another session) is therefore reported as a local re-solve, the run closes FAILED, and no `verify` mark is written, because `runstate_mark ... verify` sits after the census check and its `break`. MEASURED, DO NOT RE-DERIVE: run t826-witness-reach-1797109054 passed the replay gate (`lake build --no-build` exit 0, "Replayed LogosAgentSystems.SF1.Controls.Reach") and the pin gate and then failed on a census hit naming `lean`; a PID-recording sampler attributed the hit to pids 4171582 and 3656852, another session's language server alive since hours before launch, and an strace execve census of a repeat of the same build showed 40 successful execs (bash, tr, elan, lake, git) with no lean and no cvc5. Record: specs/826_offload_replay_artifact_pinning/records/replay-witness.md. FIX. Count a process only when it is a descendant of `$_build_pid`: for each candidate pid whose comm is exactly `lean` or `cvc5`, walk the ppid chain through `/proc/<pid>/stat` until it reaches `$_build_pid` (a hit) or pid 1 / 0 (not a hit). A `/proc` entry that vanishes at any point of the walk is not-a-descendant: never an error, never a hit. Read the ppid as the field after the LAST `)` in the stat line, since comm may itself contain spaces or parentheses. State the walk's one known blind spot (a descendant that re-parents to init escapes it) and note cgroup v2 as the cheaper single read that closes it (start the build in its own scope and read that scope's `cgroup.procs` once per sample; this machine runs cgroup v2), then say which was taken and why. On a hit, record the matched pid, its parent and its command line beside the name, so a hit is attributable from the run record alone. The census is inline in the non-dry-run branch and no suite reaches it today, so lift it into a sourced library function that takes the root pid as an argument. TESTS, RENTING NOTHING. (a) A foreign process whose comm is `lean` and which is NOT a descendant of the root pid must NOT register a hit. (b) A genuine descendant whose comm is `lean`, at grandchild depth and not only as a direct child, MUST register a hit. Mutation-check both: restoring the bare `pgrep -x` must turn (a) red, and a walk that inspects only the direct parent must turn (b) red; leave neither mutant in the tree. SIBLING ITEM, SAME STEP. A passing verify step preserves nothing into the run record but the mark: `verify-gate.out`, `verify-gate-mappings.jsonl`, `verify-pins.log`, `verify-realbuild.log` and the census result live in a `mktemp -d` scratch directory and are lost, so a successful witness leaves no gate output behind it. The gate-refusal and pin-refusal branches already preserve their evidence; the census-hit branch and the corroborating-build-failure branch preserve nothing either. Preserve the gate output, gate mappings, pin log, corroborating build log and census result through `runstate_preserve_evidence` on success and on those two failure branches, under labels that distinguish a pass from each failure. Correct `agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md`, which states that the gate output and census are not preserved, and redeploy. NON-GOALS. No rental and no solve. Do not change the replay gate, the pin gate, or the `verify` mark's meaning as a conjunction of every check in the arm. Do not switch to `pgrep -f`, whose command-line match hits the sampler and the `lake build` invocation themselves. Do not signal or stop any process the census finds. DONE WHEN both tests pass and both mutants turn their test red, the existing dry-run, replay-gate and run-state suites still pass, a passing verify step leaves its gate output, pin log and census result in the run record, and `cloud-offload.md` describes the scoped census and the preserved evidence.
+
+---
 
 ### 831. Offload swap and thread lever
 - **Status**: [NOT STARTED]
@@ -231,7 +242,7 @@ DONE WHEN a provisioned machine has swap before any build starts, the amount and
 ---
 
 ### 826. Offload replay artifact pinning
-- **Status**: [PARTIAL]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: solver
 - **Topic**: cloud-offload
 - **Dependencies**: None
