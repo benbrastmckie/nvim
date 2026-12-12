@@ -1,0 +1,45 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/828_offload_snapshot_lifecycle/reports/01_snapshot-lifecycle-fingerprint-versioning.md",
+      "summary": "Confirms the snapshot-destroyed-regardless-of-classification mechanism in dispose_owned_by_label, the matching gap in solver-offload-reap.sh's 'never destroys snapshots' promise, and the dead fingerprint_matches comparison path; recommends a type-scoped dispose-exclusion in the shared dispose library plus a versioned fp:v<N>:<hex> stamp with diagnosis at the actual find/create call sites."
+    }
+  ],
+  "next_steps": "Run /orchestrate 828 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1797091276_04c57e_828",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 6
+  },
+  "memory_candidates": [
+    {
+      "content": "In the solver offload transport's disposal authority (dispose_owned_by_label), a resource's classification (anticipated/recovered/leak) only changes the REPORTED message, never whether provider_destroy is called -- every classification branch falls through to the same unconditional destroy call. Recording a resource as a known run resource (id_known=1) reclassifies it from leak to anticipated but does NOT exempt it from destruction; an explicit type-scoped (or id-scoped) exclusion inside the disposal authority itself is required to actually retain a resource across a label-scoped teardown.",
+      "category": "PATTERN",
+      "source_artifact": "specs/828_offload_snapshot_lifecycle/reports/01_snapshot-lifecycle-fingerprint-versioning.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["dispose_owned_by_label", "provider_list_owned", "resource classification", "label-scoped teardown", "solver offload"]
+    },
+    {
+      "content": "A comparison function with no live caller (fingerprint_matches in solver-offload-fingerprint-lib.sh is exercised only by its own test) is not where a user-visible diagnostic fix belongs -- the actual reuse decision went through a different code path (provider_snapshot_find's plain substring match) with no diagnostic at all. Before designing a diagnostic improvement around an existing comparison function, grep for its live callers first; a dormant function is the wrong target even when it looks like the natural place for the fix.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/828_offload_snapshot_lifecycle/reports/01_snapshot-lifecycle-fingerprint-versioning.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["dead code", "fingerprint_matches", "diagnostic placement", "live caller check"]
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Premises in the task description all checked out cleanly against live code (confirmed, not refuted); the change spans four files plus two existing test suites but is two tightly-related, non-divisible fixes sharing one file (solver-offload-snapshot.sh) with no dependency-wave structure -- a single plan naming the edit sites and verification explicitly suffices.",
+    "evidence": [
+      "all premise claims in the description confirmed against live code (dispose_owned_by_label header, provider_list_owned, provider_snapshot_create, reap.sh comments)",
+      "4 source files + 2 test files, but only 2 distinct edit clusters sharing solver-offload-snapshot.sh",
+      "deliberately batched by the task description itself (shared file), not independently divisible",
+      "no cross-phase dependency ordering -- both fixes are independently verifiable via existing test suites"
+    ]
+  },
+  "dispatch_seq": 2
+}
