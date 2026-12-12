@@ -292,6 +292,23 @@ runstate_preserve_evidence() {
   return 0
 }
 
+# runstate_evidence_path <run_id> <label> -- echoes the DURABLE directory a run's evidence for
+# <label> was preserved under (`<run directory>/evidence/<label>`), or returns 1 when the run
+# holds none. Read-only: it creates nothing and writes nothing.
+#
+# WHY A STEP READS EVIDENCE THROUGH THIS and not through its own scratch path: a step that
+# consumes what an EARLIER step preserved (the verify step reading the build step's remote
+# traces) may run in a RESUMED invocation, whose scratch directory is new and empty. The run
+# record is the one location both invocations share, so reading from it makes a resumed run
+# behave exactly as an uninterrupted one does.
+runstate_evidence_path() {
+  local run_id="$1" label="$2" dir
+  [ -n "$run_id" ] && [ -n "$label" ] || return 1
+  dir="$(_runstate_dir "$run_id")/evidence/${label}"
+  [ -d "$dir" ] || return 1
+  echo "$dir"
+}
+
 runstate_list_open() {
   local root dir run_id file closed
   root="$(_runstate_root)"

@@ -386,24 +386,25 @@ named in the first task.
 
 ---
 
-### Phase 4: Wire the Diagnostic Into the Verify Step [NOT STARTED]
+### Phase 4: Wire the Diagnostic Into the Verify Step [COMPLETED]
 
 **Goal**: A refused gate in a real run prints the cross-machine findings, reading remote traces
 from the durable run record so a resumed invocation behaves the same as an uninterrupted one.
 
 **Tasks**:
-- [ ] Add one read-only accessor to the run-state library that echoes a run's durable evidence
+- [x] Add one read-only accessor to the run-state library that echoes a run's durable evidence
       path for a label, with a unit case in its suite.
-- [ ] In the verify step's refusal branch, call Phase 3's entry function once, inside the same
+- [x] In the verify step's refusal branch, call Phase 3's entry function once, inside the same
       exclusive lock the gate holds, passing the run's `remote-build-probe` evidence resolved
       through the accessor. Prefer Phase 2's path-preserving traces; fall back to the flat
       directory only when a basename is unique there.
-- [ ] Print the failure-list classification before the per-module lines, and word the step's
+- [x] Print the failure-list classification before the per-module lines, and word the step's
       failure message accordingly: a dependency closure that was never built is not reported as
       a refused replay.
-- [ ] Keep the gate's verdict untouched by anything the diagnostic does, and keep preserving the
-      refusal evidence as it is preserved today.
-- [ ] Bring the dry-run branch's announcement of the diagnostic, and the step's comments, in
+- [x] Keep the gate's verdict untouched by anything the diagnostic does, and keep preserving the
+      refusal evidence as it is preserved today. *(deviation: altered — the preserved set gains
+      one file, the diagnostic's own output, verify-gate-diagnostic.out)*
+- [x] Bring the dry-run branch's announcement of the diagnostic, and the step's comments, in
       line; assert the new announcement in the dry-run suite.
 
 **Timing**: 1.5 hours

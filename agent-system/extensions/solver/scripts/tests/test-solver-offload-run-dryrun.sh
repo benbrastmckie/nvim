@@ -245,6 +245,23 @@ if echo "$OUT" | grep -qF "would run: lake build --no-build"; then
 else
   common_test_fail "(4b) the verify step's dry-run branch reports the replay gate it would run" "$OUT"
 fi
+# The refusal branch itself is not reachable under --dry-run (no real gate runs), so what is
+# pinned here is the branch's ANNOUNCEMENT and the wiring it describes: one entry-point call,
+# classification first, remote traces resolved from the durable run record.
+if echo "$OUT" | grep -qF "would classify the gate's own failure list" \
+    && echo "$OUT" | grep -qF "toolchain_replay_refusal_diagnostic" \
+    && echo "$OUT" | grep -qF "cross-machine comparison of the remote build's trace (read from the run record's 'remote-build-probe' evidence)"; then
+  common_test_pass "(4c) the verify step's dry-run branch announces the failure-list classification and the cross-machine diagnostic it would run on a non-zero gate"
+else
+  common_test_fail "(4c) the verify step's dry-run branch announces the failure-list classification and the cross-machine diagnostic" "$(echo "$OUT" | grep -F 'DRY-RUN' | grep -iF 'gate')"
+fi
+if grep -q 'toolchain_replay_refusal_diagnostic "\$REPO" "\$GATE_OUT_FILE" "\$REMOTE_PROBE_EVIDENCE" "\$ROOT_PKG" "\$TARGET"' "$RUN_SCRIPT" \
+    && grep -q 'runstate_evidence_path "\$RUN_ID" "remote-build-probe"' "$RUN_SCRIPT" \
+    && grep -q 'toolchain_gate_failure_class "\$REPO" "\$GATE_OUT_FILE"' "$RUN_SCRIPT"; then
+  common_test_pass "(4c) the shipped refusal branch calls the diagnostic entry point once with the gate's own output, package and target, resolves the remote traces through runstate_evidence_path, and classifies the failure list"
+else
+  common_test_fail "(4c) the shipped refusal branch calls the diagnostic entry point, runstate_evidence_path and the failure-list classifier" "$(grep -n 'toolchain_replay_refusal_diagnostic\|runstate_evidence_path\|toolchain_gate_failure_class' "$RUN_SCRIPT")"
+fi
 
 # =====================================================================
 # (5) resume-from-each-step: re-invoking with the SAME --run-id after full completion does not

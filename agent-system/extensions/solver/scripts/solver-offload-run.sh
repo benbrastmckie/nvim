@@ -817,7 +817,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           flock -w 300 9 || { echo "[FAIL] verify: could not acquire lock within 300s" >&2; exit 1; }
           echo "[DRY-RUN] would run: { [ -f \"\${REPO}/scripts/check-controls.sh\" ] && ( cd \"\$REPO\" && bash scripts/check-controls.sh --dry-run ) ; } (local existence-gated regeneration before the replay gate, mirroring the remote build step's own clause)"
           echo "[DRY-RUN] would run: lake build --no-build -o <scratch>/verify-gate-mappings.jsonl --package ${ROOT_PKG} ${TARGET} (replay gate)"
-          echo "[DRY-RUN] on refusal, would run toolchain_trace_input_diff against each module the gate's own 'Some required targets logged failures:' list names"
+          echo "[DRY-RUN] on a non-zero gate, would classify the gate's own failure list (refused replay / consumer dependency closure not built) and run toolchain_replay_refusal_diagnostic: per failing root-package module, the local-staleness comparison and the cross-machine comparison of the remote build's trace (read from the run record's 'remote-build-probe' evidence) against the local recompute"
           echo "[DRY-RUN] would run: { ! [ -f \"\${REPO}/scripts/check-pins.sh\" ] || ( cd \"\$REPO\" && bash scripts/check-pins.sh ) ; } (local existence-gated pin check after the replay gate, blocking on a non-zero exit)"
           echo "[DRY-RUN] would then sample for 'lean' and 'cvc5' processes for the whole of the real build"
         ) 9>"$LOCK_FILE"
@@ -854,26 +854,56 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         gate_rc=$?
         cat "$GATE_OUT_FILE" 2>/dev/null || true
         if [ "$gate_rc" -ne 0 ]; then
-          echo "[FAIL] verify: the replay gate REFUSED -- 'lake build --no-build -o <scratch>/verify-gate-mappings.jsonl --package ${ROOT_PKG} ${TARGET}' exited ${gate_rc}, so the artifacts returned from the remote did NOT replay and this run would solve the same target again locally. The gate named:" >&2
-          grep -E 'out-of-date|needs to be rebuilt|error' "$GATE_OUT_FILE" >&2 2>/dev/null || echo "  (no out-of-date line in the gate's output -- see ${GATE_OUT_FILE})" >&2
-          echo "[FAIL] verify: this is a transport failure, not a warning -- a run that re-solves locally pays for the remote solve and then solves again. Do NOT weaken this gate to a warning; record the tree's state and the module named above." >&2
-          # PER-INPUT DIAGNOSTIC: Lake's own "target is out-of-date" message does not distinguish
-          # a native dynlib mismatch from a non-native dependency's own hash mismatch from the
-          # target's own stale recorded source hash -- all three were measured to produce the
-          # identical bare text. Name the differing input for each module the gate's own
-          # "Some required targets logged failures:" list names, deriving the module name(s) from
-          # the gate's OWN output rather than assuming it is this invocation's TARGET -- a refusal
-          # can name any module in the import closure. Best effort: a missing/unparseable trace
-          # never blocks or changes the gate's verdict above, which already stands.
-          FAILED_MODULES="$(awk '/Some required targets logged failures:/{found=1; next} found && /^- /{sub(/^- /, ""); print}' "$GATE_OUT_FILE" 2>/dev/null)"
-          if [ -z "$FAILED_MODULES" ]; then
-            echo "[DIAGNOSTIC] verify: no 'Some required targets logged failures:' bullet list in the gate's output -- cannot derive which module(s) to run the per-input diff against" >&2
+          # WHAT KIND OF NON-ZERO GATE THIS IS, read from the gate's own failure list before
+          # anything is said about it. A list naming no module of this repository means the
+          # gate stopped in the repository's own DEPENDENCY CLOSURE (a dependency package that
+          # was never built here) and never evaluated a transported module -- that is a failed
+          # step, but it is not a refused replay and must not be reported as one.
+          GATE_FAILURE_CLASS="$(toolchain_gate_failure_class "$REPO" "$GATE_OUT_FILE" 2>/dev/null)"
+          if [ "$GATE_FAILURE_CLASS" = "dependency-closure-not-built" ]; then
+            echo "[FAIL] verify: the replay gate could NOT BE EVALUATED -- 'lake build --no-build -o <scratch>/verify-gate-mappings.jsonl --package ${ROOT_PKG} ${TARGET}' exited ${gate_rc} inside this repository's own dependency closure, before reaching any module the remote returned. The consumer's dependency closure is not built here; this is NOT a refused replay and says nothing about the returned artifacts. The gate named:" >&2
+            grep -E 'out-of-date|needs to be rebuilt|error' "$GATE_OUT_FILE" >&2 2>/dev/null || echo "  (no error line in the gate's output -- see ${GATE_OUT_FILE})" >&2
+            echo "[FAIL] verify: build this repository's dependency closure locally, then re-run -- the returned artifacts are preserved in the run record. Do NOT weaken this gate to a warning: an unevaluated gate witnesses nothing." >&2
           else
-            while IFS= read -r _failed_module; do
-              [ -n "$_failed_module" ] || continue
-              toolchain_trace_input_diff "$REPO" "$_failed_module" >&2
-            done <<<"$FAILED_MODULES"
+            echo "[FAIL] verify: the replay gate REFUSED -- 'lake build --no-build -o <scratch>/verify-gate-mappings.jsonl --package ${ROOT_PKG} ${TARGET}' exited ${gate_rc}, so the artifacts returned from the remote did NOT replay and this run would solve the same target again locally. The gate named:" >&2
+            grep -E 'out-of-date|needs to be rebuilt|error' "$GATE_OUT_FILE" >&2 2>/dev/null || echo "  (no out-of-date line in the gate's output -- see ${GATE_OUT_FILE})" >&2
+            echo "[FAIL] verify: this is a transport failure, not a warning -- a run that re-solves locally pays for the remote solve and then solves again. Do NOT weaken this gate to a warning; record the tree's state and the module named above." >&2
           fi
+          # THE DIAGNOSTIC: Lake's own "target is out-of-date" message does not say which input
+          # of a module's key disagrees, nor which two things disagree. One library entry point
+          # prints the failure-list classification first, then, for each module of this
+          # repository the gate's OWN failure list names (never assumed to be this invocation's
+          # TARGET -- a refusal can name any module in the import closure): the LOCAL STALENESS
+          # comparison (this machine's stored trace against its own recompute) and the
+          # CROSS-MACHINE comparison (the remote build's captured trace against the local
+          # recompute), each line labelled by which comparison it is.
+          #
+          # The remote traces are read from the DURABLE run record (the build step's
+          # 'remote-build-probe' evidence), not from this invocation's scratch directory: the
+          # verify step can run in a RESUMED invocation whose scratch directory is new. The
+          # library prefers the probe's path-preserving traces and falls back to a flat copy
+          # only when that copy itself names the module.
+          #
+          # Run under the SAME exclusive lock the gate holds, because obtaining a local
+          # recompute for a module never built here re-runs the gate form and reads the cache.
+          # BEST EFFORT: nothing below can change the verdict above, which already stands --
+          # the diagnostic's own exit status is discarded, and the evidence preservation and
+          # RUN_FAILED assignment that follow are reached on every path through it.
+          REMOTE_PROBE_EVIDENCE=""
+          if _probe_evidence_root="$(runstate_evidence_path "$RUN_ID" "remote-build-probe" 2>/dev/null)"; then
+            REMOTE_PROBE_EVIDENCE="${_probe_evidence_root}/remote-evidence"
+          else
+            echo "[DIAGNOSTIC] verify: the run record holds no 'remote-build-probe' evidence -- the cross-machine comparison has no remote trace to read" >&2
+          fi
+          # The diagnostic's own output is also written beside the gate's, so it is preserved
+          # into the run record with the rest of the refusal evidence below rather than living
+          # only in this invocation's terminal output.
+          GATE_DIAGNOSTIC_FILE="${SCRATCH_ROOT}/verify-gate-diagnostic.out"
+          (
+            flock -w 300 9 || { echo "[DIAGNOSTIC] verify: could not acquire the cache lock within 300s -- the per-module diagnostic was skipped (the gate's verdict above stands)" >&2; exit 0; }
+            toolchain_replay_refusal_diagnostic "$REPO" "$GATE_OUT_FILE" "$REMOTE_PROBE_EVIDENCE" "$ROOT_PKG" "$TARGET" 2>&1 \
+              | tee "$GATE_DIAGNOSTIC_FILE" >&2
+          ) 9>"$LOCK_FILE" || true
           # Preserve the gate's own diagnostic payload into the DURABLE run record before this
           # step's scratch directory (under `mktemp -d`) becomes unreachable. The returned
           # staging tree carries outputs.jsonl -- the artifact mapping whose `inputs` hash set
@@ -881,7 +911,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           # later diagnosis. Best effort, never fatal: the gate's verdict above stands either
           # way, and a copy failure must not turn a diagnosed failure into an undiagnosed one.
           runstate_preserve_evidence "$RUN_ID" "verify-gate-failure" \
-            "$GATE_OUT_FILE" "$GATE_MAPPINGS" "$STAGING_LOCAL" || true
+            "$GATE_OUT_FILE" "$GATE_MAPPINGS" "$STAGING_LOCAL" "$GATE_DIAGNOSTIC_FILE" || true
           RUN_FAILED=1; break
         fi
         echo "[PASS] verify: replay gate clean -- '${TARGET}' is already up-to-date locally after unstage (no jobs to run)"

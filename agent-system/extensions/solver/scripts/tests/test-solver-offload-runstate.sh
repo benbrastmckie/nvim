@@ -294,6 +294,26 @@ if [ -d "$(_runstate_dir evidence-two-real-labels)/evidence/remote-build-probe" 
 else
   common_test_fail "runstate_preserve_evidence: both real labels get their own distinct evidence/<label>/ directory" "$(find "$(_runstate_dir evidence-two-real-labels)/evidence" 2>&1)"
 fi
+
+# (g) runstate_evidence_path: the read-only accessor a LATER step uses to find what an earlier
+# step preserved, resolved from the durable run record rather than from a scratch directory.
+EVID_ACC_PATH="$(runstate_evidence_path "evidence-two-real-labels" "remote-build-probe")"
+EVID_ACC_RC=$?
+if [ "$EVID_ACC_RC" -eq 0 ] && [ "$EVID_ACC_PATH" = "$(_runstate_dir evidence-two-real-labels)/evidence/remote-build-probe" ] && [ -d "$EVID_ACC_PATH" ]; then
+  common_test_pass "runstate_evidence_path echoes the durable evidence/<label> directory of a label the run preserved"
+else
+  common_test_fail "runstate_evidence_path echoes the durable evidence/<label> directory of a label the run preserved" "rc=$EVID_ACC_RC path=$EVID_ACC_PATH"
+fi
+EVID_ACC_BEFORE="$(find "$(_runstate_dir evidence-two-real-labels)" | sort)"
+if ! runstate_evidence_path "evidence-two-real-labels" "never-preserved-label" >/dev/null 2>&1 \
+    && ! runstate_evidence_path "no-such-run-id-ever" "remote-build-probe" >/dev/null 2>&1 \
+    && [ -z "$(runstate_evidence_path "evidence-two-real-labels" "never-preserved-label" 2>/dev/null)" ] \
+    && [ "$EVID_ACC_BEFORE" = "$(find "$(_runstate_dir evidence-two-real-labels)" | sort)" ] \
+    && [ ! -d "$(_runstate_dir no-such-run-id-ever)" ]; then
+  common_test_pass "runstate_evidence_path returns 1 and echoes nothing for a label never preserved and for an unknown run, creating nothing"
+else
+  common_test_fail "runstate_evidence_path returns 1 and echoes nothing for a label never preserved and for an unknown run, creating nothing" "$(find "$(_runstate_dir evidence-two-real-labels)" 2>&1 | head -20)"
+fi
 runstate_close "evidence-two-real-labels" >/dev/null
 
 # =====================================================================
