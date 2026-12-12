@@ -327,11 +327,17 @@ by the direct source-store run below.
 satisfied.
 
 **Tasks**:
-- [ ] Re-read the two source-store files for sibling edits, then run `timeout 540 bash
+- [x] Re-read the two source-store files for sibling edits, then run `timeout 540 bash
       .claude/scripts/deploy-headless.sh` (Bash tool `timeout` raised to 600000), which also clears
-      the `core` staleness this dispatch's deploy-freshness context reported.
-- [ ] Confirm the deployed `.claude/scripts/solver-offload-run.sh` carries all five fixes and was
-      never hand-patched; then run the scoped touched-path check below.
+      the `core` staleness this dispatch's deploy-freshness context reported. *(completed: `git
+      log` confirmed no sibling edits since this task's own phase 1 commit; deploy-headless.sh
+      ran its own full verify-deploy.sh sweep internally and reported `RESULT=landed_verify_clean`,
+      43 checks, 0 failures)*
+- [x] Confirm the deployed `.claude/scripts/solver-offload-run.sh` carries all five fixes and was
+      never hand-patched; then run the scoped touched-path check below. *(completed: `diff -q`
+      against the source-store file reports byte-identical for both the script and the test file;
+      `verify-touched.sh --task-dir ... solver-offload-run.sh test-solver-offload-run-dryrun.sh`
+      selected 7 suites, 7 passed, 0 failed)*
 
 **Timing**: 0.5 hours
 
@@ -352,14 +358,18 @@ satisfied.
 
 ## Testing & Validation
 
-- [ ] `bash agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh` exits 0
+- [x] `bash agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh` exits 0
       after every phase, with new cases for deadline expiry recorded as failure, cold-boot refusal,
       the `&&`-joined pin gate's blocking behavior, batch-list validation refusals, and the
-      N-batches-to-N-invocations loop.
-- [ ] `bash agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh` exits 0.
-- [ ] `bash -n` clean on the edited script after every phase.
-- [ ] Neither pre-existing `;`-joined `check-controls.sh --dry-run` clause was changed.
-- [ ] Deployed mirror regenerated, never hand-patched.
+      N-batches-to-N-invocations loop. *(completed: 65 cases, 0 failed -- deadline expiry via an
+      extracted-logic reproduction of the real poll-loop block, since the real block only runs in
+      real mode)*
+- [x] `bash agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh` exits 0.
+      *(completed: 26 cases, 0 failed)*
+- [x] `bash -n` clean on the edited script after every phase. *(completed)*
+- [x] Neither pre-existing `;`-joined `check-controls.sh --dry-run` clause was changed. *(completed,
+      confirmed byte-unchanged by the suite's own literal-clause grep cases)*
+- [x] Deployed mirror regenerated, never hand-patched. *(completed)*
 
 ## Artifacts & Outputs
 

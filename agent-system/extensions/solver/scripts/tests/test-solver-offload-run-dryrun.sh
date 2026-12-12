@@ -973,6 +973,47 @@ else
   common_test_fail "(19e) the coupling warning does not fire once --build-deadline-seconds is raised above the bare default" "$OUT19E"
 fi
 
+# =====================================================================
+# (20) DEADLINE EXPIRY RECORDED AS FAILURE (Phase 1). The real poll loop only runs in REAL
+# mode (DRY_RUN's own branch never executes it at all, seeding synthetic content instead), so
+# this cannot be exercised through run_dryrun. Same extracted-logic technique as the pin-gate
+# clause tests above: the literal block is extracted from the live script by anchor (so a
+# future edit to it is a visible extraction failure, not a silently-stale copy), `sleep 15`
+# replaced with a short sleep so the test runs in well under a second, and evaluated with a
+# stubbed _remote_exec that never signals completion -- simulating a remote build still running
+# when the deadline expires.
+# =====================================================================
+DEADLINE_BLOCK="$(awk '
+  /deadline=\$\(\( \$\(date \+%s\) \+ BUILD_DEADLINE_SECONDS \)\)/{p=1}
+  p{print}
+  /poll deadline of/{c=3}
+  p && c>0 {c--; if(c==0){exit}}
+' "$RUN_SCRIPT" | sed 's/sleep 15/sleep 0.05/')"
+if [ -z "$DEADLINE_BLOCK" ]; then
+  common_test_fail "(20) deadline-expiry block extraction" "anchor text not found in $RUN_SCRIPT -- extraction broke"
+else
+  DEADLINE_TEST_OUT="$( {
+    _remote_exec() { return 1; }  # never signals completion -- the remote build is "still running"
+    # shellcheck disable=SC2034  # read by the `eval "$DEADLINE_BLOCK"` below, which shellcheck does not trace into
+    HOST_IP="127.0.0.1"
+    # shellcheck disable=SC2034  # read by the `eval "$DEADLINE_BLOCK"` below, which shellcheck does not trace into
+    REMOTE_SENTINEL="/root/offload-build.done"
+    # shellcheck disable=SC2034  # read by the `eval "$DEADLINE_BLOCK"` below, which shellcheck does not trace into
+    REMOTE_LOG="/root/offload-build.log"
+    # shellcheck disable=SC2034  # read by the `eval "$DEADLINE_BLOCK"` below, which shellcheck does not trace into
+    BUILD_DEADLINE_SECONDS=1
+    BUILD_REMOTE_FAILED=0
+    eval "$DEADLINE_BLOCK"
+    echo "BUILD_REMOTE_FAILED=${BUILD_REMOTE_FAILED}"
+  } 2>&1 )"
+  if echo "$DEADLINE_TEST_OUT" | grep -qF "[FAIL] build: poll deadline of 1s expired -- the remote build was still running" \
+     && echo "$DEADLINE_TEST_OUT" | grep -qF "BUILD_REMOTE_FAILED=1"; then
+    common_test_pass "(20) a remote build still running when the poll deadline expires sets BUILD_REMOTE_FAILED=1 (was: recorded as passed)"
+  else
+    common_test_fail "(20) a remote build still running when the poll deadline expires sets BUILD_REMOTE_FAILED=1" "$DEADLINE_TEST_OUT"
+  fi
+fi
+
 # (19f) INJECTION SAFETY: a module name outside the alphanumeric-and-dot shape is refused at
 # CLI-parse time, before any resource is ever created and long before it could be embedded in
 # a remote command line.
