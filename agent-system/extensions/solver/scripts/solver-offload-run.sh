@@ -439,6 +439,45 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         echo "[FAIL] provision: server never became reachable" >&2
         RUN_FAILED=1; break
       fi
+      # SWAP PROVISIONING AND POST-CREATE ASSERTION: a provisioned machine ships with no swap by
+      # default, while a local development machine commonly has swap (and may be substantially
+      # overcommitted) to page into -- so a module whose elaboration demand exceeds the shape's
+      # physical RAM can complete locally while dying `exit code 137` here, at the identical
+      # nominal RAM figure. Provision unconditionally and idempotently, then assert in the same
+      # step: solver-offload-preflight.sh runs before any machine exists and cannot assert THIS
+      # run's own swap state, and this is the first and only point where a real instance exists to
+      # assert against.
+      #
+      # SIZE DERIVATION: 32 GiB. A measured module's true demand exceeds 43.7 GiB against a 61
+      # GiB-usable shape with 0 oom-kill events and 42-51 GB available through the prior batch --
+      # the shortfall a RAM-only machine showed against an otherwise-healthy run. 32 GiB covers
+      # that demonstrated gap without asserting more precision than the measurement supports.
+      # Confirmed live via a read-only provider server-type describe (no machine created, nothing
+      # billed): the default shape (ccx43) carries 360 GB of local disk, comfortably clear of a
+      # 32 GiB file.
+      SWAP_GIB=32
+      SWAP_PATH="/swapfile"
+      SWAP_MB=$(( SWAP_GIB * 1024 ))
+      # Idempotency check first, mirroring the "sync" step's own jq/python3 existence-gated
+      # pattern: a resumed run, or a snapshot that already carries swap, is a no-op here, never a
+      # second allocation.
+      SWAP_CHECK_CMD="swapon --show --noheadings 2>/dev/null | grep -q . || grep -q '^/' /proc/swaps 2>/dev/null"
+      SWAP_CREATE_CMD="${SWAP_CHECK_CMD} || { fallocate -l ${SWAP_GIB}G ${SWAP_PATH} 2>/dev/null || dd if=/dev/zero of=${SWAP_PATH} bs=1M count=${SWAP_MB} 2>/dev/null; chmod 600 ${SWAP_PATH} && mkswap ${SWAP_PATH} >/dev/null && swapon ${SWAP_PATH}; }"
+      # Never route fallocate/mkswap/swapon through _remote_exec unconditionally: under
+      # --dry-run, _remote_exec's "remote" IS this local machine (see its own header above), and
+      # these commands are destructive enough to matter on a developer's own box. The explicit
+      # if/else below -- mirroring the "sync" step's own dry-run/real split for the SAME reason
+      # (its jq/python3 install calls also sit only in its real-mode branch) -- is the guard.
+      if [ "$DRY_RUN" -eq 1 ]; then
+        echo "[DRY-RUN] would provision ${SWAP_GIB}GiB swap on remote: ${SWAP_CREATE_CMD}"
+      else
+        _remote_exec "$HOST_IP" "$SWAP_CREATE_CMD"
+        if ! _remote_exec "$HOST_IP" "$SWAP_CHECK_CMD"; then
+          echo "[FAIL] provision: swap assertion failed after a provisioning attempt (wanted active swap, target ${SWAP_GIB} GiB at ${SWAP_PATH}) -- refusing to proceed into build without swap" >&2
+          RUN_FAILED=1; break
+        fi
+      fi
+      # -- end swap provisioning --
       runstate_mark "$RUN_ID" "provision"
       ;;
 

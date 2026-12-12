@@ -1,7 +1,7 @@
 # Implementation Plan: Task #831
 
 - **Task**: 831 - Offload transport: provision swap and land the LEAN_NUM_THREADS lever
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/831_offload_swap_and_thread_lever/reports/01_swap-provision-and-thread-lever.md
@@ -105,30 +105,30 @@ dispatch); re-measuring the Lake-job-concurrency question.
 Strictly sequential. Phases 1 and 2 edit the same two files and are split to keep each edit
 reviewable; Phase 3 documents what Phases 1 and 2 actually land.
 
-### Phase 1: Swap Provisioning and Post-Create Assertion in `provision` [NOT STARTED]
+### Phase 1: Swap Provisioning and Post-Create Assertion in `provision` [COMPLETED]
 
 **Goal**: every provisioned machine carries active swap before `BUILD_CMD` can issue, and
 `provision` fails loudly when it does not.
 
 **Tasks**:
-- [ ] Confirm the default shape's local-disk size via a read-only provider metadata describe (no
+- [x] Confirm the default shape's local-disk size via a read-only provider metadata describe (no
       machine created, nothing billed) before committing to a swapfile size. If unconfirmable, size
-      conservatively and record the figure as unconfirmed in the comment.
-- [ ] Add the swap block right after the `HOST_IP` reachability check, inside an explicit
+      conservatively and record the figure as unconfirmed in the comment. *(completed: confirmed live via `hcloud server-type list` -- ccx43 carries 360 GB local disk)*
+- [x] Add the swap block right after the `HOST_IP` reachability check, inside an explicit
       `if [ "$DRY_RUN" -eq 1 ]; then <announce only> else _remote_exec ... fi`. Never route
-      `fallocate`/`mkswap`/`swapon` through `_remote_exec` unconditionally.
-- [ ] Make creation idempotent: skip when active swap is present (`swapon --show --noheadings`
+      `fallocate`/`mkswap`/`swapon` through `_remote_exec` unconditionally. *(completed)*
+- [x] Make creation idempotent: skip when active swap is present (`swapon --show --noheadings`
       non-empty, or `grep -q '^/' /proc/swaps`); otherwise allocate (`fallocate`, `dd` fallback),
-      `chmod 600`, `mkswap`, `swapon`.
-- [ ] Assert active swap immediately after creation, same step. A failed assertion is `[FAIL]` +
+      `chmod 600`, `mkswap`, `swapon`. *(completed)*
+- [x] Assert active swap immediately after creation, same step. A failed assertion is `[FAIL]` +
       `RUN_FAILED=1` + `break`, following the step's existing idiom — never a `[WARN]` that
-      proceeds into the build.
-- [ ] Comment the size figure's derivation: measured module demand exceeds the shape's usable RAM,
+      proceeds into the build. *(completed: separate post-create _remote_exec assertion call)*
+- [x] Comment the size figure's derivation: measured module demand exceeds the shape's usable RAM,
       so a RAM-only machine cannot complete a module a swap-backed local machine completes. No
-      task-number reference, no record-versioning language.
-- [ ] Append suite cases in the existing numbered-case idiom: the dry-run branch creates no swap
+      task-number reference, no record-versioning language. *(completed)*
+- [x] Append suite cases in the existing numbered-case idiom: the dry-run branch creates no swap
       locally; the real branch's assembled command carries the idempotency check, the creation
-      chain and the assertion; an injected assertion failure fails the run before `build`.
+      chain and the assertion; an injected assertion failure fails the run before `build`. *(completed: cases (21)-(23))*
 
 **Timing**: 1.5 hours
 

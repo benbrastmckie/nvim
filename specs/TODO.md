@@ -109,7 +109,7 @@ next_project_number: 833
 
 ### Solver Extension
 
-831 [PLANNED] — SOURCE STORE IS THE EDIT TARGET:...
+831 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 832 [NOT STARTED] — Scope the offload verify step's process census to the...
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 
@@ -151,7 +151,7 @@ next_project_number: 833
 ---
 
 ### 831. Offload swap and thread lever
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: solver-extension
 - **Dependencies**: Task 826

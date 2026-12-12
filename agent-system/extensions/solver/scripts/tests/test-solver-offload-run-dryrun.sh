@@ -1092,6 +1092,93 @@ else
 fi
 
 # =====================================================================
+# (21) SWAP PROVISIONING (Phase 1): the dry-run branch only ANNOUNCES the swap plan -- it never
+# routes fallocate/mkswap/swapon through _remote_exec, which under --dry-run would otherwise run
+# them locally (see _remote_exec's own header above). Confirmed by snapshotting /proc/swaps
+# before and after a dry run and requiring it is byte-identical.
+# =====================================================================
+SWAP_BEFORE_21="$(cat /proc/swaps 2>/dev/null)"
+OUT21="$(run_dryrun "swap-dryrun-run")"
+CODE21=$?
+SWAP_AFTER_21="$(cat /proc/swaps 2>/dev/null)"
+if [ "$CODE21" -eq 0 ] && [ "$SWAP_BEFORE_21" = "$SWAP_AFTER_21" ] \
+   && grep -qF "[DRY-RUN] would provision 32GiB swap on remote:" <<<"$OUT21"; then
+  common_test_pass "(21) provision: the dry-run branch announces the swap plan and leaves local /proc/swaps unchanged"
+else
+  common_test_fail "(21) provision: the dry-run branch announces the swap plan and leaves local /proc/swaps unchanged" "code=$CODE21 before=[$SWAP_BEFORE_21] after=[$SWAP_AFTER_21] out=$OUT21"
+fi
+
+# =====================================================================
+# (22)-(23) SWAP PROVISIONING, REAL-MODE BRANCH (Phase 1). The real branch never executes under
+# --dry-run (same reason as case (20)'s deadline-poll loop), so the block is extracted from the
+# live script by anchor -- a future edit to it is a visible extraction failure, not a silently
+# stale copy -- and evaluated directly with a stubbed _remote_exec and DRY_RUN=0, never against a
+# real host.
+# =====================================================================
+SWAP_BLOCK="$(awk '
+  /SWAP PROVISIONING AND POST-CREATE ASSERTION/{p=1}
+  p{print}
+  /-- end swap provisioning --/{exit}
+' "$RUN_SCRIPT")"
+if [ -z "$SWAP_BLOCK" ]; then
+  common_test_fail "(22) swap-provisioning block extraction" "anchor text not found in $RUN_SCRIPT -- extraction broke"
+  common_test_fail "(23) swap-provisioning block extraction" "anchor text not found in $RUN_SCRIPT -- extraction broke"
+else
+  # (22) the assembled command set carries the idempotency check, the creation chain (fallocate,
+  # dd fallback, chmod, mkswap, swapon), and a SEPARATE assertion call made right after creation.
+  SWAP_CALL_LOG_22="${WORKDIR}/swap-calls-22.log"
+  : > "$SWAP_CALL_LOG_22"
+  SWAP_OUT_22="$( {
+    _remote_exec() { local _h="$1"; shift; echo "$*" >> "$SWAP_CALL_LOG_22"; return 0; }
+    # shellcheck disable=SC2034  # read by the `eval "$SWAP_BLOCK"` below, which shellcheck does not trace into
+    DRY_RUN=0
+    # shellcheck disable=SC2034  # read by the `eval "$SWAP_BLOCK"` below, which shellcheck does not trace into
+    HOST_IP="127.0.0.1"
+    RUN_FAILED=0
+    eval "$SWAP_BLOCK"
+    echo "RUN_FAILED=${RUN_FAILED}"
+  } 2>&1 )"
+  SWAP_CALLS_22="$(cat "$SWAP_CALL_LOG_22" 2>/dev/null)"
+  SWAP_CALL_COUNT_22="$(wc -l < "$SWAP_CALL_LOG_22" 2>/dev/null | tr -d ' ')"
+  if [ "$SWAP_CALL_COUNT_22" = "2" ] \
+     && sed -n '1p' "$SWAP_CALL_LOG_22" | grep -q "swapon --show" \
+     && sed -n '1p' "$SWAP_CALL_LOG_22" | grep -q "fallocate -l 32G" \
+     && sed -n '1p' "$SWAP_CALL_LOG_22" | grep -q "mkswap /swapfile" \
+     && sed -n '1p' "$SWAP_CALL_LOG_22" | grep -q "swapon /swapfile" \
+     && sed -n '2p' "$SWAP_CALL_LOG_22" | grep -q "swapon --show" \
+     && sed -n '2p' "$SWAP_CALL_LOG_22" | grep -q "/proc/swaps" \
+     && grep -qF "RUN_FAILED=0" <<<"$SWAP_OUT_22"; then
+    common_test_pass "(22) provision: the real branch's assembled commands carry the idempotency check, the creation chain, and a separate post-create assertion"
+  else
+    common_test_fail "(22) provision: the real branch's assembled commands carry the idempotency check, the creation chain, and a separate post-create assertion" "calls=[$SWAP_CALLS_22] out=$SWAP_OUT_22"
+  fi
+
+  # (23) an injected assertion failure (creation call succeeds, the following assertion call
+  # fails) fails the run -- RUN_FAILED=1 and a [FAIL] line -- before "build" is ever reached.
+  SWAP_OUT_23="$( {
+    SWAP_CALL_COUNT_23=0
+    _remote_exec() {
+      shift
+      SWAP_CALL_COUNT_23=$((SWAP_CALL_COUNT_23 + 1))
+      [ "$SWAP_CALL_COUNT_23" -eq 2 ] && return 1
+      return 0
+    }
+    # shellcheck disable=SC2034  # read by the `eval "$SWAP_BLOCK"` below, which shellcheck does not trace into
+    DRY_RUN=0
+    # shellcheck disable=SC2034  # read by the `eval "$SWAP_BLOCK"` below, which shellcheck does not trace into
+    HOST_IP="127.0.0.1"
+    RUN_FAILED=0
+    eval "$SWAP_BLOCK"
+    echo "RUN_FAILED=${RUN_FAILED}"
+  } 2>&1 )"
+  if grep -qF "[FAIL] provision: swap assertion failed" <<<"$SWAP_OUT_23" && grep -qF "RUN_FAILED=1" <<<"$SWAP_OUT_23"; then
+    common_test_pass "(23) provision: an injected swap assertion failure fails the run (RUN_FAILED=1) before build"
+  else
+    common_test_fail "(23) provision: an injected swap assertion failure fails the run (RUN_FAILED=1) before build" "$SWAP_OUT_23"
+  fi
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

@@ -1,40 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/831_offload_swap_and_thread_lever/plans/01_swap-provision-and-thread-lever.md",
-      "summary": "Light-tier 4-phase plan: idempotent swap provisioning plus post-create assertion in solver-offload-run.sh's provision step, the --lean-num-threads passthrough at both BUILD_CMD sites, cloud-offload.md's remote-memory-profile section with the decision record and the --batch-list gap, and a closing redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research whose findings all re-confirmed at HEAD; no further research, revision, or division needed.",
-    "evidence": [
-      "validate-artifact.sh: PASS (1 warning, the advisory light-tier size target only)",
-      "plan-file-scope-harvest.sh harvests all 6 declared paths including the __WHOLE_TREE__ sentinel, none dropped",
-      "Every premise re-validation grep in the dispatch's Carried-Figure block confirmed at HEAD",
-      "Tier Justification suite lists measured by suite_selection_select over each non-final phase's final declared path set"
-    ]
-  },
-  "next_steps": "Run /orchestrate 831 to execute the plan",
-  "phase_count": 4,
-  "estimated_hours": 5,
-  "dependency_waves": [[1], [2], [3], [4]],
-  "memory_candidates": [
-    {
-      "content": "When authoring a plan phase's Tier Justification, run suite_selection_select only AFTER the phase's Files to modify set is closed. Two plan-format obligations systematically grow that set late: the registration-description review obligation (which adds an extension's README.md and index-entries.json when a registered context note's content changes) and the coupled-generated-surface obligation. Measured instance: adding solver README.md to a phase already declaring cloud-offload.md and index-entries.json widened the selector's output from 8 real suites to 27, because README.md is read by the whole extension-docs lint family. A justification measured before the set closed under-verifies and is caught only by validate-artifact.sh's advisory check.",
-      "category": "PATTERN",
-      "source_artifact": "specs/831_offload_swap_and_thread_lever/plans/01_swap-provision-and-thread-lever.md",
-      "confidence": 0.72,
-      "suggested_keywords": ["tier-justification", "suite-selection", "plan-authoring", "registration-description", "files-to-modify", "validate-artifact"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 3,
   "metadata": {
-    "session_id": "sess_1797115621_82864c_831",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 2
+    "session_id": "sess_1797115621_82864c",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
