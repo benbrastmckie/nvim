@@ -11,12 +11,12 @@
   - **Maturity**: mature -- 1/1 milestones closed, 0/0 tasks done
 - **Rank work by what a defect costs**: Rank by what a defect costs. First: work the system stops recording, or records falsely. Then work lost unrecoverably by a dropped path. Then a gate or validator refusing conforming input. Then prevention of a recurrence nothing is currently hitting. Then the quality of what gets filed and chosen. Documents alone are last, and saying so plainly beats promoting them for being cheap. A bounded blast radius ranks below a lifecycle-wide one.
 - **Solve remotely, cache locally, and witness the proof here**: Heavy solving runs on rented hardware, the built artifacts come home, and the local toolchain accepts them without re-solving. A proof counts as checked only when the local replay gate passes -- never because the remote machine reported that it checked. Rentals are bounded, disposed and honestly billed, because this aim is paid for in real money and every figure that ranks it comes from a run that was already billed.
-  - **Maturity**: 1/4 milestones closed, 1/8 tasks done
+  - **Maturity**: 1/4 milestones closed, 4/8 tasks done
   - **Gate**: Remote solving is bounded, disposed and honestly billed; a transported solve replays on a real local control so the proof is witnessed here rather than reported; and one warm machine serves many targets, with a plan declaring the solving sites it pays for.
 
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
-| [M25: Nothing rented is lost, and nothing billed goes unreported](#milestone-m25) | planned | 1/4 | none |
+| [M25: Nothing rented is lost, and nothing billed goes unreported](#milestone-m25) | planned | 4/4 | none |
 | [M26: A cloud-built proof is witnessed locally, not reported by the remote machine](#milestone-m26) | planned | 0/1 | none |
 | [M27: One warm machine solves many targets, and a plan declares what it pays for](#milestone-m27) | planned | 0/3 | none |
 | [M28: A value the system was handed, silently discarded](#milestone-m28) | planned | 0/2 | none |
@@ -50,10 +50,12 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-12T11:40:23Z -- session sess_1797069855_ffcba7
+Recorded 2026-12-12T17:51:55Z -- session sess_1797091276_04c57e
 
 ```
-825 completed       offload_mechanical_safety_guards
+827 completed       offload_run_refuse_and_bound
+828 completed       offload_snapshot_lifecycle
+829 completed       offload_capacity_headroom_refusal
 ```
 
 ### Dispatch order
@@ -65,9 +67,9 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 768, 775, 808, 809, 813, 819, 823, 824, 826, 827, 828, 829, 830
-2. 561, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 794, 797, 801, 810, 818, 820
-3. 454, 595, 720, 729, 769, 798, 812, 814, 815, 816, 817, 822
+1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 768, 775, 808, 809, 810, 813, 819, 823, 826, 830
+2. 561, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 794, 797, 801, 812, 818, 820, 822, 824
+3. 454, 595, 720, 729, 769, 798, 814, 815, 816, 817
 4. 596, 641, 721
 5. 642, 722
 
@@ -78,20 +80,13 @@ See also: [Rules, conventions and repo context](#roadmap-context)
 
 Close the harms the paid offload runs measured: a session reaping another session's records, spend the ledger under-reports, uncapped rentals, an unbounded build the kernel OOM-killed, a snapshot its own trap destroyed, a capacity check that cannot refuse.
 
-- **Progress**: planned -- 1/2 batches, 1/4 tasks done -- 825 is the immediate objective and runs solo and local-only; the three paid-run defects follow it.
+- **Progress**: planned -- 2/2 batches, 4/4 tasks done -- 825 is the immediate objective and runs solo and local-only; the three paid-run defects follow it.
 - **Review**: none
 - **Gate**: A no-run_id reap touches only its own session's records, with an orphaned one still reclaimable; every close path records a cost or an explicit unknown; a cumulative check refuses an unbounded chain of rentals; the run builds under a bounded module list and refuses rather than reports; a created snapshot survives its own run; and the capacity check can fail before a doomed provision.
 
 **Batch 1** (done) -- The three measured guards, solo and local-only: reap scoping, ledger truth, a rental cap
 
-**Batch 2** -- The three paid-run defects: a bounded refusing run, a snapshot that survives, a capacity refusal
-
-```
-/orchestrate 827, 828, 829
-827 ready           offload_run_refuse_and_bound
-828 ready           offload_snapshot_lifecycle
-829 ready           offload_capacity_headroom_refusal
-```
+**Batch 2** (done) -- The three paid-run defects: a bounded refusing run, a snapshot that survives, a capacity refusal
 
 <a id="milestone-m26"></a>
 ## M26: A cloud-built proof is witnessed locally, not reported by the remote machine
@@ -120,12 +115,11 @@ Make remote solving economical rather than one rental per target: one warm machi
 
 **Batch 1** -- Economy as one ordered chain: a rental serves many targets, a plan says what it pays for
 
-No command until 827 lands -- blocked by an out-of-batch predecessor not in this batch.
-
 ```
-810 blocked:827     multi_target_offload_run_one_warm_machine
-812 blocked:810,827 cross_task_warm_solving_queue
+/orchestrate 810, 812, 822
+812 blocked:810     cross_task_warm_solving_queue
 822 blocked:810     plan_phase_solving_site_declaration_enforcement
+810 ready           multi_target_offload_run_one_warm_machine
 ```
 
 <a id="milestone-m28"></a>
@@ -506,8 +500,8 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 817 blocked:533,794 halted_dispatch_is_resumable_not_terminal
 818 blocked:559     Evaluate and narrowly integrate the Jev decision model into the agent harness   <- shares 559's audit-task-proposals territory and follows it by edge; left out of that batch because a decision-model integration is not a self-description defect
 820 blocked:809     Redesign the task-status model and derive BLOCKED for dependency-gated tasks
+824 blocked:593     reconcile_light_tier_plan_size_target_with_per_site_edit_lists
 757 ready           fix_backlog_prompt_filter_arg_strlen
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...
 809 ready           Surface a blocked task's own reason on the first cycle instead of dropping it...
-824 ready           reconcile_light_tier_plan_size_target_with_per_site_edit_lists
 ```
