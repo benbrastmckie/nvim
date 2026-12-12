@@ -77,7 +77,40 @@ provider_destroy() { :; }
 provider_snapshot_create() { :; }
 provider_snapshot_find() { :; }
 provider_snapshot_delete() { :; }
-provider_quota_report() { :; }
+# provider_quota_report <server_type> <location> -- a fixture mirroring the real hetzner
+# adapter's contract shape (refuse on either empty arg, shared bypass, dedicated sum-and-compare
+# against a fixed conservative limit of 16), with a small hardcoded cores/cpu_type table for the
+# three types this suite's provider_server_types already names. STUB_QUOTA_FAKE_USED_CORES seeds
+# the "already in use" figure (default 0) and is ALWAYS announced loudly in the output when set,
+# so a faked verdict can never be mistaken for a live one -- mirroring the reference gate's
+# CHECK_OFFLOAD_HEADROOM_FAKE_USED_CORES seam. No live call of any kind is made.
+provider_quota_report() {
+  local server_type="${1:-}" location="${2:-}"
+  if [ -z "$server_type" ] || [ -z "$location" ]; then
+    echo "[FAIL] stub quota: both server_type and location are required (got server_type='${server_type}' location='${location}')"
+    return 1
+  fi
+  local cores cpu_type
+  case "$server_type" in
+    ccx43) cores=16; cpu_type=dedicated ;;
+    ccx13) cores=2; cpu_type=dedicated ;;
+    cpx12) cores=2; cpu_type=shared ;;
+    *) echo "[FAIL] stub quota: unknown server type '${server_type}'"; return 1 ;;
+  esac
+  if [ "$cpu_type" != "dedicated" ]; then
+    echo "[PASS] stub quota: ${server_type} is a ${cpu_type}-CPU shape; the dedicated-vCPU allowance was NOT consulted"
+    return 0
+  fi
+  local used="${STUB_QUOTA_FAKE_USED_CORES:-0}"
+  echo "*** TEST SEAM ACTIVE: STUB_QUOTA_FAKE_USED_CORES=${used} (this verdict is NOT a live reading) ***"
+  local total=$((used + cores))
+  if [ "$total" -gt 16 ]; then
+    echo "[FAIL] stub quota: ${server_type} wants ${cores} dedicated core(s); ${used} already in use; ${total} exceeds the conservative end of the measured limit interval [16, 31]"
+    return 1
+  fi
+  echo "[PASS] stub quota: ${server_type} wants ${cores} dedicated core(s); ${used} already in use; ${total} is within the conservative end of [16, 31]"
+  return 0
+}
 provider_ssh_key_pubkey() { :; }
 provider_list_all() { :; }
 ADAPTER
@@ -92,6 +125,28 @@ run_preflight() {
       SOLVER_OFFLOAD_POLICY_FILE="$1" \
       STUB_PROBE_LOG="$PROBE_LOG" \
       bash "${STUB_SCRIPTS}/solver-offload-preflight.sh" "${@:2}" 2>&1
+}
+
+# run_preflight_quota <policy> <fake_used_cores> <extra preflight args...> -- as run_preflight,
+# but additionally seeds STUB_QUOTA_FAKE_USED_CORES for check (f)'s new cases below. A separate
+# helper rather than widening run_preflight's own signature, so the existing (a)-(d) calls above
+# are untouched.
+run_preflight_quota() {
+  local policy="$1" used="$2"
+  shift 2
+  env SOLVER_OFFLOAD_PROVIDER=stubshape \
+      SOLVER_OFFLOAD_POLICY_FILE="$policy" \
+      STUB_PROBE_LOG="$PROBE_LOG" \
+      STUB_QUOTA_FAKE_USED_CORES="$used" \
+      bash "${STUB_SCRIPTS}/solver-offload-preflight.sh" "$@" 2>&1
+}
+
+# failures_count <preflight_output> -- extracts the "N" from preflight's own
+# "=== preflight FAIL: N check(s) failed ===" summary line, or 0 if the run PASSed outright.
+failures_count() {
+  local out="$1" n
+  n="$(echo "$out" | grep -oE 'preflight FAIL: [0-9]+ check' | grep -oE '[0-9]+')"
+  echo "${n:-0}"
 }
 
 # ---------------------------------------------------------------------
@@ -200,6 +255,90 @@ if grep -qE '^(SERVER_TYPE|LOCATION)="[a-z]' "$PREFLIGHT"; then
   common_test_fail "(d) solver-offload-preflight.sh declares no hardcoded SERVER_TYPE/LOCATION literal" "$(grep -nE '^(SERVER_TYPE|LOCATION)="' "$PREFLIGHT")"
 else
   common_test_pass "(d) solver-offload-preflight.sh declares no hardcoded SERVER_TYPE/LOCATION literal"
+fi
+
+# ---------------------------------------------------------------------
+# (e) check (f)'s new headroom PASS/FAIL behavior, folded into FAILURES. No new live provider
+# call is made by any case below: the stubbed adapter above never calls hcloud, and the one
+# direct-sourcing case further down never reaches _hetzner_hcloud at all (it refuses first).
+# ---------------------------------------------------------------------
+
+# (e1) dedicated-within-limit: 0 used + ccx43's 16 cores = 16, not > 16 -- PASS. Also the
+# baseline FAILURES count the next case (e2) is compared against.
+OUT_E1="$(run_preflight_quota "$PRESENT_POLICY" 0)"
+if echo "$OUT_E1" | grep -q '\[PASS\] (f) dedicated-vCPU headroom'; then
+  common_test_pass "(e1) dedicated-within-limit (0 used + 16 requested = 16): check (f) PASSes"
+else
+  common_test_fail "(e1) dedicated-within-limit: check (f) PASSes" "$OUT_E1"
+fi
+FAILURES_BASELINE="$(failures_count "$OUT_E1")"
+
+# (e2) dedicated-over-limit: 16 used + ccx43's 16 cores = 32, > 16 -- FAIL, naming the interval.
+# The overall FAILURES count must be exactly one more than (e1)'s baseline, confirming check (f)
+# is actually folded into the aggregate the way checks (a)-(e) are, not merely printed.
+OUT_E2="$(run_preflight_quota "$PRESENT_POLICY" 16)"
+if echo "$OUT_E2" | grep -q '\[FAIL\] (f) dedicated-vCPU headroom' && echo "$OUT_E2" | grep -qF '[16, 31]'; then
+  common_test_pass "(e2) dedicated-over-limit (16 used + 16 requested = 32): check (f) FAILs naming the measured interval [16, 31]"
+else
+  common_test_fail "(e2) dedicated-over-limit: check (f) FAILs naming the interval" "$OUT_E2"
+fi
+FAILURES_OVER="$(failures_count "$OUT_E2")"
+if [ "$FAILURES_OVER" -eq "$((FAILURES_BASELINE + 1))" ]; then
+  common_test_pass "(e2) check (f)'s FAIL is folded into the overall FAILURES count (baseline ${FAILURES_BASELINE} -> ${FAILURES_OVER}), inverting the seeded usage alone flips the outcome"
+else
+  common_test_fail "(e2) check (f)'s FAIL is folded into the overall FAILURES count" "baseline=${FAILURES_BASELINE} over=${FAILURES_OVER} out=$OUT_E2"
+fi
+
+# (e3) exact-boundary: 14 used + ccx13's 2 cores = 16, not > 16 -- PASS (the comparison is `-gt`,
+# never `-ge`). A different shape/usage pair than (e1) so this is not merely (e1) repeated.
+OUT_E3="$(run_preflight_quota "$PRESENT_POLICY" 14 --server-type ccx13 --location hel1)"
+if echo "$OUT_E3" | grep -q '\[PASS\] (f) dedicated-vCPU headroom'; then
+  common_test_pass "(e3) exact-boundary (14 used + 2 requested = 16): check (f) PASSes, not FAILs, at the boundary itself"
+else
+  common_test_fail "(e3) exact-boundary: check (f) PASSes at the boundary" "$OUT_E3"
+fi
+
+# (e4) shared: the allowance is stated as NOT consulted, and the seeded usage (999, deliberately
+# implausible) never reaches the output at all -- proof the dedicated-core sum is never read for
+# a non-dedicated shape, not merely that the printed verdict happens to be PASS.
+OUT_E4="$(run_preflight_quota "$PRESENT_POLICY" 999 --server-type cpx12 --location hel1)"
+if echo "$OUT_E4" | grep -q '\[PASS\] (f) dedicated-vCPU headroom' && echo "$OUT_E4" | grep -qi 'not consulted'; then
+  common_test_pass "(e4) shared request: check (f) PASSes, stating the allowance was not consulted"
+else
+  common_test_fail "(e4) shared request: check (f) PASSes with 'not consulted' wording" "$OUT_E4"
+fi
+if echo "$OUT_E4" | grep -q '999'; then
+  common_test_fail "(e4) shared request: the seeded dedicated-core usage is never read" "the seeded value 999 leaked into output, meaning the allowance WAS read: $OUT_E4"
+else
+  common_test_pass "(e4) shared request: the seeded dedicated-core usage (999) never appears -- the allowance was genuinely never read"
+fi
+
+# (e5) empty server_type/location refuses rather than probing an empty string -- exercised
+# directly against the REAL hetzner adapter's provider_quota_report (not the stub above), since
+# solver-offload-preflight.sh's own upstream shape-resolution refusal (case (c) above) never lets
+# an empty value reach check (f) through the normal CLI path. _hetzner_hcloud is overridden to
+# prove this function returns before any live call, never merely redirected to a stub that
+# happens to succeed.
+HETZNER_ADAPTER_REAL="${LIB_DIR}/solver-offload-provider-hetzner.sh"
+LIVE_CALL_LOG="${WORKDIR}/live-call.log"
+rm -f "$LIVE_CALL_LOG"
+OUT_E5="$(
+  bash -c '
+    source "'"$HETZNER_ADAPTER_REAL"'"
+    _hetzner_hcloud() { echo "LIVE CALL: $*" >> "'"$LIVE_CALL_LOG"'"; return 1; }
+    provider_quota_report "" "hel1"; echo "exit1=$?"
+    provider_quota_report "ccx43" ""; echo "exit2=$?"
+  ' 2>&1
+)"
+if echo "$OUT_E5" | grep -q 'exit1=1' && echo "$OUT_E5" | grep -q 'exit2=1'; then
+  common_test_pass "(e5) the real adapter's provider_quota_report refuses (returns 1) on an empty server_type and on an empty location"
+else
+  common_test_fail "(e5) the real adapter's provider_quota_report refuses on either empty argument" "$OUT_E5"
+fi
+if [ ! -s "$LIVE_CALL_LOG" ]; then
+  common_test_pass "(e5) no live provider call is made for either empty-argument case"
+else
+  common_test_fail "(e5) no live provider call is made for either empty-argument case" "$(cat "$LIVE_CALL_LOG")"
 fi
 
 # ---------------------------------------------------------------------

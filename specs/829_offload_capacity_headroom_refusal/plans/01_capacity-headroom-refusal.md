@@ -143,19 +143,23 @@ stubs. Confirm at HEAD with
 
 ---
 
-### Phase 2: Regression Coverage for Check (f)'s PASS/FAIL Behavior [NOT STARTED]
+### Phase 2: Regression Coverage for Check (f)'s PASS/FAIL Behavior [COMPLETED]
 
 **Goal**: The new FAIL and PASS paths are covered where today they have none.
 
 **Tasks**:
-- [ ] Add cases to `tests/test-solver-offload-preflight-shape.sh` using its existing
+- [x] Add cases to `tests/test-solver-offload-preflight-shape.sh` using its existing
       stub-adapter pattern to seed usage (or a seam mirroring the reference gate's
       `CHECK_OFFLOAD_HEADROOM_FAKE_USED_CORES`, which announces itself loudly whenever active so
       a faked verdict cannot be mistaken for a live one): dedicated-over-limit (FAIL, interval
       named), dedicated-within-limit (PASS), the exact-boundary case, `shared` (PASS with
       "allowance not consulted" wording and the seeded usage never read), and empty
-      `server_type`/`location` (refuse, not pass).
-- [ ] Confirm no live provider call is made by any new case.
+      `server_type`/`location` (refuse, not pass). *(completed: cases (e1)-(e5); the
+      empty-argument case tests the real adapter directly rather than through the stub path --
+      see Phase 2 progress file deviation 2.extra for why)*
+- [x] Confirm no live provider call is made by any new case. *(completed: the stub adapter makes
+      no live call by construction; case (e5) overrides `_hetzner_hcloud` on the real adapter and
+      asserts it is never invoked)*
 
 **Timing**: 0.5 hours
 
