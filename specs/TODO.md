@@ -13,8 +13,8 @@ next_project_number: 833
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,810,813,819,823,826,830 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,812,818,820,822,824,831,832 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,810,826 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,810,813,819,823,830,831,832 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,812,818,820,822,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,810 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,814,815,816,817 | 533,561,594,719,728,755,794,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -109,9 +109,9 @@ next_project_number: 833
 
 ### Solver Extension
 
-822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 831 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 832 [NOT STARTED] — Scope the offload verify step's process census to the...
+822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 
 ### Orchestrate Triage
 
@@ -135,7 +135,6 @@ next_project_number: 833
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 810 [NOT STARTED] — Let one cloud offload run build several Lake targets on one...
   └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
-826 [IMPLEMENTING] — Make a transported solve replay locally on a real control, so...
 
 ### Uncategorized
 
@@ -242,7 +241,7 @@ DONE WHEN a provisioned machine has swap before any build starts, the amount and
 ---
 
 ### 826. Offload replay artifact pinning
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: solver
 - **Topic**: cloud-offload
 - **Dependencies**: None

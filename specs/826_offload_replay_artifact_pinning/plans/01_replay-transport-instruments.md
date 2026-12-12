@@ -1,7 +1,7 @@
 # Implementation Plan: Task #826
 
 - **Task**: 826 - Make a transported solve replay locally on a real control (offload replay artifact pinning)
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 12.5 hours
 - **Dependencies**: None at task level. Phase 7 depends only on a durable local checkout of the
   consuming repository (`/home/benjamin/Projects/Sapience/sapience-hackathon`) and on artifacts

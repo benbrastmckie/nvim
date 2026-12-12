@@ -1,59 +1,34 @@
 {
-  "status": "partial",
+  "status": "implemented",
   "phase": "implement",
-  "summary": "The owner-authorized ControlsReach witness run (t826-witness-reach-1797109054, 0.4431 USD) passed the replay gate and the pin gate on the real control, then failed its verify step because the machine-wide process census matched another session's Lean language server; steps[] carries no verify. Phases 7 and 8 are closed and committed, the witness record is written, and the completion criterion is not claimed. Phase 9 is blocked on an owner ruling, returned as a blocking user_decision.",
+  "summary": "Phase 9 closed with no measurement and no run: records/replay-witness.md now states the completion criterion as met on the owner's cycle-5 acceptance of run t826-witness-reach-1797109054, keeps that the run closed FAILED at verify with no verify mark, and says why the mark could not have been earned. The round summary is reconciled with it. Follow-up task 832 was created for the census-scoping defect and the missing verify-step evidence on success. The plan's Phase 9 was rewritten by the co-dispatched revision after phase entry; the pre-edit re-read caught it and the phase ran from the revised text.",
   "artifacts": [
     {
       "type": "summary",
       "path": "specs/826_offload_replay_artifact_pinning/summaries/01_replay-transport-instruments-summary.md",
-      "summary": "Implementation summary: Phases 1-8 closed; the witness run's replay gate passed, its verify step failed on a census false positive, and the completion criterion is not claimed."
+      "summary": "Implementation summary: all nine phases closed; criterion met on the owner's cycle-5 acceptance; no verify mark exists and why."
     },
     {
       "type": "implementation",
       "path": "specs/826_offload_replay_artifact_pinning/records/replay-witness.md",
-      "summary": "Witness record for run t826-witness-reach-1797109054: gate exit 0, pin gate clean, census hit attributed, what is and is not established, evidence paths."
-    },
-    {
-      "type": "implementation",
-      "path": "specs/826_offload_replay_artifact_pinning/records/local-gate-preflight.md",
-      "summary": "Consuming checkout pre-state and the gate's exit 3 before the run; byte-identical archives across the un-flagged and flagged remote builds."
+      "summary": "Witness record settled on the cycle-5 ruling: criterion met on ground 2, no verify mark and why, both execve tallies, the census-scoping defect named as task 832."
     },
     {
       "type": "handoff",
-      "path": "specs/826_offload_replay_artifact_pinning/handoffs/phase-9-handoff-20261212T220501Z.md",
-      "summary": "Phase 9 hold: the three ways the owner's ruling resolves it, and what not to do."
+      "path": "specs/826_offload_replay_artifact_pinning/handoffs/phase-9-handoff-20261212T222046Z.md",
+      "summary": "Phase 9 closure handoff."
     },
     {
       "type": "plan",
       "path": "specs/826_offload_replay_artifact_pinning/plans/01_replay-transport-instruments.md",
-      "summary": "Plan with Phases 1-6 and 8 [COMPLETED], Phase 7 [COMPLETED WITH EXCLUSIONS], Phase 9 [BLOCKED]; deviations annotated inline."
+      "summary": "Plan with every phase heading closed (Phase 7 with exclusions)."
     }
   ],
-  "phases_completed": 8,
+  "phases_completed": 9,
   "phases_total": 9,
-  "blockers": [
-    {
-      "phase": 9,
-      "target": "records/replay-witness.md (criterion claim) for run ~/.local/state/solver-offload/runs/t826-witness-reach-1797109054",
-      "verbatim_goal": "one real control's transported artifacts are accepted by the local toolchain -- lake build --no-build exits 0 with the replay marker and no re-solve in a process census",
-      "what_was_tried": "One authorized rented ControlsReach run to a closed record; a PID-recording sampler beside it; a zero-cost repeat of the gate and of the corroborating build under strace execve tracing.",
-      "why_it_failed": "The gate exited 0 and the pin gate was clean, but the transport's census (pgrep -x lean, machine-wide) matched another session's Lean language server and failed the verify arm, so no verify mark was written. The owner's recorded obligation names that mark; accepting the attributed evidence instead is the owner's call, and the single-run authorization is spent."
-    }
-  ],
-  "continuation_path": "specs/826_offload_replay_artifact_pinning/handoffs/phase-9-handoff-20261212T220501Z.md",
-  "user_decision": {
-    "question": "Run t826-witness-reach-1797109054 (ControlsReach, 0.4431 USD) passed the replay gate on the real control (lake build --no-build exit 0, 'Replayed LogosAgentSystems.SF1.Controls.Reach', remote and local keys agree at 2d29b0f688fbcfc6) and the pin gate, then FAILED its verify step on the process census: 'pgrep -x lean' is machine-wide and matched the Lean language server of another Claude Code session (pids 4171582 and 3656852, hackathon-frontend). steps[] carries no verify. An strace execve census of the same build, repeated at zero cost, shows no lean and no cvc5. Is the completion criterion met?",
-    "options": [
-      "Accept as witnessed: the gate's exit 0 and the clean pin gate from the run's own verify step, with the PID-attributed census and the execve census in records/replay-witness.md, satisfy the criterion; close the task with the record stating that no verify mark exists and why; the census-scoping defect becomes a follow-up task",
-      "Require a clean verify mark: I will stop the other session's Lean language server; authorize one more ControlsReach run (0.44-0.89 USD, about 55 minutes), launched only when no lean or cvc5 process is running",
-      "Fix the census first: revise the plan to scope the verify step's census to the corroborating build's own process tree (run script, dry-run suite, cloud-offload.md, redeploy), then decide whether a further run is needed"
-    ],
-    "recommended": "Accept as witnessed: the gate's exit 0 and the clean pin gate from the run's own verify step, with the PID-attributed census and the execve census in records/replay-witness.md, satisfy the criterion; close the task with the record stating that no verify mark exists and why; the census-scoping defect becomes a follow-up task",
-    "blocking": true,
-    "obligation": "That the completion criterion is settled on a named ground: either the owner's acceptance of the gate exit 0, clean pin gate and attributed census of run t826-witness-reach-1797109054 as recorded in records/replay-witness.md, or a non-dry-run run record whose steps[] carries verify. A further rental is covered only if the answer names one."
-  },
+  "blockers": [],
   "plan_markers_verified": true,
-  "git_checkpoint": "2983124c6",
-  "next_action_hint": "Relay the blocking user_decision; on an answer, resume implement from the Phase 9 handoff. Do not rent without an answer that names a run.",
-  "dispatch_seq": 6
+  "git_checkpoint": "26f3f6c6d",
+  "next_action_hint": "Postflight to completed. The complete gate set is deferred to the once-per-batch close; this dispatch touched only specs/. Task 832 (not_started, depends on 826) shares solver-offload-run.sh and cloud-offload.md with open tasks 810 and 812.",
+  "dispatch_seq": 9
 }

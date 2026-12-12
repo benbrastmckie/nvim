@@ -1,21 +1,99 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "started_at": "2026-12-12T22:13:30Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Dispatch 9: Phase 9 record edit on the cycle-5 ruling; Phases 1-8 already closed.",
-    "phases_completed": 8,
-    "phases_total": 9
+  "completed_at": "2026-12-12T22:22:00Z",
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/826_offload_replay_artifact_pinning/summaries/01_replay-transport-instruments-summary.md",
+      "summary": "Implementation summary: all nine phases closed; the witness run's replay gate passed, its verify step failed on a census false positive, and the completion criterion is met on the owner's cycle-5 acceptance."
+    },
+    {
+      "type": "implementation",
+      "path": "specs/826_offload_replay_artifact_pinning/records/replay-witness.md",
+      "summary": "Witness record for run t826-witness-reach-1797109054, settled on the cycle-5 ruling: criterion met on ground 2, no verify mark and why, both execve tallies, the census-scoping defect named as task 832."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/826_offload_replay_artifact_pinning/handoffs/phase-9-handoff-20261212T222046Z.md",
+      "summary": "Phase 9 closure: what the record now claims, what it keeps, and what is left to task 832."
+    },
+    {
+      "type": "plan",
+      "path": "specs/826_offload_replay_artifact_pinning/plans/01_replay-transport-instruments.md",
+      "summary": "Plan with Phases 1-6, 8 and 9 [COMPLETED] and Phase 7 [COMPLETED WITH EXCLUSIONS]; deviations annotated inline."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Landed four transport-side replay instruments (same-source link-divergence cases, a key-independent remote probe, a cross-machine trace diagnostic wired into the verify step, and a corrected cloud-offload.md) and witnessed one real control: run t826-witness-reach-1797109054 (ControlsReach, 0.4431 USD) passed the local replay gate (lake build --no-build exit 0, Replayed LogosAgentSystems.SF1.Controls.Reach, keys agree at 2d29b0f688fbcfc6) and the pin gate. The run closed FAILED at verify on a machine-wide process-census false positive and carries no verify mark; the owner accepted it as witnessed (cycle 5), and the census-scoping defect is follow-up task 832."
   },
-  "modified_files": [],
+  "modified_files": [
+    "specs/826_offload_replay_artifact_pinning/records/replay-witness.md",
+    "specs/826_offload_replay_artifact_pinning/summaries/01_replay-transport-instruments-summary.md",
+    "specs/826_offload_replay_artifact_pinning/plans/01_replay-transport-instruments.md",
+    "specs/826_offload_replay_artifact_pinning/handoffs/phase-9-handoff-20261212T222046Z.md"
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Lake platformIndependent = true and cross-machine replay of SMT-elaborated control modules",
+      "value": "With platformIndependent = true committed on the control library, a ControlsReach build on a rented Hetzner ccx43 and the local checkout compute the same module key (2d29b0f688fbcfc6, import dynlibs at the nil hash 00000000000006bb), and after `lake cache unstage` the local `lake build --no-build --package LogosAgentSystems ControlsReach` exits 0 with 'Replayed LogosAgentSystems.SF1.Controls.Reach'. Without the flag the same checkout's stored key was 1d8fc34e1a2c893e and the remote's f06271cf338d8065. Run t826-witness-reach-1797109054, 2026-12-12.",
+      "confidence": 0.95
+    },
+    {
+      "subject": "solver-offload-run.sh verify step process census",
+      "value": "The census samples `pgrep -x lean` and `pgrep -x cvc5` machine-wide although its loop holds the corroborating build's pid, so it reports a local solver whenever any Lean language server (lean --server / lean --worker, e.g. under lean-lsp-mcp in another session) is alive, and fails the run after a passing replay gate with no verify mark and no evidence preserved. Until the census is scoped to the build's own process tree, check both pgrep calls are empty before launching a run whose verify mark matters.",
+      "confidence": 0.95
+    },
+    {
+      "subject": "meaning of a missing verify mark in a solver-offload run record",
+      "value": "The verify mark is the last statement of the verify arm, after the replay gate, the pin gate, the corroborating build and the process census, so it is a conjunction of all four and its absence does not say which failed. A refused replay is identified by a non-zero gate exit and a `verify-gate-failure` evidence label in the run record, not by the missing mark. A passing verify preserves only the mark, no gate output.",
+      "confidence": 0.95
+    },
+    {
+      "subject": "completion criterion for the cloud-offload replay witness (ControlsReach)",
+      "value": "The owner accepted run t826-witness-reach-1797109054 as witnessed on 2026-12-12 without a verify mark: the gate's exit 0 and the clean pin gate from the run's own verify step, plus a PID-attributed census and an strace execve census, satisfy the criterion. The acceptance covers that run's evidence only; it does not change the run record (still FAILED at verify) and is not a precedent for reading a later failed verify as a pass. Rationale: the only failing check was a census hit attributable to an unrelated session's language server.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.95
+    },
+    {
+      "subject": "remote build reproducibility of LogosAgentSystems.SF1.Controls.Reach",
+      "value": "Two remote builds a day apart on different rented ccx43 machines, one before and one after platformIndependent = true was committed, returned byte-identical .ltar archives (8665757a74b7bb40.ltar sha256 e1de1e08..., 56a9d343d2f93b3b.ltar sha256 5e9796a1...). Only the key in outputs.jsonl differed. The archive does not carry the key.",
+      "confidence": 0.9
+    },
+    {
+      "subject": "ControlsReach offload cost and timing",
+      "value": "One-module ControlsReach on hetzner ccx43/hel1 from a warm snapshot: 3230 s wall end to end, 2773 s for the module's own remote build, 0.4431 USD (one billed hour). The local side of verify (regeneration clause, gate, pin gate, corroborating build) took about 4.5 minutes, nearly all of it the consuming repository's check-controls.sh --dry-run.",
+      "confidence": 0.9
+    },
+    {
+      "subject": "plan-revision and implement dispatches composed in the same orchestrate cycle",
+      "value": "Observed twice in one task: a plan revision composed in the same cycle as an implement dispatch rewrote the phase's section about three minutes after the implement dispatch had entered it, before the revision's sentinel existed. The first time the implement dispatch had already started an unrepeatable paid step; the second time a re-read immediately before the first edit caught it. The sentinel check at phase entry cannot see a revision still being written; only the pre-edit re-read can.",
+      "predicate": "correction is",
+      "confidence": 0.9
+    },
+    {
+      "subject": "strace execve census as a build-scoped process census",
+      "value": "`strace -f -qq -e trace=execve -o FILE <build command>` gives an exact list of every program a `lake build` process tree execs, unaffected by unrelated processes on the machine. For a fully replayed ControlsReach build the log holds 436 execve attempts of which 40 succeed (bash, tr, elan, lake once each, git 36); the other 396 are ENOENT PATH probes for git. No lean, no cvc5. Count successes and attempts separately or the two figures look contradictory.",
+      "predicate": "technique is",
+      "ko_type": "technique",
+      "confidence": 0.9
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797098692_74f0bd",
     "agent_type": "solver-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "solver-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "solver-implementation-agent"
+    ],
     "dispatch_seq": 9,
-    "phases_completed": 8,
-    "phases_total": 9
+    "phases_completed": 9,
+    "phases_total": 9,
+    "follow_up_tasks": [
+      832
+    ]
   }
 }
