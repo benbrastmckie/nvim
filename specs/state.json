@@ -10809,7 +10809,8 @@
         "note": "825 is the immediate objective and runs solo and local-only; the three paid-run defects follow it."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-12"
       },
       "batches": [
         {
