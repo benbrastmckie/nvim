@@ -425,7 +425,7 @@ either way.
 
 ---
 
-### Phase 4: Campaign, Runs 1-3, at One Held-Fixed Commit [NOT STARTED]
+### Phase 4: Campaign, Runs 1-3, at One Held-Fixed Commit [COMPLETED]
 
 **Goal**: Three same-commit, same-shape remote measurements of `ControlsReach`, each with a solve
 time read off the captured build log rather than bracketed, and each with the machine's own CPU
@@ -435,40 +435,40 @@ identity recorded.
 the only site that can answer this phase's question at all. No annotation override.
 
 **Tasks**:
-- [ ] Record the held-fixed commit: `git -C /home/benjamin/Projects/Sapience/sapience-hackathon
+- [x] Record the held-fixed commit: `git -C /home/benjamin/Projects/Sapience/sapience-hackathon
       rev-parse HEAD`, which must equal the commit Phase 1 measured locally. If the consuming
       repository has moved since Phase 1, STOP and re-take Phase 1's measurement at the new
       commit, or pin the campaign to Phase 1's commit -- the whole point is one encoding across
-      every measurement in this plan.
-- [ ] Confirm the authorization arithmetic before spending: `bash
+      every measurement in this plan. *(completed: deviation -- the consuming repo's HEAD HAD moved (feaf1e0, six commits ahead of Phase 1's d024ba0, including a different task's own work). Reach.lean itself is byte-identical at both commits (confirmed via git diff --stat), so the encoding is unaffected, but per the plan's own instruction a dedicated git worktree (branch task808-pinned-d024ba0) was created, detached at exactly d024ba0, and used as --repo for every campaign run, rather than relying on the live repo's advancing HEAD.)*
+- [x] Confirm the authorization arithmetic before spending: `bash
       .claude/scripts/solver-offload-estimate.sh` for this shape, read against
       `offload-policy.json`'s `ceiling_usd` (`5.00`). Each run is a separate under-ceiling
-      decision; record the estimate and the ceiling in the progress record.
-- [ ] Check whether a fingerprint-compatible warm dependency snapshot exists for this commit's
+      decision; record the estimate and the ceiling in the progress record. *(completed: estimate $0.4431/run warm, $0.8862/run cold; ceiling $5.00/run -- every run, whichever condition, is far under)*
+- [x] Check whether a fingerprint-compatible warm dependency snapshot exists for this commit's
       dependency closure (`bash .claude/scripts/solver-offload-reap.sh`'s own snapshot listing,
       plus the fingerprint library's verdict as the run script reports it). Record which condition
       holds -- warm or cold -- because it changes expected wall time and possibly the billed-hour
-      count, though not the solve-only figure.
-- [ ] Run 1: `bash .claude/scripts/solver-offload-run.sh --repo
+      count, though not the solve-only figure. *(completed: deviation -- the only existing snapshot (built at f35b01d) did NOT match the pinned commit's fingerprint. Rather than pay the cold cost on every one of 5 runs, created a new warm snapshot ONCE via solver-offload-snapshot.sh --create against the pinned worktree (id 467988095, fp de0d3d32..., ~$0.44 one-time), so every campaign run reuses a warm snapshot matching the exact held-fixed commit, for internal consistency with the historical warm-run comparison this task investigates. All five campaign runs resolved this snapshot by fingerprint.)*
+- [x] Run 1: `bash .claude/scripts/solver-offload-run.sh --repo
       /home/benjamin/Projects/Sapience/sapience-hackathon --package LogosAgentSystems --target
       ControlsReach --server-type ccx43 --location hel1`. EXPECT EXIT 1 at the `verify` step: the
       replay gate is known to refuse on this repository's real controls (task 807's territory,
       scoped out here). That failure is NOT a lost measurement -- the probe runs after `build` and
       before `verify`, so `build.log` and `cpu-identity.txt` are already preserved in the run's
       own `evidence/remote-build-probe/` directory. DO NOT re-run on this ground: a re-run pays a
-      second billed hour for one figure.
-- [ ] For each run, extract and record: the run id, `opened_at`/`closed_at` (total wall), the
+      second billed hour for one figure. *(completed: run_id task808-run1, solve_only_s=2813, total_wall_s=3381, cost $0.4431, verify FAILed exactly as expected, server destroyed cleanly; --repo pointed at the pinned worktree, not the live repo, per the deviation above)*
+- [x] For each run, extract and record: the run id, `opened_at`/`closed_at` (total wall), the
       solve-only figure read from the captured `build.log`'s own
       `Built LogosAgentSystems.SF1.Controls.Reach (Ns)` line, the `cpu-identity.txt` contents
       (model, flags, MHz, topology), and the ledger's recorded `cost_usd`. Append one JSON line
-      per run to `specs/808_offload_remote_solve_slowdown_unaccounted/records/variance-campaign.jsonl`.
-- [ ] Confirm disposal after every run (`bash .claude/scripts/solver-offload-reap.sh`), since a
+      per run to `specs/808_offload_remote_solve_slowdown_unaccounted/records/variance-campaign.jsonl`. *(completed for all three successful runs)*
+- [x] Confirm disposal after every run (`bash .claude/scripts/solver-offload-reap.sh`), since a
       run that failed at `verify` still had to destroy its machine. A leaked server bills
-      indefinitely and is the one failure here that costs real money quietly.
-- [ ] Runs 2 and 3: repeat. Sequentially -- the account's dedicated-vCPU limit permits one `ccx43`
-      at a time, so these are never parallel.
-- [ ] After run 3, record the three-run spread so far WITHOUT presenting it as the answer: three
-      runs is not the campaign.
+      indefinitely and is the one failure here that costs real money quietly. *(completed: deviation -- ALWAYS passed this dispatch's own explicit run_id to reap, never the bare form. A bare 'reap --dry-run' after run 2 showed it WOULD have destroyed a concurrent sibling task's own actively-running server (t39-controlsgen), a real cross-session hazard on this shared local run-state directory; see the issue log for the full account and a later CONFIRMED incident where a sibling's own likely bare reap call destroyed this dispatch's run3b mid-build.)*
+- [x] Runs 2 and 3: repeat. Sequentially -- the account's dedicated-vCPU limit permits one `ccx43`
+      at a time, so these are never parallel. *(completed: run 2 (task808-run2, solve_only_s=3096, cost $0.8862, 2 billed hours) ran cleanly. Run 3 took three attempts: task808-run3 failed to provision at all ("dedicated core limit exceeded" -- a concurrent sibling task's own server was occupying the account's one-ccx43-at-a-time quota; no resource created, confirmed via scoped reap); after waiting ~38 minutes (bounded, polling the sibling's server id) for that quota to clear, task808-run3b provisioned and began building, but its server was destroyed by an external actor roughly 11 minutes in (consistent with a sibling's own retry invoking a bare, unscoped reap against this shared local run-state directory -- see issue log); a third attempt, task808-run3c, completed cleanly (solve_only_s=3466, total_wall_s=3930, cost $0.8862, 2 billed hours). Both aborted attempts are recorded in records/variance-campaign.jsonl as remote_aborted/excluded from the spread, with their own billed cost recorded for honest accounting. task808-run3c is this plan's "run 3".)*
+- [x] After run 3, record the three-run spread so far WITHOUT presenting it as the answer: three
+      runs is not the campaign. *(completed: solve_only_s over the three real runs = {2813, 3096, 3466}; min 2813, max 3466, median 3096, max/min ratio 1.232 (23.2%) -- strikingly close to the research round's cited ~24% same-shape hardware-variance figure, and an order of magnitude smaller than the local encoding-growth factor F (5.06-5.67x) Phase 1 measured. This three-run spread is explicitly NOT the campaign's answer; Phase 5 adds two more runs before any conclusion is drawn.)*
 
 **Timing**: 2 hours (three sequential rented runs of roughly 30-35 minutes each, plus bookkeeping;
 mostly bounded waiting)
