@@ -95,7 +95,9 @@
       "task_type": "general",
       "description": "Give the offload resource model a deliverable concept, so a snapshot survives the run that creates it, and stamp the fingerprint recipe version so a widened digest function is diagnosable rather than silent. Measured: solver-offload-snapshot.sh --create built snapshot 467944360 with the correct stamp, then its own EXIT trap destroyed it as a detected leak and exited 0 -- the script paid for a full cold dependency build and deleted its only product. The mechanism: provider_snapshot_create stamps the run label onto the image, provider_list_owned returns labeled SNAPSHOTS as well as servers, and dispose_owned_by_label destroys every target regardless of classification (its own header states \"Every kind is destroyed regardless of classification -- only the reporting differs\"). So recording the snapshot as a run resource is NECESSARY BUT NOT SUFFICIENT: with id_known set it merely reclassifies the image from leak to anticipated, silencing the [LEAK DETECTED] line while provider_destroy still deletes it. The fix needs an explicit retain or dispose-exclusion. The working remedy is already proven live, applied by hand: `hcloud image enable-protection <id> delete` then `hcloud image remove-label <id> solver-offload-run`, which works because the two surfaces do not overlap -- the disposal path selects purely on the label while provider_snapshot_find substring-matches the DESCRIPTION and never reads a label, so stripping the label hides an image from disposal while leaving it fully discoverable for reuse. The same shared library also breaks solver-offload-reap.sh's own promise that reap never destroys these, since the reaper passes the same label to the same function. Batched into this task because it shares solver-offload-snapshot.sh: fingerprint_compute emits a bare digest over lean-toolchain plus every lake-manifest.json pin, and the stamp carries only `fp:<hex>` with no record of which recipe produced it. When the digest FUNCTION was widened, every existing stamp became unmatchable with no migration path and no diagnostic distinguishing \"the repository moved\" from \"the recipe changed\" -- confirmed by an empty git diff over the digest's only two inputs between the snapshot's build commit and the tip. Stamp the recipe version so the mismatch is legible.",
       "topic": "solver-extension",
-      "dependencies": [],
+      "dependencies": [
+        825
+      ],
       "file_scope": [
         "agent-system/extensions/solver/scripts/solver-offload-snapshot.sh",
         "agent-system/extensions/solver/scripts/lib/solver-offload-dispose-lib.sh",
@@ -120,6 +122,11 @@
           "semantic": true
         },
         "degradations_count": 49
+      },
+      "dependency_rationale": {
+        "825": {
+          "kind": "serialization"
+        }
       }
     },
     {
@@ -9941,7 +9948,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 11
-      }
+      },
+      "roadmap_annotation": "premise refuted by its own research (two encodings compared, not one target); parked, and never co-batched with compute-heavy siblings"
     },
     {
       "project_number": 809,
@@ -10103,7 +10111,8 @@
           "semantic": true
         },
         "degradations_count": 46
-      }
+      },
+      "roadmap_annotation": "shares 559's audit-task-proposals territory and follows it by edge; left out of that batch because a decision-model integration is not a self-description defect"
     },
     {
       "project_number": 819,
@@ -10291,13 +10300,13 @@
     {
       "project_number": 825,
       "project_name": "offload_mechanical_safety_guards",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "solver",
       "topic": "cloud-offload",
       "description": "Close three small, mechanical safety gaps in the solver cloud-offload transport: a session reaping another session's run records, spend that the ledger silently under-reports, and an uncapped chain of rentals inside one campaign. SCOPE DISCIPLINE, READ THIS FIRST. This task is deliberately small and must stay small. It is three independent guards, each a handful of lines against an existing script, with no new abstraction, no scheduler, no formal model and no global mutex. If any guard starts to need a design document, stop and say so rather than growing it -- the economics of batched cloud solving are owned by the multi-target-per-run and warm-queue tasks, and the replay correctness problem is owned by the replay-pinning task. This one only stops three specific, measured, cheap-to-prevent harms. GUARD 1, THE ONE THAT ACTUALLY DESTROYED SOMETHING: a session must not reap a run record it does not own. Measured 2026-12-12: a bare `solver-offload-reap.sh --dry-run` issued from one session reported it WOULD DESTROY server 180207689, which belonged to a concurrently-running dispatch in a DIFFERENT repository, because a reap with no run_id argument iterates every OPEN record in a run-state directory shared by every session on the machine. This is not hypothetical -- server 180210979 was destroyed mid-build about 11 minutes in by something other than its own dispatch: `phase_reached` stuck at `sync`, `closed_at` set with no `destroy` step ever recorded in its own run.json, a combination that transport's own code cannot produce. One billed hour bought nothing. THE FIX IS AN OWNERSHIP PREDICATE, NOT A LOCK: stamp each run record with the identity of the session (or repository) that opened it, and have a no-run_id reap consider only records carrying this caller's own identity, while continuing to REPORT the others exactly as it already reports unowned provider resources. NOTE CAREFULLY WHAT IS ALREADY CORRECT AND MUST NOT BE TOUCHED: label-scoped `provider_list_owned` is already the unconditional teardown authority for WHICH RESOURCES A GIVEN RUN OWNS, including its recovery from a kill between intent-to-create and id-return, and the reaper's \"still running, not mine\" visibility report is already printed and already never used to decide destruction. The missing property is strictly one layer up -- WHICH RUNS A SESSION MAY REAP -- and the fix must not weaken either existing property. An orphaned record from a session that is genuinely gone must still be reclaimable, so state how (an explicit `--all` or a staleness threshold), because a predicate that strands dead sessions' servers forever would trade one leak for another. GUARD 2, SPEND MUST BE OBSERVABLE: a rental that dies early or is destroyed externally currently records no `cost_usd`, so the ledger under-reports real spend. Measured on one campaign: six machines were rented, three recorded a cost (totalling 2.2155 USD), and two (a 6 s run and a 2651 s run) recorded nothing, making six billed hours read as roughly 2.2 USD when the honest floor is about 3.5. The ledger is a read-and-annotate layer over the existing run.json records rather than a second logging mechanism, so the fix belongs at the point a run closes on ANY path, including a failed provision and an external destruction, and a run whose cost genuinely cannot be determined should record that fact explicitly rather than leaving the field absent and reading as zero. GUARD 3, A CAMPAIGN NEEDS A CEILING TOO: offload-policy.json's ceiling_usd is 5.00 PER RUN and nothing bounds how many runs an agent may chain, which is the gap one campaign walked through -- six rentals against a plan that had budgeted 2.22 USD for five. Add the smallest thing that stops an unbounded chain: a cumulative budget an agent checks before each additional rental, scoped to one invocation with no sticky state, in keeping with how the existing per-invocation offload flags already work. Decide and record whether this belongs in offload-policy.json beside the per-run ceiling or as a per-invocation argument, and prefer whichever adds fewer moving parts. NON-GOALS. No formal or mathematical model of the protocol -- these three guards are justified by the incidents above and need no proof obligation. No global lock, mutex, queue or scheduler; serializing all offload work would be a worse outcome than the problem. No change to the replay gate, the warm-snapshot fingerprint, label-scoped disposal, or the \"still running, not mine\" report. No snapshot auto-pruning (snapshots are retained by design; two images totalling 5.19 GB is a known, accepted cost with a manual --prune, and changing that is a separate judgment). No rented machine for any part of this work -- every figure above is already in the run records. DONE WHEN a no-run_id reap provably cannot destroy another session's resources while a genuinely orphaned record remains reclaimable by a stated route, a run that fails or is destroyed externally records a cost (or an explicit unknown) on every close path, an unbounded chain of rentals is refused by a cumulative check, and each of the three guards has a test that runs against the existing stub provider adapters without renting anything.",
       "dependencies": [],
       "created": "2026-12-12T08:23:56Z",
-      "last_updated": "2026-12-12T08:48:25Z",
+      "last_updated": "2026-12-12T10:04:34Z",
       "audit_verdict": {
         "proposal": {
           "id": "offload_concurrency_safety_model",
@@ -10337,7 +10346,8 @@
           "semantic": true
         },
         "degradations_count": 47
-      }
+      },
+      "session_id": "sess_1797069855_ffcba7_825"
     },
     {
       "project_number": 826,
@@ -10399,7 +10409,8 @@
           "semantic": true
         },
         "degradations_count": 48
-      }
+      },
+      "roadmap_annotation": "completion needs a rental gated on a parked concurrency question owned in another repository; expect PARTIAL at that boundary"
     }
   ],
   "completed_projects": [],
@@ -10479,6 +10490,18 @@
       "id": "G4",
       "title": "Rank work by what a defect costs",
       "aim": "Rank by what a defect costs. First: work the system stops recording, or records falsely. Then work lost unrecoverably by a dropped path. Then a gate or validator refusing conforming input. Then prevention of a recurrence nothing is currently hitting. Then the quality of what gets filed and chosen. Documents alone are last, and saying so plainly beats promoting them for being cheap. A bounded blast radius ranks below a lifecycle-wide one."
+    },
+    {
+      "id": "G5",
+      "title": "Solve remotely, cache locally, and witness the proof here",
+      "aim": "Heavy solving runs on rented hardware, the built artifacts come home, and the local toolchain accepts them without re-solving. A proof counts as checked only when the local replay gate passes -- never because the remote machine reported that it checked. Rentals are bounded, disposed and honestly billed, because this aim is paid for in real money and every figure that ranks it comes from a run that was already billed.",
+      "gate": "Remote solving is bounded, disposed and honestly billed; a transported solve replays on a real local control so the proof is witnessed here rather than reported; and one warm machine serves many targets, with a plan declaring the solving sites it pays for.",
+      "milestone_ids": [
+        "M25",
+        "M26",
+        "M27",
+        "M24"
+      ]
     }
   ],
   "roadmap_context": {
@@ -10524,6 +10547,131 @@
     ]
   },
   "roadmap_milestones": [
+    {
+      "id": "M25",
+      "title": "Nothing rented is lost, and nothing billed goes unreported",
+      "aim": "Close the harms the paid offload runs measured: a session reaping another session's records, spend the ledger under-reports, uncapped rentals, an unbounded build the kernel OOM-killed, a snapshot its own trap destroyed, a capacity check that cannot refuse.",
+      "gate": "A no-run_id reap touches only its own session's records, with an orphaned one still reclaimable; every close path records a cost or an explicit unknown; a cumulative check refuses an unbounded chain of rentals; the run builds under a bounded module list and refuses rather than reports; a created snapshot survives its own run; and the capacity check can fail before a doomed provision.",
+      "progress": {
+        "status": "planned",
+        "note": "825 is the immediate objective and runs solo and local-only; the three paid-run defects follow it."
+      },
+      "review": {
+        "state": "none"
+      },
+      "batches": [
+        {
+          "task_ids": [
+            825
+          ],
+          "description": "The three measured guards, solo and local-only: reap scoping, ledger truth, a rental cap",
+          "rationale": "Deliberately a batch of one, and first in the whole roadmap. Each of its three guards has a measured incident behind it: a no-run_id reap destroyed a concurrently-building server belonging to a different repository's dispatch (one billed hour bought nothing), two of six rentals recorded no cost at all so six billed hours read as 2.2 USD against an honest floor near 3.5, and one campaign chained six rentals against a plan budgeted for five. It is local-only -- rents nothing, builds no Lean, every figure already in the run records -- and it admitted cleanly on a dry-run with zero deferred and zero blocked. Solo rather than widened for two reasons beyond throughput: the task's own description sets a hard scope boundary (no model, no lock, no scheduler, no change to label-scoped disposal) that a co-member would erode, and it declares no file_scope yet while its guards name the run-state records, the reap path, the ledger and the rental ceiling -- the same territory 827, 828 and 829 declare. Running it alone turns an undeclared collision into a sequence. flags --hard is set by the state-checkable criterion (task_type solver), not by a judgment about its size; its anti-analysis and territory contracts suit the stated scope boundary.",
+          "flags": "--hard"
+        },
+        {
+          "task_ids": [
+            827,
+            828,
+            829
+          ],
+          "description": "The three paid-run defects: a bounded refusing run, a snapshot that survives, a capacity refusal",
+          "rationale": "Three members at the advisory width floor, all ready, each measured on a run that was actually billed: Lake took 16 concurrent solver-backed modules on a 16-core machine and the kernel OOM-killed 22 Lean processes plus cvc5 itself (6 of 118 modules built, 77 OOM-kill events), a snapshot script paid for a full cold dependency build and then its own EXIT trap destroyed its only product, and preflight PASSed every check 40 seconds before the launch was refused for a dedicated-core limit another session had taken. Their declared file_scopes are disjoint -- the run script; the snapshot, dispose, reap and fingerprint surfaces; the Hetzner provider adapter and preflight -- so there is no in-batch unordered overlap. Not dependency-closed, by a deliberate choice: the 828 <- 825 edge authored this pass serializes the two writers of the run-record shape and the reap path, and 825 sits in batch 1 above rather than being pulled in here, so lint finding (h) fires on 828 while 827 and 829 keep the batch runnable. The mechanical protection of keeping 825 solo outranks an advisory finding. 827 is placed here on subject -- refusing rather than reporting is a safety property, not an economy feature -- even though its landing is what unblocks the economy chain two milestones down."
+        }
+      ]
+    },
+    {
+      "id": "M26",
+      "title": "A cloud-built proof is witnessed locally, not reported by the remote machine",
+      "aim": "Make a transported solve replay on a real local control, so the local toolchain accepts cloud-built artifacts without re-solving. Every run on record reports verify=FAIL, which leaves only paying the full cost twice or taking the remote machine's word that the proof checked.",
+      "gate": "A transported solve replays on a real control with the replay gate passing, so the local toolchain accepts the cloud-built artifacts without re-solving and without the remote machine's own report standing in for a local check.",
+      "progress": {
+        "status": "planned",
+        "note": "Expected to land PARTIAL: completing it needs a rental gated on a parked concurrency question owned elsewhere."
+      },
+      "review": {
+        "state": "none"
+      },
+      "batches": [
+        {
+          "task_ids": [
+            826
+          ],
+          "description": "The replay gate alone: witnessing is the aim, and sharing its territory would cost correctness",
+          "rationale": "Width 1 and stated: this is the correctness objective of the whole transport, and the only other live tasks in its territory are the economy tasks -- 810 and 812 both declare solver-offload-run.sh and cloud-offload.md, which this work also rewrites, so co-batching them would be an unordered in-batch collision and would let economy changes land on top of an unwitnessed replay. Correctness precedes economy. Placed after the safety milestone rather than ahead of it because completing this task needs a rental, and the bounded build, the surviving snapshot and the capacity refusal above are what make that rental affordable and non-destructive; its research and planning do not wait on them. No dependency edge was authored from 810 or 812 onto it: this task is expected to rest at PARTIAL at the rental boundary, and an edge onto a task that may never reach completed would block the economy chain indefinitely -- the same defect a scheduling-only edge onto 808 was removed for. flags --hard is set by the state-checkable criterion (task_type solver).",
+          "flags": "--hard"
+        }
+      ]
+    },
+    {
+      "id": "M27",
+      "title": "One warm machine solves many targets, and a plan declares what it pays for",
+      "aim": "Make remote solving economical rather than one rental per target: one warm machine builds many targets in a run, a warm queue serves solving across a cycle, and a plan phase declares the solving sites it will pay for.",
+      "gate": "One run builds multiple targets on one warm machine with cost attributed per target; a warm machine serves solving requests across tasks within a cycle; and a plan phase declares its solving sites, enforced at plan time.",
+      "progress": {
+        "status": "planned",
+        "note": "Waits on the bounded refusing run above: 810 follows 827, then 812 and 822 follow 810."
+      },
+      "review": {
+        "state": "none"
+      },
+      "batches": [
+        {
+          "task_ids": [
+            810,
+            812,
+            822
+          ],
+          "description": "Economy as one ordered chain: a rental serves many targets, a plan says what it pays for",
+          "rationale": "Three members in a strict order already carried by the graph: 810 follows 827, 812 follows 810 and 827, 822 follows 810. 810 and 812 both declare solver-offload-run.sh and cloud-offload.md, which is precisely why they are co-batched rather than separated -- the edge between them turns that overlap into an in-batch ordering constraint wave dispatch serializes, instead of two batches writing the same files in the same wave. Not dependency-closed: its head waits on 827 in the safety milestone above, so lint findings (g) and (h) fire and the renderer prints no command until 827 lands. That is an ordering constraint, not grounds to move 827 down here or to pad this batch -- the same treatment the slice milestone's coherence record already carries. 808 is deliberately excluded: it is PARTIAL with its own premise refuted by its own research, and its Phase 1 takes 47-minute local Lean solves as measurements, so co-batching it with compute-heavy siblings starved it to between 0.2 and 3.4 GiB available and poisoned its own figures."
+        }
+      ]
+    },
+    {
+      "id": "M28",
+      "title": "A value the system was handed, silently discarded",
+      "aim": "Close two measured silent losses in core: a state write whose spilled binding reads as null and still exits 0, and a destructive-git guard that permits a stash form which discards working-tree content for the paths it names.",
+      "gate": "A value spilled by state-write.sh is reachable by the template that consumes it, with the binding contract stated and covered by a test; and `git stash push --keep-index -- <pathspec>` carries a landed posture in both the guard and the rule text it is currently permitted by.",
+      "progress": {
+        "status": "planned",
+        "note": "Both ready, both single measured incidents in core, and their declared file scopes do not overlap."
+      },
+      "review": {
+        "state": "none"
+      },
+      "batches": [
+        {
+          "task_ids": [
+            819,
+            823
+          ],
+          "description": "Two silent losses in core: an unreadable spilled binding, an unguarded discarding stash",
+          "rationale": "Two members, both ready, dependency-closed, with one shared theme rather than a shared file: in each case something the system was handed is discarded with no signal and the mechanism exits 0 anyway. A spilled jq binding is absent from $ARGS.named, so a template reading it that way receives null and the write still succeeds; and a stash push --keep-index with a pathspec reverted a file's working-tree content mid-phase, recovered only because the agent happened to notice. Width 2 because exactly two live tasks carry that class: 824 was considered and left out, since reconciling a plan-size target against per-site edit lists is planning-document quality, a different subject at a lower cost of defect. Declared scopes are disjoint (state-write.sh, the meta-builder agent and its test, against the destructive-git guard and the git-workflow rule). Ranked above the extension house rules below because a write that records null is the top of the operator's own cost-of-defect ranking -- work the system records falsely."
+        }
+      ]
+    },
+    {
+      "id": "M29",
+      "title": "An extension carries the house rules its consumers keep asking for by hand",
+      "aim": "Put a convention a consumer asks for repeatedly into the extension that owns it: Logos Typst manual house rules in a new logos extension over typst, and a clean-tree recommendation before a NixOS rebuild in the nix extension.",
+      "gate": "A logos extension exists over typst carrying a manifest, docs and index entries plus a paths-scoped rule that reaches every agent working under a typst/ directory; and the nix extension recommends a clean git tree before a rebuild at its own preflight rather than leaving the operator to ask.",
+      "progress": {
+        "status": "planned",
+        "note": "Both ready and in disjoint extension trees; the Logos Manual is the first live consumer of the logos rules."
+      },
+      "review": {
+        "state": "none"
+      },
+      "batches": [
+        {
+          "task_ids": [
+            830,
+            813
+          ],
+          "description": "Two extension-owned conventions: Logos Typst house rules, a clean tree before a rebuild",
+          "rationale": "Two members, both ready, no edges, and co-batched on a shared theme rather than shared files: each exists because a consumer had to ask for the same thing by hand -- one set of conventions for every agent writing a Logos manual in Typst, and a commit before a rebuild that a session had to be told to make across four changed files. Declared scopes are disjoint (the new logos extension tree and the extensions README, against the nix extension's two tool guides, its rule and its preflight script). Width 2 with a reason: 775 was considered and left in no batch, because quieting a presentation surface is neither extension-owned convention work nor a measured cost of this class. No --hard: neither state-checkable criterion applies, since no member carries a formal-verification task_type and neither is literature-based implementation."
+        }
+      ]
+    },
     {
       "id": "M4",
       "title": "Close the commit-layer and detector chain the slice size bar waits on",
@@ -10579,21 +10727,23 @@
       "aim": "The solver capability extension landed with cloud offload, a cost model and implicit routing, and is loaded here. What remains before review: a teardown that trusted an identifier it can lose and left two rented servers up, and a git-tracked .opencode copy diverged from a renamed source store.",
       "gate": "Offload teardown is driven by the owned-resource listing, so no run leaves a rented server up when provisioning returns an empty identifier; and the diverged git-tracked .opencode z3 copy carries a landed ruling, either its removal or its coverage by a gate that names it.",
       "progress": {
-        "status": "planned",
-        "note": "The capability landed outside any batch; both members are residue of that landing -- a rented server left up, and a copy nothing checks."
+        "status": "closed",
+        "closed": "2026-12-12",
+        "note": "Both residues landed: teardown is driven by the unconditional owned-resource listing, and the diverged .opencode z3 copy is deleted."
       },
       "review": {
         "state": "prepared",
         "updated": "2026-12-10"
       },
-      "batches": [
+      "batches": [],
+      "gate_evidence": [
         {
-          "task_ids": [
-            800,
-            802
-          ],
-          "description": "The two residues of the z3-to-solver landing: dispose rented servers, rule the diverged copy",
-          "rationale": "Width 2 because exactly two live tasks trace to the z3-to-solver landing and nothing else shares their territory; both are ready and declare no dependency, so the rendered command runs today. They are co-batched on a shared extension rather than on shared files -- the offload scripts and the git-tracked .opencode copy share no path -- because each exists only as residue of the same rename and neither blocks the other. No --hard: neither state-checkable criterion applies (no formal-verification task_type, not literature-based implementation)."
+          "clause": "teardown is driven by the label-scoped owned-resource listing, consulted unconditionally rather than gated on a returned identifier",
+          "check_command": "grep -qE '^[[:space:]]*owned=\"\\$\\(provider_list_owned' agent-system/extensions/solver/scripts/lib/solver-offload-dispose-lib.sh"
+        },
+        {
+          "clause": "the diverged git-tracked .opencode z3 copy carries its landed ruling: no tracked file remains under it",
+          "check_command": "test -z \"$(git ls-files .opencode/extensions/z3)\""
         }
       ]
     },
