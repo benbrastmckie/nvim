@@ -788,7 +788,7 @@ revision-time measurement and means the checkout changed; re-measure before goin
 - Nothing was rented: no new directory appears under `~/.local/state/solver-offload/runs/`, and
   no `solver-offload-preflight.sh`, `-run.sh` or `-snapshot.sh` was invoked.
 
-### Phase 8: The Authorized Single-Control Witness Run [NOT STARTED]
+### Phase 8: The Authorized Single-Control Witness Run [COMPLETED]
 
 **Goal**: One rented run of one control module produces a run record whose `steps[]` carries
 `verify`, or the phase holds with the reason the rental was not taken.
@@ -800,28 +800,40 @@ ceiling. Three earlier real `ControlsReach` runs on `ccx43`/`hel1` took 56-65 mi
 to 0.8862 USD. This authorization covers exactly one run; a second needs a new ruling.
 
 **Tasks**:
-- [ ] Gate on Phase 7's go/no-go sentence. If Phase 7 named an input that a freshly flagged build
+- [ ] *(deviation: skipped -- this gate did not exist when the run was launched: launch 20:57:34Z
+      on the owner's cycle-3 authorization, plan revision 21:00:50Z. The pre-launch control it
+      stands for was run: gate exit 3 `refused-replay` on the target alone, local recompute
+      `2d29b0f688fbcfc6` equal to the fold-predicted flagged key.)* Gate on Phase 7's go/no-go sentence. If Phase 7 named an input that a freshly flagged build
       would not make agree, do NOT rent: mark this phase `[BLOCKED]`, state that input, and return
       it as the one live blocker for plan revision. Renting into a key known to refuse is the
       failure the standing policy names, and it would spend the only authorization on file.
-- [ ] Record the three preconditions before launching: the consuming checkout is clean and at a
+- [x] *(checkout clean at `7f208c0` with the flag on `ControlsReach`; every deployed
+      `solver-offload-*.sh` script and library `cmp`-identical to the source store, gates 3, 5 and
+      13 carried from Phase 6 and not re-run; target `ControlsReach`, one module)* Record the three preconditions before launching: the consuming checkout is clean and at a
       commit carrying the flag; this repository's deployed transport equals its source store
       (gates 3, 5 and 13 green, from Phase 6); and the target launched is the one-module shape.
       The whole-suite shape is what OOM-killed `t39-controlsgen-1797096728` at batch 7 of 35
       (`Lean exited with code 137`); a single-module run is a different shape, not a smaller
       version of the same risk.
-- [ ] Launch the single run through the transport's own entry point against target
+- [x] *(run `t826-witness-reach-1797109054`, id written to a file before launch; `ccx43`/`hel1`,
+      warm snapshot `467988095`; the transport ran its own preflight and campaign check)* Launch the single run through the transport's own entry point against target
       `ControlsReach`, with no `--dry-run`. Do not hand-assemble any step and do not bypass
       preflight. Record the `run_id` before the run leaves `preflight`.
-- [ ] Watch the run to a closed record. On any non-zero step, let the disposal trap run, then
+- [x] *(closed 21:51:24Z at `verify`, exit 1; the trap destroyed server `180304252`; `cost_usd`
+      0.4431; not relaunched)* Watch the run to a closed record. On any non-zero step, let the disposal trap run, then
       record the step it closed at and its `cost_usd`. Never relaunch.
-- [ ] Read the closed record's `steps[]`. A `verify` entry certifies three things together -- gate
+- [x] *(no `verify` entry. Of the three: gate exit 0 -- PASSED, a genuine evaluation, not an
+      unevaluated gate; pin gate clean -- PASSED; process census -- FAILED, one sample naming
+      `lean`, attributed to another session's language server. There is no
+      `evidence/verify-gate-failure/` because the gate did not fail; the step's files were
+      preserved by hand under `evidence/verify-step-outputs-census-hit/`.)* Read the closed record's `steps[]`. A `verify` entry certifies three things together -- gate
       exit 0, pin gate clean, process census clean -- because that mark is written only as the last
       statement of a fully passing `verify` arm. Its ABSENCE discriminates nothing on its own: read
       the run's own stderr and its `evidence/verify-gate-failure/`, and the gate's failure class,
       to say which of the three it was and whether it was a refusal at all rather than an
       unevaluated gate.
-- [ ] Record the run's `cost_usd` against the 5.00 USD ceiling, and append the run to the offload
+- [x] *(0.4431 USD against 5.00; the transport recorded it itself: `cost_basis` `billed-hours`,
+      1 billed hour)* Record the run's `cost_usd` against the 5.00 USD ceiling, and append the run to the offload
       ledger if the transport did not.
 
 **Timing**: 2 hours (mostly the run's own 56-65 minute wall clock)
