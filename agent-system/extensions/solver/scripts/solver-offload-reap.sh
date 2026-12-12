@@ -7,10 +7,27 @@
 #
 # Usage:
 #   solver-offload-reap.sh [--dry-run] [--all] [<run_id>]
-#     (no args)       reap every open run record (same as --all)
-#     --dry-run       report only, destroy nothing
-#     --all           every open run, not just one (default when no run_id given)
-#     <run_id>        reap only this one run
+#     (no args)       reap only the open run records THIS CALLER owns
+#     --all           reap every open run record, regardless of owner
+#     <run_id>        reap only this one run, regardless of owner
+#     --dry-run       report only, destroy nothing (combines with any mode above)
+#
+# WHICH RUNS A CALLER MAY REAP. The run-state directory is shared by every session of this user
+# on the machine, so "every open record" includes records another live session is still building
+# under. Each record carries the identity of whoever opened it (run.json's `owner`, stamped by
+# runstate_open from runstate_owner_identity: SOLVER_OFFLOAD_OWNER, else CLAUDE_CODE_SESSION_ID).
+# A reap with no run_id acts only on a record whose owner is non-empty and equals this caller's
+# own non-empty identity. An unstamped record and an identity-less caller both own nothing.
+# Every other open record is REPORTED in its own section and never touched. This is an ownership
+# predicate, not a lock: nothing waits and nothing is serialized.
+#
+# RECLAIMING AN ORPHAN. A record whose owning session is gone is reclaimed by naming it
+# (<run_id>) or by --all; both are unguarded on purpose, and --all prints each foreign record's
+# owner before acting on it. There is no staleness threshold: a healthy build leaves run.json
+# unwritten for the better part of an hour, so no age can tell a dead run from a live one.
+#
+# The ownership predicate decides only WHICH RUN RECORDS are reaped. Which resources a given run
+# owns is still decided by the label-scoped query alone.
 #
 # Idempotent: a record whose resources are already gone closes cleanly; a second invocation is
 # a no-op; a provider error on one record does not abort the others.
@@ -36,15 +53,21 @@ source "${SCRIPT_DIR}/lib/solver-offload-dispose-lib.sh"
 usage() {
   cat <<'EOF'
 Usage: solver-offload-reap.sh [--dry-run] [--all] [<run_id>]
+  (no args)   reap only the open run records this caller owns (owner == SOLVER_OFFLOAD_OWNER,
+              else CLAUDE_CODE_SESSION_ID); every other open record is reported, never touched
+  --all       reap every open run record regardless of owner (reclaims an orphaned record)
+  <run_id>    reap only this one run, regardless of owner (reclaims an orphaned record)
+  --dry-run   report only, destroy nothing
 EOF
 }
 
 DRY_RUN=0
+ALL=0
 RUN_ID=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run) DRY_RUN=1; shift ;;
-    --all) shift ;;  # default behavior when no run_id given; accepted for explicitness
+    --all) ALL=1; shift ;;
     --help|-h) usage; exit 0 ;;
     -*) echo "Error: unknown option: $1" >&2; usage >&2; exit 2 ;;
     *) RUN_ID="$1"; shift ;;
@@ -118,6 +141,11 @@ reap_one_run() {
   fi
 }
 
+# NOT_OWNED collects "<run_id>|<owner or unstamped>|<opened_at>" for every open record a reap
+# with no run_id skipped. It feeds the report section below and nothing else.
+NOT_OWNED=""
+CALLER_OWNER="$(runstate_owner_identity)"
+
 if [ -n "$RUN_ID" ]; then
   reap_one_run "$RUN_ID"
 else
@@ -125,11 +153,40 @@ else
   if [ -z "$OPEN_RUNS" ]; then
     echo "[INFO] no open run records found"
   else
+    OWNED_COUNT=0
     while IFS= read -r rid; do
       [ -n "$rid" ] || continue
-      reap_one_run "$rid"
+      rec_owner="$(runstate_get_field "$rid" owner)"
+      if [ -n "$CALLER_OWNER" ] && [ -n "$rec_owner" ] && [ "$rec_owner" = "$CALLER_OWNER" ]; then
+        OWNED_COUNT=$((OWNED_COUNT + 1))
+        reap_one_run "$rid"
+      elif [ "$ALL" -eq 1 ]; then
+        echo "[--all] run '${rid}' is not this caller's (owner: ${rec_owner:-unstamped}) -- acting on it regardless of owner"
+        reap_one_run "$rid"
+      else
+        NOT_OWNED+="${rid}|${rec_owner:-unstamped}|$(runstate_get_field "$rid" opened_at)"$'\n'
+      fi
     done <<< "$OPEN_RUNS"
+    if [ "$ALL" -eq 0 ] && [ "$OWNED_COUNT" -eq 0 ]; then
+      echo "[INFO] no open run record is owned by this caller"
+    fi
   fi
+fi
+
+if [ -n "$NOT_OWNED" ]; then
+  echo ""
+  echo "=== open run records not owned by this caller (reported only; NEVER reaped without a run_id or --all) ==="
+  # Reporting only. This section never touches UNDESTROYED or PROVIDER_ERROR and so never
+  # changes this script's exit code, under --dry-run or otherwise: another session's live run is
+  # not something this caller has left undone.
+  if [ -z "$CALLER_OWNER" ]; then
+    echo "  (this caller has no identity -- neither SOLVER_OFFLOAD_OWNER nor CLAUDE_CODE_SESSION_ID is set -- so it owns no run record)"
+  fi
+  while IFS='|' read -r _no_rid _no_owner _no_opened; do
+    [ -n "$_no_rid" ] || continue
+    echo "  - ${_no_rid}  owner: ${_no_owner}  opened_at: ${_no_opened:-unknown}"
+  done <<< "$NOT_OWNED"
+  echo "  reclaim one with '$(basename "${BASH_SOURCE[0]}") <run_id>', or every open record regardless of owner with '$(basename "${BASH_SOURCE[0]}") --all'"
 fi
 
 echo ""

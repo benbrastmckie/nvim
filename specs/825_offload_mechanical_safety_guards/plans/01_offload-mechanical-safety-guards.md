@@ -1,7 +1,7 @@
 # Implementation Plan: Task #825
 
 - **Task**: 825 - Offload mechanical safety guards
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/825_offload_mechanical_safety_guards/reports/01_offload-safety-guards-research.md
@@ -158,29 +158,29 @@ cumulative refusal. The remaining clauses belong to Batch 2.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Guard 1 -- Owner Stamp and Reap Predicate [NOT STARTED]
+### Phase 1: Guard 1 -- Owner Stamp and Reap Predicate [COMPLETED]
 
 **Goal**: A no-`run_id` reap destroys and closes only records stamped with the caller's own
 identity, reports every other open record, and leaves `--all` and an explicit `run_id` as the
 orphan routes.
 
 **Tasks**:
-- [ ] In `lib/solver-offload-runstate-lib.sh`, add one identity helper echoing
+- [x] In `lib/solver-offload-runstate-lib.sh`, add one identity helper echoing
       `${SOLVER_OFFLOAD_OWNER:-${CLAUDE_CODE_SESSION_ID:-}}`, and have `runstate_open` write an
       `owner` field (JSON `null` when the identity is empty). No signature change, so neither
       caller of `runstate_open` changes.
-- [ ] In `solver-offload-reap.sh`, turn `--all` into a real flag. With no `run_id` and no
+- [x] In `solver-offload-reap.sh`, turn `--all` into a real flag. With no `run_id` and no
       `--all`, reap only open records whose `owner` is non-empty and equals the caller's
       non-empty identity. An unstamped record and an identity-less caller both own nothing.
-- [ ] Print every skipped open record in its own section (run id, owner or `unstamped`,
+- [x] Print every skipped open record in its own section (run id, owner or `unstamped`,
       `opened_at`, and the two reclaim routes). The section never changes `UNDESTROYED`,
       `PROVIDER_ERROR`, or the exit code, under `--dry-run` or otherwise.
-- [ ] Under `--all`, print each foreign record's owner before acting on it. An explicit
+- [x] Under `--all`, print each foreign record's owner before acting on it. An explicit
       `run_id` stays unguarded and unchanged.
-- [ ] Update the script's header comment and `usage()` to state the three modes.
-- [ ] Leave `reap_one_run`'s disposal body, `lib/solver-offload-dispose-lib.sh`, the "still
+- [x] Update the script's header comment and `usage()` to state the three modes.
+- [x] Leave `reap_one_run`'s disposal body, `lib/solver-offload-dispose-lib.sh`, the "still
       running, not mine" section, and the snapshot section byte-unchanged.
-- [ ] In `tests/test-solver-offload-runstate.sh`, export `SOLVER_OFFLOAD_OWNER` once so the
+- [x] In `tests/test-solver-offload-runstate.sh`, export `SOLVER_OFFLOAD_OWNER` once so the
       existing bare-reap cases open and reap under one identity, then add cases: a foreign-owner
       record survives a bare reap (destroy log empty, record still open, listed as not owned,
       exit 0); the same under `--dry-run` prints no "would destroy" for it; `--all` reaps it; an
@@ -199,6 +199,7 @@ orphan routes.
 the one existing suite (27 cases at the starting commit), with no new file. Confirm with
 `git diff --stat` and the suite's own result line. If the predicate needs a new script, library,
 or record store, stop and report instead of growing it.
+*(measured at close: 78 inserted / 8 removed lines across the two scripts -- about 45 of them the reaper header, usage text, and the not-owned report section -- and 9 new cases, 27 -> 36; no new file, library, or record store)*
 
 **Files to modify**:
 - `agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh` - identity helper; `owner` stamped in `runstate_open`

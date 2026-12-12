@@ -54,24 +54,37 @@ _runstate_write_atomic() {
   return 0
 }
 
+# runstate_owner_identity -- echoes the identity of the caller for run-record OWNERSHIP purposes:
+# SOLVER_OFFLOAD_OWNER when set and non-empty, else CLAUDE_CODE_SESSION_ID, else nothing. This
+# is the one place the identity is derived; runstate_open stamps it on the record it creates and
+# the reaper compares it against the stamp. An empty identity owns nothing -- a caller with no
+# identity and a record with no stamp never match each other.
+runstate_owner_identity() {
+  echo "${SOLVER_OFFLOAD_OWNER:-${CLAUDE_CODE_SESSION_ID:-}}"
+}
+
 # runstate_open <run_id> <label> <provider> <server_type> <location> <target_repo> <target> --
 # creates the run directory and the initial run.json. Called BEFORE any provider create call.
-# phase_reached starts at "opened"; resources starts as an empty array.
+# phase_reached starts at "opened"; resources starts as an empty array; owner is the caller's
+# own identity (runstate_owner_identity), or JSON null when the caller has none.
 runstate_open() {
   local run_id="$1" label="$2" provider="$3" server_type="$4" location="$5" target_repo="$6" target="$7"
   local dir
   dir="$(_runstate_dir "$run_id")"
   mkdir -p "$dir" || { echo "ERROR: runstate_open: could not create run directory: ${dir}" >&2; return 1; }
 
-  local now
+  local now owner
   now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  owner="$(runstate_owner_identity)"
   local content
   content="$(jq -n \
     --arg run_id "$run_id" --arg label "$label" --arg provider "$provider" \
     --arg server_type "$server_type" --arg location "$location" \
     --arg target_repo "$target_repo" --arg target "$target" --arg now "$now" \
+    --arg owner "$owner" \
     '{run_id: $run_id, label: $label, provider: $provider, server_type: $server_type,
       location: $location, target_repo: $target_repo, target: $target,
+      owner: (if $owner == "" then null else $owner end),
       opened_at: $now, last_updated: $now, phase_reached: "opened",
       closed_at: null, resources: [], steps: [{phase: "opened", at: $now}]}')"
 

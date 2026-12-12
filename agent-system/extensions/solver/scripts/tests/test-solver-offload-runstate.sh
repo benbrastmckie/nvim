@@ -31,6 +31,12 @@ FAILED=0
 
 common_test_workdir_init
 
+# Every record this suite opens, and every reaper it invokes, runs under ONE explicit owner
+# identity unless a case says otherwise -- so no case depends on whether the ambient shell
+# happens to carry an agent session id.
+export SOLVER_OFFLOAD_OWNER="owner-self"
+unset CLAUDE_CODE_SESSION_ID
+
 # =====================================================================
 # atomic-write survival: a truncated temp file is never read as the record
 # =====================================================================
@@ -444,6 +450,116 @@ if echo "$STILL_OPEN" | grep -q "^reap-run-fail$" && ! echo "$STILL_OPEN" | grep
   common_test_pass "a provider error on one record does not prevent another record from closing cleanly"
 else
   common_test_fail "a provider error on one record does not prevent another record from closing cleanly" "$STILL_OPEN"
+fi
+
+# =====================================================================
+# Ownership: a reap with no run_id acts only on records stamped with the caller's own identity;
+# every other open record is reported and never touched; an explicit run_id and --all are the
+# two routes that reclaim a record this caller does not own.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-owner"
+mkdir -p "$XDG_STATE_HOME"
+# shellcheck source=/dev/null
+source "$RUNSTATE_LIB"
+
+# runstate_open stamps the caller's identity; null when the caller has none.
+( export SOLVER_OFFLOAD_OWNER="owner-other"; runstate_open "foreign-run" "lbl-foreign" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null )
+runstate_record_resource "foreign-run" "server" "lbl-foreign" 0 >/dev/null
+runstate_record_resource "foreign-run" "server" "43001" 1 >/dev/null
+( unset SOLVER_OFFLOAD_OWNER CLAUDE_CODE_SESSION_ID; runstate_open "unstamped-run" "lbl-unstamped" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null )
+runstate_record_resource "unstamped-run" "server" "lbl-unstamped" 0 >/dev/null
+runstate_record_resource "unstamped-run" "server" "43002" 1 >/dev/null
+( unset SOLVER_OFFLOAD_OWNER; export CLAUDE_CODE_SESSION_ID="session-fallback"; runstate_open "fallback-run" "lbl-fallback" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null )
+OWNER_FOREIGN="$(jq -r '.owner' "$(_runstate_file foreign-run)")"
+OWNER_UNSTAMPED="$(jq -r '.owner' "$(_runstate_file unstamped-run)")"
+OWNER_FALLBACK="$(jq -r '.owner' "$(_runstate_file fallback-run)")"
+if [ "$OWNER_FOREIGN" = "owner-other" ] && [ "$OWNER_UNSTAMPED" = "null" ] && [ "$OWNER_FALLBACK" = "session-fallback" ]; then
+  common_test_pass "runstate_open stamps owner from SOLVER_OFFLOAD_OWNER, falls back to CLAUDE_CODE_SESSION_ID, and writes null with neither"
+else
+  common_test_fail "runstate_open stamps owner from SOLVER_OFFLOAD_OWNER, falls back to CLAUDE_CODE_SESSION_ID, and writes null with neither" "foreign=$OWNER_FOREIGN unstamped=$OWNER_UNSTAMPED fallback=$OWNER_FALLBACK"
+fi
+runstate_close "fallback-run" >/dev/null
+
+# ---- a foreign-owner record and an unstamped record both survive a bare reap ----
+echo "43001 foreign-server server" > "$STUB_OWNED_FILE"
+echo "43001 foreign-server running cpx11 hel1" > "$STUB_ALL_FILE"
+rm -f "$STUB_DESTROY_FAIL"
+: > "$STUB_DESTROY_LOG"
+OWN_OUT="$(run_reaper2)"
+OWN_RC=$?
+OWN_OPEN="$(runstate_list_open)"
+if [ "$OWN_RC" -eq 0 ] && [ ! -s "$STUB_DESTROY_LOG" ] && grep -q "^foreign-run$" <<<"$OWN_OPEN" \
+   && grep -q "not owned by this caller" <<<"$OWN_OUT" && grep -q "foreign-run  owner: owner-other" <<<"$OWN_OUT"; then
+  common_test_pass "ownership: a foreign-owner record survives a bare reap (nothing destroyed, record still open, listed as not owned, exit 0)"
+else
+  common_test_fail "ownership: a foreign-owner record survives a bare reap (nothing destroyed, record still open, listed as not owned, exit 0)" "rc=$OWN_RC log=$(cat "$STUB_DESTROY_LOG") open=$OWN_OPEN out=$OWN_OUT"
+fi
+if grep -q "^unstamped-run$" <<<"$OWN_OPEN" && grep -q "unstamped-run  owner: unstamped" <<<"$OWN_OUT"; then
+  common_test_pass "ownership: an unstamped record is skipped by a bare reap and reported as unstamped"
+else
+  common_test_fail "ownership: an unstamped record is skipped by a bare reap and reported as unstamped" "open=$OWN_OPEN out=$OWN_OUT"
+fi
+if grep -q "solver-offload-reap.sh <run_id>" <<<"$OWN_OUT" && grep -q "solver-offload-reap.sh --all" <<<"$OWN_OUT"; then
+  common_test_pass "ownership: the not-owned report names both reclaim routes (<run_id> and --all)"
+else
+  common_test_fail "ownership: the not-owned report names both reclaim routes (<run_id> and --all)" "$OWN_OUT"
+fi
+
+# ---- the same under --dry-run: no "would destroy" for a record this caller does not own ----
+OWN_DRY_OUT="$(run_reaper2 --dry-run)"
+OWN_DRY_RC=$?
+if [ "$OWN_DRY_RC" -eq 0 ] && ! grep -q "would destroy" <<<"$OWN_DRY_OUT" && grep -q "foreign-run  owner: owner-other" <<<"$OWN_DRY_OUT" && [ ! -s "$STUB_DESTROY_LOG" ]; then
+  common_test_pass "ownership: a bare --dry-run reap prints no 'would destroy' for a foreign record and exits 0"
+else
+  common_test_fail "ownership: a bare --dry-run reap prints no 'would destroy' for a foreign record and exits 0" "rc=$OWN_DRY_RC out=$OWN_DRY_OUT"
+fi
+
+# ---- a caller with no identity at all owns nothing, even a stamped record ----
+runstate_open "self-run" "lbl-self" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+runstate_record_resource "self-run" "server" "lbl-self" 0 >/dev/null
+runstate_record_resource "self-run" "server" "43003" 1 >/dev/null
+echo "43003 self-server server" > "$STUB_OWNED_FILE"
+ANON_OUT="$(env -u SOLVER_OFFLOAD_OWNER -u CLAUDE_CODE_SESSION_ID SOLVER_OFFLOAD_PROVIDER=stubprov XDG_STATE_HOME="$XDG_STATE_HOME" bash "${STUB_SCRIPTS_DIR}/solver-offload-reap.sh" 2>&1)"
+ANON_RC=$?
+ANON_OPEN="$(runstate_list_open | tr '\n' ' ')"
+if [ "$ANON_RC" -eq 0 ] && [ ! -s "$STUB_DESTROY_LOG" ] && [ "$ANON_OPEN" = "foreign-run self-run unstamped-run " ] && grep -q "has no identity" <<<"$ANON_OUT"; then
+  common_test_pass "ownership: a caller with neither identity variable set reaps nothing (all three records still open, nothing destroyed)"
+else
+  common_test_fail "ownership: a caller with neither identity variable set reaps nothing (all three records still open, nothing destroyed)" "rc=$ANON_RC open=$ANON_OPEN log=$(cat "$STUB_DESTROY_LOG") out=$ANON_OUT"
+fi
+
+# ---- a bare reap takes the caller's own record and leaves the other two alone ----
+SELF_OUT="$(run_reaper2)"
+SELF_RC=$?
+SELF_OPEN="$(runstate_list_open | tr '\n' ' ')"
+if [ "$SELF_RC" -eq 0 ] && [ "$(cat "$STUB_DESTROY_LOG")" = "destroy 43003 server" ] && [ "$SELF_OPEN" = "foreign-run unstamped-run " ]; then
+  common_test_pass "ownership: a bare reap destroys and closes only the caller's own record while foreign and unstamped records stay open"
+else
+  common_test_fail "ownership: a bare reap destroys and closes only the caller's own record while foreign and unstamped records stay open" "rc=$SELF_RC open=$SELF_OPEN log=$(cat "$STUB_DESTROY_LOG") out=$SELF_OUT"
+fi
+
+# ---- orphan route 1: an explicit run_id reaps a record this caller does not own ----
+echo "43001 foreign-server server" > "$STUB_OWNED_FILE"
+: > "$STUB_DESTROY_LOG"
+run_reaper2 "foreign-run" >/dev/null 2>&1
+EXPL_OPEN="$(runstate_list_open | tr '\n' ' ')"
+if grep -q "destroy 43001 server" "$STUB_DESTROY_LOG" && [ "$EXPL_OPEN" = "unstamped-run " ]; then
+  common_test_pass "ownership: an explicit run_id reaps a foreign-owner record (orphan route, unguarded)"
+else
+  common_test_fail "ownership: an explicit run_id reaps a foreign-owner record (orphan route, unguarded)" "open=$EXPL_OPEN log=$(cat "$STUB_DESTROY_LOG")"
+fi
+
+# ---- orphan route 2: --all reaps regardless of owner, naming the owner before it acts ----
+echo "43002 unstamped-server server" > "$STUB_OWNED_FILE"
+: > "$STUB_DESTROY_LOG"
+ALL_OUT="$(run_reaper2 --all)"
+ALL_RC=$?
+ALL_OPEN="$(runstate_list_open)"
+if [ "$ALL_RC" -eq 0 ] && grep -q "destroy 43002 server" "$STUB_DESTROY_LOG" && [ -z "$ALL_OPEN" ] \
+   && grep -q "run 'unstamped-run' is not this caller's (owner: unstamped)" <<<"$ALL_OUT"; then
+  common_test_pass "ownership: --all reaps a record this caller does not own and prints its owner before acting"
+else
+  common_test_fail "ownership: --all reaps a record this caller does not own and prints its owner before acting" "rc=$ALL_RC open=$ALL_OPEN log=$(cat "$STUB_DESTROY_LOG") out=$ALL_OUT"
 fi
 
 # =====================================================================
