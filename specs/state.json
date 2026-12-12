@@ -11652,74 +11652,30 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797091276_04c57e",
-    "recorded_at": "2026-12-12T17:51:55Z",
+    "session_id": "sess_1797098692_74f0bd",
+    "recorded_at": "2026-12-12T22:22:58Z",
     "tasks": [
       {
-        "number": 827,
-        "title": "offload_run_refuse_and_bound",
+        "number": 826,
+        "title": "offload_replay_artifact_pinning",
         "outcome": "completed",
-        "milestone": "M25"
-      },
-      {
-        "number": 828,
-        "title": "offload_snapshot_lifecycle",
-        "outcome": "completed",
-        "milestone": "M25"
-      },
-      {
-        "number": 829,
-        "title": "offload_capacity_headroom_refusal",
-        "outcome": "completed",
-        "milestone": "M25"
+        "milestone": "M26"
       }
     ],
     "milestones": [
-      "M25"
+      "M26"
     ],
     "route_verdicts": [
       {
-        "task": 827,
-        "verdict": "light_plan",
+        "task": 826,
+        "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
         "to_group": "plan",
         "disposition": "accepted"
       },
       {
-        "task": 828,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 829,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 827,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 828,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 829,
+        "task": 826,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
