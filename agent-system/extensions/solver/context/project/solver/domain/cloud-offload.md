@@ -202,6 +202,30 @@ still destroyed regardless of classification, only the reporting differs. The st
 that prevents any `EXIT` trap from firing at all; it is not wired to run automatically from
 either of the other two scripts.
 
+**Which runs a reap may touch**: the run-state directory is one per user, shared by every
+session on the machine, so "every open record" includes records another live session is still
+building under. `runstate_open` therefore stamps each record with its opener's identity
+(`owner`: `SOLVER_OFFLOAD_OWNER` when set, else `CLAUDE_CODE_SESSION_ID`, else JSON `null`),
+and `solver-offload-reap.sh` has three modes keyed on it:
+
+- **No argument**: reaps only the open records whose `owner` is non-empty and equals the
+  caller's own non-empty identity. An unstamped record and an identity-less caller both own
+  nothing. Every other open record is listed (run id, owner or `unstamped`, `opened_at`, and the
+  two reclaim routes) in a section of its own that never touches the exit code, under
+  `--dry-run` or otherwise.
+- **`<run_id>`**: reaps that one record, regardless of owner.
+- **`--all`**: reaps every open record regardless of owner, printing each foreign record's owner
+  before acting on it.
+
+The last two are how a record whose owning session is gone gets reclaimed, and they are
+unguarded on purpose. There is no staleness threshold: a healthy build leaves `run.json`
+unwritten for most of an hour, so no age can tell a dead run from a live one. This is an
+ownership predicate, not a lock -- nothing waits and nothing is serialized -- and it sits one
+layer above disposal: it decides which RUN RECORDS a caller reaps, while which RESOURCES a run
+owns is still decided by the label query alone. A resumed agent session may carry a different
+session id from the one its earlier records were opened under; those records then read as not
+owned, which fails safe (reported, never destroyed) and is recovered by either reclaim route.
+
 **SSH on an ephemeral fleet**: every ssh/scp/rsync call uses `StrictHostKeyChecking=no` plus
 `UserKnownHostsFile=/dev/null`, deliberately: this account's small IPv4 pool reassigns the same
 address to a different server (and host key) across runs, and host-key pinning protects against
@@ -231,10 +255,11 @@ logging mechanism:
   never resolved into a fabricated rate.
 - **The ledger**: `scripts/solver-offload-ledger.sh` -- `record-cost`/`record-load` annotate an
   existing run's own `run.json` (via two additive `runstate_record_cost`/`runstate_record_load`
-  helpers) with `cost_usd`/`price_read_at`/`price_stale`/`local_load_signal`; `view` renders
-  every run as one row. The machine-load signal is captured ONCE, at provision time, from
-  `/proc/meminfo`'s `MemAvailable` -- a single snapshot explaining memory pressure at run start,
-  never a continuous trace.
+  helpers) with `cost_usd`/`cost_basis`/`price_read_at`/`price_stale`/`local_load_signal`; `view`
+  renders every run as one row; `check-campaign` sums one caller's recorded spend against a
+  cumulative ceiling (see "Cost State on Close" and "The Cumulative Ceiling" below). The
+  machine-load signal is captured ONCE, at provision time, from `/proc/meminfo`'s `MemAvailable`
+  -- a single snapshot explaining memory pressure at run start, never a continuous trace.
 - **The estimator**: `scripts/solver-offload-estimate.sh --target <name> ...` -- prints a
   labelled RANGE, never a point figure (`ledger-spread`, `ledger-spread (same-shape, not
   same-target)`, `stated-spread`, or an explicit `cannot estimate` when no basis applies),
@@ -244,6 +269,78 @@ logging mechanism:
   comparison against the ledger's own locally-measured wall time for the same target -- deciding
   a verdict only when `--local-value-per-hour` is given, otherwise printing both sides and
   stating plainly that the comparison is not being decided.
+
+### Cost State on Close
+
+A closed run record always says what the run cost, or says that it does not know. Three record
+fields carry that state: `cost_basis`, `cost_usd`, and, for an unknown, `cost_unknown_reason`.
+
+| `cost_basis` | `cost_usd` | Meaning |
+|---|---|---|
+| `billed-hours` | whole billed hours, opened to closed, at the shape's hourly rate | a machine existed |
+| `no-resource` | `0` | no machine ever existed for this run: a failed preflight, a create call that itself failed, a refused rental |
+| `unknown` | `null` | the cost could not be determined; `cost_unknown_reason` says why |
+
+`runstate_close` is the structural guarantee, because every closer goes through it. In the same
+atomic write that sets `closed_at`, a record it is closing that carries neither a `cost_basis`
+nor a numeric `cost_usd` gets `unknown` with reason `not-recorded-at-close`. It never overwrites
+an existing basis or cost, and it leaves a record that was already closed exactly as it is. Each
+of the four close sites -- the run script's and the snapshot script's `EXIT` traps and the
+reaper's two close paths -- then calls `record-cost` best-effort, which replaces that default
+with a real outcome. A missing or failing ledger call leaves the explicit unknown standing and
+never changes the closer's own exit status.
+
+"A machine existed" is decided by the record OR by the closing site's own disposal evidence,
+never by the record alone. `record-cost` bills when the record holds a server entry with a
+known id, or when the closer passes `--resource-destroyed` because it saw disposal destroy
+something. The second arm is load-bearing: a create call that succeeds without returning a
+parseable id leaves an intent-only `resources[]` entry -- disposal deliberately never resolves
+it to the real id -- on a run whose machine was real, was billed, and was destroyed through the
+label query. Keyed on the record alone, that run would be written down as costing nothing.
+
+Two further reasons produce `unknown`. `price-table-miss`: a machine existed but its shape has
+no price-table entry; the reason is written to the record before `record-cost` returns
+non-zero, so the miss is not left on stderr alone. `server-gone-before-reap`: the reaper found
+nothing for a record that names a machine. When that machine was destroyed is unknowable from
+the record, and billing opened-to-reaped instead would charge a day-old orphan for a day it did
+not run, so the reaper closes it as unknown and does not call `record-cost`. An operator who
+knows the machine ran the whole interval resolves it with `record-cost <run_id>`.
+
+Readers follow the same distinction. `view` shows `unknown` in the cost column with a
+`COST-UNKNOWN(<reason>)` flag, and flags a zero-cost run `NO-RESOURCE`. The estimator takes a
+cost sample only from a `billed-hours` record or from a record with a numeric cost and no
+`cost_basis`, so an explicit zero never drags the low end of a range to nothing. A closed record
+carrying neither a `cost_basis` nor a numeric cost reads as `-` in `view`, is not a cost sample,
+and counts as an unknown in the cumulative check below.
+
+### The Cumulative Ceiling
+
+`solver-offload-ledger.sh check-campaign <run_id> <ceiling_usd>` answers one question before a
+rental: would this caller's recorded spend, plus one billed hour of the run's own shape, exceed
+the ceiling? The campaign is every run record whose `owner` equals the run's own `owner`, so
+nothing is persisted for it and nothing waits on it. Summed over those records, excluding the
+run itself and every candidate record:
+
+- a closed `billed-hours` record, or a closed record with a numeric cost and no `cost_basis`,
+  counts its `cost_usd`;
+- a closed `no-resource` record counts zero;
+- an OPEN record counts the billed hours elapsed since it opened, at its own shape's rate. It is
+  charged, never refused on: two offloads running at once under one identity is ordinary, and
+  refusing on an open sibling would serialize them.
+
+The check refuses, naming the record, when any counted record's cost is unknown or its shape has
+no price-table entry -- a sum with a hole in it is not a sum -- and refuses when the total
+exceeds the ceiling. A run with no `owner` belongs to no campaign: the check says so and admits
+it. Every outcome prints spent, next, and ceiling.
+
+Both rental entry points call it before any provider create call: `solver-offload-run.sh` at the
+end of its `preflight` step, and `solver-offload-snapshot.sh --create` once its `EXIT` trap is
+armed. The ceiling is the policy file's `campaign_ceiling_usd`. With none readable the check is
+skipped and one `[INFO]` line says so; with one readable, any failure to evaluate -- including a
+missing ledger -- is a refusal, and the refused run's record closes as `no-resource`. Two
+preflights that pass at the same instant can together overshoot the ceiling by one rental;
+closing that would take a lock, which this transport does not have. What a refusal means for
+the agent that hit it is `offload-authorization.md`'s subject, under "The Cumulative Ceiling".
 
 ### The Unit
 

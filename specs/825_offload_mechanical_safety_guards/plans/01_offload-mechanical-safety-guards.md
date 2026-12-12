@@ -367,34 +367,34 @@ record store, stop and report.
 
 ---
 
-### Phase 4: Document the Guards, Redeploy This Repository, and Close [NOT STARTED]
+### Phase 4: Document the Guards, Redeploy This Repository, and Close [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: The two context notes state each guard as the current design, their registration
 descriptions match, this repository's deployed tree carries all three guards, and the summary
 names what stays exposed.
 
 **Tasks**:
-- [ ] `cloud-offload.md`: state the reaper's ownership rule and its three modes beside the
+- [x] `cloud-offload.md`: state the reaper's ownership rule and its three modes beside the
       existing Disposal paragraph; state the three cost outcomes, the `runstate_close` default,
       and the `owner`, `cost_basis`, and `cost_unknown_reason` record fields under Cost Model.
-- [ ] `offload-authorization.md`: add `campaign_ceiling_usd` to The Policy File, state the
+- [x] `offload-authorization.md`: add `campaign_ceiling_usd` to The Policy File, state the
       cumulative check and where a refusal lands in The Authorization Ladder, and keep the
       sentence about what code enforces true.
-- [ ] Write both as the current design only: no task numbers, no "previously" or "no longer"
+- [x] Write both as the current design only: no task numbers, no "previously" or "no longer"
       phrasing, and no real provider name.
-- [ ] Read each note's `README.md` row and `index-entries.json` `summary` against the new
+- [x] Read each note's `README.md` row and `index-entries.json` `summary` against the new
       content and update whichever enumeration the new sections make incomplete; record the
       conclusion for each of the four descriptions in the summary.
-- [ ] Correct both notes' `line_count` with
+- [x] Correct both notes' `line_count` with
       `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md,agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md`.
       The deployed copy is the true read here: this plan edits no part of that tool, and its
       source-store copy refuses to run in place.
-- [ ] Re-read tree state and confirm nothing outside this task's `file_scope` is staged, then
+- [x] Re-read tree state and confirm nothing outside this task's `file_scope` is staged, then
       run `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool timeout raised
       to 600000.
-- [ ] Confirm each edited script, library, and the policy file is byte-identical between the
+- [x] Confirm each edited script, library, and the policy file is byte-identical between the
       source store and this repository's deployed tree with `cmp`.
-- [ ] In the implementation summary, name `sapience-hackathon` and `sf1-engine` as still exposed
+- [x] In the implementation summary, name `sapience-hackathon` and `sf1-engine` as still exposed
       to a foreign bare reap until each is reloaded from inside itself, give the command, and
       note that `sf1-engine`'s deploy was already stale (Decision 6). Also state the snapshot
       call site's coverage, the ceiling's initial value, and that legacy records are not
@@ -410,6 +410,7 @@ names what stays exposed.
 and both `README.md` rows need an added clause; confirm by reading each description against the
 finished note. The redeploy touches no source-store file; if it surfaces drift the source store
 must absorb, the file is one already listed below or in an earlier phase.
+*(measured at close: the two notes gained 141 lines between them -- `cloud-offload.md` 578 -> 675, `offload-authorization.md` 153 -> 197 -- against "roughly 40"; both `summary` fields and both `README.md` rows gained a clause, and two `README.md` script rows (reaper, ledger) were brought in step. The redeploy touched no source-store file; it rewrote the tracked `.claude-extensions.json`.)*
 
 **Files to modify**:
 - `agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md` - reaper ownership rule; cost outcomes and new record fields
@@ -433,6 +434,21 @@ must absorb, the file is one already listed below or in an earlier phase.
   non-orchestrated run with no orchestration close to defer to, the complete set runs directly
   in this phase instead.
 
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| `test-gate-cache-equivalence.sh` observed green inside the scoped `verify-touched.sh` run | The suite cannot return a verdict on this host: it is killed at `run-all.sh`'s 600 s per-suite bound, in the pool and alone. It is registered `load-sensitive` in `known-failures.txt` (cost hint 543 s), it exercises `verify-deploy.sh` gate caching in a `git worktree add --detach HEAD` fixture, and it reads no file this plan touches; it was selected only because the docs and index paths map to it. Every case it reached passed. | Scoped run: `[run-all] 36 passed, 1 failed (1 expected, 0 NEW), 0 skipped, 37 total`, the one failure being `TIMEOUT: ... exceeded the 600s per-suite bound and was killed` after 11 `[PASS]` cases. Isolated run (`run-all.sh --only test-gate-cache-equivalence.sh`): `0 passed, 1 failed (1 expected, 0 NEW)`, same `TIMEOUT` line after 13 `[PASS]` cases. `known-failures.txt` row 33. |
+
+**Verification notes (this dispatch)**:
+- `deploy-headless.sh` exit 0, `RESULT=landed_verify_clean`, inline `[verify-deploy] PASS -- 43 check(s), 0 failure(s)`. It was the last source-store-affecting step; no source-store edit followed it.
+- `cmp`: all 13 edited scripts and suites, the policy file, and both notes are byte-identical between the source store and `.claude/`.
+- `generate-context-line-counts.sh --check`: `CHECK PASSED: all line_count values are exact`.
+- `verify-deploy.sh --skip-slow --only-gate 3,4,5,13,26`: `PASS -- 6 check(s), 0 failure(s)`. This discharges the drift gates deferred from Phases 1-3.
+- `verify-touched.sh --task-dir ... <18 paths>` (the scoped tier this dispatch's batch-gate-deferral directive names): selected set 36 passed, 1 expected, 0 NEW of 37; OWED fallback set (`--cost-class free`) 102 passed, 0 failed of 102. `cloud-offload.md` has no map row and was recorded OWED in `records/full-sweep-owed.jsonl`; it is deferred to the once-per-batch close, not forgiven.
+- The complete gate set was DEFERRED to the batch stage and not run independently here.
+
+
 ## Testing & Validation
 
 Baseline measured at plan time, commit `ba626c9be`, source-store run: the 12 suites the selector
@@ -442,19 +458,19 @@ run-dryrun 35, policy 13, estimate 8; `lint-shellcheck.sh` over the solver scrip
 reports 0 findings across 30 files; `generate-context-line-counts.sh --check` and gates 3, 4, 5,
 13, and 26 are green.
 
-- [ ] Guard 1: a foreign-owner record survives a bare reap, with and without `--dry-run`; the
+- [x] Guard 1: a foreign-owner record survives a bare reap, with and without `--dry-run`; the
       destroy log stays empty; `--all` and an explicit `run_id` each reclaim it.
-- [ ] Guard 1: an unstamped record and an identity-less caller each result in nothing reaped.
-- [ ] Guard 2: every close path's record carries `cost_basis`; the id-parse-failure run is
+- [x] Guard 1: an unstamped record and an identity-less caller each result in nothing reaped.
+- [x] Guard 2: every close path's record carries `cost_basis`; the id-parse-failure run is
       `billed-hours`; a failed provision is `no-resource`; a price miss is `unknown` with a
       reason; a vanished server is `unknown` with `server-gone-before-reap`.
-- [ ] Guard 2: a zero-cost record does not move the estimator's range.
-- [ ] Guard 3: seeded same-owner spend over the ceiling refuses at `preflight` with an empty
+- [x] Guard 2: a zero-cost record does not move the estimator's range.
+- [x] Guard 3: seeded same-owner spend over the ceiling refuses at `preflight` with an empty
       create log; another owner's spend is not counted; an open sibling is charged; an absent
       field skips the check.
-- [ ] All pre-existing cases in the five extended suites still pass.
-- [ ] No test makes a network call or rents a machine.
-- [ ] After the redeploy, the deployed and source copies of every edited script match.
+- [x] All pre-existing cases in the five extended suites still pass.
+- [x] No test makes a network call or rents a machine.
+- [x] After the redeploy, the deployed and source copies of every edited script match.
 
 ## Artifacts & Outputs
 

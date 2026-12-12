@@ -181,7 +181,7 @@
     },
     {
       "path": "project/solver/domain/cloud-offload.md",
-      "line_count": 578,
+      "line_count": 675,
       "load_when": {
         "agents": [
           "solver-research-agent",
@@ -194,7 +194,7 @@
       },
       "domain": "project",
       "subdomain": "solver",
-      "summary": "The cloud offload transport: provider adapter seam, two-sided root-package guard, a whole-closure dependency fingerprint (every pin, not only the native-building subset, measured against the real target repository's own history) deciding warm-snapshot reuse, resumable nine-step run script with its post-unstage replay gate, per-input trace diagnostic, and unconditional remote evidence capture (build log, cache-env values, per-module traces, import-dynlibs digests and CPU identity) riding on every build, warm image, the cost model (price table, cost library, ledger, estimator), cross-machine freshness (the native dynlib content-hash mechanism, the LAKE_ARTIFACT_CACHE 2x2, the three-tier refusal taxonomy, a real round trip's own per-key byte-identical-output divergence with claims marked at their measured strength, the evidence gap and what closes it, the conditional replay ceiling, the two ranked fix shapes with pinning parked pending an owner ruling, and the module-set divergence named as a separate excluded cause), and the toolchain's own caveats",
+      "summary": "The cloud offload transport: provider adapter seam, two-sided root-package guard, a whole-closure dependency fingerprint (every pin, not only the native-building subset, measured against the real target repository's own history) deciding warm-snapshot reuse, resumable nine-step run script with its post-unstage replay gate, per-input trace diagnostic, and unconditional remote evidence capture (build log, cache-env values, per-module traces, import-dynlibs digests and CPU identity) riding on every build, label-scoped disposal and the reaper's ownership rule (three modes keyed on each run record's owner stamp), warm image, the cost model (price table, cost library, ledger, estimator, the explicit cost state every close leaves on a run record, and the cumulative ceiling check run before each rental), cross-machine freshness (the native dynlib content-hash mechanism, the LAKE_ARTIFACT_CACHE 2x2, the three-tier refusal taxonomy, a real round trip's own per-key byte-identical-output divergence with claims marked at their measured strength, the evidence gap and what closes it, the conditional replay ceiling, the two ranked fix shapes with pinning parked pending an owner ruling, and the module-set divergence named as a separate excluded cause), and the toolchain's own caveats",
       "keywords": [
         "cloud-offload",
         "lake",
@@ -240,7 +240,7 @@
     },
     {
       "path": "project/solver/domain/offload-authorization.md",
-      "line_count": 153,
+      "line_count": 197,
       "load_when": {
         "agents": [
           "solver-research-agent",
@@ -254,7 +254,7 @@
       },
       "domain": "project",
       "subdomain": "solver",
-      "summary": "The cloud offload authorization ladder: the policy file (standing ceiling, default shape, default solving site), the --offload-ceiling and --solve-local per-invocation overrides, the 2026-12-10 default-solve-site ruling and its four surfaces (the policy field, the dispatch block, the explicit ask, and a plan's own per-phase annotation, with the plan annotation's precedence over the dispatch block's resolved site stated), under-ceiling vs. over-ceiling behavior (the over-ceiling arm always records the candidate, then either parks with a blocking user_decision or takes an announced local fallback on one of four admitted reasons), and D1's obligation-scoped .decisions.json amendment that keeps a one-time authorization from reading as a standing blank cheque",
+      "summary": "The cloud offload authorization ladder: the policy file (standing per-run ceiling, cumulative ceiling, default shape, default solving site), the --offload-ceiling and --solve-local per-invocation overrides, the 2026-12-10 default-solve-site ruling and its four surfaces (the policy field, the dispatch block, the explicit ask, and a plan's own per-phase annotation, with the plan annotation's precedence over the dispatch block's resolved site stated), under-ceiling vs. over-ceiling behavior (the over-ceiling arm always records the candidate, then either parks with a blocking user_decision or takes an announced local fallback on one of four admitted reasons), the cumulative ceiling the transport itself checks before each rental (what the campaign is, where a refusal lands, and how the two ceilings differ in what holds them), and D1's obligation-scoped .decisions.json amendment that keeps a one-time authorization from reading as a standing blank cheque",
       "keywords": [
         "cloud-offload",
         "authorization",

@@ -4,11 +4,17 @@
 
 `offload-policy.json` (sibling to `offload-pricing.json`, same provenance/staleness field
 shape) carries the standing authorization: `ceiling_usd` (the maximum one offload run may cost
-without a blocking `user_decision`), `default_shape` (`provider`/`server_type`/`location`), and
+without a blocking `user_decision`), `campaign_ceiling_usd` (the maximum the runs opened by one
+caller identity may cost in total — see The Cumulative Ceiling below), `default_shape`
+(`provider`/`server_type`/`location`), and
 `currency`, and `default_solve_site` (where solving belongs — see The Default Solving Site
 below). Read absent-safely by `solver-offload-policy-lib.sh` (`solver_offload_ceiling_usd`,
 `solver_offload_default_shape`, `solver_offload_default_solve_site`): a malformed file, a
 missing numeric `ceiling_usd`, or the file simply not existing all produce the SAME outcome.
+`solver_offload_campaign_ceiling_usd` is a fourth reader that validates only its own field and
+reads the file directly: an absent `campaign_ceiling_usd` means no cumulative check is made, a
+non-numeric one is noted on stderr and then treated as absent, and neither condition affects the
+other three readers.
 
 **An absent policy file means nothing is offloaded.** This is the file's own default posture,
 not a fallback value substituted in its place — there is no built-in ceiling, shape, or
@@ -119,6 +125,44 @@ escapes are never a silent agent-side fallback by construction — one is an exp
 ask, the other a turn-boundary answer — and the third is an agent-side fallback by design, but
 never a SILENT one: the named reason and the recorded candidate are what keep it distinguishable
 from the fallback the ruling forbids.
+
+### The Cumulative Ceiling
+
+The two cases above bound ONE run. Nothing in them bounds how many under-ceiling runs an agent
+chains, and a chain of individually authorized rentals is exactly how a campaign comes to spend
+a multiple of what its plan budgeted. `campaign_ceiling_usd` bounds the chain.
+
+Before each rental — `solver-offload-run.sh`'s `preflight` step, and
+`solver-offload-snapshot.sh --create`, both ahead of any provider create call — the transport
+runs `solver-offload-ledger.sh check-campaign` against the policy's value. The check sums the
+recorded cost of every run record opened under the caller's own identity, adds one billed hour
+of the requested shape, and refuses the rental when the total exceeds the ceiling. The sum's
+rules (what an open sibling, a zero-cost run, and an unknown cost each contribute) are in
+`cloud-offload.md` under "The Cumulative Ceiling".
+
+- **What the campaign is.** The caller identity is the agent session (`CLAUDE_CODE_SESSION_ID`,
+  or `SOLVER_OFFLOAD_OWNER` when set), so the ceiling spans every dispatch and every
+  `/orchestrate` invocation that session makes, and the subagents of one session share it.
+  Nothing is persisted for it — no counter, no sticky state in `specs/state.json`; the run
+  records are its only input.
+- **Where a refusal lands.** A refusal is the over-ceiling arm (case 2 above), reached by a
+  different comparison: record the candidate, then park with a blocking `user_decision` or take
+  the announced local fallback, whose admitted reason here is that the estimate exceeds the
+  authorized ceiling and it has not been raised. A refusal is never retried around — not under
+  a fresh run id, not under a different owner identity, not by editing the policy file in the
+  middle of a dispatch.
+- **A refusal that names a record.** When the check refuses because one of the caller's records
+  has an unknown cost or an unpriced shape, the sum cannot be taken at all. That is the
+  operator's to resolve (`solver-offload-ledger.sh record-cost <run_id>`, or a price-table
+  entry), not the agent's; the agent takes the over-ceiling arm exactly as above.
+- **Raising it.** The operator edits `campaign_ceiling_usd` in the policy file. `--offload-ceiling`
+  overrides `ceiling_usd` only and does not touch it; there is no per-invocation override for
+  the cumulative ceiling.
+
+The two ceilings differ in what holds them. The per-run comparison is the agent's own, made from
+its dispatch text: no code compares an estimate against `ceiling_usd`. The cumulative ceiling is
+checked by the transport itself, so a rental the check does not admit does not happen. With no
+`campaign_ceiling_usd` readable the check is skipped and the chain is unbounded.
 
 ## D1's Amendment: Recording the Turn-Boundary Answer Without a Blank Cheque
 
