@@ -146,6 +146,28 @@ export SOLVER_OFFLOAD_PRICING_TABLE="$RUN_PRICING"
 
 run_dryrun() {
   local run_id="$1"; shift
+  # --force-cold: the stub's provider_snapshot_find always returns no match (it is a no-op:
+  # `provider_snapshot_find() { :; }`), so every case in this suite not specifically testing the
+  # Phase 2 cold-boot-refusal behavior needs the one explicit opt-in to the cold path that
+  # survives a snapshot miss, preserving this suite's pre-existing cold-create behavior. The
+  # dedicated refusal case below (run_dryrun_no_force_cold) omits this flag.
+  env SOLVER_OFFLOAD_PROVIDER=stubrun \
+      XDG_STATE_HOME="$XDG_STATE_HOME" \
+      STUB_DESTROY_LOG="$STUB_DESTROY_LOG" \
+      STUB_CREATE_LOG="$STUB_CREATE_LOG" \
+      STUB_OWNED_FILE="${STUB_OWNED_FILE:-${WORKDIR}/owned.txt}" \
+      SOLVER_OFFLOAD_TEST_FAIL_AT="${SOLVER_OFFLOAD_TEST_FAIL_AT:-}" \
+      bash "${STUB_SCRIPTS_DIR}/solver-offload-run.sh" \
+        --repo "$TEST_REPO" --package LogosAgentSystems --target LogosAgentSystems \
+        --dry-run --run-id "$run_id" --force-cold "$@" 2>&1
+}
+
+# run_dryrun_no_force_cold <run_id> [extra args...] -- same as run_dryrun but WITHOUT
+# --force-cold, for exercising the Phase 2 cold-boot-refusal path itself (the stub's
+# provider_snapshot_find always misses, so this always hits the no-snapshot-no-force-cold
+# refusal branch).
+run_dryrun_no_force_cold() {
+  local run_id="$1"; shift
   env SOLVER_OFFLOAD_PROVIDER=stubrun \
       XDG_STATE_HOME="$XDG_STATE_HOME" \
       STUB_DESTROY_LOG="$STUB_DESTROY_LOG" \
@@ -307,6 +329,37 @@ check_destroy_after_failure "provision" 0
 # "provision-unreachable" (provider_create succeeds, provider_wait_ready fails) -- a resource
 # WAS created and must be destroyed.
 check_destroy_after_failure "provision-unreachable" 1
+
+# =====================================================================
+# (6b) REFUSAL: Phase 2 cold-boot refusal. Without --force-cold and with no fingerprint-matching
+# snapshot (the stub's provider_snapshot_find always misses), provision must REFUSE outright
+# rather than falling back into a cold image this script cannot finish building (no elan) --
+# the pre-fix behavior was an [INFO] line followed by a provider_create call that would die later
+# at "build". No resource is ever created.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-cold-refusal"; mkdir -p "$XDG_STATE_HOME"
+export STUB_OWNED_FILE="${WORKDIR}/owned-cold-refusal.txt"
+: > "$STUB_OWNED_FILE"
+: > "$STUB_CREATE_LOG"; : > "$STUB_DESTROY_LOG"
+unset SOLVER_OFFLOAD_TEST_FAIL_AT
+OUT6B="$(run_dryrun_no_force_cold "cold-refusal-run")"
+CODE6B=$?
+if [ "$CODE6B" -ne 0 ] && [ ! -s "$STUB_CREATE_LOG" ] && grep -qF "[FAIL] provision: no fingerprint-matching snapshot found" <<<"$OUT6B" && grep -qF "refusing to fall back to an unsurvivable cold image" <<<"$OUT6B"; then
+  common_test_pass "(6b) no matching snapshot and no --force-cold: provision refuses outright, naming the remedy, and provider_create is never called"
+else
+  common_test_fail "(6b) no matching snapshot and no --force-cold: provision refuses outright" "code=$CODE6B create-log=$(cat "$STUB_CREATE_LOG" 2>/dev/null) out=$OUT6B"
+fi
+
+# (6c) --force-cold still works as the one explicit opt-in: the same no-snapshot-match
+# situation now proceeds (with a [WARN], not a [FAIL]) into the cold-create path.
+: > "$STUB_CREATE_LOG"
+OUT6C="$(run_dryrun_no_force_cold "cold-forced-run" --force-cold)"
+CODE6C=$?
+if [ "$CODE6C" -eq 0 ] && [ -s "$STUB_CREATE_LOG" ] && grep -qF "[WARN] provision: --force-cold given" <<<"$OUT6C"; then
+  common_test_pass "(6c) --force-cold opts into the cold path with a [WARN], not a [FAIL], and the run proceeds"
+else
+  common_test_fail "(6c) --force-cold opts into the cold path with a [WARN], not a [FAIL]" "code=$CODE6C create-log=$(cat "$STUB_CREATE_LOG" 2>/dev/null) out=$OUT6C"
+fi
 
 # =====================================================================
 # (7) REGRESSION: provider_create succeeds (the resource is genuinely created, discoverable via

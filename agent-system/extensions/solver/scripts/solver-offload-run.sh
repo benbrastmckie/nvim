@@ -57,11 +57,16 @@ usage() {
 Usage: solver-offload-run.sh --repo DIR --package ROOTPKG --target TARGET
                               [--server-type TYPE] [--location LOC] [--ssh-key NAME]
                               [--run-id ID] [--dry-run] [--force-cold]
+                              [--build-deadline-seconds N]
 
 --force-cold skips the snapshot-preference check entirely and always boots a cold base image --
 needed whenever <SERVER_TYPE>'s disk is smaller than the snapshot's origin server's disk
 (confirmed live: the provider refuses "image disk is bigger than server type disk" outright, so a
 small cheap type can never boot a snapshot taken from a larger type).
+
+--build-deadline-seconds N bounds the "build" step's local poll for the remote sentinel (default
+7200, overridable also via SOLVER_OFFLOAD_BUILD_DEADLINE_SECONDS). A build still running when the
+deadline expires now FAILS the run rather than being recorded as passed.
 EOF
 }
 
@@ -74,6 +79,7 @@ SSH_KEY_NAME="hamsa"
 RUN_ID=""
 DRY_RUN="${SOLVER_OFFLOAD_DRY_RUN:-0}"
 FORCE_COLD=0
+BUILD_DEADLINE_SECONDS="${SOLVER_OFFLOAD_BUILD_DEADLINE_SECONDS:-7200}"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -86,6 +92,7 @@ while [ $# -gt 0 ]; do
     --run-id) RUN_ID="$2"; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
     --force-cold) FORCE_COLD=1; shift ;;
+    --build-deadline-seconds) BUILD_DEADLINE_SECONDS="$2"; shift 2 ;;
     --help|-h) usage; exit 0 ;;
     *) echo "Error: unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -96,6 +103,13 @@ if [ -z "$REPO" ] || [ -z "$ROOT_PKG" ] || [ -z "$TARGET" ]; then
   usage >&2
   exit 2
 fi
+case "$BUILD_DEADLINE_SECONDS" in
+  ''|*[!0-9]*|0)
+    echo "Error: --build-deadline-seconds (or SOLVER_OFFLOAD_BUILD_DEADLINE_SECONDS) must be a positive integer, not '${BUILD_DEADLINE_SECONDS}'" >&2
+    usage >&2
+    exit 2
+    ;;
+esac
 REPO="$(cd "$REPO" 2>/dev/null && pwd)" || { echo "Error: --repo does not exist: ${REPO}" >&2; exit 2; }
 
 if [ -z "$RUN_ID" ]; then
@@ -340,9 +354,22 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       if [ -n "$SNAPSHOT_ID" ]; then
         echo "[INFO] provision: using fingerprint-matching snapshot ${SNAPSHOT_ID} (${FP_TOKEN_FOR_PROVISION})"
         SERVER_ID="$(provider_create_from_snapshot "$RUN_LABEL" "$SERVER_TYPE" "$LOCATION" "$local_name" "$SSH_KEY_NAME" "$SNAPSHOT_ID")"
-      else
-        echo "[INFO] provision: no fingerprint-matching snapshot found -- using a cold image (fingerprint: ${FP_TOKEN_FOR_PROVISION:-<undeterminable>})"
+      elif [ "$FORCE_COLD" -eq 1 ]; then
+        # --force-cold is the one explicit opt-in to a cold base image. A cold image has no
+        # elan (see Decision 2: this script deliberately does not duplicate
+        # solver-offload-snapshot.sh's own cold-boot bootstrap), so the "build" step's
+        # BUILD_CMD -- which unconditionally assumes elan is already installed -- will fail.
+        echo "[WARN] provision: --force-cold given -- booting a cold base image with no elan installed; the build step's BUILD_CMD assumes elan is already present and will fail unless this repository's own tooling installs it first" >&2
         SERVER_ID="$(provider_create "$RUN_LABEL" "$SERVER_TYPE" "$LOCATION" "$local_name" "$SSH_KEY_NAME")"
+      else
+        # REFUSE rather than report: no fingerprint-matching snapshot exists, and without
+        # --force-cold this script will not fall into a cold image it cannot finish building
+        # (the cold path has no elan -- see solver-offload-snapshot.sh:183-185 for the
+        # bootstrap this script deliberately does not duplicate). Remedy: create a matching
+        # snapshot first via solver-offload-snapshot.sh --create, or pass --force-cold to
+        # accept a cold image anyway (it will fail at "build" unless bootstrapped out of band).
+        echo "[FAIL] provision: no fingerprint-matching snapshot found (fingerprint: ${FP_TOKEN_FOR_PROVISION:-<undeterminable>}) -- refusing to fall back to an unsurvivable cold image. Run 'bash ${SCRIPT_DIR}/solver-offload-snapshot.sh --create' to create a matching snapshot, or pass --force-cold to boot a cold image anyway (it has no elan and the build step will fail unless bootstrapped out of band)." >&2
+        RUN_FAILED=1; break
       fi
       if [ -z "$SERVER_ID" ]; then
         echo "[FAIL] provision: provider_create returned no id" >&2
@@ -451,19 +478,33 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       else
         _remote_exec "$HOST_IP" "setsid nohup bash -c '${BUILD_CMD}; echo \$? > ${REMOTE_SENTINEL}' > ${REMOTE_LOG} 2>&1 < /dev/null &"
         # Bounded local poll for the remote sentinel -- survives a dropped SSH connection
-        # because each poll is its own fresh connection, never a long-held one.
-        deadline=$(( $(date +%s) + 7200 ))
+        # because each poll is its own fresh connection, never a long-held one. The deadline is
+        # caller-configurable (--build-deadline-seconds / SOLVER_OFFLOAD_BUILD_DEADLINE_SECONDS)
+        # because fix (1)'s batch mode trades concurrency for memory safety at the cost of wall
+        # time, and the bare default was sized for the faster, unbounded (and OOM-prone) build.
+        deadline=$(( $(date +%s) + BUILD_DEADLINE_SECONDS ))
+        BUILD_POLL_COMPLETED=0
         while [ "$(date +%s)" -lt "$deadline" ]; do
           if _remote_exec "$HOST_IP" "test -f ${REMOTE_SENTINEL} && cat ${REMOTE_SENTINEL}" 2>/dev/null | grep -q '^0$'; then
+            BUILD_POLL_COMPLETED=1
             break
           fi
           if _remote_exec "$HOST_IP" "test -f ${REMOTE_SENTINEL} && cat ${REMOTE_SENTINEL}" 2>/dev/null | grep -qE '^[1-9]'; then
             echo "[FAIL] build: remote build exited non-zero -- see ${REMOTE_LOG} on the remote" >&2
             BUILD_REMOTE_FAILED=1
+            BUILD_POLL_COMPLETED=1
             break
           fi
           sleep 15
         done
+        # Neither break fired above: the remote build was still running when the poll deadline
+        # expired. Recording this as PASSED (the pre-fix behavior) would let the run stage
+        # whatever partial/empty directory exists and then destroy a machine that was still
+        # working -- record it as a failure instead.
+        if [ "$BUILD_POLL_COMPLETED" -ne 1 ]; then
+          echo "[FAIL] build: poll deadline of ${BUILD_DEADLINE_SECONDS}s expired -- the remote build was still running" >&2
+          BUILD_REMOTE_FAILED=1
+        fi
       fi
 
       # EVIDENCE CAPTURE -- unconditional, after the build step, on success as well as on

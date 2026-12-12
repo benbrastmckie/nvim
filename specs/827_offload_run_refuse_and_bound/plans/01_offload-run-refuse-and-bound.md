@@ -1,7 +1,7 @@
 # Implementation Plan: Task #827
 
 - **Task**: 827 - Offload run refuse and bound
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: Task 825 (completed)
 - **Research Inputs**: specs/827_offload_run_refuse_and_bound/reports/01_offload-run-refuse-and-bound.md
@@ -92,20 +92,20 @@ description scopes it to.
 
 Every phase edits the same file, so the chain is serial by construction, not by preference.
 
-### Phase 1: Configurable Build Deadline, Expiry Recorded as Failure [NOT STARTED]
+### Phase 1: Configurable Build Deadline, Expiry Recorded as Failure [COMPLETED]
 
 **Goal**: A remote build outliving its poll deadline fails the run, and the deadline is settable
 per invocation.
 
 **Tasks**:
-- [ ] Add `--build-deadline-seconds N` (existing `"$2"; shift 2` style) with env fallback
+- [x] Add `--build-deadline-seconds N` (existing `"$2"; shift 2` style) with env fallback
       `SOLVER_OFFLOAD_BUILD_DEADLINE_SECONDS`, defaulting to the current 7200; reject a non-numeric
-      or non-positive value loudly at parse time rather than defaulting.
-- [ ] Replace the hardcoded `deadline=$(( $(date +%s) + 7200 ))` with the resolved value.
-- [ ] Track whether either `break` fired; when neither did, print `[FAIL] build: poll deadline of
-      Ns expired -- the remote build was still running` and set `BUILD_REMOTE_FAILED=1`.
-- [ ] Confirm evidence capture still precedes the `BUILD_REMOTE_FAILED` check, so an expired run
-      still brings its log home.
+      or non-positive value loudly at parse time rather than defaulting. *(completed)*
+- [x] Replace the hardcoded `deadline=$(( $(date +%s) + 7200 ))` with the resolved value. *(completed)*
+- [x] Track whether either `break` fired; when neither did, print `[FAIL] build: poll deadline of
+      Ns expired -- the remote build was still running` and set `BUILD_REMOTE_FAILED=1`. *(completed)*
+- [x] Confirm evidence capture still precedes the `BUILD_REMOTE_FAILED` check, so an expired run
+      still brings its log home. *(completed: unchanged -- evidence capture block was already after the poll loop and before the BUILD_REMOTE_FAILED check, untouched by this phase's edit)*
 
 **Timing**: 1 hour
 
@@ -133,18 +133,18 @@ un-redeployed source-store edit.
 
 ---
 
-### Phase 2: Refuse Instead of an Unsurvivable Cold Image [NOT STARTED]
+### Phase 2: Refuse Instead of an Unsurvivable Cold Image [COMPLETED]
 
 **Goal**: Provisioning refuses when no fingerprint-matching snapshot exists, instead of `[INFO]`
 plus a path whose first `elan` call cannot resolve.
 
 **Tasks**:
-- [ ] Replace the `else` branch's `[INFO] ... using a cold image` line and its `provider_create`
+- [x] Replace the `else` branch's `[INFO] ... using a cold image` line and its `provider_create`
       fallback with a `[FAIL]` refusal naming the unmatched or undeterminable fingerprint token and
-      pointing at `solver-offload-snapshot.sh --create`; set `RUN_FAILED=1; break`.
-- [ ] Keep `--force-cold` as the one explicit opt-in to the cold path, warning that a cold machine
-      has no elan and the build step will fail.
-- [ ] Comment why the snapshot script's bootstrap is deliberately not duplicated (Decision 2).
+      pointing at `solver-offload-snapshot.sh --create`; set `RUN_FAILED=1; break`. *(completed)*
+- [x] Keep `--force-cold` as the one explicit opt-in to the cold path, warning that a cold machine
+      has no elan and the build step will fail. *(completed)*
+- [x] Comment why the snapshot script's bootstrap is deliberately not duplicated (Decision 2). *(completed)*
 
 **Timing**: 0.75 hours
 

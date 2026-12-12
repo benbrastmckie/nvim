@@ -109,7 +109,7 @@ next_project_number: 831
 
 ### Solver Extension
 
-827 [PLANNED] — Make solver-offload-run.sh refuse rather than report, and...
+827 [IMPLEMENTING] — Make solver-offload-run.sh refuse rather than report, and...
 828 [PLANNED] — Give the offload resource model a deliverable concept, so a...
 829 [PLANNED] — Make the Hetzner capacity check able to refuse a doomed...
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
@@ -177,7 +177,7 @@ next_project_number: 831
 ---
 
 ### 827. Offload run refuse and bound
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: general
 - **Topic**: solver-extension
 - **Dependencies**: Task 825
