@@ -145,7 +145,7 @@
     {
       "project_number": 828,
       "project_name": "offload_snapshot_lifecycle",
-      "status": "planning",
+      "status": "planned",
       "task_type": "general",
       "description": "Give the offload resource model a deliverable concept, so a snapshot survives the run that creates it, and stamp the fingerprint recipe version so a widened digest function is diagnosable rather than silent. Measured: solver-offload-snapshot.sh --create built snapshot 467944360 with the correct stamp, then its own EXIT trap destroyed it as a detected leak and exited 0 -- the script paid for a full cold dependency build and deleted its only product. The mechanism: provider_snapshot_create stamps the run label onto the image, provider_list_owned returns labeled SNAPSHOTS as well as servers, and dispose_owned_by_label destroys every target regardless of classification (its own header states \"Every kind is destroyed regardless of classification -- only the reporting differs\"). So recording the snapshot as a run resource is NECESSARY BUT NOT SUFFICIENT: with id_known set it merely reclassifies the image from leak to anticipated, silencing the [LEAK DETECTED] line while provider_destroy still deletes it. The fix needs an explicit retain or dispose-exclusion. The working remedy is already proven live, applied by hand: `hcloud image enable-protection <id> delete` then `hcloud image remove-label <id> solver-offload-run`, which works because the two surfaces do not overlap -- the disposal path selects purely on the label while provider_snapshot_find substring-matches the DESCRIPTION and never reads a label, so stripping the label hides an image from disposal while leaving it fully discoverable for reuse. The same shared library also breaks solver-offload-reap.sh's own promise that reap never destroys these, since the reaper passes the same label to the same function. Batched into this task because it shares solver-offload-snapshot.sh: fingerprint_compute emits a bare digest over lean-toolchain plus every lake-manifest.json pin, and the stamp carries only `fp:<hex>` with no record of which recipe produced it. When the digest FUNCTION was widened, every existing stamp became unmatchable with no migration path and no diagnostic distinguishing \"the repository moved\" from \"the recipe changed\" -- confirmed by an empty git diff over the digest's only two inputs between the snapshot's build commit and the tip. Stamp the recipe version so the mismatch is legible.",
       "topic": "solver-extension",
@@ -153,13 +153,19 @@
         825
       ],
       "file_scope": [
-        "agent-system/extensions/solver/scripts/solver-offload-snapshot.sh",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/solver/README.md",
+        "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+        "agent-system/extensions/solver/index-entries.json",
         "agent-system/extensions/solver/scripts/lib/solver-offload-dispose-lib.sh",
+        "agent-system/extensions/solver/scripts/lib/solver-offload-fingerprint-lib.sh",
         "agent-system/extensions/solver/scripts/solver-offload-reap.sh",
-        "agent-system/extensions/solver/scripts/lib/solver-offload-fingerprint-lib.sh"
+        "agent-system/extensions/solver/scripts/solver-offload-snapshot.sh",
+        "agent-system/extensions/solver/scripts/tests/test-solver-offload-dispose.sh",
+        "agent-system/extensions/solver/scripts/tests/test-solver-offload-fingerprint.sh"
       ],
       "created": "2026-12-12T08:58:36Z",
-      "last_updated": "2026-12-12T16:15:23Z",
+      "last_updated": "2026-12-12T16:23:37Z",
       "audit_verdict": {
         "proposal": {
           "id": "offload_snapshot_lifecycle",
@@ -182,15 +188,14 @@
           "kind": "serialization"
         }
       },
-      "session_id": "sess_1797091276_04c57e_828",
+      "session_id": "sess_1797091276_04c57e",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Premises in the task description all checked out cleanly against live code (confirmed, not refuted); the change spans four files plus two existing test suites but is two tightly-related, non-divisible fixes sharing one file (solver-offload-snapshot.sh) with no dependency-wave structure -- a single plan naming the edit sites and verification explicitly suffices.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research; every premise re-checked at HEAD, all four file_scope targets confirmed present, no research, revision, or division needed.",
         "evidence": [
-          "all premise claims in the description confirmed against live code (dispose_owned_by_label header, provider_list_owned, provider_snapshot_create, reap.sh comments)",
-          "4 source files + 2 test files, but only 2 distinct edit clusters sharing solver-offload-snapshot.sh",
-          "deliberately batched by the task description itself (shared file), not independently divisible",
-          "no cross-phase dependency ordering -- both fixes are independently verifiable via existing test suites"
+          "dispose-lib.sh:182 destroy call confirmed reached from every classification branch",
+          "fingerprint-lib.sh:216-222 confirmed emitting a bare fp:<hex> with no recipe-version constant",
+          "suite_selection_select run once per phase; tier justifications quote its actual output"
         ]
       },
       "route_verdict_history": [
@@ -200,6 +205,13 @@
           "dispatch_seq": 2,
           "timestamp": "2026-12-12T16:14:19Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 5,
+          "timestamp": "2026-12-12T16:23:37Z",
+          "disposition": "accepted"
         }
       ],
       "artifacts": [
@@ -207,6 +219,11 @@
           "path": "specs/828_offload_snapshot_lifecycle/reports/01_snapshot-lifecycle-fingerprint-versioning.md",
           "type": "report",
           "summary": "Confirms the snapshot-destroyed-regardless-of-classification mechanism in dispose_owned_by_label, the matching gap in solver-offload-reap.sh's 'never destroys snapshots' promise, and the dead fingerprint_matches comparison path; recommends a type-scoped dispose-exclusion in the shared dispose library plus a versioned fp:v<N>:<hex> stamp with diagnosis at the actual find/create call sites."
+        },
+        {
+          "path": "specs/828_offload_snapshot_lifecycle/plans/01_snapshot-retention-fingerprint-versioning.md",
+          "type": "plan",
+          "summary": "Light-tier 3-phase plan: snapshot dispose-exclusion, fingerprint recipe-version stamp plus reuse diagnostic, domain-doc truing and whole-tree redeploy."
         }
       ],
       "next_artifact_number": 2,
