@@ -1,5 +1,5 @@
 ---
-next_project_number: 827
+next_project_number: 831
 ---
 
 # TODO
@@ -13,9 +13,9 @@ next_project_number: 827
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,810,813,819,823,824,825,826 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,812,818,820,822 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,810 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,769,798,814,815,816,817 | 533,561,594,719,728,755,794,797 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,813,819,823,824,825,826,827,828,829,830 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,810,818,820 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,827 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,769,798,812,814,815,816,817,822 | 533,561,594,719,728,755,794,797,810 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
@@ -41,6 +41,7 @@ next_project_number: 827
 498 [HOLD] — Replace the email preference harvest tally substrate
 747 [NOT STARTED] — Bash-to-TypeScript port pipeline: study the sf1-engine port,...
   └─ 749 [NOT STARTED] — Record that coherence governs slice boundaries and size is...
+830 [NOT STARTED] — Create a logos extension on top of typst: house rules,...
 728 [NOT STARTED] — Promote the Mathlib lint/CI toolchain cluster from cslib into...
   └─ 729 [NOT STARTED] — Generalize cslib's /vet into a repo-agnostic...
 
@@ -108,6 +109,9 @@ next_project_number: 827
 
 ### Solver Extension
 
+827 [NOT STARTED] — Make solver-offload-run.sh refuse rather than report, and...
+828 [NOT STARTED] — Give the offload resource model a deliverable concept, so a...
+829 [NOT STARTED] — Make the Hetzner capacity check able to refuse a doomed...
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 
 ### Orchestrate Triage
@@ -130,14 +134,54 @@ next_project_number: 827
 ### Cloud Offload
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
-810 [NOT STARTED] — Let one cloud offload run build several Lake targets on one...
-  └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
 825 [NOT STARTED] — Close three small, mechanical safety gaps in the solver...
 826 [NOT STARTED] — Make a transported solve replay locally on a real control, so...
+810 [NOT STARTED] — Let one cloud offload run build several Lake targets on one...
+  └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
 
 ### Uncategorized
 
 ## Tasks
+
+### 830. Create a logos extension on top of typst: house rules, conventions and lints for Logos manuals
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: extensions
+- **Dependencies**: None
+
+**Description**: Create a new `logos` extension at `agent-system/extensions/logos/` that depends on the `typst` extension and carries the house rules for Logos manuals written in Typst, so that every writing and reviewing agent working under a `typst/` directory looks back to one set of conventions. First consumer: the Manual constructing the Logos semantics and proof theory over Veil models at `/home/benjamin/Projects/Sapience/hackathon-frontend/typst/`. Deliverables: `manifest.json` (dependencies core and typst, routing to the existing typst research and implementation agents, no new agents), `EXTENSION.md`, `README.md`, `index-entries.json`; one rule file scoped by `paths:` to `typst/**/*.typ`, since a path-scoped rule is the only channel that reaches the typst agent without a discovery step; context files under `context/project/logos/` for writing style, statement environments, proofs in the appendix, ordering and references, tables and figures, manual structure, notation, terminology, Lean citation, the appendix-proof pattern, and chapter and appendix templates; a lint script with a test suite and, if the extension takes its own task type, a verification hook. The rules to encode, each with a rationale, a compliant and a non-compliant example, and its check: no semicolon unless it follows a colon in the same sentence, and then only where necessary; no large table where prose or displayed clauses serve; no technical term used before its one defining occurrence; no proof, proof sketch or lemma outside the appendix; no forward reference of any kind (a pointer to a later place, a term or symbol used before its definition, a promise, motivation by later use); an exact decision procedure for definition, notation, convention, axiom, theorem, proposition, corollary, lemma, example and remark, with what may appear inside each and what prose must precede and follow it; terminology reserved as the owner's review comments require ('interpretation', 'signature', 'first-order', 'refer', 'model'); sentence, paragraph, punctuation and economy rules; a seven-pass revision protocol; and the aim throughout of elegance and mathematical simplicity in abstraction, never at the cost of clarity and patient insight into each part, in as few words as needed. The extension states by rule number which standards of the `typst` extension it overrides: proofs placed after statements, informal previews, required chapter outlines, summaries and exercises. Research inputs, already written and to be read first: `/home/benjamin/Projects/Sapience/hackathon-frontend/specs/019_logos_veil_manual_foundations/reports/05_typst-assets-and-extension-survey.md` (the 85-rule catalogue of existing standards, the manifest sketch, the list of context files, the lint design probed on typst 0.14.2, recommendations R9 to R13) and `06_writing-style-specification.md` in the same directory (sixty rules with examples, the environment decision procedure, the revision protocol, the mechanical checks to build, conflicts with existing standards). Decisions the owner must settle during research, listed in those reports: the exact reading of the semicolon exception, the size at which a table counts as large, whether a result may be followed by up to two sentences saying why it holds, whether an introduction may describe later chapters, dashes and footnotes, whether `logos` takes its own task type or reuses `typst` routing, and whether to repair the `typst` extension's own inconsistencies (label separator, stale package versions, `proposition` and `axiom` missing from the lint inventory) here or only override them. Routing a task type to another domain extension's agents has no precedent, so research runs `lint-routing-wiring.sh` and `check-extension-docs.sh` against a draft manifest before planning. Landing target: the extension directory itself and its row in `agent-system/extensions/README.md`.
+
+---
+
+### 829. Offload capacity headroom refusal
+- **Status**: [NOT STARTED]
+- **Task Type**: general
+- **Topic**: solver-extension
+- **Dependencies**: None
+
+**Description**: Make the Hetzner capacity check able to refuse a doomed provision, and read location availability rather than published prices. Measured: solver-offload-preflight.sh reported 0 servers and 0 dedicated vCPU cores in use and PASSed every check; the launch 40 s later was refused with "dedicated core limit exceeded (resource_limit_exceeded)" because another session had taken the allowance in between. provider_quota_report already sums live account-wide dedicated cores CORRECTLY, then prints two [INFO] lines and explicitly declines to compute headroom -- so preflight check (f), the one check positioned to refuse this for the price of a read, can never FAIL. There is genuinely no API to ask: GET /v1/limits, /v1/quotas and /v1/resource_limits all return 404, /v1/pricing carries no limit-shaped key, and `hcloud server create` has no --dry-run or --validate on 1.64.1-dev. So the missing piece is not an endpoint but a RECORDED limit to compare the live sum against, measured empirically in the interval [16,31] (16 in use plus 16 requested was refused, while a single 16-core dedicated server provisions fine). On the lease question: a separate lockfile is the wrong implementation, because the provider's own server list IS the authoritative live registry -- crash-proof and already queried every preflight -- so the headroom check subsumes a lease at no extra cost, while a lockfile would add a stale-lease liveness hazard after any crash. The residual race (two sessions both see headroom, both create) degrades to exactly today's refusal, merely far rarer. Second, independent fix in the same territory: a server type can publish a location rate while being unavailable in that location, so availability must be read from locations[].available and never inferred from the presence of a prices[] entry -- a trap that would otherwise send a run at a shape that cannot boot. A reference implementation of the headroom comparison already exists in the consuming repository (written there because this source store was out of that task's siting) and can be absorbed rather than redesigned.
+
+---
+
+### 828. Offload snapshot lifecycle
+- **Status**: [NOT STARTED]
+- **Task Type**: general
+- **Topic**: solver-extension
+- **Dependencies**: None
+
+**Description**: Give the offload resource model a deliverable concept, so a snapshot survives the run that creates it, and stamp the fingerprint recipe version so a widened digest function is diagnosable rather than silent. Measured: solver-offload-snapshot.sh --create built snapshot 467944360 with the correct stamp, then its own EXIT trap destroyed it as a detected leak and exited 0 -- the script paid for a full cold dependency build and deleted its only product. The mechanism: provider_snapshot_create stamps the run label onto the image, provider_list_owned returns labeled SNAPSHOTS as well as servers, and dispose_owned_by_label destroys every target regardless of classification (its own header states "Every kind is destroyed regardless of classification -- only the reporting differs"). So recording the snapshot as a run resource is NECESSARY BUT NOT SUFFICIENT: with id_known set it merely reclassifies the image from leak to anticipated, silencing the [LEAK DETECTED] line while provider_destroy still deletes it. The fix needs an explicit retain or dispose-exclusion. The working remedy is already proven live, applied by hand: `hcloud image enable-protection <id> delete` then `hcloud image remove-label <id> solver-offload-run`, which works because the two surfaces do not overlap -- the disposal path selects purely on the label while provider_snapshot_find substring-matches the DESCRIPTION and never reads a label, so stripping the label hides an image from disposal while leaving it fully discoverable for reuse. The same shared library also breaks solver-offload-reap.sh's own promise that reap never destroys these, since the reaper passes the same label to the same function. Batched into this task because it shares solver-offload-snapshot.sh: fingerprint_compute emits a bare digest over lean-toolchain plus every lake-manifest.json pin, and the stamp carries only `fp:<hex>` with no record of which recipe produced it. When the digest FUNCTION was widened, every existing stamp became unmatchable with no migration path and no diagnostic distinguishing "the repository moved" from "the recipe changed" -- confirmed by an empty git diff over the digest's only two inputs between the snapshot's build commit and the tip. Stamp the recipe version so the mismatch is legible.
+
+---
+
+### 827. Offload run refuse and bound
+- **Status**: [NOT STARTED]
+- **Task Type**: general
+- **Topic**: solver-extension
+- **Dependencies**: None
+
+**Description**: Make solver-offload-run.sh refuse rather than report, and bound its own build. Five fixes, all in that one file, each measured on a paid run rather than inferred. (1) BUILD_CMD issues one whole-target `lake build` with no bound: on a ccx43 (16 dedicated cores, 61 GiB) Lake took 16 concurrent solver-backed modules and the kernel killed 22 Lean processes and the cvc5 binary itself, building 6 of 118 modules with 77 OOM-kill events in dmesg. Lake v5.0.0-src+eb6cafb has NO job-ceiling option -- `-j`, `--jobs=N`, `--jobs N` all exit "unknown option" and `lake --help` lists no parallelism flag -- so the bound must come from asking Lake for a bounded explicit module list per invocation, which is how the consuming repository already bounds the same work (its own batch partition, capacity calibrated against available memory). The batch lists come FROM the repository being built, not from this transport: the transport must carry no repository-specific memory knowledge. (2) The cold path installs only jq and python3 and then invokes elan, so a cold boot dies at the first remote command with "bash: line 1: elan: command not found". solver-offload-snapshot.sh lines 142-147 already solve this for its own cold boot (apt-get build-essential curl git ca-certificates unzip jq, then elan-init, commented "paid ONCE here"), so the remedy is a shared bootstrap rather than a second copy -- or, if a cold Lean build is out of scope for this script, provision must REFUSE when no fingerprint-matching snapshot exists instead of falling back with an [INFO] line. (3) The build step's local poll deadline is hard-coded at 7200 s with no flag or env override, and on expiry the loop simply ends without setting the failure flag, so a timed-out build is recorded as PASSED, after which the run stages an empty directory and destroys a machine that was still working. Make the deadline configurable and record expiry as a failure. (4) The pin gate is asked its question before the dependency closure materializes, so on a freshly synced remote it reads no cvc5 lakefile and reports a pin it could not read -- the remote half of the assertion never fires. Move it after the closure exists. (5) That same invocation is joined with `;` rather than `&&`, so a remote assertion records but does not block. Why these belong in one task: they share one file, and three of them are why separate paid runs died.
+
+---
 
 ### 826. Offload replay artifact pinning
 - **Status**: [NOT STARTED]
@@ -604,7 +648,7 @@ The extension's content lints pass; every changed file is a source-store path, n
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
-- **Dependencies**: Task 810
+- **Dependencies**: Task 810, Task 827
 
 **Description**: Drain a whole batch's cloud-sited solving work through one warm rented machine, in one continuous sequence, instead of one provision and teardown per phase -- so a large solver-intensive batch is economical rather than merely possible.
 
@@ -653,7 +697,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
-- **Dependencies**: Task 807, Task 821
+- **Dependencies**: Task 807, Task 821, Task 827
 
 **Description**: Let one cloud offload run build several Lake targets on one rented machine, so a batch of solving work pays one provision, one teardown and one hourly minimum instead of one per target.
 
