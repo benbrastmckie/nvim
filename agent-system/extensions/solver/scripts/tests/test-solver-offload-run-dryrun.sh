@@ -930,6 +930,67 @@ else
 fi
 
 # =====================================================================
+# (19) PER-BATCH BUILD LOOP: N batches produce N `lake build` invocations, each with its own
+# outputs-<N>.jsonl and its own module list, in order, followed by exactly ONE `lake cache
+# stage` call (never one per batch). GOOD_BATCH_LIST (case 18b) has 2 batches.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-batch-loop"; mkdir -p "$XDG_STATE_HOME"
+OUT19="$(run_dryrun "batch-loop-run" --batch-list "$GOOD_BATCH_LIST")"
+CODE19=$?
+BUILD_INVOCATIONS_19="$(echo "$OUT19" | grep -oE 'lake build -o outputs-[0-9]+\.jsonl[^&]*' )"
+STAGE_COUNT_19="$(echo "$OUT19" | grep -oc 'lake cache stage outputs\.jsonl')"
+if [ "$CODE19" -eq 0 ] \
+   && echo "$BUILD_INVOCATIONS_19" | grep -qF "outputs-1.jsonl --package LogosAgentSystems LogosAgentSystems.SF1.Controls.Generated.Example1 LogosAgentSystems.SF1.Controls.Generated.Example2" \
+   && echo "$BUILD_INVOCATIONS_19" | grep -qF "outputs-2.jsonl --package LogosAgentSystems LogosAgentSystems.SF1.Controls.Generated.Example3" \
+   && [ "$(echo "$BUILD_INVOCATIONS_19" | wc -l)" = "2" ]; then
+  common_test_pass "(19a) 2 batches produce exactly 2 'lake build' invocations, each with its own outputs-<N>.jsonl and its own batch's modules, in order"
+else
+  common_test_fail "(19a) 2 batches produce exactly 2 'lake build' invocations, each with its own outputs-<N>.jsonl and its own batch's modules, in order" "code=$CODE19 invocations=[$BUILD_INVOCATIONS_19] out=$OUT19"
+fi
+if [ "$STAGE_COUNT_19" = "1" ]; then
+  common_test_pass "(19b) exactly one 'lake cache stage' call runs, after the last batch, never once per batch"
+else
+  common_test_fail "(19b) exactly one 'lake cache stage' call runs, after the last batch, never once per batch" "stage count=$STAGE_COUNT_19 out=$OUT19"
+fi
+if echo "$OUT19" | grep -qF ': > outputs.jsonl'; then
+  common_test_pass "(19c) the per-batch outputs are merged into one outputs.jsonl before staging"
+else
+  common_test_fail "(19c) the per-batch outputs are merged into one outputs.jsonl before staging" "$OUT19"
+fi
+
+# (19d) DEADLINE/CONCURRENCY COUPLING WARNING: batch mode at the bare 7200s default warns.
+if echo "$OUT19" | grep -qF "[WARN] build: --batch-list is active with --build-deadline-seconds at its bare default"; then
+  common_test_pass "(19d) batch mode at the bare 7200s deadline default prints the Phase 1/Phase 5 coupling warning"
+else
+  common_test_fail "(19d) batch mode at the bare 7200s deadline default prints the Phase 1/Phase 5 coupling warning" "$OUT19"
+fi
+
+# (19e) the warning does NOT fire once the caller raises the deadline explicitly.
+OUT19E="$(run_dryrun "batch-loop-raised-deadline-run" --batch-list "$GOOD_BATCH_LIST" --build-deadline-seconds 14400)"
+if ! echo "$OUT19E" | grep -qF "[WARN] build: --batch-list is active with --build-deadline-seconds at its bare default"; then
+  common_test_pass "(19e) the coupling warning does not fire once --build-deadline-seconds is raised above the bare default"
+else
+  common_test_fail "(19e) the coupling warning does not fire once --build-deadline-seconds is raised above the bare default" "$OUT19E"
+fi
+
+# (19f) INJECTION SAFETY: a module name outside the alphanumeric-and-dot shape is refused at
+# CLI-parse time, before any resource is ever created and long before it could be embedded in
+# a remote command line.
+UNSAFE_BATCH_LIST="${WORKDIR}/batch-list-unsafe.jsonl"
+cat > "$UNSAFE_BATCH_LIST" <<'EOF'
+{"batch":1,"total_weight":1,"modules":["Safe.Module.Name"]}
+{"batch":2,"total_weight":1,"modules":["Unsafe; rm -rf /"]}
+EOF
+: > "$STUB_CREATE_LOG"
+OUT19F="$(run_dryrun "batch-loop-unsafe-run" --batch-list "$UNSAFE_BATCH_LIST")"
+CODE19F=$?
+if [ "$CODE19F" -eq 2 ] && [ ! -s "$STUB_CREATE_LOG" ] && grep -qF "is not a valid batch object" <<<"$OUT19F"; then
+  common_test_pass "(19f) a module name outside the alphanumeric-and-dot shape is refused at CLI-parse time, with no resource ever created"
+else
+  common_test_fail "(19f) a module name outside the alphanumeric-and-dot shape is refused at CLI-parse time" "code=$CODE19F create-log=$(cat "$STUB_CREATE_LOG" 2>/dev/null) out=$OUT19F"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

@@ -272,20 +272,27 @@ test-solver-offload-run-dryrun.sh — discharged pre-redeploy by the direct sour
 
 ---
 
-### Phase 5: Per-Batch Build Loop and Deadline Coupling [NOT STARTED]
+### Phase 5: Per-Batch Build Loop and Deadline Coupling [COMPLETED]
 
 **Goal**: With a batch list present, the remote build issues one bounded `lake build` per batch in
 order, and the deadline semantics account for the slower memory-safe run.
 
 **Tasks**:
-- [ ] When `--batch-list` is present, replace the single `lake build ... ${TARGET}` in `BUILD_CMD`
+- [x] When `--batch-list` is present, replace the single `lake build ... ${TARGET}` in `BUILD_CMD`
       with an in-order loop issuing one `lake build -o outputs.jsonl --package ${ROOT_PKG}
       <module...>` per batch, never two batches per invocation, aborting on the first non-zero batch.
-- [ ] Keep the regeneration clause before the loop, the Phase 3 pin gate after it, and the staging
-      call after the last batch rather than per batch.
-- [ ] At the deadline-resolution site, document the Phase 1 coupling and warn when batch mode runs
-      at the bare 7200 default, which was sized for the faster unbounded run.
-- [ ] Extend the dry-run suite with batch-mode cases.
+      *(completed: altered to `-o outputs-<N>.jsonl` per batch rather than one shared
+      `outputs.jsonl` -- each batch's own invocation needs its own output file so a later batch
+      cannot overwrite an earlier one's manifest; the per-batch files are merged into one
+      outputs.jsonl immediately before the single staging call, see the next task)*
+- [x] Keep the regeneration clause before the loop, the Phase 3 pin gate after it, and the staging
+      call after the last batch rather than per batch. *(completed)*
+- [x] At the deadline-resolution site, document the Phase 1 coupling and warn when batch mode runs
+      at the bare 7200 default, which was sized for the faster unbounded run. *(completed, at the
+      point BUILD_CMD is finalized, right before the poll-loop block)*
+- [x] Extend the dry-run suite with batch-mode cases. *(completed: N-batches-to-N-invocations,
+      one-staging-call, outputs-merge, the deadline-coupling warning (both firing and not
+      firing), and a module-name injection-safety refusal)*
 
 **Timing**: 1.5 hours
 

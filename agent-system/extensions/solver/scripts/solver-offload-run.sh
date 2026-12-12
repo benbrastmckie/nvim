@@ -145,14 +145,19 @@ if [ -n "$BATCH_LIST_FILE" ]; then
   while IFS= read -r _batch_list_line || [ -n "$_batch_list_line" ]; do
     _batch_list_line_num=$((_batch_list_line_num + 1))
     [ -n "$_batch_list_line" ] || continue
+    # The module-name shape check (alphanumeric-and-dot only) is enforced HERE, not only as a
+    # defense-in-depth re-check at the point modules are later embedded into a remote command
+    # line (the "build" step) -- catching it here refuses before any resource is ever created,
+    # mirroring the exact shape `scripts/check-controls.sh --emit-batches` itself enforces on
+    # write.
     if ! jq -e '
           type == "object"
           and (.batch | type == "number")
           and (.modules | type == "array")
           and (.modules | length > 0)
-          and (.modules | all(type == "string" and length > 0))
+          and (.modules | all(type == "string" and length > 0 and test("^[A-Za-z0-9.]+$")))
         ' >/dev/null 2>&1 <<<"$_batch_list_line"; then
-      _batch_list_error="line ${_batch_list_line_num} is not a valid batch object (needs an integer 'batch' field and a non-empty string array 'modules'): ${_batch_list_line}"
+      _batch_list_error="line ${_batch_list_line_num} is not a valid batch object (needs an integer 'batch' field and a non-empty string array 'modules', each an alphanumeric-and-dot module name): ${_batch_list_line}"
       break
     fi
   done < "$BATCH_LIST_FILE"
@@ -520,7 +525,65 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       # because this clause IS `&&`-joined into the surrounding chain on both sides: a bare
       # `[ -f ... ] &&` would make the brace group itself exit non-zero on absence and abort
       # the whole BUILD_CMD for any repo-agnostic consumer that simply lacks this check.
-      BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && cd ${REMOTE_REPO_DIR} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET} && { ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
+      #
+      # PER-BATCH BUILD LOOP (--batch-list only): the module lists are resolved LOCALLY (this
+      # machine already validated the file at parse time) and embedded directly into BUILD_CMD
+      # as literal text, exactly like ${TARGET} already is for the single-invocation path --
+      # never re-parsed with jq on the remote. This sidesteps the remote shell's own quoting
+      # (BUILD_CMD as a whole is later wrapped in a single-quoted `bash -c '...'`, and the
+      # existing `$(tr -d '[:space:]' < lean-toolchain)` idiom above already depends on a
+      # careful no-embedded-whitespace-outside-quotes balance that a jq pipe like
+      # `.modules | join(" ")` would break). Each module name is re-validated against the exact
+      # alphanumeric-and-dot shape `scripts/check-controls.sh --emit-batches` itself enforces on
+      # write, so a malformed name is refused here rather than ever reaching a remote command
+      # line verbatim. One `lake build -o outputs-<N>.jsonl ... <modules>` per batch, aborting
+      # (via `&&`) on the first non-zero batch, never two batches in the same invocation. The
+      # regeneration clause stays before the loop and the pin gate stays after it (Decisions);
+      # the per-batch outputs are merged into one outputs.jsonl (one header line, kept from the
+      # first batch, plus every batch's own data lines) before the single staging call that runs
+      # once, after the last batch, never per batch.
+      BATCH_BUILD_SEGMENT=""
+      BATCH_COUNT=0
+      if [ -n "$BATCH_LIST_FILE" ]; then
+        while IFS= read -r _batch_line || [ -n "$_batch_line" ]; do
+          [ -n "$_batch_line" ] || continue
+          BATCH_COUNT=$((BATCH_COUNT + 1))
+          _batch_modules_joined=""
+          while IFS= read -r _batch_mod; do
+            [ -n "$_batch_mod" ] || continue
+            case "$_batch_mod" in
+              *[!A-Za-z0-9.]*)
+                echo "[FAIL] build: --batch-list module name '${_batch_mod}' (batch ${BATCH_COUNT}) is outside the alphanumeric-and-dot shape -- refusing to embed it in a remote command" >&2
+                RUN_FAILED=1
+                ;;
+            esac
+            _batch_modules_joined="${_batch_modules_joined}${_batch_modules_joined:+ }${_batch_mod}"
+          done <<<"$(jq -r '.modules[]' <<<"$_batch_line")"
+          [ "$RUN_FAILED" -eq 1 ] && break
+          BATCH_BUILD_SEGMENT="${BATCH_BUILD_SEGMENT}elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs-${BATCH_COUNT}.jsonl --package ${ROOT_PKG} ${_batch_modules_joined} && "
+        done < "$BATCH_LIST_FILE"
+      fi
+      if [ "$RUN_FAILED" -eq 1 ]; then
+        break
+      fi
+      if [ -n "$BATCH_LIST_FILE" ]; then
+        # Merge every batch's own outputs-<N>.jsonl into one outputs.jsonl: the first line of
+        # batch 1's own file is Lake's single manifest header, kept once; every batch's
+        # remaining data lines are appended after it, in batch order.
+        MERGE_OUTPUTS_SEGMENT=": > outputs.jsonl && for _bi in \$(seq 1 ${BATCH_COUNT}); do if [ \"\$_bi\" -eq 1 ]; then head -n1 \"outputs-\${_bi}.jsonl\" >> outputs.jsonl; fi; tail -n +2 \"outputs-\${_bi}.jsonl\" >> outputs.jsonl; done && "
+        BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && cd ${REMOTE_REPO_DIR} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; ${BATCH_BUILD_SEGMENT}${MERGE_OUTPUTS_SEGMENT}{ ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
+      else
+        BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && cd ${REMOTE_REPO_DIR} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET} && { ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
+      fi
+      # DEADLINE/CONCURRENCY COUPLING (Phase 1 x Phase 5): batch mode trades Lake's own default
+      # concurrency for memory safety by never offering it more than one batch's worth of
+      # modules at a time, which lengthens wall time relative to the unbounded (and OOM-prone)
+      # whole-target build the bare 7200s default was sized against. A caller running batch mode
+      # at that bare default should raise --build-deadline-seconds explicitly rather than assume
+      # it already accounts for the slower, memory-safe shape.
+      if [ -n "$BATCH_LIST_FILE" ] && [ "$BUILD_DEADLINE_SECONDS" -eq 7200 ]; then
+        echo "[WARN] build: --batch-list is active with --build-deadline-seconds at its bare default (7200s), which was sized for the faster, unbounded whole-target build -- consider raising it for a memory-safe batched run" >&2
+      fi
       REMOTE_LOG="/root/offload-build.log"
       REMOTE_SENTINEL="/root/offload-build.done"
       BUILD_REMOTE_FAILED=0
