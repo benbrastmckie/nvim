@@ -1,26 +1,48 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "summary": "Wrote a seven-phase plan that follows the recorded owner decision: platformIndependent is the mechanism of record, so only the transport-side instruments are planned (link-divergence synthetic cases, probe fix, cross-machine verify diagnostic, cloud-offload.md correction with seed-pinning recorded as designed, synthetically verified and untaken), then a redeploy. The final phase records the real-control replay from a consuming-repository run record; at plan time no such record exists (the newest run there closed at its build step with exit 137), so that phase is a hold and never a rental. Three issue-log entries were recorded this dispatch.",
+  "status": "partial",
+  "phase": "implement",
+  "summary": "Phases 1-6 of 7 are committed and redeployed: the link-divergence replay-gate cases, the key-independent remote probe, the cross-machine verify diagnostic and the corrected cloud-offload.md account. Phase 7 is blocked: no real consuming-repository run record carries a verify step (the one that does is a --dry-run), so the real-control replay is not witnessed. Nothing was rented or solved; a blocking user_decision on how to obtain the witness is returned. Five issue-log entries were recorded this dispatch.",
   "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/826_offload_replay_artifact_pinning/summaries/01_replay-transport-instruments-summary.md",
+      "summary": "Implementation summary: Phases 1-6 landed and redeployed (four transport-side instruments), Phase 7 held; the completion criterion is not met and no machine was rented."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/826_offload_replay_artifact_pinning/handoffs/phase-7-handoff-20261212T203214Z.md",
+      "summary": "Phase 7 hold: the exact witness condition, the dry-run record that must not be accepted, and the corrected witness query."
+    },
     {
       "type": "plan",
       "path": "specs/826_offload_replay_artifact_pinning/plans/01_replay-transport-instruments.md",
-      "summary": "Seven-phase plan: four transport-side instruments, redeploy, and a conditional witness phase; no rental and no solve in any phase."
+      "summary": "Plan with Phases 1-6 [COMPLETED] and Phase 7 [BLOCKED], deviations annotated inline."
     }
   ],
-  "phases_completed": 0,
+  "phases_completed": 6,
   "phases_total": 7,
-  "blockers": [],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against the research report and the recorded owner decision; Phases 1-6 are executable now and only the final witness phase waits on a consuming-repository run reaching verify.",
-    "evidence": [
-      "validate-artifact.sh plan (default and --strict): PASS, 0 warnings",
-      "baselines measured at starting commit 4477da4be: replay-gate 26/0, dry-run 65/0, runstate 47/0, 7- and 10-suite selector sets green, shellcheck 0 findings on 7 scripts, gates 3,4,5,13,26 PASS",
-      "consuming-repository run t39-controlsgen-1797096728 closed at its build step (exit 137); no run record with a verify step exists, so the final phase is a hold, not a rental"
-    ]
+  "blockers": [
+    {
+      "phase": 7,
+      "target": "~/.local/state/solver-offload/runs/*/run.json (consuming repository /home/benjamin/Projects/Sapience/sapience-hackathon)",
+      "verbatim_goal": "one real control's transported artifacts are accepted by the local toolchain -- lake build --no-build exits 0 with the replay marker and no re-solve in a process census",
+      "what_was_tried": "Re-ran the plan's witness query at 2026-12-12T20:30:34Z and inspected every consuming-repository run record: one match (t39-dryrun-1797096615), checked against its step timestamps and probe evidence.",
+      "why_it_failed": "The matching record is a --dry-run invocation that ran no gate. The newest real run (t39-controlsgen-1797096728) closed at its build step, and that repository's task is parked on a cost decision. The plan forbids a rental from this repository under every outcome of this phase."
+    }
+  ],
+  "continuation_path": "specs/826_offload_replay_artifact_pinning/handoffs/phase-7-handoff-20261212T203214Z.md",
+  "user_decision": {
+    "question": "The recorded route's witness, a consuming-repository rented run reaching verify, does not exist: that repository's only real run under the flag (t39-controlsgen-1797096728, whole-suite ControlsGenerated) was killed at build with exit 137 and its task is parked on a cost decision there, and the one record carrying a verify step (t39-dryrun-1797096615) is a --dry-run invocation that ran no gate. How should the real-control replay be witnessed?",
+    "options": [
+      "Hold: leave this task partial until the consuming repository's own task relaunches and closes a real run record carrying a verify step; rent nothing from this repository",
+      "Single-control witness run: authorize one rented run of one control library (ControlsReach, one module) from this repository's deployed transport against the consuming checkout at its committed flag, within the 5.00 USD standing ceiling; three earlier real ControlsReach runs on ccx43/hel1 took 56-65 minutes and are recorded at 0.4431 to 0.8862 USD"
+    ],
+    "recommended": "Single-control witness run: authorize one rented run of one control library (ControlsReach, one module) from this repository's deployed transport against the consuming checkout at its committed flag, within the 5.00 USD standing ceiling; three earlier real ControlsReach runs on ccx43/hel1 took 56-65 minutes and are recorded at 0.4431 to 0.8862 USD",
+    "blocking": true,
+    "obligation": "That one real control's transported artifacts are accepted by the local toolchain, shown by a non-dry-run run record whose steps[] carries verify (replay gate exit 0, pin gate clean, process census clean) for a consuming-repository target built under the committed platformIndependent flag."
   },
-  "next_action_hint": "Run /orchestrate 826 to execute the plan",
-  "dispatch_seq": 2
+  "plan_markers_verified": true,
+  "git_checkpoint": "a078c8887",
+  "next_action_hint": "Relay the blocking user_decision; on an answer, resume implement from the Phase 7 handoff.",
+  "dispatch_seq": 3
 }

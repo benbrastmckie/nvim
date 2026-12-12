@@ -583,28 +583,45 @@ against that baseline.
 
 ---
 
-### Phase 7: Record the Real-Control Replay From a Consuming-Repository Run [NOT STARTED]
+### Phase 7: Record the Real-Control Replay From a Consuming-Repository Run [BLOCKED]
 
 **Goal**: The task's completion criterion is shown by a run record, or the task stops with the
 condition it is waiting on stated exactly.
 
 **Tasks**:
-- [ ] List closed run records for the consuming repository that carry a `verify` step:
+- [x] List closed run records for the consuming repository that carry a `verify` step
+      *(run 2026-12-12T20:30:34Z: one record matches, `t39-dryrun-1797096615`, and it is a
+      `--dry-run` record -- `build` through `verify` share the timestamp 17:31:22Z and its
+      `remote-build-probe` `so-digests.txt` names the stand-in's `libFakeDryRun.so` -- so it is
+      not a witness; see the third outcome)*:
       `for f in "${XDG_STATE_HOME:-$HOME/.local/state}"/solver-offload/runs/*/run.json; do jq -r 'select(.target_repo | endswith("/sapience-hackathon")) | select(.closed_at == null | not) | select([.steps[].phase] | index("verify")) | "\(.run_id) \(.target) \(.closed_at)"' "$f"; done`
-- [ ] **A run passed `verify`**: write `records/replay-witness.md` naming the run, its target
+- [ ] *(deviation: skipped — this outcome did not occur: no real run record carries `verify`)*
+      **A run passed `verify`**: write `records/replay-witness.md` naming the run, its target
       and shape, its `steps`, its cost, and the consuming repository's commit for that run with
       the flag present. State what the `verify` mark certifies (gate exit 0, pin gate clean,
       census clean) and cite the gate and census lines wherever the consuming repository's own
       artifacts captured them; if nothing captured them, say the record rests on the step mark.
-- [ ] **A run reached the gate and was refused** (evidence label `verify-gate-failure`): record
+- [ ] *(deviation: skipped — this outcome did not occur under the mechanism of record: the one
+      consuming-repository record with `verify-gate-failure` evidence,
+      `run-20261211T195406Z-1253823`, closed 2026-12-11T20:03:02Z, before the flag was committed
+      there, and carries no `remote-build-probe` evidence)*
+      **A run reached the gate and was refused** (evidence label `verify-gate-failure`): record
       the refusal and the diagnostic's output in `records/replay-witness.md`, do not mark the
       criterion met, and return it as a finding that needs a plan revision.
-- [ ] **No such run exists**: mark this phase `[BLOCKED]`, state the condition (a closed
+- [x] **No such run exists**: mark this phase `[BLOCKED]`, state the condition (a closed
       consuming-repository run record with a `verify` step), and return `partial` with that as
-      the one live blocker. Rent nothing and solve nothing.
-- [ ] In every outcome, read and record whether the consuming repository's deployed
+      the one live blocker. Rent nothing and solve nothing. *(THIS OUTCOME. Condition, stated
+      exactly: a closed, non-dry-run run record under
+      `~/.local/state/solver-offload/runs/` whose `target_repo` is the consuming repository and
+      whose `steps[]` carries `verify`. The newest real run there, `t39-controlsgen-1797096728`,
+      closed 2026-12-12T18:38:43Z with steps `opened, preflight, provision, sync, destroy`.
+      Nothing was rented and nothing was solved.)*
+- [x] In every outcome, read and record whether the consuming repository's deployed
       `solver-offload-remote-probe.sh` and `solver-offload-toolchain-lib.sh` equal the source
-      store's. Change nothing there.
+      store's. Change nothing there. *(Both DIFFER: 126 and 228 lines deployed there against 201
+      and 586 in the source store. A run launched from that repository's own deployed scripts
+      before a redeploy there carries neither the key-independent probe nor the cross-machine
+      diagnostic. Nothing was changed there.)*
 
 **Timing**: 0.5 hours
 

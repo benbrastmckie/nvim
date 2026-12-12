@@ -1,19 +1,155 @@
 {
-  "status": "in_progress",
+  "status": "partial",
   "started_at": "2026-12-12T19:49:15Z",
-  "artifacts": [],
+  "completed_at": "2026-12-12T20:34:18Z",
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/826_offload_replay_artifact_pinning/summaries/01_replay-transport-instruments-summary.md",
+      "summary": "Implementation summary: Phases 1-6 landed and redeployed (four transport-side instruments), Phase 7 held; the completion criterion is not met and no machine was rented."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/826_offload_replay_artifact_pinning/handoffs/phase-7-handoff-20261212T203214Z.md",
+      "summary": "Phase 7 hold: the exact witness condition, the dry-run record that must not be accepted, and the corrected witness query."
+    },
+    {
+      "type": "plan",
+      "path": "specs/826_offload_replay_artifact_pinning/plans/01_replay-transport-instruments.md",
+      "summary": "Plan with Phases 1-6 [COMPLETED] and Phase 7 [BLOCKED], deviations annotated inline."
+    }
+  ],
   "partial_progress": {
-    "stage": "initializing",
-    "details": "Implementation agent started; reading plan and contracts",
-    "phases_completed": 0,
-    "phases_total": 7
+    "stage": "phase_6_completed",
+    "details": "Phases 1-6 completed, committed and redeployed. Phase 7 is [BLOCKED]: no closed, non-dry-run run record for the consuming repository carries a verify step, so the real-control replay is not witnessed and the completion criterion is not claimed. Nothing was rented or solved.",
+    "phases_completed": 6,
+    "phases_total": 7,
+    "handoff_path": "specs/826_offload_replay_artifact_pinning/handoffs/phase-7-handoff-20261212T203214Z.md"
   },
-  "modified_files": [],
+  "user_decision": {
+    "question": "The recorded route's witness, a consuming-repository rented run reaching verify, does not exist: that repository's only real run under the flag (t39-controlsgen-1797096728, whole-suite ControlsGenerated) was killed at build with exit 137 and its task is parked on a cost decision there, and the one record carrying a verify step (t39-dryrun-1797096615) is a --dry-run invocation that ran no gate. How should the real-control replay be witnessed?",
+    "options": [
+      "Hold: leave this task partial until the consuming repository's own task relaunches and closes a real run record carrying a verify step; rent nothing from this repository",
+      "Single-control witness run: authorize one rented run of one control library (ControlsReach, one module) from this repository's deployed transport against the consuming checkout at its committed flag, within the 5.00 USD standing ceiling; three earlier real ControlsReach runs on ccx43/hel1 took 56-65 minutes and are recorded at 0.4431 to 0.8862 USD"
+    ],
+    "recommended": "Single-control witness run: authorize one rented run of one control library (ControlsReach, one module) from this repository's deployed transport against the consuming checkout at its committed flag, within the 5.00 USD standing ceiling; three earlier real ControlsReach runs on ccx43/hel1 took 56-65 minutes and are recorded at 0.4431 to 0.8862 USD",
+    "blocking": true,
+    "obligation": "That one real control's transported artifacts are accepted by the local toolchain, shown by a non-dry-run run record whose steps[] carries verify (replay gate exit 0, pin gate clean, process census clean) for a consuming-repository target built under the committed platformIndependent flag."
+  },
+  "modified_files": [
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-remote-probe.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-toolchain-lib.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh",
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/README.md",
+    "agent-system/extensions/solver/index-entries.json",
+    ".claude-extensions.json",
+    "specs/826_offload_replay_artifact_pinning/plans/01_replay-transport-instruments.md",
+    "specs/826_offload_replay_artifact_pinning/summaries/01_replay-transport-instruments-summary.md",
+    "specs/826_offload_replay_artifact_pinning/handoffs/phase-7-handoff-20261212T203214Z.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "To hand-mutate a shipped bash suite or library without ever touching the source store, build a scratch mirror tree (extensions/<ext>/scripts/tests/<mutant>.sh with lib/ and core/ symlinked or copied) so the suite's own SCRIPT_DIR-relative lookups resolve, then run the mutant there.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/826_offload_replay_artifact_pinning/summaries/01_replay-transport-instruments-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "hand-mutation",
+        "scratch-mirror",
+        "test-suite",
+        "source-store"
+      ]
+    },
+    {
+      "content": "A plan-time witness query over solver-offload run records must exclude --dry-run records explicitly; steps[] carries verify for a dry run and no field marks it.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/826_offload_replay_artifact_pinning/summaries/01_replay-transport-instruments-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "solver-offload",
+        "run-record",
+        "dry-run",
+        "verify",
+        "witness"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "solver-offload run record: a verify step is not by itself a replay witness",
+      "value": "solver-offload-run.sh marks every step, verify included, under --dry-run without running the replay gate, and run.json carries no field recording a dry run. A dry-run record is recognizable only by evidence: build through verify share one timestamp, and remote-build-probe so-digests.txt names libFakeDryRun.so. Check both before reading steps[] verify as a witnessed replay.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md#Where a replay is read from"
+    },
+    {
+      "subject": "Lake weakLinkArgs as a same-source link-divergence fixture",
+      "value": "Lake v4.35.0 excludes weakLinkArgs from a library's trace, so weakLinkArgs = [\"-Wl,--build-id=0x...\"] on one side's precompileModules library changes only the linked .so bytes: equal importArts, equal source hash, byte-identical consuming olean, one differing import dynlibs input. This reproduces a cross-host dynlib divergence on one machine in seconds, with no tier-2 input riding along.",
+      "predicate": "technique is",
+      "ko_type": "insight",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh"
+    },
+    {
+      "subject": "Lake --no-build recompute for a module never built locally",
+      "value": "Lake writes <module>.trace.nobuild only where a <module>.trace already exists. An empty placeholder trace followed by lake build --no-build makes it write the full recomputed inputs tree and the local key while building nothing; the placeholder and sidecar can then be removed, leaving the build directory as found. If the module replays instead, Lake replaces the placeholder with a real restored trace and writes no sidecar.",
+      "predicate": "technique is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-toolchain-lib.sh"
+    },
+    {
+      "subject": "comparing Lake traces across two machines",
+      "value": "A trace's dynlib members and the module's own source are keyed by absolute path (/root/offload-repo/... on a rented host), so an unnormalized diff reports every path-keyed input as absent on one side. Normalize a dynlib to its path below .lake/packages/ and the source to its module path first; the paths are captions and never enter depHash, which is a reproducible fold of the leaf hashes (lean_uint64_mix_hash from Hash.nil = 1723).",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md#The tier that fires on a real control"
+    },
+    {
+      "subject": "platformIndependent = true and trace-derived evidence capture",
+      "value": "Under platformIndependent = true a module trace records import dynlibs at the nil hash 00000000000006bb and names no member, so any capture that resolves native libraries by scanning traces returns nothing for exactly the modules whose key stopped covering them (measured: zero-byte so-digests.txt on a real flagged run). Resolve the dynlib set as the union of trace-named members and a glob of the package build directories.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-remote-probe.sh"
+    },
+    {
+      "subject": "Lake artifact-cache seed-pinning across machines",
+      "value": "Seeding a dependency's .o/.so job outputs from the consuming side into the solving side's cache before its dependency build makes it unpack instead of link (equal .so sha256, equal root key, replay gate exit 0), verified on a synthetic pair only. lake cache unstage files mappings under the workspace root package's scope: unstaged from the root's directory the seed is missed silently with every command exiting 0. The seed must name <Lib>:shared, and a saved trace is consulted before the cache.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md#Seed-pinning: designed, verified on a synthetic pair, untaken"
+    }
+  ],
+  "errors": [
+    {
+      "type": "execution",
+      "message": "Phase 7 held on an external condition: no real consuming-repository run record with a verify step exists (newest real run closed at build; the only record with verify is a --dry-run).",
+      "recoverable": true,
+      "recommendation": "Answer the returned blocking decision; then resume with /orchestrate 826 --implement, which re-runs the witness query in the Phase 7 handoff."
+    }
+  ],
+  "next_steps": "Answer the blocking decision on how the real-control replay is witnessed. Phases 1-6 need no further work.",
   "metadata": {
     "session_id": "sess_1797098692_74f0bd",
     "agent_type": "solver-implementation-agent",
+    "duration_seconds": 2703,
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "solver-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "solver-implementation-agent"
+    ],
+    "phases_completed": 6,
+    "phases_total": 7
   },
   "dispatch_seq": 3
 }
