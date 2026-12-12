@@ -1,7 +1,7 @@
 # Implementation Plan: Task #828
 
 - **Task**: 828 - Offload snapshot lifecycle
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 4 hours
 - **Dependencies**: 825 (serialization)
 - **Research Inputs**: specs/828_offload_snapshot_lifecycle/reports/01_snapshot-lifecycle-fingerprint-versioning.md

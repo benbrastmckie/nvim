@@ -1,26 +1,17 @@
 {
   "task_number": 828,
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Wrote a light-tier 3-phase implementation plan. Phase 1 excludes type==\"snapshot\" targets from dispose_owned_by_label's destroy set (fixing both solver-offload-snapshot.sh self-destruction and solver-offload-reap.sh's unenforced promise from one shared change) and adds the snapshot's run-resource bookkeeping. Phase 2 adds FINGERPRINT_RECIPE_VERSION with an fp:v<N>:<hex> stamp, legacy-tolerant parsing, and the version-vs-hash mismatch diagnostic at the --find/--create reuse decision. Phase 3 trues up cloud-offload.md, reviews both of that note's registration descriptions, and redeploys (declaring __WHOLE_TREE__).",
+  "summary": "Fixed solver-offload-snapshot.sh --create destroying its own just-built warm snapshot by adding a type-scoped dispose-exclusion in the shared dispose_owned_by_label authority (reported [RETAINED], mirrored in dry-run), which also mechanically enforces solver-offload-reap.sh's never-destroys-snapshots promise. Versioned the fingerprint stamp (fp:v<N>:<hex>, legacy bare tokens parse as unversioned) and added a strictly non-deciding reuse diagnostic at the --find/--create lookup-miss sites distinguishing a recipe-version change from a repository move. Trued cloud-offload.md's reaping/disposal/fingerprint passages and both registration descriptions, then redeployed clean (43/43 checks, RESULT=landed_verify_clean). All three plan phases closed [COMPLETED] with green suites at every boundary.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/828_offload_snapshot_lifecycle/plans/01_snapshot-retention-fingerprint-versioning.md",
-      "summary": "Light-tier 3-phase plan: snapshot dispose-exclusion, fingerprint recipe-version stamp plus reuse diagnostic, domain-doc truing and whole-tree redeploy."
+      "type": "summary",
+      "path": "specs/828_offload_snapshot_lifecycle/summaries/01_snapshot-retention-fingerprint-versioning-summary.md",
+      "summary": "Type-scoped snapshot dispose-exclusion in the shared disposal authority, versioned fingerprint stamp with non-deciding reuse diagnostic, domain-doc truing, and a clean whole-tree redeploy."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; every premise re-checked at HEAD, all four file_scope targets confirmed present, no research, revision, or division needed.",
-    "evidence": [
-      "dispose-lib.sh:182 destroy call confirmed reached from every classification branch",
-      "fingerprint-lib.sh:216-222 confirmed emitting a bare fp:<hex> with no recipe-version constant",
-      "suite_selection_select run once per phase; tier justifications quote its actual output"
-    ]
-  },
-  "dispatch_seq": 5
+  "dispatch_seq": 8
 }

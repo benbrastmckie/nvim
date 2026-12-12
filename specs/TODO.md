@@ -13,7 +13,7 @@ next_project_number: 831
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,810,813,819,823,826,828,829,830 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,810,813,819,823,826,829,830 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,812,818,820,822,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,810 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,814,815,816,817 | 533,561,594,719,728,755,794,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
@@ -109,7 +109,6 @@ next_project_number: 831
 
 ### Solver Extension
 
-828 [IMPLEMENTING] — Give the offload resource model a deliverable concept, so a...
 829 [PLANNED] — Make the Hetzner capacity check able to refuse a doomed...
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 
@@ -164,12 +163,13 @@ next_project_number: 831
 ---
 
 ### 828. Offload snapshot lifecycle
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: general
 - **Topic**: solver-extension
 - **Dependencies**: Task 825
 - **Research**: [828_offload_snapshot_lifecycle/reports/01_snapshot-lifecycle-fingerprint-versioning.md]
 - **Plan**: [828_offload_snapshot_lifecycle/plans/01_snapshot-retention-fingerprint-versioning.md]
+- **Summary**: [828_offload_snapshot_lifecycle/summaries/01_snapshot-retention-fingerprint-versioning-summary.md]
 
 **Description**: Give the offload resource model a deliverable concept, so a snapshot survives the run that creates it, and stamp the fingerprint recipe version so a widened digest function is diagnosable rather than silent. Measured: solver-offload-snapshot.sh --create built snapshot 467944360 with the correct stamp, then its own EXIT trap destroyed it as a detected leak and exited 0 -- the script paid for a full cold dependency build and deleted its only product. The mechanism: provider_snapshot_create stamps the run label onto the image, provider_list_owned returns labeled SNAPSHOTS as well as servers, and dispose_owned_by_label destroys every target regardless of classification (its own header states "Every kind is destroyed regardless of classification -- only the reporting differs"). So recording the snapshot as a run resource is NECESSARY BUT NOT SUFFICIENT: with id_known set it merely reclassifies the image from leak to anticipated, silencing the [LEAK DETECTED] line while provider_destroy still deletes it. The fix needs an explicit retain or dispose-exclusion. The working remedy is already proven live, applied by hand: `hcloud image enable-protection <id> delete` then `hcloud image remove-label <id> solver-offload-run`, which works because the two surfaces do not overlap -- the disposal path selects purely on the label while provider_snapshot_find substring-matches the DESCRIPTION and never reads a label, so stripping the label hides an image from disposal while leaving it fully discoverable for reuse. The same shared library also breaks solver-offload-reap.sh's own promise that reap never destroys these, since the reaper passes the same label to the same function. Batched into this task because it shares solver-offload-snapshot.sh: fingerprint_compute emits a bare digest over lean-toolchain plus every lake-manifest.json pin, and the stamp carries only `fp:<hex>` with no record of which recipe produced it. When the digest FUNCTION was widened, every existing stamp became unmatchable with no migration path and no diagnostic distinguishing "the repository moved" from "the recipe changed" -- confirmed by an empty git diff over the digest's only two inputs between the snapshot's build commit and the tip. Stamp the recipe version so the mismatch is legible.
 

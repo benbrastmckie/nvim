@@ -1,9 +1,127 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 8,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/828_offload_snapshot_lifecycle/summaries/01_snapshot-retention-fingerprint-versioning-summary.md",
+      "summary": "Type-scoped snapshot dispose-exclusion in the shared disposal authority (fixing solver-offload-snapshot.sh --create destroying its own deliverable and truing solver-offload-reap.sh's promise), plus a versioned fp:v<N>:<hex> fingerprint stamp with a non-deciding reuse diagnostic, domain-doc truing, and a clean whole-tree redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Fixed solver-offload-snapshot.sh --create self-destroying its own warm snapshot via a type-scoped dispose-exclusion in dispose_owned_by_label, mechanically enforcing solver-offload-reap.sh's never-destroys-snapshots promise; versioned the fingerprint stamp (fp:v<N>:<hex>) with a legacy-tolerant parse and a non-deciding reuse diagnostic distinguishing a recipe-version change from a repository move; trued the domain doc and redeployed clean (43/43 checks)."
+  },
+  "modified_files": [
+    "agent-system/extensions/solver/scripts/lib/solver-offload-dispose-lib.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-snapshot.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-reap.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-dispose.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-fingerprint-lib.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-fingerprint.sh",
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/README.md",
+    "agent-system/extensions/solver/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a shared disposal-authority function (one that tears down a resource via a label-scoped query, destroying every matched target 'regardless of classification') must exempt one resource type from teardown, check the type-exclusion short-circuit BEFORE any mode-branching (e.g. dry-run vs. real), not after. One guard placed before the branch then covers every mode without duplicating the exclusion logic per branch, and the dry-run report never diverges from the real-call behavior.",
+      "category": "PATTERN",
+      "source_artifact": "specs/828_offload_snapshot_lifecycle/summaries/01_snapshot-retention-fingerprint-versioning-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "disposal-authority",
+        "type-exclusion",
+        "dry-run-parity",
+        "shared-teardown",
+        "guard-placement"
+      ]
+    },
+    {
+      "content": "When a provider/adapter contract exposes a narrow 'find by substring, returns id only' function alongside a separate OPTIONAL 'list all with full metadata' function (guarded by declare -F since it's outside the required contract), prefer the OPTIONAL list function whenever a diagnostic needs more than an id -- the narrow find function structurally cannot supply description/metadata text a recipe-version-style comparison needs.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/828_offload_snapshot_lifecycle/summaries/01_snapshot-retention-fingerprint-versioning-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "provider-adapter",
+        "optional-contract-function",
+        "declare-F-guard",
+        "diagnostic-lookup"
+      ]
+    },
+    {
+      "content": "verify-touched.sh's narrowed selection can still pick up a pre-registered EXPECTED/known-flaky suite unrelated to the touched paths (e.g. editing a README.md registration row maps broadly into core doc/gate/index suites via suite_selection_select). Before treating such a failure as a regression, check .claude/scripts/tests/known-failures.txt and run-all.sh's own '(N expected, 0 NEW)' summary line -- this cheaply separates a genuine new failure from a pre-existing, already-tracked one.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/828_offload_snapshot_lifecycle/summaries/01_snapshot-retention-fingerprint-versioning-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "verify-touched",
+        "known-failures",
+        "expected-vs-new",
+        "suite-selection",
+        "false-positive-triage"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "solver offload transport: dispose_owned_by_label and snapshot teardown",
+      "value": "A shared label-query-driven disposal authority that destroys every target 'regardless of classification' needs an explicit type-scoped exclusion to protect a deliverable resource (a warm dependency snapshot) from its own producing script's EXIT trap. Recording the resource via id_known bookkeeping alone is NOT sufficient -- it only reclassifies the eventual destroy from leak to anticipated; it does not stop the destroy call itself. Confirmed by direct code reading of lib/solver-offload-dispose-lib.sh before this task's fix.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-dispose-lib.sh"
+    },
+    {
+      "subject": "Hetzner solver-offload provider adapter: provider_snapshot_find vs. provider_snapshot_list_all",
+      "value": "provider_snapshot_find returns only a snapshot id (substring match against the description); it cannot supply description text. A caller needing to read a found snapshot's own stamped metadata must use the OPTIONAL provider_snapshot_list_all instead (guarded by declare -F since it is not part of the 14-function required provider contract).",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-provider-hetzner.sh"
+    },
+    {
+      "subject": "fingerprint_compute's input-set widening and silent unmatchability",
+      "value": "fingerprint_compute's own input set already changed shape once (native-only subset -> whole dependency closure) with no migration path, silently making every existing stamp unmatchable with no diagnostic distinguishing a repository move from a recipe change. A fingerprint stamp should carry its own recipe version (fp:v<N>:<hex>) so a future widening is diagnosable rather than silent -- confirmed as a recorded past incident, not a hypothetical, via the lib's own 'WIDENED COVERAGE' header.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-fingerprint-lib.sh"
+    },
+    {
+      "subject": "test-gate-cache-equivalence.sh load-sensitivity",
+      "value": "This suite is a pre-registered, load-sensitive known-flaky timeout (600s per-suite ceiling; ~543s recorded baseline cost) tracked in .claude/scripts/tests/known-failures.txt, confirmed unrelated to solver-extension doc/lib edits by its own fixture scope (a git-worktree checkout exercising the verify-deploy.sh gate registry, never solver-extension content). run-all.sh's own summary distinguishes '(N expected, 0 NEW)', so a narrowed verify-touched.sh selection hitting it is not by itself evidence of a regression.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/tests/known-failures.txt"
+    },
+    {
+      "subject": "verify-touched.sh suite-selection breadth for doc/index edits",
+      "value": "Touching a README.md registration-description row or an index-entries.json summary can map, via suite_selection_select, to a broad set of roughly 30 core doc/gate/index suites, not only suites specific to the edited domain -- because those two file types are themselves part of the gate/index infrastructure corpus the broader suites exercise.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": ".claude/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "deploy-headless.sh's own internal verification vs. a Batch Gate Deferral directive",
+      "value": "deploy-headless.sh's own pipeline already runs the complete verify-deploy.sh gate battery (measured: 43 checks) as a side effect of the redeploy step itself. A Batch Gate Deferral directive's 'no additional full sweep' prohibition is about not INDEPENDENTLY invoking a second full sweep as a separate verification action -- it does not forbid, and cannot avoid, the one the required redeploy step itself performs.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": ".claude/scripts/deploy-headless.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797091276_04c57e",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }
