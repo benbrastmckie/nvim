@@ -129,7 +129,7 @@ next_project_number: 825
 
 ### Cloud Offload
 
-808 [PLANNED] — Account for the rented machine solving one control nearly...
+808 [IMPLEMENTING] — Account for the rented machine solving one control nearly...
   └─ 810 [NOT STARTED] — Let one cloud offload run build several Lake targets on one...
     └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
 
@@ -680,7 +680,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 808. Account for the rented machine solving one control nearly three times slower than the same machine shape did two days earlier
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: general
 - **Topic**: cloud-offload
 - **Dependencies**: Task 807

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #808
 
 - **Task**: 808 - Account for the rented machine solving one control nearly three times slower than the same machine shape did two days earlier
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 8.5 hours
 - **Dependencies**: 807 (serialization only -- this plan assumes nothing about whether the replay gate can be made to pass)
 - **Research Inputs**: specs/808_offload_remote_solve_slowdown_unaccounted/reports/01_offload-remote-solve-slowdown.md

@@ -9697,9 +9697,9 @@
         "specs/808_offload_remote_solve_slowdown_unaccounted/records/variance-campaign.jsonl"
       ],
       "project_number": 808,
-      "status": "planned",
+      "status": "implementing",
       "created": "2026-12-11T15:34:58Z",
-      "last_updated": "2026-12-11T23:29:28Z",
+      "last_updated": "2026-12-11T23:30:16Z",
       "session_id": "sess_1797026368_bdff7b",
       "artifacts": [
         {
@@ -9778,8 +9778,8 @@
       ],
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 8
+        "overrides": 2,
+        "consumed_seq": 11
       }
     },
     {

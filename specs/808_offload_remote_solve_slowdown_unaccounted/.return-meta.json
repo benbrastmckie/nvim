@@ -1,45 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/808_offload_remote_solve_slowdown_unaccounted/plans/01_reach-solve-variance-campaign.md",
-      "summary": "Six-phase, five-wave plan: measure the post-extension local Controls.Reach cost (the record holds no such row), add CPU-identity capture to the transport's remote-build-probe, redeploy, run a five-run same-commit ccx43/hel1 measurement campaign, then restate docs/offload.md's per-target figure as a range whose endpoints are both measurements of one encoding."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "The research round refuted the task's premise on three axes and the remaining work is concrete, ordered execution across two repositories with a real dependency chain (local measurement and probe edit, then redeploy, then campaign, then restatement); nothing is left that another research round could answer.",
-    "evidence": [
-      "route_verdict stored in specs/state.json for this task reads phased_plan, mapping to Plan Tier: phased",
-      "plan-time measurement: every Controls.Reach row in the consuming repo's costs.tsv was written by 4ffc6b6, which predates the 3a09b05 encoding growth, so the record-only route the description names is exhausted and one fresh local measurement is required",
-      "plan-time measurement: ^sat trace count in Reach.lean is 28 at 4ffc6b6 (965 lines), 28 at 3a09b05 (extended spine), 33 at d024ba0 (1188 lines) -- three distinct encodings",
-      "plan-time measurement: docs/offload.md is 308 lines and its One target section carries only the second run's figures, so nothing there needs correcting -- only restating",
-      "offload-policy.json ceiling_usd is 5.00 per run against ~0.4431 per observed ControlsReach run, so the five-run campaign is the ladder's under-ceiling arm and raises no blocking user_decision",
-      "suite_selection_select was run once per phase over each phase's whole declared path set; validate-artifact.sh passes in both default and --strict mode with 0 warnings"
-    ]
-  },
-  "research_inputs": [
-    "specs/808_offload_remote_solve_slowdown_unaccounted/reports/01_offload-remote-solve-slowdown.md"
-  ],
-  "phase_count": 6,
-  "estimated_hours": 8.5,
-  "dependency_waves": 5,
-  "next_steps": "Run /orchestrate 808 to execute the plan",
-  "memory_candidates": [
-    {
-      "content": "In the solver cloud-offload transport, a measurement taken on a rented run survives the transport's own run FAILURE at the verify step: runstate_preserve_evidence fires with label remote-build-probe unconditionally at the end of the build step, strictly before verify runs, so the remote build log (carrying Lake's own per-target 'Built X (Ns)' solve time) and any other probe payload are already preserved locally when the replay gate refuses and the run exits 1. A plan that needs a solve-time figure from a repository whose replay gate is known to refuse therefore does NOT need the gate fixed first, and must not re-run on an exit-1 verdict -- a re-run pays a second billed hour for a figure already captured. The corollary for plan authoring: the capture point, not the run's exit status, determines which measurements a failing offload run still yields.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/808_offload_remote_solve_slowdown_unaccounted/plans/01_reach-solve-variance-campaign.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["cloud-offload", "remote-build-probe", "replay-gate", "evidence-capture", "measurement-campaign", "solver"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 12,
   "metadata": {
-    "session_id": "sess_1797026368_bdff7b_808",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 11
+    "session_id": "sess_1797026368_bdff7b",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
