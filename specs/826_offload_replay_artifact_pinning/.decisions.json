@@ -6,5 +6,13 @@
     "timestamp": "2026-12-12T18:41:10Z",
     "description_fingerprint": "0c7e357038b918e85ba38911edede5efd5d7da915209c339ba240bb461ce23ed",
     "obligation": "That one real control transported artifacts are accepted by the local toolchain (lake build --no-build exit 0, replay marker, clean process census): under the recommended route this rests on the key agreement the flag gives (fold-verified for Reach: both sides compute 2d29b0f688fbcfc6) and must be shown by the run record of the consuming repository rented run, not assumed from the prediction."
+  },
+  {
+    "question": "The recorded route's witness, a consuming-repository rented run reaching verify, does not exist: that repository's only real run under the flag (t39-controlsgen-1797096728, whole-suite ControlsGenerated) was killed at build with exit 137 and its task is parked on a cost decision there, and the one record carrying a verify step (t39-dryrun-1797096615) is a --dry-run invocation that ran no gate. How should the real-control replay be witnessed?",
+    "answer": "Single-control witness run: authorize one rented run of one control library (ControlsReach, one module) from this repository's deployed transport against the consuming checkout at its committed flag, within the 5.00 USD standing ceiling; three earlier real ControlsReach runs on ccx43/hel1 took 56-65 minutes and are recorded at 0.4431 to 0.8862 USD",
+    "cycle": 3,
+    "timestamp": "2026-12-12T20:45:50Z",
+    "description_fingerprint": "0c7e357038b918e85ba38911edede5efd5d7da915209c339ba240bb461ce23ed",
+    "obligation": "That one real control's transported artifacts are accepted by the local toolchain, shown by a non-dry-run run record whose steps[] carries verify (replay gate exit 0, pin gate clean, process census clean) for a consuming-repository target built under the committed platformIndependent flag."
   }
 ]

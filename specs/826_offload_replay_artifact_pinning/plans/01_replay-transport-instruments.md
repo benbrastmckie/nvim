@@ -2,12 +2,16 @@
 
 - **Task**: 826 - Make a transported solve replay locally on a real control (offload replay artifact pinning)
 - **Status**: [IMPLEMENTING]
-- **Effort**: 9 hours
-- **Dependencies**: None at task level. The final phase alone waits on a rented run of the
-  consuming repository (`/home/benjamin/Projects/Sapience/sapience-hackathon`) reaching its own
-  `verify` step; no other phase does.
-- **Research Inputs**: specs/826_offload_replay_artifact_pinning/reports/01_offload-replay-artifact-pinning.md
-- **Artifacts**: plans/01_replay-transport-instruments.md (this file)
+- **Effort**: 12.5 hours
+- **Dependencies**: None at task level. Phase 7 depends only on a durable local checkout of the
+  consuming repository (`/home/benjamin/Projects/Sapience/sapience-hackathon`) and on artifacts
+  already preserved in a run record. Phase 8 depends on the owner's single-run authorization of
+  2026-12-12T20:45:50Z and on Phase 7's go/no-go. No phase waits on another repository's task.
+- **Research Inputs**: specs/826_offload_replay_artifact_pinning/reports/01_offload-replay-artifact-pinning.md;
+  specs/826_offload_replay_artifact_pinning/.dispatch/5-aux-plan-revision.md (the blocker-research
+  round's findings, which produced no report file of their own)
+- **Artifacts**: plans/01_replay-transport-instruments.md (this file); records/local-gate-preflight.md,
+  records/local-gate.out, records/local-gate-diagnostic.out, records/replay-witness.md (Phases 7-9)
 - **Standards**: plan-format.md, status-markers.md, artifact-management.md, tasks.md
 - **Type**: solver
 - **Lean Intent**: false
@@ -26,10 +30,27 @@ remote trace against the local recompute, and a corrected "Cross-Machine Freshne
 Done means those four are landed and redeployed, and one real control's replay is recorded from
 a consuming-repository run record rather than assumed from the key-agreement prediction.
 
-**Solving site, stated for every phase**: no phase of this plan runs a solve, locally or
-remotely, and no phase rents, provisions or reaps a machine. Phases 1-4 build only synthetic
-Lake workspaces with no solver in their closure; Phase 7 reads run records. The standing cloud
-default is not overridden to local anywhere, because there is nothing to site.
+**What this revision changes.** The mechanism of record is unchanged and Phases 1-6 are landed.
+The WITNESS ROUTE is replaced. The prior route polled for a closed consuming-repository run
+record carrying a `verify` step; that condition is reachable only on success, because
+`runstate_mark "$RUN_ID" "verify"` fires once, as the last statement of a fully passing verify
+arm, so a refused gate can never produce it and polling for it can never learn why a refusal
+happened. No such record existed and the task stopped there. Two things since make a cheaper and
+a sounder route available. The replay gate is now evaluable locally at zero cost, against
+artifacts a real remote run already returned and that are still on disk, so the first genuine
+evaluation of the gate against transported artifacts rents nothing and costs nothing. And the
+owner has authorized exactly one rented single-control run (`.decisions.json`, cycle 3,
+2026-12-12T20:45:50Z) to earn the `verify` mark the obligation names. The free evaluation runs
+first and decides whether the paid one is worth spending the authorization on. The plan tier
+stays `phased`.
+
+**Solving site, stated for every phase**: Phases 1-6 run no solve and rent nothing -- Phases 1-4
+build only synthetic Lake workspaces with no solver in their closure. Phase 7 runs no solve and
+rents nothing either: its gate is `--no-build`, and the payload it reads is already on disk.
+Phase 8 is the one phase that rents, once, under the owner's explicit single-run authorization,
+and its solve is sited on the rented machine by the standing cloud default and never locally -- a
+local re-solve of the same target is the exact double payment the transport exists to prevent.
+Phase 9 reads records only.
 
 ### Research Integration
 
@@ -42,7 +63,28 @@ Integrated from `reports/01_offload-replay-artifact-pinning.md`:
 - Finding 8 (E1a/E1b/E1c) is Phase 1. Finding 9's three transport gaps are Phases 2-4.
 - Finding 7 (seed-pinning) and the rejected key-rewriting shape are recorded in Phase 5, not
   built.
-- Recommendation 5 (witness from the consuming repository's run) is Phase 7.
+- Recommendation 5 (witness from the consuming repository's run) is Phases 8 and 9.
+
+Integrated from the blocker-research round carried in `.dispatch/5-aux-plan-revision.md` (that
+dispatch's `## Prompt` is the only record of it; the round produced no report file):
+
+- The three `task808-*` `verify=FAIL` records are void as evidence about the returned artifacts:
+  the gate aborted inside the cvc5 package's own native static libraries in an ephemeral clone, a
+  branch the transport itself classifies as not a refused replay. This retires the plan's
+  "Every remote run reports `verify=FAIL`" premise outright rather than halving it, and it
+  rewrites Phase 9's recording obligation.
+- `runstate_mark ... verify` is a success-only marker, which makes the prior route's refusal
+  outcome unreachable through the condition that route polled on. This is why the witness route
+  is replaced rather than retried.
+- The gate is evaluable now in the durable checkout, reaching job 1312/1313 with zero
+  native-library misses, which is what makes Phase 7 possible at zero cost.
+- `t39-controlsgen-1797096728` was OOM-killed at batch 7 of 35 on a whole-suite build, not
+  refused, which is why Phase 8's authorized shape is one module.
+
+Found at revision time, beyond what either round reported: the transported payload itself is
+durable. `task808-run3c/evidence/verify-gate-failure/staging/` still holds both `.ltar` archives
+with their `outputs.jsonl` and guard digest, and three further run records hold the same shape.
+Phase 7 rests on this; without it the local evaluation would have nothing to unstage.
 
 ### Premise Re-Validation
 
@@ -59,11 +101,21 @@ state, starting commit `4477da4be`:
 | Every remote run reports `verify=FAIL` | Half refuted, unchanged: the newest run did not reach `verify` at all. No run record on this machine has both a consuming-repository `target_repo` and a `verify` step. |
 | A local re-solve costs roughly 47 minutes | Not re-measured. [CARRIED-UNVERIFIED: task description] |
 | The probe's dynlib capture goes empty under the flag | Confirmed on real evidence: `so-paths.txt` and `so-digests.txt` are both 0 bytes in `t39-controlsgen-1797096728`'s captured probe output. |
+| Every remote run reports `verify=FAIL`, and that says the returned artifacts were refused | **Refuted outright at revision time**, where the prior reading had it half-refuted. The three records that do carry a gate failure aborted inside the cvc5 package's native static libraries (`libcvc5.a`, `libcadical.a`, `libgmp.a`) at job 666-703 of 1308, in the ephemeral clone `/tmp/claude-1000/s/603830884813/scratchpad/sf1-pinned` which no longer exists. `solver-offload-run.sh`'s `verify` arm classifies that as `dependency-closure-not-built` and says in its own words it is not a refused replay. |
+| The task must wait on a consuming-repository run record carrying `verify` | **Refuted as a route.** That mark is written once, as the last statement of a fully passing `verify` arm, so it cannot exist on a refusal and polling for it cannot learn why one happened. |
+| The transported artifacts are gone with the ephemeral clone | **Refuted at revision time.** `task808-run3c/evidence/verify-gate-failure/staging/` holds `8665757a74b7bb40.ltar` (4710252 bytes), `56a9d343d2f93b3b.ltar` (78269 bytes), an `outputs.jsonl` mapping `f06271cf338d8065` and `ef3e3ed55dcdc35c` to them, and `outputs.jsonl.guard-verified`. `task808-run1`, `task808-run2` and `run-20261211T195406Z-1253823` hold the same shape. |
+| The gate cannot be evaluated without a rental | **Refuted at revision time.** `lake build --no-build -o <map> --package LogosAgentSystems ControlsReach` in the durable checkout reaches job 1312/1313 -- the target module `LogosAgentSystems.SF1.Controls.Reach` itself -- with zero native-library misses, reporting only `target is out-of-date and needs to be rebuilt`. Checkout re-read at revision time: `7f208c0`, clean, flag present 10 times in `lakefile.toml`, `.lake` 12 GB, `lean-toolchain` `leanprover/lean4:v4.35.0`. |
+| No machine may be rented until the cross-repository concurrency question is settled | **Superseded for exactly one run** by the owner's ruling of 2026-12-12T20:45:50Z (`.decisions.json`, cycle 3): one `ControlsReach` single-module run within the 5.00 USD standing ceiling. The standing non-goal holds for every other run. |
 
-**Obligation check for the recorded decision.** The decision's obligation is that the real-
-control acceptance be shown by a consuming-repository run record. The route can discharge it,
-and at plan time it has not: no such record exists. Phase 7 is written as a real hold on that
-condition and never as a step that can close on the prediction.
+**Obligation check for the recorded decisions.** Two decisions are now on file. Cycle 1
+(2026-12-12T18:41:10Z) made the flag the mechanism of record and asked that acceptance be shown
+by a consuming-repository run record. Cycle 3 (2026-12-12T20:45:50Z) answered where that record
+comes from by authorizing one rented single-control run, and restated the obligation as a
+non-dry-run record whose `steps[]` carries `verify`. Neither obligation is discharged at revision
+time, and neither is dischargeable by prediction. Phase 8 is the only step that can discharge
+them. Phase 7 is the free evidence that decides whether Phase 8 is worth spending the
+authorization on, and Phase 7 cannot itself discharge them, because the payload it reads was
+keyed without the flag.
 
 ### Prior Plan Reference
 
@@ -87,13 +139,20 @@ anticipates a `PARTIAL` at the cross-repository boundary; Phase 7 is that bounda
 - `cloud-offload.md` states the measured tier with both hash pairs, the tier-3 example as a
   source edit, the flag as adopted with its narrowed assertion and discriminating measurement,
   and seed-pinning as designed, synthetically verified and untaken.
-- The real-control replay is recorded from a run record, or the task stops honestly short of it.
+- The replay gate is EVALUATED against artifacts a remote run returned -- first for nothing
+  against the preserved payload, then on the one authorized rented run -- and the outcome is
+  recorded from the records it was read out of, or the task stops honestly short with the one
+  input that still disagrees named.
 
 **Non-Goals**:
-- No rental, no provisioning, no solve from this repository, under any outcome of Phase 7.
+- No rental beyond the single owner-authorized run in Phase 8, and no second run on that one
+  authorization. Phases 1-7 and 9 rent nothing, provision nothing and solve nothing.
 - No artifact-set pinning in `solver-offload-snapshot.sh` or the fingerprint library, and no
   key rewriting on arrival.
-- No change to the consuming repository: no edit, no `lake` invocation, no redeploy there.
+- No change to the consuming repository's SOURCE: no source edit, no redeploy, no solve there.
+  Phase 7 does write into that checkout's `.lake/` build cache, by `lake cache unstage` through
+  the transport's own locked call -- that is the gate's precondition, it is reversible by an
+  ordinary rebuild, and the source tree is verified unchanged at phase exit.
 - No soundness ruling on the flag.
 - Not planned, recorded as follow-up candidates: preserving a *passing* gate's output and census
   into the run record (today only the `steps[]` `verify` mark survives a pass); the
@@ -114,6 +173,10 @@ anticipates a `PARTIAL` at the cross-repository boundary; Phase 7 is that bounda
 | `--build-id` link arguments do not change the `.so` bytes on some linker | M | L | Each new case asserts the two libraries' sha256 differ before asserting anything about the gate, so the case fails loudly instead of passing vacuously. |
 | The redeploy carries an unrelated uncommitted source-store edit (`agent-system/extensions/core/index-entries.json`, dirty before this dispatch) into the deployed tree | L | H | Named here; this task's commits never stage it. |
 | Evidence under `~/.local/state/solver-offload/runs/` is not durable | M | M | Phase 3 embeds the three real `Reach` input trees inline in the suite early; if the files are gone, the case is built from the report's quoted leaves and says so. |
+| The preserved payload refuses because it is keyed without the flag, and the refusal is read as a verdict on the flag | H | H | Phase 7 states up front that run3c's stored key is `f06271cf338d8065` against the flagged recompute `2d29b0f688fbcfc6`, so a refusal on a flag-sensitive input is the expected result and is not evidence against the mechanism. Only a disagreeing input the flag does not touch changes the rental decision. |
+| `lake cache unstage` leaves the consuming checkout's `.lake/` in a state its own task does not expect | M | M | Pre-state recorded before the unstage; the unstage goes through the transport's own `flock`ed library call and never a hand-rolled copy; source tree verified clean at phase exit. The remedy is an ordinary rebuild there, which that task would run anyway. |
+| The one authorization is spent on a shape that cannot pass | H | M | Phase 8's first task is a hard gate on Phase 7's go/no-go, and the single-module target is fixed by the authorization rather than chosen at run time. |
+| The authorized run is OOM-killed like `t39-controlsgen-1797096728` | M | M | That kill was a whole-suite build at batch 7 of 35; the authorized shape is one module. If it still OOMs, the phase closes at `build` with its cost recorded, and the cross-repository concurrency question the description names becomes the live blocker -- it is not re-answered here. |
 
 ## Decisions
 
@@ -141,7 +204,41 @@ anticipates a `PARTIAL` at the cross-repository boundary; Phase 7 is that bounda
 - **The real-shape fixture is inline.** A fixture file would need a `manifest.json` entry, which
   is outside this plan.
 - **Rejected on its merits: a second rental from this repository to witness the gate.** It would
-  solve the same suite in two places, which the standing policy names as a failure.
+  solve the same suite in two places, which the standing policy names as a failure. The one run
+  Phase 8 takes is a single control module under an explicit owner authorization, not a second
+  solve of the same suite.
+- **The historical `verify=FAIL` record is void as evidence about the returned artifacts.**
+  Measured: `task808-run1`, `task808-run2` and `task808-run3c` each reached `unstage` and then
+  aborted the gate at job 666-703 of 1308 inside the cvc5 package's own native static libraries
+  (`libcvc5.a`, `libcadical.a`, `libgmp.a`, "no such file or directory") in the ephemeral clone
+  `/tmp/claude-1000/s/603830884813/scratchpad/sf1-pinned`, which no longer exists.
+  `solver-offload-run.sh`'s `verify` arm classifies exactly that branch as
+  `dependency-closure-not-built` and states in its own words that it is not a refused replay and
+  says nothing about the returned artifacts. Three runs of apparent evidence are three runs of
+  none.
+- **A `verify` mark is a success-only marker, so polling for it can never explain a refusal.**
+  Measured: `runstate_mark "$RUN_ID" "verify"` occurs exactly once in `solver-offload-run.sh`, as
+  the last statement of the `verify` arm, after the gate, the pin gate and the process census
+  have all passed. The prior route's "a run reached the gate and was refused" outcome was
+  therefore unreachable through the condition that route polled on. A refusal is read from the
+  run's own stderr and its `evidence/verify-gate-failure/`, never from `steps[]`.
+- **The free evaluation runs before the paid one.** Measured: the transported payload is durable,
+  and the durable checkout now reaches the target module itself at job 1312/1313 with zero
+  native-library misses, and the gate is `--no-build`. So the first genuine evaluation of the gate
+  against returned artifacts costs nothing. The transport's own failure message already prescribes
+  exactly this route -- "the returned artifacts are preserved in the run record ... build this
+  repository's dependency closure locally, then re-run".
+- **The preserved payload is a pre-flight, not the witness.** Ground: run3c's stored remote key
+  for `Reach` is `f06271cf338d8065`, while the flagged recompute agrees at `2d29b0f688fbcfc6` on
+  both sides (`.decisions.json`, cycle 1), so that payload was keyed without the flag. The
+  owner's obligation names artifacts built under the committed flag; only Phase 8's run produces
+  those.
+- **The owner's single-run authorization is this task's entire rental budget.** Ground:
+  `.decisions.json`, cycle 3, 2026-12-12T20:45:50Z -- one run, `ControlsReach`, one module, from
+  this repository's deployed transport, against the consuming checkout at its committed flag,
+  within the 5.00 USD standing ceiling. The description's standing "rent nothing until the
+  concurrency question is settled" non-goal is superseded for that one run by that ruling, and for
+  no other run.
 
 ## Implementation Phases
 
@@ -154,6 +251,8 @@ anticipates a `PARTIAL` at the cross-repository boundary; Phase 7 is that bounda
 | 4 | 5 | 4 |
 | 5 | 6 | 5 |
 | 6 | 7 | 6 |
+| 7 | 8 | 7 |
+| 8 | 9 | 8 |
 
 Phases within the same wave can execute in parallel.
 
@@ -583,67 +682,222 @@ against that baseline.
 
 ---
 
-### Phase 7: Record the Real-Control Replay From a Consuming-Repository Run [BLOCKED]
+### Phase 7: Evaluate the Replay Gate Locally Against the Preserved Transported Artifacts [COMPLETED WITH EXCLUSIONS]
 
-**Goal**: The task's completion criterion is shown by a run record, or the task stops with the
-condition it is waiting on stated exactly.
+**Goal**: The replay gate is EVALUATED, for the first time on record, against artifacts a real
+remote run actually returned -- at zero cost, renting nothing -- and the diagnostic names which
+input disagrees. This phase cannot and does not claim the completion criterion.
+
+**Ground this phase rests on** (measured at revision time; do not re-derive):
+- The gate is evaluable in the durable checkout. The verify step's own gate form, `lake build
+  --no-build -o <map> --package LogosAgentSystems ControlsReach` in
+  `/home/benjamin/Projects/Sapience/sapience-hackathon`, reaches job 1312/1313 -- the target
+  module `LogosAgentSystems.SF1.Controls.Reach` itself -- with zero native-library misses, and
+  reports only `target is out-of-date and needs to be rebuilt`. That is the genuine pre-unstage
+  verdict on the target, and a different failure mode from every historical record.
+- The transported payload is durable.
+  `~/.local/state/solver-offload/runs/task808-run3c/evidence/verify-gate-failure/staging/` holds
+  `8665757a74b7bb40.ltar` (4710252 bytes), `56a9d343d2f93b3b.ltar` (78269 bytes), an
+  `outputs.jsonl` mapping `f06271cf338d8065` and `ef3e3ed55dcdc35c` to those two archives, and
+  `outputs.jsonl.guard-verified`. That directory layout is exactly what the transport's `unstage`
+  step passes to `lake cache unstage`.
+- The payload is keyed WITHOUT the flag, which is why this is a pre-flight and not the witness:
+  run3c's stored remote key for `Reach` is `f06271cf338d8065`, while the flagged recompute agrees
+  at `2d29b0f688fbcfc6` on both sides.
+- Nothing has been unstaged into that checkout yet.
 
 **Tasks**:
-- [x] List closed run records for the consuming repository that carry a `verify` step
-      *(run 2026-12-12T20:30:34Z: one record matches, `t39-dryrun-1797096615`, and it is a
-      `--dry-run` record -- `build` through `verify` share the timestamp 17:31:22Z and its
-      `remote-build-probe` `so-digests.txt` names the stand-in's `libFakeDryRun.so` -- so it is
-      not a witness; see the third outcome)*:
-      `for f in "${XDG_STATE_HOME:-$HOME/.local/state}"/solver-offload/runs/*/run.json; do jq -r 'select(.target_repo | endswith("/sapience-hackathon")) | select(.closed_at == null | not) | select([.steps[].phase] | index("verify")) | "\(.run_id) \(.target) \(.closed_at)"' "$f"; done`
-- [ ] *(deviation: skipped — this outcome did not occur: no real run record carries `verify`)*
-      **A run passed `verify`**: write `records/replay-witness.md` naming the run, its target
-      and shape, its `steps`, its cost, and the consuming repository's commit for that run with
-      the flag present. State what the `verify` mark certifies (gate exit 0, pin gate clean,
-      census clean) and cite the gate and census lines wherever the consuming repository's own
-      artifacts captured them; if nothing captured them, say the record rests on the step mark.
-- [ ] *(deviation: skipped — this outcome did not occur under the mechanism of record: the one
-      consuming-repository record with `verify-gate-failure` evidence,
-      `run-20261211T195406Z-1253823`, closed 2026-12-11T20:03:02Z, before the flag was committed
-      there, and carries no `remote-build-probe` evidence)*
-      **A run reached the gate and was refused** (evidence label `verify-gate-failure`): record
-      the refusal and the diagnostic's output in `records/replay-witness.md`, do not mark the
-      criterion met, and return it as a finding that needs a plan revision.
-- [x] **No such run exists**: mark this phase `[BLOCKED]`, state the condition (a closed
-      consuming-repository run record with a `verify` step), and return `partial` with that as
-      the one live blocker. Rent nothing and solve nothing. *(THIS OUTCOME. Condition, stated
-      exactly: a closed, non-dry-run run record under
-      `~/.local/state/solver-offload/runs/` whose `target_repo` is the consuming repository and
-      whose `steps[]` carries `verify`. The newest real run there, `t39-controlsgen-1797096728`,
-      closed 2026-12-12T18:38:43Z with steps `opened, preflight, provision, sync, destroy`.
-      Nothing was rented and nothing was solved.)*
-- [x] In every outcome, read and record whether the consuming repository's deployed
-      `solver-offload-remote-probe.sh` and `solver-offload-toolchain-lib.sh` equal the source
-      store's. Change nothing there. *(Both DIFFER: 126 and 228 lines deployed there against 201
-      and 586 in the source store. A run launched from that repository's own deployed scripts
-      before a redeploy there carries neither the key-independent probe nor the cross-machine
-      diagnostic. Nothing was changed there.)*
+- [x] *(altered: `du -sh .lake` was read after the run, not before it; everything else was read
+      at 20:53-20:56Z)* Record the checkout's pre-state before touching it, into `records/local-gate-preflight.md`:
+      `git -C <checkout> rev-parse HEAD`, `git -C <checkout> status --porcelain`, the flag count in
+      `lakefile.toml`, `cat <checkout>/lean-toolchain`, and `du -sh <checkout>/.lake`. If the
+      checkout is dirty, STOP and record that instead; never unstage into a dirty tree.
+- [x] *(done 20:56Z: exit 3, class `refused-replay`, job 1312/1313; output preserved in the run
+      record's `evidence/witness-dispatch-census/pre-gate.out`)* Re-run the gate once BEFORE the unstage and capture it, so the phase holds its own
+      pre-unstage baseline rather than citing the revision-time measurement. Record its exit code
+      and its failure class from `toolchain_gate_failure_class`.
+- [x] *(PASS, Lake 5.0.0-src+eb6cafb)* Confirm staging support on that checkout's pinned toolchain via
+      `toolchain_assert_staging_support`. If `lake cache unstage` is unavailable there, record
+      that, skip the remaining gate tasks, and go straight to the classification task with that
+      as the result.
+- [ ] *(deviation: skipped -- excluded, see Reasoned Exclusions below)* Unstage the preserved payload into the checkout through the transport's own locked call --
+      `toolchain_lake_cached <checkout> cache unstage <run3c staging dir>`, holding `flock` on the
+      cache directory's `.solver-offload-unstage.lock` exactly as `solver-offload-run.sh`'s
+      `unstage` step does. Do not reimplement the unstage and do not copy archives by hand.
+- [x] *(altered: run against the witness run's flagged payload, which the transport's own locked
+      `unstage` step had put there; exit 0 at 21:51:07Z and again at 21:52:55Z; output preserved
+      in the run record's evidence, not copied to `records/local-gate.out`, see Reasoned
+      Exclusions)* Run the gate again in the same form, capturing output to `records/local-gate.out`, and
+      record the exit code.
+- [ ] *(deviation: skipped -- excluded, see Reasoned Exclusions below)* Run `toolchain_gate_failure_class`, then `toolchain_replay_refusal_diagnostic <checkout>
+      records/local-gate.out <run3c>/evidence/remote-build-probe/remote-evidence LogosAgentSystems
+      ControlsReach`, capturing both into `records/local-gate-diagnostic.out`. That evidence
+      directory carries `traces/Reach.trace` but no `traces-by-path/` -- it predates Phase 2's
+      path-preserving capture -- so the library's flat-copy fallback is the path exercised. Say so
+      in the record, because it is a degradation of the diagnostic and not its designed input.
+- [x] *(gate exit 0, against a payload built UNDER the flag -- not the un-flagged payload this
+      item anticipated)* Classify the result as exactly one of: gate exit 0 (the artifacts replay -- unexpected under
+      an un-flagged key, and a finding in its own right); `refused-replay` with the diagnostic's
+      per-input lines; `dependency-closure-not-built` (the gate still could not be evaluated);
+      `no-failure-list`.
+- [ ] *(deviation: skipped -- excluded, see Reasoned Exclusions below)* State the rental go/no-go in one sentence: whether a freshly flagged remote build would be
+      expected to agree on every input the diagnostic names as disagreeing here, and if not, which
+      input it would not fix. This sentence is Phase 8's gate.
 
-**Timing**: 0.5 hours
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| Unstage `task808-run3c`'s preserved payload into the checkout | Its purpose was to evaluate the gate against returned artifacts before any rental. The authorized run was already past `preflight` when this phase was written into the plan, and its own flagged payload reached the checkout first; the target is now up to date there, so unstaging an un-flagged key for the same archives could no longer change or test anything. | `.plan-revised.json` `revised_at` 1797109283 (21:01:23Z) against run `t826-witness-reach-1797109054` `preflight` at 20:57:37Z; gate exit 0 at 21:51:07Z and 21:52:55Z; both runs' archives byte-identical (sha256 in `records/local-gate-preflight.md`). |
+| `toolchain_gate_failure_class` and `toolchain_replay_refusal_diagnostic` on the post-unstage gate | The diagnostic reads a refused gate's failure list. The post-unstage gate exited 0 and has none. | `All targets up-to-date (1313 jobs).`, exit 0, in the run record's `evidence/verify-step-outputs-census-hit/verify-gate.out`. |
+| `records/local-gate.out` and `records/local-gate-diagnostic.out` as files in this directory | The gate output is 271 KB of replayed elaboration messages and is preserved once, in the run record; no diagnostic output exists. | sha256 `083b32fe43ecd2ea150e589df9b27cfa026c539a0d96a3a128a27ac91ac1393a` for both gate outputs under `~/.local/state/solver-offload/runs/t826-witness-reach-1797109054/evidence/`. |
+| The rental go/no-go sentence | It gates a rental that had already been launched on the owner's authorization and whose gate has since passed. | Run record `steps[]`: `provision` 20:58:19Z; `.decisions.json` cycle 3. |
+
+**Timing**: 1.5 hours
 
 **Depends on**: 6
 
 **Verification Tier**: full
 
-**Scope Hypothesis**: at plan time the command above returns nothing: the newest consuming-
-repository run (`t39-controlsgen-1797096728`) closed at its build step. Re-run it at phase
-entry; the answer is a fact about another repository's work and may have changed.
+**Tier Justification**: This phase declares only `specs/` record paths, so `suite_selection_select`
+returns nothing for it and no suite covers the surface it touches. The surface is another
+repository's 12 GB build cache and a real `lake` gate against it, which no enumerated suite
+reaches, so the tier is read from the live checkout: its source tree clean at phase exit, the gate
+rerun from both sides of the unstage, and no new run directory under
+`~/.local/state/solver-offload/runs/`.
+
+**Scope Hypothesis**: the post-unstage gate refuses with class `refused-replay`, naming the
+module's own recorded source hash and/or its import-dynlib members, because run3c's payload is
+keyed without the flag. A `dependency-closure-not-built` result would contradict the
+revision-time measurement and means the checkout changed; re-measure before going further.
 
 **Files to modify**:
-- `specs/826_offload_replay_artifact_pinning/records/replay-witness.md` - the witness record,
-  created only in the first two outcomes
+- `specs/826_offload_replay_artifact_pinning/records/local-gate-preflight.md`
+- `specs/826_offload_replay_artifact_pinning/records/local-gate.out`
+- `specs/826_offload_replay_artifact_pinning/records/local-gate-diagnostic.out`
 
 **Verification**:
-- Exactly one of the three outcomes is recorded, with the run record path it was read from.
-- The completion criterion is claimed only in the first outcome.
-- This phase's own touched path lies under `specs/`, so its scoped check is a read-through of
-  the record against the run record it cites.
+- The pre-unstage and post-unstage gate exit codes and failure classes are both recorded, each
+  with the command that produced it quoted verbatim.
+- The diagnostic's per-input lines are present, or the class is one of the two that produce no
+  per-input comparison and the record names which.
+- The consuming checkout's source tree is unchanged: `git -C <checkout> status --porcelain` is
+  empty at phase exit. Only `.lake/` differs, and only by the unstage.
+- No solve happened: the gate runs `--no-build`, and a process census over the phase observes no
+  `cvc5` and no `lean` process this phase started.
+- Nothing was rented: no new directory appears under `~/.local/state/solver-offload/runs/`, and
+  no `solver-offload-preflight.sh`, `-run.sh` or `-snapshot.sh` was invoked.
+
+### Phase 8: The Authorized Single-Control Witness Run [NOT STARTED]
+
+**Goal**: One rented run of one control module produces a run record whose `steps[]` carries
+`verify`, or the phase holds with the reason the rental was not taken.
+
+**Authorization**: the owner's ruling of 2026-12-12T20:45:50Z (`.decisions.json`, cycle 3): one
+rented run, target `ControlsReach` (one module), launched from this repository's deployed
+transport against the consuming checkout at its committed flag, within the 5.00 USD standing
+ceiling. Three earlier real `ControlsReach` runs on `ccx43`/`hel1` took 56-65 minutes at 0.4431
+to 0.8862 USD. This authorization covers exactly one run; a second needs a new ruling.
+
+**Tasks**:
+- [ ] Gate on Phase 7's go/no-go sentence. If Phase 7 named an input that a freshly flagged build
+      would not make agree, do NOT rent: mark this phase `[BLOCKED]`, state that input, and return
+      it as the one live blocker for plan revision. Renting into a key known to refuse is the
+      failure the standing policy names, and it would spend the only authorization on file.
+- [ ] Record the three preconditions before launching: the consuming checkout is clean and at a
+      commit carrying the flag; this repository's deployed transport equals its source store
+      (gates 3, 5 and 13 green, from Phase 6); and the target launched is the one-module shape.
+      The whole-suite shape is what OOM-killed `t39-controlsgen-1797096728` at batch 7 of 35
+      (`Lean exited with code 137`); a single-module run is a different shape, not a smaller
+      version of the same risk.
+- [ ] Launch the single run through the transport's own entry point against target
+      `ControlsReach`, with no `--dry-run`. Do not hand-assemble any step and do not bypass
+      preflight. Record the `run_id` before the run leaves `preflight`.
+- [ ] Watch the run to a closed record. On any non-zero step, let the disposal trap run, then
+      record the step it closed at and its `cost_usd`. Never relaunch.
+- [ ] Read the closed record's `steps[]`. A `verify` entry certifies three things together -- gate
+      exit 0, pin gate clean, process census clean -- because that mark is written only as the last
+      statement of a fully passing `verify` arm. Its ABSENCE discriminates nothing on its own: read
+      the run's own stderr and its `evidence/verify-gate-failure/`, and the gate's failure class,
+      to say which of the three it was and whether it was a refusal at all rather than an
+      unevaluated gate.
+- [ ] Record the run's `cost_usd` against the 5.00 USD ceiling, and append the run to the offload
+      ledger if the transport did not.
+
+**Timing**: 2 hours (mostly the run's own 56-65 minute wall clock)
+
+**Depends on**: 7
+
+**Verification Tier**: full
+
+**Tier Justification**: This phase declares no source path at all, so `suite_selection_select`
+returns nothing and no suite can cover it. Its surface is one rented machine and one durable run
+record, read from the record's own `steps[]`, `cost_usd` and captured evidence; it is also
+unrepeatable, which is why the tier is full rather than narrowed.
+
+**Scope Hypothesis**: the run reaches `verify` and the gate exits 0, because the artifacts are
+built and consumed under the same committed flag on both sides. The live alternative is a refusal
+on the module's own recorded source hash, which the flag does not touch.
+
+**Files to modify**:
+- No source file in either repository. This phase produces one run record under
+  `~/.local/state/solver-offload/runs/<run_id>/` and writes nothing into a tracked tree.
+
+**Verification**:
+- Exactly one new run record exists, with a `closed_at` and a `cost_usd` at or under 5.00 USD.
+- Its `target_repo` is the consuming checkout and its `target` is `ControlsReach`.
+- It is not a `--dry-run` record: its `build` and `verify` marks carry different timestamps, and
+  its probe's `so-digests.txt` names real libraries rather than a stand-in.
+- No second run was launched on this authorization.
+
+### Phase 9: Record the Replay Witness and Close Honestly [NOT STARTED]
+
+**Goal**: `records/replay-witness.md` states exactly what was shown and what was not, from the
+records it was read out of, and the completion criterion is claimed only if a `verify` mark was
+earned.
+
+**Tasks**:
+- [ ] Write `records/replay-witness.md` covering, in order: Phase 7's free local evaluation -- the
+      first genuine evaluation of the gate against returned artifacts on record -- with its failure
+      class and its diagnostic lines; Phase 8's outcome with its run id and cost; and which of the
+      two, if either, meets the criterion.
+- [ ] State what the historical record does NOT show, so it is not re-read as evidence later:
+      `task808-run1`, `task808-run2` and `task808-run3c` each reached `unstage` and then failed
+      `verify` inside the cvc5 package's own native static libraries (`libcvc5.a`, `libcadical.a`,
+      `libgmp.a`) at job 666-703 of 1308, in the ephemeral clone
+      `/tmp/claude-1000/s/603830884813/scratchpad/sf1-pinned` which no longer exists. The transport
+      classifies that branch as `dependency-closure-not-built` and says in its own words that it is
+      not a refused replay and says nothing about the returned artifacts. The one record carrying a
+      `verify` mark, `t39-dryrun-1797096615`, marked `build` through `verify` at the same timestamp
+      17:31:22Z under `--dry-run` and ran no gate.
+- [ ] Claim the criterion only on a `verify` mark from Phase 8, or on a Phase 7 gate exit 0 against
+      a payload the record shows was built under the flag. On anything else, state the condition
+      still outstanding and return `partial` with that as the one live blocker.
+- [ ] Record whether the consuming repository's deployed `solver-offload-remote-probe.sh` and
+      `solver-offload-toolchain-lib.sh` equal this source store's, and change nothing there.
+      Measured at the prior round: both DIFFER (126 and 228 lines deployed there against 201 and
+      586 in the source store), so a run launched from THAT repository's own deployed scripts would
+      carry neither the key-independent probe nor the cross-machine diagnostic. The authorized run
+      launches from THIS repository's transport, so the divergence does not block it; it is
+      recorded because it would block any run launched from there.
+
+**Timing**: 0.5 hours
+
+**Depends on**: 8
+
+**Verification Tier**: prose
+
+**Files to modify**:
+- `specs/826_offload_replay_artifact_pinning/records/replay-witness.md`
+
+**Verification**:
+- Every hash, run id and step list in the record is traceable to a file path the record names.
+- The criterion is claimed in at most one place, and only on the evidence named above.
+- This phase's touched path lies under `specs/`, so its scoped check is a read-through of the
+  record against the records it cites.
 - Under `/orchestrate` the complete gate set is deferred to the orchestration close. Run
   standalone, this phase runs `bash .claude/scripts/verify-deploy.sh` in full.
+
 
 ## Testing & Validation
 
@@ -660,8 +914,13 @@ entry; the answer is a fact about another repository's work and may have changed
 - [ ] Every hand mutation named in Phases 1-3 turns its case red and none is left in the tree.
 - [ ] After the redeploy: gates 3, 4, 5, 13 and 26 pass; `verify-touched.sh` shows no failure
       beyond the one expected at the starting commit.
-- [ ] The witness record names a run that passed `verify`, or the task is `partial` on that
-      condition.
+- [ ] The local gate's pre-unstage and post-unstage exit codes, failure classes and per-input
+      diagnostic lines are recorded, with the consuming checkout's source tree clean at phase exit.
+- [ ] At most one new run record exists, its `target` is `ControlsReach`, and its `cost_usd` is at
+      or under 5.00 USD.
+- [ ] The witness record names a run whose `steps[]` carries `verify`, or states the one input that
+      still disagrees and the task is `partial` on it.
+- [ ] The witness record states what the three `task808-*` records do NOT show.
 
 ## Artifacts & Outputs
 
@@ -676,7 +935,11 @@ entry; the answer is a fact about another repository's work and may have changed
   `agent-system/extensions/solver/README.md`, `agent-system/extensions/solver/index-entries.json`
   (Phase 5)
 - The regenerated deployed tree and `.claude-extensions.json` (Phase 6)
-- `specs/826_offload_replay_artifact_pinning/records/replay-witness.md` (Phase 7, conditional)
+- `specs/826_offload_replay_artifact_pinning/records/local-gate-preflight.md`,
+  `records/local-gate.out`, `records/local-gate-diagnostic.out` (Phase 7)
+- One run record under `~/.local/state/solver-offload/runs/<run_id>/` (Phase 8, conditional on
+  Phase 7's go/no-go; outside both repositories' tracked trees)
+- `specs/826_offload_replay_artifact_pinning/records/replay-witness.md` (Phase 9)
 - `specs/826_offload_replay_artifact_pinning/summaries/01_replay-transport-instruments-summary.md`
 
 ## Rollback/Contingency
@@ -689,5 +952,10 @@ defect in either degrades evidence and never a run's verdict; the fallback for a
 misbehaves on a real refusal is to revert Phase 4 alone, which restores the stored-against-
 recomputed comparison. Phase 6's checkpoint is the non-reverting one named in its first task;
 for a rollback of uncommitted work, follow `context/contracts/recovery.md`'s rollback rung.
-Phase 7 changes nothing outside `specs/`. If it stays blocked, the task remains `partial` with
-Phases 1-6 landed, and no rental is the remedy from this repository.
+Phase 7 writes under `specs/` and into the consuming checkout's `.lake/` cache only; its rollback
+is an ordinary `lake build` of the affected targets there, and its source tree is verified
+unchanged at phase exit, so nothing in it needs reverting. Phase 8 has no rollback -- a rented run
+is spent once, which is why its first task is a hard gate rather than a retry. Phase 9 changes
+nothing outside `specs/`. If Phase 7's read says no freshly flagged build would make the
+disagreeing input agree, the task remains `partial` with Phases 1-7 landed, the rental untaken and
+its authorization unspent, and that input is the one live blocker.
