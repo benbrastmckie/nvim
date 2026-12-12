@@ -1,0 +1,10 @@
+[
+  {
+    "question": "The owner ruling adopting platformIndependent = true is already recorded in the consuming repository (sapience-hackathon task 39, 2026-12-12T00:25:29Z) and the flag is committed on its nine control libraries, so the real control keys agree by construction with no transport change. Should this task still build artifact-set pinning into the transport, or take the flag as the mechanism of record and land only the transport-side instruments?",
+    "answer": "Flag as mechanism of record: land the cross-machine verify diagnostic, the probe fix, the same-source link-divergence synthetic cases and the cloud-offload.md correction; witness the gate from the consuming repository own rented run; record seed-pinning as designed, synthetically verified and untaken",
+    "cycle": 1,
+    "timestamp": "2026-12-12T18:41:10Z",
+    "description_fingerprint": "0c7e357038b918e85ba38911edede5efd5d7da915209c339ba240bb461ce23ed",
+    "obligation": "That one real control transported artifacts are accepted by the local toolchain (lake build --no-build exit 0, replay marker, clean process census): under the recommended route this rests on the key agreement the flag gives (fold-verified for Reach: both sides compute 2d29b0f688fbcfc6) and must be shown by the run record of the consuming repository rented run, not assumed from the prediction."
+  }
+]
