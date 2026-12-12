@@ -1,7 +1,7 @@
 # Implementation Plan: Task #826
 
 - **Task**: 826 - Make a transported solve replay locally on a real control (offload replay artifact pinning)
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 9 hours
 - **Dependencies**: None at task level. The final phase alone waits on a rented run of the
   consuming repository (`/home/benjamin/Projects/Sapience/sapience-hackathon`) reaching its own
@@ -175,29 +175,29 @@ Deployed-vs-source gates 3, 5 and 13 are deferred by name to Phase 6 from every 
 Suites are run from the source store until Phase 6, because `verify-touched.sh` reads the
 deployed mirror first.
 
-### Phase 1: Same-Source Link-Divergence Cases in the Replay-Gate Control [NOT STARTED]
+### Phase 1: Same-Source Link-Divergence Cases in the Replay-Gate Control [COMPLETED]
 
 **Goal**: The negative control reproduces the shape that fires on the real control with nothing
 riding along: identical source, identical exported artifacts, one differing dynlib input.
 
 **Tasks**:
-- [ ] Add a two-sided synthetic pair of the suite's existing `dep`/`root` shape in which side B's
+- [x] Add a two-sided synthetic pair of the suite's existing `dep`/`root` shape in which side B's
       `Dep` library alone carries `weakLinkArgs = ["-Wl,--build-id=0xdeadbeef"]`, each side
       with its own scratch `LAKE_CACHE_DIR` under the suite's work directory.
-- [ ] Assert, before any gate assertion, that the two sides' `libdep_Dep.so` differ in sha256.
-- [ ] Link-divergence case: stage on A, unstage on B, run the shipped gate form through
+- [x] Assert, before any gate assertion, that the two sides' `libdep_Dep.so` differ in sha256.
+- [x] Link-divergence case: stage on A, unstage on B, run the shipped gate form through
       `toolchain_lake_cached` and assert exit 3. Assert from the two sides' traces that
       `Dep.Basic:importArts` and the root source hash are equal, that the `import dynlibs`
       entry for `libdep_Dep.so` differs, and that `Root/Basic.olean` is byte-identical.
-- [ ] Flag case: `platformIndependent = true` on the `Root` library on both sides; the same round
+- [x] Flag case: `platformIndependent = true` on the `Root` library on both sides; the same round
       trip exits 0, and the flagged trace carries `import dynlibs` at the nil hash
       `00000000000006bb`.
-- [ ] One-sided case: the flag on the solving side only; the round trip exits 3. This is the case
+- [x] One-sided case: the flag on the solving side only; the round trip exits 3. This is the case
       that shows the flag case passes because of the consuming side's flag.
-- [ ] Rewrite the suite header's case enumeration and its account of what the control models so
+- [x] Rewrite the suite header's case enumeration and its account of what the control models so
       it describes the link-only cases; the existing different-rebuild cases stay, described as
       what they are (a dependency's exported artifacts moving together with its dynlib).
-- [ ] By hand, not committed: confirm the link-divergence case fails when the `weakLinkArgs`
+- [x] By hand, not committed: confirm the link-divergence case fails when the `weakLinkArgs`
       line is removed, and the one-sided case fails when the flag is restored on both sides.
 
 **Timing**: 1.5 hours

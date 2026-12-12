@@ -134,7 +134,7 @@ next_project_number: 832
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 810 [NOT STARTED] — Let one cloud offload run build several Lake targets on one...
   └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
-826 [PLANNED] — Make a transported solve replay locally on a real control, so...
+826 [IMPLEMENTING] — Make a transported solve replay locally on a real control, so...
 
 ### Uncategorized
 
@@ -231,7 +231,7 @@ DONE WHEN a provisioned machine has swap before any build starts, the amount and
 ---
 
 ### 826. Offload replay artifact pinning
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: solver
 - **Topic**: cloud-offload
 - **Dependencies**: None

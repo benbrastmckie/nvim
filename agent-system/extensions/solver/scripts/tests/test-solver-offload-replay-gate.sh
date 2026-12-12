@@ -51,40 +51,56 @@
 # actually need is a change that alters what a fresh recompute itself produces: real, rebuilt
 # content for tier 2; real, edited-then-reverted file bytes for tier 3.
 #
-# THE NINE CASES (i)-(iv) are tier 1, unchanged in mechanism from the original two-surface suite;
-# (v) is tier 2; (vi) is tier 3's refusal and its own restore; (vii)/(viii) reach the shape that
-# ACTUALLY FIRED on the real control -- a key divergence over byte-identical content, and the
-# elimination-argument contrast between a dynlib-carrying module and a nil-dynlib sibling under
-# the SAME divergence; a trailing assertion checks tiers (i)/(v)/(vi) all produce the SAME bare
-# "out-of-date" text, Lake's own non-diagnostic message:
+# THE CASES. (i)-(iv) are tier 1's presence cases; (v) is tier 2; (vi) is tier 3's refusal and
+# its own restore; (vii)/(viii) rebuild a dependency from DIFFERENT source on the local side, so
+# the dependency's exported artifacts move together with its dynlib; (ix)-(xi) are the LINK-ONLY
+# divergence -- identical source on both sides, one differing dynlib input and nothing riding
+# along -- with the `platformIndependent` flag's positive case and its one-sided mutant; a
+# trailing assertion checks tiers (i)/(v)/(vi) all produce the SAME bare "out-of-date" text,
+# Lake's own non-diagnostic message:
 #   (i)    staging WITHHELD          -- root build wiped, nothing restored        -> out-of-date (3)
 #   (ii)   staging applied, env WITHHELD (`toolchain_lake`)        -> out-of-date (3)
 #   (iii)  staging applied, env SET  (`toolchain_lake_cached`)     -> up-to-date  (0)
 #   (iv)   the shipped verify step's invocation form carries `-o` alongside `--package`
 #   (v)    leandep's real content diverges from what root was staged against, env SET -> out-of-date (3)
 #   (vi)   root's own module content edited then reverted, env SET -> out-of-date (3), then up-to-date (0)
-#   (vii)  dep's real content diverges on the LOCAL side only, env SET: Root.Basic (has the
+#   (vii)  dep REBUILT FROM DIFFERENT SOURCE on the LOCAL side only, env SET: Root.Basic (has the
 #          dynlib member) -> out-of-date (3); Root.NoDeps (no dynlib member at all, no other
-#          dependency either) -> up-to-date (0), the SAME contrast the real run's one matching
-#          key (a nil-dynlib module) demonstrated against everything else that refused
+#          dependency either) -> up-to-date (0), the contrast between a dynlib-carrying module
+#          and a nil-dynlib sibling under one and the same divergence
 #   (viii) under the SAME (vii) divergence, Root.Basic's own compiled `.olean` bytes are
 #          unchanged -- the refusal is a KEY mismatch over identical content, not a content
 #          mismatch
+#   (ix)   LINK-ONLY DIVERGENCE, env SET: both sides build `dep` from IDENTICAL source and the
+#          local side's `Dep` library alone carries a weak link argument, so the two
+#          `libdep_Dep.so` differ in bytes -> out-of-date (3), with `Dep.Basic:importArts` and
+#          the root module's source hash EQUAL across the two sides, the `libdep_Dep.so`
+#          dynlib input DIFFERING, and `Root/Basic.olean` byte-identical
+#   (x)    the SAME pair with `platformIndependent = true` on the `Root` library on BOTH sides
+#          -> up-to-date (0), the flagged trace carrying `import dynlibs` at the nil hash
+#   (xi)   the SAME pair with the flag on the SOLVING side only -> out-of-date (3); this is the
+#          case that shows (x) passes because of the CONSUMING side's flag
 #
-# WHAT THE ORIGINAL TWO-SURFACE CONTROL DID NOT MODEL, stated once here rather than re-derived by
-# a future reader: a root module importing one native dep exercises the dynlib member's
-# PRESENCE (tier 1) but never its CROSS-MACHINE AGREEMENT -- whether two builds of the same
-# dependency, on two different machines, produce the same `libTrace` member. Cases (vii)/(viii)
-# add that: not "does a dynlib make the key depend on something native" (already covered by
-# (i)-(iv)) but "does a real, genuine divergence in that native artifact's content survive a
-# faithful content transport as a KEY mismatch over byte-identical output" (the shape the second
-# real round trip actually measured). RECORDED LIMIT: a single machine cannot produce two
-# differently-LINKED `.so` files from the SAME source the way two differently-provisioned hosts
-# would; (vii)/(viii) model the divergence via a genuinely different REBUILD of `dep` (real,
-# different content, not a sidecar/trace-field tamper -- those were measured to be rescued, see
-# "MEASURED CORRECTION" below), which reproduces the KEY-DIVERGENCE-OVER-IDENTICAL-CONTENT shape
-# without claiming to reproduce the LINKER-level cross-machine non-reproducibility that causes it
-# on a real pair of hosts.
+# WHAT EACH DIVERGENCE CASE MODELS, stated once here rather than re-derived by a future reader.
+# A root module importing one native dep exercises the dynlib member's PRESENCE (cases (i)-(iv))
+# but never its CROSS-MACHINE AGREEMENT -- whether two builds of the same dependency, on two
+# different machines, produce the same `libTrace` member. Two different models of that
+# disagreement live here, and they are not interchangeable:
+#   (vii)/(viii) -- A DIFFERENT REBUILD. `dep` is rebuilt on the local side from different
+#     source (real, different content, not a sidecar/trace-field tamper -- those were measured to
+#     be rescued, see "MEASURED CORRECTION" above). The dependency's `.so` AND its exported
+#     `.olean` artifacts both change, so the root module's `import dynlibs` member and its
+#     `Dep.Basic:importArts` input move TOGETHER: tier 2 rides along with tier 1. These cases
+#     establish that a divergent dependency refuses a dynlib-carrying module while a nil-dynlib
+#     sibling replays, and that the refused module's own output bytes are unaffected.
+#   (ix)-(xi) -- A DIFFERENT LINK OF THE SAME SOURCE. Lake excludes `weakLinkArgs` from a
+#     library's trace, so a weak `-Wl,--build-id=...` on ONE side's `Dep` library changes that
+#     side's `.so` bytes and nothing else: same source, same `.olean`, same `importArts`, same
+#     job keys. This is the shape a real pair of differently-provisioned hosts produces -- one
+#     dynlib input differing over identical source and identical output -- reproduced on one
+#     machine with no tier-2 input riding along. Every case in this group first asserts that the
+#     two sides' `libdep_Dep.so` differ in sha256, so a linker that ignores the argument fails
+#     the case loudly instead of letting it pass vacuously.
 #
 # All numbered cases drive the SAME invocation form the shipped verify step uses --
 # `build --no-build -o <scratch> --package root Root` -- including the `-o`, which Lake REQUIRES
@@ -204,7 +220,7 @@ lake_in() {
 # input) + `root` (whose traced module, `Root/Basic.lean`, is itself tier 3's subject).
 # ---------------------------------------------------------------------
 build_workspace() {
-  local ws="$1" leandep_val="${2:-7}"
+  local ws="$1" leandep_val="${2:-7}" dep_lib_extra="${3:-}"
   mkdir -p "${ws}/dep/Dep" "${ws}/leandep/LeanDep" "${ws}/root/Root"
   echo "$PIN" > "${ws}/dep/lean-toolchain"
   echo "$PIN" > "${ws}/leandep/lean-toolchain"
@@ -217,6 +233,11 @@ defaultTargets = ["Dep"]
 name = "Dep"
 precompileModules = true
 EOF
+  # An optional extra line for the `Dep` library table (the last table in the file, so an
+  # appended key lands in it) -- cases (ix)-(xi) pass a `weakLinkArgs` line for ONE side only.
+  if [ -n "$dep_lib_extra" ]; then
+    printf '%s\n' "$dep_lib_extra" >> "${ws}/dep/lakefile.toml"
+  fi
   # `Dep.Basic` carries `module` + `public def`: `Root/Basic.lean` (below) is itself a `module`
   # file and Lake 4.35.0 refuses "cannot import non-`module` Dep.Basic from `module`" otherwise --
   # measured live, not assumed.
@@ -525,23 +546,20 @@ else
 fi
 
 # ---------------------------------------------------------------------
-# (vii)/(viii) PHASE 7: the shape that actually fires -- a key divergence over byte-identical
-# output, and the elimination-argument contrast on the real control's own terms (a nil-dynlib
-# module replays; its dynlib-carrying sibling does not, under the SAME divergence).
+# (vii)/(viii) A DEPENDENCY REBUILT FROM DIFFERENT SOURCE: a key divergence over byte-identical
+# root output, and the contrast between a dynlib-carrying module and a nil-dynlib sibling under
+# the SAME divergence (a nil-dynlib module replays; its dynlib-carrying sibling does not).
 #
 # dep's own REAL .so content is changed by rebuilding dep WITH DIFFERENT SOURCE on the LOCAL
-# side only, never touching root's own files at all -- the faithful model of "the native library
-# each machine links for itself differs in bytes", per the MEASURED CORRECTION above: a bare
+# side only, never touching root's own files at all. Per the MEASURED CORRECTION above, a bare
 # sidecar tamper is rescued by toolchain_lake_cached; only genuine content divergence reproduces
 # a non-rescuable refusal, exactly as tiers 2 and 3 above required for their own surfaces.
 #
-# A single machine cannot produce two differently-LINKED .so files from the SAME source the way
-# two differently-provisioned hosts would -- this is the closest faithful model available locally
-# (real, different, rebuilt content, not a sidecar/trace-field tamper), and the limit is recorded
-# here rather than hidden: this case does not establish that dep's .so bytes differ for the
-# cross-machine reason (linker/platform non-reproducibility); it establishes that a `libTrace`
-# member differing is sufficient to produce the refusal-over-identical-content shape, which is
-# the property the real run actually measured and the property the gate's refusal turns on.
+# WHAT THIS MODEL CARRIES ALONG: a rebuild from different source changes dep's exported `.olean`
+# artifacts as well as its `.so`, so Root.Basic's `Dep.Basic:importArts` input moves together
+# with its `import dynlibs` member. These cases therefore establish that a `libTrace` member
+# differing is SUFFICIENT for the refusal-over-identical-output shape; they do not isolate it.
+# The link-only divergence, with identical source and one differing input, is cases (ix)-(xi).
 # ---------------------------------------------------------------------
 DEP_BASIC="${B_WS}/dep/Dep/Basic.lean"
 cp "$DEP_BASIC" "${DEP_BASIC}.orig"
@@ -604,6 +622,189 @@ else
     common_test_pass "(vii)/(viii) restore: reverting dep's content byte-for-byte and rebuilding flips Root.Basic back to up-to-date -- (vii)/(viii) are not vacuous"
   else
     common_test_fail "(vii)/(viii) restore: reverting dep's content flips Root.Basic back to up-to-date" "out=$OUT_VII_RESTORE"
+  fi
+fi
+
+# ---------------------------------------------------------------------
+# (ix)-(xi) THE LINK-ONLY DIVERGENCE: identical source on both sides, one differing dynlib input.
+#
+# A SEPARATE two-sided pair, LD_A (the solving side) and LD_B (the consuming side), each with its
+# own scratch cache, built from byte-identical source. LD_B's `Dep` library alone carries
+# `weakLinkArgs = ["-Wl,--build-id=0xdeadbeef"]`. Lake excludes weak arguments from the library's
+# trace, so nothing Lake hashes on the way INTO the link differs between the two sides; only the
+# linked `.so` bytes do, and with them the one `import dynlibs` member of the root module's key.
+#
+# The three cases share one pair and run in a fixed order, each a full stage / unstage / gate
+# round trip through the shipped wrappers:
+#   (ix) no flag on either side                  -> refused
+#   (x)  `platformIndependent = true` on BOTH    -> replays
+#   (xi) the flag on the solving side ONLY       -> refused
+# (xi) is what makes (x) meaningful: it shows the replay in (x) turns on the CONSUMING side's
+# flag, not on something else the flagged round trip happened to change.
+# ---------------------------------------------------------------------
+LD_A="${WORKDIR}/LD-A"
+LD_B="${WORKDIR}/LD-B"
+LD_REMOTE_CACHE="${WORKDIR}/lake-cache-ld-remote"
+LD_LOCAL_CACHE="${WORKDIR}/lake-cache-ld-local"
+LD_WEAK_LINK_LINE='weakLinkArgs = ["-Wl,--build-id=0xdeadbeef"]'
+LD_FLAG_LINE='platformIndependent = true'
+NIL_HASH="00000000000006bb"
+mkdir -p "$LD_REMOTE_CACHE" "$LD_LOCAL_CACHE"
+build_workspace "$LD_A"
+build_workspace "$LD_B" 7 "$LD_WEAK_LINK_LINE"
+
+LD_A_SO="${LD_A}/dep/.lake/build/lib/libdep_Dep.so"
+LD_B_SO="${LD_B}/dep/.lake/build/lib/libdep_Dep.so"
+LD_A_TRACE="${LD_A}/root/.lake/build/lib/lean/Root/Basic.trace"
+
+# trace_leaf <trace_file> <key_suffix> -- echoes the hash of the ONE flattened input of
+# <trace_file> whose leaf key ends with <key_suffix> (empty when there is none). Flattening is
+# the shipped diagnostic's own (`_toolchain_trace_flatten_jq`), so a leaf here is named exactly
+# as the diagnostic names it. Suffix matching is what lets one call address a path-keyed leaf
+# (a dynlib, the module's own source) on either side, whose absolute prefix differs by tree.
+trace_leaf() {
+  # shellcheck disable=SC2154  # assigned by the toolchain library sourced above
+  jq -r --arg s "$2" "${_toolchain_trace_flatten_jq} | to_entries[] | select(.key | endswith(\$s)) | .value" "$1" 2>/dev/null | head -1
+}
+
+# ld_so_differ -- 0 when the two sides' `libdep_Dep.so` both exist and differ in sha256. Every
+# case below calls it BEFORE asserting anything about the gate.
+ld_so_differ() {
+  local a b
+  a="$(sha256sum "$LD_A_SO" 2>/dev/null | awk '{print $1}')"
+  b="$(sha256sum "$LD_B_SO" 2>/dev/null | awk '{print $1}')"
+  [ -n "$a" ] && [ -n "$b" ] && [ "$a" != "$b" ]
+}
+
+# ld_root_flag <on|off> <workspace> -- sets or clears `platformIndependent = true` on the
+# workspace's `Root` library (the last table of its lakefile, so an appended key lands in it).
+ld_root_flag() {
+  local state="$1" lf="${2}/root/lakefile.toml"
+  sed -i "/^${LD_FLAG_LINE}\$/d" "$lf"
+  if [ "$state" = "on" ]; then
+    printf '%s\n' "$LD_FLAG_LINE" >> "$lf"
+  fi
+}
+
+# ld_round_trip <tag> -- one transport round trip on the pair, in the shipped form: stage LD_A's
+# root outputs, wipe LD_B's root build directory, unstage on LD_B, run the replay gate on LD_B.
+# Sets LD_RC / LD_OUT to the GATE's own exit status and output. Returns 1 (LD_OUT naming the
+# step) when a step BEFORE the gate failed, so a caller never asserts a verdict on a tree the
+# staging path did not produce.
+ld_round_trip() {
+  local tag="$1"
+  local staged="${WORKDIR}/ld-staged-${tag}"
+  LD_RC=""
+  LD_OUT=""
+  if ! lake_in "$LD_REMOTE_CACHE" cached "${LD_A}/root" build -o outputs.jsonl --package root Root >/dev/null 2>&1; then
+    LD_OUT="solving side: 'lake build -o outputs.jsonl --package root Root' failed"
+    return 1
+  fi
+  if ! lake_in "$LD_REMOTE_CACHE" cached "${LD_A}/root" cache stage outputs.jsonl "$staged" >/dev/null 2>&1; then
+    LD_OUT="solving side: 'lake cache stage' failed"
+    return 1
+  fi
+  rm -rf "${LD_B}/root/.lake/build"
+  if ! lake_in "$LD_LOCAL_CACHE" cached "${LD_B}/root" cache unstage "$staged" >/dev/null 2>&1; then
+    LD_OUT="consuming side: 'lake cache unstage' failed"
+    return 1
+  fi
+  LD_OUT="$(lake_in "$LD_LOCAL_CACHE" cached "${LD_B}/root" build --no-build -o "${WORKDIR}/gate-ld-${tag}.jsonl" --package root Root 2>&1)"
+  LD_RC=$?
+  return 0
+}
+
+# LD_A is built under the cache environment (the solving side stages from its cache); LD_B is
+# built WITHOUT it, as an ordinary local build is, which leaves LD_B's own cache holding nothing
+# of its own and so keeps a refusal there a real refusal.
+LD_PAIR_BUILT=1
+lake_in "$LD_REMOTE_CACHE" cached "${LD_A}/root" build >/dev/null 2>&1 || LD_PAIR_BUILT=0
+lake_in "$LD_LOCAL_CACHE" plain "${LD_B}/root" build >/dev/null 2>&1 || LD_PAIR_BUILT=0
+
+if [ "$LD_PAIR_BUILT" -ne 1 ]; then
+  common_test_fail "(ix)-(xi) setup: both sides of the link-divergence pair build" "one of ${LD_A}/root, ${LD_B}/root did not build -- does this toolchain reject '${LD_WEAK_LINK_LINE}' on a lean_lib?"
+elif ! ld_so_differ; then
+  common_test_fail "(ix)-(xi) precondition: the two sides' libdep_Dep.so differ in sha256 over identical source" "A=$(sha256sum "$LD_A_SO" 2>&1) B=$(sha256sum "$LD_B_SO" 2>&1) -- the weak link argument did not change the linked bytes, so cases (ix)-(xi) would assert nothing about a link divergence and are NOT reported"
+else
+  common_test_pass "(ix)-(xi) precondition: the two sides' libdep_Dep.so differ in sha256 although both sides build dep from identical source -- the divergence comes from the link alone"
+
+  # LD_B's own BUILT trace and olean are read before the first round trip wipes its root build.
+  LD_B_TRACE_BUILT="${WORKDIR}/ld-b-built-Basic.trace"
+  cp "${LD_B}/root/.lake/build/lib/lean/Root/Basic.trace" "$LD_B_TRACE_BUILT" 2>/dev/null
+  LD_A_OLEAN_SHA="$(sha256sum "${LD_A}/root/.lake/build/lib/lean/Root/Basic.olean" 2>/dev/null | awk '{print $1}')"
+  LD_B_OLEAN_SHA="$(sha256sum "${LD_B}/root/.lake/build/lib/lean/Root/Basic.olean" 2>/dev/null | awk '{print $1}')"
+
+  LD_ARTS_A="$(trace_leaf "$LD_A_TRACE" 'Dep.Basic:importArts')"
+  LD_ARTS_B="$(trace_leaf "$LD_B_TRACE_BUILT" 'Dep.Basic:importArts')"
+  LD_SRC_A="$(trace_leaf "$LD_A_TRACE" '/root/Root/Basic.lean')"
+  LD_SRC_B="$(trace_leaf "$LD_B_TRACE_BUILT" '/root/Root/Basic.lean')"
+  LD_DYN_A="$(trace_leaf "$LD_A_TRACE" '/libdep_Dep.so')"
+  LD_DYN_B="$(trace_leaf "$LD_B_TRACE_BUILT" '/libdep_Dep.so')"
+
+  # ---- (ix) no flag on either side: refused, on one differing input.
+  if ! ld_round_trip ix; then
+    common_test_fail "(ix) link-only divergence: the stage/unstage round trip completes" "$LD_OUT"
+  else
+    if [ "$LD_RC" -eq 3 ] && echo "$LD_OUT" | grep -q 'out-of-date'; then
+      common_test_pass "(ix) link-only divergence, cache environment SET: the gate reports out-of-date (exit 3) on a pair built from identical source whose dep dynlibs differ only by their link"
+    else
+      common_test_fail "(ix) link-only divergence, cache environment SET: the gate reports out-of-date (exit 3)" "rc=$LD_RC out=$LD_OUT"
+    fi
+  fi
+  if [ -n "$LD_ARTS_A" ] && [ "$LD_ARTS_A" = "$LD_ARTS_B" ]; then
+    common_test_pass "(ix) the two sides' traces carry an EQUAL 'Dep.Basic:importArts' input -- no tier-2 input rides along with the dynlib divergence"
+  else
+    common_test_fail "(ix) the two sides' traces carry an equal 'Dep.Basic:importArts' input" "A=${LD_ARTS_A:-(none)} B=${LD_ARTS_B:-(none)}"
+  fi
+  if [ -n "$LD_SRC_A" ] && [ "$LD_SRC_A" = "$LD_SRC_B" ]; then
+    common_test_pass "(ix) the two sides' traces carry an EQUAL source hash for Root/Basic.lean -- the two sides built the same source"
+  else
+    common_test_fail "(ix) the two sides' traces carry an equal source hash for Root/Basic.lean" "A=${LD_SRC_A:-(none)} B=${LD_SRC_B:-(none)}"
+  fi
+  if [ -n "$LD_DYN_A" ] && [ -n "$LD_DYN_B" ] && [ "$LD_DYN_A" != "$LD_DYN_B" ]; then
+    common_test_pass "(ix) the two sides' traces carry a DIFFERING 'import dynlibs' entry for libdep_Dep.so -- the one input the refusal turns on"
+  else
+    common_test_fail "(ix) the two sides' traces carry a differing 'import dynlibs' entry for libdep_Dep.so" "A=${LD_DYN_A:-(none)} B=${LD_DYN_B:-(none)}"
+  fi
+  if [ -n "$LD_A_OLEAN_SHA" ] && [ "$LD_A_OLEAN_SHA" = "$LD_B_OLEAN_SHA" ]; then
+    common_test_pass "(ix) Root/Basic.olean is byte-identical on the two sides (sha256 ${LD_A_OLEAN_SHA:0:12}...) -- the refusal is a key mismatch over identical output"
+  else
+    common_test_fail "(ix) Root/Basic.olean is byte-identical on the two sides" "A=${LD_A_OLEAN_SHA:-(none)} B=${LD_B_OLEAN_SHA:-(none)}"
+  fi
+
+  # ---- (x) the flag on BOTH sides: replays.
+  ld_root_flag on "$LD_A"
+  ld_root_flag on "$LD_B"
+  if ! ld_so_differ; then
+    common_test_fail "(x) precondition: the two sides' libdep_Dep.so still differ in sha256" "the flag case would pass for the wrong reason"
+  elif ! ld_round_trip x; then
+    common_test_fail "(x) the flag on both sides: the stage/unstage round trip completes" "$LD_OUT"
+  else
+    if [ "$LD_RC" -eq 0 ] && echo "$LD_OUT" | grep -q 'All targets up-to-date'; then
+      common_test_pass "(x) 'platformIndependent = true' on the Root library on BOTH sides: the gate reports up-to-date (exit 0) on the SAME pair case (ix) refused, the dynlibs still differing"
+    else
+      common_test_fail "(x) 'platformIndependent = true' on the Root library on both sides: the gate reports up-to-date (exit 0)" "rc=$LD_RC out=$LD_OUT"
+    fi
+    LD_DYN_FLAGGED="$(trace_leaf "$LD_A_TRACE" 'import dynlibs')"
+    if [ "$LD_DYN_FLAGGED" = "$NIL_HASH" ]; then
+      common_test_pass "(x) the flagged trace carries 'import dynlibs' at the nil hash (${NIL_HASH}) -- the flag removes the dynlib members from the key rather than making them agree"
+    else
+      common_test_fail "(x) the flagged trace carries 'import dynlibs' at the nil hash (${NIL_HASH})" "got '${LD_DYN_FLAGGED:-(none)}' in ${LD_A_TRACE}"
+    fi
+  fi
+
+  # ---- (xi) the flag on the SOLVING side only: refused.
+  ld_root_flag off "$LD_B"
+  if ! ld_so_differ; then
+    common_test_fail "(xi) precondition: the two sides' libdep_Dep.so still differ in sha256" "the one-sided case would assert nothing"
+  elif ! ld_round_trip xi; then
+    common_test_fail "(xi) the flag on the solving side only: the stage/unstage round trip completes" "$LD_OUT"
+  else
+    if [ "$LD_RC" -eq 3 ] && echo "$LD_OUT" | grep -q 'out-of-date'; then
+      common_test_pass "(xi) the flag on the SOLVING side only: the gate reports out-of-date (exit 3) -- case (x) replays because of the CONSUMING side's flag"
+    else
+      common_test_fail "(xi) the flag on the solving side only: the gate reports out-of-date (exit 3)" "rc=$LD_RC out=$LD_OUT -- if this replays, case (x) is not evidence about the consuming side's flag; do NOT weaken this assertion"
+    fi
   fi
 fi
 
