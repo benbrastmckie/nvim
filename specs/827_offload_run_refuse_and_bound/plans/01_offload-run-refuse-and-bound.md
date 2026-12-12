@@ -174,21 +174,35 @@ only the first.
 
 ---
 
-### Phase 3: Pin Gate After the Closure Exists, `&&`-Joined [NOT STARTED]
+### Phase 3: Pin Gate After the Closure Exists, `&&`-Joined [COMPLETED]
 
 **Goal**: The pin assertion fires on the remote hop and blocks on failure, without disturbing the
 existing regeneration clause.
 
 **Tasks**:
-- [ ] Leave both `check-controls.sh --dry-run` clauses exactly where they are, `;`-joined
-      (Decision 3); comment each as regeneration-only.
-- [ ] In `BUILD_CMD`, after the real `lake build` call (where `.lake/packages` is materialized), add
-      `&& { [ -f scripts/check-pins.sh ] && bash scripts/check-pins.sh > /root/offload-pins.log
-      2>&1 ; }`, `&&`-joined on both sides so a non-zero pin exit fails the sentinel.
-- [ ] Mirror the same existence-gated, `&&`-joined invocation on the local hop, after the `verify`
-      step's replay gate, where the developer's own closure is already real.
-- [ ] Add a `[DRY-RUN] would run:` echo for each, matching the existing idiom at line 614, and
-      capture `/root/offload-pins.log` beside the controls-regen log in evidence capture.
+- [x] Leave both `check-controls.sh --dry-run` clauses exactly where they are, `;`-joined
+      (Decision 3); comment each as regeneration-only. *(completed: byte-unchanged, confirmed by
+      the dry-run suite's own literal-clause grep cases)*
+- [x] In `BUILD_CMD`, after the real `lake build` call (where `.lake/packages` is materialized), add
+      an `&&`-joined, existence-gated pin-check clause so a non-zero pin exit fails the sentinel.
+      *(completed: altered to `{ ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh >
+      /root/offload-pins.log 2>&1 ; }` rather than the plan's literal `[ -f ... ] && ...` shape --
+      the literal shape's own brace group exits non-zero whenever check-pins.sh is simply absent,
+      which under `&&`-joining on both sides would abort the whole BUILD_CMD for any repo-agnostic
+      consumer lacking the check, contradicting the existence-gated no-op this transport's other
+      gates all provide. The `! [ -f ... ] ||` shape is a no-op pass on absence and still blocks on
+      a present-and-failing check, which is what "fires and blocks on the remote hop" requires.)*
+- [x] Mirror the same existence-gated, `&&`-joined invocation on the local hop, after the `verify`
+      step's replay gate, where the developer's own closure is already real. *(completed: native
+      `if [ -f ... ]; then ... RUN_FAILED=1; break; fi` control flow rather than a single `&&`-chain
+      string, since the local hop is already native bash control flow, not a quoted remote command
+      string -- functionally identical existence-gated-and-blocking semantics)*
+- [x] Add a `[DRY-RUN] would run:` echo for each, matching the existing idiom, and capture
+      `/root/offload-pins.log` beside the controls-regen log in evidence capture. *(completed: the
+      remote evidence-capture block now also copies /root/offload-controls-regen.log and
+      /root/offload-pins.log into the probe's own evidence directory before it is fetched home,
+      since lib/solver-offload-remote-probe.sh itself -- out of this task's own file_scope -- did
+      not already capture either)*
 
 **Timing**: 1.25 hours
 

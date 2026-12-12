@@ -619,6 +619,80 @@ if echo "$OUT15" | grep -qF "would run:" && echo "$OUT15" | grep -qi "local exis
 else
   common_test_fail "(15b) the verify step's dry-run branch announces the local existence-gated regeneration step before the replay gate" "$OUT15"
 fi
+if echo "$OUT15" | grep -qi "local existence-gated pin check after the replay gate"; then
+  common_test_pass "(15c) the verify step's dry-run branch announces the local existence-gated pin check after the replay gate"
+else
+  common_test_fail "(15c) the verify step's dry-run branch announces the local existence-gated pin check after the replay gate" "$OUT15"
+fi
+
+# =====================================================================
+# (15d)-(15f) ADDITIVE PIN GATE: present in BUILD_CMD, `&&`-joined on both sides (unlike the
+# `;`-joined regeneration clause), and ACTUALLY BLOCKING at runtime when present and failing --
+# the exact behavior fix (5) exists to add. Same extracted-clause technique as (12)-(14): a
+# test-local copy of the literal clause (so a drift between this suite and the real clause text
+# is itself a visible grep failure), run in isolation immediately followed by a marker command
+# standing in for the real `lake cache stage` that follows it in BUILD_CMD.
+# =====================================================================
+PIN_CLAUSE_LITERAL='&& { ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } &&'
+if grep -qF -- "$PIN_CLAUSE_LITERAL" "$RUN_SCRIPT"; then
+  common_test_pass "(15d) the additive pin-gate clause is present in BUILD_CMD, '&&'-joined on BOTH sides (not ';'-terminated like the regeneration clause)"
+else
+  common_test_fail "(15d) the additive pin-gate clause is present in BUILD_CMD, '&&'-joined on both sides" "expected literal not found in $RUN_SCRIPT"
+fi
+
+PIN_CLAUSE_TEST_DIR="${WORKDIR}/pin-clause-test"
+mkdir -p "$PIN_CLAUSE_TEST_DIR"
+run_pin_clause_case() {
+  local log_path="$1"
+  ( cd "$PIN_CLAUSE_TEST_DIR" && eval "true && { ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > '${log_path}' 2>&1 ; } && echo MARKER_RAN" )
+}
+
+# (15e) WITHOUT scripts/check-pins.sh: existence-gated no-op -- the marker still runs.
+rm -rf "${PIN_CLAUSE_TEST_DIR}/scripts"
+PIN_NOOP_LOG="${WORKDIR}/pins-noop.log"
+rm -f "$PIN_NOOP_LOG"
+PIN_NOOP_OUT="$(run_pin_clause_case "$PIN_NOOP_LOG")"
+if echo "$PIN_NOOP_OUT" | grep -q "MARKER_RAN" && [ ! -s "$PIN_NOOP_LOG" ]; then
+  common_test_pass "(15e) without scripts/check-pins.sh, the pin-gate clause is a no-op (no log written) and the following command still runs"
+else
+  common_test_fail "(15e) without scripts/check-pins.sh, the pin-gate clause is a no-op and the following command still runs" "out=$PIN_NOOP_OUT log=$(cat "$PIN_NOOP_LOG" 2>/dev/null)"
+fi
+
+# (15f) scripts/check-pins.sh PRESENT and exits 0: the marker still runs, and the pin check's
+# own output lands in the named log.
+mkdir -p "${PIN_CLAUSE_TEST_DIR}/scripts"
+cat > "${PIN_CLAUSE_TEST_DIR}/scripts/check-pins.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "stub-check-pins: pin assertion passed"
+exit 0
+EOF
+chmod +x "${PIN_CLAUSE_TEST_DIR}/scripts/check-pins.sh"
+PIN_PASS_LOG="${WORKDIR}/pins-pass.log"
+rm -f "$PIN_PASS_LOG"
+PIN_PASS_OUT="$(run_pin_clause_case "$PIN_PASS_LOG")"
+if echo "$PIN_PASS_OUT" | grep -q "MARKER_RAN" && grep -q "stub-check-pins: pin assertion passed" "$PIN_PASS_LOG" 2>/dev/null; then
+  common_test_pass "(15f) with scripts/check-pins.sh present and exiting 0, the marker runs and the pin check's output is captured in the named log"
+else
+  common_test_fail "(15f) with scripts/check-pins.sh present and exiting 0, the marker runs and output is captured" "out=$PIN_PASS_OUT log=$(cat "$PIN_PASS_LOG" 2>/dev/null)"
+fi
+
+# (15g) THE BLOCKING CASE: scripts/check-pins.sh PRESENT and exits NON-ZERO -- the marker must
+# NOT run. This is the contrast with the regeneration clause's own (14): there, a non-zero exit
+# does not block; here, by design (`&&`-joined, not ';'-terminated), it does.
+cat > "${PIN_CLAUSE_TEST_DIR}/scripts/check-pins.sh" <<'EOF'
+#!/usr/bin/env bash
+echo "stub-check-pins: pin assertion FAILED"
+exit 2
+EOF
+chmod +x "${PIN_CLAUSE_TEST_DIR}/scripts/check-pins.sh"
+PIN_FAIL_LOG="${WORKDIR}/pins-fail.log"
+rm -f "$PIN_FAIL_LOG"
+PIN_FAIL_OUT="$(run_pin_clause_case "$PIN_FAIL_LOG")"
+if ! echo "$PIN_FAIL_OUT" | grep -q "MARKER_RAN" && grep -q "stub-check-pins: pin assertion FAILED" "$PIN_FAIL_LOG" 2>/dev/null; then
+  common_test_pass "(15g) a non-zero exit from scripts/check-pins.sh DOES block the surrounding build command -- the marker does not run"
+else
+  common_test_fail "(15g) a non-zero exit from scripts/check-pins.sh blocks the surrounding build command" "out=$PIN_FAIL_OUT log=$(cat "$PIN_FAIL_LOG" 2>/dev/null)"
+fi
 
 # =====================================================================
 # (16) COST STATE ON EVERY CLOSE PATH. Each record below was closed by a run earlier in this

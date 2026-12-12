@@ -444,8 +444,24 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       # block the build that follows it -- the clause's own output is preserved in a named log
       # instead, so a later run can surface a generator failure without gating this one. Gated
       # on `[ -f scripts/check-controls.sh ]` so this is a proven no-op for any repository this
-      # repo-agnostic transport serves that lacks the generator at all.
-      BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && cd ${REMOTE_REPO_DIR} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET} && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
+      # repo-agnostic transport serves that lacks the generator at all. This clause's own
+      # `;`-join is a DELIBERATE, tested decision (the "controls generated glob set
+      # disagreement" record) and is never inverted by the additive pin gate below --
+      # reordering or re-joining it would starve the real build of the regenerated modules it
+      # needs.
+      #
+      # ADDITIVE PIN GATE, `&&`-JOINED, AFTER THE REAL BUILD: `scripts/check-pins.sh` (when
+      # present) asserts the solver stack on this machine is the one the repository pins
+      # (toolchain, Veil revision, cvc5 binary). Positioned AFTER `lake build` rather than
+      # before it (unlike the regeneration clause above) because the dependency closure
+      # (`.lake/packages`) does not exist yet on a freshly cloned remote until that build
+      # materializes it -- asked any earlier, the gate reads no cvc5 lakefile and asserts
+      # nothing at all. Existence-gated via `! [ -f ... ] ||` (true, i.e. a no-op pass, when
+      # the file is absent) rather than the regeneration clause's `[ -f ... ] &&` shape,
+      # because this clause IS `&&`-joined into the surrounding chain on both sides: a bare
+      # `[ -f ... ] &&` would make the brace group itself exit non-zero on absence and abort
+      # the whole BUILD_CMD for any repo-agnostic consumer that simply lacks this check.
+      BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && cd ${REMOTE_REPO_DIR} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET} && { ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
       REMOTE_LOG="/root/offload-build.log"
       REMOTE_SENTINEL="/root/offload-build.done"
       BUILD_REMOTE_FAILED=0
@@ -531,6 +547,12 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         if ! _remote_exec "$HOST_IP" "bash '${REMOTE_PROBE_SCRIPT}' '${REMOTE_REPO_DIR}' '${REMOTE_EVIDENCE_DIR}' '${REMOTE_LOG}'" >&2; then
           echo "[WARN] build: the remote evidence probe reported a non-zero exit (non-fatal -- the probe's own contract is best-effort and its exit status does not change this run's outcome)" >&2
         fi
+        # The probe above (lib/solver-offload-remote-probe.sh, out of this task's own edit
+        # scope) does not know about the controls-regeneration and pin-gate logs BUILD_CMD
+        # writes beside it -- copy both into the probe's own evidence directory, best effort,
+        # AFTER the probe has created it, so they ride home in the same fetch below rather
+        # than being lost when this machine is destroyed.
+        _remote_exec "$HOST_IP" "cp /root/offload-controls-regen.log '${REMOTE_EVIDENCE_DIR}/controls-regen.log' 2>/dev/null; cp /root/offload-pins.log '${REMOTE_EVIDENCE_DIR}/pins.log' 2>/dev/null; true" >/dev/null 2>&1 || true
         LOCAL_EVIDENCE_DIR="${SCRATCH_ROOT}/remote-evidence"
         if _remote_copy_from "$HOST_IP" "$REMOTE_EVIDENCE_DIR" "$LOCAL_EVIDENCE_DIR" >/dev/null 2>&1; then
           runstate_preserve_evidence "$RUN_ID" "remote-build-probe" "$LOCAL_EVIDENCE_DIR" || true
@@ -655,6 +677,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           echo "[DRY-RUN] would run: { [ -f \"\${REPO}/scripts/check-controls.sh\" ] && ( cd \"\$REPO\" && bash scripts/check-controls.sh --dry-run ) ; } (local existence-gated regeneration before the replay gate, mirroring the remote build step's own clause)"
           echo "[DRY-RUN] would run: lake build --no-build -o <scratch>/verify-gate-mappings.jsonl --package ${ROOT_PKG} ${TARGET} (replay gate)"
           echo "[DRY-RUN] on refusal, would run toolchain_trace_input_diff against each module the gate's own 'Some required targets logged failures:' list names"
+          echo "[DRY-RUN] would run: { ! [ -f \"\${REPO}/scripts/check-pins.sh\" ] || ( cd \"\$REPO\" && bash scripts/check-pins.sh ) ; } (local existence-gated pin check after the replay gate, blocking on a non-zero exit)"
           echo "[DRY-RUN] would then sample for 'lean' and 'cvc5' processes for the whole of the real build"
         ) 9>"$LOCK_FILE"
         verify_rc=$?
@@ -721,6 +744,23 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           RUN_FAILED=1; break
         fi
         echo "[PASS] verify: replay gate clean -- '${TARGET}' is already up-to-date locally after unstage (no jobs to run)"
+
+        # ADDITIVE PIN GATE, after the replay gate: the local developer's own dependency
+        # closure (`.lake/packages`) is already real here (unlike the remote hop immediately
+        # after a fresh clone), so this check is meaningful at this point. Existence-gated
+        # (mirrors the remote "build" step's own pin-gate clause) and blocking on failure --
+        # never only recorded and ignored, which is exactly what the pre-fix `;`-joined
+        # regeneration clause did for this assertion on this hop.
+        if [ -f "${REPO}/scripts/check-pins.sh" ]; then
+          LOCAL_PINS_LOG="${SCRATCH_ROOT}/verify-pins.log"
+          if ! ( cd "$REPO" && bash scripts/check-pins.sh ) > "$LOCAL_PINS_LOG" 2>&1; then
+            echo "[FAIL] verify: check-pins.sh refused after the local replay gate -- see ${LOCAL_PINS_LOG}" >&2
+            cat "$LOCAL_PINS_LOG" >&2 2>/dev/null || true
+            runstate_preserve_evidence "$RUN_ID" "verify-pin-gate-failure" "$LOCAL_PINS_LOG" || true
+            RUN_FAILED=1; break
+          fi
+          echo "[PASS] verify: check-pins.sh clean after the local replay gate"
+        fi
 
         # CORROBORATION: run the real build and sample for solver processes for the whole of it.
         # After a clean gate this build has no jobs to run, so ANY `lean` or `cvc5` process
