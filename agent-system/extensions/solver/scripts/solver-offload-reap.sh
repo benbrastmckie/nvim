@@ -118,7 +118,10 @@ reap_one_run() {
   # that library's own header). known_id/known_type are passed empty here for exactly that
   # reason; every resource this run owns is classified against its own run record's
   # resources[] entries, same rule as solver-offload-run.sh's do_destroy and
-  # solver-offload-snapshot.sh's cleanup_on_exit.
+  # solver-offload-snapshot.sh's cleanup_on_exit. A label-scoped snapshot this run owns can
+  # surface here exactly as it can at those other two call sites -- the reason it is never
+  # destroyed by THIS call is the same dispose_owned_by_label's own type-scoped exclusion (see
+  # that library's header), not any filtering this reaper performs itself.
   # stderr is merged into the captured output here (never done by the OTHER two call sites,
   # which let dispose_owned_by_label's [ERROR]/[LEAK DETECTED] lines pass straight through to
   # the script's own stderr): this capture doubles as the "was anything found at all" signal
@@ -243,7 +246,13 @@ echo "=== snapshots on the account (storage cost; reap NEVER destroys these) ===
 # cheap, so removing one is a policy decision with a real cost attached -- it is not cleanup and
 # it is not the reaper's to take. What the reaper OWES the operator is the figure: a snapshot
 # bills for storage from the moment it exists, and reporting nothing about it is how
-# `--dry-run` came to print "nothing to do" with gigabytes sitting on the account. This section
+# `--dry-run` came to print "nothing to do" with gigabytes sitting on the account.
+# This section is a second, independent reason the promise holds for an unlabeled or
+# otherwise-untracked snapshot (it is never fed to provider_destroy in the first place -- only
+# listed). For a snapshot carrying one of this run's OWN labels, the promise is instead
+# mechanically enforced one call above, by dispose_owned_by_label's type-scoped exclusion
+# (lib/solver-offload-dispose-lib.sh) -- this script no longer merely declines to act on such a
+# snapshot, the shared disposal authority structurally cannot destroy it. This section
 # never touches UNDESTROYED and so never changes this script's exit code.
 if declare -F provider_snapshot_list_all >/dev/null 2>&1; then
   _snap_out="$(provider_snapshot_list_all 2>/dev/null || true)"

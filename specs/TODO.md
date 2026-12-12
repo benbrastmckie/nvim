@@ -109,7 +109,7 @@ next_project_number: 831
 
 ### Solver Extension
 
-828 [PLANNED] — Give the offload resource model a deliverable concept, so a...
+828 [IMPLEMENTING] — Give the offload resource model a deliverable concept, so a...
 829 [PLANNED] — Make the Hetzner capacity check able to refuse a doomed...
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 
@@ -164,7 +164,7 @@ next_project_number: 831
 ---
 
 ### 828. Offload snapshot lifecycle
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: general
 - **Topic**: solver-extension
 - **Dependencies**: Task 825

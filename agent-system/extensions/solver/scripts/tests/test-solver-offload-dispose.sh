@@ -194,6 +194,94 @@ else
 fi
 
 # =====================================================================
+# (7) labeled snapshot, ANTICIPATED (id_known=1 recorded) -> never reaches provider_destroy
+#     under this classification, [RETAINED] printed (not [DESTROYED])
+# =====================================================================
+new_case "case7"
+runstate_open "case7-run" "case7-run" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+runstate_record_resource "case7-run" "snapshot" "case7-run" 0 >/dev/null
+runstate_record_resource "case7-run" "snapshot" "snap-id-7" 1 >/dev/null
+echo "snap-id-7 snap-name snapshot" > "$STUB_OWNED_FILE"
+
+OUT7="$(dispose_owned_by_label "case7-run" "case7-run" "snap-id-7" "snapshot" "$REAP_HINT" 2>&1)"
+CODE7=$?
+SNAP7_DESTROY_COUNT="$(grep -c "destroy snap-id-7 snapshot" "$STUB_DESTROY_LOG" || true)"
+if [ "$CODE7" -eq 0 ] && [ "$SNAP7_DESTROY_COUNT" = "0" ] \
+   && echo "$OUT7" | grep -qF "[RETAINED] snapshot snap-id-7 (run case7-run)" \
+   && ! echo "$OUT7" | grep -q "DESTROYED"; then
+  common_test_pass "(7) anticipated snapshot: never destroyed, [RETAINED] printed"
+else
+  common_test_fail "(7) anticipated snapshot: never destroyed, [RETAINED] printed" "code=$CODE7 count=$SNAP7_DESTROY_COUNT out=$OUT7"
+fi
+
+# =====================================================================
+# (8) labeled snapshot, LEAK (no record entry at all) -> [LEAK DETECTED] still printed,
+#     [RETAINED] with the recovered/leak wording, never destroyed, durable trace recorded
+# =====================================================================
+new_case "case8"
+runstate_open "case8-run" "case8-run" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+# Deliberately NO resources[] entries -- wholly unanticipated snapshot.
+echo "snap-id-8 snap-name snapshot" > "$STUB_OWNED_FILE"
+
+OUT8="$(dispose_owned_by_label "case8-run" "case8-run" "" "" "$REAP_HINT" 2>&1)"
+CODE8=$?
+SNAP8_DESTROY_COUNT="$(grep -c "destroy snap-id-8 snapshot" "$STUB_DESTROY_LOG" || true)"
+if [ "$CODE8" -eq 0 ] && [ "$SNAP8_DESTROY_COUNT" = "0" ] \
+   && echo "$OUT8" | grep -qF "[LEAK DETECTED] snapshot snap-id-8 (run case8-run) -- not recorded by this run's resources" \
+   && echo "$OUT8" | grep -qF "[RETAINED] snapshot snap-id-8 (recovered via label query, run case8-run)"; then
+  common_test_pass "(8) leaked snapshot: LEAK DETECTED still reported, never destroyed, [RETAINED] recovered wording"
+else
+  common_test_fail "(8) leaked snapshot: LEAK DETECTED still reported, never destroyed, [RETAINED] recovered wording" "code=$CODE8 count=$SNAP8_DESTROY_COUNT out=$OUT8"
+fi
+SNAP8_RECORDED="$(runstate_get_resources "case8-run" | grep -c "snapshot snap-id-8 1")"
+if [ "$SNAP8_RECORDED" = "1" ]; then
+  common_test_pass "(8) the leaked snapshot is still recorded durably via runstate_record_resource"
+else
+  common_test_fail "(8) the leaked snapshot is still recorded durably via runstate_record_resource" "$(runstate_get_resources "case8-run")"
+fi
+
+# =====================================================================
+# (9) labeled snapshot, RECOVERED (unconsumed id_known=0 intent, no id match) -> [RETAINED]
+#     recovered wording, never destroyed
+# =====================================================================
+new_case "case9"
+runstate_open "case9-run" "case9-run" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+runstate_record_resource "case9-run" "snapshot" "case9-run" 0 >/dev/null
+echo "snap-id-9 snap-name snapshot" > "$STUB_OWNED_FILE"
+
+OUT9="$(dispose_owned_by_label "case9-run" "case9-run" "" "" "$REAP_HINT" 2>&1)"
+CODE9=$?
+SNAP9_DESTROY_COUNT="$(grep -c "destroy snap-id-9 snapshot" "$STUB_DESTROY_LOG" || true)"
+if [ "$CODE9" -eq 0 ] && [ "$SNAP9_DESTROY_COUNT" = "0" ] \
+   && echo "$OUT9" | grep -qF "[RETAINED] snapshot snap-id-9 (recovered via label query, run case9-run)" \
+   && ! echo "$OUT9" | grep -q "LEAK DETECTED"; then
+  common_test_pass "(9) recovered snapshot: never destroyed, [RETAINED] recovered wording, no leak line"
+else
+  common_test_fail "(9) recovered snapshot: never destroyed, [RETAINED] recovered wording, no leak line" "code=$CODE9 count=$SNAP9_DESTROY_COUNT out=$OUT9"
+fi
+
+# =====================================================================
+# (10) dry-run with a labeled snapshot -> [RETAINED] printed, never "would destroy", nothing
+#      written to the destroy log, mirroring the exclusion in the dry-run branch
+# =====================================================================
+new_case "case10"
+runstate_open "case10-run" "case10-run" "stubprov" "cpx11" "hel1" "/tmp/x" "Foo" >/dev/null
+runstate_record_resource "case10-run" "snapshot" "case10-run" 0 >/dev/null
+runstate_record_resource "case10-run" "snapshot" "snap-id-10" 1 >/dev/null
+echo "snap-id-10 snap-name snapshot" > "$STUB_OWNED_FILE"
+
+OUT10="$(dispose_owned_by_label "case10-run" "case10-run" "snap-id-10" "snapshot" "$REAP_HINT" 1 2>&1)"
+CODE10=$?
+SNAP10_DESTROY_LINES="$(wc -l < "$STUB_DESTROY_LOG" | tr -d ' ')"
+if [ "$CODE10" -eq 0 ] && [ "$SNAP10_DESTROY_LINES" = "0" ] \
+   && echo "$OUT10" | grep -qF "[RETAINED] snapshot snap-id-10 (run case10-run)" \
+   && ! echo "$OUT10" | grep -q "would destroy"; then
+  common_test_pass "(10) dry-run with a labeled snapshot: [RETAINED] printed, never 'would destroy'"
+else
+  common_test_fail "(10) dry-run with a labeled snapshot: [RETAINED] printed, never 'would destroy'" "code=$CODE10 lines=$SNAP10_DESTROY_LINES out=$OUT10"
+fi
+
+# =====================================================================
 # STRUCTURAL ANTI-REGRESSION LINT (Phase 4): fails if a future edit reintroduces the
 # identifier-only decision at ANY of the three disposal call sites. Each assertion names the
 # file and function it checks and states what failure it exists to catch, following the shape

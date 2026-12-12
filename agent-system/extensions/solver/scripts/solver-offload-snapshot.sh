@@ -200,11 +200,19 @@ case "$MODE" in
     runstate_mark "$RUN_ID" "build"
 
     DESCRIPTION="${SNAPSHOT_DESC_PREFIX} deps built at ${REV}, $(cat "${REPO}/lean-toolchain"), ${FP_TOKEN}"
+    # Run-resource bookkeeping, mirroring the server intent/id_known pair above: this records
+    # the snapshot as a deliverable the run OWNS, not a leak the EXIT trap's own
+    # dispose_owned_by_label call would classify. Necessary but not sufficient by itself --
+    # dispose_owned_by_label's type-scoped exclusion (lib/solver-offload-dispose-lib.sh) is what
+    # actually stops the destroy call; this bookkeeping only keeps the classification correct
+    # for an operator reading [RETAINED]'s own wording.
+    runstate_record_resource "$RUN_ID" "snapshot" "$RUN_LABEL" 0
     SNAPSHOT_ID="$(provider_snapshot_create "$SERVER_ID" "$DESCRIPTION" "$RUN_LABEL")"
     if [ -z "$SNAPSHOT_ID" ]; then
       echo "[FAIL] --create: provider_snapshot_create returned no id" >&2
       exit 1
     fi
+    runstate_record_resource "$RUN_ID" "snapshot" "$SNAPSHOT_ID" 1
     runstate_mark "$RUN_ID" "snapshot"
 
     echo "[OK] snapshot ${SNAPSHOT_ID} created"

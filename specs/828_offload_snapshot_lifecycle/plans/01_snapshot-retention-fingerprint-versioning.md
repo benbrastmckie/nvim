@@ -1,7 +1,7 @@
 # Implementation Plan: Task #828
 
 - **Task**: 828 - Offload snapshot lifecycle
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: 825 (serialization)
 - **Research Inputs**: specs/828_offload_snapshot_lifecycle/reports/01_snapshot-lifecycle-fingerprint-versioning.md
@@ -48,26 +48,26 @@ code path, not that incident's ids. No `roadmap_path` was provided for this disp
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Snapshot Dispose-Exclusion and Run-Resource Bookkeeping [NOT STARTED]
+### Phase 1: Snapshot Dispose-Exclusion and Run-Resource Bookkeeping [COMPLETED]
 
 **Goal**: Snapshots are never destroyed by the label-query-driven disposal path, and the
 snapshot's own id is recorded on the run record.
 
 **Tasks**:
-- [ ] In `dispose_owned_by_label`, short-circuit any target of resolved type `snapshot` BEFORE
+- [x] In `dispose_owned_by_label`, short-circuit any target of resolved type `snapshot` BEFORE
       `provider_destroy`, reporting `[RETAINED] snapshot <id> (run <run_id>)`; keep the existing
-      classification so an operator still sees whether the image was anticipated.
-- [ ] Mirror the exclusion in the dry-run branch — a retained snapshot must not print as
-      "would destroy".
-- [ ] Extend the lib header to state the exclusion and name `provider_snapshot_delete` as the
-      deliberate single-id deletion path it does not touch.
-- [ ] In `solver-offload-snapshot.sh --create`, add the snapshot's intent/`id_known` pair
+      classification so an operator still sees whether the image was anticipated. *(completed)*
+- [x] Mirror the exclusion in the dry-run branch — a retained snapshot must not print as
+      "would destroy". *(completed)*
+- [x] Extend the lib header to state the exclusion and name `provider_snapshot_delete` as the
+      deliberate single-id deletion path it does not touch. *(completed)*
+- [x] In `solver-offload-snapshot.sh --create`, add the snapshot's intent/`id_known` pair
       mirroring the existing server bookkeeping (intent before `provider_snapshot_create`,
-      `id_known=1` after).
-- [ ] In `solver-offload-reap.sh`, true up the "reap NEVER destroys these" comments to name the
-      lib-side exclusion as the mechanism rather than asserting a bare promise.
-- [ ] Add dispose-suite cases: a labeled snapshot never appears in the stub `provider_destroy`
-      log under any classification, and `[RETAINED]` appears on stdout.
+      `id_known=1` after). *(completed)*
+- [x] In `solver-offload-reap.sh`, true up the "reap NEVER destroys these" comments to name the
+      lib-side exclusion as the mechanism rather than asserting a bare promise. *(completed)*
+- [x] Add dispose-suite cases: a labeled snapshot never appears in the stub `provider_destroy`
+      log under any classification, and `[RETAINED]` appears on stdout. *(completed)*
 
 **Timing**: 1.5 hours
 

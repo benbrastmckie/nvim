@@ -1,31 +1,9 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/828_offload_snapshot_lifecycle/plans/01_snapshot-retention-fingerprint-versioning.md",
-      "summary": "Light-tier 3-phase plan: type-scoped snapshot dispose-exclusion in the shared disposal authority, fingerprint recipe-version stamp plus reuse-miss diagnostic, then domain-doc truing and whole-tree redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; every premise re-checked at HEAD, all four file_scope targets confirmed present, no research, revision, or division needed.",
-    "evidence": [
-      "dispose-lib.sh:182 destroy call confirmed reached from every classification branch",
-      "fingerprint-lib.sh:216-222 confirmed emitting a bare fp:<hex> with no recipe-version constant",
-      "suite_selection_select run once per phase; tier justifications quote its actual output"
-    ]
-  },
-  "memory_candidates": [],
-  "phase_count": 3,
-  "estimated_hours": 4,
-  "dependency_waves": 3,
-  "next_steps": "Run /orchestrate 828 to execute the plan",
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1797091276_04c57e_828",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 5
+    "session_id": "sess_1797091276_04c57e",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

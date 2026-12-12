@@ -43,8 +43,17 @@
 #                                                       destroy attempt (so a crash between
 #                                                       report and destroy still leaves a
 #                                                       trace for the out-of-process reaper)
-# Every kind is destroyed regardless of classification -- silently reaping a genuine leak would
-# reproduce the original incident's outcome one step removed. Only the reporting differs.
+# Every kind is destroyed regardless of classification EXCEPT one: a target whose resolved type
+# is "snapshot" is NEVER passed to `provider_destroy` by this function, under any classification
+# and under dry-run alike -- a warm dependency snapshot is a deliverable the run produced, not a
+# leak to reclaim, and this exclusion is what makes that true mechanically rather than by the
+# caller's own bookkeeping discipline (`id_known` alone only reclassifies the image from leak to
+# anticipated; it does not stop the destroy call). The single-id deletion path a caller or
+# operator uses when a snapshot genuinely should go is `provider_snapshot_delete <id>`
+# (lib/solver-offload-provider.sh) -- a deliberate, explicit act this function deliberately does
+# not perform on a caller's behalf. Every OTHER kind is destroyed regardless of classification --
+# silently reaping a genuine leak would reproduce the original incident's outcome one step
+# removed. Only the reporting differs there.
 #
 # MESSAGE VOCABULARY (preserved verbatim from the pre-existing call sites; callers must not
 # re-derive their own wording for a per-resource outcome -- this is now the only place it lives):
@@ -53,11 +62,15 @@
 #   [ERROR] failed to destroy <type> <id> (run <run_id>) -- finish with: bash <reap_hint>
 #   [LEAK DETECTED] <type> <id> (run <run_id>) -- not recorded by this run's resources   (stderr)
 #   [DRY-RUN] would destroy: <type> <id> (run <run_id>) [-- LEAK, not recorded by this run]
+#   [RETAINED] snapshot <id> (run <run_id>)                        -- type-excluded, never destroyed
+#   [RETAINED] snapshot <id> (recovered via label query, run <run_id>)
 #
 # DRY-RUN: when the caller's own disposal is itself only a report (the reaper's `--dry-run`),
 # nothing is destroyed and nothing is written to the run record -- every resource that WOULD be
 # targeted is reported via the `[DRY-RUN]` line above (and a leak still gets its loud
 # `[LEAK DETECTED]` line, since a dry-run exists precisely to surface what a real run would do).
+# A snapshot target prints the same `[RETAINED]` line under dry-run as under a real call --
+# never "would destroy": the exclusion is unconditional, not a dry-run-only report.
 #
 # EXIT STATUS: returns 0 when everything targeted was actually destroyed (or, under dry-run,
 # simply reports 0 regardless -- a dry-run never fails on account of what it found); returns 1
@@ -157,6 +170,29 @@ dispose_owned_by_label() {
 
     if [ "$classification" = "leak" ]; then
       echo "[LEAK DETECTED] ${rtype} ${id} (run ${run_id}) -- not recorded by this run's resources" >&2
+    fi
+
+    # Type-scoped dispose-exclusion (see this file's header): a resolved type of "snapshot" is
+    # NEVER passed to provider_destroy, under any classification, under dry-run or a real call
+    # alike. Checked here, BEFORE the dry-run branch below, so the exclusion is mirrored in the
+    # dry-run report too -- a retained snapshot never prints as "would destroy". Classification
+    # is still fully computed above and still shown in the [RETAINED] line's own wording (the
+    # same recovered/leak suffix the [DESTROYED] line below uses), so an operator can still tell
+    # whether the image was anticipated. A leaked snapshot still gets the durable pre-destroy
+    # trace write below the dry-run check would otherwise skip -- see the write's own comment.
+    if [ "$rtype" = "snapshot" ]; then
+      if [ "$dry_run" -ne 1 ] && [ "$classification" = "leak" ]; then
+        runstate_record_resource "$run_id" "$rtype" "$id" 1 2>/dev/null || true
+      fi
+      case "$classification" in
+        recovered|leak)
+          echo "[RETAINED] ${rtype} ${id} (recovered via label query, run ${run_id})"
+          ;;
+        *)
+          echo "[RETAINED] ${rtype} ${id} (run ${run_id})"
+          ;;
+      esac
+      continue
     fi
 
     if [ "$dry_run" -eq 1 ]; then
