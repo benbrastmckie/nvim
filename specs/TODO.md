@@ -13,9 +13,9 @@ next_project_number: 827
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,813,819,823,824,825,826 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,810,818,820 | 480,530,533,552,559,586,593,670,718,730,745,747,754,808,809 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,769,798,812,814,815,816,817,822 | 533,561,594,719,728,755,794,797,810 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,810,813,819,823,824,825,826 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,812,818,820,822 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,810 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,769,798,814,815,816,817 | 533,561,594,719,728,755,794,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
@@ -130,8 +130,8 @@ next_project_number: 827
 ### Cloud Offload
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
-  └─ 810 [NOT STARTED] — Let one cloud offload run build several Lake targets on one...
-    └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
+810 [NOT STARTED] — Let one cloud offload run build several Lake targets on one...
+  └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
 825 [NOT STARTED] — Close three small, mechanical safety gaps in the solver...
 826 [NOT STARTED] — Make a transported solve replay locally on a real control, so...
 
@@ -653,7 +653,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
-- **Dependencies**: Task 807, Task 808, Task 821
+- **Dependencies**: Task 807, Task 821
 
 **Description**: Let one cloud offload run build several Lake targets on one rented machine, so a batch of solving work pays one provision, one teardown and one hourly minimum instead of one per target.
 
