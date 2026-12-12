@@ -154,24 +154,24 @@ line position at HEAD before editing — a sibling dispatch shares this tree.
 
 ---
 
-### Phase 2: `--lean-num-threads` Passthrough [NOT STARTED]
+### Phase 2: `--lean-num-threads` Passthrough [COMPLETED]
 
 **Goal**: the transport can set `LEAN_NUM_THREADS` on the remote build, with absence preserving
 today's behavior byte-for-byte.
 
 **Tasks**:
-- [ ] Add `--lean-num-threads N` to the argument loop plus a `SOLVER_OFFLOAD_LEAN_NUM_THREADS`
-      env default, mirroring `--build-deadline-seconds`'s shape.
-- [ ] Validate at parse time with the same `case` idiom: non-digit or zero is a hard refusal
-      (exit 2) before any resource is created — never a warning, never a silent fallback.
-- [ ] When set, add `export LEAN_NUM_THREADS=${N}` at the head of both `BUILD_CMD` sites, beside
+- [x] Add `--lean-num-threads N` to the argument loop plus a `SOLVER_OFFLOAD_LEAN_NUM_THREADS`
+      env default, mirroring `--build-deadline-seconds`'s shape. *(completed)*
+- [x] Validate at parse time with the same `case` idiom: non-digit or zero is a hard refusal
+      (exit 2) before any resource is created — never a warning, never a silent fallback. *(completed)*
+- [x] When set, add `export LEAN_NUM_THREADS=${N}` at the head of both `BUILD_CMD` sites, beside
       the existing `LAKE_ARTIFACT_CACHE`/`LAKE_RESTORE_ARTIFACTS` exports. Use `export`-at-head,
-      never a `VAR=value cmd` prefix, for the reason the file's own comment already records.
-- [ ] When unset, emit no export at all, so the assembled command is identical to today's.
-- [ ] Extend the usage block with the flag and its env fallback.
-- [ ] Append suite cases: absent leaves both assembled forms unchanged; present places the export
+      never a `VAR=value cmd` prefix, for the reason the file's own comment already records. *(completed)*
+- [x] When unset, emit no export at all, so the assembled command is identical to today's. *(completed)*
+- [x] Extend the usage block with the flag and its env fallback. *(completed)*
+- [x] Append suite cases: absent leaves both assembled forms unchanged; present places the export
       at the head of both the single-target and per-batch forms; an invalid value exits 2 with no
-      resource created.
+      resource created. *(completed: cases (24)-(26))*
 
 **Timing**: 1 hour
 

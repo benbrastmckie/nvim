@@ -1179,6 +1179,51 @@ else
 fi
 
 # =====================================================================
+# (24)-(26) --lean-num-threads PASSTHROUGH (Phase 2). Absent is today's unchanged behavior (no
+# export, both assembled forms byte-identical); present places `export LEAN_NUM_THREADS=N` at
+# the head of BUILD_CMD, beside LAKE_ARTIFACT_CACHE/LAKE_RESTORE_ARTIFACTS, in BOTH the
+# single-target and per-batch forms; an invalid value is a hard refusal before any resource is
+# created.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-lean-threads-absent"; mkdir -p "$XDG_STATE_HOME"
+OUT24A="$(run_dryrun "lean-threads-absent-single-run")"
+CODE24A=$?
+export XDG_STATE_HOME="${WORKDIR}/state-lean-threads-absent-batch"; mkdir -p "$XDG_STATE_HOME"
+OUT24B="$(run_dryrun "lean-threads-absent-batch-run" --batch-list "$GOOD_BATCH_LIST")"
+CODE24B=$?
+if [ "$CODE24A" -eq 0 ] && [ "$CODE24B" -eq 0 ] \
+   && ! echo "$OUT24A" | grep -q "LEAN_NUM_THREADS" \
+   && ! echo "$OUT24B" | grep -q "LEAN_NUM_THREADS"; then
+  common_test_pass "(24) --lean-num-threads absent: both the single-target and per-batch assembled BUILD_CMD forms carry no LEAN_NUM_THREADS export, unchanged from today's behavior"
+else
+  common_test_fail "(24) --lean-num-threads absent: both assembled forms stay unchanged" "code_single=$CODE24A code_batch=$CODE24B out_single=$OUT24A out_batch=$OUT24B"
+fi
+
+export XDG_STATE_HOME="${WORKDIR}/state-lean-threads-present-single"; mkdir -p "$XDG_STATE_HOME"
+OUT25A="$(run_dryrun "lean-threads-present-single-run" --lean-num-threads 6)"
+CODE25A=$?
+export XDG_STATE_HOME="${WORKDIR}/state-lean-threads-present-batch"; mkdir -p "$XDG_STATE_HOME"
+OUT25B="$(run_dryrun "lean-threads-present-batch-run" --batch-list "$GOOD_BATCH_LIST" --lean-num-threads 6)"
+CODE25B=$?
+if [ "$CODE25A" -eq 0 ] && [ "$CODE25B" -eq 0 ] \
+   && echo "$OUT25A" | grep -qF "export LAKE_RESTORE_ARTIFACTS=true && export LEAN_NUM_THREADS=6 && cd" \
+   && echo "$OUT25B" | grep -qF "export LAKE_RESTORE_ARTIFACTS=true && export LEAN_NUM_THREADS=6 && cd"; then
+  common_test_pass "(25) --lean-num-threads 6 places 'export LEAN_NUM_THREADS=6' at the head of BOTH the single-target and per-batch assembled BUILD_CMD forms, beside the existing cache exports"
+else
+  common_test_fail "(25) --lean-num-threads 6 places the export at the head of both assembled forms" "code_single=$CODE25A code_batch=$CODE25B out_single=$OUT25A out_batch=$OUT25B"
+fi
+
+: > "$STUB_CREATE_LOG"
+OUT26="$(run_dryrun "lean-threads-invalid-run" --lean-num-threads 0)"
+CODE26=$?
+if [ "$CODE26" -eq 2 ] && [ ! -s "$STUB_CREATE_LOG" ] \
+   && grep -qF -- "--lean-num-threads (or SOLVER_OFFLOAD_LEAN_NUM_THREADS) must be a positive integer" <<<"$OUT26"; then
+  common_test_pass "(26) an invalid --lean-num-threads value is a hard refusal (exit 2), with no resource ever created"
+else
+  common_test_fail "(26) an invalid --lean-num-threads value is a hard refusal (exit 2), with no resource ever created" "code=$CODE26 create-log=$(cat "$STUB_CREATE_LOG" 2>/dev/null) out=$OUT26"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

@@ -58,11 +58,17 @@ Usage: solver-offload-run.sh --repo DIR --package ROOTPKG --target TARGET
                               [--server-type TYPE] [--location LOC] [--ssh-key NAME]
                               [--run-id ID] [--dry-run] [--force-cold]
                               [--build-deadline-seconds N] [--batch-list FILE]
+                              [--lean-num-threads N]
 
 --force-cold skips the snapshot-preference check entirely and always boots a cold base image --
 needed whenever <SERVER_TYPE>'s disk is smaller than the snapshot's origin server's disk
 (confirmed live: the provider refuses "image disk is bigger than server type disk" outright, so a
 small cheap type can never boot a snapshot taken from a larger type).
+
+--lean-num-threads N (also SOLVER_OFFLOAD_LEAN_NUM_THREADS) sets LEAN_NUM_THREADS on the remote
+build, an intra-process elaboration thread-pool-size lever on one `lean` process's peak memory.
+Absent (the default) emits no export at all, so the assembled remote build command is identical
+to today's. A non-digit or zero value is a hard refusal (exit 2) before any resource is created.
 
 --build-deadline-seconds N bounds the "build" step's local poll for the remote sentinel (default
 7200, overridable also via SOLVER_OFFLOAD_BUILD_DEADLINE_SECONDS). A build still running when the
@@ -95,6 +101,7 @@ DRY_RUN="${SOLVER_OFFLOAD_DRY_RUN:-0}"
 FORCE_COLD=0
 BUILD_DEADLINE_SECONDS="${SOLVER_OFFLOAD_BUILD_DEADLINE_SECONDS:-7200}"
 BATCH_LIST_FILE=""
+LEAN_NUM_THREADS_ARG="${SOLVER_OFFLOAD_LEAN_NUM_THREADS:-}"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -109,6 +116,7 @@ while [ $# -gt 0 ]; do
     --force-cold) FORCE_COLD=1; shift ;;
     --build-deadline-seconds) BUILD_DEADLINE_SECONDS="$2"; shift 2 ;;
     --batch-list) BATCH_LIST_FILE="$2"; shift 2 ;;
+    --lean-num-threads) LEAN_NUM_THREADS_ARG="$2"; shift 2 ;;
     --help|-h) usage; exit 0 ;;
     *) echo "Error: unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -122,6 +130,18 @@ fi
 case "$BUILD_DEADLINE_SECONDS" in
   ''|*[!0-9]*|0)
     echo "Error: --build-deadline-seconds (or SOLVER_OFFLOAD_BUILD_DEADLINE_SECONDS) must be a positive integer, not '${BUILD_DEADLINE_SECONDS}'" >&2
+    usage >&2
+    exit 2
+    ;;
+esac
+# --lean-num-threads REFUSAL CONTRACT: absent (the default, empty string) is today's unchanged
+# behavior -- no export, validated nowhere. Present means a positive integer or a hard refusal
+# (exit 2) before any resource is created, mirroring --build-deadline-seconds's own case idiom
+# immediately above -- never a warning, never a silent fallback.
+case "$LEAN_NUM_THREADS_ARG" in
+  '') ;;
+  *[!0-9]*|0)
+    echo "Error: --lean-num-threads (or SOLVER_OFFLOAD_LEAN_NUM_THREADS) must be a positive integer, not '${LEAN_NUM_THREADS_ARG}'" >&2
     usage >&2
     exit 2
     ;;
@@ -581,6 +601,19 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       # the per-batch outputs are merged into one outputs.jsonl (one header line, kept from the
       # first batch, plus every batch's own data lines) before the single staging call that runs
       # once, after the last batch, never per batch.
+      # LEAN_NUM_THREADS, when given, is exported at the head of BUILD_CMD beside
+      # LAKE_ARTIFACT_CACHE/LAKE_RESTORE_ARTIFACTS, `export`-at-head for the same reason those two
+      # already are (a `VAR=value cmd` prefix would scope it to the single command it prefixes,
+      # never reaching the `lake cache stage` after the `&&`). Absent emits no export segment at
+      # all, so the assembled command stays byte-identical to today's. This is an intra-process
+      # elaboration thread-pool-size lever on one `lean` process's peak memory; the separate claim
+      # that it also sets Lake's own build-job concurrency is carried from an external
+      # repository's documentation and not re-measured here (cloud-offload.md's memory-profile
+      # section states this plainly).
+      LEAN_NUM_THREADS_EXPORT_SEGMENT=""
+      if [ -n "$LEAN_NUM_THREADS_ARG" ]; then
+        LEAN_NUM_THREADS_EXPORT_SEGMENT="export LEAN_NUM_THREADS=${LEAN_NUM_THREADS_ARG} && "
+      fi
       BATCH_BUILD_SEGMENT=""
       BATCH_COUNT=0
       if [ -n "$BATCH_LIST_FILE" ]; then
@@ -610,9 +643,9 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         # batch 1's own file is Lake's single manifest header, kept once; every batch's
         # remaining data lines are appended after it, in batch order.
         MERGE_OUTPUTS_SEGMENT=": > outputs.jsonl && for _bi in \$(seq 1 ${BATCH_COUNT}); do if [ \"\$_bi\" -eq 1 ]; then head -n1 \"outputs-\${_bi}.jsonl\" >> outputs.jsonl; fi; tail -n +2 \"outputs-\${_bi}.jsonl\" >> outputs.jsonl; done && "
-        BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && cd ${REMOTE_REPO_DIR} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; ${BATCH_BUILD_SEGMENT}${MERGE_OUTPUTS_SEGMENT}{ ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
+        BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; ${BATCH_BUILD_SEGMENT}${MERGE_OUTPUTS_SEGMENT}{ ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
       else
-        BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && cd ${REMOTE_REPO_DIR} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET} && { ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
+        BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET} && { ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
       fi
       # DEADLINE/CONCURRENCY COUPLING (Phase 1 x Phase 5): batch mode trades Lake's own default
       # concurrency for memory safety by never offering it more than one batch's worth of
