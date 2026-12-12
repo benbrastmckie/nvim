@@ -158,10 +158,22 @@ runstate_mark() {
   _runstate_write_atomic "$run_id" "$content"
 }
 
-# runstate_close <run_id> -- marks a run closed (its resources are destroyed / never created).
-# Idempotent: closing an already-closed run is a no-op success.
+# runstate_close <run_id> [<cost_unknown_reason>] -- marks a run closed (its resources are
+# destroyed / never created). Idempotent: closing an already-closed run is a no-op success.
+#
+# COST STATE ON CLOSE. Every closer goes through this function, so this is where "a closed
+# record always says what it cost, or says that it does not know" is guaranteed. In the SAME
+# atomic write that sets closed_at, a record that is being closed by this call and carries
+# neither a cost_basis nor a numeric cost_usd gets
+#   cost_basis: "unknown", cost_usd: null, cost_unknown_reason: <reason>
+# (reason defaults to "not-recorded-at-close"). A closer that can do better calls
+# solver-offload-ledger.sh's record-cost afterwards, which replaces this default with
+# "billed-hours" or "no-resource"; a closer whose cost call fails, or that has no ledger to
+# call, leaves the explicit unknown standing instead of an absent field that reads as zero.
+# NEVER overwrites: a record that already carries a cost_basis or a numeric cost_usd is left
+# exactly as it is, and so is a record that was already closed before this call.
 runstate_close() {
-  local run_id="$1"
+  local run_id="$1" reason="${2:-not-recorded-at-close}"
   local file content now
   file="$(_runstate_file "$run_id")"
   if [ ! -f "$file" ]; then
@@ -169,19 +181,33 @@ runstate_close() {
     return 1
   fi
   now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-  content="$(jq --arg now "$now" '.closed_at = (.closed_at // $now) | .last_updated = $now' "$file")" \
+  content="$(jq --arg now "$now" --arg reason "$reason" \
+    '(.closed_at == null) as $closing_now
+     | .closed_at = (.closed_at // $now)
+     | .last_updated = $now
+     | if $closing_now and (.cost_basis == null) and ((.cost_usd | type) != "number")
+       then .cost_basis = "unknown" | .cost_usd = null | .cost_unknown_reason = $reason
+       else . end' "$file")" \
     || { echo "ERROR: runstate_close: jq transform failed" >&2; return 1; }
   _runstate_write_atomic "$run_id" "$content"
 }
 
-# runstate_record_cost <run_id> <cost_usd> <price_read_at> [<stale:0|1>] -- writes the computed
-# rental cost (cost_usd), the price-table entry's own read_at used to compute it
-# (price_read_at), and whether that entry was stale at computation time (price_stale, default
-# 0) into the run's run.json. ADDITIVE ONLY: no existing field is renamed or removed, so every
-# existing reader of run.json is unaffected. Called by solver-offload-ledger.sh's
-# `record-cost` subcommand.
+# runstate_record_cost <run_id> <cost_usd> <price_read_at> [<stale:0|1>] [<basis>] [<reason>] --
+# writes the run's cost state into its run.json: the cost itself (cost_usd, a number, or the
+# literal `null` when the basis is "unknown"), the price-table entry's own read_at used to
+# compute it (price_read_at; empty writes null), whether that entry was stale at computation
+# time (price_stale, default 0), and what the figure IS (cost_basis, default "billed-hours"):
+#   billed-hours  a machine existed; cost_usd is whole billed hours at the shape's hourly rate
+#   no-resource   no machine ever existed for this run; cost_usd is an explicit 0
+#   unknown       the cost could not be determined; cost_usd is null and cost_unknown_reason
+#                 (<reason>) says why
+# cost_unknown_reason is written only for "unknown" and removed for the other two, so a record
+# never carries a stale reason beside a real figure. ADDITIVE ONLY: no existing field is
+# renamed or removed, so every existing reader of run.json is unaffected. Called by
+# solver-offload-ledger.sh's `record-cost` subcommand.
 runstate_record_cost() {
   local run_id="$1" cost_usd="$2" price_read_at="$3" stale="${4:-0}"
+  local basis="${5:-billed-hours}" reason="${6:-}"
   local file content now
   file="$(_runstate_file "$run_id")"
   if [ ! -f "$file" ]; then
@@ -191,8 +217,13 @@ runstate_record_cost() {
   now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   content="$(jq \
     --argjson cost "$cost_usd" --arg price_read_at "$price_read_at" --argjson stale "$([ "$stale" = "1" ] && echo true || echo false)" \
-    --arg now "$now" \
-    '.cost_usd = $cost | .price_read_at = $price_read_at | .price_stale = $stale | .last_updated = $now' \
+    --arg basis "$basis" --arg reason "$reason" --arg now "$now" \
+    '.cost_usd = $cost
+     | .cost_basis = $basis
+     | .price_read_at = (if $price_read_at == "" then null else $price_read_at end)
+     | .price_stale = $stale
+     | (if $basis == "unknown" then .cost_unknown_reason = $reason else del(.cost_unknown_reason) end)
+     | .last_updated = $now' \
     "$file")" || { echo "ERROR: runstate_record_cost: jq transform failed" >&2; return 1; }
   _runstate_write_atomic "$run_id" "$content"
 }

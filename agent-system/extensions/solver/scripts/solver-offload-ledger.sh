@@ -6,15 +6,28 @@
 # server_type/location/opened_at/closed_at, and renders a one-row-per-run view.
 #
 # Usage:
-#   solver-offload-ledger.sh record-cost <run_id>
+#   solver-offload-ledger.sh record-cost <run_id> [--resource-destroyed]
 #   solver-offload-ledger.sh record-load <run_id> [<bytes_available>]
 #   solver-offload-ledger.sh record-candidate <target> <estimate_low_usd> <estimate_high_usd> <reason>
 #   solver-offload-ledger.sh view [--target NAME]
 #
-# record-cost      reads the run's own server_type/location/opened_at/closed_at, looks up the
-#                  price table (via cost_lookup_shape), computes the billed-hour cost, and
-#                  writes it back via runstate_record_cost -- along with the price entry's own
-#                  read_at and whether it was stale at computation time.
+# record-cost      writes a CLOSED run's cost state via runstate_record_cost, with exactly one
+#                  of three outcomes (cost_basis):
+#                    billed-hours  a machine existed. Reads the run's own server_type/location/
+#                                  opened_at/closed_at, looks up the price table (via
+#                                  cost_lookup_shape), and writes the billed-hour cost along
+#                                  with the price entry's own read_at and whether it was stale.
+#                    no-resource   no machine ever existed; writes an explicit cost_usd of 0.
+#                    unknown       a machine existed but its shape has no price-table entry;
+#                                  writes cost_usd null with cost_unknown_reason
+#                                  "price-table-miss" BEFORE returning 1, so the miss is on the
+#                                  record and not only on stderr.
+#                  "A machine existed" means the record holds a server entry with a known id,
+#                  OR the caller passes --resource-destroyed. The flag is the closing site's own
+#                  disposal evidence, and it is needed because the record alone cannot prove
+#                  absence: a create call that succeeded without returning a parseable id leaves
+#                  an intent-only resources[] entry on a run whose machine was real, was billed,
+#                  and was destroyed through the label query. Refuses an open run.
 # record-load      writes a one-shot load signal via runstate_record_load. With
 #                  <bytes_available> given, records it as a manual value (e.g. backfilling a
 #                  run that predates the automatic provision-time capture in
@@ -32,8 +45,11 @@
 # view             renders every run as a ledger row: run_id, target, server_type/location,
 #                  wall seconds, cost, load signal, and STALE wherever the price entry behind
 #                  the cost is stale, or CANDIDATE for a record-candidate row (never OPEN, even
-#                  though its closed_at is null, since it never opened a run to close). --target
-#                  NAME restricts to runs whose target matches NAME.
+#                  though its closed_at is null, since it never opened a run to close). A run
+#                  whose cost_basis is "unknown" shows `unknown` in the cost column and a
+#                  COST-UNKNOWN(<reason>) flag, so it never reads as a run that cost nothing;
+#                  a run with no machine shows 0 and NO-RESOURCE. --target NAME restricts to
+#                  runs whose target matches NAME.
 #
 # Exit codes: 0 success; 1 a run/record/price lookup failed; 2 usage/environment error.
 
@@ -47,7 +63,7 @@ source "${SCRIPT_DIR}/lib/solver-offload-cost-lib.sh"
 
 usage() {
   cat <<'EOF'
-Usage: solver-offload-ledger.sh record-cost <run_id>
+Usage: solver-offload-ledger.sh record-cost <run_id> [--resource-destroyed]
        solver-offload-ledger.sh record-load <run_id> [<bytes_available>]
        solver-offload-ledger.sh record-candidate <target> <estimate_low_usd> <estimate_high_usd> <reason>
        solver-offload-ledger.sh view [--target NAME]
@@ -59,7 +75,7 @@ cmd="${1:-}"
 shift || true
 
 cmd_record_cost() {
-  local run_id="$1"
+  local run_id="$1" resource_destroyed="${2:-0}"
   local file provider server_type location opened_at closed_at
   file="$(_runstate_file "$run_id")"
   if [ ! -f "$file" ]; then
@@ -76,10 +92,22 @@ cmd_record_cost() {
     return 1
   fi
 
+  # Did a machine exist? Either the record says so (a server entry with a known id), or the
+  # closing site saw its own disposal destroy something (--resource-destroyed). Only when
+  # NEITHER holds is this a run that rented nothing.
+  local known_servers
+  known_servers="$(jq -r '[.resources[]? | select(.type == "server" and (.id_known // false) == true)] | length' "$file" 2>/dev/null)"
+  if [ "${known_servers:-0}" -eq 0 ] && [ "$resource_destroyed" != "1" ]; then
+    runstate_record_cost "$run_id" "0" "" 0 "no-resource" || return 1
+    echo "[RECORDED] run ${run_id}: cost_basis=no-resource cost_usd=0 (no machine existed for this run)"
+    return 0
+  fi
+
   local entry hourly wall_seconds billed_hours cost_usd read_at stale_flag
   entry="$(cost_lookup_shape "$provider" "$server_type" "$location")"
   if [ -z "$entry" ]; then
-    echo "ERROR: record-cost: no price-table entry for (${provider}, ${server_type}, ${location}) -- cannot compute cost" >&2
+    runstate_record_cost "$run_id" "null" "" 0 "unknown" "price-table-miss" || return 1
+    echo "ERROR: record-cost: no price-table entry for (${provider}, ${server_type}, ${location}) -- recorded cost_basis=unknown (price-table-miss) for run '${run_id}'" >&2
     return 1
   fi
   hourly="$(echo "$entry" | jq -r '.hourly_usd')"
@@ -99,8 +127,8 @@ cmd_record_cost() {
     stale_flag=0
   fi
 
-  runstate_record_cost "$run_id" "$cost_usd" "$read_at" "$stale_flag" || return 1
-  echo "[RECORDED] run ${run_id}: cost_usd=${cost_usd} (billed_hours=${billed_hours}, rate=${hourly}/h, price read_at=${read_at}, stale=${stale_flag})"
+  runstate_record_cost "$run_id" "$cost_usd" "$read_at" "$stale_flag" "billed-hours" || return 1
+  echo "[RECORDED] run ${run_id}: cost_basis=billed-hours cost_usd=${cost_usd} (billed_hours=${billed_hours}, rate=${hourly}/h, price read_at=${read_at}, stale=${stale_flag})"
 }
 
 cmd_record_load() {
@@ -173,6 +201,7 @@ cmd_view() {
     file="${dir}run.json"
     [ -f "$file" ] || continue
     local run_id target shape opened_at closed_at wall_s cost_usd price_stale load_bytes flags candidate
+    local cost_basis cost_reason
     run_id="$(jq -r '.run_id' "$file" 2>/dev/null)"
     target="$(jq -r '.target // "?"' "$file" 2>/dev/null)"
     if [ -n "$target_filter" ] && [ "$target" != "$target_filter" ]; then
@@ -187,6 +216,8 @@ cmd_view() {
       wall_s=$(( $(date -u -d "$closed_at" +%s) - $(date -u -d "$opened_at" +%s) ))
     fi
     cost_usd="$(jq -r '.cost_usd // "-"' "$file" 2>/dev/null)"
+    cost_basis="$(jq -r '.cost_basis // empty' "$file" 2>/dev/null)"
+    cost_reason="$(jq -r '.cost_unknown_reason // "no reason recorded"' "$file" 2>/dev/null)"
     price_stale="$(jq -r '.price_stale // false' "$file" 2>/dev/null)"
     load_bytes="$(jq -r '.local_load_signal.bytes_available // "-"' "$file" 2>/dev/null)"
     flags=""
@@ -196,6 +227,14 @@ cmd_view() {
       flags="CANDIDATE"
     else
       [ "$price_stale" = "true" ] && flags="STALE"
+      # An unknown cost is a statement, not an absence: show it in the cost column and flag
+      # it, so the row cannot be read as a run that cost nothing.
+      if [ "$cost_basis" = "unknown" ]; then
+        cost_usd="unknown"
+        flags="${flags:+$flags,}COST-UNKNOWN(${cost_reason})"
+      elif [ "$cost_basis" = "no-resource" ]; then
+        flags="${flags:+$flags,}NO-RESOURCE"
+      fi
       [ -z "$closed_at" ] || [ "$closed_at" = "null" ] && flags="${flags:+$flags,}OPEN"
     fi
     printf '%-36s %-20s %-16s %10s %12s %14s %s\n' \
@@ -210,8 +249,19 @@ cmd_view() {
 
 case "$cmd" in
   record-cost)
-    [ $# -eq 1 ] || { echo "Error: record-cost requires exactly one <run_id>" >&2; usage >&2; exit 2; }
-    cmd_record_cost "$1" || exit 1
+    _rc_run_id=""
+    _rc_destroyed=0
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --resource-destroyed) _rc_destroyed=1; shift ;;
+        -*) echo "Error: record-cost: unknown option: $1" >&2; usage >&2; exit 2 ;;
+        *)
+          [ -z "$_rc_run_id" ] || { echo "Error: record-cost requires exactly one <run_id>" >&2; usage >&2; exit 2; }
+          _rc_run_id="$1"; shift ;;
+      esac
+    done
+    [ -n "$_rc_run_id" ] || { echo "Error: record-cost requires exactly one <run_id>" >&2; usage >&2; exit 2; }
+    cmd_record_cost "$_rc_run_id" "$_rc_destroyed" || exit 1
     ;;
   record-load)
     [ $# -ge 1 ] || { echo "Error: record-load requires at least <run_id>" >&2; usage >&2; exit 2; }

@@ -110,8 +110,21 @@ case "$MODE" in
       # never a fallback reached only when SERVER_ID is empty. See
       # lib/solver-offload-dispose-lib.sh's header for the full guard and classification
       # contract (same function solver-offload-run.sh's do_destroy delegates to).
-      dispose_owned_by_label "$RUN_ID" "$RUN_LABEL" "$SERVER_ID" "server" "${SCRIPT_DIR}/solver-offload-reap.sh ${RUN_ID}" || true
+      # stdout is captured (and re-printed unchanged) only so this site can tell whether
+      # disposal actually destroyed something -- the evidence the cost record needs.
+      local dispose_out
+      dispose_out="$(dispose_owned_by_label "$RUN_ID" "$RUN_LABEL" "$SERVER_ID" "server" "${SCRIPT_DIR}/solver-offload-reap.sh ${RUN_ID}")" || true
+      [ -n "$dispose_out" ] && echo "$dispose_out"
       runstate_close "$RUN_ID" 2>/dev/null || true
+      # Best effort, never fatal: runstate_close has already left an explicit cost_basis
+      # "unknown" on the record, so a missing or failing ledger call costs the figure only.
+      if [ -f "${SCRIPT_DIR}/solver-offload-ledger.sh" ]; then
+        if grep -q '^\[DESTROYED\]' <<<"$dispose_out"; then
+          bash "${SCRIPT_DIR}/solver-offload-ledger.sh" record-cost "$RUN_ID" --resource-destroyed || true
+        else
+          bash "${SCRIPT_DIR}/solver-offload-ledger.sh" record-cost "$RUN_ID" || true
+        fi
+      fi
     }
     trap cleanup_on_exit EXIT
 

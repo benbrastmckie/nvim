@@ -55,11 +55,15 @@ run_ledger() {
 # Fixture runs: one hour-long closed run on the fresh shape, one on the stale shape, one open
 # (never closed) run excluded from any cost computation.
 # =====================================================================
+# Each of the two closed runs names the machine it rented (a server entry with a known id): a
+# record naming none is a run that rented nothing, which record-cost reports as exactly that.
 runstate_open "fresh-run-1" "lbl-fresh-1" "stubprov" "testx" "testloc1" "/tmp/x" "TargetA" >/dev/null
+runstate_record_resource "fresh-run-1" "server" "51001" 1 >/dev/null
 RUN1_FILE="$(_runstate_file fresh-run-1)"
 jq '.opened_at = "2026-01-01T00:00:00Z" | .closed_at = "2026-01-01T01:30:00Z" | .last_updated = .closed_at' "$RUN1_FILE" > "${RUN1_FILE}.new" && mv "${RUN1_FILE}.new" "$RUN1_FILE"
 
 runstate_open "stale-run-1" "lbl-stale-1" "stubprov" "testx" "staleloc" "/tmp/x" "TargetB" >/dev/null
+runstate_record_resource "stale-run-1" "server" "51002" 1 >/dev/null
 RUN2_FILE="$(_runstate_file stale-run-1)"
 jq '.opened_at = "2026-01-01T00:00:00Z" | .closed_at = "2026-01-01T00:59:00Z" | .last_updated = .closed_at' "$RUN2_FILE" > "${RUN2_FILE}.new" && mv "${RUN2_FILE}.new" "$RUN2_FILE"
 
@@ -185,6 +189,64 @@ if echo "$VIEW_TARGET_CANDIDATE" | grep -q "$CANDIDATE_RUN_ID"; then
   common_test_pass "view --target restricts to the candidate's own target"
 else
   common_test_fail "view --target restricts to the candidate's own target" "$VIEW_TARGET_CANDIDATE"
+fi
+
+# =====================================================================
+# record-cost's three outcomes: billed-hours, no-resource, unknown
+# =====================================================================
+BASIS1="$(jq -r '.cost_basis' "$RUN1_FILE")"
+if [ "$BASIS1" = "billed-hours" ]; then
+  common_test_pass "record-cost outcome billed-hours: a run whose record names its machine carries cost_basis billed-hours"
+else
+  common_test_fail "record-cost outcome billed-hours: a run whose record names its machine carries cost_basis billed-hours" "basis=$BASIS1"
+fi
+
+# no-resource: a closed run whose record names no machine, with no disposal evidence given.
+runstate_open "no-machine-run" "lbl-no-machine" "stubprov" "testx" "testloc1" "/tmp/x" "TargetN" >/dev/null
+runstate_record_resource "no-machine-run" "server" "lbl-no-machine" 0 >/dev/null
+NM_FILE="$(_runstate_file no-machine-run)"
+jq '.opened_at = "2026-01-01T00:00:00Z" | .closed_at = "2026-01-01T00:00:06Z"' "$NM_FILE" > "${NM_FILE}.new" && mv "${NM_FILE}.new" "$NM_FILE"
+run_ledger record-cost no-machine-run >/dev/null 2>&1
+RC_NM=$?
+if [ "$RC_NM" -eq 0 ] && jq -e '.cost_basis == "no-resource" and .cost_usd == 0 and (has("cost_unknown_reason") | not)' "$NM_FILE" >/dev/null 2>&1; then
+  common_test_pass "record-cost outcome no-resource: a run that rented nothing records an explicit cost_usd of 0, exit 0"
+else
+  common_test_fail "record-cost outcome no-resource: a run that rented nothing records an explicit cost_usd of 0, exit 0" "rc=$RC_NM $(jq -c '{cost_basis, cost_usd, cost_unknown_reason}' "$NM_FILE")"
+fi
+
+# The same intent-only record WITH the closing site's disposal evidence is billed, not zero.
+run_ledger record-cost no-machine-run --resource-destroyed >/dev/null 2>&1
+RC_EV=$?
+if [ "$RC_EV" -eq 0 ] && jq -e '.cost_basis == "billed-hours" and .cost_usd == 1.5' "$NM_FILE" >/dev/null 2>&1; then
+  common_test_pass "record-cost --resource-destroyed: disposal evidence makes an intent-only record billed-hours (one billed hour), never no-resource"
+else
+  common_test_fail "record-cost --resource-destroyed: disposal evidence makes an intent-only record billed-hours (one billed hour), never no-resource" "rc=$RC_EV $(jq -c '{cost_basis, cost_usd}' "$NM_FILE")"
+fi
+
+# unknown: a machine existed but its shape has no price-table entry. The miss is written to
+# the record before the non-zero return, not left on stderr alone.
+runstate_open "unpriced-run" "lbl-unpriced" "stubprov" "testx" "nowhere" "/tmp/x" "TargetU" >/dev/null
+runstate_record_resource "unpriced-run" "server" "51003" 1 >/dev/null
+UP_FILE="$(_runstate_file unpriced-run)"
+jq '.opened_at = "2026-01-01T00:00:00Z" | .closed_at = "2026-01-01T00:44:11Z"' "$UP_FILE" > "${UP_FILE}.new" && mv "${UP_FILE}.new" "$UP_FILE"
+run_ledger record-cost unpriced-run >/dev/null 2>&1
+RC_UP=$?
+if [ "$RC_UP" -ne 0 ] && jq -e '.cost_basis == "unknown" and .cost_usd == null and .cost_unknown_reason == "price-table-miss"' "$UP_FILE" >/dev/null 2>&1; then
+  common_test_pass "record-cost outcome unknown: a price-table miss returns non-zero AND records cost_basis unknown with reason price-table-miss"
+else
+  common_test_fail "record-cost outcome unknown: a price-table miss returns non-zero AND records cost_basis unknown with reason price-table-miss" "rc=$RC_UP $(jq -c '{cost_basis, cost_usd, cost_unknown_reason}' "$UP_FILE")"
+fi
+
+# view: the unknown row says so in the cost column and in its flags; the no-machine row is
+# flagged too. Neither reads as an absent cost.
+run_ledger record-cost no-machine-run >/dev/null 2>&1
+VIEW_COST="$(run_ledger view)"
+UNPRICED_ROW="$(grep "unpriced-run" <<<"$VIEW_COST")"
+NOMACHINE_ROW="$(grep "no-machine-run" <<<"$VIEW_COST")"
+if grep -q "COST-UNKNOWN(price-table-miss)" <<<"$UNPRICED_ROW" && grep -qw "unknown" <<<"$UNPRICED_ROW" && grep -q "NO-RESOURCE" <<<"$NOMACHINE_ROW"; then
+  common_test_pass "view flags an unknown-cost row COST-UNKNOWN(<reason>) with 'unknown' in the cost column, and a no-machine row NO-RESOURCE"
+else
+  common_test_fail "view flags an unknown-cost row COST-UNKNOWN(<reason>) with 'unknown' in the cost column, and a no-machine row NO-RESOURCE" "unpriced=[$UNPRICED_ROW] nomachine=[$NOMACHINE_ROW]"
 fi
 
 # =====================================================================

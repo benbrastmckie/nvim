@@ -16,7 +16,9 @@
 # RANGE BASIS (never a fabricated number in any branch):
 #   ledger-spread                      -- the exact <target> has one or more closed, cost-
 #                                          annotated runs in the ledger; range = min..max of
-#                                          their own recorded cost_usd.
+#                                          their own recorded cost_usd. Only a billed figure is
+#                                          a sample: a record whose cost_basis is "no-resource"
+#                                          (explicit 0) or "unknown" (null) is never counted.
 #   ledger-spread (same-shape, not     -- no closed run for the exact target, but the same
 #     same-target)                        <server_type>/<location> shape does, for OTHER
 #                                          targets; range = min..max of THEIR cost_usd. Labelled
@@ -177,7 +179,11 @@ if [ -d "$ROOT" ]; then
     r_provider="$(jq -r '.provider // empty' "$f" 2>/dev/null)"
     r_st="$(jq -r '.server_type // empty' "$f" 2>/dev/null)"
     r_loc="$(jq -r '.location // empty' "$f" 2>/dev/null)"
-    r_cost="$(jq -r '.cost_usd // empty' "$f" 2>/dev/null)"
+    # A cost SAMPLE is a figure a machine was actually billed: a "billed-hours" record, or a
+    # record with a numeric cost and no cost_basis at all (written before the basis existed).
+    # A "no-resource" record's explicit 0 and an "unknown" record's null are cost STATES, not
+    # samples -- counting the 0 would drag the low end of every range to nothing.
+    r_cost="$(jq -r 'if ((.cost_usd | type) == "number") and ((.cost_basis // "billed-hours") == "billed-hours") then .cost_usd else empty end' "$f" 2>/dev/null)"
     r_opened="$(jq -r '.opened_at // empty' "$f" 2>/dev/null)"
     r_closed="$(jq -r '.closed_at // empty' "$f" 2>/dev/null)"
     [ -n "$r_closed" ] && [ "$r_closed" != "null" ] || continue

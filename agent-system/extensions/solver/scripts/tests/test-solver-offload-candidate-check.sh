@@ -92,7 +92,10 @@ write_return_meta() {
 # Fixture ledger history for target "T1": one closed run, 1 billed hour at $1.50/h -> exact-cost
 # range for T1 is $1.50-$1.50 (a single historical point).
 # =====================================================================
+# The record names the machine it rented (a server entry with a known id): a record naming none
+# is a run that rented nothing, which record-cost prices at an explicit zero, not a billed hour.
 runstate_open "t1-hist-1" "lbl-t1-1" "stubprov" "testx" "testloc1" "/tmp/x" "T1" >/dev/null
+runstate_record_resource "t1-hist-1" "server" "52001" 1 >/dev/null
 T1_FILE="$(_runstate_file t1-hist-1)"
 jq '.opened_at = "2026-01-01T00:00:00Z" | .closed_at = "2026-01-01T01:00:00Z" | .last_updated = .closed_at' "$T1_FILE" > "${T1_FILE}.new" && mv "${T1_FILE}.new" "$T1_FILE"
 run_ledger record-cost t1-hist-1 >/dev/null

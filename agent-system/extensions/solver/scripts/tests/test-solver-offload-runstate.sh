@@ -355,6 +355,9 @@ cp "$RUNSTATE_LIB" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-dispose-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-provider.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${STUB_LIB_DIR}/solver-offload-provider-stubprov.sh" "${STUB_SCRIPTS_DIR}/lib/"
+# The reaper records a cost for every run it closes, through the ledger and its cost library.
+cp "${SCRIPT_DIR}/../solver-offload-ledger.sh" "${STUB_SCRIPTS_DIR}/"
+cp "${LIB_DIR}/solver-offload-cost-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 
 run_reaper2() {
   env SOLVER_OFFLOAD_PROVIDER=stubprov XDG_STATE_HOME="$XDG_STATE_HOME" bash "${STUB_SCRIPTS_DIR}/solver-offload-reap.sh" "$@" 2>&1
@@ -561,6 +564,171 @@ if [ "$ALL_RC" -eq 0 ] && grep -q "destroy 43002 server" "$STUB_DESTROY_LOG" && 
 else
   common_test_fail "ownership: --all reaps a record this caller does not own and prints its owner before acting" "rc=$ALL_RC open=$ALL_OPEN log=$(cat "$STUB_DESTROY_LOG") out=$ALL_OUT"
 fi
+
+# =====================================================================
+# Cost state on close: runstate_close leaves an explicit cost_basis on a record it closes, and
+# never writes over a cost the record already carries.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-close-cost"
+mkdir -p "$XDG_STATE_HOME"
+# shellcheck source=/dev/null
+source "$RUNSTATE_LIB"
+
+runstate_open "close-default" "lbl-close-default" "stubprov" "testx" "testloc1" "/tmp/x" "Foo" >/dev/null
+runstate_close "close-default" >/dev/null
+CD_FILE="$(_runstate_file close-default)"
+if jq -e '.closed_at != null and .cost_basis == "unknown" and .cost_usd == null and .cost_unknown_reason == "not-recorded-at-close"' "$CD_FILE" >/dev/null 2>&1; then
+  common_test_pass "runstate_close default: a record closed with no cost gets cost_basis unknown, cost_usd null, and a reason, in the closing write"
+else
+  common_test_fail "runstate_close default: a record closed with no cost gets cost_basis unknown, cost_usd null, and a reason" "$(jq -c '{closed_at, cost_basis, cost_usd, cost_unknown_reason}' "$CD_FILE")"
+fi
+
+runstate_open "close-reason" "lbl-close-reason" "stubprov" "testx" "testloc1" "/tmp/x" "Foo" >/dev/null
+runstate_close "close-reason" "server-gone-before-reap" >/dev/null
+if jq -e '.cost_basis == "unknown" and .cost_unknown_reason == "server-gone-before-reap"' "$(_runstate_file close-reason)" >/dev/null 2>&1; then
+  common_test_pass "runstate_close default: a caller-supplied reason is the one recorded"
+else
+  common_test_fail "runstate_close default: a caller-supplied reason is the one recorded" "$(jq -c '{cost_basis, cost_unknown_reason}' "$(_runstate_file close-reason)")"
+fi
+
+# Never written over an existing cost: one record costed through runstate_record_cost (carries
+# a basis), one carrying only a bare numeric cost_usd (no basis field at all).
+runstate_open "close-costed" "lbl-close-costed" "stubprov" "testx" "testloc1" "/tmp/x" "Foo" >/dev/null
+runstate_record_cost "close-costed" "4.500000" "2026-12-09" 0 >/dev/null
+runstate_close "close-costed" >/dev/null
+runstate_open "close-bare-cost" "lbl-close-bare-cost" "stubprov" "testx" "testloc1" "/tmp/x" "Foo" >/dev/null
+CB_FILE="$(_runstate_file close-bare-cost)"
+jq '.cost_usd = 2.25' "$CB_FILE" > "${CB_FILE}.new" && mv "${CB_FILE}.new" "$CB_FILE"
+runstate_close "close-bare-cost" >/dev/null
+if jq -e '.cost_basis == "billed-hours" and .cost_usd == 4.5 and (has("cost_unknown_reason") | not)' "$(_runstate_file close-costed)" >/dev/null 2>&1 \
+   && jq -e '.cost_usd == 2.25 and (has("cost_basis") | not) and (has("cost_unknown_reason") | not)' "$CB_FILE" >/dev/null 2>&1; then
+  common_test_pass "runstate_close default: never written over an existing cost_basis or an existing numeric cost_usd"
+else
+  common_test_fail "runstate_close default: never written over an existing cost_basis or an existing numeric cost_usd" "costed=$(jq -c '{cost_basis, cost_usd, cost_unknown_reason}' "$(_runstate_file close-costed)") bare=$(jq -c '{cost_basis, cost_usd, cost_unknown_reason}' "$CB_FILE")"
+fi
+
+# A record that was ALREADY closed, with no cost state at all, is left exactly as it is by a
+# second close -- the default belongs to the call that does the closing.
+runstate_open "close-already" "lbl-close-already" "stubprov" "testx" "testloc1" "/tmp/x" "Foo" >/dev/null
+CA_FILE="$(_runstate_file close-already)"
+jq '.closed_at = "2026-01-01T01:00:00Z"' "$CA_FILE" > "${CA_FILE}.new" && mv "${CA_FILE}.new" "$CA_FILE"
+runstate_close "close-already" "server-gone-before-reap" >/dev/null
+if jq -e '.closed_at == "2026-01-01T01:00:00Z" and (has("cost_basis") | not) and (has("cost_unknown_reason") | not)' "$CA_FILE" >/dev/null 2>&1; then
+  common_test_pass "runstate_close default: a record that was already closed gains no cost state from a second close"
+else
+  common_test_fail "runstate_close default: a record that was already closed gains no cost state from a second close" "$(jq -c '{closed_at, cost_basis, cost_unknown_reason}' "$CA_FILE")"
+fi
+
+# runstate_record_cost carries the basis and, for unknown, the reason; a later real figure
+# removes the reason.
+runstate_open "cost-fields" "lbl-cost-fields" "stubprov" "testx" "testloc1" "/tmp/x" "Foo" >/dev/null
+CF_FILE="$(_runstate_file cost-fields)"
+runstate_record_cost "cost-fields" "null" "" 0 "unknown" "price-table-miss" >/dev/null
+CF_UNKNOWN="$(jq -c '{cost_basis, cost_usd, cost_unknown_reason, price_read_at}' "$CF_FILE")"
+runstate_record_cost "cost-fields" "0" "" 0 "no-resource" >/dev/null
+CF_ZERO="$(jq -c '{cost_basis, cost_usd, has_reason: has("cost_unknown_reason")}' "$CF_FILE")"
+if [ "$CF_UNKNOWN" = '{"cost_basis":"unknown","cost_usd":null,"cost_unknown_reason":"price-table-miss","price_read_at":null}' ] \
+   && [ "$CF_ZERO" = '{"cost_basis":"no-resource","cost_usd":0,"has_reason":false}' ]; then
+  common_test_pass "runstate_record_cost carries cost_basis and, for unknown only, cost_unknown_reason"
+else
+  common_test_fail "runstate_record_cost carries cost_basis and, for unknown only, cost_unknown_reason" "unknown=$CF_UNKNOWN zero=$CF_ZERO"
+fi
+runstate_close "cost-fields" >/dev/null
+
+# =====================================================================
+# Cost state on the reaper's two close paths, against a pricing table built in this suite's own
+# work directory (stubprov/testx/testloc1 at 1.5 per hour).
+# =====================================================================
+REAP_PRICING="${WORKDIR}/reap-pricing.json"
+jq -n --arg today "$(date -u +%Y-%m-%d)" \
+  '{currency: "USD", vat_rate: 0.0, read_at: $today, source: "test fixture",
+    shapes: [{provider: "stubprov", server_type: "testx", location: "testloc1", hourly_usd: 1.5,
+              currency: "USD", vat_rate: 0.0, read_at: $today, source: "test fixture"}]}' > "$REAP_PRICING"
+export SOLVER_OFFLOAD_PRICING_TABLE="$REAP_PRICING"
+export XDG_STATE_HOME="${WORKDIR}/state-reap-cost"
+mkdir -p "$XDG_STATE_HOME"
+# shellcheck source=/dev/null
+source "$RUNSTATE_LIB"
+rm -f "$STUB_DESTROY_FAIL"
+
+# (a) the reap destroyed a machine the record names -> billed-hours (one billed hour at 1.5).
+runstate_open "cost-destroyed" "lbl-cost-destroyed" "stubprov" "testx" "testloc1" "/tmp/x" "Foo" >/dev/null
+runstate_record_resource "cost-destroyed" "server" "lbl-cost-destroyed" 0 >/dev/null
+runstate_record_resource "cost-destroyed" "server" "44001" 1 >/dev/null
+echo "44001 cost-server server" > "$STUB_OWNED_FILE"
+: > "$STUB_DESTROY_LOG"
+run_reaper2 "cost-destroyed" >/dev/null 2>&1
+if jq -e '.closed_at != null and .cost_basis == "billed-hours" and .cost_usd == 1.5' "$(_runstate_file cost-destroyed)" >/dev/null 2>&1; then
+  common_test_pass "reap cost: a reap that destroyed the run's machine records cost_basis billed-hours"
+else
+  common_test_fail "reap cost: a reap that destroyed the run's machine records cost_basis billed-hours" "$(jq -c '{closed_at, cost_basis, cost_usd, cost_unknown_reason}' "$(_runstate_file cost-destroyed)")"
+fi
+
+# (b) the reap destroyed a machine the record holds only as an INTENT entry (create succeeded,
+# no id came back) -> still billed-hours, on the reaper's own disposal evidence.
+runstate_open "cost-recovered" "lbl-cost-recovered" "stubprov" "testx" "testloc1" "/tmp/x" "Foo" >/dev/null
+runstate_record_resource "cost-recovered" "server" "lbl-cost-recovered" 0 >/dev/null
+echo "44002 recovered-server server" > "$STUB_OWNED_FILE"
+run_reaper2 "cost-recovered" >/dev/null 2>&1
+if jq -e '.cost_basis == "billed-hours" and .cost_usd == 1.5 and ([.resources[] | select(.id_known == true)] | length) == 0' "$(_runstate_file cost-recovered)" >/dev/null 2>&1; then
+  common_test_pass "reap cost: a machine destroyed through the label query on an intent-only record is billed-hours, never no-resource"
+else
+  common_test_fail "reap cost: a machine destroyed through the label query on an intent-only record is billed-hours, never no-resource" "$(jq -c '{cost_basis, cost_usd, resources}' "$(_runstate_file cost-recovered)")"
+fi
+
+# (c) the reap found nothing and the record names no machine -> no-resource, explicit zero.
+runstate_open "cost-nothing" "lbl-cost-nothing" "stubprov" "testx" "testloc1" "/tmp/x" "Foo" >/dev/null
+runstate_record_resource "cost-nothing" "server" "lbl-cost-nothing" 0 >/dev/null
+: > "$STUB_OWNED_FILE"
+run_reaper2 "cost-nothing" >/dev/null 2>&1
+if jq -e '.closed_at != null and .cost_basis == "no-resource" and .cost_usd == 0' "$(_runstate_file cost-nothing)" >/dev/null 2>&1; then
+  common_test_pass "reap cost: a reap that found nothing for a record naming no machine records cost_basis no-resource with cost_usd 0"
+else
+  common_test_fail "reap cost: a reap that found nothing for a record naming no machine records cost_basis no-resource with cost_usd 0" "$(jq -c '{closed_at, cost_basis, cost_usd}' "$(_runstate_file cost-nothing)")"
+fi
+
+# (d) the reap found nothing but the record DOES name a machine -> unknown, and not upgraded
+# to a billed figure by the reaper itself.
+runstate_open "cost-gone" "lbl-cost-gone" "stubprov" "testx" "testloc1" "/tmp/x" "Foo" >/dev/null
+runstate_record_resource "cost-gone" "server" "lbl-cost-gone" 0 >/dev/null
+runstate_record_resource "cost-gone" "server" "44003" 1 >/dev/null
+: > "$STUB_OWNED_FILE"
+GONE_OUT="$(run_reaper2 "cost-gone")"
+if jq -e '.closed_at != null and .cost_basis == "unknown" and .cost_usd == null and .cost_unknown_reason == "server-gone-before-reap"' "$(_runstate_file cost-gone)" >/dev/null 2>&1 \
+   && grep -q "server-gone-before-reap" <<<"$GONE_OUT"; then
+  common_test_pass "reap cost: a machine that vanished before the reap records cost_basis unknown with reason server-gone-before-reap"
+else
+  common_test_fail "reap cost: a machine that vanished before the reap records cost_basis unknown with reason server-gone-before-reap" "$(jq -c '{closed_at, cost_basis, cost_usd, cost_unknown_reason}' "$(_runstate_file cost-gone)") out=$GONE_OUT"
+fi
+
+# (e) a second reap of that same record changes nothing: the costed state is not downgraded
+# and the unknown is not upgraded.
+GONE_BEFORE="$(jq -c '{closed_at, cost_basis, cost_usd, cost_unknown_reason}' "$(_runstate_file cost-gone)")"
+DEST_BEFORE="$(jq -c '{closed_at, cost_basis, cost_usd}' "$(_runstate_file cost-destroyed)")"
+run_reaper2 "cost-gone" >/dev/null 2>&1
+run_reaper2 "cost-destroyed" >/dev/null 2>&1
+if [ "$(jq -c '{closed_at, cost_basis, cost_usd, cost_unknown_reason}' "$(_runstate_file cost-gone)")" = "$GONE_BEFORE" ] \
+   && [ "$(jq -c '{closed_at, cost_basis, cost_usd}' "$(_runstate_file cost-destroyed)")" = "$DEST_BEFORE" ]; then
+  common_test_pass "reap cost: re-reaping an already-closed record leaves its cost state exactly as it was"
+else
+  common_test_fail "reap cost: re-reaping an already-closed record leaves its cost state exactly as it was" "gone=$(jq -c '{cost_basis, cost_usd, cost_unknown_reason}' "$(_runstate_file cost-gone)") destroyed=$(jq -c '{cost_basis, cost_usd}' "$(_runstate_file cost-destroyed)")"
+fi
+
+# (f) a reaper with no ledger beside it still closes, exits 0, and leaves the explicit unknown.
+mv "${STUB_SCRIPTS_DIR}/solver-offload-ledger.sh" "${STUB_SCRIPTS_DIR}/solver-offload-ledger.sh.hidden"
+runstate_open "cost-no-ledger" "lbl-cost-no-ledger" "stubprov" "testx" "testloc1" "/tmp/x" "Foo" >/dev/null
+runstate_record_resource "cost-no-ledger" "server" "lbl-cost-no-ledger" 0 >/dev/null
+runstate_record_resource "cost-no-ledger" "server" "44004" 1 >/dev/null
+echo "44004 no-ledger-server server" > "$STUB_OWNED_FILE"
+run_reaper2 "cost-no-ledger" >/dev/null 2>&1
+NOLEDGER_RC=$?
+mv "${STUB_SCRIPTS_DIR}/solver-offload-ledger.sh.hidden" "${STUB_SCRIPTS_DIR}/solver-offload-ledger.sh"
+if [ "$NOLEDGER_RC" -eq 0 ] && jq -e '.closed_at != null and .cost_basis == "unknown" and .cost_unknown_reason == "not-recorded-at-close"' "$(_runstate_file cost-no-ledger)" >/dev/null 2>&1; then
+  common_test_pass "reap cost: with no ledger to call, the reap still exits 0 and the record keeps the explicit unknown default"
+else
+  common_test_fail "reap cost: with no ledger to call, the reap still exits 0 and the record keeps the explicit unknown default" "rc=$NOLEDGER_RC $(jq -c '{closed_at, cost_basis, cost_unknown_reason}' "$(_runstate_file cost-no-ledger)")"
+fi
+unset SOLVER_OFFLOAD_PRICING_TABLE
 
 # =====================================================================
 # Summary

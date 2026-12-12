@@ -169,9 +169,27 @@ do_destroy() {
   # development: a provider CLI advisory line ahead of its JSON output broke the id parse while
   # the server was created anyway). See lib/solver-offload-dispose-lib.sh's header for the full
   # guard and classification contract.
-  if dispose_owned_by_label "$RUN_ID" "$RUN_LABEL" "$SERVER_ID" "server" "${SCRIPT_DIR}/solver-offload-reap.sh ${RUN_ID}"; then
+  # stdout is captured (and re-printed unchanged) only so this site can tell whether disposal
+  # actually destroyed something -- the evidence the cost record needs, since a run whose create
+  # call returned no id is destroyed through the label query while its record stays intent-only.
+  # stderr ([ERROR]/[LEAK DETECTED]) still passes straight through.
+  local dispose_out dispose_rc
+  dispose_out="$(dispose_owned_by_label "$RUN_ID" "$RUN_LABEL" "$SERVER_ID" "server" "${SCRIPT_DIR}/solver-offload-reap.sh ${RUN_ID}")"
+  dispose_rc=$?
+  [ -n "$dispose_out" ] && echo "$dispose_out"
+  if [ "$dispose_rc" -eq 0 ]; then
     runstate_mark "$RUN_ID" "destroy" 2>/dev/null || true
     runstate_close "$RUN_ID" 2>/dev/null || true
+    # Best effort, never fatal: runstate_close has already left an explicit
+    # cost_basis "unknown" on the record, so a missing or failing ledger call costs the figure
+    # and nothing else -- it never changes this function's status.
+    if [ -f "${SCRIPT_DIR}/solver-offload-ledger.sh" ]; then
+      if grep -q '^\[DESTROYED\]' <<<"$dispose_out"; then
+        bash "${SCRIPT_DIR}/solver-offload-ledger.sh" record-cost "$RUN_ID" --resource-destroyed || true
+      else
+        bash "${SCRIPT_DIR}/solver-offload-ledger.sh" record-cost "$RUN_ID" || true
+      fi
+    fi
     return 0
   fi
   STILL_RUNNING_MSG="one or more resources under run label ${RUN_LABEL} (run ${RUN_ID}) may still be running -- finish disposal with: bash ${SCRIPT_DIR}/solver-offload-reap.sh ${RUN_ID}"

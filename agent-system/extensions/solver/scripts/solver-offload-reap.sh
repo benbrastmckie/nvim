@@ -79,6 +79,21 @@ solver_offload_provider_load "${SCRIPT_DIR}/lib" || exit 2
 UNDESTROYED=0
 PROVIDER_ERROR=0
 
+# record_close_cost <run_id> <resource_destroyed:0|1> -- best-effort cost record for a run THIS
+# reaper has just closed. Never fatal and never counted: runstate_close has already left an
+# explicit cost_basis "unknown" on the record, so a missing or failing ledger call costs the
+# figure and nothing else -- it never touches UNDESTROYED, PROVIDER_ERROR, or the exit code.
+record_close_cost() {
+  local run_id="$1" resource_destroyed="$2"
+  [ -f "${SCRIPT_DIR}/solver-offload-ledger.sh" ] || return 0
+  if [ "$resource_destroyed" = "1" ]; then
+    bash "${SCRIPT_DIR}/solver-offload-ledger.sh" record-cost "$run_id" --resource-destroyed 2>&1 | sed 's/^/  /'
+  else
+    bash "${SCRIPT_DIR}/solver-offload-ledger.sh" record-cost "$run_id" 2>&1 | sed 's/^/  /'
+  fi
+  return 0
+}
+
 reap_one_run() {
   local run_id="$1"
   local label
@@ -90,6 +105,13 @@ reap_one_run() {
   fi
 
   echo "=== run '${run_id}' (label: ${label}) ==="
+
+  # Whether THIS call is the one closing the record. A record that was already closed keeps
+  # whatever cost state it has: its close is not this reaper's, so neither is its cost.
+  local was_open=0 known_servers
+  if [ -z "$(runstate_get_field "$run_id" closed_at)" ]; then
+    was_open=1
+  fi
 
   # The reaper never caches a single identifier for a run -- it has always resolved purely by
   # the label-scoped query, exactly the template dispose_owned_by_label now generalizes (see
@@ -110,8 +132,18 @@ reap_one_run() {
   if [ -z "$dispose_out" ]; then
     echo "  nothing found carrying this run's label -- already clear"
     if [ "$DRY_RUN" -eq 0 ]; then
-      runstate_close "$run_id"
-      echo "  [CLOSED] run record closed"
+      known_servers="$(runstate_get_resources "$run_id" 2>/dev/null | awk '$1 == "server" && $3 == "1"' | grep -c . || true)"
+      if [ "$was_open" -eq 1 ] && [ "${known_servers:-0}" -gt 0 ]; then
+        # A machine existed (the record holds its id) and is gone before this reap looked. When
+        # it was destroyed is unknowable from here, so its cost is recorded as exactly that:
+        # billing opened-to-now instead would charge a day-old orphan for a day it did not run.
+        runstate_close "$run_id" "server-gone-before-reap"
+        echo "  [CLOSED] run record closed (cost_basis=unknown: server-gone-before-reap)"
+      else
+        runstate_close "$run_id"
+        echo "  [CLOSED] run record closed"
+        [ "$was_open" -eq 1 ] && record_close_cost "$run_id" 0
+      fi
     fi
     return
   fi
@@ -135,6 +167,13 @@ reap_one_run() {
   if [ -z "$still_owned" ]; then
     runstate_close "$run_id"
     echo "  [CLOSED] run record closed"
+    if [ "$was_open" -eq 1 ]; then
+      if grep -q '^\[DESTROYED\]' <<<"$dispose_out"; then
+        record_close_cost "$run_id" 1
+      else
+        record_close_cost "$run_id" 0
+      fi
+    fi
   else
     echo "  [WARN] run '${run_id}' still has resources after destroy attempt -- record left open"
     UNDESTROYED=$((UNDESTROYED + 1))

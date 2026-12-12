@@ -10362,6 +10362,7 @@
         "agent-system/extensions/solver/scripts/solver-offload-reap.sh",
         "agent-system/extensions/solver/scripts/solver-offload-run.sh",
         "agent-system/extensions/solver/scripts/solver-offload-snapshot.sh",
+        "agent-system/extensions/solver/scripts/tests/test-solver-offload-candidate-check.sh",
         "agent-system/extensions/solver/scripts/tests/test-solver-offload-estimate.sh",
         "agent-system/extensions/solver/scripts/tests/test-solver-offload-ledger.sh",
         "agent-system/extensions/solver/scripts/tests/test-solver-offload-policy.sh",

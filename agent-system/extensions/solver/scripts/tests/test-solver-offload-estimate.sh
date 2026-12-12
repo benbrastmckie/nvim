@@ -153,6 +153,28 @@ else
 fi
 
 # =====================================================================
+# Cost samples are billed figures only: a no-resource record's explicit 0 and an unknown
+# record's null never move the range.
+# =====================================================================
+runstate_open "run-e1" "lbl-e1" "stubprov" "testx" "testloc1" "/tmp/x" "TargetE" >/dev/null
+F_E1="$(_runstate_file run-e1)"
+jq '.opened_at = "2026-01-04T00:00:00Z" | .closed_at = "2026-01-04T01:00:00Z" | .cost_usd = 2.25 | .cost_basis = "billed-hours"' "$F_E1" > "${F_E1}.new" && mv "${F_E1}.new" "$F_E1"
+OUT9_BEFORE="$(run_estimate --target TargetE --provider stubprov --server-type testx --location testloc1 | grep '^Compute cost:')"
+
+runstate_open "run-e2" "lbl-e2" "stubprov" "testx" "testloc1" "/tmp/x" "TargetE" >/dev/null
+F_E2="$(_runstate_file run-e2)"
+jq '.opened_at = "2026-01-05T00:00:00Z" | .closed_at = "2026-01-05T00:00:06Z" | .cost_usd = 0 | .cost_basis = "no-resource"' "$F_E2" > "${F_E2}.new" && mv "${F_E2}.new" "$F_E2"
+runstate_open "run-e3" "lbl-e3" "stubprov" "testx" "testloc1" "/tmp/x" "TargetE" >/dev/null
+F_E3="$(_runstate_file run-e3)"
+jq '.opened_at = "2026-01-06T00:00:00Z" | .closed_at = "2026-01-06T00:44:11Z" | .cost_usd = null | .cost_basis = "unknown" | .cost_unknown_reason = "server-gone-before-reap"' "$F_E3" > "${F_E3}.new" && mv "${F_E3}.new" "$F_E3"
+OUT9_AFTER="$(run_estimate --target TargetE --provider stubprov --server-type testx --location testloc1 | grep '^Compute cost:')"
+if [ -n "$OUT9_BEFORE" ] && [ "$OUT9_BEFORE" = "$OUT9_AFTER" ] && grep -qF '$2.25 - $2.25' <<<"$OUT9_AFTER"; then
+  common_test_pass "cost samples: a zero-cost no-resource record and an unknown-cost record do not move the estimate range"
+else
+  common_test_fail "cost samples: a zero-cost no-resource record and an unknown-cost record do not move the estimate range" "before=[$OUT9_BEFORE] after=[$OUT9_AFTER]"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

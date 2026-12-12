@@ -217,42 +217,42 @@ or record store, stop and report instead of growing it.
 
 ---
 
-### Phase 2: Guard 2 -- An Explicit Cost State on Every Close [NOT STARTED]
+### Phase 2: Guard 2 -- An Explicit Cost State on Every Close [COMPLETED]
 
 **Goal**: Every path that closes a run record leaves `cost_basis` set, with `billed-hours` for a
 machine that existed, an explicit zero only when none did, and `unknown` with a reason otherwise.
 
 **Tasks**:
-- [ ] `runstate_close` takes an optional reason and, in the same atomic write that sets
+- [x] `runstate_close` takes an optional reason and, in the same atomic write that sets
       `closed_at`, writes `cost_basis: "unknown"`, `cost_usd: null`, and `cost_unknown_reason`
       when the record has neither a `cost_basis` nor a numeric `cost_usd`. It never overwrites
       an existing basis or cost. This is the structural guarantee: all four close sites go
-      through it.
-- [ ] Extend `runstate_record_cost` (additively) to carry the basis and, for `unknown`, the
+      through it. *(deviation: altered -- the default is written only by the call that actually closes the record; a record that was already closed gains no cost state from a second close, so a re-reap never stamps a legacy record)*
+- [x] Extend `runstate_record_cost` (additively) to carry the basis and, for `unknown`, the
       reason.
-- [ ] `record-cost` in `solver-offload-ledger.sh` gets three outcomes per Decision 2:
+- [x] `record-cost` in `solver-offload-ledger.sh` gets three outcomes per Decision 2:
       `billed-hours` (known server id, or the caller's disposal evidence), `no-resource` with
       `cost_usd: 0` (neither), and `unknown` with the reason on a price-table miss, written
       before it returns. It still refuses an open run.
-- [ ] Each close site calls `record-cost` best-effort after closing, passing disposal evidence
+- [x] Each close site calls `record-cost` best-effort after closing, passing disposal evidence
       where it destroyed something; a failed or missing ledger call leaves the explicit
       `unknown` default and never changes the closer's exit status:
       `solver-offload-run.sh`'s `do_destroy`, `solver-offload-snapshot.sh`'s `cleanup_on_exit`,
       and the reaper's two close sites.
-- [ ] Reaper, nothing-found branch: a record with a known server id closes with reason
+- [x] Reaper, nothing-found branch: a record with a known server id closes with reason
       `server-gone-before-reap` and is not upgraded (Decision 3); a record without one resolves
       to `no-resource`.
-- [ ] `ledger view` flags an `unknown` row so it no longer reads as an absent cost.
-- [ ] `solver-offload-estimate.sh` takes cost samples only from `billed-hours` records, or from
+- [x] `ledger view` flags an `unknown` row so it no longer reads as an absent cost.
+- [x] `solver-offload-estimate.sh` takes cost samples only from `billed-hours` records, or from
       legacy records with a numeric cost and no basis.
-- [ ] Tests: `runstate_close` default written, and not written over an existing cost
+- [x] Tests: `runstate_close` default written, and not written over an existing cost
       (`test-solver-offload-runstate.sh`); reap-that-destroyed is `billed-hours`,
       reap-found-nothing is `no-resource` or `unknown` by the rule above (same suite, with the
       ledger and cost library added to its stub copy list); `record-cost`'s three outcomes and
       the `view` flag (`test-solver-offload-ledger.sh`); a completed dry run and a failed
       provision each carry a `cost_basis`, and the existing `provision-id-parse-failure` case
       ends `billed-hours`, never `no-resource` (`test-solver-offload-run-dryrun.sh`); a
-      zero-cost record does not move the estimate range (`test-solver-offload-estimate.sh`).
+      zero-cost record does not move the estimate range (`test-solver-offload-estimate.sh`). *(deviation: altered -- one further suite, `test-solver-offload-candidate-check.sh`, needed a one-line fixture change: its history record now names its machine, as do the two closed fixture runs in the ledger suite; no pre-existing assertion changed. `file_scope` widened for it.)*
 
 **Timing**: 1.5 hours
 
@@ -269,6 +269,7 @@ each suite's own work directory. `solver-offload-snapshot.sh` has no suite of it
 close path is covered by the `runstate_close` default case, not end to end. Confirm with
 `git diff --stat` and each suite's result line. An existing case that asserts the old
 write-nothing behavior on a price miss is updated to the new outcome, never deleted.
+*(measured at close: 191 inserted / 32 removed lines across the six scripts, roughly half of them header and inline comment, and 23 new cases -- runstate 36 -> 47, ledger 12 -> 17, run-dryrun 35 -> 41, estimate 8 -> 9; no new file and no tracked fixture; no existing price-miss case existed to update)*
 
 **Files to modify**:
 - `agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh` - `runstate_close` default; `runstate_record_cost` carries basis and reason

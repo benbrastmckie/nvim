@@ -125,6 +125,20 @@ cp "${LIB_DIR}/solver-offload-guard-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-toolchain-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-fingerprint-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
 cp "${LIB_DIR}/solver-offload-remote-probe.sh" "${STUB_SCRIPTS_DIR}/lib/"
+# The run script records a cost for every run it closes, through the ledger and its cost
+# library; both resolve from the run script's own directory, so they are copied beside it.
+cp "${SCRIPT_DIR}/../solver-offload-ledger.sh" "${STUB_SCRIPTS_DIR}/"
+cp "${LIB_DIR}/solver-offload-cost-lib.sh" "${STUB_SCRIPTS_DIR}/lib/"
+
+# A pricing table built in this suite's own work directory, pricing exactly the shape every
+# run_dryrun call below uses by default (the stub provider, the run script's default server
+# type and location) at 1.5 per hour. A run on any other shape is a price-table miss.
+RUN_PRICING="${WORKDIR}/run-pricing.json"
+jq -n --arg today "$(date -u +%Y-%m-%d)" \
+  '{currency: "USD", vat_rate: 0.0, read_at: $today, source: "test fixture",
+    shapes: [{provider: "stubrun", server_type: "ccx43", location: "hel1", hourly_usd: 1.5,
+              currency: "USD", vat_rate: 0.0, read_at: $today, source: "test fixture"}]}' > "$RUN_PRICING"
+export SOLVER_OFFLOAD_PRICING_TABLE="$RUN_PRICING"
 
 run_dryrun() {
   local run_id="$1"; shift
@@ -547,6 +561,81 @@ if echo "$OUT15" | grep -qF "would run:" && echo "$OUT15" | grep -qi "local exis
   common_test_pass "(15b) the verify step's dry-run branch announces the local existence-gated regeneration step before the replay gate"
 else
   common_test_fail "(15b) the verify step's dry-run branch announces the local existence-gated regeneration step before the replay gate" "$OUT15"
+fi
+
+# =====================================================================
+# (16) COST STATE ON EVERY CLOSE PATH. Each record below was closed by a run earlier in this
+# suite; what is asserted here is what its closing left behind. No path leaves cost_basis
+# absent.
+# =====================================================================
+run_record() {
+  # run_record <state-dir-name> <run_id> -- echoes that run's run.json path.
+  echo "${WORKDIR}/$1/solver-offload/runs/$2/run.json"
+}
+cost_state() {
+  jq -c '{cost_basis, cost_usd, cost_unknown_reason}' "$1" 2>/dev/null
+}
+
+# (16a) a completed run: a machine existed and its shape is priced -> billed-hours.
+REC16A="$(run_record state1 ordering-run)"
+if jq -e '.closed_at != null and .cost_basis == "billed-hours" and .cost_usd == 1.5' "$REC16A" >/dev/null 2>&1; then
+  common_test_pass "(16a) a completed dry run closes with cost_basis billed-hours (one billed hour)"
+else
+  common_test_fail "(16a) a completed dry run closes with cost_basis billed-hours (one billed hour)" "$(cost_state "$REC16A")"
+fi
+
+# (16b) failures before any machine existed: preflight, and a create call that itself failed.
+REC16B1="$(run_record state-fail-preflight fail-run-preflight)"
+REC16B2="$(run_record state-fail-provision fail-run-provision)"
+if jq -e '.closed_at != null and .cost_basis == "no-resource" and .cost_usd == 0' "$REC16B1" >/dev/null 2>&1 \
+   && jq -e '.closed_at != null and .cost_basis == "no-resource" and .cost_usd == 0' "$REC16B2" >/dev/null 2>&1; then
+  common_test_pass "(16b) a failed preflight and a failed provision each close with cost_basis no-resource and an explicit cost_usd of 0"
+else
+  common_test_fail "(16b) a failed preflight and a failed provision each close with cost_basis no-resource and an explicit cost_usd of 0" "preflight=$(cost_state "$REC16B1") provision=$(cost_state "$REC16B2")"
+fi
+
+# (16c) a failure AFTER the machine existed (created, never reachable) is billed.
+REC16C="$(run_record state-fail-provision-unreachable fail-run-provision-unreachable)"
+if jq -e '.cost_basis == "billed-hours" and .cost_usd == 1.5' "$REC16C" >/dev/null 2>&1; then
+  common_test_pass "(16c) a run that failed after its machine was created closes with cost_basis billed-hours"
+else
+  common_test_fail "(16c) a run that failed after its machine was created closes with cost_basis billed-hours" "$(cost_state "$REC16C")"
+fi
+
+# (16d) the id-parse-failure run of case (7): the record never received an id (it holds only
+# the intent entry), yet a real machine was created and destroyed through the label query. It
+# is billed on the closing site's own disposal evidence -- never recorded as a zero-cost run.
+REC16D="$(run_record state-parse-fail fail-run-id-parse-failure)"
+if jq -e '.cost_basis == "billed-hours" and .cost_usd == 1.5 and ([.resources[] | select(.id_known == true)] | length) == 0' "$REC16D" >/dev/null 2>&1; then
+  common_test_pass "(16d) id-parse-failure: an intent-only record whose machine was destroyed via the label query is billed-hours, never no-resource"
+else
+  common_test_fail "(16d) id-parse-failure: an intent-only record whose machine was destroyed via the label query is billed-hours, never no-resource" "$(cost_state "$REC16D") resources=$(jq -c '.resources' "$REC16D" 2>/dev/null)"
+fi
+
+# (16e) a run on a shape the price table does not carry (case (5b)'s resumed record) completed
+# with exit 0 and closes with an explicit unknown, naming why.
+REC16E="$(run_record state-resume-hostip "$RESUME_RUN_ID")"
+if [ "$CODE5B" -eq 0 ] && jq -e '.closed_at != null and .cost_basis == "unknown" and .cost_usd == null and .cost_unknown_reason == "price-table-miss"' "$REC16E" >/dev/null 2>&1; then
+  common_test_pass "(16e) a run on an unpriced shape still exits 0 and closes with cost_basis unknown (price-table-miss)"
+else
+  common_test_fail "(16e) a run on an unpriced shape still exits 0 and closes with cost_basis unknown (price-table-miss)" "code=$CODE5B $(cost_state "$REC16E")"
+fi
+
+# (16f) with no ledger beside the run script, the run's own exit status is unchanged and the
+# record keeps the explicit unknown that runstate_close wrote.
+mv "${STUB_SCRIPTS_DIR}/solver-offload-ledger.sh" "${STUB_SCRIPTS_DIR}/solver-offload-ledger.sh.hidden"
+export XDG_STATE_HOME="${WORKDIR}/state-no-ledger"; mkdir -p "$XDG_STATE_HOME"
+export STUB_OWNED_FILE="${WORKDIR}/owned-no-ledger.txt"
+: > "$STUB_OWNED_FILE"
+unset SOLVER_OFFLOAD_TEST_FAIL_AT
+OUT16F="$(run_dryrun "no-ledger-run")"
+CODE16F=$?
+mv "${STUB_SCRIPTS_DIR}/solver-offload-ledger.sh.hidden" "${STUB_SCRIPTS_DIR}/solver-offload-ledger.sh"
+REC16F="$(run_record state-no-ledger no-ledger-run)"
+if [ "$CODE16F" -eq 0 ] && jq -e '.closed_at != null and .cost_basis == "unknown" and .cost_unknown_reason == "not-recorded-at-close"' "$REC16F" >/dev/null 2>&1; then
+  common_test_pass "(16f) with no ledger to call, the run still exits 0 and its record keeps the explicit unknown default"
+else
+  common_test_fail "(16f) with no ledger to call, the run still exits 0 and its record keeps the explicit unknown default" "code=$CODE16F $(cost_state "$REC16F") out=$OUT16F"
 fi
 
 # =====================================================================
