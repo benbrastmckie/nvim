@@ -9697,9 +9697,9 @@
         "specs/808_offload_remote_solve_slowdown_unaccounted/records/variance-campaign.jsonl"
       ],
       "project_number": 808,
-      "status": "implementing",
+      "status": "partial",
       "created": "2026-12-11T15:34:58Z",
-      "last_updated": "2026-12-11T23:30:16Z",
+      "last_updated": "2026-12-12T08:24:21Z",
       "session_id": "sess_1797026368_bdff7b",
       "artifacts": [
         {
