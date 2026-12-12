@@ -13,7 +13,7 @@ next_project_number: 831
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,810,813,819,823,826,829,830 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,810,813,819,823,826,830 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,812,818,820,822,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,810 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,814,815,816,817 | 533,561,594,719,728,755,794,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
@@ -109,7 +109,6 @@ next_project_number: 831
 
 ### Solver Extension
 
-829 [IMPLEMENTING] — Make the Hetzner capacity check able to refuse a doomed...
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 
 ### Orchestrate Triage
@@ -151,12 +150,13 @@ next_project_number: 831
 ---
 
 ### 829. Offload capacity headroom refusal
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: general
 - **Topic**: solver-extension
 - **Dependencies**: None
 - **Research**: [829_offload_capacity_headroom_refusal/reports/01_capacity-headroom-refusal-research.md]
 - **Plan**: [829_offload_capacity_headroom_refusal/plans/01_capacity-headroom-refusal.md]
+- **Summary**: [829_offload_capacity_headroom_refusal/summaries/01_capacity-headroom-refusal-summary.md]
 
 **Description**: Make the Hetzner capacity check able to refuse a doomed provision, and read location availability rather than published prices. Measured: solver-offload-preflight.sh reported 0 servers and 0 dedicated vCPU cores in use and PASSed every check; the launch 40 s later was refused with "dedicated core limit exceeded (resource_limit_exceeded)" because another session had taken the allowance in between. provider_quota_report already sums live account-wide dedicated cores CORRECTLY, then prints two [INFO] lines and explicitly declines to compute headroom -- so preflight check (f), the one check positioned to refuse this for the price of a read, can never FAIL. There is genuinely no API to ask: GET /v1/limits, /v1/quotas and /v1/resource_limits all return 404, /v1/pricing carries no limit-shaped key, and `hcloud server create` has no --dry-run or --validate on 1.64.1-dev. So the missing piece is not an endpoint but a RECORDED limit to compare the live sum against, measured empirically in the interval [16,31] (16 in use plus 16 requested was refused, while a single 16-core dedicated server provisions fine). On the lease question: a separate lockfile is the wrong implementation, because the provider's own server list IS the authoritative live registry -- crash-proof and already queried every preflight -- so the headroom check subsumes a lease at no extra cost, while a lockfile would add a stale-lease liveness hazard after any crash. The residual race (two sessions both see headroom, both create) degrades to exactly today's refusal, merely far rarer. Second, independent fix in the same territory: a server type can publish a location rate while being unavailable in that location, so availability must be read from locations[].available and never inferred from the presence of a prices[] entry -- a trap that would otherwise send a run at a shape that cannot boot. A reference implementation of the headroom comparison already exists in the consuming repository (written there because this source store was out of that task's siting) and can be absorbed rather than redesigned.
 

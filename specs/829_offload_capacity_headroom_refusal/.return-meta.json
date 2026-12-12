@@ -1,10 +1,115 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 9,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/829_offload_capacity_headroom_refusal/summaries/01_capacity-headroom-refusal-summary.md",
+      "summary": "All 3 phases completed: real headroom comparison in provider_quota_report plus check (f) FAILURES accounting, regression coverage (22/22 and 14/14 passing), and redeploy with clean drift gate."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Gave the Hetzner offload adapter's provider_quota_report a real headroom comparison (measured [16,31] conservative limit vs. live usage plus requested cores, with an availability-correct shared-alternative listing on refusal), wired its exit code into solver-offload-preflight.sh's check (f) FAILURES accounting, added full regression coverage, and redeployed with a clean deployed-vs-source drift gate."
+  },
+  "modified_files": [
+    "agent-system/extensions/solver/scripts/lib/solver-offload-provider-hetzner.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-preflight.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-preflight-shape.sh",
+    "specs/829_offload_capacity_headroom_refusal/plans/01_capacity-headroom-refusal.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a test harness isolates a script by copying only a subset of its sibling libraries into a scratch directory (e.g. test-solver-offload-preflight-shape.sh's STUB_SCRIPTS/lib, which copies 3 of 4 libraries), do not add an eager top-level `source` of the missing library to the production script -- it silently breaks the isolated test with a 'no such file' error at source time. Instead, give the function that needs the optional dependency a small adapter-local helper that self-sources the library relative to its OWN file's BASH_SOURCE location on first use, guarded by `declare -F <fn> || source ...`, and silent (return 1, not error) if the library truly cannot be found. This keeps the optional dependency miss-silent and never breaks an isolated harness that doesn't carry it.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/829_offload_capacity_headroom_refusal/summaries/01_capacity-headroom-refusal-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "test isolation",
+        "stub harness",
+        "self-sourcing",
+        "optional dependency",
+        "bash source"
+      ]
+    },
+    {
+      "content": "A bash contract-function signature change (e.g. provider_quota_report() going from 0 args to 2 required args) is safe against every existing no-op stub implementation, because bash never enforces function arity -- a stub defined as `fn() { :; }` accepts any number of arguments silently. This makes widening a contract function's arity a low-risk change as long as every other implementer is confirmed to be an arity-agnostic no-op (grep for every definition first), with the one real implementation being the only place that needs the new arguments.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/829_offload_capacity_headroom_refusal/summaries/01_capacity-headroom-refusal-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "bash",
+        "function arity",
+        "contract function",
+        "provider adapter",
+        "stub"
+      ]
+    },
+    {
+      "content": "When a comparison-type refusal gate needs a limit that no API will report, measure the limit empirically by bracketing a real refusal (N already in use and a request for N more refused => limit is in [N, 2N-1]) and record the CONSERVATIVE end of that interval as a named constant with the derivation written in a comment, never the looser end -- a false refusal at the conservative end costs only a re-read, while the looser end risks reproducing the very incident the gate exists to prevent. State the whole interval in the refusal text itself so a reader can tell a conservative refusal from a certain one.",
+      "category": "PATTERN",
+      "source_artifact": "specs/829_offload_capacity_headroom_refusal/summaries/01_capacity-headroom-refusal-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "measured limit",
+        "conservative constant",
+        "capacity gate",
+        "resource limit",
+        "refusal interval"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "Hetzner Cloud account dedicated-vCPU resource limit",
+      "value": "No GET endpoint exists to read it (/v1/limits, /v1/quotas, /v1/resource_limits all 404; /v1/pricing carries no limit-shaped key; hcloud 1.64.1-dev has no limit/quota subcommand). It is measured by refusal: 16 dedicated cores already in use plus a request for 16 more was refused ('dedicated core limit exceeded'), while a single 16-core dedicated server provisions fine on an otherwise-idle account -- so the true limit lies in the interval [16, 31]. A conservative gate should compare against 16, the lower bound, not a looser estimate.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-provider-hetzner.sh"
+    },
+    {
+      "subject": "Headroom/lease design for a shared cloud account used by multiple concurrent tasks",
+      "value": "A separate lockfile for 'is this shape safe to provision' is the wrong implementation when the provider's own live, unfiltered resource listing (e.g. `hcloud server list`) is already the authoritative registry -- it is crash-proof (nothing to go stale after a crash) and typically already queried every preflight for other reasons. The headroom check can subsume the lease function at no extra cost by reading that same live listing, rather than introducing a stale-lease liveness hazard. The residual race (two sessions both see headroom, both create) degrades to exactly the pre-fix refusal behavior, merely rarer -- not a new failure mode.",
+      "predicate": "decision and rationale is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "specs/829_offload_capacity_headroom_refusal/plans/01_capacity-headroom-refusal.md"
+    },
+    {
+      "subject": "Availability vs. published price for a cloud server shape (Hetzner Cloud server-type API)",
+      "value": "A server type's `prices[]` array can carry a published rate for a location the shape can no longer be created in -- confirmed live for cpx51/hel1, which carries a hel1 rate alongside `locations[].available == false`. Availability must always be read from `locations[].available`, never inferred from `prices[]` presence; inferring it from prices would recommend a shape the provider will refuse to boot.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-provider-hetzner.sh"
+    },
+    {
+      "subject": "Reference-implementation absorption across repositories",
+      "value": "sapience-hackathon's check-offload-headroom.sh (a separate repository, outside this source store's siting) served as a directly-absorbable reference mechanism for a headroom gate: the measured interval, the dedicated-vs-shared bypass, and the availability-correct alternative-shape listing ported cleanly into the existing provider_quota_report adapter function with no redesign, confirming the originating research round's own assessment that the mechanism (not the file) was the right unit to absorb.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "specs/829_offload_capacity_headroom_refusal/reports/01_capacity-headroom-refusal-research.md"
+    },
+    {
+      "subject": "bash function arity and contract-function signature changes",
+      "value": "bash never enforces function arity, so a no-op stub defined as `fn() { :; }` silently accepts any number of arguments. This made changing provider_quota_report's signature from 0 to 2 required arguments safe against all three existing test-file stubs without touching them, as long as the real implementation (the one non-trivial adapter) was updated and every other implementer was confirmed to be an arity-agnostic no-op first.",
+      "predicate": "correction is",
+      "ko_type": "correction",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/tests/test-solver-offload-preflight-shape.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797091276_04c57e",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
   }
 }

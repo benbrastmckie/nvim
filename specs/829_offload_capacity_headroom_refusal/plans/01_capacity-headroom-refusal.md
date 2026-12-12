@@ -1,7 +1,7 @@
 # Implementation Plan: Offload Capacity Headroom Refusal
 
 - **Task**: 829 - offload_capacity_headroom_refusal
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/829_offload_capacity_headroom_refusal/reports/01_capacity-headroom-refusal-research.md
