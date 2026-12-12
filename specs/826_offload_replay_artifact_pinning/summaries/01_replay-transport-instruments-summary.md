@@ -1,14 +1,15 @@
 # Implementation Summary: Task #826
 
 - **Task**: 826 - Make a transported solve replay locally on a real control (offload replay artifact pinning)
-- **Status**: [BLOCKED]
+- **Status**: [COMPLETED]
 - **Started**: 2026-12-12T19:49:15Z
-- **Completed**: 2026-12-12T22:10:00Z (dispatch 6; not a completed task: the last phase is held)
-- **Effort**: about 45 minutes of agent time in dispatch 3 and 80 in dispatch 6; **0.4431 USD
-  rented** (one run, `ccx43`/`hel1`, one billed hour, against the 5.00 USD ceiling); the solve
+- **Completed**: 2026-12-12T22:21:00Z (dispatch 9; all nine phases closed, Phase 7 with exclusions)
+- **Effort**: about 45 minutes of agent time in dispatch 3, 80 in dispatch 6 and 15 in dispatch
+  9; **0.4431 USD rented** (one run, `ccx43`/`hel1`, one billed hour, against the 5.00 USD ceiling); the solve
   ran on the rented machine only, nothing was solved locally
-- **Dependencies**: One owner ruling: whether the completion criterion is met without a `verify`
-  mark in a run record (see Overview).
+- **Dependencies**: None outstanding. The one owner ruling this round waited on, whether the
+  completion criterion is met without a `verify` mark in a run record, was given in cycle 5
+  (2026-12-12T22:09:06Z): accepted as witnessed.
 - **Artifacts**: plans/01_replay-transport-instruments.md, reports/01_offload-replay-artifact-pinning.md,
   records/replay-witness.md, records/local-gate-preflight.md, handoffs/phase-{1..9}-handoff-*.md,
   records/full-sweep-owed.jsonl
@@ -16,7 +17,7 @@
 
 ## Overview
 
-Eight of nine phases are closed and committed. Phases 1-6 landed the four transport-side
+All nine phases are closed (Phase 7 with exclusions). Phases 1-6 landed the four transport-side
 instruments the owner's first decision named and redeployed them. Dispatch 6 spent the owner's
 second authorization: one rented run of one control, `ControlsReach`, from this repository's
 deployed transport against the durable consuming checkout at its committed flag.
@@ -27,13 +28,22 @@ deployed transport against the durable consuming checkout at its committed flag.
 up-to-date (1313 jobs).`), and the pin gate was clean. Remote and local keys agree at
 `2d29b0f688fbcfc6`, where the same gate had exited 3 one minute before launch.
 
-**The run nonetheless closed as FAILED and the completion criterion is not claimed.** The
-`verify` step's process census matches `lean` machine-wide, and another Claude Code session's
-Lean language server was running; one census sample named `lean`, the step failed, and `steps[]`
-carries no `verify`. A PID-recording sampler attributes the hit to that server's two processes
-and nothing else, and an `strace` execve census of the same build repeated at zero cost shows no
-`lean` and no `cvc5`. Whether that satisfies the criterion without the mark is returned as a
-blocking owner decision. The final phase is `[BLOCKED]` on it.
+**The run nonetheless closed as FAILED at `verify`, and its `steps[]` carries no `verify`
+mark.** The `verify` step's process census matches `lean` machine-wide, and another Claude Code
+session's Lean language server was running; one census sample named `lean` and the step failed.
+A PID-recording sampler attributes the hit to that server's two processes and nothing else, and
+an `strace` execve census of the same build repeated at zero cost shows no `lean` and no `cvc5`.
+
+**The completion criterion is met, on the owner's acceptance of that run as witnessed.** Dispatch
+6 returned the question as a blocking decision; the owner answered in cycle 5
+(2026-12-12T22:09:06Z): the gate's exit 0 and the clean pin gate from the run's own `verify`
+step, with the PID-attributed census and the execve census, satisfy the criterion. Dispatch 9
+settled `records/replay-witness.md` on that ruling, with no measurement and no run. The ruling
+accepts the evidence; it does not change what the transport reported. No mark exists because
+the mark is the last statement of the `verify` arm, written only when the gate AND the pin gate
+AND the corroborating build AND the census all pass, and the machine-wide census could not pass
+beside that language server. Its absence is not a refused replay: the gate exited 0. The
+census-scoping defect is carried by follow-up task 832.
 
 ## What Changed
 
@@ -74,7 +84,7 @@ on a synthetic pair and untaken. Both registration descriptions were rewritten.
 
 **Phase 6, redeploy** (`a078c8887`). `deploy-headless.sh` landed `RESULT=landed_verify_clean`.
 
-**Phases 7-9, dispatch 6** (`3cf628996`, `2983124c6`; Phase 9 uncommitted, held).
+**Phases 7-9, dispatches 6 and 9** (`3cf628996`, `2983124c6`; Phase 9 closed at dispatch 9).
 
 - *The run* (Phase 8). `solver-offload-run.sh --repo
   /home/benjamin/Projects/Sapience/sapience-hackathon --package LogosAgentSystems --target
@@ -103,10 +113,31 @@ on a synthetic pair and untaken. Both registration descriptions were rewritten.
   step's scratch files and this dispatch's sampler and execve logs were copied into the run
   record with `runstate_preserve_evidence` under two new labels; `steps[]`, `closed_at` and the
   cost fields are as the run wrote them.
-- *Scoped verification.* `verify-touched.sh --task-dir` over the two records and the plan: 102
+- *The record, settled* (Phase 9, dispatch 9). `records/replay-witness.md`: cycle 5 added as the
+  authority for the criterion beside cycle 3 as the authority for the run; the Verdict states the
+  criterion as met on the accepted ground and keeps the three sentences on the FAILED close, the
+  missing mark and the attribution as they stood; "Which evidence meets the criterion" reads
+  ground 1 as unearned and unearnable by this run (`runstate_mark ... verify`, line 979 of
+  `solver-offload-run.sh`, sits after the census check and its `break` at lines 973-975) and
+  ground 2 as accepted, element by element, naming the attribution of the census hit as the
+  thing accepted. The two execve figures are both stated with the filter that produces each:
+  436 attempts (`git` 432), 40 successful (`git` 36), the other 396 `ENOENT` PATH probes for
+  `git`; `lean` and `cvc5` in neither.
+- *Scoped verification (dispatch 6).* `verify-touched.sh --task-dir` over the two records and the plan: 102
   passed, 0 failed (1 suite selected, 2 owed, 1 no-suite-by-class). Phases 7 and 8 declare
   `Verification Tier: full`; the complete gate set was not run by this dispatch and is deferred
   to the once-per-batch close. No source-store path was touched, so no redeploy was needed.
+- *Scoped verification (dispatch 9).* Phase 9 declares `Verification Tier: prose`. Read-through
+  of the settled record against the files it cites: `run.json` (`steps[]` ends `unstage`,
+  `destroy`; `evidence[]` holds three labels, none `verify-gate-failure`), `transport.log`
+  (lines 10852-10854: gate PASS, pin gate PASS, census FAIL naming `lean`), the two mappings
+  files (byte-identical), `post/execve.log` (both tallies reproduced; sha256 unchanged), and
+  `solver-offload-run.sh` lines 953-979 (source store and deployed copy byte-identical).
+  `verify-touched.sh --task-dir` over the record, this summary and the plan: 102 passed, 0
+  failed (1 suite selected, 1 owed, 2 no-suite-by-class); a touched-path run, not the full
+  battery, which stays deferred to the once-per-batch close. Nothing under `agent-system/` or
+  `.claude/` was touched, no run record was created, and nothing was written to the consuming
+  checkout.
 
 ### Verification, as observed (Phases 1-6)
 
@@ -179,10 +210,13 @@ Each description claim was checked against the report, the plan and live state.
   would foreseeably trip the census. Stopping them was not this task's to do, and wrapping or
   narrowing the census to get a mark would have been changing a gate to pass it. The run went
   ahead because the gate verdict was the open question and is independent of the census.
-- **The criterion is not claimed.** The revised plan admits a claim on a local gate exit 0
-  against a flagged payload, which is on record; the owner's recorded obligation names the
-  `verify` mark only, and the transport reported FAIL. Setting that FAIL aside is the owner's
-  call.
+- **The criterion was not claimed by dispatch 6, and is claimed by dispatch 9 on the owner's
+  ruling alone.** The plan admits a claim on a local gate exit 0 against a flagged payload,
+  which is on record; the transport reported FAIL, and setting that FAIL aside was the owner's
+  call. The owner made it in cycle 5. Cycle 3's obligation (a run record whose `steps[]` carries
+  `verify`) is not discharged as worded and is not claimed to be; cycle 5's is discharged on its
+  first alternative.
+- **No `verify` mark was written by hand**, and no second run was launched to earn one.
 
 ## Plan Deviations
 
@@ -207,6 +241,17 @@ Each description claim was checked against the report, the plan and live state.
 - **Phase 9, record order** altered: the witness record leads with the run's verdict and points
   to `records/local-gate-preflight.md` for the pre-flight.
 - **Evidence preservation** added: two labels appended to a closed run record's `evidence[]`.
+- **Phase 9, dispatch 9, plan revision in flight**: the plan's Phase 9 was rewritten in place
+  about three minutes after this dispatch entered the phase, by the plan revision composed in
+  the same cycle, before its sentinel was written. The pre-edit re-read caught it and the phase
+  was executed from the revised text. Only the heading marker had been written against the
+  earlier text.
+- **Phase 9, follow-up task** altered: the revised plan says to name the census-scoping defect
+  as belonging to its own task and to touch nothing outside this task's directory. On the
+  orchestrator's instruction the task was also created (832), which wrote `specs/state.json` and
+  `specs/TODO.md` and is its own commit (`299493c8c`). No script, test or document was changed.
+- **Phase 9, ground 1** extended beyond "stays as written": one sentence added on why this run
+  could not have earned the mark, with the three line references that show it.
 
 ## Impacts
 
@@ -231,18 +276,22 @@ Each description claim was checked against the report, the plan and live state.
 
 ## Follow-ups
 
-- **The criterion.** Blocked on the returned decision: accept the gate's exit 0, the clean pin
-  gate and the attributed census as the witness; or require a clean `verify` mark, which needs
-  the other session's language server stopped and a new authorization for a second run; or fix
-  the census first.
-- **The census cannot pass beside a Lean language server.** `pgrep -x lean` is machine-wide. A
-  census scoped to the corroborating build's own process tree would keep everything it is there
-  to detect. Not built here: it changes a gate, and needs its own plan, suite cases and redeploy.
-- **A census failure after a passing gate preserves nothing.** Only the gate-refusal branch
-  calls `runstate_preserve_evidence`. Not built here.
+- **Task 832, `offload_verify_census_scope_to_build_tree`** (created at dispatch 9, depends on
+  this task by file overlap). The census cannot pass beside a Lean language server: `pgrep -x
+  lean` (line 956 of `solver-offload-run.sh`) is machine-wide although the enclosing loop holds
+  `$_build_pid`. The task scopes the census to descendants of `$_build_pid` by walking the ppid
+  chain in `/proc/<pid>/stat`, treating a vanished `/proc` entry as not-a-descendant and noting
+  cgroup v2 as the cheaper single read; adds two tests that rent nothing (a foreign `lean` must
+  not register a hit, a genuine build descendant must); and carries the sibling gap below.
+- **Verify-step evidence, in the same task.** A passing `verify` preserves only the mark, and a
+  census hit after a passing gate preserves nothing: only the gate-refusal and pin-refusal
+  branches call `runstate_preserve_evidence`. Task 832 preserves `verify-gate.out`,
+  `verify-pins.log` and the census result on success as well.
+- **Backlog audit for task 832**: it shares `solver-offload-run.sh` and `cloud-offload.md` with
+  open tasks 810 and 812. No edge was added to those two; the new task declares its
+  `file_scope`, so the overlap is visible to wave assignment.
 - **Record a dry run on the run record.** A `dry_run` field would let a reader tell a real
   `verify` mark from a dry-run one without inspecting evidence. Not built here.
-- **Preserve a passing gate's output and census.** Only the `verify` mark survives a pass.
 - **The discriminating measurement for the flag**: per-command verdict agreement between a
   remote and a local build over the whole suite, refuted variants included. Unmeasured.
 - **Unconfirmed**: that the probe's `cache-env.txt` failure on a real remote was `elan` missing
@@ -256,9 +305,9 @@ Each description claim was checked against the report, the plan and live state.
 - Report: specs/826_offload_replay_artifact_pinning/reports/01_offload-replay-artifact-pinning.md
 - Witness record: specs/826_offload_replay_artifact_pinning/records/replay-witness.md
 - Pre-flight record: specs/826_offload_replay_artifact_pinning/records/local-gate-preflight.md
-- Hold: specs/826_offload_replay_artifact_pinning/handoffs/phase-9-handoff-20261212T220501Z.md
+- Hold, now discharged: specs/826_offload_replay_artifact_pinning/handoffs/phase-9-handoff-20261212T220501Z.md
 - Run record: `~/.local/state/solver-offload/runs/t826-witness-reach-1797109054/`
 - Decision of record: specs/826_offload_replay_artifact_pinning/.decisions.json
 - Run records read: `~/.local/state/solver-offload/runs/{t39-dryrun-1797096615,t39-controlsgen-1797096728,run-20261211T195406Z-1253823,task808-run1,task808-run2,task808-run3c}/`
 - Issue log: specs/826_offload_replay_artifact_pinning/issues.jsonl (dispatch 3: five entries;
-  dispatch 6: six entries, two wins and four issues)
+  dispatch 6: six entries, two wins and four issues; dispatch 9: see the log)

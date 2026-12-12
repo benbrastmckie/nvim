@@ -1,8 +1,20 @@
 # Replay Witness: ControlsReach, run t826-witness-reach-1797109054
 
-**Recorded**: 2026-12-12T22:05Z, dispatch 6. **Authority**: the owner's cycle-3 answer in
-`.decisions.json` (2026-12-12T20:45:50Z), one single-control witness run within the 5.00 USD
-standing ceiling. That authorization is spent: exactly one run was launched on it.
+**Recorded**: 2026-12-12T22:05Z, dispatch 6. The Authority lines, the Verdict, "Which evidence
+meets the criterion" and the section after it were settled at dispatch 9 (2026-12-12T22:18Z) on
+the owner's cycle-5 ruling. Nothing was measured and nothing was run for that edit; every fact
+below is as dispatch 6 read it, re-checked against the files it names.
+
+**Authority for the run**: the owner's cycle-3 answer in `.decisions.json`
+(2026-12-12T20:45:50Z), one single-control witness run within the 5.00 USD standing ceiling.
+That authorization is spent: exactly one run was launched on it.
+
+**Authority for the criterion**: the owner's cycle-5 answer in `.decisions.json`
+(2026-12-12T22:09:06Z): "Accept as witnessed: the gate's exit 0 and the clean pin gate from the
+run's own verify step, with the PID-attributed census and the execve census in
+records/replay-witness.md, satisfy the criterion; close the task with the record stating that no
+verify mark exists and why; the census-scoping defect becomes a follow-up task". It names no
+further run, and none was launched.
 
 Order of events against the plan: the pre-unstage half of the plan's local pre-flight was
 measured at 20:53-20:56Z; the run launched at 20:57:34Z; the plan revision that sequenced a
@@ -14,9 +26,22 @@ after launch. The pre-flight's record is `records/local-gate-preflight.md`.
 The replay gate passed on a real control, on a real rented run, for the first time on record.
 The run itself closed as FAILED at the `verify` step, on the process census, and its `steps[]`
 carries no `verify` mark. The census hit is attributable to another session's Lean language
-server and to nothing else. **The recorded obligation ("a non-dry-run run record whose steps[]
-carries verify") is therefore NOT discharged as worded**, and the completion criterion is not
-claimed here; whether the evidence below satisfies it is returned as an owner decision.
+server and to nothing else. **The completion criterion is met, on the owner's acceptance of this
+run as witnessed** (cycle-5 ruling, 2026-12-12T22:09:06Z): the gate's exit 0 and the clean pin
+gate come from the run's own `verify` step, and the PID-attributed census and the execve census
+below answer for the process census that step failed on. That is ground 2 of "Which evidence
+meets the criterion", where it is set out.
+
+The ruling accepts the evidence. It does not rewrite what the transport reported: the run record
+still closes FAILED at `verify`, its `steps[]` still ends `unstage`, `destroy`, and no mark was
+added to it by hand or otherwise.
+
+**Why no `verify` mark exists, so that its absence is never read as a refused replay**: the mark
+is the last statement of the `verify` arm and is written only when every check in the arm has
+passed; here the replay gate and the pin gate passed, and the arm stopped at the machine-wide
+`pgrep -x lean`, which matched another session's language server. A refused replay leaves a
+non-zero gate exit and a `verify-gate-failure` evidence label; this run has a gate exit of 0 and
+no such label in its `evidence[]`.
 
 | Part of the `verify` step | Result | Source |
 |---|---|---|
@@ -100,27 +125,76 @@ At 21:52:55-21:53:04Z, under the same cache lock the `verify` step holds, with n
 - The corroborating build again, under `strace -f -e trace=execve`: exit 0, `Build completed
   successfully (1313 jobs).` Every successful `execve` in its process tree: `bash` 1, `tr` 1,
   `elan` 1, `lake` 1, `git` 36. **No `lean`, no `cvc5`.**
+- Two counts come out of `post/execve.log`, and they differ for a reason, not because one is
+  wrong. Tallying the basename of every `execve(` line
+  (`grep 'execve(' | grep -o 'execve("[^"]*"' | awk -F/ '{print $NF}' | sort | uniq -c`) gives
+  436 ATTEMPTS: `git` 432, and `bash`, `tr`, `elan`, `lake` 1 each. Putting `grep -v ENOENT`
+  after the first `grep` gives the 40 that SUCCEEDED: `git` 36 and the same four at 1 each. The
+  other 396 are `ENOENT` PATH probes, all for `git`. `lean` and `cvc5` are in neither tally.
 
 This is this dispatch's own measurement, not the transport's `verify` step, and it is a repeat
 100 s after the run closed, not the run's own corroborating build.
 
 ## Which evidence meets the criterion
 
-The plan admits the claim on either of two grounds, and this record claims neither outright:
+The plan admits the claim on either of two grounds. The Verdict's claim rests on the second, as
+the owner accepted it. This section is that claim's ground, not a second claim.
 
 1. **A `verify` mark from the rented run.** Not earned. The mark is written only as the last
-   statement of a fully passing `verify` arm, and the census failed the arm.
-2. **A local gate exit 0 against a payload the record shows was built under the flag.** The
-   facts are there: the gate exited 0 against the witness run's payload, whose remote trace
-   carries the flagged key (`2d29b0f688fbcfc6`, `import dynlibs` nil) and which was built from
-   `7f208c0`, where the flag is committed. And the pre-flight's own census condition, "no `cvc5`
-   and no `lean` process this phase started", is met by the execve census above.
+   statement of a fully passing `verify` arm, and the census failed the arm. Nor could this run
+   have earned it, whatever the replay did. In `solver-offload-run.sh` the statement
+   `runstate_mark "$RUN_ID" "verify"` (line 979) sits after the census check and its `break`
+   (lines 973-975), so the mark is a conjunction: the replay gate AND the pin gate AND the
+   corroborating build's exit status AND a census with no hit. The census's `pgrep -x lean`
+   (line 956) matches by process name across the whole machine, and PIDs `4171582` and `3656852`
+   were alive from hours before launch until after the run closed. The census conjunct was
+   false for the whole of this run, independent of the build it stood beside.
+2. **A local gate exit 0 against a payload the record shows was built under the flag.** Met, and
+   accepted by the owner as satisfying the criterion. Element by element:
+   - *`lake build --no-build` exits 0 with the replay marker*: the run's own `verify` step,
+     `verify-gate.out`: exit 0, `Replayed LogosAgentSystems.SF1.Controls.Reach`, `All targets
+     up-to-date (1313 jobs).` The same gate form exited 3 one minute before launch.
+   - *Against transported artifacts built under the flag*: the remote trace carries the flagged
+     key (`2d29b0f688fbcfc6`, `import dynlibs` nil), the payload was built from `7f208c0`, where
+     the flag is committed, and the gate's and the corroborating build's mappings both read
+     `2d29b0f688fbcfc6` -> `8665757a74b7bb40.ltar` (the two files are byte-identical).
+   - *Pin gate*: clean in the run's own `verify` step (`verify-pins.log`).
+   - *No re-solve in a process census*: NOT shown by the transport's own census, which reported
+     `lean`. Shown instead by the attribution of that hit to two PIDs of another session's
+     language server, by `cvc5` appearing in none of 2684 samples, and by the execve census of a
+     repeat of the corroborating build (40 successful execs, no `lean`, no `cvc5`).
 
-Ground 2 was written for the zero-cost pre-flight, before anyone knew the transport's own census
-would report a hit on the same evidence. The owner's recorded obligation names ground 1 only.
-Reading ground 2 as satisfied means setting aside a FAIL the transport itself reported, on this
-dispatch's own attribution of it. That is the owner's call, not this record's, and it is the one
-condition outstanding.
+Accepting ground 2 means accepting dispatch 6's own attribution of the census hit in place of
+the transport's verdict on it, within the limits that attribution states: the sampler is
+1 s-granular, and the execve census is of a repeat 100 s after the run closed, not of the run's
+own corroborating build. That is the thing the ruling accepts, and it is named here rather than
+folded into the word "witnessed".
+
+Against the recorded obligations: cycle 3's ("a non-dry-run run record whose steps[] carries
+verify") is not discharged as worded and is not claimed to be. Cycle 5's (the criterion "settled
+on a named ground: either the owner's acceptance of the gate exit 0, clean pin gate and
+attributed census of run t826-witness-reach-1797109054 as recorded in records/replay-witness.md,
+or a non-dry-run run record whose steps[] carries verify") is discharged on its first
+alternative.
+
+Nothing is outstanding. No further run is authorized, and none is needed.
+
+## The census-scoping defect, carried by its own task
+
+Named here and fixed nowhere in this task: no script, test or document was changed for it.
+
+- Where: `agent-system/extensions/solver/scripts/solver-offload-run.sh`, the `verify` arm's
+  corroborating-build loop (lines 953-962). The loop holds the build's pid in `$_build_pid` and
+  uses it for liveness only; the sample itself is a bare `pgrep -x "$_proc"` (line 956).
+- Effect: on a machine with any Lean language server alive, every run fails `verify` after a
+  passing gate, as this one did.
+- Sibling gap in the same arm: a passing `verify` preserves none of its own outputs into the run
+  record, only the mark, and the census-hit branch preserves nothing either. This run's
+  `verify-*` files are in its record because dispatch 6 copied them there.
+- Follow-up: task 832 (`offload_verify_census_scope_to_build_tree`), created at dispatch 9. It
+  scopes the census to descendants of `$_build_pid`, adds two tests that rent nothing (a foreign
+  `lean` must not register a hit; a genuine build descendant must), and preserves the gate
+  output, pin log and census result on success as well.
 
 ## What the historical record does not show
 
@@ -154,6 +228,9 @@ launched from this repository's transport either way.
   `unstage`, `destroy`.
 - The transport's census was not clean. On this machine it cannot be while any Lean language
   server is running: `pgrep -x lean` matches it.
+- The owner's acceptance covers this run's evidence and nothing wider. It does not make the
+  transport's census clean, and it is no precedent for reading a later FAILED `verify` as a
+  pass: a later run on this machine fails the same way until the census is scoped (task 832).
 - Nothing here bears on the soundness assertion `platformIndependent = true` makes. The gate
   passing shows the keys agree and the artifacts are accepted; it does not show a control's
   olean is independent of the solver binary that elaborated it. The pin gate narrows that to

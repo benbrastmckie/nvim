@@ -14,5 +14,13 @@
     "timestamp": "2026-12-12T20:45:50Z",
     "description_fingerprint": "0c7e357038b918e85ba38911edede5efd5d7da915209c339ba240bb461ce23ed",
     "obligation": "That one real control's transported artifacts are accepted by the local toolchain, shown by a non-dry-run run record whose steps[] carries verify (replay gate exit 0, pin gate clean, process census clean) for a consuming-repository target built under the committed platformIndependent flag."
+  },
+  {
+    "question": "Run t826-witness-reach-1797109054 (ControlsReach, 0.4431 USD) passed the replay gate on the real control (lake build --no-build exit 0, 'Replayed LogosAgentSystems.SF1.Controls.Reach', remote and local keys agree at 2d29b0f688fbcfc6) and the pin gate, then FAILED its verify step on the process census: 'pgrep -x lean' is machine-wide and matched the Lean language server of another Claude Code session (pids 4171582 and 3656852, hackathon-frontend). steps[] carries no verify. An strace execve census of the same build, repeated at zero cost, shows no lean and no cvc5. Is the completion criterion met?",
+    "answer": "Accept as witnessed: the gate's exit 0 and the clean pin gate from the run's own verify step, with the PID-attributed census and the execve census in records/replay-witness.md, satisfy the criterion; close the task with the record stating that no verify mark exists and why; the census-scoping defect becomes a follow-up task",
+    "cycle": 5,
+    "timestamp": "2026-12-12T22:09:06Z",
+    "description_fingerprint": "0c7e357038b918e85ba38911edede5efd5d7da915209c339ba240bb461ce23ed",
+    "obligation": "That the completion criterion is settled on a named ground: either the owner's acceptance of the gate exit 0, clean pin gate and attributed census of run t826-witness-reach-1797109054 as recorded in records/replay-witness.md, or a non-dry-run run record whose steps[] carries verify. A further rental is covered only if the answer names one."
   }
 ]

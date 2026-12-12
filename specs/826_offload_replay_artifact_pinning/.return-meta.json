@@ -1,116 +1,20 @@
 {
-  "status": "partial",
-  "started_at": "2026-12-12T20:52:30Z",
-  "completed_at": "2026-12-12T22:12:00Z",
-  "artifacts": [
-    {
-      "type": "summary",
-      "path": "specs/826_offload_replay_artifact_pinning/summaries/01_replay-transport-instruments-summary.md",
-      "summary": "Implementation summary: Phases 1-8 closed; the witness run's replay gate passed, its verify step failed on a census false positive, and the completion criterion is not claimed."
-    },
-    {
-      "type": "implementation",
-      "path": "specs/826_offload_replay_artifact_pinning/records/replay-witness.md",
-      "summary": "Witness record for run t826-witness-reach-1797109054: gate exit 0, pin gate clean, census hit attributed, what is and is not established, evidence paths."
-    },
-    {
-      "type": "implementation",
-      "path": "specs/826_offload_replay_artifact_pinning/records/local-gate-preflight.md",
-      "summary": "Consuming checkout pre-state and the gate's exit 3 before the run; byte-identical archives across the un-flagged and flagged remote builds."
-    },
-    {
-      "type": "handoff",
-      "path": "specs/826_offload_replay_artifact_pinning/handoffs/phase-9-handoff-20261212T220501Z.md",
-      "summary": "Phase 9 hold: the three ways the owner's ruling resolves it, and what not to do."
-    },
-    {
-      "type": "plan",
-      "path": "specs/826_offload_replay_artifact_pinning/plans/01_replay-transport-instruments.md",
-      "summary": "Plan with Phases 1-6 and 8 [COMPLETED], Phase 7 [COMPLETED WITH EXCLUSIONS], Phase 9 [BLOCKED]; deviations annotated inline."
-    }
-  ],
+  "status": "in_progress",
+  "started_at": "2026-12-12T22:13:30Z",
+  "artifacts": [],
   "partial_progress": {
-    "stage": "phase_8_completed",
-    "details": "Phases 1-8 closed (Phase 7 with exclusions). The authorized witness run passed the replay gate and the pin gate and failed its verify step on a census false positive; no verify mark exists. Phase 9 is [BLOCKED] on an owner ruling whether the criterion is met. 0.4431 USD spent; the authorization is spent.",
+    "stage": "initializing",
+    "details": "Dispatch 9: Phase 9 record edit on the cycle-5 ruling; Phases 1-8 already closed.",
     "phases_completed": 8,
-    "phases_total": 9,
-    "handoff_path": "specs/826_offload_replay_artifact_pinning/handoffs/phase-9-handoff-20261212T220501Z.md"
+    "phases_total": 9
   },
-  "user_decision": {
-    "question": "Run t826-witness-reach-1797109054 (ControlsReach, 0.4431 USD) passed the replay gate on the real control (lake build --no-build exit 0, 'Replayed LogosAgentSystems.SF1.Controls.Reach', remote and local keys agree at 2d29b0f688fbcfc6) and the pin gate, then FAILED its verify step on the process census: 'pgrep -x lean' is machine-wide and matched the Lean language server of another Claude Code session (pids 4171582 and 3656852, hackathon-frontend). steps[] carries no verify. An strace execve census of the same build, repeated at zero cost, shows no lean and no cvc5. Is the completion criterion met?",
-    "options": [
-      "Accept as witnessed: the gate's exit 0 and the clean pin gate from the run's own verify step, with the PID-attributed census and the execve census in records/replay-witness.md, satisfy the criterion; close the task with the record stating that no verify mark exists and why; the census-scoping defect becomes a follow-up task",
-      "Require a clean verify mark: I will stop the other session's Lean language server; authorize one more ControlsReach run (0.44-0.89 USD, about 55 minutes), launched only when no lean or cvc5 process is running",
-      "Fix the census first: revise the plan to scope the verify step's census to the corroborating build's own process tree (run script, dry-run suite, cloud-offload.md, redeploy), then decide whether a further run is needed"
-    ],
-    "recommended": "Accept as witnessed: the gate's exit 0 and the clean pin gate from the run's own verify step, with the PID-attributed census and the execve census in records/replay-witness.md, satisfy the criterion; close the task with the record stating that no verify mark exists and why; the census-scoping defect becomes a follow-up task",
-    "blocking": true,
-    "obligation": "That the completion criterion is settled on a named ground: either the owner's acceptance of the gate exit 0, clean pin gate and attributed census of run t826-witness-reach-1797109054 as recorded in records/replay-witness.md, or a non-dry-run run record whose steps[] carries verify. A further rental is covered only if the answer names one."
-  },
-  "modified_files": [
-    "specs/826_offload_replay_artifact_pinning/plans/01_replay-transport-instruments.md",
-    "specs/826_offload_replay_artifact_pinning/records/replay-witness.md",
-    "specs/826_offload_replay_artifact_pinning/records/local-gate-preflight.md",
-    "specs/826_offload_replay_artifact_pinning/handoffs/phase-7-handoff-20261212T220405Z.md",
-    "specs/826_offload_replay_artifact_pinning/handoffs/phase-8-handoff-20261212T220431Z.md",
-    "specs/826_offload_replay_artifact_pinning/handoffs/phase-9-handoff-20261212T220501Z.md",
-    "specs/826_offload_replay_artifact_pinning/summaries/01_replay-transport-instruments-summary.md"
-  ],
-  "sapience_notes": [
-    {
-      "subject": "Lake platformIndependent = true and cross-machine replay of SMT-elaborated control modules",
-      "value": "With platformIndependent = true committed on the control library, a ControlsReach build on a rented Hetzner ccx43 and the local checkout compute the same module key (2d29b0f688fbcfc6, import dynlibs at the nil hash 00000000000006bb), and after `lake cache unstage` the local `lake build --no-build --package LogosAgentSystems ControlsReach` exits 0 with 'Replayed LogosAgentSystems.SF1.Controls.Reach'. Without the flag the same checkout's stored key was 1d8fc34e1a2c893e and the remote's f06271cf338d8065. Run t826-witness-reach-1797109054, 2026-12-12.",
-      "confidence": 0.95
-    },
-    {
-      "subject": "solver-offload-run.sh verify step process census",
-      "value": "The census samples `pgrep -x lean` and `pgrep -x cvc5` machine-wide, so it reports a local solver whenever any Lean language server (lean --server / lean --worker, e.g. under lean-lsp-mcp in another session) is alive, and fails the run after a passing replay gate with no verify mark and no evidence preserved. Check both pgrep calls are empty before launching a run whose verify mark matters.",
-      "confidence": 0.95
-    },
-    {
-      "subject": "remote build reproducibility of LogosAgentSystems.SF1.Controls.Reach",
-      "value": "Two remote builds a day apart on different rented ccx43 machines, one before and one after platformIndependent = true was committed, returned byte-identical .ltar archives (8665757a74b7bb40.ltar sha256 e1de1e08..., 56a9d343d2f93b3b.ltar sha256 5e9796a1...). Only the key in outputs.jsonl differed. The archive does not carry the key.",
-      "confidence": 0.9
-    },
-    {
-      "subject": "ControlsReach offload cost and timing",
-      "value": "One-module ControlsReach on hetzner ccx43/hel1 from a warm snapshot: 3230 s wall end to end, 2773 s for the module's own remote build, 0.4431 USD (one billed hour). The local side of verify (regeneration clause, gate, pin gate, corroborating build) took about 4.5 minutes, nearly all of it the consuming repository's check-controls.sh --dry-run.",
-      "confidence": 0.9
-    },
-    {
-      "subject": "plan-revision and implement dispatches composed in the same orchestrate cycle",
-      "value": "A plan revision composed in the same cycle as an implement dispatch landed three minutes after the implement dispatch had started an unrepeatable paid step on the plan as it stood at phase entry. The sentinel check at phase entry cannot see a revision still being written; an implement dispatch that depends on a pending revision should not be composed until the revision's sentinel exists.",
-      "predicate": "correction is",
-      "confidence": 0.85
-    },
-    {
-      "subject": "strace execve census as a build-scoped process census",
-      "value": "`strace -f -qq -e trace=execve -o FILE <build command>` gives an exact list of every program a `lake build` process tree execs, unaffected by unrelated processes on the machine. For a fully replayed ControlsReach build it shows bash, tr, elan, lake and 36 git calls, and no lean or cvc5.",
-      "predicate": "technique is",
-      "ko_type": "technique",
-      "confidence": 0.9
-    }
-  ],
-  "offload": {
-    "run_id": "t826-witness-reach-1797109054",
-    "target": "ControlsReach",
-    "shape": "hetzner ccx43/hel1",
-    "cost_usd": 0.4431,
-    "cost_basis": "billed-hours",
-    "ceiling_usd": 5.0,
-    "solve_site": "cloud",
-    "local_solve": false
-  },
+  "modified_files": [],
   "metadata": {
     "session_id": "sess_1797098692_74f0bd",
     "agent_type": "solver-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "solver-implementation-agent"
-    ],
-    "dispatch_seq": 6,
+    "delegation_path": ["orchestrator", "implement", "solver-implementation-agent"],
+    "dispatch_seq": 9,
     "phases_completed": 8,
     "phases_total": 9
   }
