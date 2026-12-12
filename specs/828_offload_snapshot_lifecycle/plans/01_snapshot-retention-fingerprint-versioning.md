@@ -107,29 +107,29 @@ siblings are concurrent in this tree.
 
 ---
 
-### Phase 2: Fingerprint Recipe Versioning and Reuse Diagnostic [NOT STARTED]
+### Phase 2: Fingerprint Recipe Versioning and Reuse Diagnostic [COMPLETED]
 
 **Goal**: The fingerprint token carries its own recipe version, legacy bare tokens parse as
 `unversioned` rather than erroring, and a lookup miss distinguishes "recipe version changed"
 from "repository moved" at the place the reuse decision is actually made.
 
 **Tasks**:
-- [ ] Add a `FINGERPRINT_RECIPE_VERSION` constant near the top of the lib, with a header note
-      that it is bumped whenever `fingerprint_compute`'s input set changes shape.
-- [ ] Change `fingerprint_stamp` to emit `fp:v<VERSION>:<hex>`.
-- [ ] Add a parse helper splitting a stamped token into (version, hex), returning
-      `unversioned` for a legacy bare `fp:<hex>` shape — never a parse error.
-- [ ] Update `fingerprint_matches` to compare via that helper, so a version mismatch and a hash
-      mismatch are distinguishable to the caller, both still returning non-zero.
-- [ ] In `solver-offload-snapshot.sh --find`/`--create`: when the exact-token lookup finds
+- [x] Add a `FINGERPRINT_RECIPE_VERSION` constant near the top of the lib, with a header note
+      that it is bumped whenever `fingerprint_compute`'s input set changes shape. *(completed)*
+- [x] Change `fingerprint_stamp` to emit `fp:v<VERSION>:<hex>`. *(completed)*
+- [x] Add a parse helper splitting a stamped token into (version, hex), returning
+      `unversioned` for a legacy bare `fp:<hex>` shape — never a parse error. *(completed)*
+- [x] Update `fingerprint_matches` to compare via that helper, so a version mismatch and a hash
+      mismatch are distinguishable to the caller, both still returning non-zero. *(completed)*
+- [x] In `solver-offload-snapshot.sh --find`/`--create`: when the exact-token lookup finds
       nothing, do a second lookup for the newest `fp:`-stamped snapshot regardless of version or
       hash, and print exactly one diagnostic line — recipe-version change (`vX -> vY`, rebuild
       expected) or same-recipe hash change (repository moved). Print nothing when no
-      `fp:`-stamped snapshot exists at all, so a genuine first run stays quiet.
-- [ ] Keep that diagnostic strictly non-deciding: it never changes which snapshot is reused, nor
-      the exit status.
-- [ ] Add fingerprint-suite cases: current-version match, same-version hash mismatch, version
-      mismatch, legacy bare token.
+      `fp:`-stamped snapshot exists at all, so a genuine first run stays quiet. *(completed)*
+- [x] Keep that diagnostic strictly non-deciding: it never changes which snapshot is reused, nor
+      the exit status. *(completed)*
+- [x] Add fingerprint-suite cases: current-version match, same-version hash mismatch, version
+      mismatch, legacy bare token. *(completed)*
 
 **Timing**: 2 hours
 

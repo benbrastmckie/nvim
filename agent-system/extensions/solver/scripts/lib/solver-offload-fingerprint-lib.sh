@@ -88,6 +88,21 @@
 # than silently rewritten (that file is not among this phase's declared Files to modify).
 #
 # Sourced only, never executed directly.
+#
+# RECIPE VERSIONING: `fingerprint_stamp` embeds `FINGERPRINT_RECIPE_VERSION` into the token it
+# emits (`fp:v<VERSION>:<hex>`), not only the hex digest. This exists because
+# `fingerprint_compute`'s own input set has ALREADY changed shape once (see WIDENED COVERAGE
+# above) -- when that happened, every snapshot stamped under the old, narrower recipe became
+# silently unmatchable against the new digest, with no way for an operator reading a lookup miss
+# to tell "the repository moved since this snapshot was built" apart from "the recipe that
+# produces the digest itself changed shape, so this comparison was never going to match
+# regardless of the repository's state." Bump `FINGERPRINT_RECIPE_VERSION` by exactly 1 every
+# time `fingerprint_compute`'s own input set changes shape again (a new input added/removed, or
+# an existing input's representation in the payload changed) -- never for a change that leaves
+# the function's inputs and their representation untouched. A legacy bare `fp:<hex>` token (one
+# stamped before this versioning existed) parses as recipe version `unversioned`, never as a
+# parse error -- see `fingerprint_parse_token` below.
+FINGERPRINT_RECIPE_VERSION=1
 
 # _fingerprint_native_set <repo_dir> -- echoes one dependency NAME per line: the derived
 # native-building set for <repo_dir>. Returns 1 (no stdout) if lake-manifest.json is
@@ -195,29 +210,69 @@ ${all_deps}"
   fi
 }
 
-# fingerprint_matches <repo_dir> <snapshot_description> -- extracts a fingerprint token of the
-# form `fp:<hex>` from <snapshot_description> and compares it against fingerprint_compute's
-# current result for <repo_dir>. Returns 0 on match, 1 on mismatch OR if no `fp:` token is
+# fingerprint_parse_token <token> -- splits a stamped fp token into "<version> <hex>"
+# (space-separated, on one line of stdout). Accepts both shapes this transport has ever stamped:
+#   fp:v<N>:<hex>   -- versioned (current), version is the literal <N>
+#   fp:<hex>        -- legacy bare (pre-versioning), version reads as the literal string
+#                      "unversioned" -- never a parse error, since every snapshot stamped before
+#                      this versioning existed is in exactly this shape (see RECIPE VERSIONING
+#                      above).
+# A token matching neither shape also reads as version "unversioned" with an EMPTY hex field
+# (two fields are always printed) -- this helper's job is comparison, not strict validation, and
+# an empty hex simply compares unequal to any real digest.
+fingerprint_parse_token() {
+  local token="$1"
+  local version="" hex=""
+  if [[ "$token" =~ ^fp:v([0-9]+):([0-9a-f]+)$ ]]; then
+    version="${BASH_REMATCH[1]}"
+    hex="${BASH_REMATCH[2]}"
+  elif [[ "$token" =~ ^fp:([0-9a-f]+)$ ]]; then
+    version="unversioned"
+    hex="${BASH_REMATCH[1]}"
+  else
+    version="unversioned"
+    hex=""
+  fi
+  echo "${version} ${hex}"
+}
+
+# fingerprint_matches <repo_dir> <snapshot_description> -- extracts the first fingerprint token
+# (either `fp:v<N>:<hex>` or a legacy bare `fp:<hex>`) from <snapshot_description> and compares
+# it against fingerprint_compute's current result for <repo_dir>, via fingerprint_parse_token so
+# a RECIPE-VERSION mismatch and a HASH mismatch are distinguishable to a caller reading stderr --
+# both still return non-zero; this function's own return value never changes meaning. Returns 0
+# only on an exact version-AND-hash match, 1 on any mismatch OR if no `fp:` token at all is
 # present in the description (a snapshot this transport never stamped is never silently reused).
 fingerprint_matches() {
   local repo_dir="$1" description="$2"
   local current
   current="$(fingerprint_compute "$repo_dir")" || return 1
+  local current_token="fp:v${FINGERPRINT_RECIPE_VERSION}:${current}"
 
   local stamped
-  stamped="$(echo "$description" | grep -oE 'fp:[0-9a-f]+' | head -1 | cut -d: -f2)"
+  stamped="$(echo "$description" | grep -oE 'fp:v[0-9]+:[0-9a-f]+|fp:[0-9a-f]+' | head -1)"
   if [ -z "$stamped" ]; then
     return 1
   fi
 
-  [ "$stamped" = "$current" ]
+  local stamped_version stamped_hex current_version current_hex
+  read -r stamped_version stamped_hex <<< "$(fingerprint_parse_token "$stamped")"
+  read -r current_version current_hex <<< "$(fingerprint_parse_token "$current_token")"
+
+  if [ "$stamped_version" != "$current_version" ]; then
+    echo "[INFO] fingerprint_matches: recipe version changed (stamped v${stamped_version} -> current v${current_version}) -- rebuild expected, not merely a repository move" >&2
+  elif [ "$stamped_hex" != "$current_hex" ]; then
+    echo "[INFO] fingerprint_matches: same recipe version (v${current_version}), hash changed -- repository moved since this snapshot was stamped" >&2
+  fi
+
+  [ "$stamped_version" = "$current_version" ] && [ "$stamped_hex" = "$current_hex" ]
 }
 
-# fingerprint_stamp <repo_dir> -- echoes the `fp:<hex>` token to append to a new snapshot's
-# description.
+# fingerprint_stamp <repo_dir> -- echoes the `fp:v<VERSION>:<hex>` token to append to a new
+# snapshot's description, where <VERSION> is the current FINGERPRINT_RECIPE_VERSION.
 fingerprint_stamp() {
   local repo_dir="$1"
   local fp
   fp="$(fingerprint_compute "$repo_dir")" || return 1
-  echo "fp:${fp}"
+  echo "fp:v${FINGERPRINT_RECIPE_VERSION}:${fp}"
 }

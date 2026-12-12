@@ -56,6 +56,46 @@ campaign_ceiling_check() {
   return 1
 }
 
+# fingerprint_reuse_diagnostic <current_token> -- called ONLY after an exact-token snapshot
+# lookup has already come back empty. Prints exactly one line distinguishing "the recipe
+# version changed" (rebuild expected, not a sign anything moved) from "the repository moved"
+# (same recipe version, different hash) by finding the newest `fp:`-stamped snapshot on the
+# account, REGARDLESS of its own version or hash, and comparing its token to <current_token> via
+# fingerprint_parse_token. Prints nothing when no `fp:`-stamped snapshot exists at all (a
+# genuine first run stays quiet) or when the loaded provider adapter does not implement the
+# OPTIONAL `provider_snapshot_list_all` (same guard reap.sh's own reporting section uses --
+# `provider_snapshot_find` alone cannot serve this: it returns only an id, never the
+# description text a recipe-version comparison needs). Strictly non-deciding: never changes
+# which snapshot is reused, never changes this script's exit status, never itself fails.
+fingerprint_reuse_diagnostic() {
+  local current_token="$1"
+  declare -F provider_snapshot_list_all >/dev/null 2>&1 || return 0
+
+  local listing
+  listing="$(provider_snapshot_list_all 2>/dev/null || true)"
+  [ -n "$listing" ] || return 0
+
+  # "id|size_gb|created|description" lines (provider_snapshot_list_all's own contract) --
+  # narrow to lines whose description carries ANY fp: token at all, then take the newest by the
+  # `created` field (ISO8601, lexically sortable) via a descending sort.
+  local newest_line newest_desc found_token
+  newest_line="$(echo "$listing" | awk -F'|' '$4 ~ /fp:/' | sort -t'|' -k3,3r | head -1)"
+  [ -n "$newest_line" ] || return 0
+  newest_desc="$(echo "$newest_line" | cut -d'|' -f4-)"
+  found_token="$(echo "$newest_desc" | grep -oE 'fp:v[0-9]+:[0-9a-f]+|fp:[0-9a-f]+' | head -1)"
+  [ -n "$found_token" ] || return 0
+
+  local found_version found_hex current_version current_hex
+  read -r found_version found_hex <<< "$(fingerprint_parse_token "$found_token")"
+  read -r current_version current_hex <<< "$(fingerprint_parse_token "$current_token")"
+
+  if [ "$found_version" != "$current_version" ]; then
+    echo "[INFO] fingerprint: newest snapshot's recipe is v${found_version}, current recipe is v${current_version} -- rebuild expected, this is a recipe-version change, not a repository move"
+  elif [ "$found_hex" != "$current_hex" ]; then
+    echo "[INFO] fingerprint: newest snapshot shares the current recipe (v${current_version}) but a different hash -- the repository moved since that snapshot was built"
+  fi
+}
+
 usage() {
   cat <<'EOF'
 Usage:
@@ -100,6 +140,7 @@ case "$MODE" in
       echo "$FOUND_ID"
       exit 0
     fi
+    fingerprint_reuse_diagnostic "$FP_TOKEN"
     exit 0
     ;;
 
@@ -117,6 +158,13 @@ case "$MODE" in
     fi
 
     FP_TOKEN="$(fingerprint_stamp "$REPO")" || { echo "Error: could not compute fingerprint for ${REPO}" >&2; exit 1; }
+    # Diagnostic only -- --create's job is to build a fresh snapshot regardless of what this
+    # lookup finds, so its result never gates or skips anything below. When nothing exactly
+    # matches the current token, this surfaces whether the newest existing snapshot is stale
+    # because the RECIPE changed shape or because the REPOSITORY moved, exactly as --find does.
+    if [ -z "$(provider_snapshot_find "$FP_TOKEN" 2>/dev/null || true)" ]; then
+      fingerprint_reuse_diagnostic "$FP_TOKEN"
+    fi
     RUN_ID="snapshot-$(date -u +%Y%m%dT%H%M%SZ)-$$"
     RUN_LABEL="$RUN_ID"
     BRANCH="$(git -C "$REPO" rev-parse --abbrev-ref HEAD)"
