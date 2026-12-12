@@ -535,20 +535,20 @@ their deployed copies are current.
 
 ---
 
-### Phase 6: Redeploy and Discharge the Deferred Gates [NOT STARTED]
+### Phase 6: Redeploy and Discharge the Deferred Gates [COMPLETED]
 
 **Goal**: The deployed tree carries Phases 1-5, and the deployed-vs-source gates they deferred
 are read clean.
 
 **Tasks**:
-- [ ] Take a non-reverting checkpoint: `bash .claude/scripts/git-snapshot.sh 826 --no-revert`.
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh`.
-- [ ] Confirm each of the seven edited scripts is byte-identical between the source store and
+- [x] Take a non-reverting checkpoint: `bash .claude/scripts/git-snapshot.sh 826 --no-revert`.
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh`.
+- [x] Confirm each of the seven edited scripts is byte-identical between the source store and
       its deployed copy.
-- [ ] Run `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4,5,13,26 /home/benjamin/.config/nvim`.
-- [ ] Run `bash .claude/scripts/verify-touched.sh` with this task's touched paths as explicit
+- [x] Run `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4,5,13,26 /home/benjamin/.config/nvim`.
+- [x] Run `bash .claude/scripts/verify-touched.sh` with this task's touched paths as explicit
       arguments.
-- [ ] Record in the phase notes that the redeploy also carried the pre-existing uncommitted edit
+- [x] Record in the phase notes that the redeploy also carried the pre-existing uncommitted edit
       to `agent-system/extensions/core/index-entries.json`, which this task does not stage.
 
 **Timing**: 0.5 hours
