@@ -16,15 +16,29 @@
 # `hcloud location list` and `hcloud server-type list` are used instead.
 #
 # ACCOUNT LIMIT: the Hetzner Cloud API exposes no GET endpoint for the account's dedicated-vCPU
-# resource limit (confirmed: `hcloud --help` has no limit/quota subcommand, and the public
-# /v1/pricing endpoint reports prices, not limits). provider_quota_report therefore reports
-# CURRENT USAGE (summed dedicated-type cores across the account's own `hcloud server list`, not
-# label-scoped -- usage must see every server, including another task's) as the best available
-# proxy, and says so explicitly rather than claiming a headroom figure it cannot compute.
+# resource limit (confirmed: `hcloud --help` has no limit/quota subcommand, GET /v1/limits,
+# /v1/quotas, and /v1/resource_limits all 404, and the public /v1/pricing endpoint reports prices,
+# not limits). provider_quota_report therefore compares summed dedicated-type cores across the
+# account's own `hcloud server list` (not label-scoped -- usage must see every server, including
+# another task's) plus the requested shape's own cores against a MEASURED, conservative constant
+# (SOLVER_OFFLOAD_HETZNER_DEDICATED_CORE_LIMIT_CONSERVATIVE below) -- the best available substitute
+# for a limit no endpoint will report, not a claim that the figure is provider-certain.
 #
 # Sourced only, never executed directly.
 
 SOLVER_OFFLOAD_HETZNER_LABEL_KEY="solver-offload-run"
+
+# SOLVER_OFFLOAD_HETZNER_DEDICATED_CORE_LIMIT_CONSERVATIVE -- the conservative end of a MEASURED
+# (never published) interval for this account's dedicated-vCPU resource limit. Measured by
+# refusal: with 16 dedicated cores already in use (one ccx43), a request for 16 more was refused
+# by hcloud itself ("dedicated core limit exceeded (resource_limit_exceeded)"), while a single
+# 16-core dedicated server provisions fine on an otherwise-idle account -- so the true limit lies
+# in the interval [16, 31]. This constant is the conservative (lower) end: a false refusal here
+# costs only a re-read, while the looser end risks reproducing the measured incident. Retune here,
+# not at any call site, if the account's actual allowance is later confirmed by a support ticket
+# or a new refusal at a different boundary.
+SOLVER_OFFLOAD_HETZNER_DEDICATED_CORE_LIMIT_CONSERVATIVE=16
+SOLVER_OFFLOAD_HETZNER_DEDICATED_CORE_LIMIT_INTERVAL="[16, 31]"
 
 # _hetzner_token -- echoes the token to use, reading the secret file first.
 _hetzner_token() {
@@ -53,8 +67,9 @@ _hetzner_hcloud() {
 
 # provider_preflight -- named pass/fail lines for every Hetzner-side precondition. Returns
 # non-zero if any check fails. Does NOT check ssh/rsync/git on PATH (that is provider-agnostic
-# and lives in solver-offload-preflight.sh itself) or the dedicated-vCPU headroom figure (see
-# provider_quota_report, called separately so its output can be inspected on its own).
+# and lives in solver-offload-preflight.sh itself) or the dedicated-vCPU headroom comparison (see
+# provider_quota_report, called separately with the requested shape so its own PASS/FAIL can be
+# inspected, and counted, on its own).
 provider_preflight() {
   local failures=0
 
@@ -88,6 +103,14 @@ provider_preflight() {
   [ "$failures" -eq 0 ]
 }
 
+# _hetzner_server_types_json -- echoes the raw `hcloud server-type list -o json` output. Shared
+# by provider_server_types (location-filtered name list) and provider_quota_report (resolving
+# the requested shape's cores/cpu_type and, on FAIL, building the alternative-shape listing) so
+# the one live read is parsed twice rather than fetched twice.
+_hetzner_server_types_json() {
+  _hetzner_hcloud server-type list -o json 2>/dev/null
+}
+
 # provider_server_types [<location>] -- lists server type names, one per line, optionally
 # filtered to those AVAILABLE at <location>. `locations` in `server-type describe`'s own JSON is
 # an array of OBJECTS ({name, available, ...}), not plain strings, and at least one type (cpx11)
@@ -96,10 +119,15 @@ provider_preflight() {
 # plain name-membership test would wrongly report it available. Every dedicated ccx* type and
 # cpx12 were confirmed live to report available:true everywhere, so this refinement does not
 # change which type this extension actually uses; it only makes the check honest for any type.
+#
+# AVAILABILITY IS NEVER INFERRED FROM `prices[]` PRESENCE: a shape can carry a published rate for
+# a location it can no longer be created in (the cpx51/hel1 case above is exactly that -- a rate
+# for hel1 alongside available:false). `locations[].available` is the only signal this function,
+# or provider_quota_report's alternative-shape listing below, ever reads for availability.
 provider_server_types() {
   local location="${1:-}"
   if [ -n "$location" ]; then
-    _hetzner_hcloud server-type list -o json 2>/dev/null \
+    _hetzner_server_types_json \
       | jq -r --arg loc "$location" \
         '.[] | select([.locations[]? | select(.name == $loc and .available == true)] | length > 0) | .name' 2>/dev/null
   else
@@ -331,11 +359,7 @@ provider_snapshot_list_all() {
     | jq -r '.[] | "\(.id)|\((.image_size // 0) * 100 | round / 100)|\(.created)|\(.description // "")"' 2>/dev/null
 }
 
-# provider_quota_report -- prints current dedicated-vCPU usage across the WHOLE account
-# (unfiltered -- usage accounting must see every server, including another task's) and states
-# explicitly that no account-limit GET endpoint exists to compare it against. This is an
-# honesty constraint, not a missing feature: confirmed live that neither `hcloud` nor the public
-# /v1/pricing endpoint exposes the account's resource limit.
+# provider_ssh_key_pubkey -- prints the public-key material registered under <name>.
 provider_ssh_key_pubkey() {
   local name="$1"
   _hetzner_hcloud ssh-key describe "$name" -o json 2>/dev/null | jq -r '.public_key // empty'
@@ -349,14 +373,101 @@ provider_list_all() {
   _hetzner_hcloud server list -o noheader -o columns=id,name,status,type,location 2>/dev/null
 }
 
+# _hetzner_cost_lookup_shape <server_type> <location> -- best-effort pricing for
+# provider_quota_report's alternative-shape listing on a FAIL. Sources
+# lib/solver-offload-cost-lib.sh relative to THIS adapter file's own location (never a caller's
+# SCRIPT_DIR, which a differently-laid-out caller -- a stub test harness, for instance -- may not
+# share), the first time it is needed, and is silent on any miss: an unpriced table, an absent
+# file, or an absent shapes[] entry all leave the listing unpriced rather than failing it, matching
+# cost_lookup_shape's own miss-is-silent contract.
+_hetzner_cost_lookup_shape() {
+  if ! declare -F cost_lookup_shape >/dev/null 2>&1; then
+    local adapter_dir
+    adapter_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    # shellcheck source=/dev/null
+    source "${adapter_dir}/solver-offload-cost-lib.sh" 2>/dev/null || return 1
+  fi
+  declare -F cost_lookup_shape >/dev/null 2>&1 || return 1
+  cost_lookup_shape hetzner "$1" "$2" 2>/dev/null
+}
+
+# provider_quota_report <server_type> <location> -- refuses loudly (non-zero) when EITHER
+# argument is empty: an empty location would probe availability against an empty string, a
+# check whose pass establishes nothing. For a `shared`/non-dedicated shape, states that the
+# dedicated-vCPU allowance was NOT consulted and returns 0 without reading account usage at all.
+# For a `dedicated` shape, sums dedicated-type cores across the WHOLE account (unfiltered --
+# usage accounting must see every server, including another task's), adds the requested shape's
+# own cores, and compares the total against
+# SOLVER_OFFLOAD_HETZNER_DEDICATED_CORE_LIMIT_CONSERVATIVE -- returning 1 and naming the measured
+# interval plus an availability-correct alternative-shape listing when the total exceeds it,
+# returning 0 otherwise. The comparison is against a MEASURED, conservative constant, not a
+# provider-published limit: confirmed live that neither `hcloud` nor the public /v1/pricing
+# endpoint exposes the account's actual resource limit.
 provider_quota_report() {
-  local json
-  json="$(_hetzner_hcloud server list -o json 2>/dev/null)" || { echo "ERROR: provider_quota_report: server list failed" >&2; return 1; }
-  local cores
-  cores="$(echo "$json" | jq '[.[] | select(.server_type.cpu_type == "dedicated") | .server_type.cores] | add // 0' 2>/dev/null)"
-  local count
-  count="$(echo "$json" | jq 'length' 2>/dev/null)"
-  echo "[INFO] account-wide: ${count:-0} server(s), ${cores:-0} dedicated vCPU core(s) in use"
-  echo "[INFO] no account resource-limit GET endpoint exists on hcloud 1.64.1-dev or the public API; this is usage only, not headroom against a limit -- a create request that exceeds the limit still fails with a named error from hcloud itself"
+  local server_type="${1:-}" location="${2:-}"
+
+  if [ -z "$server_type" ] || [ -z "$location" ]; then
+    echo "ERROR: provider_quota_report: both <server_type> and <location> are required (got server_type='${server_type}' location='${location}') -- an empty value would probe availability against an empty string, a check whose pass establishes nothing" >&2
+    return 1
+  fi
+
+  local types_json
+  types_json="$(_hetzner_server_types_json)"
+  if [ -z "$types_json" ]; then
+    echo "[FAIL] 'hcloud server-type list' returned nothing; refusing rather than guessing"
+    return 1
+  fi
+
+  local shape_entry
+  shape_entry="$(echo "$types_json" | jq -c --arg t "$server_type" '[.[] | select(.name == $t)] | first // empty' 2>/dev/null)"
+  if [ -z "$shape_entry" ] || [ "$shape_entry" = "null" ]; then
+    echo "[FAIL] no server type named '${server_type}' in the live provider read"
+    return 1
+  fi
+
+  local cores cpu_type
+  cores="$(echo "$shape_entry" | jq -r '.cores' 2>/dev/null)"
+  cpu_type="$(echo "$shape_entry" | jq -r '.cpu_type' 2>/dev/null)"
+
+  if [ "$cpu_type" != "dedicated" ]; then
+    echo "[PASS] ${server_type} is a ${cpu_type}-CPU shape; the dedicated-vCPU allowance was NOT consulted (it does not apply to a non-dedicated shape)"
+    return 0
+  fi
+
+  local servers_json used count
+  servers_json="$(_hetzner_hcloud server list -o json 2>/dev/null)" \
+    || { echo "ERROR: provider_quota_report: 'hcloud server list' failed" >&2; return 1; }
+  used="$(echo "$servers_json" | jq '[.[] | select(.server_type.cpu_type == "dedicated") | .server_type.cores] | add // 0' 2>/dev/null)"
+  used="${used:-0}"
+  count="$(echo "$servers_json" | jq 'length' 2>/dev/null)"
+  echo "[INFO] account-wide: ${count:-0} server(s), ${used} dedicated vCPU core(s) in use"
+
+  local total=$((used + cores))
+  if [ "$total" -gt "$SOLVER_OFFLOAD_HETZNER_DEDICATED_CORE_LIMIT_CONSERVATIVE" ]; then
+    echo "[FAIL] ${server_type} wants ${cores} dedicated core(s); ${used} already in use; ${used} + ${cores} = ${total} exceeds the conservative end of the measured limit interval ${SOLVER_OFFLOAD_HETZNER_DEDICATED_CORE_LIMIT_INTERVAL}. No account resource-limit GET endpoint exists on this provider (confirmed: /v1/limits, /v1/quotas, and /v1/resource_limits all 404; /v1/pricing carries no limit-shaped key), so this interval is measured, not published -- a refusal at the conservative end may be conservative rather than certain."
+    local alt_lines
+    alt_lines="$(echo "$types_json" | jq -r --arg loc "$location" \
+      '.[] | select(.cpu_type != "dedicated") | select([.locations[]? | select(.name == $loc and .available == true)] | length > 0) | "\(.name)|\(.cores)|\(.memory)"' 2>/dev/null \
+      | sort -t'|' -k2,2nr)"
+    if [ -n "$alt_lines" ]; then
+      echo "[FAIL] shared alternatives available in '${location}' (not charged against the dedicated allowance):"
+      while IFS='|' read -r alt_name alt_cores alt_mem; do
+        [ -n "$alt_name" ] || continue
+        local price hourly rate_line
+        rate_line=""
+        price="$(_hetzner_cost_lookup_shape "$alt_name" "$location")"
+        if [ -n "$price" ]; then
+          hourly="$(echo "$price" | jq -r '.hourly_usd // empty' 2>/dev/null)"
+          [ -n "$hourly" ] && rate_line="  \$${hourly}/h"
+        fi
+        echo "    - ${alt_name}  cores=${alt_cores}  memory=${alt_mem}GB${rate_line}"
+      done <<<"$alt_lines"
+    else
+      echo "[FAIL] no shared alternative is available in '${location}'"
+    fi
+    return 1
+  fi
+
+  echo "[PASS] ${server_type} wants ${cores} dedicated core(s); ${used} already in use; ${total} is within the conservative end of ${SOLVER_OFFLOAD_HETZNER_DEDICATED_CORE_LIMIT_INTERVAL}. This is a measured reading, not a provider guarantee -- the create request remains the final authority."
   return 0
 }

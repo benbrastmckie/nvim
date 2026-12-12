@@ -14,10 +14,11 @@
 #   (c) the chosen server type is available in the chosen location
 #   (d) an SSH key is registered on the project and its private half is present locally
 #   (e) ssh, rsync, and git are on PATH
-#   (f) dedicated-vCPU usage reported (NOT a headroom-against-limit check -- see the resolved
-#       adapter's own provider_quota_report header: a provider may expose no GET endpoint for
-#       the account's own resource limit, in which case usage-only reporting is the honest
-#       alternative to a headroom figure it cannot compute)
+#   (f) dedicated-vCPU headroom against a measured, conservative account limit -- the requested
+#       shape's own cores plus live account-wide dedicated usage, compared to that limit; see
+#       the resolved adapter's own provider_quota_report header for the measured interval and why
+#       it is a conservative constant rather than a provider-published figure (no GET endpoint
+#       for the account's own resource limit exists)
 #   (g) the live inventory of machines/snapshots NOT carrying this task's label, printed as a
 #       warning so a shared account is visible before anything is created
 #   (h) [only when --repo is given] the target repository's own pinned toolchain resolves and
@@ -191,8 +192,15 @@ for tool in ssh rsync git; do
 done
 [ "$TOOLS_OK" -eq 1 ] || FAILURES=$((FAILURES + 1))
 
-# (f) dedicated-vCPU usage (NOT a headroom check -- see provider_quota_report's own header)
-provider_quota_report
+# (f) dedicated-vCPU headroom against the measured conservative limit (see
+# provider_quota_report's own header for the measured interval and the dedicated-vs-shared
+# bypass)
+if provider_quota_report "$SERVER_TYPE" "$LOCATION"; then
+  echo "[PASS] (f) dedicated-vCPU headroom for '${SERVER_TYPE}' in '${LOCATION}'"
+else
+  echo "[FAIL] (f) dedicated-vCPU headroom for '${SERVER_TYPE}' in '${LOCATION}'"
+  FAILURES=$((FAILURES + 1))
+fi
 
 # (g) live inventory of resources NOT carrying this task's label, printed as a warning
 echo "[INFO] (g) resources carrying run-label '${RUN_LABEL}': $(provider_list_owned "$RUN_LABEL" | wc -l)"

@@ -1,7 +1,7 @@
 # Implementation Plan: Offload Capacity Headroom Refusal
 
 - **Task**: 829 - offload_capacity_headroom_refusal
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/829_offload_capacity_headroom_refusal/reports/01_capacity-headroom-refusal-research.md
@@ -71,41 +71,49 @@ mirrors; no live provocation of a provider refusal to narrow the recorded interv
 | 2 | 2 | 1 |
 | 3 | 3 | 2 |
 
-### Phase 1: Headroom Refusal in the Adapter and Its Preflight Call Site [NOT STARTED]
+### Phase 1: Headroom Refusal in the Adapter and Its Preflight Call Site [COMPLETED]
 
 **Goal**: `provider_quota_report` performs a real comparison and returns non-zero on exceeding
 the recorded limit; check (f) counts that exit code.
 
 **Tasks**:
-- [ ] Read `/home/benjamin/Projects/Sapience/sapience-hackathon/scripts/check-offload-headroom.sh`
+- [x] Read `/home/benjamin/Projects/Sapience/sapience-hackathon/scripts/check-offload-headroom.sh`
       for the mechanism to absorb (recorded interval, dedicated-vs-shared bypass, alternative
       listing, test seam). Absorb the mechanism, not the file -- it carries its own CLI and JSON
-      plumbing this store does not need.
-- [ ] Add `SOLVER_OFFLOAD_HETZNER_DEDICATED_CORE_LIMIT_CONSERVATIVE=16` to the adapter with the
+      plumbing this store does not need. *(completed)*
+- [x] Add `SOLVER_OFFLOAD_HETZNER_DEDICATED_CORE_LIMIT_CONSERVATIVE=16` to the adapter with the
       `[16, 31]` measured interval and its derivation in a comment -- a measured provider fact
       recorded as code because it cannot be read live, so no `read_at`/`source` pair the way the
-      price table has.
-- [ ] Change `provider_quota_report` to accept `<server_type> <location>`, refusing loudly and
+      price table has. *(completed)*
+- [x] Change `provider_quota_report` to accept `<server_type> <location>`, refusing loudly and
       non-zero when EITHER is empty: an empty location queries availability against an empty
       string, a probe whose pass establishes nothing. Resolve the requested shape's
       `cores`/`cpu_type` from a live read, reusing the JSON `provider_server_types` already
-      fetches rather than a second parse where avoidable.
-- [ ] `shared` request: print a PASS-shaped line stating the allowance was **not consulted** and
+      fetches rather than a second parse where avoidable. *(completed: added a shared
+      `_hetzner_server_types_json` helper so both functions parse one fetch)*
+- [x] `shared` request: print a PASS-shaped line stating the allowance was **not consulted** and
       return 0 without reading the account sum. `dedicated` request: sum account-wide dedicated
       cores as today, add the requested shape's cores, compare against the constant -- over it,
       `[FAIL]`-shaped output naming the whole `[16, 31]` interval as conservative and return 1;
-      otherwise `[PASS]` and 0.
-- [ ] On FAIL, list `shared` shapes available in the requested location via
+      otherwise `[PASS]` and 0. *(completed; smoke-verified with fixture JSON: over-limit FAILs,
+      within-limit and exact-boundary PASS, shared bypasses without reading usage)*
+- [x] On FAIL, list `shared` shapes available in the requested location via
       `provider_server_types`'s existing `locations[].available` filter -- never a second
       availability read, never `prices[]` presence -- with cores/memory and, where prescribable,
       the rate from `cost_lookup_shape` (absent-is-silent on a price-table miss, per that
-      function's own contract).
-- [ ] Update check (f)'s call site (`solver-offload-preflight.sh` line ~195) to
+      function's own contract). *(completed: pricing reached via a new, adapter-local
+      `_hetzner_cost_lookup_shape` helper that self-sources solver-offload-cost-lib.sh relative
+      to the adapter's own file location, silent on any miss -- see Phase 1 progress file
+      deviation 1.extra for why this reaches cost_lookup_shape without a new preflight.sh source
+      line)*
+- [x] Update check (f)'s call site (`solver-offload-preflight.sh` line ~195) to
       `provider_quota_report "$SERVER_TYPE" "$LOCATION"`, capture the exit code, and fold it into
-      `FAILURES` the way checks (a)-(e) do.
-- [ ] Correct the now-false "NOT a headroom check" comments, all four confirmed present at
+      `FAILURES` the way checks (a)-(e) do. *(completed)*
+- [x] Correct the now-false "NOT a headroom check" comments, all four confirmed present at
       authoring time: `solver-offload-preflight.sh` lines ~17-18 and ~194, and the adapter's
-      lines ~20 and ~334.
+      lines ~20 and ~334. *(completed; the adapter's provider_quota_report header comment was
+      also found displaced two functions above its actual definition -- corrected in the same
+      edit, see progress file deviation 1.extra2)*
 
 **Timing**: 1 hour
 

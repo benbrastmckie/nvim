@@ -109,7 +109,7 @@ next_project_number: 831
 
 ### Solver Extension
 
-829 [PLANNED] — Make the Hetzner capacity check able to refuse a doomed...
+829 [IMPLEMENTING] — Make the Hetzner capacity check able to refuse a doomed...
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 
 ### Orchestrate Triage
@@ -151,7 +151,7 @@ next_project_number: 831
 ---
 
 ### 829. Offload capacity headroom refusal
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: general
 - **Topic**: solver-extension
 - **Dependencies**: None
