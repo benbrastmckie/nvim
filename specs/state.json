@@ -38,7 +38,7 @@
     {
       "project_number": 823,
       "project_name": "close_keep_index_pathspec_stash_gap_in_destructive_git_guard",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "description": "Decide and implement a posture for `git stash push --keep-index -- <pathspec>`, which discards working-tree content for the named paths yet is currently permitted by both the rule text and the guard.\n\nMEASURED INCIDENT: an implementation dispatch ran `git stash push --keep-index -- import_history.py` to diff a file's pre- and post-edit compiled output. The command reverted that file's working-tree content mid-phase. The agent noticed immediately and popped the stash, so nothing was lost -- but nothing in the system stopped it, warned about it, or would have caught it had the agent not noticed. The recovery was the agent's attentiveness, not a control.\n\nWHY IT IS PERMITTED TODAY: `rules/git-workflow.md`'s \"No Destructive Git on Uncommitted Work\" section lists bare `git stash` / `git stash push` as forbidden on a dirty tree (\"reverts the tree under concurrency\"), then lists `git stash push -- <pathspec>` under an explicit **Not blocked** heading. The `--keep-index` pathspec form falls under that second line. The distinction the rule draws is whole-tree versus pathspec -- but the hazard it names (reverting content a concurrent writer may be mid-edit on) applies to a pathspec form just as well, only to fewer paths.\n\nSETTLE THE QUESTION, do not assume the remedy: the pathspec carve-out may be load-bearing. Establish FIRST, by reading the guard and searching this source store, whether any sanctioned workflow actually relies on `git stash push -- <pathspec>`; a carve-out with no live consumer is a different decision from one with several. State which you found.\n\nTHE OPTIONS, each to be argued on its own merits with what it costs:\n(a) Extend the dirty-tree predicate to the pathspec form (with or without `--keep-index`), making it snapshot-exemptible like its siblings. Costs: any genuine pathspec-stash workflow now needs a snapshot first.\n(b) Block only `--keep-index`, on the reading that `--keep-index` is the flag that makes the working-tree revert surprising (it preserves the index, so `git status` looks less alarming than the tree actually is). Costs: a narrow, flag-shaped rule that a future reader may not be able to re-derive the reason for.\n(c) Leave the guard alone and fix only the rule text, so the \"Not blocked\" line stops reading as an endorsement and names the revert explicitly. Costs: nothing mechanical changes; the next agent is informed but still unimpeded.\n\nDO NOT widen the guard beyond the measured hazard. The goal is that a command which discards uncommitted working-tree content is either blocked or visibly flagged as doing so -- not that every stash form becomes unavailable.\n\nEDIT TARGETS (source store, never the deployed mirror): `agent-system/extensions/core/hooks/guard-destructive-git.sh` for any predicate change and `agent-system/extensions/core/rules/git-workflow.md` for the rule text. Whichever option lands, the rule text must change: option (a) and (b) move the form out of \"Not blocked\", and option (c) is a text change by definition.\n\nACCEPTANCE: the chosen posture is recorded with its reason and the two rejected options argued on their own merits; if the guard changed, a test demonstrates the newly-blocked form exiting 2 on a dirty tree AND the still-permitted forms exiting 0, shown by runs rather than asserted; the snapshot exemption still releases the block where its siblings' does; the guard's existing tests still pass; and `rules/git-workflow.md`'s Not-blocked list no longer describes a content-discarding command as unblocked without saying so.",
       "topic": "agent-system-safety",
@@ -47,7 +47,8 @@
         "agent-system/extensions/core/rules/git-workflow.md"
       ],
       "created": "2026-12-11T21:45:58Z",
-      "last_updated": "2026-12-11T21:45:58Z"
+      "last_updated": "2026-12-13T13:46:23Z",
+      "session_id": "sess_1797169493_9a0f1e_823"
     },
     {
       "project_number": 824,
@@ -6713,13 +6714,19 @@
     {
       "project_number": 819,
       "project_name": "argjson_spill_breaks_args_named_readers",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "title": "A spilled jq binding is unreachable via $ARGS.named, silently nulling a written field",
       "description": "A value that `state-write.sh` spills into a `jq --slurpfile` binding is reachable only as a bare `$NAME` reference. It is absent from `$ARGS.named`, so any write template reading it as `$ARGS.named.NAME` silently receives `null` and the write still exits 0. Fix the binding contract, the consuming template, or both.\n\n== EDIT TARGET ==\n\nThe source store: `agent-system/extensions/core/**`, never a deployed `.claude/**` tree (a gitignored, disposable deploy artifact regenerated from the source store — see `rules/source-store-deploy-boundary.md`). Redeploy afterwards via `deploy-headless.sh`. Re-derive the store rather than trusting this note: `source_dir` lives per-extension at `.extensions.<name>.source_dir` in `<project-root>/.claude-extensions.json`, not as a top-level key. No task-number references and no record-versioning language in any file landing under `agent-system/**` (`rules/no-task-references-in-deliverables.md`, `rules/no-record-versioning-in-deliverables.md`); both are permitted in this description.\n\n== THE DEFECT, verified by reading the source store ==\n\n`scripts/state-write.sh` spills a binding into `jq --slurpfile` on two paths: any `--argjson` value longer than `SPILL_THRESHOLD` (100000 bytes, declared at line 315, checked at line 403), and EVERY caller-supplied `--argjson-file`, unconditionally. A spilled binding is forwarded as `--slurpfile __spill_N FILE` and the caller's own reference is restored through an `as $NAME` prefix chain prepended to the filter.\n\nThat restoration is lexical. `jq`'s `as` creates a binding visible to `$NAME`; it does NOT add an entry to `$ARGS.named`, which `jq` populates only from `--arg` and `--argjson`. So a spilled value is readable as `$NAME` and is `null` as `$ARGS.named.NAME`.\n\nThe script's own header asserts the spill is transparent — that \"the caller's own `$NAME` reference [is] resolved unchanged\" and that \"no caller-supplied `--argjson-file` CLI flag has to change to benefit from this\" (lines 309-311). That claim holds for a bare-`$NAME` caller and silently fails for an `$ARGS.named` caller. The header does not say so, and nothing warns or errors.\n\nMEASURED CONSEQUENCE. `agents/meta-builder-agent.md`'s Stage 6 write template reads SIX fields through `$ARGS.named` (lines 401-405): `.slug`, `.title`, `.desc`, `.topic`, `.route_verdict`, and `.route_verdict_history_entry`. During a real task creation the description was passed via `--argjson-file`; the entry was written with `\"description\": null` and `state-write.sh` exited 0. It was caught only because the dispatched agent happened to read the entry back, and repaired with a second non-allocating write. Nothing in the system would have caught it otherwise: no gate, no lint, no test.\n\nNOTE THE ASYMMETRY that makes this nasty. Line 410 of that same template binds `desc` with `--arg`, which never spills, so the template works for every ordinary description. It fails only when a caller reaches for `--argjson-file`, or when a value crosses 100000 bytes. A latent bug whose trigger is payload size, producing a record that looks structurally valid and is missing its content.\n\n== THIS IS THE THIRD DEFECT IN THE SAME MECHANISM ==\n\nTwo closed records fixed different bugs in this same spill path, and both failed open with exit 0:\n\n- One fixed the `--argjson-file` branch computing `private_name=\"__spill_${#SPILL_FILES[@]}\"` while never appending to `SPILL_FILES`, so the counter never advanced, every `--argjson-file` binding collided on `__spill_0`, and `jq`'s duplicate-`--slurpfile` first-wins semantics substituted the first value for every later one. Its root-cause narrative is preserved in the comment at `state-write.sh` lines 324-329.\n- One fixed the audit-evidence gate's own internal `jq` invocations passing a whole verdict as a single `--argjson`, bypassing the very spill the script implements for callers, so a large verdict killed the write with \"Argument list too long\".\n\nNeither addressed `$ARGS.named` reachability. The research phase should weigh whether a third one-line patch is the right answer, or whether the mechanism needs a contract that is mechanically enforced — this is the system's single mutex-guarded `specs/state.json` writer, every defect in it has been silent-wrong-data, and every one has failed open.\n\n== DESIGN QUESTION THE RESEARCH MUST SETTLE, not a decision this record makes ==\n\nCandidate shapes, to be weighed rather than assumed:\n\n(a) Make the spill genuinely transparent by also injecting the spilled value into `$ARGS.named`, so the header's existing claim becomes true and no caller must change. Establish first whether that is expressible in `jq` — `$ARGS` is not assignable, so this likely means synthesizing a merged object and rebinding `$ARGS`, which may not be reachable from a prefix chain.\n(b) Change the consuming template to bare `$NAME` and narrow the header's transparency claim to bare-`$NAME` callers only. Cheapest, but leaves the trap armed for the next template author.\n(c) Refuse at the boundary: detect a filter that references `$ARGS.named.X` for an X that is being spilled, and exit non-zero with a diagnostic instead of writing a null. Turns a silent failure into a loud one without requiring (a) to be possible.\n(d) Audit every `$ARGS.named` reader across the source store and decide the convention once. Establish how many exist before weighing this.\n\nWhichever is chosen, it needs a regression case. `scripts/tests/` already holds suites for this writer; extend the appropriate one rather than adding a new file unless the shape genuinely differs. A test must fail before the fix and pass after — specifically, a spilled binding read through `$ARGS.named` must not silently produce `null`.\n\n== TERRITORY NOTE, read before dispatch ==\n\nA held record (`two_root_classification_of_remaining_consumers`) also declares `scripts/state-write.sh` in its scope. No dependency edge was recorded, deliberately: that record is on HOLD and therefore cannot run concurrently, so there is no live write hazard, and parking a silent-data-loss fix behind a hold would block it indefinitely for no safety gain. Whoever lifts that hold should re-check this record's status first and sequence accordingly.\n\n== VERIFICATION THE PLAN MUST REQUIRE ==\n\n`shellcheck` clean via the repo's own gate; the extended test suite passes and its new case demonstrably fails before the fix; a real task creation through `meta-builder-agent`'s Stage 6 path writes a non-empty description when the value is spilled; every changed file is a source-store path, not a `.claude/**` mirror; and `deploy-headless.sh` reproduces the fix in a consuming repo's regenerated `.claude/` tree.",
       "topic": "agent-system",
       "dependencies": [],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/819_argjson_spill_breaks_args_named_readers/reports/01_argjson_spill_args_named.md",
+          "type": "report",
+          "summary": "Confirms the $ARGS.named/spill defect via direct jq experimentation, verifies candidate (a) (shadow-merge $ARGS to inject spilled bindings into $ARGS.named) is expressible and closes the defect class in one place, identifies the exact existing test fixture to extend, and finds meta-builder-agent.md's committed Stage 6 template does not currently exercise the spill path for any of its six $ARGS.named reads."
+        }
+      ],
       "audit_verdict": {
         "proposal": {
           "id": "argjson_spill_breaks_args_named_readers",
@@ -6754,7 +6761,28 @@
         "agent-system/extensions/core/scripts/state-write.sh",
         "agent-system/extensions/core/scripts/tests/test-state-write-route-verdict-creation.sh"
       ],
-      "last_updated": "2026-12-11T19:29:51Z"
+      "last_updated": "2026-12-13T14:04:50Z",
+      "session_id": "sess_1797169493_9a0f1e",
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Self-contained, single-mechanism fix (one EFFECTIVE_FILTER construction site in state-write.sh plus a header-comment update) with a concrete, already-verified jq idiom and a clear existing test fixture to extend -- more than a one-line edit (script + test + header + redeploy verification) but no multi-wave dependency ordering.",
+        "evidence": [
+          "fix is a single additive clause in one existing code block (state-write.sh lines 722-733), verified directly with jq",
+          "no new file needed: two existing test suites already build the exact --argjson-file fixture to extend",
+          "no multi-file/multi-extension fan-out; meta-builder-agent.md needs no edit since it does not currently exercise the spill path",
+          "verification set (shellcheck, test suite, real task-creation smoke test, deploy-headless reproduction) is a short, enumerable checklist, not a dependency graph"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-13T14:04:50Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 820,
