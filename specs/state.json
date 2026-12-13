@@ -7251,7 +7251,8 @@
         "note": "Both ready, both single measured incidents in core, and their declared file scopes do not overlap."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-13"
       },
       "batches": [
         {
