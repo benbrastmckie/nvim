@@ -63,30 +63,44 @@ runstate_owner_identity() {
   echo "${SOLVER_OFFLOAD_OWNER:-${CLAUDE_CODE_SESSION_ID:-}}"
 }
 
-# runstate_open <run_id> <label> <provider> <server_type> <location> <target_repo> <target> --
+# runstate_open <run_id> <label> <provider> <server_type> <location> <target_repo> <target>... --
 # creates the run directory and the initial run.json. Called BEFORE any provider create call.
 # phase_reached starts at "opened"; resources starts as an empty array; owner is the caller's
-# own identity (runstate_owner_identity), or JSON null when the caller has none.
+# own identity (runstate_owner_identity), or JSON null when the caller has none. The target
+# positional is VARIADIC (one or more names): `.targets` is the array-valued PRIMARY field, and
+# `.target` is a derived, space-joined display string kept for every reader that expects a
+# scalar -- a single-target call (the common case) still writes a 1-element `.targets` and an
+# identical `.target`, so no existing reader observes a behavior change. Refuses loudly (returns
+# 1, no partial write) when no target is given.
 runstate_open() {
-  local run_id="$1" label="$2" provider="$3" server_type="$4" location="$5" target_repo="$6" target="$7"
+  local run_id="$1" label="$2" provider="$3" server_type="$4" location="$5" target_repo="$6"
+  shift 6
+  local -a targets=("$@")
+  if [ "${#targets[@]}" -eq 0 ]; then
+    echo "ERROR: runstate_open: at least one target is required" >&2
+    return 1
+  fi
   local dir
   dir="$(_runstate_dir "$run_id")"
   mkdir -p "$dir" || { echo "ERROR: runstate_open: could not create run directory: ${dir}" >&2; return 1; }
 
-  local now owner
+  local now owner target_joined
   now="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   owner="$(runstate_owner_identity)"
+  target_joined="$(printf '%s ' "${targets[@]}")"
+  target_joined="${target_joined% }"
   local content
   content="$(jq -n \
     --arg run_id "$run_id" --arg label "$label" --arg provider "$provider" \
     --arg server_type "$server_type" --arg location "$location" \
-    --arg target_repo "$target_repo" --arg target "$target" --arg now "$now" \
-    --arg owner "$owner" \
+    --arg target_repo "$target_repo" --arg target "$target_joined" --arg now "$now" \
+    --arg owner "$owner" --args \
     '{run_id: $run_id, label: $label, provider: $provider, server_type: $server_type,
-      location: $location, target_repo: $target_repo, target: $target,
+      location: $location, target_repo: $target_repo, target: $target, targets: $ARGS.positional,
       owner: (if $owner == "" then null else $owner end),
       opened_at: $now, last_updated: $now, phase_reached: "opened",
-      closed_at: null, resources: [], steps: [{phase: "opened", at: $now}]}')"
+      closed_at: null, resources: [], steps: [{phase: "opened", at: $now}]}' \
+    "${targets[@]}")"
 
   _runstate_write_atomic "$run_id" "$content"
 }

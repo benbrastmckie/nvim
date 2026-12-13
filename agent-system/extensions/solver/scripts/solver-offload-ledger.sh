@@ -198,6 +198,21 @@ cmd_record_candidate() {
   echo "[RECORDED CANDIDATE] ${candidate_id}: target=${target} estimate=\$${est_low}-\$${est_high} reason=\"${reason}\" -- no run occurred, nothing was provisioned"
 }
 
+# _ledger_target_matches <file> <filter> -- true if <filter> is a member of the record's
+# `.targets` array, or (absent-field fallback, for a pre-migration record with no `.targets`)
+# exactly equal to its scalar `.target`. Per Decision 3: membership, never a second exact-string
+# read of the now-possibly-multi-target `.target` display string.
+_ledger_target_matches() {
+  local file="$1" filter="$2"
+  jq -e --arg t "$filter" '
+    if (type == "object") and has("targets") and (.targets | type) == "array" then
+      (.targets | index($t)) != null
+    else
+      (.target // "?") == $t
+    end
+  ' "$file" >/dev/null 2>&1
+}
+
 cmd_view() {
   local target_filter=""
   while [ $# -gt 0 ]; do
@@ -225,7 +240,7 @@ cmd_view() {
     local cost_basis cost_reason
     run_id="$(jq -r '.run_id' "$file" 2>/dev/null)"
     target="$(jq -r '.target // "?"' "$file" 2>/dev/null)"
-    if [ -n "$target_filter" ] && [ "$target" != "$target_filter" ]; then
+    if [ -n "$target_filter" ] && ! _ledger_target_matches "$file" "$target_filter"; then
       continue
     fi
     candidate="$(jq -r '.candidate // false' "$file" 2>/dev/null)"

@@ -192,6 +192,29 @@ else
 fi
 
 # =====================================================================
+# .targets membership: a multi-target run's `--target NAME` match is by membership, and the
+# view table's target column prints the joined display string, never a raw JSON array literal.
+# =====================================================================
+runstate_open "multi-run-1" "lbl-multi-1" "stubprov" "testx" "testloc1" "/tmp/x" "A" "B" >/dev/null
+runstate_record_resource "multi-run-1" "server" "51099" 1 >/dev/null
+MULTI_RUN_FILE="$(_runstate_file multi-run-1)"
+jq '.opened_at = "2026-01-01T00:00:00Z" | .closed_at = "2026-01-01T01:00:00Z" | .last_updated = .closed_at' "$MULTI_RUN_FILE" > "${MULTI_RUN_FILE}.new" && mv "${MULTI_RUN_FILE}.new" "$MULTI_RUN_FILE"
+
+VIEW_TARGET_B="$(run_ledger view --target B)"
+if echo "$VIEW_TARGET_B" | grep -q "multi-run-1" && echo "$VIEW_TARGET_B" | grep -q "A B" && ! echo "$VIEW_TARGET_B" | grep -qE '\["A","B"\]|\[A,B\]'; then
+  common_test_pass "view --target B matches a record whose .targets is [\"A\",\"B\"] by membership, and prints the joined display string, not a raw array"
+else
+  common_test_fail "view --target B matches a record whose .targets is [\"A\",\"B\"] by membership, and prints the joined display string, not a raw array" "$VIEW_TARGET_B"
+fi
+
+VIEW_TARGET_A_WITH_MULTI="$(run_ledger view --target A)"
+if echo "$VIEW_TARGET_A_WITH_MULTI" | grep -q "multi-run-1" && ! echo "$VIEW_TARGET_A_WITH_MULTI" | grep -q "fresh-run-1"; then
+  common_test_pass "view --target A matches the multi-target record by exact membership, not fresh-run-1's unrelated 'TargetA' by substring"
+else
+  common_test_fail "view --target A matches the multi-target record by exact membership, not fresh-run-1's unrelated 'TargetA' by substring" "$VIEW_TARGET_A_WITH_MULTI"
+fi
+
+# =====================================================================
 # record-cost's three outcomes: billed-hours, no-resource, unknown
 # =====================================================================
 BASIS1="$(jq -r '.cost_basis' "$RUN1_FILE")"

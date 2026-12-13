@@ -751,6 +751,34 @@ fi
 unset SOLVER_OFFLOAD_PRICING_TABLE
 
 # =====================================================================
+# .targets schema: a multi-target runstate_open call writes a multi-element array, and a
+# single-target call still writes a 1-element array plus an identical `.target` string.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-targets-schema"
+mkdir -p "$XDG_STATE_HOME"
+runstate_open "multi-target-run" "lbl-multi" "stubprov" "cpx11" "hel1" "/tmp/x" "Alpha" "Beta" "Gamma" >/dev/null
+MULTI_FILE="$(_runstate_file multi-target-run)"
+if jq -e '(.targets | length) == 3 and .targets == ["Alpha","Beta","Gamma"] and .target == "Alpha Beta Gamma"' "$MULTI_FILE" >/dev/null 2>&1; then
+  common_test_pass ".targets schema: a three-target runstate_open call writes a 3-element .targets array and a space-joined .target"
+else
+  common_test_fail ".targets schema: a three-target runstate_open call writes a 3-element .targets array and a space-joined .target" "$(jq -c '{targets, target}' "$MULTI_FILE")"
+fi
+
+runstate_open "single-target-run" "lbl-single" "stubprov" "cpx11" "hel1" "/tmp/x" "Solo" >/dev/null
+SINGLE_FILE="$(_runstate_file single-target-run)"
+if jq -e '(.targets | length) == 1 and .targets == ["Solo"] and .target == "Solo"' "$SINGLE_FILE" >/dev/null 2>&1; then
+  common_test_pass ".targets schema: a single-target runstate_open call still writes a 1-element .targets array identical to .target"
+else
+  common_test_fail ".targets schema: a single-target runstate_open call still writes a 1-element .targets array identical to .target" "$(jq -c '{targets, target}' "$SINGLE_FILE")"
+fi
+
+if runstate_open "no-target-run" "lbl-none" "stubprov" "cpx11" "hel1" "/tmp/x" >/dev/null 2>&1; then
+  common_test_fail ".targets schema: runstate_open with no target positional refuses loudly (return 1)" "unexpectedly succeeded"
+else
+  common_test_pass ".targets schema: runstate_open with no target positional refuses loudly (return 1)"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

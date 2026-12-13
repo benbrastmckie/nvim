@@ -1,41 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/810_multi_target_offload_run_one_warm_machine/plans/01_multi-target-offload-run.md",
-      "summary": "Six-phase, five-wave plan threading a TARGETS array through the offload transport: run-record schema plus its two readers, the variadic refusal diagnostic, run.sh array threading, dry-run multi-target coverage, domain-note documentation, and a redeploy plus one bounded paid two-target measurement run."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research re-verified at HEAD; every open question the task description named is decided explicitly, both gate baselines are measured green, and no further research, revision, or division is needed.",
-    "evidence": [
-      "Research report's four confirmed claims re-derived at HEAD 0d1ee7594; two corrections recorded (description undercounts verify call sites by one; toolchain_gate_failure_class needs no change at all)",
-      "Baseline measured green: 11/11 source-store suites and verify-deploy --only-gate 3,4 PASS, so every phase criterion is phrased absolutely",
-      "All six open design questions decided and recorded: CLI surface, run-record schema, ledger filter, cost attribution, verify all-or-nothing semantics, --batch-list scope",
-      "The paid measurement run is an ordinary agent decision under offload-authorization.md case 1 ($0.4431 of a $5.00 ceiling_usd), so no user_decision is needed",
-      "validate-artifact.sh: PASS, 0 warnings"
-    ]
-  },
-  "next_steps": "Run /orchestrate 810 to execute the plan",
-  "phase_count": 6,
-  "estimated_hours": 7.25,
-  "dependency_waves": 5,
-  "memory_candidates": [
-    {
-      "content": "A plan-time pattern for a scalar-to-array migration of a field that a DURABLE record carries: keep the original scalar field as a derived, joined display string alongside the new array-valued primary field, rather than replacing it. The reason is not backward compatibility in the abstract but a specific failure shape -- a reader that was not updated in lockstep then still reads a field of the type it expects (printing a joined string in a table column, or matching by equality), instead of silently rendering a raw JSON array literal or silently never matching. The loud-failure alternative does not exist for a jq -r read: `jq -r '.target'` on an array produces a plausible-looking string with no error. This turns a silent-corruption risk into a no-op for every un-migrated consumer, and it is cheap: one extra jq --arg in the writer. Applies whenever the field is written once per record and read by several independent consumers that cannot all be found with certainty.",
-      "category": "PATTERN",
-      "source_artifact": "specs/810_multi_target_offload_run_one_warm_machine/plans/01_multi-target-offload-run.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["schema-migration", "scalar-to-array", "durable-record", "silent-corruption", "jq", "backward-compatible-field"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1797115621_82864c_810",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1797115621_82864c",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 8
+  "dispatch_seq": 9
 }

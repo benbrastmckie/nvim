@@ -1,7 +1,7 @@
 # Implementation Plan: Task #810
 
 - **Task**: 810 - Multi target offload run one warm machine
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 7.25 hours
 - **Dependencies**: Task 807, 821, 827, 831, 832 (all landed at HEAD `0d1ee7594`)
 - **Research Inputs**: specs/810_multi_target_offload_run_one_warm_machine/reports/01_multi-target-offload-run.md
@@ -214,35 +214,38 @@ source-store mode, confirmed in the baseline run above).
 
 ---
 
-### Phase 1: Multi-Target Run Record and Its Two Readers [NOT STARTED]
+### Phase 1: Multi-Target Run Record and Its Two Readers [COMPLETED]
 
 **Goal**: The durable run record carries the full target list, and both downstream recorders
 read it correctly -- landed together so no reader ever observes a half-migrated schema.
 
 **Tasks**:
 
-- [ ] Make `runstate_open` variadic in its target positional: `shift 6; local -a targets=("$@")`
+- [x] Make `runstate_open` variadic in its target positional: `shift 6; local -a targets=("$@")`
       with a refusal (return 1, loud) when the list is empty. Write BOTH `.targets` (a JSON
       array, via `jq --args` or `--jsonargs`) and `.target` (the space-joined string), per
       Decision 2. Update the function's own header comment to state both fields and which is
-      primary.
-- [ ] Update `solver-offload-ledger.sh`'s `--target NAME` filter (line 228) to match-if-member
+      primary. *(completed: used `--args`, not `--jsonargs` -- see Decisions note below)*
+- [x] Update `solver-offload-ledger.sh`'s `--target NAME` filter (line 228) to match-if-member
       against `.targets`, with exact `.target` equality as the absent-field fallback, per
       Decision 3. Leave the `view` table's target column read (line 227) unchanged -- `.target`
-      is still a string.
-- [ ] Update `solver-offload-estimate.sh`'s exact-match (line 190) to membership against
+      is still a string. *(completed)*
+- [x] Update `solver-offload-estimate.sh`'s exact-match (line 190) to membership against
       `.targets`, same absent-field fallback. Where the matched run has more than one target,
       extend the "ledger-spread (exact target)" output (around line 217) to name the whole-run
-      cost together with the share count, per Decision 4 -- never a divided figure.
-- [ ] Add to `tests/test-solver-offload-runstate.sh`: a `runstate_open` call with three targets
+      cost together with the share count, per Decision 4 -- never a divided figure. *(completed)*
+- [x] Add to `tests/test-solver-offload-runstate.sh`: a `runstate_open` call with three targets
       writes `.targets` as a 3-element array and `.target` as the space-joined string; a
       single-target call still writes a 1-element `.targets` and an identical `.target`.
-- [ ] Add to `tests/test-solver-offload-ledger.sh`: `view --target B` matches a record whose
+      *(completed: also added a no-target refusal assertion)*
+- [x] Add to `tests/test-solver-offload-ledger.sh`: `view --target B` matches a record whose
       `.targets` is `["A","B"]`, and the `view` table's target column prints the joined string
-      rather than a raw JSON array literal.
-- [ ] Add to `tests/test-solver-offload-estimate.sh`: `--target B` matches that same
+      rather than a raw JSON array literal. *(completed: also asserts membership is exact, not
+      substring -- `--target A` matches the multi-target record but not an unrelated
+      `TargetA` record)*
+- [x] Add to `tests/test-solver-offload-estimate.sh`: `--target B` matches that same
       multi-target record by membership, and its output names the share count beside the
-      whole-run cost.
+      whole-run cost. *(completed)*
 
 **Timing**: 1.75 hours
 

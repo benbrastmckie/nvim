@@ -175,6 +175,21 @@ else
 fi
 
 # =====================================================================
+# .targets membership (Decision 3/4): --target NAME matches a multi-target record by
+# membership, and the matched run's output names the share count beside the whole-run cost --
+# never a divided figure.
+# =====================================================================
+runstate_open "run-f1" "lbl-f1" "stubprov" "testx" "testloc1" "/tmp/x" "TargetF" "TargetG" >/dev/null
+F_F1="$(_runstate_file run-f1)"
+jq '.opened_at = "2026-01-07T00:00:00Z" | .closed_at = "2026-01-07T01:00:00Z" | .cost_usd = 0.4431 | .cost_basis = "billed-hours"' "$F_F1" > "${F_F1}.new" && mv "${F_F1}.new" "$F_F1"
+OUT10="$(run_estimate --target TargetG --provider stubprov --server-type testx --location testloc1)"
+if grep -qF '$0.4431 - $0.4431' <<<"$OUT10" && echo "$OUT10" | grep -qi "shared with 2 targets"; then
+  common_test_pass "--target TargetG matches run-f1 by membership in .targets, and the output names the share count beside the whole-run (never divided) cost"
+else
+  common_test_fail "--target TargetG matches run-f1 by membership in .targets, and the output names the share count beside the whole-run (never divided) cost" "$OUT10"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

@@ -14,11 +14,17 @@
 #                               [--local-value-per-hour N]
 #
 # RANGE BASIS (never a fabricated number in any branch):
-#   ledger-spread                      -- the exact <target> has one or more closed, cost-
-#                                          annotated runs in the ledger; range = min..max of
-#                                          their own recorded cost_usd. Only a billed figure is
-#                                          a sample: a record whose cost_basis is "no-resource"
-#                                          (explicit 0) or "unknown" (null) is never counted.
+#   ledger-spread                      -- <target> is a MEMBER of one or more closed, cost-
+#                                          annotated runs' `.targets` list (or, for a
+#                                          pre-migration record with no `.targets`, its scalar
+#                                          `.target` equals <target> exactly) in the ledger;
+#                                          range = min..max of their own recorded cost_usd. Only
+#                                          a billed figure is a sample: a record whose
+#                                          cost_basis is "no-resource" (explicit 0) or "unknown"
+#                                          (null) is never counted. A matched run with more than
+#                                          one target reports its FULL cost together with the
+#                                          share count -- the cost is never divided by the
+#                                          target count.
 #   ledger-spread (same-shape, not     -- no closed run for the exact target, but the same
 #     same-target)                        <server_type>/<location> shape does, for OTHER
 #                                          targets; range = min..max of THEIR cost_usd. Labelled
@@ -163,6 +169,20 @@ stale_note() {
   [ "$ENTRY_STALE" -eq 1 ] && echo " STALE (read_at ${PRICE_READ_AT}, threshold ${COST_STALENESS_THRESHOLD_DAYS} days)"
 }
 
+# _estimate_target_matches <file> <target> -- true if <target> is a member of the record's
+# `.targets` array, or (absent-field fallback, for a pre-migration record) exactly equal to its
+# scalar `.target`. Mirrors solver-offload-ledger.sh's `_ledger_target_matches`, per Decision 3.
+_estimate_target_matches() {
+  local file="$1" t="$2"
+  jq -e --arg t "$t" '
+    if (type == "object") and has("targets") and (.targets | type) == "array" then
+      (.targets | index($t)) != null
+    else
+      (.target // "?") == $t
+    end
+  ' "$file" >/dev/null 2>&1
+}
+
 # =====================================================================
 # Gather ledger costs for the exact target, then the same shape, across every run directory.
 # =====================================================================
@@ -170,15 +190,16 @@ ROOT="$(_runstate_root)"
 EXACT_COSTS=""
 SHAPE_COSTS=""
 TARGET_WALL_SECONDS=""   # the ledger's own locally-measured wall time for THIS target (for break-even)
+EXACT_SHARE_NOTES=""     # per Decision 4: a matched multi-target run's whole cost + its share count, never divided
 if [ -d "$ROOT" ]; then
   for dir in "$ROOT"/*/; do
     [ -d "$dir" ] || continue
     f="${dir}run.json"
     [ -f "$f" ] || continue
-    r_target="$(jq -r '.target // empty' "$f" 2>/dev/null)"
     r_provider="$(jq -r '.provider // empty' "$f" 2>/dev/null)"
     r_st="$(jq -r '.server_type // empty' "$f" 2>/dev/null)"
     r_loc="$(jq -r '.location // empty' "$f" 2>/dev/null)"
+    r_target_count="$(jq -r 'if has("targets") and (.targets | type) == "array" then (.targets | length) else 1 end' "$f" 2>/dev/null)"
     # A cost SAMPLE is a figure a machine was actually billed: a "billed-hours" record, or a
     # record with a numeric cost and no cost_basis at all (written before the basis existed).
     # A "no-resource" record's explicit 0 and an "unknown" record's null are cost STATES, not
@@ -187,9 +208,13 @@ if [ -d "$ROOT" ]; then
     r_opened="$(jq -r '.opened_at // empty' "$f" 2>/dev/null)"
     r_closed="$(jq -r '.closed_at // empty' "$f" 2>/dev/null)"
     [ -n "$r_closed" ] && [ "$r_closed" != "null" ] || continue
-    if [ "$r_target" = "$TARGET" ]; then
+    if _estimate_target_matches "$f" "$TARGET"; then
       [ -n "$r_cost" ] && EXACT_COSTS="${EXACT_COSTS}${r_cost}
 "
+      if [ -n "$r_cost" ] && [ -n "$r_target_count" ] && [ "$r_target_count" -gt 1 ] 2>/dev/null; then
+        EXACT_SHARE_NOTES="${EXACT_SHARE_NOTES}\$${r_cost} shared with ${r_target_count} targets total (whole-run cost, never divided)
+"
+      fi
       if [ -z "$TARGET_WALL_SECONDS" ] && [ -n "$r_opened" ]; then
         TARGET_WALL_SECONDS=$(( $(date -u -d "$r_closed" +%s) - $(date -u -d "$r_opened" +%s) ))
       fi
@@ -233,6 +258,11 @@ if [ -z "$BASIS" ]; then
 else
   echo "Range basis: ${BASIS}$(stale_note)"
   echo "Compute cost: \$${COST_LOW} - \$${COST_HIGH}"
+  if [ -n "$EXACT_SHARE_NOTES" ]; then
+    echo "$EXACT_SHARE_NOTES" | grep -v '^$' | while IFS= read -r note; do
+      echo "  Note: ${note}"
+    done
+  fi
 fi
 
 # =====================================================================
