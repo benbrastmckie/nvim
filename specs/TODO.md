@@ -132,7 +132,7 @@ next_project_number: 834
 ### Cloud Offload
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
-810 [RESEARCHED] — Let one cloud offload run build several Lake targets on one...
+810 [PLANNED] — Let one cloud offload run build several Lake targets on one...
   └─ 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
 
 ### Uncategorized
@@ -782,11 +782,12 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 810. Multi target offload run one warm machine
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 807, Task 821, Task 827, Task 832
 - **Research**: [810_multi_target_offload_run_one_warm_machine/reports/01_multi-target-offload-run.md]
+- **Plan**: [810_multi_target_offload_run_one_warm_machine/plans/01_multi-target-offload-run.md]
 
 **Description**: Let one cloud offload run build several Lake targets on one rented machine, so a batch of solving work pays one provision, one teardown and one hourly minimum instead of one per target.
 
