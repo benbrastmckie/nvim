@@ -255,7 +255,7 @@ if echo "$OUT" | grep -qF "would classify the gate's own failure list" \
 else
   common_test_fail "(4c) the verify step's dry-run branch announces the failure-list classification and the cross-machine diagnostic" "$(echo "$OUT" | grep -F 'DRY-RUN' | grep -iF 'gate')"
 fi
-if grep -q 'toolchain_replay_refusal_diagnostic "\$REPO" "\$GATE_OUT_FILE" "\$REMOTE_PROBE_EVIDENCE" "\$ROOT_PKG" "\$TARGET"' "$RUN_SCRIPT" \
+if grep -q 'toolchain_replay_refusal_diagnostic "\$REPO" "\$GATE_OUT_FILE" "\$REMOTE_PROBE_EVIDENCE" "\$ROOT_PKG" "\${TARGETS\[@\]}"' "$RUN_SCRIPT" \
     && grep -q 'runstate_evidence_path "\$RUN_ID" "remote-build-probe"' "$RUN_SCRIPT" \
     && grep -q 'toolchain_gate_failure_class "\$REPO" "\$GATE_OUT_FILE"' "$RUN_SCRIPT"; then
   common_test_pass "(4c) the shipped refusal branch calls the diagnostic entry point once with the gate's own output, package and target, resolves the remote traces through runstate_evidence_path, and classifies the failure list"

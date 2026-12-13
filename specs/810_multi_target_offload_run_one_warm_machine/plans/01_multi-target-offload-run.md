@@ -359,7 +359,7 @@ argument and is expected to be unaffected either way.
 
 ---
 
-### Phase 3: TARGETS Array Threaded Through solver-offload-run.sh [NOT STARTED]
+### Phase 3: TARGETS Array Threaded Through solver-offload-run.sh [COMPLETED]
 
 **Goal**: `solver-offload-run.sh` accepts repeated `--target` flags and threads the resulting
 array through argument validation, the remote build command's assembly, all three `verify`-step
@@ -367,35 +367,40 @@ call sites, and the `runstate_open` call.
 
 **Tasks**:
 
-- [ ] Replace the scalar `TARGET` with `declare -a TARGETS=()`; change the parse arm at line 112
+- [x] Replace the scalar `TARGET` with `declare -a TARGETS=()`; change the parse arm at line 112
       to `--target) TARGETS+=("$2"); shift 2 ;;` (Decision 1). Update the usage text at lines
-      7 and 59-61 to show `--target TARGET [--target TARGET ...]`.
-- [ ] Change the required-argument check at line 127 from `[ -z "$TARGET" ]` to
-      `[ "${#TARGETS[@]}" -eq 0 ]`, keeping the error message at line 128 accurate.
-- [ ] Assemble the remote build string explicitly from the array:
+      7 and 59-61 to show `--target TARGET [--target TARGET ...]`. *(completed)*
+- [x] Change the required-argument check at line 127 from `[ -z "$TARGET" ]` to
+      `[ "${#TARGETS[@]}" -eq 0 ]`, keeping the error message at line 128 accurate. *(completed)*
+- [x] Assemble the remote build string explicitly from the array:
       `TARGET_ARGS="$(printf '%s ' "${TARGETS[@]}")"` (or `"${TARGETS[*]}"` under an explicit
       `IFS=' '`), and substitute it for `${TARGET}` in the single-invocation `BUILD_CMD` at line
       650. The interpolation stays UNQUOTED -- it already word-splits correctly for several
-      names, which is why this call site needs plumbing, not a quoting fix.
-- [ ] Pass `"${TARGETS[@]}"` to `runstate_open` at line 323 (Phase 1 made it variadic).
-- [ ] Change the verify step's replay gate (lines 925-926) to pass `"${TARGETS[@]}"` in place of
+      names, which is why this call site needs plumbing, not a quoting fix. *(completed)*
+- [x] Pass `"${TARGETS[@]}"` to `runstate_open` at line 323 (Phase 1 made it variadic).
+      *(completed)*
+- [x] Change the verify step's replay gate (lines 925-926) to pass `"${TARGETS[@]}"` in place of
       `"$TARGET"`, keeping the `-o`-before-`--package` argument order the replay-gate suite
-      pins.
-- [ ] Change the verify step's refusal diagnostic (line 978) to pass `"${TARGETS[@]}"` (Phase 2
-      made the tail variadic).
-- [ ] Change the verify step's corroborating build (lines 1040-1041) to pass `"${TARGETS[@]}"`.
-- [ ] Update every display/diagnostic string that interpolates `${TARGET}` to interpolate the
+      pins. *(completed)*
+- [x] Change the verify step's refusal diagnostic (line 978) to pass `"${TARGETS[@]}"` (Phase 2
+      made the tail variadic). *(completed)*
+- [x] Change the verify step's corroborating build (lines 1040-1041) to pass `"${TARGETS[@]}"`.
+      *(completed)*
+- [x] Update every display/diagnostic string that interpolates `${TARGET}` to interpolate the
       joined form instead: the dry-run echo at line 893, the two gate-failure messages at lines
       938 and 942, and the gate-clean message at line 991. Review the three explanatory comments
       at lines 80, 564 and 592 for accuracy against the array form and amend where they now
-      misdescribe the code.
-- [ ] Update `tests/test-solver-offload-run-dryrun.sh:258`'s literal grep so it matches the new
+      misdescribe the code. *(completed: the live file's actual count was 8 `${TARGET}`
+      interpolations, not the stated 9 -- a minor arithmetic discrepancy in the plan's own
+      count, reconciled via the Scope Hypothesis's own confirm command with no site omitted;
+      all 8, plus the 2 comments at the former lines 564/592, were updated)*
+- [x] Update `tests/test-solver-offload-run-dryrun.sh:258`'s literal grep so it matches the new
       refusal-diagnostic call shape. This is required, not optional -- it breaks mechanically the
       moment line 978 changes. Leave line 260's `toolchain_gate_failure_class` grep alone: that
-      call site is unchanged.
-- [ ] Confirm the `--batch-list` branch still assembles its own `BATCH_BUILD_SEGMENT` without
+      call site is unchanged. *(completed)*
+- [x] Confirm the `--batch-list` branch still assembles its own `BATCH_BUILD_SEGMENT` without
       reference to the target list (Decision 6), and that the `[WARN]` deadline-coupling notice
-      at the end of the build case is unaffected.
+      at the end of the build case is unaffected. *(completed: confirmed both unaffected)*
 
 **Timing**: 2 hours
 

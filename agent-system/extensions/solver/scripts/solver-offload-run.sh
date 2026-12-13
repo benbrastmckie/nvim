@@ -4,9 +4,13 @@
 # path.
 #
 # Usage:
-#   solver-offload-run.sh --repo DIR --package ROOTPKG --target TARGET
+#   solver-offload-run.sh --repo DIR --package ROOTPKG --target TARGET [--target TARGET ...]
 #                          [--server-type TYPE] [--location LOC] [--ssh-key NAME]
 #                          [--run-id ID] [--dry-run]
+#
+# --target is repeatable: several targets build on ONE rented machine (one provision, one
+# teardown, one hourly minimum for the whole list) via a single `lake build --package P A B ...`
+# remote invocation, not one invocation per target.
 #
 # STEPS (each recorded via runstate_mark, each individually idempotent, re-invocation with the
 # SAME --run-id resumes at the first incomplete step):
@@ -56,11 +60,14 @@ source "${SCRIPT_DIR}/lib/solver-offload-census-lib.sh"
 
 usage() {
   cat <<'EOF'
-Usage: solver-offload-run.sh --repo DIR --package ROOTPKG --target TARGET
+Usage: solver-offload-run.sh --repo DIR --package ROOTPKG --target TARGET [--target TARGET ...]
                               [--server-type TYPE] [--location LOC] [--ssh-key NAME]
                               [--run-id ID] [--dry-run] [--force-cold]
                               [--build-deadline-seconds N] [--batch-list FILE]
                               [--lean-num-threads N]
+
+--target is repeatable: pass it once per target to build several Lake targets on one rented
+machine (one provision, one teardown, one hourly minimum for the whole list).
 
 --force-cold skips the snapshot-preference check entirely and always boots a cold base image --
 needed whenever <SERVER_TYPE>'s disk is smaller than the snapshot's origin server's disk
@@ -77,7 +84,7 @@ to today's. A non-digit or zero value is a hard refusal (exit 2) before any reso
 deadline expires now FAILS the run rather than being recorded as passed.
 
 --batch-list FILE bounds the remote build to a caller-supplied, memory-calibrated partition of
-${TARGET}'s modules instead of one whole-target `lake build` (absent means today's
+the given target(s)' modules instead of one whole-target `lake build` (absent means today's
 single-invocation behavior, unchanged). FILE is JSON Lines, one object per batch, in build
 order -- the exact shape `check-controls.sh --emit-batches FILE` writes in the consuming
 repository (see that script's own header, and docs/offload.md's "A bounded module list"
@@ -94,7 +101,7 @@ EOF
 
 REPO=""
 ROOT_PKG=""
-TARGET=""
+declare -a TARGETS=()
 SERVER_TYPE="ccx43"
 LOCATION="hel1"
 SSH_KEY_NAME="hamsa"
@@ -109,7 +116,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --repo) REPO="$2"; shift 2 ;;
     --package) ROOT_PKG="$2"; shift 2 ;;
-    --target) TARGET="$2"; shift 2 ;;
+    --target) TARGETS+=("$2"); shift 2 ;;
     --server-type) SERVER_TYPE="$2"; shift 2 ;;
     --location) LOCATION="$2"; shift 2 ;;
     --ssh-key) SSH_KEY_NAME="$2"; shift 2 ;;
@@ -124,11 +131,16 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-if [ -z "$REPO" ] || [ -z "$ROOT_PKG" ] || [ -z "$TARGET" ]; then
-  echo "Error: --repo, --package, and --target are all required" >&2
+if [ -z "$REPO" ] || [ -z "$ROOT_PKG" ] || [ "${#TARGETS[@]}" -eq 0 ]; then
+  echo "Error: --repo, --package, and at least one --target are all required" >&2
   usage >&2
   exit 2
 fi
+# TARGET_ARGS -- the space-joined display form of TARGETS, used everywhere a single string
+# (usage/diagnostic text, the runstate-record's joined `.target` field via runstate_open) is
+# wanted instead of the array itself. Built once, here, right after TARGETS is known complete.
+TARGET_ARGS="$(printf '%s ' "${TARGETS[@]}")"
+TARGET_ARGS="${TARGET_ARGS% }"
 case "$BUILD_DEADLINE_SECONDS" in
   ''|*[!0-9]*|0)
     echo "Error: --build-deadline-seconds (or SOLVER_OFFLOAD_BUILD_DEADLINE_SECONDS) must be a positive integer, not '${BUILD_DEADLINE_SECONDS}'" >&2
@@ -320,7 +332,7 @@ if [ -f "$EXISTING_RUN_FILE" ]; then
   existing_phase="$(runstate_get_field "$RUN_ID" "phase_reached" 2>/dev/null || true)"
   [ -n "$existing_phase" ] && RESUME_FROM="$existing_phase"
 else
-  runstate_open "$RUN_ID" "$RUN_LABEL" "${SOLVER_OFFLOAD_RESOLVED_PROVIDER}" "$SERVER_TYPE" "$LOCATION" "$REPO" "$TARGET" || exit 2
+  runstate_open "$RUN_ID" "$RUN_LABEL" "${SOLVER_OFFLOAD_RESOLVED_PROVIDER}" "$SERVER_TYPE" "$LOCATION" "$REPO" "${TARGETS[@]}" || exit 2
 fi
 HOST_IP=""
 # If resuming past "provision", recover both the already-known server id AND its current IP --
@@ -561,7 +573,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       # resolved from the filesystem rather than from a tracked file list) resolves whatever is
       # on disk under its glob directory -- which the committed `git bundle` transport above
       # does NOT ship when that directory is itself gitignored. Without this clause the remote
-      # clone would build a near-empty module set under ${TARGET} while the local side (whose
+      # clone would build a near-empty module set under ${TARGET_ARGS} while the local side (whose
       # generated directory is populated by its own prior run of the generator) builds a full
       # one, under the identical target name. Regenerating from the committed seeds via
       # `scripts/check-controls.sh --dry-run` before the build makes both sides resolve the same
@@ -589,7 +601,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       #
       # PER-BATCH BUILD LOOP (--batch-list only): the module lists are resolved LOCALLY (this
       # machine already validated the file at parse time) and embedded directly into BUILD_CMD
-      # as literal text, exactly like ${TARGET} already is for the single-invocation path --
+      # as literal text, exactly like ${TARGET_ARGS} already is for the single-invocation path --
       # never re-parsed with jq on the remote. This sidesteps the remote shell's own quoting
       # (BUILD_CMD as a whole is later wrapped in a single-quoted `bash -c '...'`, and the
       # existing `$(tr -d '[:space:]' < lean-toolchain)` idiom above already depends on a
@@ -647,7 +659,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         MERGE_OUTPUTS_SEGMENT=": > outputs.jsonl && for _bi in \$(seq 1 ${BATCH_COUNT}); do if [ \"\$_bi\" -eq 1 ]; then head -n1 \"outputs-\${_bi}.jsonl\" >> outputs.jsonl; fi; tail -n +2 \"outputs-\${_bi}.jsonl\" >> outputs.jsonl; done && "
         BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; ${BATCH_BUILD_SEGMENT}${MERGE_OUTPUTS_SEGMENT}{ ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
       else
-        BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET} && { ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
+        BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET_ARGS} && { ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
       fi
       # DEADLINE/CONCURRENCY COUPLING (Phase 1 x Phase 5): batch mode trades Lake's own default
       # concurrency for memory safety by never offering it more than one batch's worth of
@@ -890,7 +902,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         (
           flock -w 300 9 || { echo "[FAIL] verify: could not acquire lock within 300s" >&2; exit 1; }
           echo "[DRY-RUN] would run: { [ -f \"\${REPO}/scripts/check-controls.sh\" ] && ( cd \"\$REPO\" && bash scripts/check-controls.sh --dry-run ) ; } (local existence-gated regeneration before the replay gate, mirroring the remote build step's own clause)"
-          echo "[DRY-RUN] would run: lake build --no-build -o <scratch>/verify-gate-mappings.jsonl --package ${ROOT_PKG} ${TARGET} (replay gate)"
+          echo "[DRY-RUN] would run: lake build --no-build -o <scratch>/verify-gate-mappings.jsonl --package ${ROOT_PKG} ${TARGET_ARGS} (replay gate)"
           echo "[DRY-RUN] on a non-zero gate, would classify the gate's own failure list (refused replay / consumer dependency closure not built) and run toolchain_replay_refusal_diagnostic: per failing root-package module, the local-staleness comparison and the cross-machine comparison of the remote build's trace (read from the run record's 'remote-build-probe' evidence) against the local recompute"
           echo "[DRY-RUN] would run: { ! [ -f \"\${REPO}/scripts/check-pins.sh\" ] || ( cd \"\$REPO\" && bash scripts/check-pins.sh ) ; } (local existence-gated pin check after the replay gate, blocking on a non-zero exit)"
           echo "[DRY-RUN] would then sample for 'lean' and 'cvc5' processes descended from the real build's own pid, for the whole of it (census scoped to the build's own process tree via a /proc ppid-chain walk -- never machine-wide)"
@@ -923,7 +935,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           flock -w 300 9 || { echo "[FAIL] verify: could not acquire lock within 300s" >&2; exit 1; }
           { [ -f "${REPO}/scripts/check-controls.sh" ] && ( cd "$REPO" && bash scripts/check-controls.sh --dry-run ) > "$LOCAL_CONTROLS_REGEN_LOG" 2>&1 ; } ;
           toolchain_lake_cached "$REPO" build --no-build -o "$GATE_MAPPINGS" \
-            --package "$ROOT_PKG" "$TARGET" > "$GATE_OUT_FILE" 2>&1
+            --package "$ROOT_PKG" "${TARGETS[@]}" > "$GATE_OUT_FILE" 2>&1
         ) 9>"$LOCK_FILE"
         gate_rc=$?
         cat "$GATE_OUT_FILE" 2>/dev/null || true
@@ -935,11 +947,11 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           # step, but it is not a refused replay and must not be reported as one.
           GATE_FAILURE_CLASS="$(toolchain_gate_failure_class "$REPO" "$GATE_OUT_FILE" 2>/dev/null)"
           if [ "$GATE_FAILURE_CLASS" = "dependency-closure-not-built" ]; then
-            echo "[FAIL] verify: the replay gate could NOT BE EVALUATED -- 'lake build --no-build -o <scratch>/verify-gate-mappings.jsonl --package ${ROOT_PKG} ${TARGET}' exited ${gate_rc} inside this repository's own dependency closure, before reaching any module the remote returned. The consumer's dependency closure is not built here; this is NOT a refused replay and says nothing about the returned artifacts. The gate named:" >&2
+            echo "[FAIL] verify: the replay gate could NOT BE EVALUATED -- 'lake build --no-build -o <scratch>/verify-gate-mappings.jsonl --package ${ROOT_PKG} ${TARGET_ARGS}' exited ${gate_rc} inside this repository's own dependency closure, before reaching any module the remote returned. The consumer's dependency closure is not built here; this is NOT a refused replay and says nothing about the returned artifacts. The gate named:" >&2
             grep -E 'out-of-date|needs to be rebuilt|error' "$GATE_OUT_FILE" >&2 2>/dev/null || echo "  (no error line in the gate's output -- see ${GATE_OUT_FILE})" >&2
             echo "[FAIL] verify: build this repository's dependency closure locally, then re-run -- the returned artifacts are preserved in the run record. Do NOT weaken this gate to a warning: an unevaluated gate witnesses nothing." >&2
           else
-            echo "[FAIL] verify: the replay gate REFUSED -- 'lake build --no-build -o <scratch>/verify-gate-mappings.jsonl --package ${ROOT_PKG} ${TARGET}' exited ${gate_rc}, so the artifacts returned from the remote did NOT replay and this run would solve the same target again locally. The gate named:" >&2
+            echo "[FAIL] verify: the replay gate REFUSED -- 'lake build --no-build -o <scratch>/verify-gate-mappings.jsonl --package ${ROOT_PKG} ${TARGET_ARGS}' exited ${gate_rc}, so the artifacts returned from the remote did NOT replay and this run would solve the same target again locally. The gate named:" >&2
             grep -E 'out-of-date|needs to be rebuilt|error' "$GATE_OUT_FILE" >&2 2>/dev/null || echo "  (no out-of-date line in the gate's output -- see ${GATE_OUT_FILE})" >&2
             echo "[FAIL] verify: this is a transport failure, not a warning -- a run that re-solves locally pays for the remote solve and then solves again. Do NOT weaken this gate to a warning; record the tree's state and the module named above." >&2
           fi
@@ -975,7 +987,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           GATE_DIAGNOSTIC_FILE="${SCRATCH_ROOT}/verify-gate-diagnostic.out"
           (
             flock -w 300 9 || { echo "[DIAGNOSTIC] verify: could not acquire the cache lock within 300s -- the per-module diagnostic was skipped (the gate's verdict above stands)" >&2; exit 0; }
-            toolchain_replay_refusal_diagnostic "$REPO" "$GATE_OUT_FILE" "$REMOTE_PROBE_EVIDENCE" "$ROOT_PKG" "$TARGET" 2>&1 \
+            toolchain_replay_refusal_diagnostic "$REPO" "$GATE_OUT_FILE" "$REMOTE_PROBE_EVIDENCE" "$ROOT_PKG" "${TARGETS[@]}" 2>&1 \
               | tee "$GATE_DIAGNOSTIC_FILE" >&2
           ) 9>"$LOCK_FILE" || true
           # Preserve the gate's own diagnostic payload into the DURABLE run record before this
@@ -988,7 +1000,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
             "$GATE_OUT_FILE" "$GATE_MAPPINGS" "$STAGING_LOCAL" "$GATE_DIAGNOSTIC_FILE" || true
           RUN_FAILED=1; break
         fi
-        echo "[PASS] verify: replay gate clean -- '${TARGET}' is already up-to-date locally after unstage (no jobs to run)"
+        echo "[PASS] verify: replay gate clean -- '${TARGET_ARGS}' is already up-to-date locally after unstage (no jobs to run)"
 
         # ADDITIVE PIN GATE, after the replay gate: the local developer's own dependency
         # closure (`.lake/packages`) is already real here (unlike the remote hop immediately
@@ -1038,7 +1050,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         (
           flock -w 300 9 || { echo "[FAIL] verify: could not acquire lock for the corroborating build within 300s" >&2; exit 1; }
           toolchain_lake_cached "$REPO" build -o "${SCRATCH_ROOT}/verify-build-mappings.jsonl" \
-            --package "$ROOT_PKG" "$TARGET" > "$BUILD_LOG" 2>&1 &
+            --package "$ROOT_PKG" "${TARGETS[@]}" > "$BUILD_LOG" 2>&1 &
           _build_pid=$!
           while kill -0 "$_build_pid" 2>/dev/null; do
             census_descendant_hits "$_build_pid" lean cvc5 >> "$CENSUS_FILE"
