@@ -1,5 +1,5 @@
 ---
-next_project_number: 834
+next_project_number: 835
 ---
 
 # TODO
@@ -13,11 +13,11 @@ next_project_number: 834
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,812,813,819,822,823,830,833 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,818,820,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,769,798,814,815,816,817 | 533,561,594,719,728,755,794,797 | core-agent-system, extensions, neovim, ... |
-| 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
-| 5 | 642,722 | 641,721 | neovim, agent-system |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,812,813,819,822,823,830,833,834 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,818,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,833 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,769,798,814,815 | 533,561,594,719,728,755,794,797 | core-agent-system, extensions, neovim, ... |
+| 4 | 596,641,721,816,817 | 454,595,720,814,815 | neovim, orchestrator, agent-system |
+| 5 | 642,722,820 | 641,721,816 | core-agent-system, neovim, agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -69,9 +69,9 @@ next_project_number: 834
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
   └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
 814 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+  └─ 816 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-816 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-817 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+  └─ 817 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 
 ### Agent System
 
@@ -136,7 +136,52 @@ next_project_number: 834
 
 ### Uncategorized
 
+834 [NOT STARTED] — Make a failed module non-fatal to an offload run
+
 ## Tasks
+
+### 834. Make a failed module non-fatal to an offload run
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Dependencies**: None
+
+**Description**: Make a failed module non-fatal to an offload run, so the run stages what built and names what did not.
+
+ORIGIN (owner's ruling, recorded against the Sapience hackathon repository's control-artifact-replay task, 2026-12-13T10:48:14Z, quoted): "Close this task on the measured replay and hand the whole-suite solve to follow-up tasks: read start-ignores-pool's trace against the current model text (a task here), and make a failed module non-fatal to an offload run so it stages what built (a task in the solver extension's source store), before any further whole-suite rental."
+
+This is the second of those two, and it is sited HERE because its edit target is agent-system/extensions/solver/scripts/solver-offload-run.sh in this repository's own source store -- .claude-extensions.json resolves extensions.solver.source_dir to /home/benjamin/.config/nvim/agent-system/extensions/solver. Under .claude/rules/source-store-deploy-boundary.md's Task Siting rule the task record itself must be created in the repository whose filesystem holds that source_dir, never in the consuming repository that only receives the regenerated .claude/** mirror. The first follow-up lands in that consuming repository and cannot be a dependency edge here.
+
+ACCEPTANCE TEST (the owner's Obligation, verbatim): "That a whole-suite rented run returns the artifacts of every control that builds and names every control that does not, instead of returning nothing when one control fails -- checkable by a run whose remote build log shows a failing module and whose local gate still reports the other built modules Replayed."
+
+## The mechanism, read live from the source store at 2026-12-13
+
+- `solver-offload-run.sh:649` appends each batch to the remote command as `elan run $(...) lake build -o outputs-${BATCH_COUNT}.jsonl --package ${ROOT_PKG} ${_batch_modules_joined} && ` -- every batch segment joined by `&&`.
+- `solver-offload-run.sh:660` places the staging step after the last of those: `... && elan run $(...) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}`.
+
+So `lake cache stage` runs ONCE, after the whole `&&`-chain. Any single module's error short-circuits the chain and the staging step never executes. Everything already built is discarded with the machine.
+
+## Measured consequence
+
+Run `t39-controlsgen-1797132358` (ccx43/hel1, $0.8862, 2 billed hours) built batches 1 through 8 -- 28 modules, `oom_kill 0` throughout -- and failed at batch 9 of 35 on a control's own verdict (`StartIgnoresPool.lean:872:0: No satisfying trace exists`, 994 s). **All 28 built modules were discarded unstaged**, and the run returned no payload at all. A separate 19-module subset run on the same shape ($0.4431) staged, returned and replayed cleanly, so the transport's return path itself is sound: the defect is specifically the all-or-nothing chaining.
+
+This is why a relaunch excluding the one failing module is not a cheap retry. 89 generated modules still have no verdict at the current model text, and at one failure in 29 tried a run that merely drops the known-bad module is more likely than not to die at another and discard everything again.
+
+## The repair's shape
+
+A keep-going chain rather than an `&&`-chain: each batch's failure recorded and reported by module name, the chain continuing, and `lake cache stage` reached unconditionally so it carries home whatever built. The run's own verdict should still be a failure when any module failed -- the change is to what it RETURNS, not to whether it passes. Two constraints the current code makes explicit and the repair must preserve:
+
+- `LAKE_ARTIFACT_CACHE` and `LAKE_RESTORE_ARTIFACTS` are exported at the head of the remote shell deliberately, not written as a `VAR=value elan run ...` prefix, precisely so the staging step after the `&&` sees them (comment at lines 564-570). A repair that restructures the chain must keep the staging step inside that exported environment.
+- The pins check at line 660 is itself `&&`-joined ahead of staging and is existence-gated (`! [ -f scripts/check-pins.sh ] || ...`); it is a real gate and should keep gating, so the repair must distinguish "a module failed to build" from "the pin gate refused".
+
+## Related, already-known defects in the same file, NOT bundled here
+
+Recorded so they are not rediscovered, and deliberately left out of this task's scope: the cold-path elan bootstrap gap, solver-offload-snapshot.sh --create reaping its own product, and solver-offload-run.sh's remote `--dry-run` joined to the build with `;` rather than `&&` (so a remote assertion's exit status is discarded). Each is its own item.
+
+## Backlog overlap, checked rather than assumed
+
+audit-task-proposals.sh returns `subset-of-open` against task 812 (cross_task_warm_solving_queue, not_started, type meta, dependencies [810, 827]), on the strength of sharing this one file; semantic score 0.0896. Filed separately rather than folded in, for two reasons stated so the choice is checkable: 812's subject is draining a batch's solving through one warm machine -- a queue and lifecycle concern -- while this is failure tolerance in what a single run returns; and folding this in would couple a small, independently landable repair to 812's own two dependencies. The relationship runs the other way: 812's economics need this repair, since draining a batch through one warm machine buys nothing if one module's failure discards the batch. No edge was added to 812's record from here; its owner should read this as a candidate prerequisite.
+
+---
 
 ### 833. Declared uncommittable path in phase commit
 - **Status**: [NOT STARTED]
@@ -236,7 +281,7 @@ ACCEPTANCE: the chosen posture is recorded with its reason and the two rejected 
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 809
+- **Dependencies**: Task 809, Task 816
 
 **Description**: Redesign the agent system's task-status model so the states are orthogonal, minimal, and durably legible, and make a dependency-gated task read BLOCKED. SECOND CO-EQUAL GOAL, added at revision time: make a held task resumable through at most one interactive acceptance, with no hand-run privileged script invocation (see NEW OPERATOR INTENT and the FOURTH QUESTION below). SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY AFTERWARDS via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000).
 
@@ -415,7 +460,7 @@ Any new script passes the repo's shellcheck gate and carries its own suite in th
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 794, Task 533
+- **Dependencies**: Task 533, Task 794, Task 815
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -451,7 +496,7 @@ DONE WHEN the unreachability rule is stated where both a lead and a sibling agen
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 794
+- **Dependencies**: Task 794, Task 814
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
@@ -1598,7 +1643,7 @@ VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION b
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 513, Task 517, Task 553, Task 598, Task 654, Task 657, Task 688, Task 701, Task 717, Task 789, Task 809
+- **Dependencies**: Task 513, Task 517, Task 553, Task 598, Task 654, Task 657, Task 688, Task 701, Task 717, Task 789, Task 809, Task 833
 
 **Description**: RE-GROUNDED 2026-11-24 ON THE /slice RULING. specs/decisions/slice-command-one-path-to-review.md gives this record's generated-path declaration a second consumer and overturns the ground it was last given ("Verdict on each open record", this record's row). A slice is a declared set of paths cut from the work-branch tip, and it is refused when it is over a size bar ("The size bar"). That bar counts added lines over the slice's paths, and "What is counted" in the same section excludes paths declared generated from the line count while still listing them. The declaration of generated paths is this record's. Until it exists every path counts toward the bar and the /slice proposal prompt says so, which makes the bar wrong, on the high side, in any repository that commits generated files: the ruling calls this a hard edge from the accuracy of the bar onto this record, not from the bar's existence.
 
