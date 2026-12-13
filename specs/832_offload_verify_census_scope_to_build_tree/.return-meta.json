@@ -1,0 +1,50 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1797115621_82864c_832",
+  "dispatch_seq": 4,
+  "task_number": 832,
+  "findings_count": 9,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/832_offload_verify_census_scope_to_build_tree/reports/01_scope-census-to-build-tree.md",
+      "summary": "Confirms the unscoped pgrep -x census defect at the verify step's real-build branch, the three missing runstate_preserve_evidence call sites, the agent-system/.claude source-store mirror for both the script and cloud-offload.md, and a live-measured test technique (a script file literally named lean/cvc5, not exec -a) for the two required mutation-checked tests."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "To fake a process whose /proc/<pid>/comm (and pgrep -x match) is exactly 'lean' or 'cvc5' for a test, without the real binaries: write a tiny executable script FILE literally named lean/cvc5 and exec it directly. `exec -a NAME real-binary` does NOT work for this -- comm is set from the executed file's own basename, not argv[0], so exec -a only changes argv[0]/cmdline, which pgrep -x does not match against. Confirmed live on NixOS: exec -a also hits coreutils-full's multicall argv0 dispatch, which refuses an unrecognized name outright.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/832_offload_verify_census_scope_to_build_tree/reports/01_scope-census-to-build-tree.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["pgrep", "comm", "exec -a", "process testing", "argv0"]
+    },
+    {
+      "content": "This codebase's one existing /proc-based ppid-chain-walk-to-a-root-pid precedent (lake-build-guard.sh's is_descendant_of_holder) uses a single frozen `ps -eo pid,ppid,comm,args` snapshot, not per-candidate /proc/<pid>/stat reads. A fresh implementation that needs per-sample /proc/<pid>/stat reads (e.g. to tolerate a vanished entry mid-walk as not-a-hit rather than an error) cannot reuse it as-is; it is a reference for the walk's *shape* only (stop at root-pid-or-1, cap hops), not its I/O mechanism.",
+      "category": "PATTERN",
+      "source_artifact": "specs/832_offload_verify_census_scope_to_build_tree/reports/01_scope-census-to-build-tree.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["ppid chain", "/proc/pid/stat", "descendant check", "lake-build-guard"]
+    },
+    {
+      "content": "In this repository, agent-system/extensions/solver/scripts/solver-offload-run.sh and its lib/ deploy flat to .claude/scripts/ and .claude/scripts/lib/, and agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md deploys to .claude/context/project/solver/domain/cloud-offload.md -- confirmed byte-identical via diff. Any fix touching this script, its libs, or this doc must edit the agent-system/ source-store path and redeploy; .claude-extensions.json's extensions.solver.source_dir names the source root.",
+      "category": "CONFIG",
+      "source_artifact": "specs/832_offload_verify_census_scope_to_build_tree/reports/01_scope-census-to-build-tree.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["source-store", "deploy mirror", "solver extension", "cloud-offload.md"]
+    }
+  ],
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "A new sourced library function, a three-site caller edit in solver-offload-run.sh, a new mutation-checked test file exercising real process trees, and a source-store doc correction followed by a mandatory redeploy form a real dependency order (library before wiring, wiring before meaningful tests, doc+redeploy last) spanning more files than a light edit, with no premise in the task description refuted.",
+    "evidence": [
+      "new library file plus multi-site caller edit plus new test file plus doc correction plus mandatory redeploy step",
+      "clear ordering dependency: library before wiring, wiring before tests, doc correction and redeploy last",
+      "every checkable premise in the task description confirmed against live code/state; no refutation found",
+      "no existing suite exercises the real census branch today, so the change is additive, lowering regression risk but not reducing the file/phase count"
+    ]
+  },
+  "next_steps": "Run /orchestrate 832 to create implementation plan"
+}
