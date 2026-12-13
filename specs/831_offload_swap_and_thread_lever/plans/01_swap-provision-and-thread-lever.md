@@ -197,41 +197,41 @@ shift them.
 
 ---
 
-### Phase 3: `cloud-offload.md` — Memory Profile, Swap Decision, Thread Lever, `--batch-list` Gap [NOT STARTED]
+### Phase 3: `cloud-offload.md` — Memory Profile, Swap Decision, Thread Lever, `--batch-list` Gap [COMPLETED]
 
 **Goal**: a consumer sizing a build reads the provisioned machine's real memory profile, not a
 swap-backed local figure, and learns what the thread lever is and is not known to do.
 
 **Tasks**:
-- [ ] Add a memory-profile section after `## The Warm Image`, before `## Cost Model`: a provisioned
+- [x] Add a memory-profile section after `## The Warm Image`, before `## Cost Model`: a provisioned
       machine ships with no swap by default; a local machine commonly has swap and may be
       substantially overcommitted; so a module that completes locally by paging can OOM-kill
       remotely at the *same* nominal RAM figure. State the amount now provisioned, on local NVMe,
-      before any build, with its derivation.
-- [ ] Record the provision-and-assert decision and rationale in that section: preflight runs before
+      before any build, with its derivation. *(completed: `## Remote Memory Profile`)*
+- [x] Record the provision-and-assert decision and rationale in that section: preflight runs before
       any machine exists and cannot assert this run's swap state; `provision` is the only point
-      where a real instance exists.
-- [ ] Document `--lean-num-threads` as an intra-process elaboration thread-pool-size lever
+      where a real instance exists. *(completed)*
+- [x] Document `--lean-num-threads` as an intra-process elaboration thread-pool-size lever
       affecting one `lean` process's peak memory. State plainly that the Lake-job-concurrency
       reading is carried from an external repository's own `docs/offload.md` and has not been
       re-measured here, and that a controlled A/B in this repository against a narrow-fan-out
       project found no change in Lake's concurrent job count. Do not restate the "2->2, 4->4,
       16->16 against a fixed default of 8" figure. Cite durable anchors — file names and section
-      headings — never a task number; no record-versioning language.
-- [ ] Add a short `--batch-list` paragraph under `## The Run Script`: the flag, its JSON-Lines
-      shape, its refusal contract. The file has zero mentions today.
-- [ ] Regenerate this note's `line_count` with the narrowed write:
+      headings — never a task number; no record-versioning language. *(completed)*
+- [x] Add a short `--batch-list` paragraph under `## The Run Script`: the flag, its JSON-Lines
+      shape, its refusal contract. The file has zero mentions today. *(completed: "Batch mode" paragraph)*
+- [x] Regenerate this note's `line_count` with the narrowed write:
       `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md`.
       The narrowed form is required, not optional: a bare `--write` would sweep the already-dirty
       `agent-system/extensions/core/index-entries.json` this dispatch must never stage. No phase of
       this plan edits that generator's own source, so the deployed copy's logic is current and this
-      pre-redeploy invocation gets a true read.
-- [ ] Read both of this note's registration descriptions against the new content and reach a stated
+      pre-redeploy invocation gets a true read. *(completed: 923 -> 973)*
+- [x] Read both of this note's registration descriptions against the new content and reach a stated
       conclusion on each — the `summary` field in the solver `index-entries.json` and the table row
       in the solver `README.md`. Both are exhaustive enumerations of the note's subjects and this
       phase adds two the enumerations do not carry (the remote memory profile, `--batch-list`), so
       an update to both is the expected outcome. Record "no registration change required" only
-      after actually reading both against the new content.
+      after actually reading both against the new content. *(completed: both updated with the two new subjects)*
 
 **Timing**: 1.5 hours
 

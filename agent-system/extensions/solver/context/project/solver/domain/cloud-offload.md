@@ -155,6 +155,18 @@ waiter -- detaching on the calling side instead makes the SSH connection the bui
 and a dropped connection then takes the build down with it. `--package` is always passed
 explicitly.
 
+**Batch mode**: `--batch-list FILE` bounds the remote build to a caller-supplied,
+memory-calibrated partition of the target's modules instead of one whole-target `lake build`
+(absent means today's single-invocation behavior, unchanged). `FILE` is JSON Lines, one object
+per batch, in build order: `{"batch":1,"total_weight":4,"modules":["Fully.Qualified.Name",
+...]}`. This transport computes and stores none of the batching itself -- no per-module weight,
+no capacity constant, no memory knowledge of any particular consuming repository -- it only
+consumes an already-computed partition and refuses to use a malformed one (a hard refusal, exit
+2, before any resource is created). Each batch produces its own `lake build -o
+outputs-<N>.jsonl` invocation, in order; the per-batch outputs are merged into one
+`outputs.jsonl` before the single `lake cache stage` call that runs once, after the last batch,
+never once per batch.
+
 **Unstage**: `lake cache unstage <dir>` runs under an exclusive `flock` keyed on the resolved
 toolchain's own cache directory, guarding against lean4 #16924 (non-atomic concurrent restores,
 no hash check on read). `lake pack`/`lake unpack` is the stated fallback for a staging path that
@@ -279,6 +291,44 @@ refuses outright ("image disk is bigger than server type disk") when a server ty
 smaller than the snapshot's origin disk -- `solver-offload-run.sh --force-cold` skips the
 snapshot-preference check entirely for a cheap-instance run that needs no pre-built dependency
 tree (the disposal proof, for instance).
+
+## Remote Memory Profile
+
+A provisioned machine ships with no swap by default; a local development machine commonly has
+swap, and may be substantially overcommitted, to page into. So a module whose elaboration demand
+exceeds the shape's physical RAM can complete locally -- by paging -- while dying `exit code
+137` remotely, at the identical nominal RAM figure. Sizing a build against a remote shape's
+advertised memory figure alone, the way a local figure is read, silently overstates what the
+remote machine can actually hold.
+
+`solver-offload-run.sh`'s `provision` step now closes this gap: right after `HOST_IP` is
+confirmed reachable, it provisions a 32 GiB swapfile on local disk, idempotently (a no-op when
+active swap is already present), and asserts active swap immediately afterward -- a failed
+assertion fails the run rather than proceeding into a build that may silently OOM-kill later. 32
+GiB is sized from a measured shortfall: a module whose true demand exceeded 43.7 GiB died on a
+swapless, 61 GiB-usable shape with 0 oom-kill events and 42-51 GB available through the prior
+build step, while completing locally where swap was present to page into. 32 GiB covers that
+demonstrated gap without asserting more precision than the measurement supports, and fits
+comfortably within the default shape's own local disk (confirmed live via a read-only provider
+server-type describe -- no machine created, nothing billed).
+
+**The provision-and-assert decision**: swap is provisioned unconditionally and idempotently,
+then asserted in the same step, rather than made a `solver-offload-preflight.sh` precondition.
+`solver-offload-preflight.sh` runs before any machine exists, so it structurally cannot assert
+THIS run's own swap state -- `provision` is the first and only point in the transport where a
+real instance exists to assert against. A machine that still lacks active swap after a
+provisioning attempt fails the run immediately, before `sync` or `build` ever runs, rather than
+surfacing as an unexplained `exit code 137` an hour into a paid build.
+
+**The thread lever**: `--lean-num-threads N` (also `SOLVER_OFFLOAD_LEAN_NUM_THREADS`) exports
+`LEAN_NUM_THREADS=N` on the remote build. This is an intra-process elaboration thread-pool-size
+lever affecting one `lean` process's own peak memory -- it is NOT this transport's own
+concurrency control, and this transport computes no relationship between thread count and peak
+memory itself. A separate claim, that the same variable also sets Lake's own build-job
+concurrency, is carried from an external repository's own `docs/offload.md` and has not been
+re-measured here; a controlled A/B in this repository against a narrow-fan-out project found no
+change in Lake's concurrent job count when the variable was set. Absent, the flag emits no
+export at all, so the assembled remote build command carries neither the flag nor the export.
 
 ## Cost Model
 
