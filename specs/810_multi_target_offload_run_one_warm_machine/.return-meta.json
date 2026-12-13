@@ -1,0 +1,30 @@
+{
+  "status": "researched",
+  "dispatch_seq": 7,
+  "findings_count": 9,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/810_multi_target_offload_run_one_warm_machine/reports/01_multi-target-offload-run.md",
+      "summary": "Confirms TARGET-quoting, runstate_open, ledger, and estimate single-target assumptions at HEAD (post task 831/832 landings); finds a third local call site the description undercounts (verify's refusal-diagnostic call, pinned by a literal test grep); resolves the verify all-or-nothing question; notes swap/--batch-list infrastructure already partially addresses the memory-safety directive."
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1797115621_82864c_810",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "Change spans a durable record-schema migration (runstate_open's .target field) with two downstream readers (ledger, estimate) that must update in lockstep, three local call sites in the run script, a companion test-suite edit, an explicit CLI-shape decision, and a deliberately scheduled measurement-before-trust live run -- this has real dependency ordering (schema before readers, call-site change before test update) and real cost risk, not a single-area edit.",
+    "evidence": [
+      "4+ files touched across run script, runstate lib, ledger, estimate, plus a test suite edit",
+      "durable run.json schema change with two downstream readers needing lockstep update",
+      "explicit CLI-shape decision not yet made (repeated --target vs --targets vs pre-joined)",
+      "cost risk: a live paid run is the only way to settle the memory-safety question, per the task's own directive",
+      "dependent task 812 is contingent on this task's actual shipped shape, not its description"
+    ]
+  },
+  "next_steps": "Run /orchestrate 810 to create implementation plan"
+}

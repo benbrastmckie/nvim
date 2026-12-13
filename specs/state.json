@@ -1257,7 +1257,7 @@
     {
       "project_number": 810,
       "project_name": "multi_target_offload_run_one_warm_machine",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "topic": "cloud-offload",
       "description": "Let one cloud offload run build several Lake targets on one rented machine, so a batch of solving work pays one provision, one teardown and one hourly minimum instead of one per target.\n\nWHY THIS IS OPEN. scripts/solver-offload-run.sh takes a single --target (its own `--target)` parse case) and its nine-step lifecycle is preflight -> provision -> sync -> build -> stage -> return -> unstage -> verify -> destroy, with disposal guaranteed on every exit path. context/project/solver/domain/cloud-offload.md states the consequence: \"every target is a server this same run created and destroys within the hour.\" Billing is a one-hour minimum -- every row in the offload ledger is charged exactly $0.4431, the ccx43/hel1 hourly rate in context/project/solver/domain/offload-pricing.json, whether the recorded wall was 94 s, 169 s or 2032 s. So N targets cost N x $0.4431 and N boot sequences even when the real compute is minutes. A consuming repository declined to rent a 114-module sweep on exactly this arithmetic, choosing a 3-hour local run instead; under a multi-target run the same sweep is one target (a glob library) and one hourly minimum.\n\nNOT A ONE-LINER, AND HERE IS WHY. TARGET is interpolated UNQUOTED into the remote build command, a `lake build --package <pkg> <target>` that would already accept several names. But it is passed QUOTED as a single argument at two local call sites: the verify step replay gate (`lake build --no-build ... --package \"$ROOT_PKG\" \"$TARGET\"`) and the corroborating build that follows it. TARGET must become an array threaded through all three sites. Downstream recorders assume one target per run and need to carry a list: scripts/solver-offload-ledger.sh (its target column), scripts/solver-offload-estimate.sh, and scripts/lib/solver-offload-runstate-lib.sh (runstate_open takes a single target argument).\n\nMUST SURVIVE UNCHANGED. The replay gate as the run-failure condition: a run whose returned artifacts do not replay must still fail rather than exit 0 and pay for the same solve twice -- scripts/tests/test-solver-offload-replay-gate.sh is its negative control. Also the disposal guarantee on every exit path, the label-scoped destroy, and --run-id step resumption. A multi-target run raises a question the single-target gate never had to answer: whether verify is all-or-nothing across the target list or per-target, and what partial replay means for the run verdict. Decide it explicitly and record the decision.\n\nSETTLE BY MEASUREMENT, NOT ASSUMPTION. Whether the remote build needs an explicit job limit. A ccx43 carries 64 GB against the 62 GB of one dispatching machine, and a local 6-wide batch of weight-1 generated modules has been observed exhausting memory and reaching 0 GiB available. A wide multi-target build on the rented machine is therefore not automatically safe merely because it is not local.\n\nVERIFICATION WITHOUT RENTING. scripts/tests/test-solver-offload-run-dryrun.sh exercises every step with no live API call and no real machine: the provider adapter is swapped for a stub via SOLVER_OFFLOAD_PROVIDER and remote operations run locally. A multi-target path can be proven there before any paid run.\n\nDELIVERABLE RULE: files written outside specs/ must not cite task numbers and must not narrate their own draft history; cite file names, line anchors, section headings or verified facts.",
@@ -1276,7 +1276,7 @@
         "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md"
       ],
       "created": "2026-12-11T17:26:55Z",
-      "last_updated": "2026-12-12T08:49:11Z",
+      "last_updated": "2026-12-13T04:49:01Z",
       "audit_verdict": {
         "proposal": {
           "id": "multi_target_offload_run_one_warm_machine",
@@ -1331,7 +1331,36 @@
         "832": {
           "kind": "serialization"
         }
-      }
+      },
+      "session_id": "sess_1797115621_82864c",
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "Change spans a durable record-schema migration (runstate_open's .target field) with two downstream readers (ledger, estimate) that must update in lockstep, three local call sites in the run script, a companion test-suite edit, an explicit CLI-shape decision, and a deliberately scheduled measurement-before-trust live run -- this has real dependency ordering (schema before readers, call-site change before test update) and real cost risk, not a single-area edit.",
+        "evidence": [
+          "4+ files touched across run script, runstate lib, ledger, estimate, plus a test suite edit",
+          "durable run.json schema change with two downstream readers needing lockstep update",
+          "explicit CLI-shape decision not yet made (repeated --target vs --targets vs pre-joined)",
+          "cost risk: a live paid run is the only way to settle the memory-safety question, per the task's own directive",
+          "dependent task 812 is contingent on this task's actual shipped shape, not its description"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 7,
+          "timestamp": "2026-12-13T04:49:01Z",
+          "disposition": "accepted"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "specs/810_multi_target_offload_run_one_warm_machine/reports/01_multi-target-offload-run.md",
+          "type": "report",
+          "summary": "Confirms TARGET-quoting, runstate_open, ledger, and estimate single-target assumptions at HEAD (post task 831/832 landings); finds a third local call site the description undercounts (verify's refusal-diagnostic call, pinned by a literal test grep); resolves the verify all-or-nothing question; notes swap/--batch-list infrastructure already partially addresses the memory-safety directive."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 806,
