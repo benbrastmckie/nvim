@@ -32,21 +32,39 @@
       "category": "TECHNIQUE",
       "source_artifact": "specs/810_multi_target_offload_run_one_warm_machine/summaries/01_multi-target-offload-run-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["jq", "jsonargs", "args", "ARGS.positional", "bash-array-to-jq"]
+      "suggested_keywords": [
+        "jq",
+        "jsonargs",
+        "args",
+        "ARGS.positional",
+        "bash-array-to-jq"
+      ]
     },
     {
       "content": "In a bash script executed top-to-bottom at the script's own top level (not inside a function body), a function must be TEXTUALLY DEFINED before any call site that invokes it, even though a call from inside another function's body can reference any sibling function regardless of definition order (by the time any function runs, every top-level 'function_name() { ... }' statement above it has already executed and registered the name). A new top-level helper added below its first use fails with 'command not found' at that first use, not a syntax error -- easy to miss since `bash -n` syntax-checks cleanly.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/810_multi_target_offload_run_one_warm_machine/summaries/01_multi-target-offload-run-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["bash", "function-definition-order", "command-not-found", "script-scope", "top-level-execution"]
+      "suggested_keywords": [
+        "bash",
+        "function-definition-order",
+        "command-not-found",
+        "script-scope",
+        "top-level-execution"
+      ]
     },
     {
       "content": "Before spending real money renting cloud compute against a repository path named in a plan, re-verify the path and package name against live state rather than trusting the plan text: cross-check the target repository's own lakefile/package declaration AND the ledger's own historical run records' target_repo field for the same conceptual target names. In this case the plan's repo path (/home/benjamin/Projects/Logos) had zero matches for the stated package name anywhere in that repo, while every historical real run for that package name recorded a completely different target_repo (/home/benjamin/Projects/Sapience/sapience-hackathon), which did declare the exact package. A plan's carried file-path claim about an external repository is exactly the kind of fact the Carried-Figure Discipline requires re-deriving, not assuming, especially before a billed action.",
       "category": "PATTERN",
       "source_artifact": "specs/810_multi_target_offload_run_one_warm_machine/summaries/01_multi-target-offload-run-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["premise-verification", "repo-path", "carried-figure-discipline", "offload", "before-spending-money"]
+      "suggested_keywords": [
+        "premise-verification",
+        "repo-path",
+        "carried-figure-discipline",
+        "offload",
+        "before-spending-money"
+      ]
     }
   ],
   "sapience_notes": [
@@ -111,8 +129,14 @@
     "session_id": "sess_1797115621_82864c",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

@@ -1378,6 +1378,11 @@
           "path": "specs/810_multi_target_offload_run_one_warm_machine/plans/01_multi-target-offload-run.md",
           "type": "plan",
           "summary": "Six-phase, five-wave plan for the multi-target offload run, with explicit decisions on CLI surface, run-record schema, ledger/estimator matching, cost attribution, verify semantics, and --batch-list scope."
+        },
+        {
+          "path": "specs/810_multi_target_offload_run_one_warm_machine/summaries/01_multi-target-offload-run-summary.md",
+          "type": "summary",
+          "summary": "Six-phase implementation summary covering the TARGETS array threading, documentation, and the corrected-path paid measurement run."
         }
       ],
       "next_artifact_number": 2,
@@ -1385,7 +1390,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 8
-      }
+      },
+      "completion_summary": "Threaded a TARGETS array through the solver offload transport so one rented machine builds several Lake targets per run instead of one machine per target, with membership-matched never-divided ledger/estimator cost attribution and an all-or-nothing replay gate; proved it under --dry-run across six phases, then settled the memory question with one real, bounded two-target live run (corrected from the plan's wrong repo path) that replayed cleanly at exactly one billed hour."
     },
     {
       "project_number": 806,

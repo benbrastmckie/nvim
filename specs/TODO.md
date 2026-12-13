@@ -788,6 +788,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 - **Dependencies**: Task 807, Task 821, Task 827, Task 832
 - **Research**: [810_multi_target_offload_run_one_warm_machine/reports/01_multi-target-offload-run.md]
 - **Plan**: [810_multi_target_offload_run_one_warm_machine/plans/01_multi-target-offload-run.md]
+- **Summary**: [810_multi_target_offload_run_one_warm_machine/summaries/01_multi-target-offload-run-summary.md]
 
 **Description**: Let one cloud offload run build several Lake targets on one rented machine, so a batch of solving work pays one provision, one teardown and one hourly minimum instead of one per target.
 
