@@ -7974,28 +7974,20 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797169493_9a0f1e",
-    "recorded_at": "2026-12-13T15:37:45Z",
+    "session_id": "sess_1797180235_171884",
+    "recorded_at": "2026-12-13T17:37:47Z",
     "tasks": [
       {
-        "number": 819,
-        "title": "A spilled jq binding is unreachable via $ARGS.named, silently nulling a written field",
+        "number": 834,
+        "title": "Make a failed module non-fatal to an offload run",
         "outcome": "completed",
-        "milestone": "M28"
-      },
-      {
-        "number": 823,
-        "title": "close_keep_index_pathspec_stash_gap_in_destructive_git_guard",
-        "outcome": "completed",
-        "milestone": "M28"
+        "milestone": null
       }
     ],
-    "milestones": [
-      "M28"
-    ],
+    "milestones": [],
     "route_verdicts": [
       {
-        "task": 819,
+        "task": 834,
         "verdict": "light_plan",
         "phase": "research",
         "from_group": "plan",
@@ -8003,23 +7995,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 823,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 819,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 823,
+        "task": 834,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
