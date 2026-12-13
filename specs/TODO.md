@@ -2380,6 +2380,20 @@ FILE SCOPE AT MIGRATION: DERIVED -- the record carried none, which the pre-dispa
 reports as a defect in its own right. Derived from its own `== EDIT TARGET ==` section, which
 names both pattern documents explicitly.
 
+== CORROBORATING EVIDENCE, FACE (b), OBSERVED IN THIS REPOSITORY (appended 2026-12-12) ==
+
+Face (b) above -- an agent reaching for a detached run and then idling instead of waiting -- recurred in THIS repository and is re-measurable here, unlike the carried-unverified originating evidence recorded above. Directly observed by the orchestrate lead during session sess_1797115621_82864c, a three-task solver-extension batch.
+
+WHAT HAPPENED. A general-implementation-agent dispatched on the swap-provisioning task committed two phases and then ended its turn with: "I'll pause here and wait for the background suite run to finish; I'll report back once the notification arrives." No notification ever arrived; no suite process was alive anywhere in the session's process tree by the time the lead checked. The dispatch never resumed and the remaining two plan phases were never started.
+
+WHY THIS ENTRY IS WORTH MORE THAN THE ONE ALREADY RECORDED. The phrasing is near-identical to the no-op text this record already attributes to the orchestrate lead's transcript ("I'll wait for this notification before continuing"), reproducing face (b) independently, in a different repository, on a different task type, five weeks later. More pointedly: the agent was carrying the prohibition verbatim in its own body at the time. agents/general-implementation-agent.md states "MUST NOT end the turn on an unresolved local background wait. Detaching a local command and then stopping to wait for a harness completion notification hands the dispatch back unfinished with no handoff and no .return-meta.json". So face (b) is not a documentation gap in the agent contracts -- the literal bullet was present and reached the agent -- which is direct evidence for this record's own premise that the prohibition "did not stick because it is stated only negatively", and for scope item (4), stating affirmatively why a detached run cannot serve as a wait.
+
+MEASURED COST. Phase 1 committed 15:16:14 local, phase 2 at 15:23:23; the turn-ending idle notice followed at 15:27:53. scripts/orchestrate-dispatch-watchdog.sh classified the dispatch STRANDED at 15:54:54 on three independent signals (heartbeat_stale, artifact_quiescent, commit_quiescent). Nothing moved for a further 2 hours 8 minutes, until a human asked why the run was slow -- so the wall-clock cost of this single occurrence exceeded two hours, against the roughly 5 minutes recorded for the originating incident.
+
+CONTRIBUTING HOST HAZARD, relevant to scope item (1)'s measurement. A Bash tool call on this host is moved to the background after roughly 170 to 180 seconds regardless of the timeout requested, and a requested timeout above 600000 ms silently caps at 600000 ms. An agent that detaches a long run and expects a completion callback can therefore find its output already complete on disk with no notification ever delivered -- which is consistent with what was observed here and independently corroborates the ~180s cap figure this record's scope item (1) exists to establish.
+
+SEPARATE FINDING, DELIBERATELY NOT ABSORBED HERE (per this record's own OUT OF SCOPE direction). That a carrying agent violated a literally-present MUST NOT raises whether this class is enforceable mechanically at all: lint-agent-contracts.sh Check K lints agent FILES for the detach-then-await antipattern, but nothing observes agent BEHAVIOR at turn end, so no existing surface could have caught this. Whether a Stop-stage or return-metadata-stage check could observe an outstanding detached job is a question for its own record, not this one; the prose scope above is unchanged by it.
+
 ---
 
 ### 640. Add a derived-percentage bug class to the census methodology standard
