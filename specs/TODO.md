@@ -13,8 +13,8 @@ next_project_number: 837
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,812,813,822,830,833,835,836 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,818,824,834 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,812,833 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,812,813,822,830,833,834,835,836 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,818,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,833 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,814,815 | 533,561,594,719,728,755,794,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,816,817 | 454,595,720,814,815 | neovim, orchestrator, agent-system |
 | 5 | 642,722,820 | 641,721,816 | core-agent-system, neovim, agent-system |
@@ -130,9 +130,10 @@ next_project_number: 837
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 812 [NOT STARTED] — Drain a whole batch's cloud-sited solving work through one...
-  └─ 834 [NOT STARTED] — Make a failed module non-fatal to an offload run
 
 ### Uncategorized
+
+834 [NOT STARTED] — Make a failed module non-fatal to an offload run
 
 ## Tasks
 
@@ -185,7 +186,7 @@ ORIGIN: observed during one /orchestrate run of three tasks in a consumer reposi
 ### 834. Make a failed module non-fatal to an offload run
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
-- **Dependencies**: Task 812
+- **Dependencies**: None
 
 **Description**: Make a failed module non-fatal to an offload run, so the run stages what built and names what did not.
 
