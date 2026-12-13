@@ -1,28 +1,40 @@
 {
-  "status": "tasks_created",
-  "summary": "Created task 809 (blocked_task_reason_reaches_operator, task_type=meta, topic='orchestrate triage') at /home/benjamin/.config/nvim. route_verdict deliberately omitted so the task starts at research. All three dependency edges (794, 655, 686 -> 809) written successfully via update-task-status.sh preflight edge_only; 686's hold preserved.",
+  "status": "researched",
   "artifacts": [
-    {"type": "task_entry", "path": "/home/benjamin/.config/nvim/specs/TODO.md", "summary": "Task 809 added; 655/686/794 moved to wave 2 behind it"},
-    {"type": "task_entry", "path": "/home/benjamin/.config/nvim/specs/state.json", "summary": "Task 809 active_projects entry with audit_verdict evidence and file_scope; three dependency edges added"},
-    {"type": "task_directory", "path": "/home/benjamin/.config/nvim/specs/809_blocked_task_reason_reaches_operator/", "summary": "reports/, plans/, summaries/ created"}
+    {
+      "type": "report",
+      "path": "specs/809_blocked_task_reason_reaches_operator/reports/01_blocked-reason-triage-fix.md",
+      "summary": "Localizes the fix to classifier line ~576 (converge the empty-dependencies blocked+mt row to needs_human, leave the outstanding-dependency row alone), the dispatch switch's silent skip|terminal|exit_partial catch-all (split skip into its own logging arm), and the two named test files (flip test-orchestrate-triage-classify.sh line 411, close the Group 13 coverage omission in test-orchestrate-cycle-plan.sh, add one end-to-end regression fixture)."
+    }
   ],
+  "next_steps": "Run /orchestrate 809 to create implementation plan",
   "metadata": {
-    "session_id": "sess_1797007489_cac9d6",
-    "agent_type": "meta-builder-agent",
+    "session_id": "sess_1797205600_935005_809",
+    "agent_type": "general-research-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
-    "mode": "prompt",
-    "mode_target": "global",
-    "target_root": "/home/benjamin/.config/nvim",
-    "tasks_created": 1,
-    "task_numbers": [809],
-    "route_verdict_omitted": true,
-    "edges_written": {"794": "ok", "655": "ok", "686": "ok (hold preserved)"},
-    "divergences": [
-      "backlog_audit_result in the delegation context carried prose, not the NDJSON verdict document --audit-verdict requires; regenerated it read-only via audit-task-proposals.sh rather than falling back to --audit-override",
-      "regenerated semantic scores (0.090/0.087/0.056 for 794/655/686) are higher than the 0.021-0.029 quoted in the brief, though the material disposition is unchanged",
-      "topic 'orchestrate triage' written verbatim as instructed; it is the only space-containing entry among 14 otherwise kebab-case active_topics"
-    ]
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 7
   },
-  "next_steps": "Run /orchestrate 809 to begin research on the foundational task"
+  "memory_candidates": [
+    {
+      "content": "orchestrate-triage-classify.sh's blocked-status branch has TWO independent mt-vs-single-conditional ternaries (empty dependencies[], and dependency-still-outstanding), not one. Converging one does not imply converging the other: the outstanding-dependency row has a live, independent semantic justification (same-batch wait that can resolve without a human) and converging it would add a failed_tasks charge to a healthy in-progress wait every cycle. Treat these as two separately-decidable rows even though the file's header historically discussed them as one divergence.",
+      "category": "PATTERN",
+      "source_artifact": "specs/809_blocked_task_reason_reaches_operator/reports/01_blocked-reason-triage-fix.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["orchestrate-triage-classify", "blocked", "needs_human", "skip", "failed_tasks", "mt-engine"]
+    },
+    {
+      "content": "orchestrate-cycle-plan.sh's group-dispatch switch (case \"$g\" in) has a combined catch-all arm `skip|terminal|exit_partial|\"\")` that does a bare continue with zero observable output (no blocked[] row, no stderr log). terminal and exit_partial are deliberately inert, but skip can be reached by legitimate live-classifier rows (same-batch dependency wait, not-found entries, transitional/unknown status) that currently vanish with no trace. Splitting skip into its own arm with a stderr log line (task number, group, reason) adds observability with no JSON schema change and no risk to stdout-based test assertions.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/809_blocked_task_reason_reaches_operator/reports/01_blocked-reason-triage-fix.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["orchestrate-cycle-plan", "dispatch switch", "skip group", "silent fallthrough", "observability"]
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Two one-line code changes plus mechanically localized test-file edits across four already-identified files; no open design question remains for a planner to resolve.",
+    "evidence": ["exact line numbers found for both defect sites", "exact test assertions to flip already located", "out-of-scope row explicitly distinguished and justified"]
+  },
+  "dispatch_seq": 1
 }

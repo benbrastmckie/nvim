@@ -5,7 +5,7 @@
     {
       "project_number": 836,
       "project_name": "stalled_dispatch_detection_fresh_lock_and_research",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "description": "Close two measured gaps in orchestrate's stalled-dispatch detection: an idle dispatch holding a fresh lock is never flagged, and a healthy long research dispatch is flagged as stranded.\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree -- see rules/source-store-deploy-boundary.md). Edit at the mirrored path, then REDEPLOY via deploy-headless.sh with the bounded-wait idiom. No task-number references and no record-versioning language under agent-system/**.\n\nORIGIN: one /orchestrate run of three tasks in a consumer repository (session sess_1797163440_b70578).\n\nGAP A -- MISSED STALL. An implementation dispatch backgrounded a five-run verification, armed a Monitor, and ended its turn; its idle notification's own result text said it was waiting on that monitor. The verification finished and both completion notices were queued, but the dispatch did not act on them. MEASURED: idle for about 16 minutes with its final phase still in progress, no file written under its task directory for 19 minutes and no test process running, while dispatch-strand-probe.sh returned verdict `live`, lock_state `held-fresh`, evidence `heartbeat_fresh_or_no_lock`. The lead's idle-notice rule had recorded `idle_notice_observed` and proceeded, as written; nothing re-checked afterwards. Only an operator asking \"is anything running?\" surfaced it; a direct re-prompt of the same agent finished the task within minutes. The probe's three-signal conjunction cannot fire here by construction: the heartbeat term is false for as long as the lock is fresh, whatever the other two signals say. The Idle-Notice Variant in docs/architecture/orchestrate-state-machine.md takes that probe as its third trigger term, so the notice falls through and nothing re-arms a later check; the variant defers the work to that task's own Move 3, which an idle dispatch never reaches.\n\nGAP B -- FALSE ALARM. The dispatch watchdog wrote `{\"task\":229,\"dispatch_seq\":2,\"verdict\":\"stranded\",\"heartbeat_age_min\":38,\"evidence\":[\"heartbeat_stale\",\"artifact_quiescent\",\"commit_quiescent\"]}` for a research dispatch that returned `researched` normally nine minutes later. That dispatch ran about 35 live measurement probes and wrote its report once, at the end. A research or plan dispatch writes no artifact and makes no commit until it finishes, so all three signals hold for healthy work; in a repository whose specs tree is gitignored the commit-quiescence term is vacuous for those phases as well.\n\nWHAT THIS TASK OWES: research first -- the detection semantics are a design question, not a patch. (A) An idle notice for a dispatch whose return metadata for its own dispatch_seq is not yet written leads to a bounded re-check and, past a stated quiet interval, the existing stall re-prompt relay, independent of heartbeat age. (B) The stranded verdict for research and plan phases rests on a signal those phases actually emit while healthy, or its threshold is phase-aware, so a long quiet research round is not reported. Both changes keep the measured-conjunction principle the probe's header states: never bare staleness, never a process-name walk.\n\nRELATED OPEN RECORDS, NOT DUPLICATED HERE: same_turn_gate_runs_foreground, bounded_waiter_lint_beyond_rule_two and reground_foreground_wait_cap_and_idiom address why a dispatch ends its turn on a background wait (the cause of Gap A); stranded_research_task_detector concerns a task resting at researched with no landing target, a different sense of \"stranded\". This task is the detection side only.",
       "topic": "orchestrator",
@@ -17,13 +17,14 @@
       ],
       "dependencies": [],
       "created": "2026-12-13T16:36:38Z",
-      "last_updated": "2026-12-13T16:36:38Z",
-      "audit_override": "Operator confirmed creation after reviewing the audit: refines the completed idle-notice rule (lead_side_idle_notice_rule_and_watchdog_outer_bound) for the fresh-heartbeat case it does not reach, and names the three open bounded-waiter records as the cause side rather than duplicating them"
+      "last_updated": "2026-12-13T23:47:31Z",
+      "audit_override": "Operator confirmed creation after reviewing the audit: refines the completed idle-notice rule (lead_side_idle_notice_rule_and_watchdog_outer_bound) for the fresh-heartbeat case it does not reach, and names the three open bounded-waiter records as the cause side rather than duplicating them",
+      "session_id": "sess_1797205600_935005_836"
     },
     {
       "project_number": 835,
       "project_name": "fix_orchestrate_and_task_creation_surface_defects",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "description": "Fix four small, independently measured defects in the core extension's orchestrate and task-creation surfaces.\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh with the bounded-wait idiom. No task-number references and no record-versioning language in any file landing under agent-system/**. Line numbers below were read from the source store on 2026-12-13 and move; re-derive each.\n\nORIGIN: observed during one /orchestrate run of three tasks in a consumer repository (session sess_1797163440_b70578), each reproduced or read directly in the source store afterwards.\n\n(1) skills/skill-orchestrate/SKILL.md carries literal `$1` and `$2+`, which the harness replaces with the skill invocation's own positional arguments when it renders the skill body. MEASURED: invoked with args beginning `task_numbers=[...] waves=[[228,229,230]] dependency_graph={...}`, the rendered Move 1 block read `timeout 540 bash -c 'while kill -0 \"waves=[[228,229,230]]\" 2>/dev/null; do sleep 10; done' _ \"$pid\"` (source line 93 has `\"$1\"`), and the Setup paragraph read \"free-form `dependency_graph={...}+` text\" (source line 32 has `$2+`). A lead that runs the rendered loop verbatim calls kill -0 on a non-pid, the loop exits at once, and the plan log is read before its writer finishes. OWED: neither token survives rendering as a substitution -- the wait loop takes its pid without a positional parameter (or otherwise in a form the renderer leaves alone) and the prose names the focus text without `$2+`; plus a check that no other skill or command body in the core extension carries a bare positional token inside an executable block.\n\n(2) The same Move 1 block writes `echo $! > \"$cycle_log.pid\"` with no guard on `cycle_log`. Shell variables do not persist across separate Bash tool calls, so a lead that splits the block writes `./.pid` in the repository root. OBSERVED (cause inferred, not reproduced): a 7-byte untracked `.pid` holding a dead pid at a consumer repository's root, with no tracked writer of that name anywhere in that repository. OWED: the block fails loudly on an unset `cycle_log` (`: \"${cycle_log:?}\"` or equivalent) before any redirect.\n\n(3) commands/task.md Step 5.5 extracts audit-only file_scope candidates with `[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+` (source line 188), which cannot begin at a `/`. MEASURED: a description naming the absolute path /home/.../SapienceLogos.typ yielded the candidate `home/.../SapienceLogos.typ`, which does not exist relative to the repository root, so an existing named path never reached the mechanical audit pass. OWED: an absolute path named in a description is extracted with its leading slash and survives the exists-on-disk filter; a fixture covers it.\n\n(4) scripts/orchestrate-cycle-postflight.sh prints `WARNING: commit failed for task N (non-blocking)` (source line 2672), preceded by git-commit-scoped.sh's `NOTE: Nothing to commit or git commit failed` (line 1576), when the implementing agent has already committed every phase and nothing remains to stage. MEASURED: printed for all three completed tasks of the run above, each of which had landed its phase commits. OWED: nothing-to-commit and a failed commit are distinguished at the source, and the clean case prints no warning.\n\n(5) scripts/tests/test-lint-state-writer-boundary.sh sets `set -uo pipefail` (line 17) and asserts with `bash \"$LINT_SCRIPT\" --verbose ... 2>&1 | grep -q \"...\"` at three sites. grep -q exits at the first match, the writer takes SIGPIPE, and pipefail turns the pipeline's status non-zero. MEASURED: 1 failure in 3 consecutive runs at a one-minute load of about 16 (case \"--verbose did not name the read-only-open EXEMPT reason for the explicit 'r' case\"; 27 of 27 on the other two runs), and one failure inside a consumer repository's full-battery fallback run. OWED: each such assertion captures the lint output first and matches against the capture; a sweep of scripts/tests/ for the same pipefail-plus-`| grep -q` shape, with every hit fixed or named as safe.",
       "topic": "core-agent-system",
@@ -36,8 +37,9 @@
       ],
       "dependencies": [],
       "created": "2026-12-13T16:36:29Z",
-      "last_updated": "2026-12-13T16:36:29Z",
-      "audit_override": "Operator confirmed creation after reviewing the audit: matches are shared hot files (SKILL.md, cycle-postflight, git-commit-scoped), none of the matched records names any of the five defects, each of which was read in the source store on 2026-12-13"
+      "last_updated": "2026-12-13T23:47:22Z",
+      "audit_override": "Operator confirmed creation after reviewing the audit: matches are shared hot files (SKILL.md, cycle-postflight, git-commit-scoped), none of the matched records names any of the five defects, each of which was read in the source store on 2026-12-13",
+      "session_id": "sess_1797205600_935005_835"
     },
     {
       "title": "Create a logos extension on top of typst: house rules, conventions and lints for Logos manuals",
@@ -432,7 +434,7 @@
     {
       "project_number": 812,
       "project_name": "cross_task_warm_solving_queue",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "topic": "cloud-offload",
       "description": "Drain a whole batch's cloud-sited solving work through one warm rented machine, in one continuous sequence, instead of one provision and teardown per phase -- so a large solver-intensive batch is economical rather than merely possible.\n\nTHE AIM, STATED BY THE OPERATOR. Avoid occupying the local machine with computational work that belongs on rented hardware; run low-intensity, fast work locally; and stack the rest into a single continuous sequence of requests against a machine kept warm for the duration, rather than paying a provision, a teardown and an hourly minimum per target.\n\nWHAT ALREADY EXISTS, AND WHAT IT IS NOT. The \"warm image\" in context/project/solver/domain/cloud-offload.md is a DISK SNAPSHOT, not a live machine: scripts/solver-offload-snapshot.sh pays the cold dependency build once, snapshots it with a fingerprint stamped into the description, and destroys the machine; later runs provision FROM that snapshot and so skip the dependency build. That saves setup time, not provisioning. Every run remains one-shot: cloud-offload.md states \"every target is a server this same run created and destroys within the hour\", and --run-id resumption is crash recovery rather than stacking. So the economical-batch property the operator wants does not exist yet at either layer.\n\nTHE TWO LAYERS, AND WHY THIS IS THE SECOND. Multi-target-per-run is the transport-layer half and has its own task: one provision, several Lake targets, one teardown. THIS task is the orchestrator-layer half: collecting every cloud-sited solving target ACROSS the tasks of an orchestrate batch and dispatching them as one warm sequence. The two compose; this one is pointless without the first, which is why the dependency edge exists. It may also turn out that multi-target-per-run alone is sufficient for realistic batches, in which case the honest outcome of this task is to say so and close rather than to build a scheduler nobody needs -- establish that before building.\n\nWHAT HAS TO BE DECIDED, NOT JUST BUILT. (1) Where the collection happens: scripts/orchestrate-cycle-plan.sh already composes per-task dispatch and knows the batch membership, but a solving target is named inside a PLAN PHASE, which the orchestrator deliberately does not read (the Context Flatness Constraint in skills/skill-orchestrate/SKILL.md forbids the lead reading plans). So either phases must declare their cloud targets somewhere the orchestrator may read, or the collection must happen inside a dispatched agent rather than the lead. This is the central design question and it is a real constraint, not a detail. (2) How a warm machine's lifetime is bounded and who guarantees disposal when the sequence spans several dispatches -- the current disposal guarantee is per-run and trap-based, and a machine outliving one run has no such owner. A leaked dedicated instance bills by the hour. (3) How the replay gate works across a sequence: today verify runs per run, immediately after unstage. (4) What happens when one target in the sequence fails: does the machine stay warm for the rest, and does the batch's own failure accounting change.\n\nCONSTRAINT WORTH KNOWING UP FRONT. The account's dedicated-vCPU limit was recorded as 19 and one ccx43 is 16, so there is no parallel fleet to schedule across; this is a serial queue on one machine, which simplifies the design and should be stated as a premise rather than rediscovered.\n\nDONE WHEN the collection site is decided against the Context Flatness Constraint with the decision recorded, a warm machine's lifetime and disposal owner are specified and tested without renting, and either a batch of cloud-sited targets demonstrably runs through one machine or the task records why multi-target-per-run alone already suffices.\n\nDELIVERABLE RULE: files written outside specs/ must not cite task numbers and must not narrate their own draft history; cite file names, line anchors, section headings or verified facts.",
@@ -448,7 +450,7 @@
         "agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md"
       ],
       "created": "2026-12-11T17:28:00Z",
-      "last_updated": "2026-12-11T17:28:00Z",
+      "last_updated": "2026-12-13T23:47:14Z",
       "audit_verdict": {
         "proposal": {
           "id": "cross_task_warm_solving_queue",
@@ -543,7 +545,8 @@
         "827": {
           "kind": "serialization"
         }
-      }
+      },
+      "session_id": "sess_1797205600_935005_812"
     },
     {
       "project_number": 801,
@@ -6642,7 +6645,7 @@
     {
       "project_number": 809,
       "project_name": "blocked_task_reason_reaches_operator",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "title": "Surface a blocked task's own reason on the first cycle instead of dropping its triage verdict",
       "description": "A solo /orchestrate on a task whose status is `blocked` with an empty `dependencies[]` array dispatches nothing, reports no reason, and burns three silent cycles before stopping on a `convergence_guard` verdict whose cause list omits the actual cause. The operator gets no signal that the task needs a human.\n\nMEASURED, with the defect localized to two sites in one file. `scripts/orchestrate-cycle-plan.sh:3217` emits an `out_blocked_rows` entry carrying `triage_reason[$t]` for group `needs_human`, so a needs_human verdict reaches the operator. The group-dispatch switch beginning at `scripts/orchestrate-cycle-plan.sh:3198` has NO case arm for group `skip` at all, so a `skip` verdict falls through with no row, no log and no reason. That same file's degraded inline fallback table at line 2466 maps `blocked) triage_group[$t]=\"needs_human\"` -- the correct behaviour -- while the LIVE classifier, `scripts/orchestrate-triage-classify.sh`, returns `skip` for the same input. The live classifier and its own documented-parity fallback therefore disagree on exactly this row, and the live path is the silent one.\n\nReproduced end to end against a real blocked task (status `blocked`, `dependencies: []`): `orchestrate-triage-classify.sh mt <N>` returns `{\"group\":\"skip\",\"status\":\"blocked\",\"handoff_state\":\"blockers\",\"blocker_count\":1,\"reason\":\"task #<N> is blocked with no tracked dependencies; likely externally or manually blocked (mt skips)\"}`. That reason string is computed and then discarded. Three consecutive cycles each emitted `{\"dispatch\":[],\"aux_dispatch\":[],\"deferred\":[],\"blocked\":[],\"stop\":null}`. The third hit `CONVERGENCE_IDLE_LIMIT=3` and stopped with `stop_reason: \"convergence_guard\"`, whose message names six candidate causes (acquire-time lock conflict, orchestrate-build-dispatch.sh failure, identity-seq mismatch, identical-dispatch halt, H1 hard-mode phase-selection refusal, unresolvable project_name) plus a seventh deferred one -- none of them \"the task is blocked and needs a human\" -- and suggests `--allow-self-modifying`, which is irrelevant to this case.\n\nWHY THE EXISTING JUSTIFICATION DOES NOT HOLD: `scripts/orchestrate-triage-classify.sh`'s header paragraph (around lines 160-182) documents the `mt`-skips / `single`-escalates divergence as deliberate design, stating \"Converging `single` to `skip` here would introduce a new defect (a solo /orchestrate on a genuinely blocked task would do nothing at all), not fix one\". That reasoning depends on a solo invocation reaching a single-task engine's Stage 4 `#### State: blocked` handler, which always escalated to a human. `commands/orchestrate.md` records that engine as deleted, and `skills/skill-orchestrate/SKILL.md` states one engine drives every invocation -- \"a single task number is a batch of size one through the SAME four-move loop, no separate single-task code path\". So `mt` is the only engine, the `single` arm is unreachable, and that header's own stated audit discriminator (\"does the OTHER engine's own handler implement the divergence in its own code, or does only this shared table assert it?\") resolves to: only this shared table asserts it.\n\nDO:\n1. Change the live classifier's non-discharged `blocked` + `mt` row from `skip` to `needs_human`, so it agrees with the fallback table in orchestrate-cycle-plan.sh. Preserve the existing reason string -- it is already operator-useful, and the out_blocked_rows path carries it through unchanged.\n2. Rewrite the stale header paragraph to state the current single-engine design on its own terms, citing the single-engine fact and the fallback-parity requirement as durable anchors.\n3. Add an explicit `skip)` case arm to the group-dispatch switch that logs the dropped group and its task number, so a future verdict routed to a group with no arm is visible instead of invisible. This is the generalizing half: step 1 converges the specific row, step 3 ensures the next such drop announces itself.\n4. Extend the parity coverage under scripts/tests/ so this row is asserted. The classifier header references a \"Group 13 parity fixture in tests/test-orchestrate-cycle-plan.sh\" that asserts the fallback table and the live classifier agree; it evidently does not cover the blocked row, since they disagree there today. Determine whether the fixture omits `blocked` or asserts the wrong value, and close the coverage gap -- a passing parity fixture over a disagreeing pair is itself a finding worth recording in the summary.\n\nACCEPTANCE: a solo /orchestrate on a non-discharged blocked task with an empty `dependencies[]` array surfaces that task's own blocked reason in `blocked[]` on its FIRST cycle, not after three silent ones, and never reaches `convergence_guard` for this case. Both named test files pass. A group with no case arm in the dispatch switch produces a log line naming the group and task rather than silence.\n\nNON-GOALS: do not converge the DISCHARGED blocked case -- it already routes correctly via `previous_status` and both arms agree there. Do not weaken the `unknown` row, which the archived `orchestrate_eligibility_not_status_gated` report's Decision 3 leaves deliberately untouched. Do not widen into the handoff-relay knock-on described below; it was considered and deliberately kept out of scope.\n\nKNOWN KNOCK-ON, out of scope here and recorded for separate treatment: because no dispatch runs for such a task, no postflight runs, so nothing reads its `.orchestrator-handoff.json`. A real blocked task's handoff carried a populated `blockers[]` naming a genuine route decision; `pending_ask_user` stayed empty and the decision never reached the operator, who had to diagnose it by hand. Closing that gap touches skill-orchestrate/SKILL.md and the postflight boundary, so it belongs to its own task.\n\nDELIVERABLE RULE: files written outside specs/ must not cite task numbers and must not narrate their own draft history; cite file names, line anchors, section headings or verified facts.",
@@ -6654,7 +6657,13 @@
         "agent-system/extensions/core/scripts/tests/test-orchestrate-triage-classify.sh",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/809_blocked_task_reason_reaches_operator/reports/01_blocked-reason-triage-fix.md",
+          "type": "report",
+          "summary": "Localizes the fix to classifier line ~576 (converge the empty-dependencies blocked+mt row to needs_human, leave the outstanding-dependency row alone), the dispatch switch's silent skip|terminal|exit_partial catch-all (split skip into its own logging arm), and the two named test files (flip test-orchestrate-triage-classify.sh line 411, close the Group 13 coverage omission in test-orchestrate-cycle-plan.sh, add one end-to-end regression fixture)."
+        }
+      ],
       "audit_verdict": {
         "proposal": {
           "id": "blocked_task_reason_reaches_operator",
@@ -6704,7 +6713,28 @@
           "semantic": true
         },
         "degradations_count": 46
-      }
+      },
+      "last_updated": "2026-12-13T23:53:32Z",
+      "session_id": "sess_1797205600_935005",
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Two one-line code changes plus mechanically localized test-file edits across four already-identified files; no open design question remains for a planner to resolve.",
+        "evidence": [
+          "exact line numbers found for both defect sites",
+          "exact test assertions to flip already located",
+          "out-of-scope row explicitly distinguished and justified"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-13T23:53:32Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 813,
