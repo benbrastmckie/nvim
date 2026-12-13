@@ -1,7 +1,7 @@
 # Implementation Plan: Task #810
 
 - **Task**: 810 - Multi target offload run one warm machine
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7.25 hours
 - **Dependencies**: Task 807, 821, 827, 831, 832 (all landed at HEAD `0d1ee7594`)
 - **Research Inputs**: specs/810_multi_target_offload_run_one_warm_machine/reports/01_multi-target-offload-run.md
