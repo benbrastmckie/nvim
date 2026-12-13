@@ -69,7 +69,8 @@
         "593": {
           "kind": "serialization"
         }
-      }
+      },
+      "roadmap_annotation": "waits on 593 and shares plan-format.md with the whole Challenge chain, a declared hub path, so nothing admissible can batch with it until that chain lands"
     },
     {
       "project_number": 822,
@@ -126,7 +127,8 @@
       "topic": "orchestrator",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\nORIGIN: observed during an /orchestrate run over a lean4 control-modelling task in the Sapience/sapience-hackathon repository, 2026-12-11, whose operator requires that solving run on rented hardware rather than the local machine. Filed here because the edit target is this repository's own source store.\n\nSEVERITY: minor in consequence, costly in trust. No corruption resulted, because the lead verified the claims against the files instead of relaying them -- but the verification was ad hoc, and an unverified relay would have reached the operator as fact.\n\n## The defect\n\nA dispatched agent's claims about shared mutable state carry no indication of when that state was read, so a claim made from a first-turn snapshot is indistinguishable from one made from the current file.\n\nMEASURED, four times in one dispatch sequence. A reviser agent reported that a task's `research_questions` field \"still carries the superseded absolute ruling verbatim\" and predicted that the next dispatch \"would likely refuse\" two named phases on that basis. The field had been rewritten before the agent's second turn; a grep for both quoted phrases across the eight candidate tasks returned zero matches. The agent repeated the claim in its next turn, escalating it as \"unchanged and load-bearing\" when contradicted. It separately mis-ordered its own edit history, asserting a correction had arrived after a rewrite it in fact preceded, and reported 27 run files carrying the current day's mtime where a find over that directory returned none. In each case the underlying artifact was fine and the claim about it was stale.\n\nWHY THIS IS A CONTRACT GAP RATHER THAN ONE AGENT BEHAVING BADLY. A dispatched agent reads `state.json` when it starts and is not required to re-read it. Across a multi-turn dispatch the file legitimately changes underneath it -- the lead writes to it, a sibling dispatch writes to it, an operator writes to it. The return-metadata contract has no field in which a claim's own freshness can be expressed, so a correct agent and a stale one produce identical-looking reports, and the lead has no mechanical basis for telling them apart. The present mitigation is that the lead re-reads everything, which works and does not scale.\n\n## Scope\n\n1. Extend the return-metadata contract so a claim about shared mutable state carries the read it was made from -- the mtime, or a digest, of the file at the moment the agent read it. Keep it cheap: this should be one field an agent can fill without extra work, not a new discipline.\n2. Have the postflight path compare that recorded read against the file's current state and mark a stale claim as stale, rather than passing it through. A warning is sufficient; this is not a refusal case, because a stale claim is usually still informative about what the agent believed.\n3. State the complementary rule for the lead: a returning agent's assertion about `state.json` is unverified until re-read, and must not be relayed to an operator as fact. This is the half that holds even before the field exists.\n\nNON-GOAL: do not require agents to re-read state on every turn. The cost is real and the benefit is not -- the aim is making staleness VISIBLE, not preventing it.\n\nDONE WHEN return metadata can express the freshness of a state claim, postflight marks a stale one rather than passing it through, and the lead-side rule against relaying an unverified state claim is written where a lead will meet it.",
       "dependencies": [
-        794
+        794,
+        814
       ],
       "file_scope": [
         "agent-system/extensions/core/context/formats/return-metadata-file.md",
@@ -173,6 +175,11 @@
           "semantic": true
         },
         "degradations_count": 46
+      },
+      "dependency_rationale": {
+        "814": {
+          "kind": "serialization"
+        }
       }
     },
     {
@@ -241,7 +248,8 @@
           "semantic": true
         },
         "degradations_count": 46
-      }
+      },
+      "roadmap_annotation": "waits on the per-phase overhead work and the build-guard replay hole, which sit in different milestones, so no batch is dependency-closed over it"
     },
     {
       "project_number": 814,
@@ -309,8 +317,9 @@
       "topic": "orchestrator",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\nORIGIN: observed during an /orchestrate run over a lean4 control-modelling task in the Sapience/sapience-hackathon repository, 2026-12-11, whose operator requires that solving run on rented hardware rather than the local machine. Filed here because the edit target is this repository's own source store.\n\nSEVERITY: costly. The local build this hazard restarted was the exact one its operator had killed, twice in one session, on a machine whose OOM killer is configured to prefer killing the build and the agent session itself.\n\n## The defect\n\nA halted dispatch is not terminal. It is resumable by anyone who messages it, and on resume it re-enters the work its transcript was in the middle of -- which, for a halted dispatch, is by definition the work someone stopped.\n\nMEASURED. A lean4 implementation dispatch was halted deliberately: its agent stopped, and its process tree killed, because it was running a 24-batch local control sweep that had driven available memory to 0.0 GiB and free swap to 3.6 GiB at batch 7. A sibling agent, coordinating in good faith about concurrent writes to a shared plan file, sent it a message. That resumed it. The agent re-entered its transcript mid-phase and relaunched the same detached local sweep under a fresh incarnation, confirmed by an agent listing reporting it as running and started three minutes earlier, against a stop issued fifty minutes earlier. The second sweep was killed at batch 6 of 24; nothing it produced landed, every control in those batches reporting `reused`.\n\nTWO DISTINCT MECHANISMS, BOTH WORTH ADDRESSING, NEITHER OWNED HERE TODAY.\n\n(1) The resume is announced but its consequence is not. The sending tool's own result said, verbatim, that the teammate was not running and was resumed as an in-process teammate with its prior messages and this message as its next prompt. A reader takes \"your message as its next prompt\" to mean the agent answers the question and stops. What it means is that the message is appended to an unfinished task, so the agent resumes that task. The gap is not undocumented resumption; it is an undocumented re-entry into interrupted work.\n\n(2) A stop ends the turn, not the process tree. The sweep was launched detached, so it survived the agent's own termination both times and had to be killed separately by explicit pid. A dispatch's detached children are nobody's responsibility once its turn ends.\n\n## Scope, honestly stated\n\nThe stop and message primitives are harness-owned and NOT editable from this repository. Do not propose changing them. What IS in scope:\n\n1. State the rule where dispatch coordination is specified: an agent whose dispatch has been halted is UNREACHABLE, not resumable-for-questions. Check liveness before messaging any agent whose dispatch may have been stopped, and route a coordination question to the lead instead. Site it where a dispatching lead and a sibling agent will both meet it.\n2. Decide whether the orchestrator can reap a halted dispatch's detached descendants, and if it can, do it. The build guard already wraps local builds and is the natural owner of a pid or process-group record a reaper could use. If it cannot be done reliably, record that as the finding and document the manual recipe instead -- see item 3.\n3. Whatever kill recipe is documented must not use a pattern match against a running command line. A `pkill -f` over the suite runner's name matched the killing shell's own command line and killed the recipe mid-script; the pidfile or the process group is the correct handle.\n\nDONE WHEN the unreachability rule is stated where both a lead and a sibling agent will meet it, the reaping question is settled either with a working reaper or a recorded negative answer plus a safe manual recipe, and no documented recipe kills by command-line pattern.",
       "dependencies": [
+        533,
         794,
-        533
+        815
       ],
       "file_scope": [
         "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
@@ -320,7 +329,13 @@
       ],
       "created": "2026-12-11T18:48:58Z",
       "last_updated": "2026-12-11T18:48:58Z",
-      "audit_override": "renumber only, not a task creation: a concurrent session wrote project_number 813 for nix_clean_tree_before_rebuild_recommendation at 18:05:59Z, before this task's 18:48:58Z, so the later entry moves to the next free number"
+      "audit_override": "renumber only, not a task creation: a concurrent session wrote project_number 813 for nix_clean_tree_before_rebuild_recommendation at 18:05:59Z, before this task's 18:48:58Z, so the later entry moves to the next free number",
+      "dependency_rationale": {
+        "815": {
+          "kind": "serialization"
+        }
+      },
+      "roadmap_annotation": "same split predecessors as 815, and serialized behind it on lake-build-guard.sh and task-lock.md"
     },
     {
       "project_number": 812,
@@ -572,7 +587,8 @@
           "semantic": true
         },
         "degradations_count": 44
-      }
+      },
+      "roadmap_annotation": "edit targets are the sf1-engine TUI and the dotfiles service defaults, outside this repository, so no batch here can carry it"
     },
     {
       "project_number": 757,
@@ -4683,7 +4699,8 @@
         701,
         717,
         789,
-        809
+        809,
+        833
       ],
       "file_scope": [
         "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
@@ -4972,6 +4989,9 @@
           "consumes": "Task 789 (stop a rolling-dispatch call from shrinking the shared cycle pool, and stop the convergence guard from counting an aux-only remedy cycle as idle) declares agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh, which this task also declares. The backlog audit returned subset-of-open on exactly that shared path. The edge direction is deliberate and must not be reversed: 789 is a small, self-contained bug fix to two defects in that file and must land FIRST. An edge in the other direction would block the fix indefinitely -- this task carries many dependencies of its own and/or is on hold -- while the false early stops the fix removes keep recurring on every batch run."
         },
         "809": {
+          "kind": "serialization"
+        },
+        "833": {
           "kind": "serialization"
         }
       }
@@ -6346,7 +6366,8 @@
           "semantic": true
         },
         "degradations_count": 45
-      }
+      },
+      "roadmap_annotation": "the /next door and ranking follow the topic ruling it needs; left out of that batch because a new command is not a self-description defect"
     },
     {
       "project_number": 798,
@@ -6413,7 +6434,8 @@
           "semantic": true
         },
         "degradations_count": 45
-      }
+      },
+      "roadmap_annotation": "follows 797 by edge; there is no batch surface to say a cross-repository prerequisite out loud until that command lands"
     },
     {
       "task_type": "general",
@@ -6743,12 +6765,16 @@
       "description": "Redesign the agent system's task-status model so the states are orthogonal, minimal, and durably legible, and make a dependency-gated task read BLOCKED. SECOND CO-EQUAL GOAL, added at revision time: make a held task resumable through at most one interactive acceptance, with no hand-run privileged script invocation (see NEW OPERATOR INTENT and the FOURTH QUESTION below). SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY AFTERWARDS via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000).\n\nDRIVING DEFECT, measured live, not assumed: a task whose dependencies[] names a non-terminal task stays at its own resting status and is surfaced only as a transient blocked[] row by orchestrate-cycle-plan.sh's per-cycle eligibility pass. On sf1-engine task 166 (dependencies [164, 60]; 164 completed and archived, 60 status hold carrying an external-block hold_reason), `orchestrate-cycle-plan.sh --dry-run 166` returns a blocked[] row reading \"dependencies[] names non-terminal task(s) 60 that are not in this batch\" while state.json still records 166 as not_started. Nothing durable says the task is waiting, and nothing in TODO.md shows it either.\n\nDECIDED BY THE OPERATOR AT CREATION TIME, not open for re-litigation: BLOCKED for the dependency-gated case is DERIVED, never a stored status. state.json keeps the task's own resting status; TODO.md and /orchestrate render BLOCKED whenever dependencies[] names a non-terminal task. This is what preserves the property that makes the current split correct -- dependency gating is re-derived every cycle and never re-statuses a task, so a task becomes eligible the moment its predecessor completes, with no second manual unhold round-trip and no reconciler that can go stale against the real dependency graph. The design must state explicitly where the derivation is computed, which readers call it, and how TODO.md renders it without state.json carrying it.\n\nSECOND QUESTION, a real design decision rather than a lookup: today BLOCKED and PARTIAL are both documented as non-terminal exception states any command may resume from, and a failed orchestration lands in failed_tasks with no distinct status at all. Determine whether the model needs to distinguish (a) blocked-on-a-dependency, (b) blocked-on-an-external-cause, (c) a genuine orchestration failure needing human intervention, and (d) merely exhausting the cycle budget with real progress banked. The operator's starting proposal is a distinct FAILED for (c) with PARTIAL reserved for (d), but the task is FREE TO COLLAPSE any state it cannot justify -- including folding FAILED into a blocked-with-a-cause-field shape -- and collapsing is preferred over preserving a state for symmetry. Subject each candidate state to one test and record the verdict per state: name the question it answers that no other state answers, what writes it, what clears it, and what reads it. A state that fails that test is recommended for collapse, with the reason written down.\n\nREQUIRED GROUNDING, measured before any change is proposed: enumerate every current status value and every exception or derived signal across context/standards/status-markers.md, rules/state-management.md, docs/architecture/orchestrate-state-machine.md, update-task-status.sh's transition table, and orchestrate-cycle-plan.sh's own blocked/deferred/stop vocabulary. Report per value what writes it, what reads it, and what clears it. A finding that a proposed new state is already expressible in the current vocabulary is an acceptable and useful outcome, and should be reported rather than worked around.\n\nCONSTRAINT, blast radius, AMENDED at revision time: the PROHIBITION is lifted and the OBLIGATION survives unchanged. Changing update-task-status.sh's hold-sticky guard and the dispatch-time hold refusal is now IN SCOPE and required (see the FOURTH QUESTION below); the full blast radius must still be stated BY NAME before any such change is made. hold carries hold_reason, held_at and prior_status, where prior_status is precisely what makes preflight:unhold reversible rather than a one-way pause; update-task-status.sh's hold-sticky guard makes every operation except preflight:hold/unhold a no-op on a held task's status; and /orchestrate's forcing flags, update-task-status.sh's preflight/postflight target-argument-vs-resting-state mapping, and every status consumer all depend on these. The machine-liftable hold_until_condition carve-out stays out of scope to WIDEN and remains in scope to describe; additionally, determine whether the new one-acceptance resume path should SET it.\n\nDELIVERABLE, not a report alone: a design record plus the concrete status-model change it specifies -- the status enum, the transition table, the per-value writer/reader/clearer assignment, and the TODO.md and state.json rendering. ACCEPTANCE: every current status value and derived signal is inventoried with its writer, reader and clearer before any change is proposed; each candidate state carries an explicit keep-or-collapse verdict with its reason; a dependency-gated task renders BLOCKED through a derivation with no stored status and no reconciler; hold's reversibility semantics and the hold-sticky guard are either untouched or changed with the blast radius stated by name; and the deployed tree is regenerated from the source store afterward.\n\nSCOPE BOUNDARY against an open sibling, decided at creation time: the record named external_prerequisite_declared_and_surfaced owns the CROSS-REPOSITORY external-prerequisite case -- a declared, explicitly non-gating advisory field naming a prerequisite in another store, surfaced at the batch-suggestion and pre-dispatch-review surfaces. This task does NOT design, rename, or absorb that field, and must not propose a status value that duplicates it. It overlaps that record on three files (scripts/update-task-status.sh, scripts/validate-state.sh, rules/state-management.md); this task is deliberately ordered FIRST so that the status enum is settled before that field is declared against it, and the overlap is recorded here rather than as a dependency edge. When case (b), blocked-on-an-external-cause, is evaluated, the correct finding may well be that the advisory-field design already answers it and no status value is warranted -- say so if that is what the inventory shows.\n\nPRIOR ART to read before designing, cited as durable anchors rather than re-derived: the closed records named carry_reason_on_dependency_edges and decide_disposition_for_terminal_dependency_edges already settled dependency-edge semantics, including what a reason on an edge carries and how an edge pointing at a terminal task is disposed of. Read their artifacts and build on their rulings instead of reopening them; a derived BLOCKED label computed from dependencies[] rests directly on both.\n\nRELATED OPEN RECORD, not a scope conflict: the record named blocked_task_reason_reaches_operator fixes the live routing defect by which a task whose STORED status is blocked with an empty dependencies[] array is silently skipped, converging the triage classifier's blocked row to needs_human. That record's account of which sites read a blocked status, and its measured classifier-versus-fallback disagreement, are a direct input to this task's writer/reader/clearer inventory. This task is ordered after it so the inventory is taken against the converged behaviour rather than the defective one.\n\nTHIRD QUESTION, added after the model was commissioned and measured live in a consumer repository: there is no legitimate transition by which a task completed DIRECTLY -- no plan artifact, no dispatch, nothing in flight -- reaches `completed`, so the only available door is an escape hatch whose own refusal message forbids an agent from using it. MEASURED: `update-task-status.sh postflight <N> implement <session> --dry-run --phase-check=warn` on a planless task in sf1-engine emits `[phase-check] no plan file resolved -- inconclusive, passing through`, then refuses with `[lead-call-gate] refusing postflight implement ...: the finalizing postflight:implement write is lead-owned ... and this invocation did not carry the lead-side signal`, and states that an operator `may set UPDATE_TASK_STATUS_ALLOW_DIRECT=1 -- this escape hatch is OPERATOR-ONLY; an agent MUST NOT set it`. `reconcile-task-status.sh` is a no-op for such a task (it reconciles from artifacts and there are none), so no sanctioned route exists. The operator is left forcing the write by hand for every small fix done inline.\n\nWHY THE GATE IS RIGHT AND STILL LEAVES THIS OPEN, so the research does not mistake it for a simple defect to delete: the gate was introduced by the closed record named file_scope_widening_without_status_transition, against a measured failure in a consumer-repo batch -- `--file-scope-add` was accepted only on `postflight N research|plan|implement`, whose implement arm finalizes the task, so an implementer needing to widen scope mid-dispatch had no call that did not also complete the task; one implementer flipped its task to completed with 4 of 20 phases still open, and a later implementer of the same task ran the same call at the end of its dispatch, leaving the lead's own postflight to find the task already completed and its landing verification a silent no-op. That record closed its own hole correctly. The case left open is the opposite one: the lead session itself, with no dispatch running and no in-flight state to corrupt.\n\nWHAT THE RESEARCH MUST DETERMINE, without presupposing the answer: the gate discriminates on a COOPERATIVE signal (`UPDATE_TASK_STATUS_LEAD_CALL=1`, exported as a prefix assignment by four named issuers -- skill-base.sh's skill_postflight_update, command-gate-out.sh, reconcile-task-status.sh, orchestrator-postflight.sh), not on any property of the actual situation. Establish whether the two cases are mechanically distinguishable from state the system already holds -- candidates to test, not conclusions: whether a task lock is held for the task, whether an `.orchestrator-handoff.json` exists within the current dispatch window, whether a live session-registry entry covers it, and whether a plan artifact exists at all. If they ARE distinguishable, the model should name the legitimate direct-completion transition and what writes it, so no escape hatch is needed for the ordinary case. If they are NOT, say so plainly and recommend the cheapest honest alternative, which may be a narrowly-scoped operator-only command rather than a widened guard. DO NOT weaken the cooperative gate's protection of the mid-dispatch case under any option: the measured 4-of-20-phases failure above is what it exists to prevent, and a fix that readmits it is worse than the friction it removes.\n\nACCEPTANCE ADDENDUM for the third question: the direct-completion case is answered one way or the other with its reason recorded -- either the model names a legitimate transition for a planless, never-dispatched task reaching `completed` and names what writes it, or it records that the two cases are not mechanically separable and recommends the cheapest honest alternative. Either way the mid-dispatch protection the closed file_scope_widening_without_status_transition record established is demonstrably still in force afterward, shown against its own measured case rather than asserted.\n\nNEW OPERATOR INTENT, decided at revision time and not open for re-litigation: a hold must never again require a hand-run privileged script invocation to overcome. Resuming a held task must cost AT MOST one interactive acceptance -- an AskUserQuestion the operator answers -- and nothing more. A hold is a pause for a human judgment, not a lock needing a separate command. The present design interrupts the operator's workflow; removing that interruption is now a first-class goal of this record, ranked alongside the status-model redesign rather than subordinate to it. This record absorbed the hold-liftability work at revision time in preference to creating a separate task, after a backlog audit flagged this record as the nearest open match (superset-of-open, the audit's highest-scoring verdict).\n\nFOURTH QUESTION, measured live on this repository rather than assumed: an `/orchestrate --implement` forcing run against a held task spent a full dispatch and accomplished nothing. Three parts compose the defect. (1) scripts/orchestrate-check-dispatch-fresh.sh buckets `hold` into the SAME case arm as the three genuinely terminal states, `completed|abandoned|expanded|hold) status_axis=\"SUPERSEDED\"`, while CLAUDE.md's own status-marker section defines `hold` as NON-terminal -- a category error, not a tuning choice, and squarely this record's business since it owns the status model. (2) scripts/update-task-status.sh's hold-sticky guard makes `preflight:implement` a no-op on a held task's status, emitting `NOTICE: task N is held; preflight:implement does not clear the hold -- status write skipped (status stays 'hold')`. (3) Composed, the forcing flag is dead on arrival: orchestrate-cycle-plan.sh admits the task under --force-phases implement, mints a dispatch_seq, composes a dispatch file against the correct plan, and the lead spawns the implementation agent -- which reads the persisted status and aborts as a no-op, leaving a `.dispatch/<seq>.superseded.json` sidecar carrying observed_status \"hold\" and verdict_reason \"persisted status is 'hold'\", with zero artifacts, no handoff and no transition.\n\nTHE DOCUMENTATION AND THE CODE DISAGREE on this, and the operator wants the CODE fixed, not the doc: CLAUDE.md's status-marker section states a hold is lifted by \"an explicit /orchestrate --research|--plan|--implement override, which admits the task for one dispatch and preserves the hold afterward\", and commands/orchestrate.md's own hold branch implements the admission half (\"An explicit forcing flag ... IS the human lifting the hold for exactly this one dispatch\"). Neither is honoured downstream, because neither the dispatch-freshness precheck nor the hold-sticky guard knows a forcing flag was passed. Determine whether the admission-side intent was ever wired past orchestrate-cycle-plan.sh and record the finding.\n\nPREFER THE INTERACTIVE SURFACE THAT ALREADY EXISTS, rather than inventing a gate: skill-orchestrate's Move 4 already carries a batched AskUserQuestion relay driven by the multi-task state file's pending_ask_user[] array, with answers recorded through scripts/orchestrate-record-decision.sh and a companion scripts/orchestrate-retract-blocked-phase.sh. A held task encountered at admission is a natural producer of exactly one such entry. Evaluate that route FIRST and justify any alternative against it. Resolve one tension explicitly: /orchestrate is documented as having \"no confirmation gates between lifecycle phases\", so state where a hold acceptance sits without contradicting that -- the existing batched relay is already an exception to the same claim, which is evidence the tension is tractable rather than fatal.\n\nTHE CENTRAL MECHANICAL QUESTION for the fourth question: the dispatch row orchestrate-cycle-plan.sh emits already carries a `force` boolean, and orchestrate-cycle-postflight.sh already accepts --force-invoked. Establish whether that signal can reach the freshness precheck and the hold-sticky guard, and what carries it -- candidates to test rather than conclusions: the dispatch file itself, the dispatch context, a field on the multi-task state file, or an explicit argument to the precheck. If the signal cannot be carried honestly, say so plainly and recommend the cheapest alternative that still meets the one-acceptance ceiling.\n\nWHAT MUST SURVIVE UNCHANGED, so a fix does not trade one defect for a worse one: the precheck's refusal on the three genuinely terminal states and its dispatch-counter axis both stay exactly as they are -- narrow the status axis only. prior_status reversibility stays: preflight:unhold resolves its target from the recorded prior_status and REFUSES when it is absent or outside the closed enum, never falling back to a default, and prior_status is never itself \"hold\". The hold-sticky guard's protection of a genuinely paused task against ordinary status-derived routing stays: the goal is to make a DELIBERATE, acknowledged resume cheap, never to make an accidental one possible. A fix that lets ordinary routing reach a held task has failed.\n\nFIFTH QUESTION, cheap and adjacent, to be fixed here rather than filed separately: scripts/orchestrate-cycle-postflight.sh charges a correctly-aborted superseded dispatch as HANDOFF_STALE_OR_ABSENT and commits an \"orchestration dispatch off-schema\" message. A dispatch that declined to write a handoff exactly as its own contract requires must not be recorded as a defect. The sidecar the precheck writes is the available discriminator.\n\nACCEPTANCE ADDENDUM for the fourth and fifth questions, in addition to every criterion already present: a held task is resumable through exactly one interactive acceptance, demonstrated end to end on a real held task rather than asserted; the precheck's status axis no longer treats hold as terminal, while its refusals on completed/abandoned/expanded and its counter axis are shown unchanged; ordinary status-derived routing still cannot reach a held task, shown against a dispatch carrying no forcing flag; preflight:unhold's prior_status refusal behaviour is shown intact; a correctly-aborted superseded dispatch no longer produces a HANDOFF_STALE_OR_ABSENT defect row or an off-schema commit; and CLAUDE.md's status-marker text plus commands/orchestrate.md's hold branch agree with the shipped behaviour afterward.\n\nNOTE ON SIZING, for the planner rather than the researcher: this record now carries five questions and a materially wider edit surface. If the plan that follows cannot phase all five honestly, the hold-liftability question (the FOURTH QUESTION and the four blocks that follow it) is the operator's priority and should be phased FIRST, ahead of the enum redesign -- the operator is blocked by it today.",
       "topic": "core-agent-system",
       "dependencies": [
-        809
+        809,
+        816
       ],
       "dependency_rationale": {
         "809": {
           "kind": "semantic",
           "consumes": "That record converges the triage classifier's stored-blocked row from skip to needs_human and documents which sites read a blocked status, including its measured classifier-versus-fallback disagreement. This task's writer/reader/clearer inventory must be taken against the converged behaviour rather than the defective one, so the inventory does not record a transient bug as the design."
+        },
+        "816": {
+          "kind": "serialization"
         }
       },
       "file_scope": [
@@ -6980,7 +7006,8 @@
       "milestone_ids": [
         "M15",
         "M6",
-        "M17"
+        "M17",
+        "M30"
       ]
     },
     {
@@ -7058,87 +7085,6 @@
   },
   "roadmap_milestones": [
     {
-      "id": "M25",
-      "title": "Nothing rented is lost, and nothing billed goes unreported",
-      "aim": "Close the harms the paid offload runs measured: a session reaping another session's records, spend the ledger under-reports, uncapped rentals, an unbounded build the kernel OOM-killed, a snapshot its own trap destroyed, a capacity check that cannot refuse.",
-      "gate": "A no-run_id reap touches only its own session's records, with an orphaned one still reclaimable; every close path records a cost or an explicit unknown; a cumulative check refuses an unbounded chain of rentals; the run builds under a bounded module list and refuses rather than reports; a created snapshot survives its own run; and the capacity check can fail before a doomed provision.",
-      "progress": {
-        "status": "planned",
-        "note": "825 is the immediate objective and runs solo and local-only; the three paid-run defects follow it."
-      },
-      "review": {
-        "state": "prepared",
-        "updated": "2026-12-12"
-      },
-      "batches": [
-        {
-          "task_ids": [
-            825
-          ],
-          "description": "The three measured guards, solo and local-only: reap scoping, ledger truth, a rental cap",
-          "rationale": "Deliberately a batch of one, and first in the whole roadmap. Each of its three guards has a measured incident behind it: a no-run_id reap destroyed a concurrently-building server belonging to a different repository's dispatch (one billed hour bought nothing), two of six rentals recorded no cost at all so six billed hours read as 2.2 USD against an honest floor near 3.5, and one campaign chained six rentals against a plan budgeted for five. It is local-only -- rents nothing, builds no Lean, every figure already in the run records -- and it admitted cleanly on a dry-run with zero deferred and zero blocked. Solo rather than widened for two reasons beyond throughput: the task's own description sets a hard scope boundary (no model, no lock, no scheduler, no change to label-scoped disposal) that a co-member would erode, and it declares no file_scope yet while its guards name the run-state records, the reap path, the ledger and the rental ceiling -- the same territory 827, 828 and 829 declare. Running it alone turns an undeclared collision into a sequence. flags --hard is set by the state-checkable criterion (task_type solver), not by a judgment about its size; its anti-analysis and territory contracts suit the stated scope boundary.",
-          "flags": "--hard"
-        },
-        {
-          "task_ids": [
-            827,
-            828,
-            829
-          ],
-          "description": "The three paid-run defects: a bounded refusing run, a snapshot that survives, a capacity refusal",
-          "rationale": "Three members at the advisory width floor, all ready, each measured on a run that was actually billed: Lake took 16 concurrent solver-backed modules on a 16-core machine and the kernel OOM-killed 22 Lean processes plus cvc5 itself (6 of 118 modules built, 77 OOM-kill events), a snapshot script paid for a full cold dependency build and then its own EXIT trap destroyed its only product, and preflight PASSed every check 40 seconds before the launch was refused for a dedicated-core limit another session had taken. Their declared file_scopes are disjoint -- the run script; the snapshot, dispose, reap and fingerprint surfaces; the Hetzner provider adapter and preflight -- so there is no in-batch unordered overlap. Not dependency-closed, by a deliberate choice: the 828 <- 825 edge authored this pass serializes the two writers of the run-record shape and the reap path, and 825 sits in batch 1 above rather than being pulled in here, so lint finding (h) fires on 828 while 827 and 829 keep the batch runnable. The mechanical protection of keeping 825 solo outranks an advisory finding. 827 is placed here on subject -- refusing rather than reporting is a safety property, not an economy feature -- even though its landing is what unblocks the economy chain two milestones down."
-        }
-      ]
-    },
-    {
-      "id": "M26",
-      "title": "A cloud-built proof is witnessed locally, not reported by the remote machine",
-      "aim": "Make a transported solve replay on a real local control, so the local toolchain accepts cloud-built artifacts without re-solving. Every run on record reports verify=FAIL, which leaves only paying the full cost twice or taking the remote machine's word that the proof checked.",
-      "gate": "A transported solve replays on a real control with the replay gate passing, so the local toolchain accepts the cloud-built artifacts without re-solving and without the remote machine's own report standing in for a local check.",
-      "progress": {
-        "status": "planned",
-        "note": "Expected to land PARTIAL: completing it needs a rental gated on a parked concurrency question owned elsewhere."
-      },
-      "review": {
-        "state": "prepared",
-        "updated": "2026-12-12"
-      },
-      "batches": [
-        {
-          "task_ids": [
-            826
-          ],
-          "description": "The replay gate alone: witnessing is the aim, and sharing its territory would cost correctness",
-          "rationale": "Width 1 and stated: this is the correctness objective of the whole transport, and the only other live tasks in its territory are the economy tasks -- 810 and 812 both declare solver-offload-run.sh and cloud-offload.md, which this work also rewrites, so co-batching them would be an unordered in-batch collision and would let economy changes land on top of an unwitnessed replay. Correctness precedes economy. Placed after the safety milestone rather than ahead of it because completing this task needs a rental, and the bounded build, the surviving snapshot and the capacity refusal above are what make that rental affordable and non-destructive; its research and planning do not wait on them. No dependency edge was authored from 810 or 812 onto it: this task is expected to rest at PARTIAL at the rental boundary, and an edge onto a task that may never reach completed would block the economy chain indefinitely -- the same defect a scheduling-only edge onto 808 was removed for. flags --hard is set by the state-checkable criterion (task_type solver).",
-          "flags": "--hard"
-        }
-      ]
-    },
-    {
-      "id": "M27",
-      "title": "One warm machine solves many targets, and a plan declares what it pays for",
-      "aim": "Make remote solving economical rather than one rental per target: one warm machine builds many targets in a run, a warm queue serves solving across a cycle, and a plan phase declares the solving sites it will pay for.",
-      "gate": "One run builds multiple targets on one warm machine with cost attributed per target; a warm machine serves solving requests across tasks within a cycle; and a plan phase declares its solving sites, enforced at plan time.",
-      "progress": {
-        "status": "planned",
-        "note": "Waits on the bounded refusing run above: 810 follows 827, then 812 and 822 follow 810."
-      },
-      "review": {
-        "state": "none"
-      },
-      "batches": [
-        {
-          "task_ids": [
-            810,
-            812,
-            822
-          ],
-          "description": "Economy as one ordered chain: a rental serves many targets, a plan says what it pays for",
-          "rationale": "Three members in a strict order already carried by the graph: 810 follows 827, 812 follows 810 and 827, 822 follows 810. 810 and 812 both declare solver-offload-run.sh and cloud-offload.md, which is precisely why they are co-batched rather than separated -- the edge between them turns that overlap into an in-batch ordering constraint wave dispatch serializes, instead of two batches writing the same files in the same wave. Not dependency-closed: its head waits on 827 in the safety milestone above, so lint findings (g) and (h) fire and the renderer prints no command until 827 lands. That is an ordering constraint, not grounds to move 827 down here or to pad this batch -- the same treatment the slice milestone's coherence record already carries. 808 is deliberately excluded: it is PARTIAL with its own premise refuted by its own research, and its Phase 1 takes 47-minute local Lean solves as measurements, so co-batching it with compute-heavy siblings starved it to between 0.2 and 3.4 GiB available and poisoned its own figures."
-        }
-      ]
-    },
-    {
       "id": "M28",
       "title": "A value the system was handed, silently discarded",
       "aim": "Close two measured silent losses in core: a state write whose spilled binding reads as null and still exits 0, and a destructive-git guard that permits a stash form which discards working-tree content for the paths it names.",
@@ -7162,13 +7108,13 @@
       ]
     },
     {
-      "id": "M29",
-      "title": "An extension carries the house rules its consumers keep asking for by hand",
-      "aim": "Put a convention a consumer asks for repeatedly into the extension that owns it: Logos Typst manual house rules in a new logos extension over typst, and a clean-tree recommendation before a NixOS rebuild in the nix extension.",
-      "gate": "A logos extension exists over typst carrying a manifest, docs and index entries plus a paths-scoped rule that reaches every agent working under a typst/ directory; and the nix extension recommends a clean git tree before a rebuild at its own preflight rather than leaving the operator to ask.",
+      "id": "M30",
+      "title": "What a dispatch reports about itself, and what each phase costs",
+      "aim": "Make /orchestrate's account of its own work true and cheap: a skip verdict that reaches the operator instead of three silent cycles, scaffolding paid once per task rather than once per phase, a revision that reaches a live dispatch, and a dependency-gated task that reads BLOCKED.",
+      "gate": "A solo /orchestrate on a blocked task reports its own reason on the first cycle; fixed per-phase overhead is paid once per task, with phase counts driven by the ordering constraints actually present; a revision rebriefs a live dispatch rather than stranding it; return metadata carries a state claim a later reader can check for freshness; and a dependency-gated task reads BLOCKED.",
       "progress": {
         "status": "planned",
-        "note": "Both ready and in disjoint extension trees; the Logos Manual is the first live consumer of the logos rules."
+        "note": "809 leads and is ready; the chain is serialized on the planner and the postflight every member rewrites, so one dispatch carries it."
       },
       "review": {
         "state": "none"
@@ -7176,33 +7122,14 @@
       "batches": [
         {
           "task_ids": [
-            830,
-            813
+            809,
+            794,
+            814,
+            816,
+            820
           ],
-          "description": "Two extension-owned conventions: Logos Typst house rules, a clean tree before a rebuild",
-          "rationale": "Two members, both ready, no edges, and co-batched on a shared theme rather than shared files: each exists because a consumer had to ask for the same thing by hand -- one set of conventions for every agent writing a Logos manual in Typst, and a commit before a rebuild that a session had to be told to make across four changed files. Declared scopes are disjoint (the new logos extension tree and the extensions README, against the nix extension's two tool guides, its rule and its preflight script). Width 2 with a reason: 775 was considered and left in no batch, because quieting a presentation surface is neither extension-owned convention work nor a measured cost of this class. No --hard: neither state-checkable criterion applies, since no member carries a formal-verification task_type and neither is literature-based implementation."
-        }
-      ]
-    },
-    {
-      "id": "M4",
-      "title": "Close the commit-layer and detector chain the slice size bar waits on",
-      "aim": "Settle which paths a phase commit may drop and from which root, detect a phase that closed without its commit, stop a dispatch own redeploy invalidating its completion, and declare generated paths so a slice diff counts hand-written lines.",
-      "gate": "The containment, parity, divergence and source-store chain through git-commit-scoped.sh is closed to its refusal diagnostic; a phase closing without its own commit is detected against a named expected ref; a dispatch own redeploy no longer invalidates its completion; the git-management surfaces carry one consolidated contract; and generated paths are declared so a slice diff collapses them.",
-      "progress": {
-        "status": "active",
-        "note": "Every chain member except the generated-path declaration has landed; that one waits on the cycle-budget repair, sited in no batch."
-      },
-      "review": {
-        "state": "none"
-      },
-      "batches": [
-        {
-          "task_ids": [
-            655
-          ],
-          "description": "The last gate clause: declare generated paths, held behind the live cycle-budget repair",
-          "rationale": "Width 1 and deliberately so: every other member of the git-commit-scoped.sh chain has landed and left this batch, and no other live task declares git-commit-scoped.sh, git-staging-scope.md or orchestrate-cycle-postflight.sh. The one remaining member's open predecessor is the orchestrator cycle-budget repair, resumable from PARTIAL and sited in no batch, so this batch renders no command until that lands -- an ORDERING CONSTRAINT, never grounds to pad the batch or to move the member out of the gate clause it belongs to."
+          "description": "One serialized chain: the dropped triage verdict, the per-phase cost, then the status-model redesign",
+          "rationale": "Five members, one serialized chain after two serialization edges authored this pass (816 after 814, 820 after 816). The chain is forced by territory, not by theme: 809 and 794 both declare orchestrate-cycle-plan.sh; 794, 814, 816 and 820 all declare skill-orchestrate/SKILL.md, and 814, 816 and 820 additionally declare orchestrate-cycle-postflight.sh. SKILL.md is a hub path and was deliberately NOT used as grounds for an edge -- only the specific-path collisions on orchestrate-cycle-postflight.sh were. 809 is the only ready member and the chain's head; it is also the predecessor of 655 in the commit-layer milestone, which is why this milestone sits above that one. 820 is far larger than its four siblings (a 14-file status-model redesign carrying a second co-equal goal about held-task resumption) and sits last on purpose: every earlier member's edit to the postflight and the planner should be in place before the model over them is redesigned. No --hard: no member is a formal-verification task_type and none is literature-based, the only two state-checkable criteria. 815 and 817 were considered for a second batch and left in no batch instead -- they depend on both 794 here and 533 in the Lean milestone below, so no batch over them is dependency-closed, and siting them here would read as a claim that this milestone waits on that one."
         }
       ]
     },
@@ -7234,32 +7161,6 @@
       ]
     },
     {
-      "id": "M24",
-      "title": "The solver extension disposes what it rents, and owns no diverged copy",
-      "aim": "The solver capability extension landed with cloud offload, a cost model and implicit routing, and is loaded here. What remains before review: a teardown that trusted an identifier it can lose and left two rented servers up, and a git-tracked .opencode copy diverged from a renamed source store.",
-      "gate": "Offload teardown is driven by the owned-resource listing, so no run leaves a rented server up when provisioning returns an empty identifier; and the diverged git-tracked .opencode z3 copy carries a landed ruling, either its removal or its coverage by a gate that names it.",
-      "progress": {
-        "status": "closed",
-        "closed": "2026-12-12",
-        "note": "Both residues landed: teardown is driven by the unconditional owned-resource listing, and the diverged .opencode z3 copy is deleted."
-      },
-      "review": {
-        "state": "prepared",
-        "updated": "2026-12-10"
-      },
-      "batches": [],
-      "gate_evidence": [
-        {
-          "clause": "teardown is driven by the label-scoped owned-resource listing, consulted unconditionally rather than gated on a returned identifier",
-          "check_command": "grep -qE '^[[:space:]]*owned=\"\\$\\(provider_list_owned' agent-system/extensions/solver/scripts/lib/solver-offload-dispose-lib.sh"
-        },
-        {
-          "clause": "the diverged git-tracked .opencode z3 copy carries its landed ruling: no tracked file remains under it",
-          "check_command": "test -z \"$(git ls-files .opencode/extensions/z3)\""
-        }
-      ]
-    },
-    {
       "id": "M12",
       "title": "The verification battery means what it says, and narrows to what an edit touched",
       "aim": "Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.",
@@ -7277,6 +7178,82 @@
           ],
           "description": "Battery truth in one dispatch: the cost verdict, the stale roster row, the fixture-identity guard",
           "rationale": "Three members, dependency-closed, with the cost consumer resumable from PARTIAL and the roster-staleness check behind it inside the batch. The landed members were dropped rather than retained: each is archived or terminal, and a batch id that outlives its own numbering is the defect this pass clears. 768 is added from no batch -- the test-suite git guard is battery territory, it leaked a fixture identity into two real repositories, it declares no dependency and is ready today, and it brings the batch back to the advisory width floor of three. Narrowing is still miscalibrated with no task filed."
+        }
+      ]
+    },
+    {
+      "id": "M4",
+      "title": "Close the commit-layer and detector chain the slice size bar waits on",
+      "aim": "Settle which paths a phase commit may drop and from which root, detect a phase that closed without its commit, stop a dispatch own redeploy invalidating its completion, and declare generated paths so a slice diff counts hand-written lines.",
+      "gate": "The containment, parity, divergence and source-store chain through git-commit-scoped.sh closes at its refusal diagnostic; a phase closing without its commit is detected against a named expected ref; a dispatch's redeploy no longer invalidates completion; a phase commit disposes of a declared uncommittable path rather than failing; and generated paths are declared so a slice diff collapses them.",
+      "progress": {
+        "status": "active",
+        "note": "833 is ready and leads; 655 follows it on git-commit-phase.sh and still waits on the triage repair sited in the dispatch-truth milestone."
+      },
+      "review": {
+        "state": "none"
+      },
+      "batches": [
+        {
+          "task_ids": [
+            833
+          ],
+          "description": "A batch of one: the phase commit's own refusal on a declared uncommittable path, ready today",
+          "rationale": "Split from 655 after measuring the rendering: a single batch holding both printed `No command until 809 lands` and no /orchestrate line at all, because the renderer suppresses the command whenever ANY member carries an out-of-batch open predecessor -- so 833, which is ready with no predecessors, became undispatchable by its own co-membership. As a batch of one it renders a line an operator can run today. The edge 655 -> 833 authored this pass still holds and is what orders the two: both declare git-commit-phase.sh and nothing ordered them."
+        },
+        {
+          "task_ids": [
+            655
+          ],
+          "description": "The generated-path declaration alone: it waits on 833 above and on the triage repair",
+          "rationale": "Width 1 by necessity, not by choice: 655's twelve predecessors include 833 in the batch above and 809 in the dispatch-truth milestone above that, so nothing admissible can share it. Kept as its own batch rather than left out of the roadmap because it is the last open clause of this milestone's gate."
+        }
+      ]
+    },
+    {
+      "id": "M27",
+      "title": "One warm machine solves many targets, and a plan declares what it pays for",
+      "aim": "Make remote solving economical rather than one rental per target: one warm machine builds many targets in a run, a warm queue serves solving across a cycle, and a plan phase declares the solving sites it will pay for.",
+      "gate": "One run builds multiple targets on one warm machine with cost attributed per target; a warm machine serves solving requests across tasks within a cycle; and a plan phase declares its solving sites, enforced at plan time.",
+      "progress": {
+        "status": "active",
+        "note": "One warm machine now builds many targets; the cross-task warm queue and the plan-time solving-site declaration are what remain."
+      },
+      "review": {
+        "state": "none"
+      },
+      "batches": [
+        {
+          "task_ids": [
+            810,
+            812,
+            822
+          ],
+          "description": "Economy as one ordered chain: a rental serves many targets, a plan says what it pays for",
+          "rationale": "Three members in a strict order already carried by the graph: 810 follows 827, 812 follows 810 and 827, 822 follows 810. 810 and 812 both declare solver-offload-run.sh and cloud-offload.md, which is precisely why they are co-batched rather than separated -- the edge between them turns that overlap into an in-batch ordering constraint wave dispatch serializes, instead of two batches writing the same files in the same wave. Not dependency-closed: its head waits on 827 in the safety milestone above, so lint findings (g) and (h) fire and the renderer prints no command until 827 lands. That is an ordering constraint, not grounds to move 827 down here or to pad this batch -- the same treatment the slice milestone's coherence record already carries. 808 is deliberately excluded: it is PARTIAL with its own premise refuted by its own research, and its Phase 1 takes 47-minute local Lean solves as measurements, so co-batching it with compute-heavy siblings starved it to between 0.2 and 3.4 GiB available and poisoned its own figures."
+        }
+      ]
+    },
+    {
+      "id": "M2",
+      "title": "Sapience linked projects, capture activation and collaborator access",
+      "aim": "Make a linked repository workable by a second person, and let extension activation alone decide a repo capture: a collaborator setup that needs no help, a coupling that seeds once instead of asserting forever, and a toggle that turns a repo back on.",
+      "gate": "A collaborator with their own account and a plain Claude Code install goes from a fresh clone of a linked repo to a verified project note without help; and extension activation seeds a repo capture once, never re-asserting it, with a which-key toggle to turn it back on.",
+      "progress": {
+        "status": "active",
+        "note": "The link decides every write and read and the token is out of the MCP entry; collaborator setup and the once-only capture seed remain."
+      },
+      "review": {
+        "state": "none"
+      },
+      "batches": [
+        {
+          "task_ids": [
+            679,
+            730
+          ],
+          "description": "Only two live members: collaborator setup behind the capture coupling it depends on",
+          "rationale": "Width 2 because only two live tasks remain under this gate -- the which-key toggle has landed and left the batch -- and nothing else in the backlog declares the sapience linked-project territory. Dependency-closed: the collaborator setup follows the capture coupling inside the batch and the coupling is resumable from PARTIAL, so the rendered command runs today. No --hard: neither state-checkable criterion applies (no formal-verification task_type, not literature-based implementation)."
         }
       ]
     },
@@ -7315,60 +7292,13 @@
       ]
     },
     {
-      "id": "M2",
-      "title": "Sapience linked projects, capture activation and collaborator access",
-      "aim": "Make a linked repository workable by a second person, and let extension activation alone decide a repo capture: a collaborator setup that needs no help, a coupling that seeds once instead of asserting forever, and a toggle that turns a repo back on.",
-      "gate": "A collaborator with their own account and a plain Claude Code install goes from a fresh clone of a linked repo to a verified project note without help; and extension activation seeds a repo capture once, never re-asserting it, with a which-key toggle to turn it back on.",
-      "progress": {
-        "status": "active",
-        "note": "The link decides every write and read and the token is out of the MCP entry; collaborator setup and the once-only capture seed remain."
-      },
-      "review": {
-        "state": "none"
-      },
-      "batches": [
-        {
-          "task_ids": [
-            679,
-            730
-          ],
-          "description": "Only two live members: collaborator setup behind the capture coupling it depends on",
-          "rationale": "Width 2 because only two live tasks remain under this gate -- the which-key toggle has landed and left the batch -- and nothing else in the backlog declares the sapience linked-project territory. Dependency-closed: the collaborator setup follows the capture coupling inside the batch and the coupling is resumable from PARTIAL, so the rendered command runs today. No --hard: neither state-checkable criterion applies (no formal-verification task_type, not literature-based implementation)."
-        }
-      ]
-    },
-    {
-      "id": "M13",
-      "title": "The local email stack moves from Himalaya to notmuch",
-      "aim": "Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer under the preserved UI layer, then delete the himalaya tree it supersedes.",
-      "gate": "The port manifest comes from a measured audit of the himalaya tree; notmuch.nvim and its data-layer adapter are installed; the preserved UI layer and the leader-m keymaps run on the adapter; the retained tests pass; the surviving docs state the current design rather than a draft lineage; and the himalaya tree is gone.",
-      "progress": {
-        "status": "planned",
-        "note": "A strict chain in one dispatch; the audit produces the manifest the rest implement against, docs consolidation included."
-      },
-      "batches": [
-        {
-          "task_ids": [
-            718,
-            719,
-            720,
-            721,
-            722,
-            801
-          ],
-          "description": "The himalaya-to-notmuch port as one chain: audit, adapter, UI, keymaps, docs, deletion",
-          "rationale": "Six members, fully dependency-closed with the audit as its single ready head. A strict chain is still one batch: wave dispatch serializes it correctly. The docs-consolidation member is co-batched rather than left in no batch because its docs tree sits inside the audit's declared file_scope (lua/neotex/plugins/tools/himalaya/), which every downstream member rewrites; leaving it outside would be an unordered overlap writing the same tree in the same wave. Its edge on the audit is already in the graph and no further edge was authored: whether the docs consolidation precedes the tree retirement or follows it is a question the audit settles, and an invented edge would decide it here instead. That open question is carried in the task's own roadmap_annotation."
-        }
-      ]
-    },
-    {
       "id": "M18",
       "title": "What the system says about its own backlog and its own docs is true",
       "aim": "Make the system self-description trustworthy: a topic taxonomy that classifies rather than guesses, duplicate and stranded-record verdicts that hold, and standards documents that conform to the rules they state.",
-      "gate": "The agent-system / core-agent-system boundary carries a documented rule or is folded, with every record classified; a low-specificity shared path stops producing duplicate-of-open; stranded research is flagged; a research report names the doc-sync surfaces it stales; the cycle check --deep requirement is stated at every call site; and the census standard names the derived-percentage bug class.",
+      "gate": "The agent-system / core-agent-system boundary carries a documented rule or is folded, with every record classified; a low-specificity shared path stops producing duplicate-of-open; the backlog-check filter stops failing closed on a mature backlog; stranded research is flagged; the --deep cycle check is stated at every call site; and the census standard names the derived-percentage bug class.",
       "progress": {
         "status": "planned",
-        "note": "Four of five members ready; 566 follows 480 by edge. The topic ruling leads: two topics carry most of the backlog with no dividing rule."
+        "note": "Five of six members ready; 566 follows 480 by edge. The topic ruling leads: two topics carry most of the backlog with no dividing rule."
       },
       "review": {
         "state": "none"
@@ -7380,32 +7310,11 @@
             559,
             480,
             566,
-            640
+            640,
+            757
           ],
-          "description": "Five self-description defects: the topic rule, the false verdicts, then the doc conformance",
-          "rationale": "Five members, dependency-closed, four ready heads, with the cycle-check documentation behind the stranded-research detector by edge. The doc-link repair and the research-report doc-sync surface have landed and left the batch; both came from a retired standards-conformance milestone whose remaining member, the census-standard record, is still here. The cycle-check member stays with the detector it shares validate-state.sh with, so the pair runs as a sequence inside one batch rather than as an unordered overlap split across milestones."
-        }
-      ]
-    },
-    {
-      "id": "M14",
-      "title": "Extension-owned gates and hooks: promote cslib, rule the books hook",
-      "aim": "Move the lint, CI and standards gates proved out in cslib up into the lean extension and core so every repository those extensions deploy into gets them without a per-repo copy, and rule whether a books reconciliation postflight hook is warranted.",
-      "gate": "The Mathlib lint/CI toolchain cluster is promoted out of cslib with no duplicate copy left behind; /vet is a repo-agnostic standards-conformance gate in core driven by repo-level declarations; and the books reconciliation postflight lifecycle hook carries a ruling, implemented only if the ruling is yes.",
-      "progress": {
-        "status": "planned",
-        "note": "530 and 384 are ready and the promotion chain follows 530. The copyright-header rule and /reconcile landed."
-      },
-      "batches": [
-        {
-          "task_ids": [
-            530,
-            384,
-            728,
-            729
-          ],
-          "description": "Land the context extensions and the books hook ruling, then promote the cslib gate cluster",
-          "rationale": "Absorbs the retired books-reconciliation milestone, whose single open member was a lifecycle-hook ruling on an extension-owned surface - the same class of decision as generalizing /vet out of cslib - and did not justify a milestone holding one task. Four members, dependency-closed, two ready heads."
+          "description": "Six self-description defects: the topic rule, the false verdicts and the dead backlog filter",
+          "rationale": "757 added this pass. It belongs beside 559: both are the backlog-check surface, and 757's defect makes 559's symptom worse -- backlog-prompt-filter.sh fails CLOSED on a mature backlog, so every low-confidence match prompts and exactly the duplicate verdicts 559 repairs go unsuppressed. 757 declares no file_scope, so no collision could be computed for it; its landing target (backlog-prompt-filter.sh) is named in its own description and appears in none of the other five members' declared scopes. Width 6, dependency-closed, five ready members."
         }
       ]
     },
@@ -7435,10 +7344,10 @@
       "id": "M22",
       "title": "What /slice still owes its operator after the first real series",
       "aim": "Close what the first pushed series exposed: preparation offered instead of a refusal, a defined disposition for re-cutting a slice whose pull request is already open, and coherence recorded as the boundary criterion.",
-      "gate": "/slice offers to create a preparation task from its existing sign-off prompt instead of stopping at a refusal; the disposition for re-cutting a slice already in state open is defined, implemented and covered by the suite; a grant authorizes merging a pushed series and the prohibition names merging explicitly; and the size bar is recorded as descriptive reporting subordinate to coherence.",
+      "gate": "/slice offers a preparation task from its own sign-off prompt instead of a refusal; the disposition for re-cutting a slice already open is defined and covered by the suite; a grant authorizes merging a pushed series, the prohibition names merging explicitly, and the orchestrator eager-load total is back under its recorded baseline; and the size bar is descriptive, subordinate to coherence.",
       "progress": {
         "status": "active",
-        "note": "The three series defects landed; the merge the series now needs is unauthorized, and the coherence record follows the port design."
+        "note": "754 is ready and leads; 755 and 769 both rewrite pr-prohibition.md, so the grant, the prohibition text and the budget trim run in sequence."
       },
       "review": {
         "state": "none"
@@ -7447,10 +7356,11 @@
         {
           "task_ids": [
             754,
-            755
+            755,
+            769
           ],
-          "description": "What the pushed series needs next: a grant that authorizes a merge, and the prohibition saying so",
-          "rationale": "Refilled after its three slice-series defects landed and left it empty, rather than removed: the first pushed series was verified ready to merge and no grant form authorizes a merge, which is exactly what /slice still owes its operator after that series. Both members move in from no batch and share the git-surface territory (please-grant.sh, please.md, guard-gh-write.sh, pr-prohibition.md), ordered by an edge already in the graph, and the batch is dependency-closed with the grant extension ready today. Width 2: the eager-load-budget task also follows the prohibition record, but only as a serialization on pr-prohibition.md -- its own subject is the orchestrator context budget, so including it would widen this milestone past its gate."
+          "description": "The merge the pushed series needs, and the budget the prohibition text it edits must fit",
+          "rationale": "769 added this pass on territory, not theme: it already carries a dependency_rationale of kind shared_file_territory_ordering against 755, and both declare rules/pr-prohibition.md -- 755 writes the merging clause into that file and 769 must trim the same file back under the eager-load baseline it breached. Dispatching them in separate batches would measure the budget against a file about to grow again. 769 also clears the one standing verify-deploy red named in the battery milestone's gate; it is sited here rather than there because its only open predecessor is 755, and siting it there would put a predecessor milestone below its own consumer."
         },
         {
           "task_ids": [
@@ -7458,6 +7368,75 @@
           ],
           "description": "The coherence-criterion record alone: it waits on 747 in the milestone above",
           "rationale": "Width 1, and kept out of batch 1 so that batch renders a runnable command. Kept in this milestone rather than beside 747 because its subject is the slice boundary criterion and not the port: the 749 <- 747 edge is a serialization on specs/state.json written by the last orchestrate run, and the Gate Catalogue is explicit that an unmet predecessor is an ordering constraint, never grounds to move a task out of the batch it belongs to."
+        }
+      ]
+    },
+    {
+      "id": "M14",
+      "title": "Extension-owned gates and hooks: promote cslib, rule the books hook",
+      "aim": "Move the lint, CI and standards gates proved out in cslib up into the lean extension and core so every repository those extensions deploy into gets them without a per-repo copy, and rule whether a books reconciliation postflight hook is warranted.",
+      "gate": "The Mathlib lint/CI toolchain cluster is promoted out of cslib with no duplicate copy left behind; /vet is a repo-agnostic standards-conformance gate in core driven by repo-level declarations; and the books reconciliation postflight lifecycle hook carries a ruling, implemented only if the ruling is yes.",
+      "progress": {
+        "status": "planned",
+        "note": "530 and 384 are ready and the promotion chain follows 530. The copyright-header rule and /reconcile landed."
+      },
+      "batches": [
+        {
+          "task_ids": [
+            530,
+            384,
+            728,
+            729
+          ],
+          "description": "Land the context extensions and the books hook ruling, then promote the cslib gate cluster",
+          "rationale": "Absorbs the retired books-reconciliation milestone, whose single open member was a lifecycle-hook ruling on an extension-owned surface - the same class of decision as generalizing /vet out of cslib - and did not justify a milestone holding one task. Four members, dependency-closed, two ready heads."
+        }
+      ]
+    },
+    {
+      "id": "M29",
+      "title": "An extension carries the house rules its consumers keep asking for by hand",
+      "aim": "Put a convention a consumer asks for repeatedly into the extension that owns it: Logos Typst manual house rules in a new logos extension over typst, and a clean-tree recommendation before a NixOS rebuild in the nix extension.",
+      "gate": "A logos extension exists over typst carrying a manifest, docs and index entries plus a paths-scoped rule that reaches every agent working under a typst/ directory; and the nix extension recommends a clean git tree before a rebuild at its own preflight rather than leaving the operator to ask.",
+      "progress": {
+        "status": "planned",
+        "note": "Both ready and in disjoint extension trees; the Logos Manual is the first live consumer of the logos rules."
+      },
+      "review": {
+        "state": "none"
+      },
+      "batches": [
+        {
+          "task_ids": [
+            830,
+            813
+          ],
+          "description": "Two extension-owned conventions: Logos Typst house rules, a clean tree before a rebuild",
+          "rationale": "Two members, both ready, no edges, and co-batched on a shared theme rather than shared files: each exists because a consumer had to ask for the same thing by hand -- one set of conventions for every agent writing a Logos manual in Typst, and a commit before a rebuild that a session had to be told to make across four changed files. Declared scopes are disjoint (the new logos extension tree and the extensions README, against the nix extension's two tool guides, its rule and its preflight script). Width 2 with a reason: 775 was considered and left in no batch, because quieting a presentation surface is neither extension-owned convention work nor a measured cost of this class. No --hard: neither state-checkable criterion applies, since no member carries a formal-verification task_type and neither is literature-based implementation."
+        }
+      ]
+    },
+    {
+      "id": "M13",
+      "title": "The local email stack moves from Himalaya to notmuch",
+      "aim": "Replace the Himalaya-CLI-backed email plugin with a notmuch.nvim data layer under the preserved UI layer, then delete the himalaya tree it supersedes.",
+      "gate": "The port manifest comes from a measured audit of the himalaya tree; notmuch.nvim and its data-layer adapter are installed; the preserved UI layer and the leader-m keymaps run on the adapter; the retained tests pass; the surviving docs state the current design rather than a draft lineage; and the himalaya tree is gone.",
+      "progress": {
+        "status": "planned",
+        "note": "A strict chain in one dispatch; the audit produces the manifest the rest implement against, docs consolidation included."
+      },
+      "batches": [
+        {
+          "task_ids": [
+            718,
+            719,
+            720,
+            721,
+            722,
+            801
+          ],
+          "description": "The himalaya-to-notmuch port as one chain: audit, adapter, UI, keymaps, docs, deletion",
+          "rationale": "Six members, fully dependency-closed with the audit as its single ready head. A strict chain is still one batch: wave dispatch serializes it correctly. The docs-consolidation member is co-batched rather than left in no batch because its docs tree sits inside the audit's declared file_scope (lua/neotex/plugins/tools/himalaya/), which every downstream member rewrites; leaving it outside would be an unordered overlap writing the same tree in the same wave. Its edge on the audit is already in the graph and no further edge was authored: whether the docs consolidation precedes the tree retirement or follows it is a question the audit settles, and an invented edge would decide it here instead. That open question is carried in the task's own roadmap_annotation."
         }
       ]
     },
@@ -7481,6 +7460,104 @@
           ],
           "description": "The zero-result degraded-signal contract and the Zotero export",
           "rationale": "Two members, dependency-closed and both ready. The retrieval-contract member absorbed an earlier diagnosis record, which is why this batch is two wide rather than three; the Zotero export remains disjoint from it in both subject and declared paths."
+        }
+      ]
+    },
+    {
+      "id": "M26",
+      "title": "A cloud-built proof is witnessed locally, not reported by the remote machine",
+      "aim": "Make a transported solve replay on a real local control, so the local toolchain accepts cloud-built artifacts without re-solving. Every run on record reports verify=FAIL, which leaves only paying the full cost twice or taking the remote machine's word that the proof checked.",
+      "gate": "A transported solve replays on a real control with the replay gate passing, so the local toolchain accepts the cloud-built artifacts without re-solving and without the remote machine's own report standing in for a local check.",
+      "progress": {
+        "status": "closed",
+        "note": "The replay gate passed on a real control and the owner accepted that run as witnessed; no local re-solve was needed to believe it.",
+        "closed": "2026-12-12"
+      },
+      "review": {
+        "state": "prepared",
+        "updated": "2026-12-12"
+      },
+      "batches": []
+    },
+    {
+      "id": "M25",
+      "title": "Nothing rented is lost, and nothing billed goes unreported",
+      "aim": "Close the harms the paid offload runs measured: a session reaping another session's records, spend the ledger under-reports, uncapped rentals, an unbounded build the kernel OOM-killed, a snapshot its own trap destroyed, a capacity check that cannot refuse.",
+      "gate": "A no-run_id reap touches only its own session's records, with an orphaned one still reclaimable; every close path records a cost or an explicit unknown; a cumulative check refuses an unbounded chain of rentals; the run builds under a bounded module list and refuses rather than reports; a created snapshot survives its own run; and the capacity check can fail before a doomed provision.",
+      "progress": {
+        "status": "closed",
+        "note": "All six clauses landed across four tasks; three carry executable evidence here, the reap-scoping and bounded-build clauses do not.",
+        "closed": "2026-12-12"
+      },
+      "review": {
+        "state": "prepared",
+        "updated": "2026-12-12"
+      },
+      "batches": [],
+      "gate_evidence": [
+        {
+          "clause": "A cumulative ceiling is read from policy and checked on every renting path",
+          "check_command": "bash agent-system/extensions/solver/scripts/tests/test-solver-offload-policy.sh >/dev/null 2>&1 && grep -q campaign_ceiling_check agent-system/extensions/solver/scripts/solver-offload-run.sh && grep -q campaign_ceiling_check agent-system/extensions/solver/scripts/solver-offload-snapshot.sh"
+        },
+        {
+          "clause": "A created snapshot survives its own run's label-scoped disposal",
+          "check_command": "bash agent-system/extensions/solver/scripts/tests/test-solver-offload-dispose.sh >/dev/null 2>&1"
+        },
+        {
+          "clause": "The capacity check can fail before a doomed provision",
+          "check_command": "bash agent-system/extensions/solver/scripts/tests/test-solver-offload-preflight-shape.sh >/dev/null 2>&1"
+        }
+      ]
+    },
+    {
+      "id": "M24",
+      "title": "The solver extension disposes what it rents, and owns no diverged copy",
+      "aim": "The solver capability extension landed with cloud offload, a cost model and implicit routing, and is loaded here. What remains before review: a teardown that trusted an identifier it can lose and left two rented servers up, and a git-tracked .opencode copy diverged from a renamed source store.",
+      "gate": "Offload teardown is driven by the owned-resource listing, so no run leaves a rented server up when provisioning returns an empty identifier; and the diverged git-tracked .opencode z3 copy carries a landed ruling, either its removal or its coverage by a gate that names it.",
+      "progress": {
+        "status": "closed",
+        "closed": "2026-12-12",
+        "note": "Both residues landed: teardown is driven by the unconditional owned-resource listing, and the diverged .opencode z3 copy is deleted."
+      },
+      "review": {
+        "state": "prepared",
+        "updated": "2026-12-10"
+      },
+      "batches": [],
+      "gate_evidence": [
+        {
+          "clause": "teardown is driven by the label-scoped owned-resource listing, consulted unconditionally rather than gated on a returned identifier",
+          "check_command": "grep -qE '^[[:space:]]*owned=\"\\$\\(provider_list_owned' agent-system/extensions/solver/scripts/lib/solver-offload-dispose-lib.sh"
+        },
+        {
+          "clause": "the diverged git-tracked .opencode z3 copy carries its landed ruling: no tracked file remains under it",
+          "check_command": "test -z \"$(git ls-files .opencode/extensions/z3)\""
+        }
+      ]
+    },
+    {
+      "id": "M19",
+      "title": "The extension loader trusts its project root",
+      "aim": "Settle what counts as a legitimate project root at load time, so no load writes a ledger outside the tree it deploys into, and give the loader picker a settings-defaults surface.",
+      "gate": "No load, unload, reload or resync writes .claude-extensions.json to a directory that is not the root of the tree being deployed into; and the loader picker carries a settings-defaults surface.",
+      "progress": {
+        "status": "closed",
+        "closed": "2026-12-06",
+        "note": "No loader entry point resolves a project root inside a source store, and the picker carries the governed-defaults surface."
+      },
+      "review": {
+        "state": "prepared",
+        "updated": "2026-12-06"
+      },
+      "batches": [],
+      "gate_evidence": [
+        {
+          "clause": "No load, unload, reload or resync resolves a project root from bare cwd, and a source-store-nested root is refused",
+          "check_command": "grep -q 'M.resolve_project_dir' lua/neotex/plugins/ai/shared/extensions/state.lua && ! grep -q 'opts.project_dir or vim.fn.getcwd()' lua/neotex/plugins/ai/shared/extensions/init.lua"
+        },
+        {
+          "clause": "The loader picker carries the governed-defaults surface",
+          "check_command": "grep -q 'Defaults\\]' lua/neotex/plugins/ai/claude/commands/picker/display/entries.lua && grep -q 'outputStyle' lua/neotex/plugins/ai/shared/extensions/loader.lua"
         }
       ]
     },
@@ -7515,32 +7592,6 @@
         {
           "clause": "leader-ad opens the dashboard over the repo registry",
           "check_command": "grep -q 'Sf1Dashboard' lua/neotex/plugins/editor/which-key.lua && test -f lua/neotex/plugins/ai/sapience/dashboard.lua && test -f lua/neotex/plugins/ai/shared/extensions/repo_registry.lua"
-        }
-      ]
-    },
-    {
-      "id": "M19",
-      "title": "The extension loader trusts its project root",
-      "aim": "Settle what counts as a legitimate project root at load time, so no load writes a ledger outside the tree it deploys into, and give the loader picker a settings-defaults surface.",
-      "gate": "No load, unload, reload or resync writes .claude-extensions.json to a directory that is not the root of the tree being deployed into; and the loader picker carries a settings-defaults surface.",
-      "progress": {
-        "status": "closed",
-        "closed": "2026-12-06",
-        "note": "No loader entry point resolves a project root inside a source store, and the picker carries the governed-defaults surface."
-      },
-      "review": {
-        "state": "prepared",
-        "updated": "2026-12-06"
-      },
-      "batches": [],
-      "gate_evidence": [
-        {
-          "clause": "No load, unload, reload or resync resolves a project root from bare cwd, and a source-store-nested root is refused",
-          "check_command": "grep -q 'M.resolve_project_dir' lua/neotex/plugins/ai/shared/extensions/state.lua && ! grep -q 'opts.project_dir or vim.fn.getcwd()' lua/neotex/plugins/ai/shared/extensions/init.lua"
-        },
-        {
-          "clause": "The loader picker carries the governed-defaults surface",
-          "check_command": "grep -q 'Defaults\\]' lua/neotex/plugins/ai/claude/commands/picker/display/entries.lua && grep -q 'outputStyle' lua/neotex/plugins/ai/shared/extensions/loader.lua"
         }
       ]
     },
