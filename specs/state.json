@@ -434,7 +434,7 @@
     {
       "project_number": 812,
       "project_name": "cross_task_warm_solving_queue",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "topic": "cloud-offload",
       "description": "Drain a whole batch's cloud-sited solving work through one warm rented machine, in one continuous sequence, instead of one provision and teardown per phase -- so a large solver-intensive batch is economical rather than merely possible.\n\nTHE AIM, STATED BY THE OPERATOR. Avoid occupying the local machine with computational work that belongs on rented hardware; run low-intensity, fast work locally; and stack the rest into a single continuous sequence of requests against a machine kept warm for the duration, rather than paying a provision, a teardown and an hourly minimum per target.\n\nWHAT ALREADY EXISTS, AND WHAT IT IS NOT. The \"warm image\" in context/project/solver/domain/cloud-offload.md is a DISK SNAPSHOT, not a live machine: scripts/solver-offload-snapshot.sh pays the cold dependency build once, snapshots it with a fingerprint stamped into the description, and destroys the machine; later runs provision FROM that snapshot and so skip the dependency build. That saves setup time, not provisioning. Every run remains one-shot: cloud-offload.md states \"every target is a server this same run created and destroys within the hour\", and --run-id resumption is crash recovery rather than stacking. So the economical-batch property the operator wants does not exist yet at either layer.\n\nTHE TWO LAYERS, AND WHY THIS IS THE SECOND. Multi-target-per-run is the transport-layer half and has its own task: one provision, several Lake targets, one teardown. THIS task is the orchestrator-layer half: collecting every cloud-sited solving target ACROSS the tasks of an orchestrate batch and dispatching them as one warm sequence. The two compose; this one is pointless without the first, which is why the dependency edge exists. It may also turn out that multi-target-per-run alone is sufficient for realistic batches, in which case the honest outcome of this task is to say so and close rather than to build a scheduler nobody needs -- establish that before building.\n\nWHAT HAS TO BE DECIDED, NOT JUST BUILT. (1) Where the collection happens: scripts/orchestrate-cycle-plan.sh already composes per-task dispatch and knows the batch membership, but a solving target is named inside a PLAN PHASE, which the orchestrator deliberately does not read (the Context Flatness Constraint in skills/skill-orchestrate/SKILL.md forbids the lead reading plans). So either phases must declare their cloud targets somewhere the orchestrator may read, or the collection must happen inside a dispatched agent rather than the lead. This is the central design question and it is a real constraint, not a detail. (2) How a warm machine's lifetime is bounded and who guarantees disposal when the sequence spans several dispatches -- the current disposal guarantee is per-run and trap-based, and a machine outliving one run has no such owner. A leaked dedicated instance bills by the hour. (3) How the replay gate works across a sequence: today verify runs per run, immediately after unstage. (4) What happens when one target in the sequence fails: does the machine stay warm for the rest, and does the batch's own failure accounting change.\n\nCONSTRAINT WORTH KNOWING UP FRONT. The account's dedicated-vCPU limit was recorded as 19 and one ccx43 is 16, so there is no parallel fleet to schedule across; this is a serial queue on one machine, which simplifies the design and should be stated as a premise rather than rediscovered.\n\nDONE WHEN the collection site is decided against the Context Flatness Constraint with the decision recorded, a warm machine's lifetime and disposal owner are specified and tested without renting, and either a batch of cloud-sited targets demonstrably runs through one machine or the task records why multi-target-per-run alone already suffices.\n\nDELIVERABLE RULE: files written outside specs/ must not cite task numbers and must not narrate their own draft history; cite file names, line anchors, section headings or verified facts.",
@@ -450,7 +450,7 @@
         "agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md"
       ],
       "created": "2026-12-11T17:28:00Z",
-      "last_updated": "2026-12-13T23:47:14Z",
+      "last_updated": "2026-12-13T23:55:58Z",
       "audit_verdict": {
         "proposal": {
           "id": "cross_task_warm_solving_queue",
@@ -546,7 +546,35 @@
           "kind": "serialization"
         }
       },
-      "session_id": "sess_1797205600_935005_812"
+      "session_id": "sess_1797205600_935005",
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "The recommended design spans two extensions' source trees (core: orchestrate-cycle-plan.sh/orchestrate-build-dispatch.sh/skill-orchestrate/SKILL.md/plan-format.md; solver: solver-offload-run.sh/cloud-offload.md/dispose+runstate libs) with a real dependency order (harvester + plan-format field before Stage 3.5 consumption before any redeploy), plus live territory overlap with this cycle's concurrent siblings (809, 835, 836) on skill-orchestrate/SKILL.md and orchestrate-cycle-plan.sh-adjacent files, and a currently-open eager-load budget constraint (task 769) that narrative additions must route around.",
+        "evidence": [
+          "cross-extension edit (core + solver)",
+          "ordering dependency: harvester/field before consumer before redeploy",
+          "concurrent_siblings territory overlap on skill-orchestrate/SKILL.md and orchestrate-cycle-plan.sh",
+          "orchestrator eager-load budget already over baseline (task 769, open)",
+          "design decision only partially resolved this round (advisory-merge recommended, full lease mechanism explicitly deferred)"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 2,
+          "timestamp": "2026-12-13T23:55:58Z",
+          "disposition": "accepted"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "specs/812_cross_task_warm_solving_queue/reports/01_cross-task-warm-solving-queue.md",
+          "type": "report",
+          "summary": "Re-checks the premise against completed dependencies 810/827, finds multi-target-per-run solves within-task batching only, surfaces the no-offload-command-decision.md implicit-live-decision constraint as the real blocker to pre-dispatch collection, confirms the Context Flatness Constraint binds only the orchestrator lead's turn loop (not scripts it invokes), and recommends a narrower advisory-merge design gated on observed cross-task overlap rather than building a full warm-lease scheduler now."
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 801,
@@ -6645,7 +6673,7 @@
     {
       "project_number": 809,
       "project_name": "blocked_task_reason_reaches_operator",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "Surface a blocked task's own reason on the first cycle instead of dropping its triage verdict",
       "description": "A solo /orchestrate on a task whose status is `blocked` with an empty `dependencies[]` array dispatches nothing, reports no reason, and burns three silent cycles before stopping on a `convergence_guard` verdict whose cause list omits the actual cause. The operator gets no signal that the task needs a human.\n\nMEASURED, with the defect localized to two sites in one file. `scripts/orchestrate-cycle-plan.sh:3217` emits an `out_blocked_rows` entry carrying `triage_reason[$t]` for group `needs_human`, so a needs_human verdict reaches the operator. The group-dispatch switch beginning at `scripts/orchestrate-cycle-plan.sh:3198` has NO case arm for group `skip` at all, so a `skip` verdict falls through with no row, no log and no reason. That same file's degraded inline fallback table at line 2466 maps `blocked) triage_group[$t]=\"needs_human\"` -- the correct behaviour -- while the LIVE classifier, `scripts/orchestrate-triage-classify.sh`, returns `skip` for the same input. The live classifier and its own documented-parity fallback therefore disagree on exactly this row, and the live path is the silent one.\n\nReproduced end to end against a real blocked task (status `blocked`, `dependencies: []`): `orchestrate-triage-classify.sh mt <N>` returns `{\"group\":\"skip\",\"status\":\"blocked\",\"handoff_state\":\"blockers\",\"blocker_count\":1,\"reason\":\"task #<N> is blocked with no tracked dependencies; likely externally or manually blocked (mt skips)\"}`. That reason string is computed and then discarded. Three consecutive cycles each emitted `{\"dispatch\":[],\"aux_dispatch\":[],\"deferred\":[],\"blocked\":[],\"stop\":null}`. The third hit `CONVERGENCE_IDLE_LIMIT=3` and stopped with `stop_reason: \"convergence_guard\"`, whose message names six candidate causes (acquire-time lock conflict, orchestrate-build-dispatch.sh failure, identity-seq mismatch, identical-dispatch halt, H1 hard-mode phase-selection refusal, unresolvable project_name) plus a seventh deferred one -- none of them \"the task is blocked and needs a human\" -- and suggests `--allow-self-modifying`, which is irrelevant to this case.\n\nWHY THE EXISTING JUSTIFICATION DOES NOT HOLD: `scripts/orchestrate-triage-classify.sh`'s header paragraph (around lines 160-182) documents the `mt`-skips / `single`-escalates divergence as deliberate design, stating \"Converging `single` to `skip` here would introduce a new defect (a solo /orchestrate on a genuinely blocked task would do nothing at all), not fix one\". That reasoning depends on a solo invocation reaching a single-task engine's Stage 4 `#### State: blocked` handler, which always escalated to a human. `commands/orchestrate.md` records that engine as deleted, and `skills/skill-orchestrate/SKILL.md` states one engine drives every invocation -- \"a single task number is a batch of size one through the SAME four-move loop, no separate single-task code path\". So `mt` is the only engine, the `single` arm is unreachable, and that header's own stated audit discriminator (\"does the OTHER engine's own handler implement the divergence in its own code, or does only this shared table assert it?\") resolves to: only this shared table asserts it.\n\nDO:\n1. Change the live classifier's non-discharged `blocked` + `mt` row from `skip` to `needs_human`, so it agrees with the fallback table in orchestrate-cycle-plan.sh. Preserve the existing reason string -- it is already operator-useful, and the out_blocked_rows path carries it through unchanged.\n2. Rewrite the stale header paragraph to state the current single-engine design on its own terms, citing the single-engine fact and the fallback-parity requirement as durable anchors.\n3. Add an explicit `skip)` case arm to the group-dispatch switch that logs the dropped group and its task number, so a future verdict routed to a group with no arm is visible instead of invisible. This is the generalizing half: step 1 converges the specific row, step 3 ensures the next such drop announces itself.\n4. Extend the parity coverage under scripts/tests/ so this row is asserted. The classifier header references a \"Group 13 parity fixture in tests/test-orchestrate-cycle-plan.sh\" that asserts the fallback table and the live classifier agree; it evidently does not cover the blocked row, since they disagree there today. Determine whether the fixture omits `blocked` or asserts the wrong value, and close the coverage gap -- a passing parity fixture over a disagreeing pair is itself a finding worth recording in the summary.\n\nACCEPTANCE: a solo /orchestrate on a non-discharged blocked task with an empty `dependencies[]` array surfaces that task's own blocked reason in `blocked[]` on its FIRST cycle, not after three silent ones, and never reaches `convergence_guard` for this case. Both named test files pass. A group with no case arm in the dispatch switch produces a log line naming the group and task rather than silence.\n\nNON-GOALS: do not converge the DISCHARGED blocked case -- it already routes correctly via `previous_status` and both arms agree there. Do not weaken the `unknown` row, which the archived `orchestrate_eligibility_not_status_gated` report's Decision 3 leaves deliberately untouched. Do not widen into the handoff-relay knock-on described below; it was considered and deliberately kept out of scope.\n\nKNOWN KNOCK-ON, out of scope here and recorded for separate treatment: because no dispatch runs for such a task, no postflight runs, so nothing reads its `.orchestrator-handoff.json`. A real blocked task's handoff carried a populated `blockers[]` naming a genuine route decision; `pending_ask_user` stayed empty and the decision never reached the operator, who had to diagnose it by hand. Closing that gap touches skill-orchestrate/SKILL.md and the postflight boundary, so it belongs to its own task.\n\nDELIVERABLE RULE: files written outside specs/ must not cite task numbers and must not narrate their own draft history; cite file names, line anchors, section headings or verified facts.",
@@ -6714,8 +6742,8 @@
         },
         "degradations_count": 46
       },
-      "last_updated": "2026-12-13T23:53:32Z",
-      "session_id": "sess_1797205600_935005",
+      "last_updated": "2026-12-13T23:54:00Z",
+      "session_id": "sess_1797205600_935005_809",
       "route_verdict": {
         "verdict": "light_plan",
         "rationale": "Two one-line code changes plus mechanically localized test-file edits across four already-identified files; no open design question remains for a planner to resolve.",
@@ -6734,7 +6762,12 @@
           "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 1
+      }
     },
     {
       "project_number": 813,

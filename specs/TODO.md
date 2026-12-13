@@ -115,7 +115,7 @@ next_project_number: 837
 
 ### Orchestrate Triage
 
-809 [RESEARCHED] — Surface a blocked task's own reason on the first cycle...
+809 [PLANNING] — Surface a blocked task's own reason on the first cycle...
   └─ 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
 
 ### Nix Extension
@@ -129,7 +129,7 @@ next_project_number: 837
 ### Cloud Offload
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
-812 [RESEARCHING] — Drain a whole batch's cloud-sited solving work through one...
+812 [RESEARCHED] — Drain a whole batch's cloud-sited solving work through one...
 
 ### Uncategorized
 
@@ -692,10 +692,11 @@ The extension's content lints pass; every changed file is a source-store path, n
 ---
 
 ### 812. Cross task warm solving queue
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 810, Task 827
+- **Research**: [812_cross_task_warm_solving_queue/reports/01_cross-task-warm-solving-queue.md]
 
 **Description**: Drain a whole batch's cloud-sited solving work through one warm rented machine, in one continuous sequence, instead of one provision and teardown per phase -- so a large solver-intensive batch is economical rather than merely possible.
 
@@ -716,7 +717,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 809. Surface a blocked task's own reason on the first cycle instead of dropping its triage verdict
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: orchestrate-triage
 - **Dependencies**: None
