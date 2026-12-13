@@ -1,10 +1,118 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 9,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/810_multi_target_offload_run_one_warm_machine/summaries/01_multi-target-offload-run-summary.md",
+      "summary": "Six phases implemented and verified: TARGETS array threaded through the solver offload transport (run-record schema, replay-refusal diagnostic, solver-offload-run.sh, dry-run coverage, documentation), plus one bounded paid two-target live run against a corrected, verified repo path that settled the memory question for a small pair."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Threaded a TARGETS array through the solver offload transport so one rented machine builds several Lake targets per run instead of one machine per target, with membership-matched never-divided ledger/estimator cost attribution and an all-or-nothing replay gate; proved it under --dry-run across six phases, then settled the memory question with one real, bounded two-target live run (corrected from the plan's wrong repo path) that replayed cleanly at exactly one billed hour."
+  },
+  "modified_files": [
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/solver/README.md",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh",
+    "agent-system/extensions/solver/scripts/lib/solver-offload-toolchain-lib.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-estimate.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-ledger.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-estimate.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-ledger.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-runstate.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "jq's --jsonargs flag requires every trailing positional argument to already be valid JSON (e.g. a quoted string), so splicing a bash array of plain unquoted strings (target names, labels) into $ARGS.positional for a jq -n construction must use --args instead, which treats positionals as raw strings. Using --jsonargs on plain strings like 'Foo' fails to parse.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/810_multi_target_offload_run_one_warm_machine/summaries/01_multi-target-offload-run-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["jq", "jsonargs", "args", "ARGS.positional", "bash-array-to-jq"]
+    },
+    {
+      "content": "In a bash script executed top-to-bottom at the script's own top level (not inside a function body), a function must be TEXTUALLY DEFINED before any call site that invokes it, even though a call from inside another function's body can reference any sibling function regardless of definition order (by the time any function runs, every top-level 'function_name() { ... }' statement above it has already executed and registered the name). A new top-level helper added below its first use fails with 'command not found' at that first use, not a syntax error -- easy to miss since `bash -n` syntax-checks cleanly.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/810_multi_target_offload_run_one_warm_machine/summaries/01_multi-target-offload-run-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["bash", "function-definition-order", "command-not-found", "script-scope", "top-level-execution"]
+    },
+    {
+      "content": "Before spending real money renting cloud compute against a repository path named in a plan, re-verify the path and package name against live state rather than trusting the plan text: cross-check the target repository's own lakefile/package declaration AND the ledger's own historical run records' target_repo field for the same conceptual target names. In this case the plan's repo path (/home/benjamin/Projects/Logos) had zero matches for the stated package name anywhere in that repo, while every historical real run for that package name recorded a completely different target_repo (/home/benjamin/Projects/Sapience/sapience-hackathon), which did declare the exact package. A plan's carried file-path claim about an external repository is exactly the kind of fact the Carried-Figure Discipline requires re-deriving, not assuming, especially before a billed action.",
+      "category": "PATTERN",
+      "source_artifact": "specs/810_multi_target_offload_run_one_warm_machine/summaries/01_multi-target-offload-run-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["premise-verification", "repo-path", "carried-figure-discipline", "offload", "before-spending-money"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "the solver offload transport's real consuming repository for Controls* targets",
+      "value": "The repository that owns the LogosAgentSystems package and its small Controls* Lake targets (ControlsReach, ControlsReachCanComplete, ControlsExhausted, ControlsGenerated, etc.) is /home/benjamin/Projects/Sapience/sapience-hackathon, NOT /home/benjamin/Projects/Logos (which has no package of that name at all -- its real packages are Logos and sparkle). Confirmed via the repository's own lakefile.toml, and via every historical real-run ledger record's target_repo field.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "specs/810_multi_target_offload_run_one_warm_machine/issues.jsonl"
+    },
+    {
+      "subject": "a real two-target cloud offload measurement on ccx43/hel1",
+      "value": "Building ControlsReachCanComplete and ControlsExhausted together on one rented ccx43 (64GB RAM, 32GiB provisioned swap) via a single lake build --package LogosAgentSystems ControlsReachCanComplete ControlsExhausted invocation replayed cleanly (1314 jobs up-to-date), cost exactly one billed hour ($0.4431 at the ccx43/hel1 rate), and took 1101s total wall across all nine transport steps. Post-build memory snapshot: 981 MiB of 61 GiB used, 0 B of 31 GiB swap used -- but this is a point-in-time capture taken after the build process already exited, not a peak-during-build trace.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "specs/810_multi_target_offload_run_one_warm_machine/progress/phase-6-progress.json"
+    },
+    {
+      "subject": "solver-offload-run.sh's swap-provisioning step on a warm-snapshot boot",
+      "value": "When a rented machine boots from a warm snapshot that already has active swap, the provision step's swap-provisioning logic is a silent no-op: no console line confirms swap was provisioned or already present. A reader expecting to see swap-provisioning evidence in a run's own log output will see nothing at all on a warm-boot run -- the only way to confirm swap state is reading the build-step's own cpu-identity.txt evidence capture (free -h output) after the fact.",
+      "predicate": "constraint is",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-run.sh"
+    },
+    {
+      "subject": "jq --args vs --jsonargs for splicing a bash string array into a jq -n construction",
+      "value": "jq's --jsonargs flag requires each trailing positional CLI argument to already be valid JSON; a plain unquoted string like Foo is not valid JSON and fails to parse. --args instead treats every trailing positional as a raw string, populating $ARGS.positional with strings as given -- the correct flag when splicing a bash array of plain names (target lists, labels) into a jq -n filter.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-runstate-lib.sh"
+    },
+    {
+      "subject": "bash top-level function definition order",
+      "value": "A bash script executed top-to-bottom (not inside a function body) requires every function to be textually defined before its first call site at that top level -- unlike a call made from inside another function's body, where definition order never matters because all top-level function definitions have already executed by the time any function runs. A new helper function added below its own first use fails at runtime with 'command not found', not a bash -n syntax error, making the mistake easy to miss until the script actually runs.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-estimate.sh"
+    },
+    {
+      "subject": "the decision not to defer a 2-element diagnostic-function test from one phase to a later dry-run-suite phase",
+      "value": "Decided to add a direct 1-arg-vs-2-arg call assertion for toolchain_replay_refusal_diagnostic immediately in the phase that made its target positional variadic, rather than deferring it to a later dry-run-suite phase, because solver-offload-run.sh's --dry-run branch for the verify step only ECHOES the would-be diagnostic call as a string and never actually invokes the real function -- a dry-run suite can therefore only grep literal source text for the new call shape, never exercise the function with a genuine multi-element argument list. Only a suite with direct function calls (not a --dry-run-driven suite) can actually test a variadic function's real behavior.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/tests/test-solver-offload-replay-gate.sh"
+    },
+    {
+      "subject": "cost attribution for a multi-target cloud offload run, confirmed on a real run",
+      "value": "solver-offload-estimate.sh's membership-matched cost attribution for a multi-target run record was confirmed working on a REAL (not stubbed) run: querying --target ControlsExhausted against a real two-target run record printed '$0.443100 shared with 2 targets total (whole-run cost, never divided)' -- the never-divided design decision holds under real data, not only synthetic test fixtures.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/solver-offload-estimate.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797115621_82864c",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 9
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 6,
+    "phases_total": 6
+  }
 }

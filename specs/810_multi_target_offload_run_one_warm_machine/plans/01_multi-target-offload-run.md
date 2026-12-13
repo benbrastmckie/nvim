@@ -714,20 +714,27 @@ targets, not two rows.
 
 ## Testing & Validation
 
-- [ ] `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-solver-offload-runstate.sh,test-solver-offload-ledger.sh,test-solver-offload-estimate.sh,test-solver-offload-run-dryrun.sh,test-solver-offload-replay-gate.sh,test-solver-offload-census.sh,test-solver-offload-preflight-shape.sh,test-solver-offload-provider-seam.sh,test-solver-offload-dispose.sh,test-solver-offload-candidate-check.sh,test-orchestrate-build-dispatch.sh`
+- [x] `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-solver-offload-runstate.sh,test-solver-offload-ledger.sh,test-solver-offload-estimate.sh,test-solver-offload-run-dryrun.sh,test-solver-offload-replay-gate.sh,test-solver-offload-census.sh,test-solver-offload-preflight-shape.sh,test-solver-offload-provider-seam.sh,test-solver-offload-dispose.sh,test-solver-offload-candidate-check.sh,test-orchestrate-build-dispatch.sh`
       passes with 11 of 11 suites green -- the same set and verdict measured at the starting
-      commit.
-- [ ] `test-solver-offload-replay-gate.sh` passes with no assertion removed or weakened: the
-      replay gate's run-failure condition survives unchanged.
-- [ ] A single-`--target` invocation is behaviourally unchanged (same step order, same run-record
-      shape modulo the added `.targets` array, same ledger row).
-- [ ] A two- and a three-target dry-run each produce ONE remote `lake build` invocation naming
-      every target.
-- [ ] `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 /home/benjamin/.config/nvim`
-      PASSES (baseline: PASS, 3 checks, 0 failures).
-- [ ] One live two-target run either replays cleanly for both targets at one billed hour, or the
+      commit. *(completed: 11/11, re-confirmed post-redeploy)*
+- [x] `test-solver-offload-replay-gate.sh` passes with no assertion removed or weakened: the
+      replay gate's run-failure condition survives unchanged. *(completed: 49 passed, 0 failed,
+      with one new assertion added, none removed)*
+- [x] A single-`--target` invocation is behaviourally unchanged (same step order, same run-record
+      shape modulo the added `.targets` array, same ledger row). *(completed: case (30) in
+      test-solver-offload-run-dryrun.sh)*
+- [x] A two- and a three-target dry-run each produce ONE remote `lake build` invocation naming
+      every target. *(completed: cases (27) and (29); also confirmed on the real live two-target
+      run)*
+- [x] `bash .claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 /home/benjamin/.config/nvim`
+      PASSES (baseline: PASS, 3 checks, 0 failures). *(completed: PASS, 3 checks, 0 failures,
+      post-redeploy)*
+- [x] One live two-target run either replays cleanly for both targets at one billed hour, or the
       announced-fallback arm is taken with a named reason and a recorded candidate.
-- [ ] The complete gate set is discharged once at the orchestration close.
+      *(completed: replayed cleanly for both, one billed hour, $0.4431)*
+- [ ] The complete gate set is discharged once at the orchestration close. *(deferred to the
+      once-per-invocation batch gate stage per this dispatch's own Batch Gate Deferral
+      directive -- not independently run here, per instruction)*
 
 ## Artifacts & Outputs
 
