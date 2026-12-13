@@ -1,32 +1,8 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/834_offload_failed_module_non_fatal_stage_what_built/plans/01_keep-going-batch-chain.md",
-      "summary": "Light-tier two-phase plan: keep-going remote batch chain plus defensive merge and the local non-breaking partial-failure branch in one phase, then the batch-mode doc update with its registration-description review and line_count regeneration."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against the research report's findings, with the one open question settled by design rather than experiment; no further research, revision, or division needed.",
-    "evidence": [
-      "All three dispatch-flagged carried lines re-read live and confirmed unchanged (:649, :660, :791-792)",
-      "The research's added second fix site (outer STEPS-loop break) is in scope and phased with the first, since either alone ships no improvement",
-      "The one open question (Lake's partial-batch output file) is made moot by a defensive merge loop, so no experiment is owed",
-      "validate-artifact.sh PASSes with one advisory size WARN only"
-    ]
-  },
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1797180235_171884_834",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 2,
-    "estimated_hours": 2.5,
-    "dependency_waves": 2
-  },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 834 to execute the plan",
-  "dispatch_seq": 2
+    "session_id": "sess_1797180235_171884",
+    "agent_type": "general-implementation-agent",
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

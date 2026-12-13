@@ -1,7 +1,7 @@
 # Implementation Plan: Task #834
 
 - **Task**: 834 - Make a failed module non-fatal to an offload run, so the run stages what built and names what did not
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/834_offload_failed_module_non_fatal_stage_what_built/reports/01_keep-going-batch-chain.md
@@ -73,7 +73,7 @@ here, and making the repair live in the renting repository is that repository's 
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Keep-going batch chain, defensive merge, and local partial-failure control flow [NOT STARTED]
+### Phase 1: Keep-going batch chain, defensive merge, and local partial-failure control flow [COMPLETED]
 
 **Goal**: Both fix sites, landed together, with dry-run string-shape coverage.
 
@@ -83,35 +83,35 @@ modules had failed -- worse than the present defect. The two sites are not indep
 committable.
 
 **Tasks**:
-- [ ] Re-read the cited regions at HEAD by `grep -n` before editing (see Scope Hypothesis).
-- [ ] Change `BATCH_BUILD_SEGMENT` from its `&& `-terminated append to a keep-going form: each
+- [x] Re-read the cited regions at HEAD by `grep -n` before editing (see Scope Hypothesis). *(completed: lines shifted slightly from the hypothesis -- 631/659/660/791 actual vs. 649/659/660/791-792 hypothesized -- confirmed by content, not line number alone)*
+- [x] Change `BATCH_BUILD_SEGMENT` from its `&& `-terminated append to a keep-going form: each
       batch runs its `elan run ... lake build -o outputs-${BATCH_COUNT}.jsonl --package
       ${ROOT_PKG} ${_batch_modules_joined}`, and on non-zero appends a marker line naming the
       batch number and its module list to a failed-modules file on the remote, then proceeds to
-      the next batch unconditionally (`;`-joined, never `&&`).
-- [ ] Embed module names into the marker directly from `_batch_modules_joined` (already available
-      at segment-construction time); never re-derive them from the combined remote build log.
-- [ ] Truncate the failed-modules file (`: > ...`) at the head of the batch branch's `BUILD_CMD`,
-      inside the same exported-environment prologue.
-- [ ] Rewrite `MERGE_OUTPUTS_SEGMENT` defensively per the design decision above.
-- [ ] Leave `lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}` reached after the merge, still
+      the next batch unconditionally (`;`-joined, never `&&`). *(completed)*
+- [x] Embed module names into the marker directly from `_batch_modules_joined` (already available
+      at segment-construction time); never re-derive them from the combined remote build log. *(completed)*
+- [x] Truncate the failed-modules file (`: > ...`) at the head of the batch branch's `BUILD_CMD`,
+      inside the same exported-environment prologue. *(completed)*
+- [x] Rewrite `MERGE_OUTPUTS_SEGMENT` defensively per the design decision above. *(completed)*
+- [x] Leave `lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}` reached after the merge, still
       inside the exported `LAKE_ARTIFACT_CACHE`/`LAKE_RESTORE_ARTIFACTS` environment and still
-      `&&`-joined behind the existence-gated pin check with its existing semantics.
-- [ ] Leave the non-batch (`else`) `BUILD_CMD` branch and its `&&`-chain entirely unchanged.
-- [ ] Locally, after the sentinel poll and the existing unconditional evidence capture: read the
+      `&&`-joined behind the existence-gated pin check with its existing semantics. *(completed)*
+- [x] Leave the non-batch (`else`) `BUILD_CMD` branch and its `&&`-chain entirely unchanged. *(completed: verified byte-identical to the starting commit)*
+- [x] Locally, after the sentinel poll and the existing unconditional evidence capture: read the
       remote failed-modules file (best effort, skipped under `DRY_RUN`) and, when non-empty, set a
-      NEW variable (e.g. `BUILD_PARTIAL_FAILED=1`) distinct from `BUILD_REMOTE_FAILED`.
-- [ ] Copy that file into the evidence directory beside `controls-regen.log` and `pins.log` so
-      `runstate_preserve_evidence` carries it home on the existing fetch.
-- [ ] At `:791-792`: leave the `BUILD_REMOTE_FAILED` break branch unchanged. Add a separate
+      NEW variable (e.g. `BUILD_PARTIAL_FAILED=1`) distinct from `BUILD_REMOTE_FAILED`. *(completed)*
+- [x] Copy that file into the evidence directory beside `controls-regen.log` and `pins.log` so
+      `runstate_preserve_evidence` carries it home on the existing fetch. *(completed)*
+- [x] At `:791-792`: leave the `BUILD_REMOTE_FAILED` break branch unchanged. Add a separate
       `BUILD_PARTIAL_FAILED` branch that sets `RUN_FAILED=1`, prints a `[FAIL] build:` line naming
       the failed modules by batch, and does NOT `break` -- falling through to `runstate_mark` and
-      on into `stage`/`return`/`unstage`/`verify`.
-- [ ] Add dry-run cases to `test-solver-offload-run-dryrun.sh` in the cases 18-19 string-shape
+      on into `stage`/`return`/`unstage`/`verify`. *(completed: verified the BUILD_REMOTE_FAILED branch byte-identical to the starting commit)*
+- [x] Add dry-run cases to `test-solver-offload-run-dryrun.sh` in the cases 18-19 string-shape
       convention: no bare `&&` joining two batch build segments; exactly one `lake cache stage`
       substring regardless of batch count; a per-batch failure-marker construct once per batch
       segment; the merge segment's per-file existence guard present; the pin gate still
-      `&&`-joined ahead of staging; the non-batch branch's `BUILD_CMD` shape unchanged.
+      `&&`-joined ahead of staging; the non-batch branch's `BUILD_CMD` shape unchanged. *(completed: cases 19f-19l added)*
 
 **Timing**: 2 hours
 

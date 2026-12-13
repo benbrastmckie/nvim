@@ -609,12 +609,18 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       # `.modules | join(" ")` would break). Each module name is re-validated against the exact
       # alphanumeric-and-dot shape `scripts/check-controls.sh --emit-batches` itself enforces on
       # write, so a malformed name is refused here rather than ever reaching a remote command
-      # line verbatim. One `lake build -o outputs-<N>.jsonl ... <modules>` per batch, aborting
-      # (via `&&`) on the first non-zero batch, never two batches in the same invocation. The
-      # regeneration clause stays before the loop and the pin gate stays after it (Decisions);
-      # the per-batch outputs are merged into one outputs.jsonl (one header line, kept from the
-      # first batch, plus every batch's own data lines) before the single staging call that runs
-      # once, after the last batch, never per batch.
+      # line verbatim. One `lake build -o outputs-<N>.jsonl ... <modules>` per batch, KEEP-GOING
+      # (`;`-joined, never `&&`): a non-zero batch records a marker line (batch number plus its
+      # module list, taken directly from the already-resolved module list, never re-derived from
+      # the combined build log) to REMOTE_FAILED_MODULES_FILE and the loop proceeds to the next
+      # batch regardless, so one failing module no longer discards every other batch's built
+      # output. The regeneration clause stays before the loop and the pin gate stays after it
+      # (Decisions); the per-batch outputs are merged into one outputs.jsonl by the DEFENSIVE
+      # MERGE_OUTPUTS_SEGMENT below (one header line, kept from the first batch that produced a
+      # non-empty outputs-<N>.jsonl, plus every non-empty batch's own data lines; a missing or
+      # empty batch file is skipped, never aborting the merge) before the single staging call
+      # that runs unconditionally, after the last batch, never per batch and never gated on any
+      # batch having failed.
       # LEAN_NUM_THREADS, when given, is exported at the head of BUILD_CMD beside
       # LAKE_ARTIFACT_CACHE/LAKE_RESTORE_ARTIFACTS, `export`-at-head for the same reason those two
       # already are (a `VAR=value cmd` prefix would scope it to the single command it prefixes,
@@ -628,6 +634,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       if [ -n "$LEAN_NUM_THREADS_ARG" ]; then
         LEAN_NUM_THREADS_EXPORT_SEGMENT="export LEAN_NUM_THREADS=${LEAN_NUM_THREADS_ARG} && "
       fi
+      REMOTE_FAILED_MODULES_FILE="/root/offload-failed-modules.log"
       BATCH_BUILD_SEGMENT=""
       BATCH_COUNT=0
       if [ -n "$BATCH_LIST_FILE" ]; then
@@ -646,18 +653,24 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
             _batch_modules_joined="${_batch_modules_joined}${_batch_modules_joined:+ }${_batch_mod}"
           done <<<"$(jq -r '.modules[]' <<<"$_batch_line")"
           [ "$RUN_FAILED" -eq 1 ] && break
-          BATCH_BUILD_SEGMENT="${BATCH_BUILD_SEGMENT}elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs-${BATCH_COUNT}.jsonl --package ${ROOT_PKG} ${_batch_modules_joined} && "
+          BATCH_BUILD_SEGMENT="${BATCH_BUILD_SEGMENT}elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs-${BATCH_COUNT}.jsonl --package ${ROOT_PKG} ${_batch_modules_joined} || echo \"batch ${BATCH_COUNT}: ${_batch_modules_joined}\" >> ${REMOTE_FAILED_MODULES_FILE} ; "
         done < "$BATCH_LIST_FILE"
       fi
       if [ "$RUN_FAILED" -eq 1 ]; then
         break
       fi
       if [ -n "$BATCH_LIST_FILE" ]; then
-        # Merge every batch's own outputs-<N>.jsonl into one outputs.jsonl: the first line of
-        # batch 1's own file is Lake's single manifest header, kept once; every batch's
-        # remaining data lines are appended after it, in batch order.
-        MERGE_OUTPUTS_SEGMENT=": > outputs.jsonl && for _bi in \$(seq 1 ${BATCH_COUNT}); do if [ \"\$_bi\" -eq 1 ]; then head -n1 \"outputs-\${_bi}.jsonl\" >> outputs.jsonl; fi; tail -n +2 \"outputs-\${_bi}.jsonl\" >> outputs.jsonl; done && "
-        BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; ${BATCH_BUILD_SEGMENT}${MERGE_OUTPUTS_SEGMENT}{ ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
+        # DEFENSIVE MERGE: every batch's own outputs-<N>.jsonl into one outputs.jsonl. Each
+        # per-batch file is existence-AND-nonempty tested (`[ -s ... ]`, combining both in one
+        # test) before being read at all, so a batch that failed outright and left its own
+        # outputs-<N>.jsonl missing or empty is skipped rather than aborting the merge. Lake's
+        # single manifest header line is kept once, taken from the first batch that produced a
+        # non-empty file -- never hardcoded to batch 1, which may itself be the failing batch --
+        # and every non-empty batch's remaining data lines are appended after it, in batch
+        # order. If every batch failed, outputs.jsonl ends up empty and the unconditional `lake
+        # cache stage` below fails on it, exactly as today when the whole build fails.
+        MERGE_OUTPUTS_SEGMENT=": > outputs.jsonl && _merge_hdr=0 && for _bi in \$(seq 1 ${BATCH_COUNT}); do if [ -s \"outputs-\${_bi}.jsonl\" ]; then if [ \"\$_merge_hdr\" -eq 0 ]; then head -n1 \"outputs-\${_bi}.jsonl\" >> outputs.jsonl; _merge_hdr=1; fi; tail -n +2 \"outputs-\${_bi}.jsonl\" >> outputs.jsonl; fi; done && "
+        BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && : > ${REMOTE_FAILED_MODULES_FILE} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; ${BATCH_BUILD_SEGMENT}${MERGE_OUTPUTS_SEGMENT}{ ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
       else
         BUILD_CMD="export PATH=\$HOME/.elan/bin:\$PATH && export LAKE_ARTIFACT_CACHE=true && export LAKE_RESTORE_ARTIFACTS=true && ${LEAN_NUM_THREADS_EXPORT_SEGMENT}cd ${REMOTE_REPO_DIR} && { [ -f scripts/check-controls.sh ] && bash scripts/check-controls.sh --dry-run > /root/offload-controls-regen.log 2>&1 ; } ; elan run \$(tr -d '[:space:]' < lean-toolchain) lake build -o outputs.jsonl --package ${ROOT_PKG} ${TARGET_ARGS} && { ! [ -f scripts/check-pins.sh ] || bash scripts/check-pins.sh > /root/offload-pins.log 2>&1 ; } && elan run \$(tr -d '[:space:]' < lean-toolchain) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}"
       fi
@@ -673,6 +686,8 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       REMOTE_LOG="/root/offload-build.log"
       REMOTE_SENTINEL="/root/offload-build.done"
       BUILD_REMOTE_FAILED=0
+      BUILD_PARTIAL_FAILED=0
+      FAILED_MODULES_TEXT=""
       if [ "$DRY_RUN" -eq 1 ]; then
         echo "[DRY-RUN] would run on remote: ${BUILD_CMD}"
         # No real remote and no real lake build under dry-run: seed a SYNTHETIC remote staging
@@ -779,7 +794,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         # the probe's own evidence directory, best effort, AFTER the probe has created it, so
         # they ride home in the same fetch below rather than being lost when this machine is
         # destroyed.
-        _remote_exec "$HOST_IP" "cp /root/offload-controls-regen.log '${REMOTE_EVIDENCE_DIR}/controls-regen.log' 2>/dev/null; cp /root/offload-pins.log '${REMOTE_EVIDENCE_DIR}/pins.log' 2>/dev/null; true" >/dev/null 2>&1 || true
+        _remote_exec "$HOST_IP" "cp /root/offload-controls-regen.log '${REMOTE_EVIDENCE_DIR}/controls-regen.log' 2>/dev/null; cp /root/offload-pins.log '${REMOTE_EVIDENCE_DIR}/pins.log' 2>/dev/null; cp ${REMOTE_FAILED_MODULES_FILE} '${REMOTE_EVIDENCE_DIR}/failed-modules.log' 2>/dev/null; true" >/dev/null 2>&1 || true
         LOCAL_EVIDENCE_DIR="${SCRATCH_ROOT}/remote-evidence"
         if _remote_copy_from "$HOST_IP" "$REMOTE_EVIDENCE_DIR" "$LOCAL_EVIDENCE_DIR" >/dev/null 2>&1; then
           runstate_preserve_evidence "$RUN_ID" "remote-build-probe" "$LOCAL_EVIDENCE_DIR" || true
@@ -788,8 +803,28 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         fi
       fi
 
+      # BUILD_PARTIAL_FAILED -- distinct from BUILD_REMOTE_FAILED above: this is "one or more
+      # --batch-list batches failed, but the keep-going chain reached `lake cache stage`
+      # anyway", not "the whole remote invocation itself failed/timed out". Batch mode only,
+      # best effort, never fatal on its own read, and deliberately skipped under DRY_RUN --
+      # BUILD_CMD never actually executes there, so REMOTE_FAILED_MODULES_FILE is never
+      # populated for a real reason and reading it would only ever report false-empty.
+      if [ "$DRY_RUN" -eq 0 ] && [ -n "$BATCH_LIST_FILE" ]; then
+        FAILED_MODULES_TEXT="$(_remote_exec "$HOST_IP" "cat ${REMOTE_FAILED_MODULES_FILE} 2>/dev/null" 2>/dev/null)"
+        if [ -n "$FAILED_MODULES_TEXT" ]; then
+          BUILD_PARTIAL_FAILED=1
+        fi
+      fi
+
       if [ "$BUILD_REMOTE_FAILED" -eq 1 ]; then
         RUN_FAILED=1; break
+      fi
+      if [ "$BUILD_PARTIAL_FAILED" -eq 1 ]; then
+        # No `break` here, unlike the BUILD_REMOTE_FAILED branch above: the run still ends
+        # failed, but falls through to runstate_mark and on into stage/return/unstage/verify
+        # so whatever built comes home instead of being discarded with the machine.
+        RUN_FAILED=1
+        echo "[FAIL] build: one or more --batch-list batches failed -- ${FAILED_MODULES_TEXT}" >&2
       fi
       runstate_mark "$RUN_ID" "build"
       ;;

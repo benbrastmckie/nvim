@@ -997,7 +997,7 @@ fi
 export XDG_STATE_HOME="${WORKDIR}/state-batch-loop"; mkdir -p "$XDG_STATE_HOME"
 OUT19="$(run_dryrun "batch-loop-run" --batch-list "$GOOD_BATCH_LIST")"
 CODE19=$?
-BUILD_INVOCATIONS_19="$(echo "$OUT19" | grep -oE 'lake build -o outputs-[0-9]+\.jsonl[^&]*' )"
+BUILD_INVOCATIONS_19="$(echo "$OUT19" | grep -oE 'lake build -o outputs-[0-9]+\.jsonl[^&;]*' )"
 STAGE_COUNT_19="$(echo "$OUT19" | grep -oc 'lake cache stage outputs\.jsonl')"
 if [ "$CODE19" -eq 0 ] \
    && echo "$BUILD_INVOCATIONS_19" | grep -qF "outputs-1.jsonl --package LogosAgentSystems LogosAgentSystems.SF1.Controls.Generated.Example1 LogosAgentSystems.SF1.Controls.Generated.Example2" \
@@ -1031,6 +1031,86 @@ if ! echo "$OUT19E" | grep -qF "[WARN] build: --batch-list is active with --buil
   common_test_pass "(19e) the coupling warning does not fire once --build-deadline-seconds is raised above the bare default"
 else
   common_test_fail "(19e) the coupling warning does not fire once --build-deadline-seconds is raised above the bare default" "$OUT19E"
+fi
+
+# (19f) KEEP-GOING CHAIN: no bare `&&` joins two batch build segments together -- each batch's
+# own `lake build` is followed by `||` (the keep-going fork), never `&&` (the old all-or-nothing
+# join), and consecutive batches are joined by `;`, not `&&`.
+if ! echo "$OUT19" | grep -qE 'outputs-1\.jsonl[^|;]*&&[^|;]*elan run.*outputs-2\.jsonl' \
+   && echo "$OUT19" | grep -qE 'outputs-1\.jsonl[^;]* \|\| echo' \
+   && echo "$OUT19" | grep -qE '>> /root/offload-failed-modules\.log ; elan run.*outputs-2\.jsonl'; then
+  common_test_pass "(19f) consecutive batch build segments are never bare-&&-joined; each is '|| echo ... ; ' keep-going instead"
+else
+  common_test_fail "(19f) consecutive batch build segments are never bare-&&-joined; each is '|| echo ... ; ' keep-going instead" "$OUT19"
+fi
+
+# (19g) PER-BATCH FAILURE-MARKER CONSTRUCT: exactly one failure-marker fork per batch segment
+# (never once for the whole chain), each embedding ITS OWN batch number and module list
+# directly -- never re-derived from the combined remote build log.
+MARKER_COUNT_19="$(echo "$OUT19" | grep -oE '>> /root/offload-failed-modules\.log' | wc -l)"
+if [ "$MARKER_COUNT_19" = "2" ] \
+   && echo "$OUT19" | grep -qF 'echo "batch 1: LogosAgentSystems.SF1.Controls.Generated.Example1 LogosAgentSystems.SF1.Controls.Generated.Example2" >> /root/offload-failed-modules.log' \
+   && echo "$OUT19" | grep -qF 'echo "batch 2: LogosAgentSystems.SF1.Controls.Generated.Example3" >> /root/offload-failed-modules.log'; then
+  common_test_pass "(19g) exactly one failure-marker construct per batch segment, each naming its own batch number and module list directly"
+else
+  common_test_fail "(19g) exactly one failure-marker construct per batch segment, each naming its own batch number and module list directly" "marker count=$MARKER_COUNT_19 out=$OUT19"
+fi
+
+# (19h) TRUNCATION: the failed-modules file is truncated once, at the head of the batch
+# branch's BUILD_CMD, inside the same exported-environment prologue (after `cd
+# <repo> &&`, before the controls-regen clause).
+if echo "$OUT19" | grep -qE 'cd [^&]*&& : > /root/offload-failed-modules\.log && \{ \[ -f scripts/check-controls\.sh \]'; then
+  common_test_pass "(19h) the failed-modules file is truncated once, at the head of the batch branch's BUILD_CMD, inside the exported-environment prologue"
+else
+  common_test_fail "(19h) the failed-modules file is truncated once, at the head of the batch branch's BUILD_CMD, inside the exported-environment prologue" "$OUT19"
+fi
+
+# (19i) DEFENSIVE MERGE: the merge segment's per-file existence-and-nonempty guard is present
+# (never a bare unconditional read of every outputs-<N>.jsonl).
+# shellcheck disable=SC2016  # literal match against the DRY-RUN echo's unexpanded remote text, not a local expansion
+if echo "$OUT19" | grep -qF 'if [ -s "outputs-${_bi}.jsonl" ]'; then
+  common_test_pass "(19i) the merge segment per-file existence-and-nonempty guard is present"
+else
+  common_test_fail "(19i) the merge segment per-file existence-and-nonempty guard is present" "$OUT19"
+fi
+
+# (19j) PIN GATE STILL &&-JOINED AHEAD OF STAGING: the pin-check clause remains distinct from
+# a module build failure -- still `&&`-joined directly ahead of the single `lake cache stage`
+# call, unconditionally reached regardless of batch outcome.
+if echo "$OUT19" | grep -qE '\} && elan run \$\(tr -d .\[:space:\]. < lean-toolchain\) lake cache stage outputs\.jsonl'; then
+  common_test_pass "(19j) the pin gate stays &&-joined directly ahead of the single, unconditional 'lake cache stage' call"
+else
+  common_test_fail "(19j) the pin gate stays &&-joined directly ahead of the single, unconditional 'lake cache stage' call" "$OUT19"
+fi
+
+# (19k) NON-BATCH BRANCH UNCHANGED: a single-target (non---batch-list) run's assembled
+# BUILD_CMD carries no failed-modules-file construct at all -- the keep-going repair is
+# confined to the --batch-list branch.
+export XDG_STATE_HOME="${WORKDIR}/state-non-batch-unchanged"; mkdir -p "$XDG_STATE_HOME"
+OUT19K="$(run_dryrun "non-batch-unchanged-run")"
+if ! echo "$OUT19K" | grep -q 'offload-failed-modules\.log'; then
+  common_test_pass "(19k) the non---batch-list branch's assembled BUILD_CMD carries no failed-modules-file construct at all"
+else
+  common_test_fail "(19k) the non---batch-list branch's assembled BUILD_CMD carries no failed-modules-file construct at all" "$OUT19K"
+fi
+
+# (19l) STAGE COUNT IS BATCH-COUNT-INVARIANT: a 3-batch list still produces exactly one 'lake
+# cache stage' call (19b already covers the 2-batch case; this confirms the invariant holds
+# as batch count varies, not merely at N=2).
+THREE_BATCH_LIST="${WORKDIR}/batch-list-three.jsonl"
+cat > "$THREE_BATCH_LIST" <<'EOF2'
+{"batch":1,"total_weight":1,"modules":["LogosAgentSystems.SF1.Controls.Generated.Example1"]}
+{"batch":2,"total_weight":1,"modules":["LogosAgentSystems.SF1.Controls.Generated.Example2"]}
+{"batch":3,"total_weight":1,"modules":["LogosAgentSystems.SF1.Controls.Generated.Example3"]}
+EOF2
+export XDG_STATE_HOME="${WORKDIR}/state-batch-loop-three"; mkdir -p "$XDG_STATE_HOME"
+OUT19L="$(run_dryrun "batch-loop-three-run" --batch-list "$THREE_BATCH_LIST")"
+STAGE_COUNT_19L="$(echo "$OUT19L" | grep -oc 'lake cache stage outputs\.jsonl')"
+MARKER_COUNT_19L="$(echo "$OUT19L" | grep -oE '>> /root/offload-failed-modules\.log' | wc -l)"
+if [ "$STAGE_COUNT_19L" = "1" ] && [ "$MARKER_COUNT_19L" = "3" ]; then
+  common_test_pass "(19l) a 3-batch list still produces exactly one 'lake cache stage' call and exactly 3 per-batch failure-marker constructs -- the invariant holds as batch count varies"
+else
+  common_test_fail "(19l) a 3-batch list still produces exactly one 'lake cache stage' call and exactly 3 per-batch failure-marker constructs" "stage count=$STAGE_COUNT_19L marker count=$MARKER_COUNT_19L out=$OUT19L"
 fi
 
 # =====================================================================
