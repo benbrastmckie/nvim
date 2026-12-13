@@ -1,7 +1,7 @@
 # Implementation Plan: Task #831
 
 - **Task**: 831 - Offload transport: provision swap and land the LEAN_NUM_THREADS lever
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/831_offload_swap_and_thread_lever/reports/01_swap-provision-and-thread-lever.md

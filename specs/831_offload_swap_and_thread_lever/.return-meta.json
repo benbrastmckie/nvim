@@ -1,6 +1,118 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 3,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/831_offload_swap_and_thread_lever/summaries/01_swap-provision-and-thread-lever-summary.md",
+      "summary": "Swap provisioning and post-create assertion, --lean-num-threads passthrough, cloud-offload.md memory-profile documentation, and redeploy -- all four plan phases completed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Landed idempotent swap provisioning with a post-create assertion and a --lean-num-threads passthrough in solver-offload-run.sh, documented both plus the --batch-list gap in cloud-offload.md, and redeployed the .claude/** tree from the source store with a clean verification pass."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/solver/README.md",
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "To test a bash script's real-mode-only branch (one that never executes under the suite's own --dry-run convention) without a live external call: extract the block from the live script by awk anchor (start/stop comment markers), eval it with the real-mode's own entry functions (e.g. _remote_exec) stubbed to log their arguments or inject a failure, and setting the relevant mode variable (DRY_RUN=0) and host/id variables directly. A bare `break` extracted outside its enclosing loop errors harmlessly under `set -uo pipefail` (no -e) rather than aborting the eval, so it is safe to extract through a trailing RUN_FAILED=1; break statement.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/831_offload_swap_and_thread_lever/summaries/01_swap-provision-and-thread-lever-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "bash",
+        "testing",
+        "extracted-logic",
+        "dry-run",
+        "stub"
+      ]
+    },
+    {
+      "content": "In this environment's interactive shell, `grep` resolves to a function wrapping `ugrep`, which parses a `grep -qF \"--some-flag-shaped-pattern\"` fixed-string argument as an option rather than literal text whenever the pattern begins with `--`. Always add `--` before the pattern argument when the fixed string itself starts with a flag-shaped prefix (`grep -qF -- \"--foo ...\"`), or the test silently reports a false failure with a 'Usage: grep/ugrep' message baked into the captured output.",
+      "category": "CONFIG",
+      "source_artifact": "specs/831_offload_swap_and_thread_lever/summaries/01_swap-provision-and-thread-lever-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "grep",
+        "ugrep",
+        "shell-alias",
+        "test-suite",
+        "false-failure"
+      ]
+    },
+    {
+      "content": "This repository's lint-dead-command-recommendations.sh treats any bare, fully-quoted `/word` span (e.g. `SWAP_PATH=\"/swapfile\"`) as a candidate slash-command reference unless `word` is an exact match in its FS_PATH_PREFIXES whitelist (top-level Unix directory names only: tmp, proc, dev, etc, var, root, ...) or another named exemption class applies. A one-off root-level filename literal should be nested under an existing whitelisted directory (e.g. `/root/swapfile`) rather than widening that whitelist.",
+      "category": "PATTERN",
+      "source_artifact": "specs/831_offload_swap_and_thread_lever/summaries/01_swap-provision-and-thread-lever-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "lint",
+        "dead-command-recommendation",
+        "false-positive",
+        "path-literal"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "solver-offload-run.sh swap provisioning site",
+      "predicate": "decision is",
+      "value": "Swap is provisioned unconditionally and idempotently, then asserted in the same step, inside the provision step's real-mode branch -- not made a solver-offload-preflight.sh precondition, because preflight runs before any machine exists and structurally cannot assert that run's own swap state.",
+      "ko_type": "decision",
+      "confidence": 0.9
+    },
+    {
+      "subject": "Hetzner ccx43 server type local disk size",
+      "predicate": "finding is",
+      "value": "Confirmed live via a read-only provider server-type describe (no machine created, nothing billed): ccx43 carries 360 GB of local disk, comfortably clear of a 32 GiB swapfile.",
+      "ko_type": "finding",
+      "confidence": 0.95
+    },
+    {
+      "subject": "LEAN_NUM_THREADS and Lake build-job concurrency",
+      "predicate": "correction is",
+      "value": "The claim that LEAN_NUM_THREADS also sets Lake's own build-job concurrency (not just one lean process's elaboration thread-pool size) is carried from an external repository's own docs/offload.md and has not been independently re-measured in this repository; a controlled A/B here against a narrow-fan-out project found no change in Lake's concurrent job count when the variable was set.",
+      "ko_type": "correction",
+      "confidence": 0.8
+    },
+    {
+      "subject": "lint-dead-command-recommendations.sh FS_PATH_PREFIXES whitelist",
+      "predicate": "finding is",
+      "value": "A bare, fully self-quoted root-level path literal like \"/swapfile\" is read as a candidate slash-command reference unless its first segment exactly matches a whitelisted top-level Unix directory name (tmp, proc, dev, etc, var, root, ...); the whitelist is scoped to directory names, not arbitrary filenames, so a one-off file belongs nested under an existing entry rather than added to the whitelist itself.",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Bash tool auto-backgrounding on this host",
+      "predicate": "finding is",
+      "value": "A long-running foreground Bash tool call gets auto-backgrounded by the harness after roughly 170-180 seconds on this host regardless of the timeout parameter requested, and a subsequent turn ending to await a completion notification is not reliable -- the correct recovery is to detach the command explicitly with '&', capture its PID, and poll via a bounded 'kill -0' loop, reading the redirected log file directly.",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "run-all.sh baseline-relative failure classification",
+      "predicate": "finding is",
+      "value": "run-all.sh classifies each failing suite against a recorded baseline as either (EXPECTED) or NEW, printing a summary like '1 expected, 0 NEW'; an (EXPECTED) failure in a suite unrelated to the current task's edits (observed twice: test-gate-cache-equivalence.sh intermittently timing out at its own 600s per-suite bound) can be read as a baseline-relative pass without blocking phase closure, per plan-format-enforcement.md's baseline-relative-criteria allowance.",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "verify-touched.sh suite-selection scope at a __WHOLE_TREE__ phase",
+      "predicate": "finding is",
+      "value": "verify-touched.sh derives its suite selection from the touched paths given as explicit arguments; passing a set of paths that includes files mapped to many suites (as at a redeploy/whole-tree phase) selects a correspondingly large battery (two batches of 33 and 102 suites were observed for one 5-path call), which is appropriate at a phase whose own file_scope is __WHOLE_TREE__ but would be disproportionate narrowing for an earlier, single-file phase.",
+      "ko_type": "finding",
+      "confidence": 0.75
+    }
+  ],
+  "proposed_file_scope": [
+    ".claude-extensions.json"
+  ],
   "metadata": {
     "session_id": "sess_1797115621_82864c",
     "agent_type": "general-implementation-agent",
@@ -9,9 +121,8 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
-  },
-  "proposed_file_scope": [
-    ".claude-extensions.json"
-  ]
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
+  }
 }

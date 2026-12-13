@@ -13,10 +13,10 @@ next_project_number: 834
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,813,819,823,830,831,833 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,818,820,824,832 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,831 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,769,798,810,814,815,816,817 | 533,561,594,719,728,755,794,797,832 | core-agent-system, extensions, neovim, ... |
-| 4 | 596,641,721,812,822 | 454,595,720,810 | neovim, agent-system, solver-extension, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,813,819,823,830,832,833 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,810,818,820,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,832 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,769,798,812,814,815,816,817,822 | 533,561,594,719,728,755,794,797,810 | core-agent-system, extensions, neovim, ... |
+| 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -110,8 +110,7 @@ next_project_number: 834
 
 ### Solver Extension
 
-831 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET:...
-  └─ 832 [NOT STARTED] — Scope the offload verify step's process census to the...
+832 [NOT STARTED] — Scope the offload verify step's process census to the...
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 
 ### Orchestrate Triage
@@ -172,12 +171,13 @@ WHAT THIS TASK OWES. A declared-uncommittable input the script can actually read
 ---
 
 ### 831. Offload swap and thread lever
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: solver-extension
 - **Dependencies**: Task 826
 - **Research**: [831_offload_swap_and_thread_lever/reports/01_swap-provision-and-thread-lever.md]
 - **Plan**: [831_offload_swap_and_thread_lever/plans/01_swap-provision-and-thread-lever.md]
+- **Summary**: [831_offload_swap_and_thread_lever/summaries/01_swap-provision-and-thread-lever-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/solver/scripts/solver-offload-run.sh (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

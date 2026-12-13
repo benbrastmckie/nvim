@@ -1,26 +1,20 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "summary": "Authored a light-tier 4-phase plan for the offload transport's swap gap and thread lever. Phase 1 adds idempotent swap provisioning plus a post-create assertion inside solver-offload-run.sh's provision step, real-mode branch only so --dry-run never runs fallocate/mkswap/swapon locally; Phase 2 lands the --lean-num-threads passthrough at both BUILD_CMD sites; Phase 3 writes cloud-offload.md's remote-memory-profile section with the provision-and-assert decision, the thread lever's honestly-bounded framing, and the still-open --batch-list gap; Phase 4 redeploys and discharges the drift gates the earlier phases defer. Every premise re-validation grep in the dispatch's Carried-Figure block confirmed at HEAD, and the run's own remote measurements are recorded as carried-not-re-verified since they came from another repository and a machine that no longer exists.",
+  "status": "implemented",
+  "dispatch_seq": 3,
+  "summary": "All four plan phases are complete: idempotent swap provisioning with a post-create assertion and a --lean-num-threads passthrough landed in solver-offload-run.sh, both documented alongside the --batch-list gap in cloud-offload.md, and the .claude/** tree redeployed from the source store with a clean verify-deploy.sh pass. A narrow dead-command-recommendation lint false positive (a bare /swapfile path literal) was found and fixed mid-redeploy. verify-touched.sh over this task's touched paths reports 0 NEW failures; the sole failure anywhere is a pre-existing, unrelated EXPECTED baseline flake.",
+  "blockers": [],
+  "phases_completed": 4,
+  "phases_total": 4,
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/831_offload_swap_and_thread_lever/plans/01_swap-provision-and-thread-lever.md",
-      "summary": "Light-tier 4-phase plan covering swap provisioning with assertion, the LEAN_NUM_THREADS passthrough, the cloud-offload.md memory profile, and the closing redeploy."
+      "type": "summary",
+      "path": "specs/831_offload_swap_and_thread_lever/summaries/01_swap-provision-and-thread-lever-summary.md",
+      "summary": "Full implementation summary covering all four phases, decisions, deviations, and verification evidence."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/831_offload_swap_and_thread_lever/handoffs/phase-4-handoff-20261213T024527Z.md",
+      "summary": "Phase 4 (redeploy and close) handoff with the swapfile-path lint fix and the batch-gate-deferral rationale."
     }
-  ],
-  "phases_completed": 0,
-  "phases_total": 4,
-  "blockers": [],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research whose findings all re-confirmed at HEAD; no further research, revision, or division needed.",
-    "evidence": [
-      "validate-artifact.sh: PASS (1 warning, the advisory light-tier size target only)",
-      "plan-file-scope-harvest.sh harvests all 6 declared paths including the __WHOLE_TREE__ sentinel, none dropped",
-      "Every premise re-validation grep in the dispatch's Carried-Figure block confirmed at HEAD",
-      "Tier Justification suite lists measured by suite_selection_select over each non-final phase's final declared path set"
-    ]
-  },
-  "dispatch_seq": 2
+  ]
 }
