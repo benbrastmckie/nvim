@@ -1,8 +1,107 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 5,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/819_argjson_spill_breaks_args_named_readers/summaries/01_argjson-spill-args-named-summary.md",
+      "summary": "Fixed state-write.sh's spill mechanism to also inject spilled bindings into $ARGS.named via an additive shadow-merge clause; added a regression case; confirmed via deploy and a deployed-path smoke test."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Fixed the third defect in state-write.sh's jq spill mechanism: a spilled --argjson/--argjson-file binding was reachable only as bare $NAME, never as $ARGS.named.NAME, silently nulling fields written through that path. Added one additive shadow-merge clause, a red-then-green regression case, corrected the header comment, redeployed, and confirmed the fix through a deployed-path smoke test writing a non-empty 150000-byte description via a spilled binding."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/state-write.sh",
+    "agent-system/extensions/core/scripts/test-state-write-large-payload.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "jq's `as $NAME` construct creates a lexical binding only -- it never populates `$ARGS.named`, which jq fills solely from `--arg`/`--argjson` CLI flags. Any mechanism that restores a value via `as $NAME` and expects `$ARGS.named.NAME` to also resolve must explicitly shadow-merge it: `{named: ($ARGS.named + {NAME: $NAME}), positional: $ARGS.positional} as $ARGS | ...`.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/819_argjson_spill_breaks_args_named_readers/summaries/01_argjson-spill-args-named-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "jq",
+        "ARGS.named",
+        "as binding",
+        "shadow-merge",
+        "slurpfile"
+      ]
+    },
+    {
+      "content": "jq's `--slurpfile NAME PATH` (and anything built on it, e.g. a caller's `--argjson-file`) requires PATH to contain valid JSON. A raw unquoted string fails with 'Bad JSON in --slurpfile ... Invalid numeric literal'. To spill a plain string value through such a mechanism, wrap it first: `printf '%s' \"$value\" | jq -Rs . > file`.",
+      "category": "PATTERN",
+      "source_artifact": "specs/819_argjson_spill_breaks_args_named_readers/summaries/01_argjson-spill-args-named-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "jq",
+        "slurpfile",
+        "argjson-file",
+        "JSON encoding",
+        "test fixture"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "jq $ARGS.named reachability",
+      "value": "jq's `as $NAME` lexical binding never populates $ARGS.named (only --arg/--argjson do); a value restored via `as $NAME` alone silently reads as null through $ARGS.named.NAME. Fix: an additive shadow-merge, `{named: ($ARGS.named + {NAME: $NAME}), positional: $ARGS.positional} as $ARGS | ...`, placed after the existing `as $NAME` prefix chain, makes both access styles resolve identically and preserves every pre-existing named key.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/state-write.sh:737-749"
+    },
+    {
+      "subject": "jq --slurpfile / --argjson-file JSON requirement",
+      "value": "jq's --slurpfile (and any --argjson-file built on it) requires the target file to contain valid JSON. A raw unquoted string fails with 'Bad JSON in --slurpfile ... Invalid numeric literal'; wrap a plain string first with `jq -Rs .` to produce a valid JSON string literal before spilling it.",
+      "predicate": "measured behaviour is",
+      "ko_type": "fact",
+      "confidence": 0.9
+    },
+    {
+      "subject": "state-write.sh mutex scope",
+      "value": "state-write.sh's mutex (specs/.scope-lock, via task-lock.sh scope-acquire) is a single global lock regardless of the --state-file target -- a write against a disposable scratch-copy state file still contends for the exact same mutex as a write against the live specs/state.json. This matters for non-mutating smoke tests: they are not isolated from live-state mutex contention just because the target file differs.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/state-write.sh:846-859"
+    },
+    {
+      "subject": "state-write.sh spill mechanism defect pattern",
+      "value": "Three successive defects have now been found and fixed in state-write.sh's single jq --slurpfile spill mechanism (the system's one mutex-guarded specs/state.json writer), and all three failed open with exit 0 rather than erroring: a counter-advance bug collapsing every --argjson-file binding onto the same private key, the audit-evidence gate's own internal --slurpfile calls bypassing the very spill it implements for callers, and (this task) a spilled binding being unreachable through $ARGS.named. The recurring theme is silent data loss rather than loud failure in a cross-cutting, high-blast-radius surface.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/state-write.sh:309-333"
+    },
+    {
+      "subject": "$ARGS.named reader audit scope",
+      "value": "Auditing every $ARGS.named reader across agent-system/extensions/core (grep -rl '\\$ARGS\\.named') found 7 files and, as of this task, zero readers binding the field they read through a spillable path (--arg-only bindings in orchestrate-cycle-plan.sh and skill-fix-it/SKILL.md; meta-builder-agent.md's Stage 6 template binding slug/title/desc/topic with --arg; --route-verdict-creation's own separate direct-argjson-append path, which bypasses this spill mechanism entirely). No consumer edit was needed to close this defect.",
+      "predicate": "finding is",
+      "ko_type": "fact",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/state-write.sh"
+    },
+    {
+      "subject": "Deployed-path smoke test for a source-store fix",
+      "value": "A non-mutating deployed-path smoke test for a state-write.sh-style mutex writer can be built by pointing --state-file at a disposable scratch-directory copy of specs/state.json (never the live file) and reusing the exact consumer filter text (e.g. meta-builder-agent.md's Stage 6 template) with a real oversized spilled binding -- this is a faithful substitute for 'a real task creation through the deployed path' without allocating a real task number or touching the live state.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": "specs/819_argjson_spill_breaks_args_named_readers/plans/01_argjson-spill-args-named.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797169493_9a0f1e",
     "agent_type": "general-implementation-agent",
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_depth": 2,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
   }
 }

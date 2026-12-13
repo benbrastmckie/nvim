@@ -1,7 +1,7 @@
 # Implementation Plan: Task #819
 
 - **Task**: 819 - A spilled jq binding is unreachable via $ARGS.named, silently nulling a written field
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/819_argjson_spill_breaks_args_named_readers/reports/01_argjson_spill_args_named.md

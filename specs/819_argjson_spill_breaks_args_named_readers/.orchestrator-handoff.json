@@ -1,26 +1,17 @@
 {
   "task_number": 819,
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "phases_completed": 2,
   "phases_total": 2,
-  "summary": "Authored a light-tier two-phase plan for the jq spill defect. Phase 1 lands the as-$ARGS shadow-merge clause in state-write.sh's existing EFFECTIVE_FILTER spill-prefix block together with a regression case in test-state-write-large-payload.sh, observed red before the fix and green after, as one atomic-batch commit, plus the header-comment correction and a $ARGS.named-reader audit. Phase 2 redeploys via deploy-headless.sh (declaring __WHOLE_TREE__) and confirms the deployed Stage 6 path writes a non-empty description for a spilled binding. All five carried figures in the dispatch description were re-checked against live state and confirmed; one correction recorded, the task's stored file_scope names a suite this work does not touch.",
+  "summary": "Fixed the third defect in state-write.sh's jq spill mechanism: a spilled --argjson/--argjson-file binding was reachable only as bare $NAME, never as $ARGS.named.NAME, silently nulling a field written through that path. Phase 1 added an additive shadow-merge clause plus a red-then-green regression case and header correction, committed as one atomic batch. Phase 2 redeployed via deploy-headless.sh, read the deployed state-write.sh back to confirm the clause, and ran a non-mutating deployed-path smoke test that wrote a non-empty 150000-byte description through a spilled binding using meta-builder-agent.md's exact Stage 6 filter. The scoped verify-touched.sh discharge passed 34/35 suites; the one failure (test-manifest-scripts-sync.sh) is confirmed pre-existing foreign drift unrelated to this task's edits.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/819_argjson_spill_breaks_args_named_readers/plans/01_argjson-spill-args-named.md",
-      "summary": "Two-phase light-tier plan for the $ARGS.named spill-reachability fix and its redeploy confirmation."
+      "type": "summary",
+      "path": "specs/819_argjson_spill_breaks_args_named_readers/summaries/01_argjson-spill-args-named-summary.md",
+      "summary": "Implementation summary for the $ARGS.named spill-reachability fix, its regression case, and the deployed-path confirmation."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research that already settled the design question with a direct jq proof; no further research, revision, or division needed.",
-    "evidence": [
-      "research resolved candidate (a) and verified it in jq; edit site and fixture named exactly",
-      "two phases, wave 1 then wave 2, no ambiguity in approach or sequencing",
-      "validate-artifact.sh PASS (one advisory size WARN only)"
-    ]
-  },
-  "dispatch_seq": 3
+  "dispatch_seq": 5
 }
