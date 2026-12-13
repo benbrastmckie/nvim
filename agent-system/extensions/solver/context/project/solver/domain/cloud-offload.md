@@ -149,14 +149,22 @@ re-cloning. `jq` (required by the guard) and `unzip` (required by `cvc5`'s and `
 download-and-extract build steps) are ensured present, idempotently, since a snapshot predating
 a bootstrap fix must not need a full rebuild.
 
-**Build**: `LAKE_ARTIFACT_CACHE=true lake build -o outputs.jsonl --package <RootPkg> <Target>`,
+**Build**: `LAKE_ARTIFACT_CACHE=true lake build -o outputs.jsonl --package <RootPkg> <targets...>`,
 launched under `setsid nohup` on the remote side, polled from the local side with a bounded
 waiter -- detaching on the calling side instead makes the SSH connection the build's lifeline,
 and a dropped connection then takes the build down with it. `--package` is always passed
-explicitly.
+explicitly. `<targets...>` is the full, space-joined `--target` list given on the command line,
+assembled once right after argument parsing -- ONE invocation naming every target, never one
+invocation per target (outside `--batch-list` mode, which partitions by module, not by target --
+see "Batch mode" below). The verify step (see "The replay gate" under Cross-Machine Freshness
+below) re-runs the identical `--package <RootPkg> <targets...>` form locally, so the gate covers
+the whole list, not any one target in isolation: a run whose returned artifacts fail to replay
+for ANY target in the list fails the run exactly as a single-target run does, with no
+partial-success verdict -- Lake's own exit code for the list it is given is necessarily binary,
+and per-module attribution comes from the gate's own failure list, not from the target count.
 
 **Batch mode**: `--batch-list FILE` bounds the remote build to a caller-supplied,
-memory-calibrated partition of the target's modules instead of one whole-target `lake build`
+memory-calibrated partition of modules instead of one whole-target `lake build`
 (absent means today's single-invocation behavior, unchanged). `FILE` is JSON Lines, one object
 per batch, in build order: `{"batch":1,"total_weight":4,"modules":["Fully.Qualified.Name",
 ...]}`. This transport computes and stores none of the batching itself -- no per-module weight,
@@ -165,7 +173,11 @@ consumes an already-computed partition and refuses to use a malformed one (a har
 2, before any resource is created). Each batch produces its own `lake build -o
 outputs-<N>.jsonl` invocation, in order; the per-batch outputs are merged into one
 `outputs.jsonl` before the single `lake cache stage` call that runs once, after the last batch,
-never once per batch.
+never once per batch. `--batch-list` STAYS RUN-SCOPED, NOT PER-TARGET: module names are
+package-global, and the batch segment of the remote build never interpolates the target list at
+all -- so composing `--batch-list` with several `--target` flags still ships exactly one batched
+build, while the verify step afterward covers the full target list regardless of how the remote
+build was batched.
 
 **Unstage**: `lake cache unstage <dir>` runs under an exclusive `flock` keyed on the resolved
 toolchain's own cache directory, guarding against lean4 #16924 (non-atomic concurrent restores,
@@ -173,7 +185,18 @@ no hash check on read). `lake pack`/`lake unpack` is the stated fallback for a s
 cannot be used -- heavier, no per-module dedup, but moves the same outputs.
 
 **Run record**: `lib/solver-offload-runstate-lib.sh` keeps three things on each run's own
-`run.json`, and the distinction between the first two matters. `phase_reached` is
+`run.json`, and the distinction between the first two matters. `runstate_open`'s target
+positional is variadic (one or more names): `.targets` is the array-valued PRIMARY field, and
+`.target` is a derived, space-joined display string retained for every reader that expects a
+scalar -- a single-target call still writes a 1-element `.targets` identical to `.target`, so no
+reader that has not been updated for the array ever observes a behavior change or a raw JSON
+array literal where it expected a string. `solver-offload-ledger.sh`'s `--target NAME` filter
+and `solver-offload-estimate.sh`'s own target match are both MEMBERSHIP against `.targets`, with
+exact `.target` equality as the absent-field fallback for a pre-migration record. A billed hour
+is indivisible: when the estimator's match is a run shared by more than one target, it reports
+that run's FULL cost together with how many targets shared it, never a divided per-target
+figure -- the ledger's own `view` table likewise shows one row per run, at one cost, regardless
+of how many targets that run carried. `phase_reached` is
 last-write-wins and answers "where did this run get to" -- all disposal and reaping need.
 `steps[]` is append-only `{phase, at}` and answers "how long did each step take", which
 `phase_reached` structurally cannot: it is overwritten on every mark, so a finished run would
@@ -279,9 +302,16 @@ owned, which fails safe (reported, never destroyed) and is recovered by either r
 **SSH on an ephemeral fleet**: every ssh/scp/rsync call uses `StrictHostKeyChecking=no` plus
 `UserKnownHostsFile=/dev/null`, deliberately: this account's small IPv4 pool reassigns the same
 address to a different server (and host key) across runs, and host-key pinning protects against
-nothing here -- every target is a server this same run created and destroys within the hour.
-Readiness is a real authenticated SSH command, never a bare TCP connect (sshd can accept the
-port before cloud-init finishes provisioning the key).
+nothing here -- every rented machine, carrying one or several targets, is a server this same run
+created and destroys within the hour. Readiness is a real authenticated SSH command, never a
+bare TCP connect (sshd can accept the port before cloud-init finishes provisioning the key).
+
+**Several targets, one machine**: `--target` is repeatable (`--target A --target B ...`); one
+rented machine builds the whole list via a single `lake build --package <RootPkg> <targets...>`
+remote invocation, never one invocation per target. This is what turns N targets' cost from N
+provisions and N hourly minimums into one of each for the whole list -- a batch of small targets
+pays the same one-hour minimum a single target does. A single `--target` is the 1-element case
+of the same array and behaves exactly as before.
 
 ## The Warm Image
 
@@ -329,6 +359,15 @@ concurrency, is carried from an external repository's own `docs/offload.md` and 
 re-measured here; a controlled A/B in this repository against a narrow-fan-out project found no
 change in Lake's concurrent job count when the variable was set. Absent, the flag emits no
 export at all, so the assembled remote build command carries neither the flag nor the export.
+
+**Multi-target memory, an open question**: the figures above (the measured shortfall, the
+32 GiB swap sizing) are all single-target measurements. Whether a WIDE multi-target build (many
+targets in one `lake build` invocation on one machine) needs an explicit remote job or module
+limit beyond the existing swap provisioning is not yet settled by measurement -- a `ccx43`'s 64
+GB against its 32 GiB of provisioned swap is not automatically safe for an arbitrarily wide
+target list merely because the build runs on a rented machine rather than locally. This
+transport adds no job limit on the strength of that reasoning alone; any bound is a follow-up
+justified by a real measurement, not assumed here.
 
 ## Cost Model
 

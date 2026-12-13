@@ -499,7 +499,7 @@ rather than editing the existing two.
 
 ---
 
-### Phase 5: Document the Multi-Target Shape and Its Cost Consequence [NOT STARTED]
+### Phase 5: Document the Multi-Target Shape and Its Cost Consequence [COMPLETED]
 
 **Goal**: `cloud-offload.md` describes the multi-target invocation shape, the decided verify
 semantics, the run-record schema, and the cost-model consequence -- replacing the passage that
@@ -507,31 +507,48 @@ states one target is one server.
 
 **Tasks**:
 
-- [ ] Amend `context/project/solver/domain/cloud-offload.md`'s passage stating "every target is a
+- [x] Amend `context/project/solver/domain/cloud-offload.md`'s passage stating "every target is a
       server this same run created and destroys within the hour" so it describes the
       multi-target shape instead: repeated `--target`, one provision/teardown, one hourly
-      minimum for the whole list.
-- [ ] Record the verify semantics (Decision 5): one `lake build --no-build` across the full
+      minimum for the whole list. *(completed: also added a dedicated "Several targets, one
+      machine" paragraph immediately after it)*
+- [x] Record the verify semantics (Decision 5): one `lake build --no-build` across the full
       list, exit code necessarily binary, per-module attribution derived from the gate's own
-      failure list, and partial replay treated as a run failure.
-- [ ] Record the run-record schema (Decision 2): `.targets` primary, `.target` the derived
+      failure list, and partial replay treated as a run failure. *(completed: folded into the
+      rewritten "Build" paragraph under "The Run Script")*
+- [x] Record the run-record schema (Decision 2): `.targets` primary, `.target` the derived
       joined display string, and what each downstream reader does with them (Decisions 3 and 4,
-      including the never-divided cost attribution).
-- [ ] Record the `--batch-list` interaction (Decision 6) beside the existing batch-mode passage.
-- [ ] State the memory question as still open at this point, naming Phase 6's measurement as
+      including the never-divided cost attribution). *(completed: folded into the rewritten
+      "Run record" paragraph)*
+- [x] Record the `--batch-list` interaction (Decision 6) beside the existing batch-mode passage.
+      *(completed)*
+- [x] State the memory question as still open at this point, naming Phase 6's measurement as
       where it is settled -- do not pre-announce a result the measurement has not produced.
-- [ ] Regenerate the coupled line count in the same phase:
+      *(completed: new "Multi-target memory, an open question" paragraph under "Remote Memory
+      Profile")*
+- [x] Regenerate the coupled line count in the same phase:
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md`.
       The declared value is `991` and matches the file exactly at the starting commit, so any
-      edit here drifts it and trips doc-lint's Rule R.
-- [ ] Review this note's two registration descriptions against the rewritten content and reach a
+      edit here drifts it and trips doc-lint's Rule R. *(completed: ran via the DEPLOYED
+      `.claude/scripts/generate-context-line-counts.sh` -- the script itself requires a deployed
+      scripts/ tree to resolve its own repo root, but per its own header writes only the SOURCE
+      `index-entries.json`; 991 -> 1030, narrowed to exactly this one entry, 0 other entries
+      touched)*
+- [x] Review this note's two registration descriptions against the rewritten content and reach a
       stated conclusion on each: `index-entries.json`'s `summary` field for
       `project/solver/domain/cloud-offload.md`, and `README.md`'s context-table row (line 75).
       Both currently enumerate the note's subjects in detail and neither mentions a multi-target
       shape, so both are expected to need a named addition -- but read each against the new
-      content and record the conclusion either way rather than assuming.
-- [ ] Observe the deliverable rule: no task-number citations and no draft-history narration in
-      any of these files. Cite file names, section headings and measured facts.
+      content and record the conclusion either way rather than assuming. *(completed: both
+      needed a named addition, as expected, and both now name the repeated --target CLI
+      surface, the all-or-nothing multi-target replay gate, the run-scoped batch-mode
+      interaction, the still-open wide-multi-target memory question, and the ledger/estimator's
+      membership-matched, never-divided cost attribution; README.md's third column also carries
+      a stated review-conclusion note per that table's own convention)*
+- [x] Observe the deliverable rule: no task-number citations and no draft-history narration in
+      any of these files. Cite file names, section headings and measured facts. *(completed:
+      confirmed via check-task-references.sh and the record-versioning suite, both clean, plus a
+      direct grep of this phase's own diff for the forbidden phrase list)*
 
 **Timing**: 1 hour
 
