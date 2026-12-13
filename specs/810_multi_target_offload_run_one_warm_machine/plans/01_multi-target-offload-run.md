@@ -289,7 +289,7 @@ and compare against those three sites before editing.
 
 ---
 
-### Phase 2: Variadic Target Tail on the Replay-Refusal Diagnostic [NOT STARTED]
+### Phase 2: Variadic Target Tail on the Replay-Refusal Diagnostic [COMPLETED]
 
 **Goal**: `toolchain_replay_refusal_diagnostic` accepts a target list in place of one target
 name, backward compatibly, so a multi-target gate failure can re-run the shipped gate form over
@@ -297,25 +297,30 @@ the full list.
 
 **Tasks**:
 
-- [ ] Change `toolchain_replay_refusal_diagnostic`'s fifth positional into a variadic tail:
+- [x] Change `toolchain_replay_refusal_diagnostic`'s fifth positional into a variadic tail:
       `local repo_dir="$1" gate_out="$2" remote_evidence_dir="$3" root_pkg="$4"; shift 4; local -a targets=("$@")`.
       A single-name call is a 1-element array, so every existing caller keeps working unchanged.
-- [ ] Thread `"${targets[@]}"` into the internal re-run of the shipped gate form (the
+      *(completed)*
+- [x] Thread `"${targets[@]}"` into the internal re-run of the shipped gate form (the
       placeholder-trace recompute path described in the function's own header), replacing the
-      single `"$target"` argument.
-- [ ] Update the function's header comment: `<target>` becomes `<target>...`, and state that the
+      single `"$target"` argument. *(completed)*
+- [x] Update the function's header comment: `<target>` becomes `<target>...`, and state that the
       per-module comparison loop is driven by the gate's own failure list rather than by the
       target list -- so the target list is used only to reproduce the gate's invocation.
-- [ ] Leave `toolchain_gate_failure_class` entirely untouched: it takes `<repo_dir>
+      *(completed)*
+- [x] Leave `toolchain_gate_failure_class` entirely untouched: it takes `<repo_dir>
       <gate_out_file>` and derives failing modules from the gate output, so it is already
-      target-count-agnostic (see Premise Re-Validation above).
-- [ ] Add to `tests/test-solver-offload-replay-gate.sh` ONLY if the suite's existing
+      target-count-agnostic (see Premise Re-Validation above). *(completed: confirmed untouched)*
+- [x] Add to `tests/test-solver-offload-replay-gate.sh` ONLY if the suite's existing
       `toolchain_replay_refusal_diagnostic` coverage would otherwise go unexercised for a
       2-element list; otherwise add the 2-element call assertion to
       `tests/test-solver-offload-run-dryrun.sh` in Phase 4 instead. Do not alter either of the
       replay-gate suite's two `$RUN_SCRIPT`-grep assertions or its three
       `toolchain_gate_failure_class` calls -- they are the negative control that must survive
-      unchanged.
+      unchanged. *(completed: added here, not deferred -- solver-offload-run.sh's --dry-run
+      branch only echoes the would-be command and never calls the real function, so the
+      dry-run suite's own grep-only check could never have exercised a real multi-target call;
+      test-solver-offload-replay-gate.sh is the only suite with direct-call coverage)*
 
 **Timing**: 0.75 hours
 

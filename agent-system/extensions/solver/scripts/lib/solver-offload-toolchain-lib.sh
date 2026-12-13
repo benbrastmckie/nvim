@@ -463,12 +463,16 @@ toolchain_gate_failure_class() {
   fi
 }
 
-# toolchain_replay_refusal_diagnostic <repo_dir> <gate_out_file> <remote_evidence_dir> <root_pkg> <target>
+# toolchain_replay_refusal_diagnostic <repo_dir> <gate_out_file> <remote_evidence_dir> <root_pkg> <target>...
 # -- THE ONE ENTRY POINT for diagnosing a non-zero replay gate. <gate_out_file> is the gate's own
 # captured output; <remote_evidence_dir> is the probe's evidence directory for the run (holding
-# `traces-by-path/` and `traces/`); <root_pkg> and <target> are the gate's own `--package` and
+# `traces-by-path/` and `traces/`); <root_pkg> and <target>... are the gate's own `--package` and
 # target arguments, with which the SAME gate form is re-run when a local recompute has to be
-# obtained.
+# obtained. <target>... is VARIADIC (one or more names): a single-name call is a 1-element list,
+# so every existing caller keeps working unchanged. The target list is used ONLY to reproduce the
+# gate's own invocation when a local recompute is needed -- the per-module comparison loop below
+# is driven entirely by the gate's OWN failure list (`toolchain_gate_failed_targets`/
+# `toolchain_gate_failure_class`), never by the target list itself.
 #
 # Prints, in this order:
 #   1. the failure-list classification (`toolchain_gate_failure_class`). For a dependency
@@ -492,7 +496,9 @@ toolchain_gate_failure_class() {
 #
 # BEST EFFORT, NEVER FATAL: always returns 0, and never changes the gate's own verdict.
 toolchain_replay_refusal_diagnostic() {
-  local repo_dir="$1" gate_out="$2" remote_evidence_dir="$3" root_pkg="$4" target="$5"
+  local repo_dir="$1" gate_out="$2" remote_evidence_dir="$3" root_pkg="$4"
+  shift 4
+  local -a targets=("$@")
   local failure_class entry
   local -a entries=() root_modules=()
 
@@ -558,7 +564,7 @@ toolchain_replay_refusal_diagnostic() {
       scratch_map="$(mktemp 2>/dev/null)" || scratch_map=""
       if [ -n "$scratch_map" ]; then
         toolchain_lake_cached "$repo_dir" build --no-build -o "$scratch_map" \
-          --package "$root_pkg" "$target" >/dev/null 2>&1
+          --package "$root_pkg" "${targets[@]}" >/dev/null 2>&1
         rm -f "$scratch_map"
       fi
     fi

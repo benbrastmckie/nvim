@@ -1143,6 +1143,24 @@ else
 fi
 
 # ---------------------------------------------------------------------
+# (k) toolchain_replay_refusal_diagnostic's target positional is VARIADIC: a direct 1-argument
+# call and a 2-argument call both return 0 and print a failure-list classification line. This
+# is the one place in this suite's own direct-call coverage that exercises more than one target
+# name -- the dry-run suite's own grep-based call-shape check (Phase 3's own file) can only match
+# literal source text, never actually invoke the function with a real multi-target list.
+# ---------------------------------------------------------------------
+OUT_1ARG="$(toolchain_replay_refusal_diagnostic "$CLASS_REPO" "${WORKDIR}/gate-depclosure.out" "${WORKDIR}/no-such-evidence" LogosAgentSystems ControlsReach 2>&1)"
+RC_1ARG=$?
+OUT_2ARG="$(toolchain_replay_refusal_diagnostic "$CLASS_REPO" "${WORKDIR}/gate-depclosure.out" "${WORKDIR}/no-such-evidence" LogosAgentSystems ControlsReach SomeOtherTarget 2>&1)"
+RC_2ARG=$?
+if [ "$RC_1ARG" -eq 0 ] && echo "$OUT_1ARG" | grep -q 'failure-list class:' \
+    && [ "$RC_2ARG" -eq 0 ] && echo "$OUT_2ARG" | grep -q 'failure-list class:'; then
+  common_test_pass "(k) toolchain_replay_refusal_diagnostic's variadic target tail: a 1-argument call and a 2-argument call both return 0 and print a failure-list classification line"
+else
+  common_test_fail "(k) toolchain_replay_refusal_diagnostic's variadic target tail: a 1-argument call and a 2-argument call both return 0 and print a failure-list classification line" "rc1=$RC_1ARG out1=[$OUT_1ARG] rc2=$RC_2ARG out2=[$OUT_2ARG]"
+fi
+
+# ---------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------
 echo ""
