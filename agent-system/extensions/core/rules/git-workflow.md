@@ -138,7 +138,8 @@ dirty and no fresh snapshot exists.
 - `git restore <path>` (without `--staged`; `--staged` only unstages and is safe)
 - `git clean -fd` (or any flag ordering/clustering that combines `-f` and `-d`)
 - `git stash drop` / `git stash clear`
-- Bare `git stash`/`git stash push` — reverts the tree under concurrency
+- `git stash`/`git stash push`, whole-tree or pathspec-scoped — discards working-tree content
+  for the affected path(s) under concurrency; `--keep-index` doesn't exempt an unstaged edit
 - Forced `git checkout` / `git switch` (`-f` / `--force`) — can silently overwrite
   local changes when switching branches
 
@@ -162,7 +163,7 @@ Snapshot Mode Detail" section for the full rollback-procedure walkthrough, the
 `file_scope`/`--allow-out-of-scope` refusal mechanics, and `context/patterns/checkpoint-before-overflow.md`
 for the `--no-revert` checkpoint pattern.
 
-**Not blocked**: `git stash push -- <pathspec>`, `git restore --staged <path>`, and non-forced
+**Not blocked**: `git restore --staged <path>` and non-forced
 `git checkout`/`git switch` between branches. `git stash pop`/`apply` of an entry THIS SESSION
 created (bare or naming `stash@{N}`/a sha) is permitted; a FOREIGN entry's pop/apply is refused
 (`exit 2`) pending a `/please stash pop`/`apply` grant.

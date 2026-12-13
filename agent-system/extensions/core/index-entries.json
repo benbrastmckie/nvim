@@ -281,7 +281,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Implementation plan file format specification",
-      "line_count": 1665,
+      "line_count": 1673,
       "keywords": [
         "format",
         "plan",
@@ -982,6 +982,32 @@
         "one-waiter-per-log",
         "timeout",
         "poll-loop"
+      ],
+      "topics": [
+        "workflow",
+        "orchestration"
+      ],
+      "load_when": {
+        "agents": [],
+        "task_types": [],
+        "commands": []
+      },
+      "on_demand": true
+    },
+    {
+      "path": "patterns/self-cleaning-load-generator.md",
+      "domain": "core",
+      "subdomain": "patterns",
+      "summary": "Trap-based cleanup contract for synthetic CPU load generators, and why a backgrounded or inline-kill spinner leaks to pid 1",
+      "line_count": 116,
+      "keywords": [
+        "load-generator",
+        "cpu-hog",
+        "busy-loop",
+        "trap-cleanup",
+        "orphaned-process",
+        "flake-reproduction",
+        "load-calibration"
       ],
       "topics": [
         "workflow",
@@ -3550,7 +3576,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Reactive git-workflow elaboration: commit-per-green-substep mechanism detail, snapshot-mode narrative, session ID lifecycle, branch strategy, and commit-failure error handling",
-      "line_count": 397,
+      "line_count": 425,
       "keywords": [
         "git-workflow",
         "commit-per-green-substep",

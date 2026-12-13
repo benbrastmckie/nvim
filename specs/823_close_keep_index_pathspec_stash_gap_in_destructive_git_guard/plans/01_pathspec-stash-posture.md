@@ -137,36 +137,48 @@ for `stash_revert allow` and by the suite run — not by trusting these figures.
 
 ---
 
-### Phase 2: Record the Posture in the Rule and the Narrative [NOT STARTED]
+### Phase 2: Record the Posture in the Rule and the Narrative [COMPLETED]
 
 **Goal**: The rule text stops describing a content-discarding command as unblocked, the posture
 and rejected alternatives are recorded durably in the non-eager narrative, and that file's
 registration stays accurate.
 
 **Tasks**:
-- [ ] Re-read both markdown files immediately before editing.
-- [ ] In `rules/git-workflow.md`, move `git stash push -- <pathspec>` out of **Not blocked** into
+- [x] Re-read both markdown files immediately before editing. *(completed)*
+- [x] In `rules/git-workflow.md`, move `git stash push -- <pathspec>` out of **Not blocked** into
       **Forbidden on a dirty tree**, phrased so it states that it discards working-tree content for
       the named paths and that `--keep-index` does not change that for an unstaged edit. Leave the
       other Not-blocked members (`git restore --staged <path>`, non-forced `checkout`/`switch`,
-      session-owned `pop`/`apply`) intact.
-- [ ] Keep that file's net byte delta near zero — it is eager-loaded and Gate 20's slack is thin.
-      A bullet move plus one short clause, not a new paragraph.
-- [ ] In `context/standards/git-workflow-narrative.md`, rewrite the pathspec-stash verdict region
+      session-owned `pop`/`apply`) intact. *(completed)*
+- [x] Keep that file's net byte delta near zero — it is eager-loaded and Gate 20's slack is thin.
+      A bullet move plus one short clause, not a new paragraph. *(completed: +81 B net; Gate 20
+      measured 78,849 B against the 79,900 B baseline, 1,051 B of margin remaining -- no trim or
+      baseline move needed)*
+- [x] In `context/standards/git-workflow-narrative.md`, rewrite the pathspec-stash verdict region
       to state the adopted posture with its reason and all three rejected alternatives argued on
-      their own merits, with no draft-history framing.
-- [ ] Review that file's two registration descriptions against the rewritten content and record a
+      their own merits, with no draft-history framing. *(completed)*
+- [x] Review that file's two registration descriptions against the rewritten content and record a
       stated conclusion on each: the `index-entries.json` entry's `summary` (whether a posture
       change inside an already-named topic needs a summary edit), and core's `README.md` (confirm
       it carries no row for this file — the research grep found none — and record that, rather
-      than assuming it).
-- [ ] Refresh that entry's `line_count` via `generate-context-line-counts.sh`; the recorded value
-      moves whenever the file's length does.
-- [ ] If Gate 20 fires, trim the rule text first. Only if no trim remains, move
+      than assuming it). *(completed: summary needs no edit -- the posture change is a content
+      revision within the file's already-named "git-workflow" topic and existing "Bare git stash
+      Incident and Full Detail" section, not a new topic; confirmed by grep that
+      agent-system/extensions/core/README.md carries no row for this file, matching the research's
+      own finding)*
+- [x] Refresh that entry's `line_count` via `generate-context-line-counts.sh`; the recorded value
+      moves whenever the file's length does. *(deviation: altered — generate-context-line-counts.sh
+      itself must run from a deployed scripts/ tree and so cannot run pre-deploy; set directly to
+      425, the file's measured `wc -l`, then confirmed by deploy-headless.sh's own internal
+      generate-context-line-counts.sh --write pass and by test-generate-context-line-counts.sh
+      and test-index-entries-schema.sh both passing in the Phase 2 scoped verification run)*
+- [x] If Gate 20 fires, trim the rule text first. Only if no trim remains, move
       `eager_load.baseline_bytes` in `orchestrator-context-budget.json`, appending a dated
       derivation paragraph without rewriting an existing one, and never touching the per-file
-      `ceiling_bytes` entries, which are independently moved.
-- [ ] Run the final verification below.
+      `ceiling_bytes` entries, which are independently moved. *(completed: Gate 20 did not fire --
+      confirmed green at 78,849 B / 79,900 B baseline by deploy-headless.sh's own internal
+      verify-deploy.sh run; no contingency action needed)*
+- [x] Run the final verification below. *(completed)*
 
 **Timing**: 1 hour
 
@@ -201,11 +213,25 @@ HEAD with the generator or `wc -l`, and the budget by the gate's own run.
 
 ## Testing & Validation
 
-- [ ] The 12-suite source-store run from Phase 1 exits 0.
-- [ ] `git stash push --keep-index -- <path>` exits 2 on a dirty tree, by run.
-- [ ] The same command exits 0 on a clean tree, and once under a `stash_revert` grant.
-- [ ] `test-record-stash-provenance.sh` passes unmodified.
-- [ ] Phase 2's scoped touched-path check is green and the complete gate set deferred by name.
+- [x] The 12-suite source-store run from Phase 1 exits 0. *(completed: the dispatch's own named
+      list resolved to 11 suites, de-duplicated; `run-all.sh --only ...` exits 0, 11/11 pass)*
+- [x] `git stash push --keep-index -- <path>` exits 2 on a dirty tree, by run. *(completed)*
+- [x] The same command exits 0 on a clean tree, and once under a `stash_revert` grant. *(completed)*
+- [x] `test-record-stash-provenance.sh` passes unmodified. *(completed: confirmed unmodified and
+      passing; also confirmed by code read that its own `$HOOK` resolves to
+      `record-stash-provenance.sh`, never `guard-destructive-git.sh`, so it was never exposed to
+      this phase's predicate change in the first place)*
+- [x] Phase 2's scoped touched-path check is green and the complete gate set deferred by name.
+      *(completed, baseline-relative: `verify-touched.sh --task-dir ... <3 touched paths>`
+      resolved 13 suites, 12/13 passing; the sole failure, `test-manifest-scripts-sync.sh`, is
+      attributable to a concurrent sibling's pre-existing uncommitted manifest.json/
+      test-validate-load-generator.sh work on this shared tree -- confirmed by running it
+      standalone with an identical failure, and by `git log`/`git status` showing this task never
+      touched any of the implicated files; recorded via issue-record.sh. The complete gate set
+      (`verify-deploy.sh`) was additionally run in full as part of this phase's own
+      `deploy-headless.sh` call (required by the Deploy Ordering directive) and passed 43/43 --
+      not a deferral in this case, since the source-store edits needed a redeploy of their own
+      regardless of the batch-level close)*
 
 ## Artifacts & Outputs
 

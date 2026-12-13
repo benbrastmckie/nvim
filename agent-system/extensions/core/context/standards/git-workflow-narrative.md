@@ -127,15 +127,43 @@ entry came from the other agent's independent stash. Sibling *commits* were unha
 which is exactly why a commits-only verification pass cleared both incidents falsely; the
 verification-scope half of that finding is filed and tracked separately and is not covered here.
 
-**Item 7 verdict, extended reasoning (pathspec-scoped `git stash push -- <pathspec>` stays
-permitted)**. A pathspec-scoped stash's blast radius is bounded to the named paths — the same
-shape already granted to `git restore --staged <path>` and non-forced `checkout`/`switch`
-between branches. Blocking it as well as the whole-tree form would leave agents with no safe
-way to stash at all under a shared tree, which contradicts the territory-contract model this
-codebase already uses for concurrent dispatch (each agent's own declared `file_scope` is
-exactly the set of paths a scoped stash would touch). The hazard that makes the bare form
-dangerous — an unbounded set of paths that a sibling might also touch — does not apply once the
-set is named and bounded by the agent itself.
+**Item 7 verdict, extended reasoning (pathspec-scoped `git stash push -- <pathspec>` is blocked,
+same as the whole-tree form)**. The hazard this detector exists to close is the *push* itself —
+discarding working-tree content a concurrent writer may be mid-edit on — not the extent of the
+tree it reverts. A pathspec push reverts fewer paths than a whole-tree push, but it reverts them
+the same way: to HEAD, with the same stranding failure mode on a later `git stash pop` if a
+sibling writer lands a commit on one of the named paths while the stash is outstanding. A
+measured incident confirms the hazard is live at pathspec scope: an implementation dispatch ran
+`git stash push --keep-index -- import_history.py` to diff a file's pre- and post-edit compiled
+output, and the command reverted that file's working-tree content mid-phase. The agent noticed
+and popped the stash, so nothing was lost — but nothing in the guard stopped it, warned about
+it, or would have caught it had the agent not noticed; the recovery was the agent's own
+attentiveness, not a control. `--keep-index` does not change this verdict: for a path with only
+*unstaged* edits — the incident's own shape — the flagless and `--keep-index` forms both revert
+the path to HEAD; `--keep-index` is protective only for an already-*staged* path. A repository
+grep for a sanctioned consumer of the pathspec form found none: no script, hook, or rule invokes
+it, and the only recorded uses are self-corrected near-misses. The non-destructive alternatives
+this section's stderr guidance already names (`git show HEAD:<path>`, `git diff HEAD -- <path>`)
+cover the comparison use case behind the measured incident, and `git-snapshot.sh` covers a
+genuinely wanted stash.
+
+**Rejected alternatives, on their own merits.**
+- *Block only `--keep-index`.* Smallest diff; leaves the pre-existing pathspec exemption
+  otherwise untouched. Rejected because its premise — that `--keep-index` is what makes the
+  revert surprising — is false for the unstaged-edit case: the flag is inert there. It would
+  block `git stash push --keep-index -- f.py` and permit `git stash push -- f.py`, which
+  discards the same content, leaving a distinction a future reader cannot re-derive.
+- *A path-content-aware predicate* (block only when the named path carries content the push
+  would actually discard). The most precise option, and the only one of the three that would
+  preserve the one case where `--keep-index` is genuinely protective (an already-staged path).
+  Rejected on cost and shape: it needs pathspec resolution (globs, magic pathspecs) plus a `git
+  diff` call inside a hook that runs on every Bash call, and it introduces path-level
+  granularity into a hook whose every other predicate is tree-level. The case it preserves is
+  rare and already reachable through the snapshot exemption.
+- *Fix only the rule text, leave the guard unchanged.* Zero mechanical risk, zero workflow cost.
+  Rejected because prose has already been measured failing as a control here: this is the
+  pattern's second recorded incident under a rule that already named the hazard in prose for the
+  whole-tree form.
 
 **Item 8 verdict, extended reasoning (`git stash pop` / `git stash apply` stay permitted)**. The
 data-loss moment in the measured incident is the *push* (the tree revert), not the recovery
