@@ -437,33 +437,37 @@ and reconcile against those counts; a site this list omits is still in scope.
 
 ---
 
-### Phase 4: Multi-Target Coverage in the Dry-Run Suite [NOT STARTED]
+### Phase 4: Multi-Target Coverage in the Dry-Run Suite [COMPLETED]
 
 **Goal**: The multi-target path is proven end to end with no live API call and no real machine,
 before any paid run.
 
 **Tasks**:
 
-- [ ] Add a case passing two targets via repeated `--target` (e.g.
+- [x] Add a case passing two targets via repeated `--target` (e.g.
       `run_dryrun "multi-target-run" --target SecondTarget`, which composes with the existing
       helper's trailing `"$@"` unchanged) and assert the full nine-step order still runs and the
-      run exits 0.
-- [ ] Assert the dry-run remote `BUILD_CMD` echo contains BOTH target names, in the order given,
+      run exits 0. *(completed: case (27))*
+- [x] Assert the dry-run remote `BUILD_CMD` echo contains BOTH target names, in the order given,
       inside one `lake build -o outputs.jsonl --package LogosAgentSystems ...` invocation -- one
-      invocation, not two.
-- [ ] Assert the verify step's dry-run echo (the replay-gate line) names both targets.
-- [ ] Assert the run record written for that run has `jq '.targets | length' == 2` and a
-      space-joined `.target`.
-- [ ] Assert a three-target invocation likewise produces one remote build invocation naming all
-      three, so the shape is not accidentally pair-specific.
-- [ ] Assert the single-target case is unchanged: an existing case's expected output is not
+      invocation, not two. *(completed: case (27))*
+- [x] Assert the verify step's dry-run echo (the replay-gate line) names both targets.
+      *(completed: case (27))*
+- [x] Assert the run record written for that run has `jq '.targets | length' == 2` and a
+      space-joined `.target`. *(completed: case (28))*
+- [x] Assert a three-target invocation likewise produces one remote build invocation naming all
+      three, so the shape is not accidentally pair-specific. *(completed: case (29))*
+- [x] Assert the single-target case is unchanged: an existing case's expected output is not
       edited to accommodate the array, confirming backward compatibility rather than asserting it
-      in prose.
-- [ ] Assert `--batch-list` composed with two `--target` flags still produces the batch segment
+      in prose. *(completed: case (30) -- a fresh run re-asserting case (1)'s own established
+      nine-step order and exit code, plus a single-target build invocation; case (1) itself was
+      left untouched)*
+- [x] Assert `--batch-list` composed with two `--target` flags still produces the batch segment
       for the remote build (no `${TARGET}` interpolation in that branch) while the verify echo
-      still names both targets (Decision 6).
-- [ ] If Phase 2 deferred its 2-element `toolchain_replay_refusal_diagnostic` assertion here, add
-      it in this phase.
+      still names both targets (Decision 6). *(completed: cases (31)-(32))*
+- [x] If Phase 2 deferred its 2-element `toolchain_replay_refusal_diagnostic` assertion here, add
+      it in this phase. *(no-op: Phase 2 did not defer -- see that phase's own checklist
+      annotation)*
 
 **Timing**: 1.25 hours
 

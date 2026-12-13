@@ -1224,6 +1224,91 @@ else
 fi
 
 # =====================================================================
+# (27)-(32) MULTI-TARGET COVERAGE (Phase 4): one run builds several Lake targets on one rented
+# machine, proven here with no live API call and no real machine -- the stub adapter
+# (SOLVER_OFFLOAD_PROVIDER=stubrun) is the only provider path exercised.
+# =====================================================================
+
+# (27) a two-target run (repeated --target, composing with run_dryrun's own fixed
+# --target LogosAgentSystems plus its trailing "$@") still runs the full nine-step order and
+# exits 0; the remote BUILD_CMD echo names BOTH targets, in order, inside ONE
+# 'lake build -o outputs.jsonl --package LogosAgentSystems ...' invocation, never two; and the
+# verify step's dry-run replay-gate echo also names both.
+export XDG_STATE_HOME="${WORKDIR}/state-multi-2"; mkdir -p "$XDG_STATE_HOME"
+OUT27="$(run_dryrun "multi-target-run" --target SecondTarget)"
+CODE27=$?
+ORDER27="$(echo "$OUT27" | grep -oE '=== step: [a-z]+' | awk '{print $3}' | tr '\n' ' ' | sed 's/ $//')"
+BUILD_LINE27="$(echo "$OUT27" | grep -F 'would run on remote:')"
+BUILD_INVOCATIONS27="$(echo "$BUILD_LINE27" | grep -oF 'lake build -o outputs.jsonl --package LogosAgentSystems' | wc -l)"
+if [ "$CODE27" -eq 0 ] && [ "$ORDER27" = "preflight provision sync build stage return unstage verify destroy" ] \
+    && echo "$BUILD_LINE27" | grep -qF 'lake build -o outputs.jsonl --package LogosAgentSystems LogosAgentSystems SecondTarget' \
+    && [ "$BUILD_INVOCATIONS27" -eq 1 ] \
+    && echo "$OUT27" | grep -qF -- '--package LogosAgentSystems LogosAgentSystems SecondTarget (replay gate)'; then
+  common_test_pass "(27) a two-target run (repeated --target) still runs the full nine-step order, exits 0, and assembles ONE remote lake build invocation naming both targets in order, with the verify echo naming both too"
+else
+  common_test_fail "(27) a two-target run still runs the full nine-step order and assembles one remote build invocation naming both targets" "code=$CODE27 order=[$ORDER27] build_invocations=$BUILD_INVOCATIONS27 out=$OUT27"
+fi
+
+# (28) the run record written for the two-target run carries .targets as a 2-element array and
+# a space-joined .target.
+MULTI2_RUN_FILE="$(_runstate_file multi-target-run)"
+if jq -e '(.targets | length) == 2 and .targets == ["LogosAgentSystems","SecondTarget"] and .target == "LogosAgentSystems SecondTarget"' "$MULTI2_RUN_FILE" >/dev/null 2>&1; then
+  common_test_pass "(28) the two-target run's own record carries .targets as a 2-element array and a space-joined .target"
+else
+  common_test_fail "(28) the two-target run's own record carries .targets as a 2-element array and a space-joined .target" "$(jq -c '{targets, target}' "$MULTI2_RUN_FILE" 2>&1)"
+fi
+
+# (29) a three-target invocation likewise produces ONE remote build invocation naming all
+# three, so the shape is not accidentally pair-specific.
+export XDG_STATE_HOME="${WORKDIR}/state-multi-3"; mkdir -p "$XDG_STATE_HOME"
+OUT29="$(run_dryrun "multi-target-run-3" --target SecondTarget --target ThirdTarget)"
+CODE29=$?
+BUILD_LINE29="$(echo "$OUT29" | grep -F 'would run on remote:')"
+BUILD_INVOCATIONS29="$(echo "$BUILD_LINE29" | grep -oF 'lake build -o outputs.jsonl --package LogosAgentSystems' | wc -l)"
+if [ "$CODE29" -eq 0 ] \
+    && echo "$BUILD_LINE29" | grep -qF 'lake build -o outputs.jsonl --package LogosAgentSystems LogosAgentSystems SecondTarget ThirdTarget' \
+    && [ "$BUILD_INVOCATIONS29" -eq 1 ]; then
+  common_test_pass "(29) a three-target invocation likewise produces ONE remote build invocation naming all three targets, so the shape is not accidentally pair-specific"
+else
+  common_test_fail "(29) a three-target invocation produces one remote build invocation naming all three" "code=$CODE29 build_invocations=$BUILD_INVOCATIONS29 out=$OUT29"
+fi
+
+# (30) the single-target case is UNCHANGED: case (1)'s own earlier assertion (run_dryrun
+# "ordering-run", no extra --target) is not edited here to accommodate the array -- re-run it
+# fresh and confirm its step order and exit code are identical to what case (1) already
+# established, confirming backward compatibility by measurement rather than by prose.
+export XDG_STATE_HOME="${WORKDIR}/state-single-unchanged"; mkdir -p "$XDG_STATE_HOME"
+OUT30="$(run_dryrun "ordering-run-single-recheck")"
+CODE30=$?
+ORDER30="$(echo "$OUT30" | grep -oE '=== step: [a-z]+' | awk '{print $3}' | tr '\n' ' ' | sed 's/ $//')"
+if [ "$CODE30" -eq 0 ] && [ "$ORDER30" = "$EXPECTED_ORDER" ] \
+    && echo "$OUT30" | grep -qF 'lake build -o outputs.jsonl --package LogosAgentSystems LogosAgentSystems &&'; then
+  common_test_pass "(30) the single-target case is unchanged: same nine-step order, same exit code, and the remote build invocation names exactly one target"
+else
+  common_test_fail "(30) the single-target case is unchanged" "code=$CODE30 order=[$ORDER30] out=$OUT30"
+fi
+
+# (31)-(32) --batch-list composed with two --target flags: the remote build still uses the
+# batch segment (no TARGET_ARGS interpolation in that branch, per Decision 6), while the
+# verify step's dry-run echo still names both targets.
+export XDG_STATE_HOME="${WORKDIR}/state-multi-batch"; mkdir -p "$XDG_STATE_HOME"
+OUT31="$(run_dryrun "multi-target-batch-run" --batch-list "$GOOD_BATCH_LIST" --target SecondTarget)"
+CODE31=$?
+BUILD_LINE31="$(echo "$OUT31" | grep -F 'would run on remote:')"
+if [ "$CODE31" -eq 0 ] \
+    && echo "$BUILD_LINE31" | grep -qF 'outputs-1.jsonl' \
+    && ! echo "$BUILD_LINE31" | grep -qF 'lake build -o outputs.jsonl --package LogosAgentSystems LogosAgentSystems SecondTarget'; then
+  common_test_pass "(31) --batch-list with two --target flags: the remote build still uses the batch segment, not a TARGET_ARGS-interpolated whole-target invocation"
+else
+  common_test_fail "(31) --batch-list with two --target flags uses the batch segment" "code=$CODE31 out=$OUT31"
+fi
+if echo "$OUT31" | grep -qF -- '--package LogosAgentSystems LogosAgentSystems SecondTarget (replay gate)'; then
+  common_test_pass "(32) --batch-list with two --target flags: the verify step's dry-run echo still names both targets (verify covers the full target list regardless of batching)"
+else
+  common_test_fail "(32) --batch-list with two --target flags: the verify step's dry-run echo still names both targets" "$OUT31"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""
