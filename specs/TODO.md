@@ -13,7 +13,7 @@ next_project_number: 835
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,812,813,819,822,823,830,833 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,812,813,819,822,830,833 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,818,824,834 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,812,833 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,814,815 | 533,561,594,719,728,755,794,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,816,817 | 454,595,720,814,815 | neovim, orchestrator, agent-system |
@@ -120,10 +120,6 @@ next_project_number: 835
 ### Nix Extension
 
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
-
-### Agent System Safety
-
-823 [IMPLEMENTING] — Decide and implement a posture for git stash push...
 
 ### Agent System Quality
 
@@ -240,12 +236,13 @@ ACCEPTANCE: the survey's finding is stated with its numbers; the chosen posture 
 ---
 
 ### 823. Close keep index pathspec stash gap in destructive git guard
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system-safety
 - **Dependencies**: None
 - **Research**: [823_close_keep_index_pathspec_stash_gap_in_destructive_git_guard/reports/01_keep-index-pathspec-stash-gap.md]
 - **Plan**: [823_close_keep_index_pathspec_stash_gap_in_destructive_git_guard/plans/01_pathspec-stash-posture.md]
+- **Summary**: [823_close_keep_index_pathspec_stash_gap_in_destructive_git_guard/summaries/01_pathspec-stash-posture-summary.md]
 
 **Description**: Decide and implement a posture for `git stash push --keep-index -- <pathspec>`, which discards working-tree content for the named paths yet is currently permitted by both the rule text and the guard.
 

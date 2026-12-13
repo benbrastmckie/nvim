@@ -1,7 +1,7 @@
 # Implementation Plan: Task #823
 
 - **Task**: 823 - Close keep-index pathspec stash gap in destructive-git guard
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/823_close_keep_index_pathspec_stash_gap_in_destructive_git_guard/reports/01_keep-index-pathspec-stash-gap.md

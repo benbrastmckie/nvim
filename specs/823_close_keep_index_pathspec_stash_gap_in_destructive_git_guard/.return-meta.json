@@ -1,9 +1,124 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/823_close_keep_index_pathspec_stash_gap_in_destructive_git_guard/summaries/01_pathspec-stash-posture-summary.md",
+      "summary": "Both phases completed: guard-destructive-git.sh's stash_revert detector now blocks a pathspec-bearing git stash push (with or without --keep-index) on a dirty tree, and rules/git-workflow.md plus the non-eager narrative record the adopted posture and its three rejected alternatives."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Closed the keep-index pathspec stash gap by extending guard-destructive-git.sh's stash_revert detector to block any pathspec-bearing git stash push on a dirty tree (Option (a)), with its test suite extended to cover the measured incident and both no-over-block cases, and moved/recorded the posture in rules/git-workflow.md and the non-eager narrative."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/hooks/guard-destructive-git.sh",
+    "agent-system/extensions/core/scripts/tests/test-guard-destructive-git.sh",
+    "agent-system/extensions/core/rules/git-workflow.md",
+    "agent-system/extensions/core/context/standards/git-workflow-narrative.md",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "deploy-headless.sh's default mode is a non-destructive resync of whatever is currently on disk under agent-system/extensions/**, including a concurrent sibling task's own uncommitted edits on a shared multi-task-batch tree. The dispatch-level 'Deploy Ordering' directive expects the implementer whose own modified_files overlap that tree to run it as the phase's own final step (not defer it to the batch-level Inter-Cycle Redeploy Checkpoint), even while a sibling's unrelated uncommitted work is present -- running it does not make a pre-existing sibling defect worse, since the same state would be synced whenever any dispatch eventually runs it.",
+      "category": "PATTERN",
+      "source_artifact": "specs/823_close_keep_index_pathspec_stash_gap_in_destructive_git_guard/summaries/01_pathspec-stash-posture-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "deploy-headless",
+        "deploy-ordering",
+        "multi-task-batch",
+        "concurrent-siblings",
+        "redeploy"
+      ]
+    },
+    {
+      "content": "generate-context-line-counts.sh structurally refuses to run from the source-store scripts/ directory (it requires a deployed .claude/scripts/ or .opencode/scripts/ tree, since it resolves the repo root via a relative '../..' that is only correct from a deployed location). When a source-store edit changes a context file's length and the index-entries.json line_count must be refreshed before a deploy exists, set the value directly from a measured `wc -l` instead of trying to invoke the generator pre-deploy; deploy-headless.sh's own internal generate-context-line-counts.sh --write pass, plus test-generate-context-line-counts.sh and test-index-entries-schema.sh in verification, confirm the value is correct afterward.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/823_close_keep_index_pathspec_stash_gap_in_destructive_git_guard/summaries/01_pathspec-stash-posture-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "generate-context-line-counts",
+        "index-entries",
+        "line_count",
+        "source-store",
+        "deploy-ordering"
+      ]
+    },
+    {
+      "content": "verify-touched.sh's suite-resolver can pull in a shell test suite that fails purely because of a concurrent sibling task's own uncommitted, unrelated work on a shared multi-task-batch tree -- not because of the touched paths actually named. Before treating a scoped touched-path check's failure as this task's own regression, re-run the failing suite standalone and check git log/git status to confirm the implicated files are not among this task's own edits; if confirmed foreign, record via issue-record.sh and read the acceptance criterion baseline-relative rather than claiming an unconditional green or blocking on someone else's in-flight breakage.",
+      "category": "PATTERN",
+      "source_artifact": "specs/823_close_keep_index_pathspec_stash_gap_in_destructive_git_guard/summaries/01_pathspec-stash-posture-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "verify-touched",
+        "concurrent-siblings",
+        "baseline-relative",
+        "suite-resolver",
+        "multi-task-batch"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "guard-destructive-git.sh stash_revert posture",
+      "predicate": "decision is",
+      "value": "A pathspec-bearing `git stash push -- <path>` (with or without --keep-index) is now blocked on a dirty tree under the existing stash_revert class, same as the whole-tree form, because --keep-index is inert for an unstaged edit -- the measured incident's own shape -- so a flag-keyed fix would leave the mechanically identical flagless form open. Rejected: block only --keep-index (false premise that the flag is what makes the revert surprising); a path-content-aware predicate (needs pathspec resolution plus a git diff call on every Bash call, introduces path-level granularity into an otherwise tree-level hook); rule-text-only fix (prose already measured failing as a control -- this is the pattern's second recorded incident).",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/hooks/guard-destructive-git.sh"
+    },
+    {
+      "subject": "generate-context-line-counts.sh pre-deploy availability",
+      "predicate": "finding is",
+      "value": "generate-context-line-counts.sh refuses to run from the source-store scripts/ directory with exit error naming it as a bogus repo root -- it must run from a deployed .claude/scripts/ or .opencode/scripts/ tree because it resolves the repo root via a relative '../..' that only resolves correctly from a deployed location. A source-store edit that needs a line_count refresh before any deploy exists must set the value directly (measured wc -l) rather than invoking the generator.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/generate-context-line-counts.sh"
+    },
+    {
+      "subject": "deploy-headless.sh internal verify depth vs. standalone shell-suite battery",
+      "predicate": "finding is",
+      "value": "deploy-headless.sh's own internal verify-deploy.sh pass runs with --skip-slow, which defers the slow-cost-class shell-test-suite bucket (gate 31 in its numbered checklist). test-manifest-scripts-sync.sh -- confirmed failing when run standalone against this repository's current dirty tree -- did not resurface as a deploy-blocking failure, consistent with it living in that deferred slow bucket. A clean deploy-headless.sh run therefore does not certify that every standalone shell-test-suite passes; the two verification depths are not interchangeable.",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-manifest-scripts-sync.sh"
+    },
+    {
+      "subject": "pathspec-scoped git stash push -- <pathspec> sanctioned-consumer search",
+      "predicate": "finding is",
+      "value": "A repository-wide grep for a sanctioned consumer of `git stash push -- <pathspec>` (the exemption guard-destructive-git.sh used to carry) found no script, hook, or rule invoking the form; the only recorded uses were self-corrected near-misses and one archived memory candidate recommending the technique forward. This confirmed the exemption was safe to close without breaking any live workflow.",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/hooks/guard-destructive-git.sh"
+    },
+    {
+      "subject": "orchestrator-context-budget.json eager-load headroom (2026-12-13 measurement)",
+      "predicate": "finding is",
+      "value": "Measured eager-load total 78,849 B against the 79,900 B baseline (1,051 B of slack) after adding an 81 B net bullet-move edit to the eager-loaded rules/git-workflow.md. Gate 20 did not fire; no trim or baseline move was needed. Useful sizing reference for a future eager-rule-file edit of similar scale.",
+      "ko_type": "finding",
+      "confidence": 0.7,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    },
+    {
+      "subject": "test-manifest-scripts-sync.sh declared-vs-tracked distinction",
+      "predicate": "finding is",
+      "value": "sync-manifest-scripts.sh --check distinguishes a manifest-declared provides.scripts entry that is 'not tracked on disk' from one that simply does not exist: a file can physically exist as a git-untracked file (shown as '??' in git status) and still fail this check, because the check's notion of 'on disk' requires git tracking, not mere filesystem presence. Observed via a concurrent sibling task's in-flight, not-yet-committed scripts/tests/test-validate-load-generator.sh.",
+      "ko_type": "finding",
+      "confidence": 0.65,
+      "source_loc": "agent-system/extensions/core/scripts/sync-manifest-scripts.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797169493_9a0f1e",
     "agent_type": "general-implementation-agent",
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_depth": 2,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
   }
 }
