@@ -7095,7 +7095,7 @@
     {
       "project_number": 834,
       "project_name": "offload_failed_module_non_fatal_stage_what_built",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "title": "Make a failed module non-fatal to an offload run",
       "description": "Make a failed module non-fatal to an offload run, so the run stages what built and names what did not.\n\nORIGIN (owner's ruling, recorded against the Sapience hackathon repository's control-artifact-replay task, 2026-12-13T10:48:14Z, quoted): \"Close this task on the measured replay and hand the whole-suite solve to follow-up tasks: read start-ignores-pool's trace against the current model text (a task here), and make a failed module non-fatal to an offload run so it stages what built (a task in the solver extension's source store), before any further whole-suite rental.\"\n\nThis is the second of those two, and it is sited HERE because its edit target is agent-system/extensions/solver/scripts/solver-offload-run.sh in this repository's own source store -- .claude-extensions.json resolves extensions.solver.source_dir to /home/benjamin/.config/nvim/agent-system/extensions/solver. Under .claude/rules/source-store-deploy-boundary.md's Task Siting rule the task record itself must be created in the repository whose filesystem holds that source_dir, never in the consuming repository that only receives the regenerated .claude/** mirror. The first follow-up lands in that consuming repository and cannot be a dependency edge here.\n\nACCEPTANCE TEST (the owner's Obligation, verbatim): \"That a whole-suite rented run returns the artifacts of every control that builds and names every control that does not, instead of returning nothing when one control fails -- checkable by a run whose remote build log shows a failing module and whose local gate still reports the other built modules Replayed.\"\n\n## The mechanism, read live from the source store at 2026-12-13\n\n- `solver-offload-run.sh:649` appends each batch to the remote command as `elan run $(...) lake build -o outputs-${BATCH_COUNT}.jsonl --package ${ROOT_PKG} ${_batch_modules_joined} && ` -- every batch segment joined by `&&`.\n- `solver-offload-run.sh:660` places the staging step after the last of those: `... && elan run $(...) lake cache stage outputs.jsonl ${REMOTE_STAGING_DIR}`.\n\nSo `lake cache stage` runs ONCE, after the whole `&&`-chain. Any single module's error short-circuits the chain and the staging step never executes. Everything already built is discarded with the machine.\n\n## Measured consequence\n\nRun `t39-controlsgen-1797132358` (ccx43/hel1, $0.8862, 2 billed hours) built batches 1 through 8 -- 28 modules, `oom_kill 0` throughout -- and failed at batch 9 of 35 on a control's own verdict (`StartIgnoresPool.lean:872:0: No satisfying trace exists`, 994 s). **All 28 built modules were discarded unstaged**, and the run returned no payload at all. A separate 19-module subset run on the same shape ($0.4431) staged, returned and replayed cleanly, so the transport's return path itself is sound: the defect is specifically the all-or-nothing chaining.\n\nThis is why a relaunch excluding the one failing module is not a cheap retry. 89 generated modules still have no verdict at the current model text, and at one failure in 29 tried a run that merely drops the known-bad module is more likely than not to die at another and discard everything again.\n\n## The repair's shape\n\nA keep-going chain rather than an `&&`-chain: each batch's failure recorded and reported by module name, the chain continuing, and `lake cache stage` reached unconditionally so it carries home whatever built. The run's own verdict should still be a failure when any module failed -- the change is to what it RETURNS, not to whether it passes. Two constraints the current code makes explicit and the repair must preserve:\n\n- `LAKE_ARTIFACT_CACHE` and `LAKE_RESTORE_ARTIFACTS` are exported at the head of the remote shell deliberately, not written as a `VAR=value elan run ...` prefix, precisely so the staging step after the `&&` sees them (comment at lines 564-570). A repair that restructures the chain must keep the staging step inside that exported environment.\n- The pins check at line 660 is itself `&&`-joined ahead of staging and is existence-gated (`! [ -f scripts/check-pins.sh ] || ...`); it is a real gate and should keep gating, so the repair must distinguish \"a module failed to build\" from \"the pin gate refused\".\n\n## Related, already-known defects in the same file, NOT bundled here\n\nRecorded so they are not rediscovered, and deliberately left out of this task's scope: the cold-path elan bootstrap gap, solver-offload-snapshot.sh --create reaping its own product, and solver-offload-run.sh's remote `--dry-run` joined to the build with `;` rather than `&&` (so a remote assertion's exit status is discarded). Each is its own item.\n\n## Backlog overlap, checked rather than assumed\n\naudit-task-proposals.sh returns `subset-of-open` against task 812 (cross_task_warm_solving_queue, not_started, type meta, dependencies [810, 827]), on the strength of sharing this one file; semantic score 0.0896. Filed separately rather than folded in, for two reasons stated so the choice is checkable: 812's subject is draining a batch's solving through one warm machine -- a queue and lifecycle concern -- while this is failure tolerance in what a single run returns; and folding this in would couple a small, independently landable repair to 812's own two dependencies. The relationship runs the other way: 812's economics need this repair, since draining a batch through one warm machine buys nothing if one module's failure discards the batch. No edge was added to 812's record from here; its owner should read this as a candidate prerequisite.",
@@ -7104,7 +7104,7 @@
         "agent-system/extensions/solver/scripts/solver-offload-run.sh"
       ],
       "created": "2026-12-13T12:55:26Z",
-      "last_updated": "2026-12-13T12:55:26Z",
+      "last_updated": "2026-12-13T16:54:37Z",
       "audit_verdict": {
         "proposal": {
           "id": "offload_failed_module_non_fatal_stage_what_built",
@@ -7138,7 +7138,35 @@
         "812": {
           "kind": "serialization"
         }
-      }
+      },
+      "session_id": "sess_1797180235_171884",
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Self-contained repair confined to one script's batch build chain plus its outer control flow and the matching dry-run test file; no cross-extension dependency ordering, but two distinct fix sites and a merge-robustness detail are worth naming explicitly in a short plan before implementation.",
+        "evidence": [
+          "two coupled fix sites in one file (remote BUILD_CMD chain at :649/:660 and outer STEPS-loop break at :791-792)",
+          "an open implementation question (Lake's partial-batch-failure output file behavior) that should be settled before/at plan time",
+          "existing test file (test-solver-offload-run-dryrun.sh) needs new string-shape cases, same convention as existing cases 18-19",
+          "no cross-extension or redeploy step; guard and verify steps already compatible with a partial staging tree with no changes needed"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-13T16:54:37Z",
+          "disposition": "accepted"
+        }
+      ],
+      "artifacts": [
+        {
+          "path": "specs/834_offload_failed_module_non_fatal_stage_what_built/reports/01_keep-going-batch-chain.md",
+          "type": "report",
+          "summary": "Confirms the dispatch's &&-chain mechanism live and identifies a second, equally necessary fix site (the outer STEPS-loop break) the dispatch description did not name, plus merge-robustness and test-strategy implications for the repair."
+        }
+      ],
+      "next_artifact_number": 2
     }
   ],
   "completed_projects": [],
