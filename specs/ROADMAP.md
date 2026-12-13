@@ -16,7 +16,7 @@
 
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
-| [M28: A value the system was handed, silently discarded](#milestone-m28) | planned | 2/2 | none |
+| [M28: A value the system was handed, silently discarded](#milestone-m28) | planned | 2/2 | prepared |
 | [M30: What a dispatch reports about itself, and what each phase costs](#milestone-m30) | planned | 0/5 | none |
 | [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 1/6 | none |
 | [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 0/3 | none |
@@ -51,11 +51,10 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-13T15:37:45Z -- session sess_1797169493_9a0f1e
+Recorded 2026-12-13T17:37:47Z -- session sess_1797180235_171884
 
 ```
-819 completed       A spilled jq binding is unreachable via $ARGS.named, silently nulling a writt...
-823 completed       close_keep_index_pathspec_stash_gap_in_destructive_git_guard
+834 completed       Make a failed module non-fatal to an offload run
 ```
 
 ### Dispatch order
@@ -67,8 +66,8 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 768, 775, 808, 809, 812, 813, 822, 830, 833
-2. 561, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 794, 797, 801, 818, 824, 834
+1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 768, 775, 808, 809, 812, 813, 822, 830, 833, 835, 836
+2. 561, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 794, 797, 801, 818, 824
 3. 454, 595, 720, 729, 769, 798, 814, 815
 4. 596, 641, 721, 816, 817
 5. 642, 722, 820
@@ -81,7 +80,7 @@ See also: [Rules, conventions and repo context](#roadmap-context)
 Close two measured silent losses in core: a state write whose spilled binding reads as null and still exits 0, and a destructive-git guard that permits a stash form which discards working-tree content for the paths it names.
 
 - **Progress**: planned -- 1/1 batches, 2/2 tasks done -- Both ready, both single measured incidents in core, and their declared file scopes do not overlap.
-- **Review**: none
+- **Review**: prepared (updated 2026-12-13)
 - **Gate**: A value spilled by state-write.sh is reachable by the template that consumes it, with the binding contract stated and covered by a test; and `git stash push --keep-index -- <pathspec>` carries a landed posture in both the guard and the rule text it is currently permitted by.
 
 **Batch 1** (done) -- Two silent losses in core: an unreadable spilled binding, an unguarded discarding stash
@@ -500,6 +499,7 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 817 blocked:533,794,815  halted_dispatch_is_resumable_not_terminal   <- same split predecessors as 815, and serialized behind it on lake-build-guard.sh and task-lock.md
 818 blocked:559     Evaluate and narrowly integrate the Jev decision model into the agent harness   <- shares 559's audit-task-proposals territory and follows it by edge; left out of that batch because a decision-model integration is not a self-description defect
 824 blocked:593     reconcile_light_tier_plan_size_target_with_per_site_edit_lists   <- waits on 593 and shares plan-format.md with the whole Challenge chain, a declared hub path, so nothing admissible can batch with it until that chain lands
-834 blocked:812     Make a failed module non-fatal to an offload run
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...   <- edit targets are the sf1-engine TUI and the dotfiles service defaults, outside this repository, so no batch here can carry it
+835 ready           fix_orchestrate_and_task_creation_surface_defects
+836 ready           stalled_dispatch_detection_fresh_lock_and_research
 ```
