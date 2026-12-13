@@ -1,7 +1,7 @@
 # Implementation Plan: Task #834
 
 - **Task**: 834 - Make a failed module non-fatal to an offload run, so the run stages what built and names what did not
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/834_offload_failed_module_non_fatal_stage_what_built/reports/01_keep-going-batch-chain.md
@@ -222,11 +222,11 @@ below because the review may conclude it needs amending, and may equally conclud
 
 ## Testing & Validation
 
-- [ ] The eight test files named in Phase 1's Tier Justification pass from their source stores,
-      with the new dry-run cases.
-- [ ] `bash -n` clean; no new `shellcheck` finding against Phase 1's starting commit.
-- [ ] `generate-context-line-counts.sh --check` reports no drift.
-- [ ] Both registration descriptions reviewed, with a stated conclusion each.
+- [x] The eight test files named in Phase 1's Tier Justification pass from their source stores,
+      with the new dry-run cases. *(completed: 571 total cases, 0 failed)*
+- [x] `bash -n` clean; no new `shellcheck` finding against Phase 1's starting commit. *(completed: both files checked against baseline commit abeb429c1b2fff32501d06e9bd0b64c9c0bf237b -- 0 findings before and after)*
+- [x] `generate-context-line-counts.sh --check` reports no drift. *(completed: CHECK PASSED, 617/617 exact)*
+- [x] Both registration descriptions reviewed, with a stated conclusion each. *(completed: both amended)*
 - [ ] Acceptance test, **deferred and not dischargeable here**: a whole-suite rented run returns
       the artifacts of every control that builds and names every control that does not. The
       owner's Obligation makes this checkable only by a real rental in the renting repository,

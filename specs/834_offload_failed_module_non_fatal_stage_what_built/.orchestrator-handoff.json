@@ -1,26 +1,16 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
-  "phases_total": 2,
-  "summary": "Wrote a light-tier two-phase plan for making a failed module non-fatal to an offload run. Phase 1 lands both fix sites together in solver-offload-run.sh (keep-going batch chain with a per-batch failed-modules marker, a defensive merge loop, unconditional lake cache stage inside the preserved exported environment, and a new non-breaking partial-failure branch beside the untouched BUILD_REMOTE_FAILED break) plus new dry-run string-shape test cases; Phase 2 updates cloud-offload.md, reviews both of its registration descriptions, and regenerates the coupled index-entries.json line_count. All three dispatch-flagged carried lines were re-read live and are unchanged. The research's one open question is settled by design, not experiment.",
-  "blockers": [],
+  "status": "implemented",
+  "dispatch_seq": 3,
+  "phase": "implement",
+  "summary": "Replaced solver-offload-run.sh's all-or-nothing batch-build chain with a keep-going chain so a failed --batch-list module no longer discards every other built module; lake cache stage now runs unconditionally and the run falls through into stage/return/unstage/verify on a partial failure instead of breaking. Updated cloud-offload.md's batch-mode documentation and its README.md/index-entries.json registration descriptions to match, and added six new dry-run test cases. All eight required suites pass (571 cases, 0 failed).",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/834_offload_failed_module_non_fatal_stage_what_built/plans/01_keep-going-batch-chain.md",
-      "summary": "Light-tier two-phase plan: keep-going batch chain and local partial-failure control flow in one phase, then documentation plus registration-description review and line_count regeneration."
+      "type": "summary",
+      "path": "specs/834_offload_failed_module_non_fatal_stage_what_built/summaries/01_keep-going-batch-chain-summary.md",
+      "summary": "Keep-going batch chain in solver-offload-run.sh so a failed --batch-list module no longer discards every other built module; updated cloud-offload.md and its registration descriptions to match."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against the research report's findings, with the one open question settled by design rather than experiment; no further research, revision, or division needed.",
-    "evidence": [
-      "All three dispatch-flagged carried lines re-read live and confirmed unchanged (:649, :660, :791-792)",
-      "The research's added second fix site (outer STEPS-loop break) is in scope and phased with the first, since either alone ships no improvement",
-      "The one open question (Lake's partial-batch output file) is made moot by a defensive merge loop, so no experiment is owed",
-      "validate-artifact.sh PASSes with one advisory size WARN only"
-    ]
-  },
-  "dispatch_seq": 2
+  "phases_completed": 2,
+  "phases_total": 2,
+  "blockers": []
 }
