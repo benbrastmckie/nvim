@@ -150,26 +150,26 @@ exactly that contingency and legitimately left untouched otherwise.
 
 ---
 
-### Phase 2: Redeploy and Deployed-Path Confirmation [IN PROGRESS]
+### Phase 2: Redeploy and Deployed-Path Confirmation [COMPLETED]
 
 **Goal**: A consuming repo's regenerated tree carries the fix, and the deployed Stage 6 write
 path writes a non-empty description when the value is spilled.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
-- [ ] Read the deployed `.claude/scripts/state-write.sh` back and confirm it contains the
-      shadow-merge clause — a direct read, not an inference from the source edit.
-- [ ] Smoke-test the deployed Stage 6 path against a TEMPORARY COPY of `specs/state.json` (never
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree. *(completed: exit 0, 43 checks, 0 failures, RESULT=landed_verify_clean)*
+- [x] Read the deployed `.claude/scripts/state-write.sh` back and confirm it contains the
+      shadow-merge clause — a direct read, not an inference from the source edit. *(completed: grep over the deployed .claude/scripts/state-write.sh confirms the "Shadow-merge:" comment and the merge clause at the same line numbers as the source-store file)*
+- [x] Smoke-test the deployed Stage 6 path against a TEMPORARY COPY of `specs/state.json` (never
       the live file, no real task number allocated): invoke the deployed
       `.claude/scripts/state-write.sh` with Stage 6's own filter text and `--argjson-file desc
       <file>` for an oversized description, then assert the written entry's `description` is
       non-empty and equals the payload. This is the faithful non-mutating equivalent of "a real
       task creation through the Stage 6 path" — identical deployed script, filter, and spilled
-      binding. State the substitution explicitly in the summary.
-- [ ] Confirm every file this task changed is a source-store path under
-      `agent-system/extensions/core/**` and that no `.claude/**` file was hand-authored.
-- [ ] Record this task's issue-log entries via `issue-record.sh`, including the excluded
-      `jq-escaping-workarounds.md` follow-up.
+      binding. State the substitution explicitly in the summary. *(completed: --state-file pointed at a scratch-directory copy of specs/state.json, never the live file; a 150000-byte JSON-string payload spilled via --argjson-file desc through meta-builder-agent.md's exact Stage 6 filter; exit 0, written description confirmed non-empty and byte-equal to the payload)*
+- [x] Confirm every file this task changed is a source-store path under
+      `agent-system/extensions/core/**` and that no `.claude/**` file was hand-authored. *(completed: git log -1 --name-only on the phase-1 commit shows only agent-system/extensions/core/scripts/state-write.sh and .../test-state-write-large-payload.sh as code changes; .claude/ is gitignored per .gitignore, confirmed via git check-ignore)*
+- [x] Record this task's issue-log entries via `issue-record.sh`, including the excluded
+      `jq-escaping-workarounds.md` follow-up. *(completed: three issue-record.sh entries recorded -- the pre-existing test-manifest-scripts-sync.sh foreign-drift failure, the deployed-path smoke-test win, and the excluded jq-escaping-workarounds.md follow-up)*
 
 **Timing**: 0.75 hours
 
