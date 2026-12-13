@@ -150,7 +150,7 @@ exactly that contingency and legitimately left untouched otherwise.
 
 ---
 
-### Phase 2: Redeploy and Deployed-Path Confirmation [NOT STARTED]
+### Phase 2: Redeploy and Deployed-Path Confirmation [IN PROGRESS]
 
 **Goal**: A consuming repo's regenerated tree carries the fix, and the deployed Stage 6 write
 path writes a non-empty description when the value is spilled.
