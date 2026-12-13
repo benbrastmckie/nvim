@@ -154,24 +154,36 @@ prove nothing about this not-yet-redeployed edit.
 
 ---
 
-### Phase 2: Update the batch-mode documentation and its registration descriptions [NOT STARTED]
+### Phase 2: Update the batch-mode documentation and its registration descriptions [COMPLETED]
 
 **Goal**: `cloud-offload.md` describes the post-repair batch behaviour, its registration
 descriptions are reviewed against the new content, and the derived `line_count` is regenerated.
 
 **Tasks**:
-- [ ] Update `cloud-offload.md`'s batch-mode description to state the keep-going chain, the
+- [x] Update `cloud-offload.md`'s batch-mode description to state the keep-going chain, the
       unconditional staging call, the failed-modules evidence file, and that the run still exits
-      failed while returning what built.
-- [ ] Read the `README.md` table row for `context/project/solver/domain/cloud-offload.md` AND the
+      failed while returning what built. *(completed)*
+- [x] Read the `README.md` table row for `context/project/solver/domain/cloud-offload.md` AND the
       `index-entries.json` `summary` for the same path against the new content. Reach and record an
       explicit conclusion for EACH: either the text already names the batch-mode subject
       accurately post-repair, or it does not and is amended. Do not record "no registration change
-      required" without having read both.
-- [ ] Regenerate the coupled derived `line_count`, narrowed so no sibling's drift is swept in:
+      required" without having read both. *(completed: both read and amended -- the batch-mode
+      parenthetical named only the module partition and its run-scoped attribution, with no
+      mention of keep-going/partial-failure behavior; both the README.md table row and the
+      index-entries.json summary were amended identically to add it; the Review conclusion
+      column in README.md records the conclusion)*
+- [x] Regenerate the coupled derived `line_count`, narrowed so no sibling's drift is swept in:
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write --only
       agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md`
-- [ ] Record this dispatch's issue-log entries, or attest explicitly that there are none.
+      *(completed via the deployed `.claude/scripts/` copy instead of the source-store path
+      named above -- the script itself refuses to run directly from the source store, naming
+      the deploy-then-run-deployed-copy procedure in its own error message; `--check` confirms
+      no drift: 1055/1055)*
+- [x] Record this dispatch's issue-log entries, or attest explicitly that there are none.
+      *(completed: one issue recorded -- the Phase 2 touched-path check surfaced an unrelated,
+      pre-existing core-extension manifest/disk gap caused by another task's uncommitted work,
+      already named in this dispatch's own Dirty Tree Warning; the solver extension itself is
+      clean, 0 missing/0 absent)*
 
 **Timing**: 0.5 hours
 

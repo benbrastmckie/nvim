@@ -171,9 +171,22 @@ per batch, in build order: `{"batch":1,"total_weight":4,"modules":["Fully.Qualif
 no capacity constant, no memory knowledge of any particular consuming repository -- it only
 consumes an already-computed partition and refuses to use a malformed one (a hard refusal, exit
 2, before any resource is created). Each batch produces its own `lake build -o
-outputs-<N>.jsonl` invocation, in order; the per-batch outputs are merged into one
-`outputs.jsonl` before the single `lake cache stage` call that runs once, after the last batch,
-never once per batch. `--batch-list` STAYS RUN-SCOPED, NOT PER-TARGET: module names are
+outputs-<N>.jsonl` invocation, in order, KEEP-GOING rather than all-or-nothing: a non-zero batch
+records a marker line (its own batch number and module list, taken directly from the
+already-resolved module list, never re-derived from the build log) to a remote failed-modules
+file and the chain proceeds to the next batch regardless, instead of aborting outright. The
+per-batch outputs are then merged defensively into one `outputs.jsonl` -- each `outputs-<N>.jsonl`
+is existence-and-nonempty tested before being read, so a batch that produced no output is
+skipped rather than aborting the merge, and the kept manifest header comes from the first batch
+that did produce output, never hardcoded to batch 1 -- before the single `lake cache stage` call
+that runs UNCONDITIONALLY once, after the last batch, never once per batch and never gated
+on any batch having failed. The remote failed-modules file rides home as run-record evidence
+beside the controls-regeneration and pin-gate logs; locally, a non-empty failed-modules file
+sets `BUILD_PARTIAL_FAILED` (distinct from `BUILD_REMOTE_FAILED`, which still covers the whole
+remote invocation failing or timing out outright) and the run still ends failed and names the
+failed modules by batch, but without `break`ing -- it falls through into
+stage/return/unstage/verify so whatever built comes home instead of being discarded with the
+machine. `--batch-list` STAYS RUN-SCOPED, NOT PER-TARGET: module names are
 package-global, and the batch segment of the remote build never interpolates the target list at
 all -- so composing `--batch-list` with several `--target` flags still ships exactly one batched
 build, while the verify step afterward covers the full target list regardless of how the remote
