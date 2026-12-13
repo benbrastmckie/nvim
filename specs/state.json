@@ -5,7 +5,7 @@
     {
       "project_number": 832,
       "project_name": "offload_verify_census_scope_to_build_tree",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "description": "Scope the offload verify step's process census to the corroborating build's own process tree, and preserve the verify step's outputs on success as well as on failure. DEFECT. In `agent-system/extensions/solver/scripts/solver-offload-run.sh` the verify step runs a corroborating real build after the replay gate and the pin gate have passed, and samples for solver processes for the whole of it with a bare `pgrep -x lean` / `pgrep -x cvc5` (line 956). That matches by process name across the whole machine, although the enclosing loop already holds the build's pid in `$_build_pid`. Any Lean language server alive anywhere on the machine (`lean --server` / `lean --worker`, for example under lean-lsp-mcp in another session) is therefore reported as a local re-solve, the run closes FAILED, and no `verify` mark is written, because `runstate_mark ... verify` sits after the census check and its `break`. MEASURED, DO NOT RE-DERIVE: run t826-witness-reach-1797109054 passed the replay gate (`lake build --no-build` exit 0, \"Replayed LogosAgentSystems.SF1.Controls.Reach\") and the pin gate and then failed on a census hit naming `lean`; a PID-recording sampler attributed the hit to pids 4171582 and 3656852, another session's language server alive since hours before launch, and an strace execve census of a repeat of the same build showed 40 successful execs (bash, tr, elan, lake, git) with no lean and no cvc5. Record: specs/826_offload_replay_artifact_pinning/records/replay-witness.md. FIX. Count a process only when it is a descendant of `$_build_pid`: for each candidate pid whose comm is exactly `lean` or `cvc5`, walk the ppid chain through `/proc/<pid>/stat` until it reaches `$_build_pid` (a hit) or pid 1 / 0 (not a hit). A `/proc` entry that vanishes at any point of the walk is not-a-descendant: never an error, never a hit. Read the ppid as the field after the LAST `)` in the stat line, since comm may itself contain spaces or parentheses. State the walk's one known blind spot (a descendant that re-parents to init escapes it) and note cgroup v2 as the cheaper single read that closes it (start the build in its own scope and read that scope's `cgroup.procs` once per sample; this machine runs cgroup v2), then say which was taken and why. On a hit, record the matched pid, its parent and its command line beside the name, so a hit is attributable from the run record alone. The census is inline in the non-dry-run branch and no suite reaches it today, so lift it into a sourced library function that takes the root pid as an argument. TESTS, RENTING NOTHING. (a) A foreign process whose comm is `lean` and which is NOT a descendant of the root pid must NOT register a hit. (b) A genuine descendant whose comm is `lean`, at grandchild depth and not only as a direct child, MUST register a hit. Mutation-check both: restoring the bare `pgrep -x` must turn (a) red, and a walk that inspects only the direct parent must turn (b) red; leave neither mutant in the tree. SIBLING ITEM, SAME STEP. A passing verify step preserves nothing into the run record but the mark: `verify-gate.out`, `verify-gate-mappings.jsonl`, `verify-pins.log`, `verify-realbuild.log` and the census result live in a `mktemp -d` scratch directory and are lost, so a successful witness leaves no gate output behind it. The gate-refusal and pin-refusal branches already preserve their evidence; the census-hit branch and the corroborating-build-failure branch preserve nothing either. Preserve the gate output, gate mappings, pin log, corroborating build log and census result through `runstate_preserve_evidence` on success and on those two failure branches, under labels that distinguish a pass from each failure. Correct `agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md`, which states that the gate output and census are not preserved, and redeploy. NON-GOALS. No rental and no solve. Do not change the replay gate, the pin gate, or the `verify` mark's meaning as a conjunction of every check in the arm. Do not switch to `pgrep -f`, whose command-line match hits the sampler and the `lake build` invocation themselves. Do not signal or stop any process the census finds. DONE WHEN both tests pass and both mutants turn their test red, the existing dry-run, replay-gate and run-state suites still pass, a passing verify step leaves its gate output, pin log and census result in the run record, and `cloud-offload.md` describes the scoped census and the preserved evidence.",
       "topic": "solver-extension",
@@ -22,12 +22,17 @@
         }
       },
       "file_scope": [
+        "__WHOLE_TREE__",
+        "agent-system/extensions/solver/README.md",
         "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+        "agent-system/extensions/solver/index-entries.json",
+        "agent-system/extensions/solver/scripts/lib/solver-offload-census-lib.sh",
         "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+        "agent-system/extensions/solver/scripts/tests/test-solver-offload-census.sh",
         "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh"
       ],
       "created": "2026-12-12T22:16:29Z",
-      "last_updated": "2026-12-13T03:04:07Z",
+      "last_updated": "2026-12-13T03:21:21Z",
       "audit_verdict": {
         "proposal": {
           "id": "offload_verify_census_scope_to_build_tree",
@@ -94,13 +99,12 @@
       },
       "session_id": "sess_1797115621_82864c",
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "A new sourced library function, a three-site caller edit in solver-offload-run.sh, a new mutation-checked test file exercising real process trees, and a source-store doc correction followed by a mandatory redeploy form a real dependency order (library before wiring, wiring before meaningful tests, doc+redeploy last) spanning more files than a light edit, with no premise in the task description refuted.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research; every description premise was re-confirmed at adb67f06c and all seven named suites measured green, so no further research, revision, or division is needed.",
         "evidence": [
-          "new library file plus multi-site caller edit plus new test file plus doc correction plus mandatory redeploy step",
-          "clear ordering dependency: library before wiring, wiring before tests, doc correction and redeploy last",
-          "every checkable premise in the task description confirmed against live code/state; no refutation found",
-          "no existing suite exercises the real census branch today, so the change is additive, lowering regression risk but not reducing the file/phase count"
+          "validate-artifact.sh: [PASS] plan artifact is valid (0 warning(s))",
+          "plan-file-scope-harvest.sh returns all six real paths plus __WHOLE_TREE__ with no refused entry",
+          "Baseline at adb67f06c: 3 passed/0 failed and 4 passed/0 failed across the seven suites any phase names"
         ]
       },
       "route_verdict_history": [
@@ -110,6 +114,13 @@
           "dispatch_seq": 4,
           "timestamp": "2026-12-13T03:04:07Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 5,
+          "timestamp": "2026-12-13T03:21:21Z",
+          "disposition": "accepted"
         }
       ],
       "artifacts": [
@@ -117,9 +128,19 @@
           "path": "specs/832_offload_verify_census_scope_to_build_tree/reports/01_scope-census-to-build-tree.md",
           "type": "report",
           "summary": "Confirms the unscoped pgrep -x census defect at the verify step's real-build branch, the three missing runstate_preserve_evidence call sites, the agent-system/.claude source-store mirror for both the script and cloud-offload.md, and a live-measured test technique (a script file literally named lean/cvc5, not exec -a) for the two required mutation-checked tests."
+        },
+        {
+          "path": "specs/832_offload_verify_census_scope_to_build_tree/plans/01_scope-census-to-build-tree.md",
+          "type": "plan",
+          "summary": "Five-phase plan: scoped-census library with a /proc ppid-chain walk, two mutation-checked tests, solver-offload-run.sh wiring, three evidence-preservation call sites, doc correction plus redeploy."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 4
+      }
     },
     {
       "project_number": 831,
