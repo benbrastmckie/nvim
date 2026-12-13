@@ -1,31 +1,8 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/819_argjson_spill_breaks_args_named_readers/plans/01_argjson-spill-args-named.md",
-      "summary": "Light-tier two-phase plan: the as-$ARGS shadow-merge fix plus a failing-then-passing $ARGS.named regression case in state-write.sh's existing large-payload suite, then redeploy and deployed-path confirmation."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research that already settled the design question with a direct jq proof; no further research, revision, or division needed.",
-    "evidence": [
-      "research resolved candidate (a) and verified it in jq; edit site and fixture named exactly",
-      "two phases, wave 1 then wave 2, no ambiguity in approach or sequencing",
-      "validate-artifact.sh PASS (one advisory size WARN only)"
-    ]
-  },
-  "next_steps": "Run /orchestrate 819 to execute the plan",
-  "phase_count": 2,
-  "estimated_hours": 2,
-  "dependency_waves": 2,
-  "memory_candidates": [],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1797169493_9a0f1e_819",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 3
+    "session_id": "sess_1797169493_9a0f1e",
+    "agent_type": "general-implementation-agent",
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #819
 
 - **Task**: 819 - A spilled jq binding is unreachable via $ARGS.named, silently nulling a written field
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/819_argjson_spill_breaks_args_named_readers/reports/01_argjson_spill_args_named.md
@@ -70,41 +70,44 @@ instead.
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Shadow-Merge Fix, Regression Case, and Header Correction [NOT STARTED]
+### Phase 1: Shadow-Merge Fix, Regression Case, and Header Correction [COMPLETED]
 
 **Goal**: The spill mechanism makes a spilled value reachable through `$ARGS.named`, proved by a
 case observed red before the fix and green after.
 
 **Tasks**:
-- [ ] Re-read `test-state-write-large-payload.sh` immediately before editing (concurrent siblings
+- [x] Re-read `test-state-write-large-payload.sh` immediately before editing (concurrent siblings
       share this tree). Add one case modelled on the existing Case A fixture (the >131,072-byte
       payload file already built there): call `state-write.sh` once with
       `--argjson-file bigval "$PAYLOAD_FILE"` and a filter reading the value through
       `$ARGS.named.bigval`; assert the written field is non-null and byte-equal to the payload.
-      Keep a bare-`$bigval` assertion alongside it so both access styles are covered.
-- [ ] Run that suite from the SOURCE STORE and record the FAIL output verbatim as before-evidence:
+      Keep a bare-`$bigval` assertion alongside it so both access styles are covered. *(completed: added Case H, asserting both $ARGS.named.bigval and bare $bigval)*
+- [x] Run that suite from the SOURCE STORE and record the FAIL output verbatim as before-evidence:
       `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-state-write-large-payload.sh`.
       Never `verify-touched.sh` or a deployed `run-all.sh` path — the deployed mirror carries
       neither the new case nor the fix yet, so a run there proves nothing about this edit.
-- [ ] Re-read `state-write.sh` immediately before editing. In the existing `EFFECTIVE_FILTER`
+      *(completed: 8 passed, 1 failed -- Case H failed with ".named_check ... does not match source payload -- the spilled binding is unreachable through $ARGS.named")*
+- [x] Re-read `state-write.sh` immediately before editing. In the existing `EFFECTIVE_FILTER`
       spill-prefix block, after the per-binding `as $NAME` loop and still inside the same
       `${#SPILL_PRIVATE_NAMES[@]} -gt 0` guard, append one further clause built from
       `SPILL_PUBLIC_NAMES`:
       `{named: ($ARGS.named + {NAME1: $NAME1, ...}), positional: $ARGS.positional} as $ARGS | `.
       Build the object body by iterating the array already populated; introduce no second loop.
       `EFFECTIVE_FILTER` must stay assigned from `$JQ_FILTER` unchanged when nothing spilled.
-- [ ] Re-run the same source-store `--only test-state-write-large-payload.sh` invocation; confirm
-      the new case PASSES and every pre-existing case still passes.
-- [ ] Correct the header comment block: the existing claim that no caller-supplied
+      *(completed: one additive clause appended inside the existing guard, building merge_fields from SPILL_PUBLIC_NAMES in the same loop variable, no second loop)*
+- [x] Re-run the same source-store `--only test-state-write-large-payload.sh` invocation; confirm
+      the new case PASSES and every pre-existing case still passes. *(completed: 1 passed, 0 failed -- all 9 cases including H)*
+- [x] Correct the header comment block: the existing claim that no caller-supplied
       `--argjson`/`--argjson-file` flag has to change gains one sentence stating that the
       transparency covers `$ARGS.named.NAME` reads as well as bare `$NAME`, and one clause noting
       the merge is additive so the private `__spill_N` keys remain visible. Describe the mechanism
-      as it now stands; do not narrate the defect's history or the fix as a change.
-- [ ] Audit the `$ARGS.named` readers via `grep -rl '\$ARGS\.named' agent-system/extensions/core`,
+      as it now stands; do not narrate the defect's history or the fix as a change. *(completed)*
+- [x] Audit the `$ARGS.named` readers via `grep -rl '\$ARGS\.named' agent-system/extensions/core`,
       stating a per-file verdict in the summary: does that reader bind the field it reads through
       a spillable path? No edit is expected; a positive hit is a finding to record, not scope.
-- [ ] Run the shellcheck gate (gate 22) over both changed scripts and confirm clean.
-- [ ] Commit both files together as one atomic batch once green.
+      *(completed: 7 files, all verdicts recorded in the summary; no spillable-path binding found anywhere, so no further edit is needed)*
+- [x] Run the shellcheck gate (gate 22) over both changed scripts and confirm clean. *(completed: lint-shellcheck.sh --verbose over both files, 0 findings)*
+- [x] Commit both files together as one atomic batch once green. *(completed)*
 
 **Timing**: 1.25 hours
 

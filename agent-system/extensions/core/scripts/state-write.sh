@@ -308,10 +308,15 @@ ROUTE_VERDICT_CREATION_VERDICT=""
 # for byte. A value over the threshold is written to a private mktemp file and bound via
 # `jq --slurpfile` instead, with the caller's own $NAME reference resolved unchanged by an
 # EFFECTIVE_FILTER prefix built below -- no existing or future CALLER-SUPPLIED --argjson/
-# --argjson-file CLI flag has to change to benefit from this. This covers only bindings that flow
-# through JQ_ARGS from those two flags; the script's own separate, hardcoded jq invocations (e.g.
-# the three audit-evidence-gate --slurpfile verdicts call sites below, which bind
-# AUDIT_VERDICT_NORMALIZED_FILE directly) are outside this mechanism and unaffected by it.
+# --argjson-file CLI flag has to change to benefit from this. The transparency covers a filter
+# written as $ARGS.named.NAME exactly as it covers the bare $NAME form: the same EFFECTIVE_FILTER
+# prefix additionally shadow-merges each spilled binding's public NAME into $ARGS.named ($ARGS.named
+# + {NAME: $NAME, ...}), since a lexical `as $NAME` binding alone never populates $ARGS.named. The
+# merge is additive, so the private __spill_N keys it leaves on $ARGS remain visible alongside it.
+# This covers only bindings that flow through JQ_ARGS from those two flags; the script's own
+# separate, hardcoded jq invocations (e.g. the three audit-evidence-gate --slurpfile verdicts call
+# sites below, which bind AUDIT_VERDICT_NORMALIZED_FILE directly) are outside this mechanism and
+# unaffected by it.
 SPILL_THRESHOLD=100000
 SPILL_FILES=()          # mktemp paths this process created; removed by cleanup() below. A
                          # caller-supplied --argjson-file PATH must NEVER enter this array -- see
@@ -729,6 +734,19 @@ if [ "${#SPILL_PRIVATE_NAMES[@]}" -gt 0 ]; then
   for spill_idx in "${!SPILL_PRIVATE_NAMES[@]}"; do
     spill_prefix="${spill_prefix}(\$${SPILL_PRIVATE_NAMES[$spill_idx]}[0]) as \$${SPILL_PUBLIC_NAMES[$spill_idx]} | "
   done
+  # Shadow-merge: also inject each spilled binding's public NAME into $ARGS.named, so a filter
+  # written as $ARGS.named.NAME resolves identically to the bare $NAME binding above -- `as` only
+  # creates a lexical binding, it never adds an entry to $ARGS.named (which jq populates solely
+  # from --arg/--argjson), so without this clause $ARGS.named.NAME silently reads as null for a
+  # spilled value. Additive: `$ARGS.named + {...}` preserves every pre-existing named key, and
+  # the private __spill_N keys stay visible on $ARGS itself since this only rebinds the shadow
+  # copy used by the rest of the filter.
+  merge_fields=""
+  for spill_idx in "${!SPILL_PUBLIC_NAMES[@]}"; do
+    merge_fields="${merge_fields}${SPILL_PUBLIC_NAMES[$spill_idx]}: \$${SPILL_PUBLIC_NAMES[$spill_idx]}, "
+  done
+  merge_fields="${merge_fields%, }"
+  spill_prefix="${spill_prefix}{named: (\$ARGS.named + {${merge_fields}}), positional: \$ARGS.positional} as \$ARGS | "
   EFFECTIVE_FILTER="${spill_prefix}${JQ_FILTER}"
 fi
 

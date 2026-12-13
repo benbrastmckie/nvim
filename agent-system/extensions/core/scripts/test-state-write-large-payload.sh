@@ -498,6 +498,35 @@ else
 fi
 
 # =====================================================================
+# Case H: a spilled --argjson-file binding must be reachable through BOTH access styles -- the
+# bare $NAME form (already covered by Case A) and $ARGS.named.NAME. jq's $ARGS.named is
+# populated only from --arg/--argjson, never from a lexical `as $NAME` binding, so a filter
+# reading the spilled value through $ARGS.named.bigval resolved to null before the
+# shadow-merge fix even though $bigval itself held the full payload.
+# =====================================================================
+reset_state_json
+(
+  cd "$TMPROOT" || exit 1
+  "$SW" '. + {"named_check": $ARGS.named.bigval, "bare_check": $bigval}' --session-id "sess_caseH" \
+    --argjson-file bigval "$PAYLOAD_FILE" > "$TMPROOT/caseH.out" 2>&1
+  echo $? > "$TMPROOT/caseH.exit"
+)
+caseH_exit=$(cat "$TMPROOT/caseH.exit" 2>/dev/null || echo "?")
+
+caseH_ok=true
+[ "$caseH_exit" = "0" ] || { caseH_ok=false; info "caseH exited $caseH_exit (expected 0): $(cat "$TMPROOT/caseH.out" 2>/dev/null | head -c 300)"; }
+if [ "$caseH_ok" = true ]; then
+  diff <(jq -S '.named_check' "$STATE_FILE") <(jq -S '.' "$PAYLOAD_FILE") > /dev/null 2>&1 || { caseH_ok=false; info "caseH: .named_check (read via \$ARGS.named.bigval) does not match source payload -- the spilled binding is unreachable through \$ARGS.named"; }
+  diff <(jq -S '.bare_check' "$STATE_FILE") <(jq -S '.' "$PAYLOAD_FILE") > /dev/null 2>&1 || { caseH_ok=false; info "caseH: .bare_check (read via bare \$bigval) does not match source payload"; }
+fi
+
+if [ "$caseH_ok" = true ]; then
+  pass "H: a spilled --argjson-file binding resolves correctly through BOTH \$ARGS.named.NAME and bare \$NAME"
+else
+  fail "H: \$ARGS.named reachability case failed (see INFO lines above)"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""
