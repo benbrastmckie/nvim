@@ -1,40 +1,9 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/823_close_keep_index_pathspec_stash_gap_in_destructive_git_guard/plans/01_pathspec-stash-posture.md",
-      "summary": "Light-tier 2-phase plan adopting Option (a): block pathspec-bearing git stash push on a dirty tree under the existing stash_revert class, then move the form out of the rule's Not-blocked list and record the posture plus three rejected alternatives in the non-eager narrative."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Posture decided on the research's settled facts, both edit phases have concrete file targets and run-based verification, and no further research, revision, or division is needed.",
-    "evidence": [
-      "Option (a) chosen on the research's measured finding that --keep-index is inert for an unstaged edit, so a flag-keyed fix would leave the identical flagless form open",
-      "suite_selection_select run once over each phase's whole declared path set; both returned real suite lists, no sentinel",
-      "one research-flagged risk retired by code read: the provenance suite's drive_bash_call does not inspect the guard verdict",
-      "Gate 20 eager-load exposure identified (rules/git-workflow.md is eager-loaded) and mitigated by a bullet-move design plus a declared contingency path"
-    ]
-  },
-  "next_steps": "Run /orchestrate 823 to execute the plan",
-  "phase_count": 2,
-  "estimated_hours": 2.5,
-  "dependency_waves": 2,
-  "memory_candidates": [
-    {
-      "content": "When a plan's Tier Justification names suites from a suite_selection_select run, the source-store corpus and the deployed corpus can legitimately disagree: a newly-added suite file that exists in the source store but has not been deployed is returned by a source-store selector run and rejected by validate-artifact.sh, whose resolver uses the deployed corpus. The validator reports this as 'fabricates coverage', which reads as dishonesty but is corpus skew. The honest resolution is to name the suites both corpora agree on and instruct the implementer to re-measure the selector at HEAD, not to argue the validator is wrong.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/823_close_keep_index_pathspec_stash_gap_in_destructive_git_guard/plans/01_pathspec-stash-posture.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["tier-justification", "suite-selection", "corpus-skew", "validate-artifact", "plan-authoring"]
-    }
-  ],
+  "status": "in_progress",
+  "dispatch_seq": 6,
   "metadata": {
-    "session_id": "sess_1797169493_9a0f1e_823",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 4
+    "session_id": "sess_1797169493_9a0f1e",
+    "agent_type": "general-implementation-agent",
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

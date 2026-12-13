@@ -1,7 +1,7 @@
 # Implementation Plan: Task #823
 
 - **Task**: 823 - Close keep-index pathspec stash gap in destructive-git guard
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/823_close_keep_index_pathspec_stash_gap_in_destructive_git_guard/reports/01_keep-index-pathspec-stash-gap.md
@@ -77,32 +77,32 @@ memory candidate that recommends the pattern (a research-flagged loose end, out 
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Block the Pathspec Form and Prove It by Run [NOT STARTED]
+### Phase 1: Block the Pathspec Form and Prove It by Run [COMPLETED]
 
 **Goal**: The predicate blocks a pathspec-bearing `git stash push` on a dirty tree under the
 existing `stash_revert` class, shown by runs for both the newly-blocked and still-permitted forms.
 
 **Tasks**:
-- [ ] Re-read the `stash_revert` detector region immediately before editing (819 is live).
-- [ ] In the `push)` arm, replace the `stash_has_path_after_sep` fall-through so a pathspec-bearing
+- [x] Re-read the `stash_revert` detector region immediately before editing (819 is live). *(completed)*
+- [x] In the `push)` arm, replace the `stash_has_path_after_sep` fall-through so a pathspec-bearing
       push sets `MATCHED=1` with a pathspec-specific `REASON` naming the working-tree discard for
       the named paths and the non-destructive alternatives. Keep
       `DESTRUCTIVE_ACTION_CLASS="stash_revert"` — that label is what makes the snapshot and grant
-      exemptions apply with no new wiring.
-- [ ] Leave the empty-separator case, the bare/whole-tree arm, and the
-      `list|show|pop|apply|branch|drop|clear|create|store` fall-through untouched.
-- [ ] Rewrite the detector's inline rationale comment to state the current posture and its reason
+      exemptions apply with no new wiring. *(completed)*
+- [x] Leave the empty-separator case, the bare/whole-tree arm, and the
+      `list|show|pop|apply|branch|drop|clear|create|store` fall-through untouched. *(completed)*
+- [x] Rewrite the detector's inline rationale comment to state the current posture and its reason
       on its own merits — no "previously permitted"/"no longer" framing
-      (`rules/no-record-versioning-in-deliverables.md`).
-- [ ] In the suite, flip the two pathspec `assert_allowed_dirty` cases to `assert_blocked_dirty`.
-- [ ] Add `assert_blocked_dirty` for the incident's literal command
+      (`rules/no-record-versioning-in-deliverables.md`). *(completed)*
+- [x] In the suite, flip the two pathspec `assert_allowed_dirty` cases to `assert_blocked_dirty`. *(completed)*
+- [x] Add `assert_blocked_dirty` for the incident's literal command
       (`git stash push --keep-index -- import_history.py`) and a flag-mixed multi-file form
-      (`git stash push --keep-index -u -- a.txt b.txt`).
-- [ ] Add the no-over-block cases: the same command exits 0 on a CLEAN tree, and a `stash_revert`
+      (`git stash push --keep-index -u -- a.txt b.txt`). *(completed)*
+- [x] Add the no-over-block cases: the same command exits 0 on a CLEAN tree, and a `stash_revert`
       grant releases the pathspec block once and is consumed — mirroring the existing
-      `stash_revert` grant test's shape rather than a new harness.
-- [ ] Confirm by run that the provenance fixtures need no change, recording the reason.
-- [ ] Run the selected suites and read the verdict.
+      `stash_revert` grant test's shape rather than a new harness. *(completed)*
+- [x] Confirm by run that the provenance fixtures need no change, recording the reason. *(completed: test-record-stash-provenance.sh's own $HOOK is record-stash-provenance.sh, the PostToolUse writer, never guard-destructive-git.sh -- confirmed by reading the suite header; it never drives the PreToolUse blocker this phase changed, so it is unaffected by construction)*
+- [x] Run the selected suites and read the verdict. *(completed: 11/11 named suites pass; test-guard-destructive-git.sh 112/112 cases pass including all new blocked/allowed/grant-release cases)*
 
 **Timing**: 1.5 hours
 

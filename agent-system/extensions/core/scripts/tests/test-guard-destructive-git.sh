@@ -219,11 +219,20 @@ assert_blocked_dirty "stash_revert: git stash push -u (whole-tree)"     "git sta
 assert_blocked_dirty "stash_revert: git stash push --include-untracked" "git stash push --include-untracked"
 assert_blocked_dirty "stash_revert: git stash push -- (empty separator, no path token)" "git stash push --"
 
-# --- stash_revert exemptions: pathspec-scoped (Item 7) and read-only/help/pop/apply (Item 8) ---
-assert_allowed_dirty "stash_revert allow: git stash push -- foo.txt (pathspec-scoped)" \
+# --- stash_revert: a pathspec-scoped push discards working-tree content for the named path(s)
+#     too, with or without --keep-index -- see guard-destructive-git.sh's rationale comment
+#     ahead of the push) arm. This is the measured-incident shape itself: the incident ran
+#     `git stash push --keep-index -- import_history.py` on an unstaged edit. ---
+assert_blocked_dirty "stash_revert: git stash push -- foo.txt (pathspec-scoped)" \
   "git stash push -- foo.txt"
-assert_allowed_dirty "stash_revert allow: git stash push -u -- foo.txt bar.txt (pathspec-scoped, multi-file)" \
+assert_blocked_dirty "stash_revert: git stash push -u -- foo.txt bar.txt (pathspec-scoped, multi-file)" \
   "git stash push -u -- foo.txt bar.txt"
+assert_blocked_dirty "stash_revert: git stash push --keep-index -- import_history.py (measured incident, literal command)" \
+  "git stash push --keep-index -- import_history.py"
+assert_blocked_dirty "stash_revert: git stash push --keep-index -u -- a.txt b.txt (flag-mixed, multi-file)" \
+  "git stash push --keep-index -u -- a.txt b.txt"
+
+# --- stash_revert exemptions: read-only/help/pop/apply (Item 8) ---
 assert_allowed_dirty "stash_revert allow: git stash list (read-only)"  "git stash list"
 assert_allowed_dirty "stash_revert allow: git stash show (read-only)"  "git stash show"
 assert_allowed_dirty "stash_revert allow: git stash --help (help output touches nothing)" \
@@ -692,6 +701,28 @@ stash_second_code="$(run_hook_in "$stash_grant_repo" "git stash")"
 rm -rf "$stash_grant_repo"
 [ "$stash_second_code" -eq 2 ] && common_test_pass "grant: second 'git stash' with no remaining stash_revert grant is blocked" \
   || common_test_fail "grant: expected exit=2 on second stash_revert attempt, got $stash_second_code"
+
+# --- No-over-block: the pathspec-push block is scoped to a DIRTY tree, mirroring every other
+#     predicate in this hook -- a clean tree still exempts it entirely. ---
+assert_allowed_clean "stash_revert: git stash push --keep-index -- foo.txt on a clean tree" \
+  "git stash push --keep-index -- foo.txt"
+
+# --- A stash_revert grant releases the pathspec-push block exactly once, mirroring the bare
+#     'git stash' grant pair above -- same DESTRUCTIVE_ACTION_CLASS, no new grant wiring. ---
+pathspec_grant_repo="$(make_dirty_repo)"
+mint_destructive_grant_in "$pathspec_grant_repo" stash_revert
+pathspec_grant_first_code="$(run_hook_in "$pathspec_grant_repo" "git stash push --keep-index -- tracked.txt")"
+pathspec_grant_remaining="$(grant_count_in "$pathspec_grant_repo")"
+if [ "$pathspec_grant_first_code" -eq 0 ] && [ "$pathspec_grant_remaining" -eq 0 ]; then
+  common_test_pass "grant: stash_revert grant allows a pathspec push once and is consumed"
+else
+  common_test_fail "grant: expected exit=0 and grant consumed for pathspec push, got exit=$pathspec_grant_first_code remaining=$pathspec_grant_remaining"
+fi
+echo "more dirt" >> "$pathspec_grant_repo/tracked.txt"
+pathspec_grant_second_code="$(run_hook_in "$pathspec_grant_repo" "git stash push --keep-index -- tracked.txt")"
+rm -rf "$pathspec_grant_repo"
+[ "$pathspec_grant_second_code" -eq 2 ] && common_test_pass "grant: second pathspec push with no remaining stash_revert grant is blocked" \
+  || common_test_fail "grant: expected exit=2 on second pathspec-push attempt, got $pathspec_grant_second_code"
 
 # --- No-grant behaviour is byte-identical to before: a representative blocked case still
 #     blocks the same way with PUSH_GRANT_* exported but no grant file present ---

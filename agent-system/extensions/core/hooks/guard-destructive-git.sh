@@ -54,9 +54,10 @@
 #   - git restore <path>                (without --staged; --staged only unstages, safe)
 #   - git clean  -f -d (any flag order/clustering, e.g. -fd, -df, -f -d, -xfd)
 #   - git stash drop / git stash clear
-#   - bare/whole-tree git stash, git stash push (incl. implicit-push spellings and
-#     -u/--include-untracked) -- reverts the working tree; a pathspec-scoped
-#     `git stash push -- <path>` stays permitted (DESTRUCTIVE_ACTION_CLASS="stash_revert")
+#   - git stash / git stash push, whole-tree OR pathspec-scoped (incl. implicit-push spellings,
+#     -u/--include-untracked, and --keep-index) -- discards working-tree content for the
+#     affected path(s); --keep-index does not change that for an unstaged edit
+#     (DESTRUCTIVE_ACTION_CLASS="stash_revert")
 #   - forced git checkout / git switch  (-f / --force; can silently overwrite changes)
 #
 # Exemptions (never blocked):
@@ -575,20 +576,28 @@ if [ "$MATCHED" = "0" ] && echo "$COMMAND_SCAN" | grep -qE '(^|[;&|][[:space:]]*
   DESTRUCTIVE_ACTION_CLASS="stash_drop"
 fi
 
-# bare git stash / git stash push (whole-tree, no pathspec) -- reverts the working tree. Under
-# a solo tree this is reversible (a later `git stash pop` restores it); under CONCURRENT WRITERS
-# sharing one tree it is not reliably reversible, because a sibling can write the same path
-# while the stash is outstanding, causing the later `pop` to abort ("local changes would be
-# overwritten") and strand the changes inside the stash entry. See rules/git-workflow.md's
-# "Forbidden on a dirty tree" list and context/standards/git-workflow-narrative.md's "Bare git
-# stash Incident and Full Detail" section for the full rationale and the measured incident.
+# bare git stash / git stash push, whole-tree OR pathspec-scoped -- reverts the working tree
+# (or, for the pathspec form, the named path(s)) to HEAD. Under a solo tree this is reversible
+# (a later `git stash pop` restores it); under CONCURRENT WRITERS sharing one tree it is not
+# reliably reversible, because a sibling can write the same path while the stash is outstanding,
+# causing the later `pop` to abort ("local changes would be overwritten") and strand the changes
+# inside the stash entry. The hazard is the push itself, not the tree's extent: a pathspec push
+# reverts fewer paths, not zero. See rules/git-workflow.md's "Forbidden on a dirty tree" list and
+# context/standards/git-workflow-narrative.md's "Bare git stash Incident and Full Detail" section
+# for the full rationale and the measured incident (a pathspec `--keep-index` push that reverted
+# one file's working-tree content mid-phase; the agent noticed and popped the stash, but nothing
+# in the guard would have caught it had the agent not noticed).
 #
-# A pathspec-scoped `git stash push -- <path>` stays PERMITTED (Item 7): its blast radius is
-# bounded to the named paths, the same shape as the already-permitted `git restore --staged
-# <path>` and non-forced checkout/switch. `git stash pop`/`apply`/`list`/`show`/`branch`/
-# `drop`/`clear`/`create`/`store` and `-h`/`--help` all fall through to another detector (drop/
-# clear) or out of this detector entirely (git itself refuses rather than silently discarding on
-# a conflicting pop/apply -- Item 8 -- and list/show/branch/create/store/help touch nothing).
+# `--keep-index` does not change this verdict: for a path with only UNSTAGED edits -- the
+# measured incident's shape -- `--keep-index` and the flagless form both revert the path to
+# HEAD. It is protective only for an already-STAGED path, which is not this detector's blast
+# radius to distinguish (it would need pathspec resolution plus a `git diff` call on every Bash
+# call); that narrower case remains reachable through the snapshot exemption below.
+#
+# `git stash pop`/`apply`/`list`/`show`/`branch`/`drop`/`clear`/`create`/`store` and
+# `-h`/`--help` all fall through to another detector (drop/clear) or out of this detector
+# entirely (git itself refuses rather than silently discarding on a conflicting pop/apply --
+# Item 8 -- and list/show/branch/create/store/help touch nothing).
 #
 # Per-segment extraction follows the established idiom used by every other detector in this
 # chain; per-token walk follows the directory/glob `git add` detector's `read -ra` approach
@@ -629,7 +638,8 @@ if [ "$MATCHED" = "0" ]; then
         push)
           # Inspect for a `--` separator followed by at least one non-flag token (a real
           # pathspec). An empty separator (nothing after `--`) still blocks, per the
-          # over-permissive-exemption risk.
+          # over-permissive-exemption risk. A pathspec match blocks too (see the rationale
+          # comment above this detector): the hazard is the push itself, not the tree's extent.
           stash_has_path_after_sep=0
           stash_seen_sep=0
           for tok in "${STASH_TOKENS[@]:-}"; do
@@ -643,11 +653,12 @@ if [ "$MATCHED" = "0" ]; then
               *) stash_has_path_after_sep=1; break ;;
             esac
           done
-          if [ "$stash_has_path_after_sep" = "1" ]; then
-            continue
-          fi
           MATCHED=1
-          REASON="git stash push (whole-tree, no pathspec) reverts the working tree; under concurrent writers a later git stash pop can be refused, stranding the changes inside a stash entry"
+          if [ "$stash_has_path_after_sep" = "1" ]; then
+            REASON="git stash push with a pathspec discards the working-tree content for the named path(s); --keep-index does not change that for an unstaged edit; under concurrent writers a later git stash pop can be refused, stranding the changes inside a stash entry"
+          else
+            REASON="git stash push (whole-tree, no pathspec) reverts the working tree; under concurrent writers a later git stash pop can be refused, stranding the changes inside a stash entry"
+          fi
           DESTRUCTIVE_ACTION_CLASS="stash_revert"
           break
           ;;
@@ -745,15 +756,16 @@ fi
 echo "BLOCKED: $REASON" >&2
 echo "The working tree has uncommitted changes and this command would discard them." >&2
 if [ "${DESTRUCTIVE_ACTION_CLASS:-}" = "stash_revert" ]; then
-  echo "A whole-tree git stash is refused on a shared tree: a sibling writer may land a" >&2
-  echo "commit on the same path while the stash is outstanding, so the eventual" >&2
-  echo "'git stash pop' can abort and strand your changes inside the stash entry." >&2
+  echo "A git stash (whole-tree OR pathspec-scoped) is refused on a shared tree: a sibling" >&2
+  echo "writer may land a commit on the same path while the stash is outstanding, so the" >&2
+  echo "eventual 'git stash pop' can abort and strand your changes inside the stash entry." >&2
+  echo "--keep-index does not change this for a path with only unstaged edits." >&2
   echo "Non-destructive alternatives that need no stash at all:" >&2
   echo "  - git show HEAD:<path>        (read the committed version, tree untouched)" >&2
   echo "  - git diff HEAD -- <path>     (read the uncommitted diff, tree untouched)" >&2
   echo "  - copy the file(s) of interest to your scratchpad directory before proceeding" >&2
-  echo "A pathspec-scoped 'git stash push -- <path>' remains permitted if you specifically" >&2
-  echo "need to stash, bounded to the paths you name." >&2
+  echo "If you genuinely need to stash, take a snapshot first:" >&2
+  echo "  bash .claude/scripts/git-snapshot.sh <task-number>" >&2
   echo "If a destructive or tree-wide git action already ran this session, run the post-" >&2
   echo "incident checklist at context/standards/post-incident-verification-checklist.md --" >&2
   echo "it checks pre-session uncommitted tree state FIRST, because a reverted file matches" >&2
