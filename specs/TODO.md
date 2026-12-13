@@ -1,19 +1,19 @@
 ---
-next_project_number: 833
+next_project_number: 834
 ---
 
 # TODO
 
 ## Task Order
 
-*Updated 2026-12-12. Generated from state.json dependency graph.*
+*Updated 2026-12-13. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,813,819,823,830,831 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,813,819,823,830,831,833 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,818,820,824,832 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,831 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,810,814,815,816,817 | 533,561,594,719,728,755,794,797,832 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,812,822 | 454,595,720,810 | neovim, agent-system, solver-extension, ... |
@@ -93,6 +93,7 @@ next_project_number: 833
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 819 [NOT STARTED] — A spilled jq binding is unreachable via $ARGS.named, silently...
+833 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
   └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
 
@@ -139,6 +140,26 @@ next_project_number: 833
 ### Uncategorized
 
 ## Tasks
+
+### 833. Declared uncommittable path in phase commit
+- **Status**: [NOT STARTED]
+- **Task Type**: general
+- **Topic**: agent-system
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: `agent-system/extensions/core/scripts/git-commit-phase.sh` in THIS repository (never a deployed `.claude/**` tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see `rules/source-store-deploy-boundary.md`). Re-derive the store rather than trusting this note: `source_dir` lives PER-EXTENSION at `.extensions.<name>.source_dir` in a consumer repo's `<project-root>/.claude-extensions.json`. Edit the source path, then REDEPLOY via `deploy-headless.sh`. No task-number references and no record-versioning language in any file landing under `agent-system/**`; both are permitted in this description.
+
+ORIGIN: conclusion stage (channel b, agent-system changes) of an `/orchestrate` invocation over two tasks in `~/Projects/Sapience/sf1-engine`, session `sess_1797112019_2eba9b`, user-approved at the orchestrate-lead level. FILED HERE, NOT IN sf1-engine, because the edit target is this repository's source store. The identifiers 226 and 227 below are sf1-engine numbers and do NOT resolve in this repository.
+
+THE DEFECT, MEASURED. `git-commit-phase.sh` derives its commit pathspec solely from the progress file's `objectives[].files_touched` arrays. A plan that declares a path generator-owned and uncommittable has NO WAY TO EXPRESS THAT: the path is truthfully touched -- every gate run rewrites it -- so it enters `files_touched` and is staged. Observed in sf1-engine commit `4cfd8b31` (a phase-2 commit), which staged `sf1-v2/diagnostics/result.json` and `sf1-v2/diagnostics/history.jsonl` after BOTH its dispatch's own Dirty Tree Warning AND its plan's own recorded decision forbade staging them. The Containment Self-Check did not drop them and no `proposed_file_scope` entry appeared, so nothing mechanical caught it. A sibling dispatch in the same batch then recorded that the two paths had gone clean under it, having been committed by the other task.
+
+WHY THE EXISTING CLASSIFICATION DOES NOT COVER IT. The script already runs a REPOSITORY CLASSIFICATION ahead of the Containment Self-Check and removes `SOURCE_STORE` and `OUT_OF_REPO` entries from `files_touched`, leaving `IN_REPO` to proceed unchanged. The uncovered case is a fourth class: a path that IS in-repository, IS genuinely touched, and is nonetheless declared uncommittable by the plan or by the dispatch directive. The existing classification answers "which repository"; the Containment Self-Check answers "declared or not". Neither answers "declared, touched, and still not to be staged".
+
+DO NOT READ THIS AS REVERSING THE REGENERATED-DERIVED-FILES RULING. This repository already owns a record (`stage_regenerated_derived_files_in_phase_commits`) whose deliverable is guidance that an implementing agent MUST re-run the generators and STAGE their output within the phase that desynchronizes them. That ruling is about checked-in derived surfaces whose staleness reddens a gate -- inventory blocks, pinned status counts -- and it stands. The shape here is different in kind: a run-output artifact whose content IS a measurement of the run that produced it, so staging it bakes one run's numbers into history and makes every concurrent writer a conflicting author of the same path. The remedy must distinguish the two rather than suppress the first.
+
+WHAT THIS TASK OWES. A declared-uncommittable input the script can actually read, and a stated rule for where the declaration lives -- the plan's own progress file, a `.claude-extensions.json` key beside `derived_artifact_probes`, or the dispatch directive -- chosen on its merits. An entry it classifies must be removed from `files_touched` with wording textually distinct from both the "scope excursion" and the "source store excursion" messages, must NOT be deposited into `proposed_file_scope` (re-seeding `file_scope` with a path that must never be staged would guarantee the same drop forever), and must be recorded in the issue log under its own class. Fail-soft: an absent declaration leaves today's behaviour byte for byte.
+
+---
 
 ### 832. Offload verify census scope to build tree
 - **Status**: [NOT STARTED]

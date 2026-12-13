@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 833,
+  "next_project_number": 834,
   "active_projects": [
     {
       "project_number": 832,
@@ -10960,6 +10960,57 @@
         "consumed_seq": 2
       },
       "completion_summary": "Landed four transport-side replay instruments (same-source link-divergence cases, a key-independent remote probe, a cross-machine trace diagnostic wired into the verify step, and a corrected cloud-offload.md) and witnessed one real control: run t826-witness-reach-1797109054 (ControlsReach, 0.4431 USD) passed the local replay gate (lake build --no-build exit 0, Replayed LogosAgentSystems.SF1.Controls.Reach, keys agree at 2d29b0f688fbcfc6) and the pin gate. The run closed FAILED at verify on a machine-wide process-census false positive and carries no verify mark; the owner accepted it as witnessed (cycle 5), and the census-scoping defect is follow-up task 832."
+    },
+    {
+      "project_number": 833,
+      "project_name": "declared_uncommittable_path_in_phase_commit",
+      "status": "not_started",
+      "task_type": "general",
+      "description": "SOURCE STORE IS THE EDIT TARGET: `agent-system/extensions/core/scripts/git-commit-phase.sh` in THIS repository (never a deployed `.claude/**` tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see `rules/source-store-deploy-boundary.md`). Re-derive the store rather than trusting this note: `source_dir` lives PER-EXTENSION at `.extensions.<name>.source_dir` in a consumer repo's `<project-root>/.claude-extensions.json`. Edit the source path, then REDEPLOY via `deploy-headless.sh`. No task-number references and no record-versioning language in any file landing under `agent-system/**`; both are permitted in this description.\n\nORIGIN: conclusion stage (channel b, agent-system changes) of an `/orchestrate` invocation over two tasks in `~/Projects/Sapience/sf1-engine`, session `sess_1797112019_2eba9b`, user-approved at the orchestrate-lead level. FILED HERE, NOT IN sf1-engine, because the edit target is this repository's source store. The identifiers 226 and 227 below are sf1-engine numbers and do NOT resolve in this repository.\n\nTHE DEFECT, MEASURED. `git-commit-phase.sh` derives its commit pathspec solely from the progress file's `objectives[].files_touched` arrays. A plan that declares a path generator-owned and uncommittable has NO WAY TO EXPRESS THAT: the path is truthfully touched -- every gate run rewrites it -- so it enters `files_touched` and is staged. Observed in sf1-engine commit `4cfd8b31` (a phase-2 commit), which staged `sf1-v2/diagnostics/result.json` and `sf1-v2/diagnostics/history.jsonl` after BOTH its dispatch's own Dirty Tree Warning AND its plan's own recorded decision forbade staging them. The Containment Self-Check did not drop them and no `proposed_file_scope` entry appeared, so nothing mechanical caught it. A sibling dispatch in the same batch then recorded that the two paths had gone clean under it, having been committed by the other task.\n\nWHY THE EXISTING CLASSIFICATION DOES NOT COVER IT. The script already runs a REPOSITORY CLASSIFICATION ahead of the Containment Self-Check and removes `SOURCE_STORE` and `OUT_OF_REPO` entries from `files_touched`, leaving `IN_REPO` to proceed unchanged. The uncovered case is a fourth class: a path that IS in-repository, IS genuinely touched, and is nonetheless declared uncommittable by the plan or by the dispatch directive. The existing classification answers \"which repository\"; the Containment Self-Check answers \"declared or not\". Neither answers \"declared, touched, and still not to be staged\".\n\nDO NOT READ THIS AS REVERSING THE REGENERATED-DERIVED-FILES RULING. This repository already owns a record (`stage_regenerated_derived_files_in_phase_commits`) whose deliverable is guidance that an implementing agent MUST re-run the generators and STAGE their output within the phase that desynchronizes them. That ruling is about checked-in derived surfaces whose staleness reddens a gate -- inventory blocks, pinned status counts -- and it stands. The shape here is different in kind: a run-output artifact whose content IS a measurement of the run that produced it, so staging it bakes one run's numbers into history and makes every concurrent writer a conflicting author of the same path. The remedy must distinguish the two rather than suppress the first.\n\nWHAT THIS TASK OWES. A declared-uncommittable input the script can actually read, and a stated rule for where the declaration lives -- the plan's own progress file, a `.claude-extensions.json` key beside `derived_artifact_probes`, or the dispatch directive -- chosen on its merits. An entry it classifies must be removed from `files_touched` with wording textually distinct from both the \"scope excursion\" and the \"source store excursion\" messages, must NOT be deposited into `proposed_file_scope` (re-seeding `file_scope` with a path that must never be staged would guarantee the same drop forever), and must be recorded in the issue log under its own class. Fail-soft: an absent declaration leaves today's behaviour byte for byte.",
+      "topic": "agent-system",
+      "file_scope": [
+        "agent-system/extensions/core/scripts/git-commit-phase.sh"
+      ],
+      "dependencies": [],
+      "audit_verdict": {
+        "proposal": {
+          "id": "declared_uncommittable_path_in_phase_commit",
+          "project_number": null,
+          "title": "Give git-commit-phase.sh a declared-uncommittable input so a plan can keep a generator-owned path out of its own commits"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 18,
+          "scope-blind": 47,
+          "subset-of-open": 2
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "subset-of-open",
+            "project_number": 670,
+            "project_name": "two_root_contract_dispatch_and_commit_scripts",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/git-commit-phase.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.11660811456918722
+          },
+          {
+            "verdict": "subset-of-open",
+            "project_number": 655,
+            "project_name": "branch_aware_orchestration_and_squash_landing",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/git-commit-phase.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.11814273092610066
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 47
+      }
     }
   ],
   "completed_projects": [],
