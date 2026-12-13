@@ -7883,34 +7883,28 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797115621_82864c",
-    "recorded_at": "2026-12-13T06:29:41Z",
+    "session_id": "sess_1797169493_9a0f1e",
+    "recorded_at": "2026-12-13T15:37:45Z",
     "tasks": [
       {
-        "number": 810,
-        "title": "multi_target_offload_run_one_warm_machine",
+        "number": 819,
+        "title": "A spilled jq binding is unreachable via $ARGS.named, silently nulling a written field",
         "outcome": "completed",
-        "milestone": "M27"
+        "milestone": "M28"
       },
       {
-        "number": 831,
-        "title": "offload_swap_and_thread_lever",
+        "number": 823,
+        "title": "close_keep_index_pathspec_stash_gap_in_destructive_git_guard",
         "outcome": "completed",
-        "milestone": null
-      },
-      {
-        "number": 832,
-        "title": "offload_verify_census_scope_to_build_tree",
-        "outcome": "completed",
-        "milestone": null
+        "milestone": "M28"
       }
     ],
     "milestones": [
-      "M27"
+      "M28"
     ],
     "route_verdicts": [
       {
-        "task": 831,
+        "task": 819,
         "verdict": "light_plan",
         "phase": "research",
         "from_group": "plan",
@@ -7918,7 +7912,15 @@
         "disposition": "accepted"
       },
       {
-        "task": 831,
+        "task": 823,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 819,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
@@ -7926,31 +7928,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 832,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 832,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 810,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 810,
+        "task": 823,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
