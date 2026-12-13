@@ -1,5 +1,5 @@
 ---
-next_project_number: 835
+next_project_number: 837
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 835
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,812,813,822,830,833 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,812,813,822,830,833,835,836 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,818,824,834 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,812,833 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,814,815 | 533,561,594,719,728,755,794,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,816,817 | 454,595,720,814,815 | neovim, orchestrator, agent-system |
@@ -30,6 +30,7 @@ next_project_number: 835
 745 [RESEARCHED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
+835 [NOT STARTED] — Fix four small, independently measured defects in the core...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 820 [NOT STARTED] — Redesign the task-status model and derive BLOCKED for...
@@ -64,6 +65,7 @@ next_project_number: 835
   └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
+836 [NOT STARTED] — Close two measured gaps in orchestrate's stalled-dispatch...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
@@ -133,6 +135,52 @@ next_project_number: 835
 ### Uncategorized
 
 ## Tasks
+
+### 836. Stalled dispatch detection fresh lock and research
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: None
+
+**Description**: Close two measured gaps in orchestrate's stalled-dispatch detection: an idle dispatch holding a fresh lock is never flagged, and a healthy long research dispatch is flagged as stranded.
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree -- see rules/source-store-deploy-boundary.md). Edit at the mirrored path, then REDEPLOY via deploy-headless.sh with the bounded-wait idiom. No task-number references and no record-versioning language under agent-system/**.
+
+ORIGIN: one /orchestrate run of three tasks in a consumer repository (session sess_1797163440_b70578).
+
+GAP A -- MISSED STALL. An implementation dispatch backgrounded a five-run verification, armed a Monitor, and ended its turn; its idle notification's own result text said it was waiting on that monitor. The verification finished and both completion notices were queued, but the dispatch did not act on them. MEASURED: idle for about 16 minutes with its final phase still in progress, no file written under its task directory for 19 minutes and no test process running, while dispatch-strand-probe.sh returned verdict `live`, lock_state `held-fresh`, evidence `heartbeat_fresh_or_no_lock`. The lead's idle-notice rule had recorded `idle_notice_observed` and proceeded, as written; nothing re-checked afterwards. Only an operator asking "is anything running?" surfaced it; a direct re-prompt of the same agent finished the task within minutes. The probe's three-signal conjunction cannot fire here by construction: the heartbeat term is false for as long as the lock is fresh, whatever the other two signals say. The Idle-Notice Variant in docs/architecture/orchestrate-state-machine.md takes that probe as its third trigger term, so the notice falls through and nothing re-arms a later check; the variant defers the work to that task's own Move 3, which an idle dispatch never reaches.
+
+GAP B -- FALSE ALARM. The dispatch watchdog wrote `{"task":229,"dispatch_seq":2,"verdict":"stranded","heartbeat_age_min":38,"evidence":["heartbeat_stale","artifact_quiescent","commit_quiescent"]}` for a research dispatch that returned `researched` normally nine minutes later. That dispatch ran about 35 live measurement probes and wrote its report once, at the end. A research or plan dispatch writes no artifact and makes no commit until it finishes, so all three signals hold for healthy work; in a repository whose specs tree is gitignored the commit-quiescence term is vacuous for those phases as well.
+
+WHAT THIS TASK OWES: research first -- the detection semantics are a design question, not a patch. (A) An idle notice for a dispatch whose return metadata for its own dispatch_seq is not yet written leads to a bounded re-check and, past a stated quiet interval, the existing stall re-prompt relay, independent of heartbeat age. (B) The stranded verdict for research and plan phases rests on a signal those phases actually emit while healthy, or its threshold is phase-aware, so a long quiet research round is not reported. Both changes keep the measured-conjunction principle the probe's header states: never bare staleness, never a process-name walk.
+
+RELATED OPEN RECORDS, NOT DUPLICATED HERE: same_turn_gate_runs_foreground, bounded_waiter_lint_beyond_rule_two and reground_foreground_wait_cap_and_idiom address why a dispatch ends its turn on a background wait (the cause of Gap A); stranded_research_task_detector concerns a task resting at researched with no landing target, a different sense of "stranded". This task is the detection side only.
+
+---
+
+### 835. Fix orchestrate and task creation surface defects
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: Fix four small, independently measured defects in the core extension's orchestrate and task-creation surfaces.
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh with the bounded-wait idiom. No task-number references and no record-versioning language in any file landing under agent-system/**. Line numbers below were read from the source store on 2026-12-13 and move; re-derive each.
+
+ORIGIN: observed during one /orchestrate run of three tasks in a consumer repository (session sess_1797163440_b70578), each reproduced or read directly in the source store afterwards.
+
+(1) skills/skill-orchestrate/SKILL.md carries literal `$1` and `$2+`, which the harness replaces with the skill invocation's own positional arguments when it renders the skill body. MEASURED: invoked with args beginning `task_numbers=[...] waves=[[228,229,230]] dependency_graph={...}`, the rendered Move 1 block read `timeout 540 bash -c 'while kill -0 "waves=[[228,229,230]]" 2>/dev/null; do sleep 10; done' _ "$pid"` (source line 93 has `"$1"`), and the Setup paragraph read "free-form `dependency_graph={...}+` text" (source line 32 has `$2+`). A lead that runs the rendered loop verbatim calls kill -0 on a non-pid, the loop exits at once, and the plan log is read before its writer finishes. OWED: neither token survives rendering as a substitution -- the wait loop takes its pid without a positional parameter (or otherwise in a form the renderer leaves alone) and the prose names the focus text without `$2+`; plus a check that no other skill or command body in the core extension carries a bare positional token inside an executable block.
+
+(2) The same Move 1 block writes `echo $! > "$cycle_log.pid"` with no guard on `cycle_log`. Shell variables do not persist across separate Bash tool calls, so a lead that splits the block writes `./.pid` in the repository root. OBSERVED (cause inferred, not reproduced): a 7-byte untracked `.pid` holding a dead pid at a consumer repository's root, with no tracked writer of that name anywhere in that repository. OWED: the block fails loudly on an unset `cycle_log` (`: "${cycle_log:?}"` or equivalent) before any redirect.
+
+(3) commands/task.md Step 5.5 extracts audit-only file_scope candidates with `[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+` (source line 188), which cannot begin at a `/`. MEASURED: a description naming the absolute path /home/.../SapienceLogos.typ yielded the candidate `home/.../SapienceLogos.typ`, which does not exist relative to the repository root, so an existing named path never reached the mechanical audit pass. OWED: an absolute path named in a description is extracted with its leading slash and survives the exists-on-disk filter; a fixture covers it.
+
+(4) scripts/orchestrate-cycle-postflight.sh prints `WARNING: commit failed for task N (non-blocking)` (source line 2672), preceded by git-commit-scoped.sh's `NOTE: Nothing to commit or git commit failed` (line 1576), when the implementing agent has already committed every phase and nothing remains to stage. MEASURED: printed for all three completed tasks of the run above, each of which had landed its phase commits. OWED: nothing-to-commit and a failed commit are distinguished at the source, and the clean case prints no warning.
+
+(5) scripts/tests/test-lint-state-writer-boundary.sh sets `set -uo pipefail` (line 17) and asserts with `bash "$LINT_SCRIPT" --verbose ... 2>&1 | grep -q "..."` at three sites. grep -q exits at the first match, the writer takes SIGPIPE, and pipefail turns the pipeline's status non-zero. MEASURED: 1 failure in 3 consecutive runs at a one-minute load of about 16 (case "--verbose did not name the read-only-open EXEMPT reason for the explicit 'r' case"; 27 of 27 on the other two runs), and one failure inside a consumer repository's full-battery fallback run. OWED: each such assertion captures the lint output first and matches against the capture; a sweep of scripts/tests/ for the same pipefail-plus-`| grep -q` shape, with every hit fixed or named as safe.
+
+---
 
 ### 834. Make a failed module non-fatal to an offload run
 - **Status**: [NOT STARTED]
