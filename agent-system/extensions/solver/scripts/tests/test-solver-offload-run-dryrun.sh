@@ -1143,8 +1143,8 @@ else
   if [ "$SWAP_CALL_COUNT_22" = "2" ] \
      && sed -n '1p' "$SWAP_CALL_LOG_22" | grep -q "swapon --show" \
      && sed -n '1p' "$SWAP_CALL_LOG_22" | grep -q "fallocate -l 32G" \
-     && sed -n '1p' "$SWAP_CALL_LOG_22" | grep -q "mkswap /swapfile" \
-     && sed -n '1p' "$SWAP_CALL_LOG_22" | grep -q "swapon /swapfile" \
+     && sed -n '1p' "$SWAP_CALL_LOG_22" | grep -q "mkswap /root/swapfile" \
+     && sed -n '1p' "$SWAP_CALL_LOG_22" | grep -q "swapon /root/swapfile" \
      && sed -n '2p' "$SWAP_CALL_LOG_22" | grep -q "swapon --show" \
      && sed -n '2p' "$SWAP_CALL_LOG_22" | grep -q "/proc/swaps" \
      && grep -qF "RUN_FAILED=0" <<<"$SWAP_OUT_22"; then

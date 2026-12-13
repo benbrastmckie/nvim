@@ -476,7 +476,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
       # billed): the default shape (ccx43) carries 360 GB of local disk, comfortably clear of a
       # 32 GiB file.
       SWAP_GIB=32
-      SWAP_PATH="/swapfile"
+      SWAP_PATH="/root/swapfile"
       SWAP_MB=$(( SWAP_GIB * 1024 ))
       # Idempotency check first, mirroring the "sync" step's own jq/python3 existence-gated
       # pattern: a resumed run, or a snapshot that already carries swap, is a no-op here, never a
