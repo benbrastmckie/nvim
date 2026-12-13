@@ -11887,22 +11887,50 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797098692_74f0bd",
-    "recorded_at": "2026-12-12T22:22:58Z",
+    "session_id": "sess_1797115621_82864c",
+    "recorded_at": "2026-12-13T06:29:41Z",
     "tasks": [
       {
-        "number": 826,
-        "title": "offload_replay_artifact_pinning",
+        "number": 810,
+        "title": "multi_target_offload_run_one_warm_machine",
         "outcome": "completed",
-        "milestone": "M26"
+        "milestone": "M27"
+      },
+      {
+        "number": 831,
+        "title": "offload_swap_and_thread_lever",
+        "outcome": "completed",
+        "milestone": null
+      },
+      {
+        "number": 832,
+        "title": "offload_verify_census_scope_to_build_tree",
+        "outcome": "completed",
+        "milestone": null
       }
     ],
     "milestones": [
-      "M26"
+      "M27"
     ],
     "route_verdicts": [
       {
-        "task": 826,
+        "task": 831,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 831,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 832,
         "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
@@ -11910,7 +11938,23 @@
         "disposition": "accepted"
       },
       {
-        "task": 826,
+        "task": 832,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 810,
+        "verdict": "phased_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 810,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
