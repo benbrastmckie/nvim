@@ -110,7 +110,7 @@ next_project_number: 834
 
 ### Solver Extension
 
-832 [PLANNED] — Scope the offload verify step's process census to the...
+832 [IMPLEMENTING] — Scope the offload verify step's process census to the...
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 
 ### Orchestrate Triage
@@ -161,7 +161,7 @@ WHAT THIS TASK OWES. A declared-uncommittable input the script can actually read
 ---
 
 ### 832. Offload verify census scope to build tree
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: solver-extension
 - **Dependencies**: Task 826, Task 831

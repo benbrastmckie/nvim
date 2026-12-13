@@ -1,7 +1,7 @@
 # Implementation Plan: Task #832
 
 - **Task**: 832 - Scope the offload verify step's process census to the corroborating build's own process tree, and preserve the verify step's outputs on success as well as on failure
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4.75 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/832_offload_verify_census_scope_to_build_tree/reports/01_scope-census-to-build-tree.md
@@ -153,7 +153,7 @@ neither reads nor writes ROADMAP.md.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Census Library and Its Two Tests [NOT STARTED]
+### Phase 1: Census Library and Its Two Tests [COMPLETED]
 
 **Goal**: A new sourced library whose one entry point takes the corroborating build's pid and
 reports only descendant solver processes, plus a new suite proving the foreign-process and
@@ -161,41 +161,41 @@ grandchild-descendant cases.
 
 **Tasks**:
 
-- [ ] Create `agent-system/extensions/solver/scripts/lib/solver-offload-census-lib.sh`, matching
+- [x] Create `agent-system/extensions/solver/scripts/lib/solver-offload-census-lib.sh`, matching
       the six sibling libs' conventions: a `Sourced only, never executed directly.` header, a
       per-function doc comment, `local` throughout, no `set -e`/`set -u`/`set -o pipefail`, and
-      no `exit`.
-- [ ] In that header, record the Decision from the Overview verbatim in substance: the ppid-chain
+      no `exit`. *(completed)*
+- [x] In that header, record the Decision from the Overview verbatim in substance: the ppid-chain
       walk was taken; its one known blind spot is a descendant that re-parents to init; cgroup v2
       (`cgroup.procs` read once per sample from the build's own scope, this machine runs cgroup
-      v2) is the cheaper single read that closes it; and why the walk was chosen anyway.
-- [ ] Implement an internal ancestry helper (`_census_is_descendant_of <pid> <root_pid>`) that
+      v2) is the cheaper single read that closes it; and why the walk was chosen anyway. *(completed)*
+- [x] Implement an internal ancestry helper (`_census_is_descendant_of <pid> <root_pid>`) that
       walks `/proc/<pid>/stat`, reading the ppid as the field after the **LAST** `)` in the line
       (never a fixed field offset — `comm` may itself contain spaces and parentheses), returning
       success on reaching `root_pid`, failure on reaching pid `1` or `0`, and failure — never an
       error — when `/proc/<pid>` vanishes at any step. Bound the walk with a hop limit so a
-      pathological chain cannot spin.
-- [ ] Implement the public entry point `census_descendant_hits <root_pid> <name> [<name>...]`:
+      pathological chain cannot spin. *(completed: hop_limit=1024)*
+- [x] Implement the public entry point `census_descendant_hits <root_pid> <name> [<name>...]`:
       for each name, `pgrep -x "$name"` (unchanged matching mode — `pgrep -f` is a NON-GOAL),
       then for each candidate pid run the ancestry helper against `<root_pid>`, and for each hit
       emit one record carrying the name, the matched pid, its parent pid, and its command line
       read from `/proc/<pid>/cmdline` (NUL-separated; translate to spaces). No output means no
-      hit; the function always returns 0 (the caller reads the output, not the status).
-- [ ] Create `agent-system/extensions/solver/scripts/tests/test-solver-offload-census.sh`,
+      hit; the function always returns 0 (the caller reads the output, not the status). *(completed: emits "<name> pid=<pid> ppid=<parent> cmdline=<cmdline>")*
+- [x] Create `agent-system/extensions/solver/scripts/tests/test-solver-offload-census.sh`,
       auto-discovered by the `agent-system/extensions/*/scripts/tests/test-*.sh` glob (no
-      registration needed), sourcing ONLY the new library — never `solver-offload-run.sh`.
-- [ ] Test fixture technique, per the research round's live measurement: write a tiny executable
+      registration needed), sourcing ONLY the new library — never `solver-offload-run.sh`. *(completed)*
+- [x] Test fixture technique, per the research round's live measurement: write a tiny executable
       script file literally NAMED `lean` (`#!/bin/sh` + a bounded `sleep`) into the test's own
       scratch directory and execute it directly, so its `comm` reads exactly `lean`. Do NOT use
-      `exec -a`, which rewrites `argv[0]` only and leaves `comm` unchanged.
-- [ ] Test (a): a `lean`-named process that is NOT a descendant of the test's declared root pid
-      (rooted away via `setsid`/double-fork) must register NO hit.
-- [ ] Test (b): a `lean`-named process that IS a genuine descendant of the root pid at
+      `exec -a`, which rewrites `argv[0]` only and leaves `comm` unchanged. *(completed)*
+- [x] Test (a): a `lean`-named process that is NOT a descendant of the test's declared root pid
+      (rooted away via `setsid`/double-fork) must register NO hit. *(completed: double-fork detach, not setsid — setsid changes session id, not ppid, so it would not actually break the ppid chain)*
+- [x] Test (b): a `lean`-named process that IS a genuine descendant of the root pid at
       **grandchild** depth — not merely a direct child — must register a hit, and the emitted
-      record must carry its pid, its parent, and its command line.
-- [ ] Capture every spawned pid and kill/`wait` it in an `EXIT` trap, so no `lean`-named orphan
-      survives the suite on a machine that already runs a real `lean` tree.
-- [ ] Run the new suite directly from the source store and observe both cases green.
+      record must carry its pid, its parent, and its command line. *(completed)*
+- [x] Capture every spawned pid and kill/`wait` it in an `EXIT` trap, so no `lean`-named orphan
+      survives the suite on a machine that already runs a real `lean` tree. *(completed; verified no orphan "lean"-named processes survive a run)*
+- [x] Run the new suite directly from the source store and observe both cases green. *(completed: "2 passed, 0 failed")*
 
 **Timing**: 1.75 hours
 

@@ -1,39 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/832_offload_verify_census_scope_to_build_tree/plans/01_scope-census-to-build-tree.md",
-      "summary": "Five-phase plan: new scoped-census library with a /proc ppid-chain walk, two mutation-checked tests, wiring into solver-offload-run.sh, three runstate_preserve_evidence call sites, then the cloud-offload.md correction plus redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; every description premise was re-confirmed at adb67f06c and all seven named suites measured green, so no further research, revision, or division is needed.",
-    "evidence": [
-      "validate-artifact.sh: [PASS] plan artifact is valid (0 warning(s))",
-      "plan-file-scope-harvest.sh returns all six real paths plus __WHOLE_TREE__ with no refused entry",
-      "Baseline at adb67f06c: 3 passed/0 failed and 4 passed/0 failed across the seven suites any phase names"
-    ]
-  },
-  "next_steps": "Run /orchestrate 832 to execute the plan",
-  "phase_count": 5,
-  "estimated_hours": 4.75,
-  "dependency_waves": 4,
-  "memory_candidates": [
-    {
-      "content": "A plan phase that creates BOTH a new library and its first test suite has no mapped suite at plan time by construction: suite_selection_select returns __FULL_SWEEP__ for both not-yet-existing paths, because the mapping is driven by corpus references, not by filename convention. Naming the phase's own about-to-be-written suite basename in the Tier Justification is therefore flagged by validate-artifact.sh as a fabricated suite claim. The honest shape is an explicit sentinel claim naming no basename, with the runnable command carried in the phase's Verification block instead. plan-format.md's three sentinel sub-cases (a)/(b)/(c) all address markdown or specs/** paths and do not cover a brand-new source-store shell file.",
-      "category": "PATTERN",
-      "source_artifact": "specs/832_offload_verify_census_scope_to_build_tree/plans/01_scope-census-to-build-tree.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["suite-selection", "full-sweep-sentinel", "tier-justification", "plan-authoring", "new-library-phase", "validate-artifact"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
     "session_id": "sess_1797115621_82864c_832",
-    "agent_type": "planner-agent",
+    "agent_type": "general-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 5
+  "dispatch_seq": 6
 }
