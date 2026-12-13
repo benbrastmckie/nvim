@@ -1,52 +1,32 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/834_offload_failed_module_non_fatal_stage_what_built/reports/01_keep-going-batch-chain.md",
-      "summary": "Confirms the dispatch's &&-chain mechanism live and identifies a second, equally necessary fix site (the outer STEPS-loop break) the dispatch description did not name, plus merge-robustness and test-strategy implications for the repair."
+      "type": "plan",
+      "path": "specs/834_offload_failed_module_non_fatal_stage_what_built/plans/01_keep-going-batch-chain.md",
+      "summary": "Light-tier two-phase plan: keep-going remote batch chain plus defensive merge and the local non-breaking partial-failure branch in one phase, then the batch-mode doc update with its registration-description review and line_count regeneration."
     }
   ],
-  "next_steps": "Run /orchestrate 834 to create an implementation plan",
-  "landing_target": {
-    "resolved": true,
-    "kind": "library-module",
-    "target": "agent-system/extensions/solver/scripts/solver-offload-run.sh",
-    "obstruction": null
-  },
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Self-contained repair confined to one script's batch build chain plus its outer control flow and the matching dry-run test file; no cross-extension dependency ordering, but two distinct fix sites and a merge-robustness detail are worth naming explicitly in a short plan before implementation.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against the research report's findings, with the one open question settled by design rather than experiment; no further research, revision, or division needed.",
     "evidence": [
-      "two coupled fix sites in one file (remote BUILD_CMD chain at :649/:660 and outer STEPS-loop break at :791-792)",
-      "an open implementation question (Lake's partial-batch-failure output file behavior) that should be settled before/at plan time",
-      "existing test file (test-solver-offload-run-dryrun.sh) needs new string-shape cases, same convention as existing cases 18-19",
-      "no cross-extension or redeploy step; guard and verify steps already compatible with a partial staging tree with no changes needed"
+      "All three dispatch-flagged carried lines re-read live and confirmed unchanged (:649, :660, :791-792)",
+      "The research's added second fix site (outer STEPS-loop break) is in scope and phased with the first, since either alone ships no improvement",
+      "The one open question (Lake's partial-batch output file) is made moot by a defensive merge loop, so no experiment is owed",
+      "validate-artifact.sh PASSes with one advisory size WARN only"
     ]
   },
-  "memory_candidates": [
-    {
-      "content": "In solver-offload-run.sh's STEPS loop (preflight provision sync build stage return unstage verify destroy), any step's failure path does RUN_FAILED=1; break, which exits the ENTIRE for-loop, not just that step -- only the EXIT-trap-registered destroy still fires. A fix aimed at making one step's remote command 'keep going' on partial failure (e.g. a batch build chain) is incomplete unless the outer break condition for that step is also changed to distinguish 'partial, worth continuing' from 'catastrophic, abort now' -- otherwise downstream steps that would fetch/verify partial results never run regardless of what the remote command itself did.",
-      "category": "PATTERN",
-      "source_artifact": "specs/834_offload_failed_module_non_fatal_stage_what_built/reports/01_keep-going-batch-chain.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["solver-offload-run.sh", "STEPS loop", "RUN_FAILED break", "keep-going chain", "cloud offload"]
-    },
-    {
-      "content": "solver-offload-run.sh's dry-run mode (DRY_RUN=1) never actually executes the assembled remote BUILD_CMD; it only echoes the string and fabricates synthetic staging content directly. Its own test suite (test-solver-offload-run-dryrun.sh) therefore asserts properties of the assembled command STRING (substring counts, presence of segments), never true execution behavior. Any future repair to this script's remote command assembly should expect its own test coverage to be string-shape assertions by the same convention, not real execution tests.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/834_offload_failed_module_non_fatal_stage_what_built/reports/01_keep-going-batch-chain.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["dry-run", "test-solver-offload-run-dryrun.sh", "string-shape assertion", "solver offload testing"]
-    }
-  ],
   "metadata": {
     "session_id": "sess_1797180235_171884_834",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 5,
-    "issue_log_contribution": 1
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 2,
+    "estimated_hours": 2.5,
+    "dependency_waves": 2
   },
-  "dispatch_seq": 1
+  "memory_candidates": [],
+  "next_steps": "Run /orchestrate 834 to execute the plan",
+  "dispatch_seq": 2
 }

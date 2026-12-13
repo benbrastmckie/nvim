@@ -133,7 +133,7 @@ next_project_number: 837
 
 ### Uncategorized
 
-834 [RESEARCHED] — Make a failed module non-fatal to an offload run
+834 [PLANNED] — Make a failed module non-fatal to an offload run
 
 ## Tasks
 
@@ -184,10 +184,11 @@ ORIGIN: observed during one /orchestrate run of three tasks in a consumer reposi
 ---
 
 ### 834. Make a failed module non-fatal to an offload run
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Dependencies**: None
 - **Research**: [834_offload_failed_module_non_fatal_stage_what_built/reports/01_keep-going-batch-chain.md]
+- **Plan**: [834_offload_failed_module_non_fatal_stage_what_built/plans/01_keep-going-batch-chain.md]
 
 **Description**: Make a failed module non-fatal to an offload run, so the run stages what built and names what did not.
 
