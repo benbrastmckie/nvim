@@ -47,7 +47,7 @@ _census_is_descendant_of() {
   local pid="$1" root_pid="$2"
   local hop=0
   local hop_limit=1024
-  local stat_line rest state ppid
+  local stat_line rest ppid
 
   while [ "$hop" -lt "$hop_limit" ]; do
     hop=$((hop + 1))
@@ -71,9 +71,9 @@ _census_is_descendant_of() {
     # contain spaces or parentheses -- strip everything up to and including the LAST ')' in the
     # line, never a fixed field offset from the front.
     rest="${stat_line##*)}"
-    state=""
     ppid=""
-    read -r state ppid _ <<< "$rest"
+    # First field (state) is intentionally discarded -- only ppid (second field) is needed.
+    read -r _ ppid _ <<< "$rest"
     if [ -z "$ppid" ]; then
       return 1
     fi
@@ -97,7 +97,7 @@ _census_is_descendant_of() {
 census_descendant_hits() {
   local root_pid="$1"
   shift
-  local name pid stat_line rest state immediate_ppid cmdline
+  local name pid stat_line rest immediate_ppid cmdline
 
   for name in "$@"; do
     [ -n "$name" ] || continue
@@ -110,9 +110,9 @@ census_descendant_hits() {
         continue
       fi
       rest="${stat_line##*)}"
-      state=""
       immediate_ppid=""
-      read -r state immediate_ppid _ <<< "$rest"
+      # First field (state) is intentionally discarded -- only the second field (ppid) is needed.
+      read -r _ immediate_ppid _ <<< "$rest"
       [ -n "$immediate_ppid" ] || continue
 
       if ! _census_is_descendant_of "$pid" "$root_pid"; then

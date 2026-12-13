@@ -21,6 +21,7 @@
       "project/solver"
     ],
     "scripts": [
+      "lib/solver-offload-census-lib.sh",
       "lib/solver-offload-cost-lib.sh",
       "lib/solver-offload-dispose-lib.sh",
       "lib/solver-offload-fingerprint-lib.sh",
@@ -42,6 +43,7 @@
       "tests/fixtures/offload/map-root-only.jsonl",
       "tests/fixtures/offload/pricing-fixture.json",
       "tests/test-solver-offload-candidate-check.sh",
+      "tests/test-solver-offload-census.sh",
       "tests/test-solver-offload-cost.sh",
       "tests/test-solver-offload-dispose.sh",
       "tests/test-solver-offload-estimate.sh",

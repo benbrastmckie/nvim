@@ -429,7 +429,7 @@ before editing — a fourth unpreserved branch widens the task list rather than 
 
 ---
 
-### Phase 5: Correct `cloud-offload.md`, Reconcile Its Registration, and Redeploy [NOT STARTED]
+### Phase 5: Correct `cloud-offload.md`, Reconcile Its Registration, and Redeploy [COMPLETED]
 
 **Goal**: The documentation describes the scoped census and the preserved evidence, its
 registration descriptions and derived `line_count` agree with the new content, and the deployed
@@ -437,40 +437,49 @@ registration descriptions and derived `line_count` agree with the new content, a
 
 **Tasks**:
 
-- [ ] Correct the sentence at `cloud-offload.md` line 806 ("a passing gate's output and census
+- [x] Correct the sentence at `cloud-offload.md` line 806 ("a passing gate's output and census
       are not preserved") so it states what a pass now preserves and under which label. If the
       line has moved, locate it by its text (`grep -n "are not preserved"`), never by the line
-      number recorded here.
-- [ ] Correct the census description at line 897 (`pgrep -x lean` and `pgrep -x cvc5`,
+      number recorded here. *(completed: now names all five distinct evidence labels)*
+- [x] Correct the census description at line 897 (`pgrep -x lean` and `pgrep -x cvc5`,
       exact-name matching, with no mention of scoping) so it states that a match counts only when
       the process is a descendant of the corroborating build's own pid, names the ppid-chain-walk
       mechanism and its re-parenting blind spot, and keeps the existing, still-correct point that
-      `pgrep -f` is deliberately not used. Locate it by text if the line has moved.
-- [ ] Re-read the whole `### The replay gate` section and the `Two properties of the record`
+      `pgrep -f` is deliberately not used. Locate it by text if the line has moved. *(completed)*
+- [x] Re-read the whole `### The replay gate` section and the `Two properties of the record`
       list for any third site that contradicts the new behavior, and correct it too. The two
       sites above were confirmed to exist at the starting commit; a third is possible and is in
-      scope for this phase.
-- [ ] Registration-description review (both targets, each reaching a stated conclusion rather
+      scope for this phase. *(completed: no third contradicting site found — grep for
+      pgrep/census/machine-wide/"whole machine" across the file matched only the two corrected
+      sites)*
+- [x] Registration-description review (both targets, each reaching a stated conclusion rather
       than an assumption): read `agent-system/extensions/solver/README.md`'s table row for
       `context/project/solver/domain/cloud-offload.md` — whose description already names "where
       a replay is read from", the very subject being corrected — against the new content, and
       update it if it now misdescribes the note; and read the same note's `summary` field in
       `agent-system/extensions/solver/index-entries.json`, which likewise names "where a replay
       is read from", and update it on the same test. Record the conclusion for each even when it
-      is "no change required".
-- [ ] Reconcile the derived `line_count` for this note in
+      is "no change required". *(completed: NO CHANGE REQUIRED for either — both are
+      high-level topic lists naming "where a replay is read from" generically; neither asserts
+      the now-corrected "not preserved"/unscoped-census claims, so neither misdescribes the
+      corrected note)*
+- [x] Reconcile the derived `line_count` for this note in
       `agent-system/extensions/solver/index-entries.json` (973 at the starting commit) with
       `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md`.
       The narrowed `--only` form is mandatory here, not stylistic: a bare `--write` would sweep a
       concurrent sibling's unrelated drift — including the already-dirty
       `agent-system/extensions/core/index-entries.json` this dispatch must never stage — into
-      this commit.
-- [ ] Redeploy so every `.claude/` mirror (`solver-offload-run.sh`, `lib/`, `tests/`, the context
+      this commit. *(completed: 973 -> 991; core's index-entries.json confirmed untouched by this
+      call)*
+- [x] Redeploy so every `.claude/` mirror (`solver-offload-run.sh`, `lib/`, `tests/`, the context
       note, the regenerated index) reflects the source store:
-      `bash .claude/scripts/deploy-headless.sh`.
-- [ ] Verify the deployed mirrors match: `diff` the source-store and deployed copies of
+      `bash .claude/scripts/deploy-headless.sh`. *(completed: also found and fixed a shellcheck
+      SC2034 (unused `state` var) and a manifest-registration gap for the two new Phase 1 files,
+      both via deploy-headless.sh's own fast-gate verification; final run: `[verify-deploy] PASS
+      -- 43 check(s), 0 failure(s)`, `RESULT=landed_verify_clean`)*
+- [x] Verify the deployed mirrors match: `diff` the source-store and deployed copies of
       `solver-offload-run.sh`, `lib/solver-offload-census-lib.sh` and
-      `context/project/solver/domain/cloud-offload.md`.
+      `context/project/solver/domain/cloud-offload.md`. *(completed: all three byte-identical)*
 
 **Timing**: 0.75 hours
 

@@ -801,9 +801,15 @@ Two properties of the record bound what a `verify` entry means:
   `remote-build-probe` evidence, whose `so-digests.txt` names the stand-in's `libFakeDryRun.so`,
   and by `build` through `verify` sharing one timestamp. A `verify` entry is a witness only on
   the record of a real run.
-- **Only the mark survives a pass.** A refused gate preserves its output, its mappings, the
-  returned staging tree and the diagnostic under `verify-gate-failure`; a passing gate's output
-  and census are not preserved.
+- **Every outcome of the real-build/census arm preserves its evidence, under a label naming
+  which outcome produced it.** A refused replay gate preserves its output, its mappings, the
+  returned staging tree and the diagnostic under `verify-gate-failure`; a refused pin gate
+  preserves its log under `verify-pin-gate-failure`; a corroborating build that itself fails
+  preserves the gate output, gate mappings, pin log, build log and census result under
+  `verify-corroborating-build-failure`; a census hit preserves the same five under
+  `verify-census-hit`; and a clean pass -- gate, pin gate, and census all clear -- preserves the
+  same five under `verify-pass`. Five distinct labels, so a reader of `run.json`'s `evidence[]`
+  array can tell a pass from each of the four failure shapes.
 
 ### Seed-pinning: designed, verified on a synthetic pair, untaken
 
@@ -894,9 +900,21 @@ on a non-zero exit. `-o` is required, not optional: Lake refuses `--package` wit
 directory, never into the target repository.
 
 Exit 0 is the replay proof, answered before any job is dispatched. The process census that
-follows on the real build -- `pgrep -x lean` and `pgrep -x cvc5`, exact-name matching rather than
-`pgrep -f`, which would match the sampler's own command line -- is corroboration, not the gate: a
-sample can only report that it did not happen to see a solver and cannot exclude a short one.
+follows on the real build is corroboration, not the gate: a sample can only report that it did
+not happen to see a solver and cannot exclude a short one. Candidates come from `pgrep -x lean`
+and `pgrep -x cvc5` -- exact-name matching rather than `pgrep -f`, which would match the
+sampler's own command line and the build invocation itself -- but a candidate counts as a hit
+only when it is a DESCENDANT of the corroborating build's own pid: `census_descendant_hits`
+(`lib/solver-offload-census-lib.sh`) walks each candidate's `/proc/<pid>/stat` ppid chain up to
+that pid, so a Lean language server alive elsewhere on the machine (for example under
+lean-lsp-mcp in another session) is never reported as a local re-solve. A hit's pid, immediate
+parent, and command line are recorded beside its name, so it is attributable from the run record
+alone. The walk's one known blind spot is a descendant that re-parents to init before the walk
+runs, which escapes it entirely; the cheaper mechanism that would close it is cgroup v2 (reading
+the build's own scope's `cgroup.procs` once per sample, which reports membership independently of
+reparenting), which this machine has but which this transport does not use -- the walk was taken
+instead because it needs no change to how the corroborating build is launched, and neither `lean`
+nor `cvc5` daemonizes away from a `lake build` invocation in practice.
 
 **On a non-zero gate**, the step first classifies the gate's own failure list
 (`toolchain_gate_failure_class`): a list naming no module of the repository is the fourth shape
