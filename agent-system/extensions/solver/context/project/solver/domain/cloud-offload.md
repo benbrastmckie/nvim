@@ -360,14 +360,26 @@ re-measured here; a controlled A/B in this repository against a narrow-fan-out p
 change in Lake's concurrent job count when the variable was set. Absent, the flag emits no
 export at all, so the assembled remote build command carries neither the flag nor the export.
 
-**Multi-target memory, an open question**: the figures above (the measured shortfall, the
-32 GiB swap sizing) are all single-target measurements. Whether a WIDE multi-target build (many
-targets in one `lake build` invocation on one machine) needs an explicit remote job or module
-limit beyond the existing swap provisioning is not yet settled by measurement -- a `ccx43`'s 64
-GB against its 32 GiB of provisioned swap is not automatically safe for an arbitrarily wide
-target list merely because the build runs on a rented machine rather than locally. This
-transport adds no job limit on the strength of that reasoning alone; any bound is a follow-up
-justified by a real measurement, not assumed here.
+**Multi-target memory, measured for a small pair, open for the wide case**: a real two-target
+live run (`ControlsReachCanComplete` and `ControlsExhausted` -- the consuming repository's own
+`scripts/check-controls.sh` already documents this exact pair as its cheapest together, "took
+207 s and left 31.9 GiB" locally) replayed cleanly on a `ccx43`/`hel1` warm-snapshot boot: one
+`lake build --package LogosAgentSystems ControlsReachCanComplete ControlsExhausted` invocation,
+1314 jobs reported up-to-date, 1101 s total wall across all nine steps, one billed hour
+($0.4431), and the post-build `free -h` snapshot captured as part of the existing CPU-identity
+evidence showed 981 MiB used of 61 GiB and 0 B of the provisioned 31 GiB swap in use. This is a
+POINT-IN-TIME snapshot taken after the build process has already exited, not a peak-during-build
+trace -- this transport does not currently sample memory WHILE the remote build runs, only once,
+afterward, as part of the build step's unconditional evidence capture. The verdict this
+measurement supports, and only this: two small, already-known-cheap targets built together on
+one rented machine show no memory pressure and need no job or module limit. It does NOT settle
+the WIDE case -- many targets, or targets individually as large as the repository's longer
+`ControlsReach`-family runs, sharing one `ccx43`'s 64 GB and 32 GiB of provisioned swap. A wider
+measurement would need both a heavier target set (comparable in weight to a `ControlsReach`-class
+single target, not this pair's deliberately cheap one) and a true peak-memory-during-build
+capture (periodic `free`/`/proc/meminfo` sampling across the remote build's own duration, which
+this transport would need to add) before any job or module limit could be justified by
+measurement rather than assumption. This transport still adds no such limit.
 
 ## Cost Model
 

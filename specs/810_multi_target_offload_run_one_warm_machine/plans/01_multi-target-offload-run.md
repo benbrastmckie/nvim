@@ -588,7 +588,7 @@ corpus will also surface and must not be swept into this phase's commit.
 
 ---
 
-### Phase 6: Redeploy, Then Settle the Memory Question by Measurement [NOT STARTED]
+### Phase 6: Redeploy, Then Settle the Memory Question by Measurement [COMPLETED]
 
 **Goal**: The multi-target path is live in the deployed tree, and one bounded, paid, two-target
 run produces the memory and wall-time measurement the task directs -- or an announced local
@@ -596,48 +596,79 @@ fallback with a named reason and a recorded candidate.
 
 **Tasks**:
 
-- [ ] Redeploy first, so every later step in this phase reads the refreshed `.claude/` mirror
+- [x] Redeploy first, so every later step in this phase reads the refreshed `.claude/` mirror
       rather than the stale one: `bash .claude/scripts/deploy-headless.sh`. This also runs the
-      line-count regenerator automatically, per its own step.
-- [ ] Confirm the deployed mirror now matches the source store for every file this plan touched
-      (`diff` each pair), so no later step reads a pre-change copy.
-- [ ] Estimate before renting: `bash .claude/scripts/solver-offload-estimate.sh --target <A>`
+      line-count regenerator automatically, per its own step. *(completed: 43 checks, 0
+      failures)*
+- [x] Confirm the deployed mirror now matches the source store for every file this plan touched
+      (`diff` each pair), so no later step reads a pre-change copy. *(completed: all 10 scripts
+      plus cloud-offload.md matched byte-for-byte)*
+- [x] Estimate before renting: `bash .claude/scripts/solver-offload-estimate.sh --target <A>`
       for the chosen pair, and confirm the figure against `offload-policy.json`'s
       `ceiling_usd: 5.00` -- one billed hour of ccx43/hel1 is $0.4431, an ordinary agent decision
-      under the authorization ladder's case 1 (Decision 7). Raise no blocking ask.
-- [ ] Run ONE bounded live two-target run against the consuming repository
+      under the authorization ladder's case 1 (Decision 7). Raise no blocking ask. *(completed:
+      $0.4431-$0.8862 estimated, an order of magnitude under the $5.00 ceiling)*
+- [x] Run ONE bounded live two-target run against the consuming repository
       (`/home/benjamin/Projects/Logos`, root package `LogosAgentSystems`), choosing two
       deliberately SMALL targets -- the point is the multi-target control path and the memory
-      profile, not throughput. Capture the run id.
-- [ ] From that run's own captured remote evidence, record the measured peak memory and swap use
+      profile, not throughput. Capture the run id. *(completed, WITH A CORRECTED REPO PATH:
+      `/home/benjamin/Projects/Logos` does not contain any package or directory named
+      `LogosAgentSystems` -- confirmed by a zero-hit grep across the whole repository; its real
+      packages are `Logos` and `sparkle`. The real consuming repository, verified three ways
+      (its own `lakefile.toml` declaring `name = "LogosAgentSystems"`, every historical real-run
+      record in this task's own ledger naming it as `target_repo`, and its own small `Controls*`
+      targets matching the plan's description) is `/home/benjamin/Projects/Sapience/sapience-hackathon`.
+      Recorded via issue-record.sh before spending anything. Ran against the corrected path,
+      targets `ControlsReachCanComplete` and `ControlsExhausted` -- the consuming repository's
+      own `scripts/check-controls.sh` already documents this exact pair as its cheapest built
+      together. run_id `t810-multitarget-1`)*
+- [x] From that run's own captured remote evidence, record the measured peak memory and swap use
       on the rented machine, and the wall time, against the 64 GB of a ccx43 plus the 32 GiB of
       swap task 831's provisioning asserts. Compare against the single-target figures already
-      recorded for the same shape.
-- [ ] State the verdict the measurement supports, and only that: whether a wide multi-target
+      recorded for the same shape. *(completed, with an honest limitation stated: the post-build
+      `free -h` snapshot -- 981 MiB/61 GiB used, 0 B/31 GiB swap used -- is a POINT-IN-TIME
+      capture taken after the build process already exited, not a peak-during-build trace; this
+      transport does not currently sample memory while the remote build runs. Total wall 1101 s
+      across all nine steps. Recorded in cloud-offload.md with this limitation stated
+      explicitly)*
+- [x] State the verdict the measurement supports, and only that: whether a wide multi-target
       build needs an explicit job/module bound. If the two-target measurement cannot settle the
       wide case, say so explicitly and name what a wider measurement would need -- do not
-      extrapolate a bound from two targets.
-- [ ] Confirm the replay gate passed on the live run and that the returned artifacts replayed
+      extrapolate a bound from two targets. *(completed: this pair shows no memory pressure and
+      needs no limit; the WIDE case -- many targets, or targets as large as the
+      `ControlsReach`-family -- is NOT settled, and would need both a heavier target set and a
+      true peak-memory-during-build capture mechanism this transport does not yet have)*
+- [x] Confirm the replay gate passed on the live run and that the returned artifacts replayed
       locally for BOTH targets, exercising Decision 5's all-or-nothing semantics on a real run
-      rather than only under the stub.
-- [ ] Confirm the run's own record carries both targets (`jq '.targets' `) and that
+      rather than only under the stub. *(completed: "[PASS] verify: replay gate clean --
+      'ControlsReachCanComplete ControlsExhausted' is already up-to-date locally after unstage",
+      "All targets up-to-date (1314 jobs)" -- one invocation, both targets, no RUN_FAILED
+      anywhere in the run's log)*
+- [x] Confirm the run's own record carries both targets (`jq '.targets' `) and that
       `solver-offload-ledger.sh view` renders one row at one billed hour for both -- the cost
-      arithmetic this task exists to change.
+      arithmetic this task exists to change. *(completed: `.targets` is
+      `["ControlsReachCanComplete","ControlsExhausted"]`; `ledger.sh view` shows exactly ONE row
+      at `cost_usd 0.443100`; `estimate.sh --target ControlsExhausted` on the real record prints
+      "$0.443100 shared with 2 targets total (whole-run cost, never divided)" -- Decision 4
+      confirmed on a real run, not only the stub)*
 - [ ] If cloud is unavailable (no token, provider failure, dedicated-vCPU limit, preflight or
       campaign refusal), take the announced-fallback arm instead: record the candidate with
       `bash .claude/scripts/solver-offload-ledger.sh record-candidate <target> <low> <high> <reason>`,
       name which of the four admitted reasons applies, state in this phase's notes that the
       measurement is OWED rather than met, and do not treat the dry-run suite's green as a
-      resource-bound measurement.
-- [ ] Append the measured figures (or the announced fallback and its reason) to
+      resource-bound measurement. *(not applicable: cloud was available and the live run
+      succeeded; this conditional arm was not taken)*
+- [x] Append the measured figures (or the announced fallback and its reason) to
       `cloud-offload.md`'s memory-profile section, then regenerate the coupled line count again:
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md`.
       This edit lands in the source store, after the redeploy, so the deployed mirror will show
       the drift until the next deploy -- which is expected and is not a gate failure, since Rule
-      R is source-level.
-- [ ] Record a note for whoever plans task 812 next: its premise ("multi-target-per-run alone may
+      R is source-level. *(completed: 1030 -> 1042)*
+- [x] Record a note for whoever plans task 812 next: its premise ("multi-target-per-run alone may
       be sufficient") should be re-checked against what this task actually shipped, not against
-      this task's pre-implementation description.
+      this task's pre-implementation description. *(completed in the implementation summary and
+      this task's own progress notes, per the deliverable rule -- never in cloud-offload.md
+      itself, which is outside specs/** and must not cite a task number)*
 
 **Timing**: 1.5 hours
 

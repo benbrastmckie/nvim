@@ -181,7 +181,7 @@
     },
     {
       "path": "project/solver/domain/cloud-offload.md",
-      "line_count": 1030,
+      "line_count": 1042,
       "load_when": {
         "agents": [
           "solver-research-agent",
