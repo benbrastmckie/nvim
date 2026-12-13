@@ -13,7 +13,7 @@ next_project_number: 835
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,812,813,819,822,830,833 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,812,813,822,830,833 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,818,824,834 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,812,833 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,814,815 | 533,561,594,719,728,755,794,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,816,817 | 454,595,720,814,815 | neovim, orchestrator, agent-system |
@@ -92,7 +92,6 @@ next_project_number: 835
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
-819 [IMPLEMENTING] — A spilled jq binding is unreachable via $ARGS.named, silently...
 833 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
   └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
@@ -330,12 +329,13 @@ NOTE ON SIZING, for the planner rather than the researcher: this record now carr
 ---
 
 ### 819. A spilled jq binding is unreachable via $ARGS.named, silently nulling a written field
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [819_argjson_spill_breaks_args_named_readers/reports/01_argjson_spill_args_named.md]
 - **Plan**: [819_argjson_spill_breaks_args_named_readers/plans/01_argjson-spill-args-named.md]
+- **Summary**: [819_argjson_spill_breaks_args_named_readers/summaries/01_argjson-spill-args-named-summary.md]
 
 **Description**: A value that `state-write.sh` spills into a `jq --slurpfile` binding is reachable only as a bare `$NAME` reference. It is absent from `$ARGS.named`, so any write template reading it as `$ARGS.named.NAME` silently receives `null` and the write still exits 0. Fix the binding contract, the consuming template, or both.
 
