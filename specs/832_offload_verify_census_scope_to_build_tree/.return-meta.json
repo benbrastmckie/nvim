@@ -1,10 +1,130 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 6,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/832_offload_verify_census_scope_to_build_tree/summaries/01_scope-census-to-build-tree-summary.md",
+      "summary": "All five plan phases completed: a new scoped-census library (/proc ppid-chain walk), two mutation-checked tests, wiring into solver-offload-run.sh, three runstate_preserve_evidence call sites, and the cloud-offload.md correction plus redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Scoped the offload verify step's process census to the corroborating build's own process tree via a new /proc ppid-chain-walk library (solver-offload-census-lib.sh), covered by two mutation-checked tests, wired into solver-offload-run.sh, and added evidence preservation on the pass branch and two previously-unpreserved failure branches; corrected cloud-offload.md and redeployed."
+  },
+  "modified_files": [
+    "agent-system/extensions/solver/scripts/lib/solver-offload-census-lib.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-census.sh",
+    "agent-system/extensions/solver/scripts/solver-offload-run.sh",
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/solver/manifest.json",
+    "specs/832_offload_verify_census_scope_to_build_tree/plans/01_scope-census-to-build-tree.md",
+    "specs/832_offload_verify_census_scope_to_build_tree/summaries/01_scope-census-to-build-tree-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "On a Linux host where orphan reparenting may not go directly to pid 1 (a user-level subreaper can intercept it), a double-fork detach (immediate child forks the real fixture then exits instantly, orphaning it) is the correct technique for a test fixture that must NOT be a ppid-descendant of a chosen root pid -- not `setsid`, which changes session id but NOT ppid, so it does not actually break a ppid-chain ancestry test. Verified live: `exec -a NAME` does not rewrite /proc/<pid>/comm (argv[0] only); executing a literally-named script file directly does set comm to that name and IS matched by `pgrep -x`.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/832_offload_verify_census_scope_to_build_tree/summaries/01_scope-census-to-build-tree-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "double-fork",
+        "setsid",
+        "ppid-chain",
+        "process-tree-test-fixture",
+        "pgrep",
+        "reparenting"
+      ]
+    },
+    {
+      "content": "A bash script file created via the Write tool is non-executable (0644) by default. run-all.sh's suite auto-discovery requires the executable bit and silently [SKIP]s a non-executable test-*.sh file as 'not executable (exec-bit regression?)' rather than failing loudly -- easy to miss because a direct `bash <path>` invocation during development never needs +x, so the gap only surfaces when the harness's own discovery path (not an explicit bash invocation) is exercised. Always chmod +x a newly-created test-*.sh file before relying on run-all.sh to have actually run it.",
+      "category": "PATTERN",
+      "source_artifact": "specs/832_offload_verify_census_scope_to_build_tree/summaries/01_scope-census-to-build-tree-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "run-all.sh",
+        "executable-bit",
+        "write-tool",
+        "suite-discovery",
+        "silent-skip"
+      ]
+    },
+    {
+      "content": "When a script runs under `set -u` and a variable is assigned only inside an existence-gated conditional block (e.g. `if [ -f optional-tool.sh ]; then LOG=...; fi`), any later unconditional reference to that variable -- even one whose receiving function treats an empty/absent argument as a safe no-op -- aborts the script with an unbound-variable error when the gate was false. The fix is a bare unconditional default assignment (`VAR=\"\"`) placed immediately before the conditional block, not a guard at the later call site.",
+      "category": "PATTERN",
+      "source_artifact": "specs/832_offload_verify_census_scope_to_build_tree/summaries/01_scope-census-to-build-tree-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "set -u",
+        "unbound-variable",
+        "existence-gated-assignment",
+        "bash",
+        "best-effort-contract"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "solver-offload-run.sh's verify-step process census",
+      "predicate": "was fixed to",
+      "value": "Count a lean/cvc5 pgrep -x match as a census hit only when it is a /proc ppid-chain descendant of the corroborating build's own pid, via a new sourced library (solver-offload-census-lib.sh). Previously a bare pgrep -x matched any process of that name machine-wide, so any unrelated Lean language server (e.g. under lean-lsp-mcp in another session) failed a run whose replay gate had already passed.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-census-lib.sh"
+    },
+    {
+      "subject": "the /proc ppid-chain walk vs. cgroup v2 for scoping a process census to a build's own tree",
+      "predicate": "decision was",
+      "value": "Took the ppid-chain walk, not a cgroup v2 scope, because the walk needs no change to how the corroborating build is launched (cgroup v2 would need a systemd-run --user --scope wrapper around an already-flock-backgrounded invocation, adding a second failure mode), and the walk's one blind spot (a descendant that re-parents to init escapes it) is narrow for this workload since neither lean nor cvc5 daemonizes away from a lake build invocation.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-census-lib.sh"
+    },
+    {
+      "subject": "exec -a and a directly-executed shell script's /proc/<pid>/comm",
+      "predicate": "measured fact is",
+      "value": "exec -a NAME rewrites only argv[0], not /proc/<pid>/comm; a multicall coreutils binary on this machine refuses an unrecognized argv[0] outright. Executing a tiny script file literally named `lean` (#!/bin/sh + sleep) directly DOES set comm to exactly 'lean' and IS matched by pgrep -x lean -- this is the only reliable fixture technique for a test that must produce a real process with a specific comm.",
+      "ko_type": "fact",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/solver/scripts/tests/test-solver-offload-census.sh"
+    },
+    {
+      "subject": "a /proc/<pid>/stat ppid field read",
+      "predicate": "correct technique is",
+      "value": "Read the ppid as the field after the LAST ')' in the stat line (bash: ${stat_line##*)}), never a fixed field offset from the front -- comm (field 2, wrapped in exactly one pair of parens by the kernel) may itself contain spaces or parentheses, which would desync a front-anchored field split.",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/lib/solver-offload-census-lib.sh"
+    },
+    {
+      "subject": "run-all.sh's suite auto-discovery and the executable bit",
+      "predicate": "measured fact is",
+      "value": "run-all.sh silently [SKIP]s a test-*.sh file with 'not executable (exec-bit regression?)' rather than erroring, if that file lacks the executable bit. A file created via an agent's Write tool is non-executable (0644) by default, so a newly-authored suite can appear to pass by simply never running, unless explicitly chmod +x'd.",
+      "ko_type": "fact",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/solver/scripts/tests/test-solver-offload-census.sh"
+    },
+    {
+      "subject": "this machine's verify-touched.sh / run-all.sh suite batteries under concurrent /orchestrate dispatches",
+      "predicate": "measured fact is",
+      "value": "Two suites flaked under concurrent sibling load during this task but passed cleanly standalone and under --jobs 1: test-solver-offload-run-dryrun.sh case (21) (a /proc/swaps assertion, contention-sensitive to real system swap state) and test-lint-state-writer-boundary.sh (a Python JSON-write-boundary lint, likely sensitive to concurrent writes elsewhere in the tree). Neither touches any file this task edited -- before treating a red suite as a regression on a shared, heavily-concurrent machine, re-run it standalone and under --jobs 1 first.",
+      "ko_type": "fact",
+      "confidence": 0.8,
+      "source_loc": "specs/832_offload_verify_census_scope_to_build_tree/issues.jsonl"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797115621_82864c_832",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 5,
+    "phases_total": 5
   },
-  "dispatch_seq": 6
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

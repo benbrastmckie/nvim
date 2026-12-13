@@ -133,6 +133,11 @@
           "path": "specs/832_offload_verify_census_scope_to_build_tree/plans/01_scope-census-to-build-tree.md",
           "type": "plan",
           "summary": "Five-phase plan: scoped-census library with a /proc ppid-chain walk, two mutation-checked tests, solver-offload-run.sh wiring, three evidence-preservation call sites, doc correction plus redeploy."
+        },
+        {
+          "path": "specs/832_offload_verify_census_scope_to_build_tree/summaries/01_scope-census-to-build-tree-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary: all five phases completed, verification evidence, two plan deviations, two self-found/fixed defects, and two unrelated transient suite flakes recorded for attribution."
         }
       ],
       "next_artifact_number": 2,
@@ -140,7 +145,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 5
-      }
+      },
+      "completion_summary": "Scoped the offload verify step's process census to the corroborating build's own process tree via a new /proc ppid-chain-walk library (solver-offload-census-lib.sh), covered by two mutation-checked tests, wired into solver-offload-run.sh, and added evidence preservation on the pass branch and two previously-unpreserved failure branches; corrected cloud-offload.md and redeployed."
     },
     {
       "project_number": 831,

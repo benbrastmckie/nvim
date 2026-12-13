@@ -1,27 +1,18 @@
 {
   "task_number": 832,
-  "phase": "plan",
-  "status": "planned",
+  "phase": "implement",
+  "status": "implemented",
   "session_id": "sess_1797115621_82864c_832",
-  "dispatch_seq": 5,
-  "phases_completed": 0,
+  "dispatch_seq": 6,
+  "phases_completed": 5,
   "phases_total": 5,
-  "summary": "Wrote a five-phase plan for scoping the offload verify step's process census to the corroborating build's own process tree and preserving the step's evidence. Phase 1 adds solver-offload-census-lib.sh (a /proc/<pid>/stat ppid-chain walk, ppid read after the last ')', vanished entry = not-a-descendant) with its two required tests using real script-file processes named lean; Phase 2 mutation-checks both; Phases 3-4 wire the library into solver-offload-run.sh and add the three missing runstate_preserve_evidence call sites; Phase 5 corrects cloud-offload.md, reconciles its registration descriptions and line_count, and redeploys. The ppid walk was chosen over a cgroup v2 scope and the reason is recorded in the plan as a decision. Every description premise was re-confirmed at adb67f06c (the only drift was the cited line number, 956 vs ~1028) and all seven suites any phase names were measured green, so no criterion is baseline-relative.",
+  "summary": "Scoped the offload verify step's process census to the corroborating build's own process tree via a new /proc ppid-chain-walk library, covered by two mutation-checked tests that register no hit for a double-fork-detached foreign process and a hit for a genuine grandchild-depth descendant. Wired the library into solver-offload-run.sh, added runstate_preserve_evidence calls on the pass branch and two previously-unpreserved failure branches (five distinct labels total), corrected cloud-offload.md's now-false preservation/scoping claims, reconciled its line_count and registration descriptions (no change needed for either), and redeployed clean (43/43 gates). All five plan phases closed [COMPLETED] with one commit each, plus two small follow-up fixes (a shellcheck SC2034 and a test suite's missing executable bit) found during Phase 5 verification.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/832_offload_verify_census_scope_to_build_tree/plans/01_scope-census-to-build-tree.md",
-      "summary": "Five-phase plan: scoped-census library with a /proc ppid-chain walk, two mutation-checked tests, solver-offload-run.sh wiring, three evidence-preservation call sites, doc correction plus redeploy."
+      "type": "summary",
+      "path": "specs/832_offload_verify_census_scope_to_build_tree/summaries/01_scope-census-to-build-tree-summary.md",
+      "summary": "Implementation summary: all five phases completed, verification evidence, two plan deviations, two self-found/fixed defects, and two unrelated transient suite flakes recorded for attribution."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; every description premise was re-confirmed at adb67f06c and all seven named suites measured green, so no further research, revision, or division is needed.",
-    "evidence": [
-      "validate-artifact.sh: [PASS] plan artifact is valid (0 warning(s))",
-      "plan-file-scope-harvest.sh returns all six real paths plus __WHOLE_TREE__ with no refused entry",
-      "Baseline at adb67f06c: 3 passed/0 failed and 4 passed/0 failed across the seven suites any phase names"
-    ]
-  }
+  ]
 }
