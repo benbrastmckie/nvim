@@ -51,6 +51,8 @@ source "${SCRIPT_DIR}/lib/solver-offload-toolchain-lib.sh"
 source "${SCRIPT_DIR}/lib/solver-offload-fingerprint-lib.sh"
 # shellcheck source=/dev/null
 source "${SCRIPT_DIR}/lib/solver-offload-policy-lib.sh"
+# shellcheck source=/dev/null
+source "${SCRIPT_DIR}/lib/solver-offload-census-lib.sh"
 
 usage() {
   cat <<'EOF'
@@ -891,7 +893,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
           echo "[DRY-RUN] would run: lake build --no-build -o <scratch>/verify-gate-mappings.jsonl --package ${ROOT_PKG} ${TARGET} (replay gate)"
           echo "[DRY-RUN] on a non-zero gate, would classify the gate's own failure list (refused replay / consumer dependency closure not built) and run toolchain_replay_refusal_diagnostic: per failing root-package module, the local-staleness comparison and the cross-machine comparison of the remote build's trace (read from the run record's 'remote-build-probe' evidence) against the local recompute"
           echo "[DRY-RUN] would run: { ! [ -f \"\${REPO}/scripts/check-pins.sh\" ] || ( cd \"\$REPO\" && bash scripts/check-pins.sh ) ; } (local existence-gated pin check after the replay gate, blocking on a non-zero exit)"
-          echo "[DRY-RUN] would then sample for 'lean' and 'cvc5' processes for the whole of the real build"
+          echo "[DRY-RUN] would then sample for 'lean' and 'cvc5' processes descended from the real build's own pid, for the whole of it (census scoped to the build's own process tree via a /proc ppid-chain walk -- never machine-wide)"
         ) 9>"$LOCK_FILE"
         verify_rc=$?
         if [ "$verify_rc" -ne 0 ]; then
@@ -1015,6 +1017,16 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         # invocation itself, reporting a false positive on every single run. Writer liveness is
         # `kill -0` on the captured PID, per context/patterns/bounded-build-waiter.md -- never
         # `ps | grep` and never `pgrep -f`.
+        #
+        # SCOPED TO THE BUILD'S OWN PROCESS TREE: a bare `pgrep -x` match is name-only and hits
+        # ANY process of that name anywhere on the machine, even though `$_build_pid` is already
+        # in scope here -- a Lean language server alive in another session (e.g. under
+        # lean-lsp-mcp) would otherwise be reported as a local re-solve and fail a run whose
+        # replay gate already passed. `census_descendant_hits` (lib/solver-offload-census-lib.sh)
+        # walks each candidate's `/proc/<pid>/stat` ppid chain and counts a hit only when it
+        # chains up to `$_build_pid` -- see that library's own header for the ppid-chain walk's
+        # one known blind spot (a descendant that re-parents to init escapes it) and why it was
+        # taken over a cgroup v2 scope anyway.
         BUILD_LOG="${SCRATCH_ROOT}/verify-realbuild.log"
         CENSUS_FILE="${SCRATCH_ROOT}/verify-census-hits"
         rm -f "$CENSUS_FILE"
@@ -1024,11 +1036,7 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
             --package "$ROOT_PKG" "$TARGET" > "$BUILD_LOG" 2>&1 &
           _build_pid=$!
           while kill -0 "$_build_pid" 2>/dev/null; do
-            for _proc in lean cvc5; do
-              if pgrep -x "$_proc" >/dev/null 2>&1; then
-                echo "${_proc}" >> "$CENSUS_FILE"
-              fi
-            done
+            census_descendant_hits "$_build_pid" lean cvc5 >> "$CENSUS_FILE"
             sleep 1
           done
           wait "$_build_pid"
@@ -1036,17 +1044,20 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         build_rc=$?
         CENSUS_HITS=""
         if [ -f "$CENSUS_FILE" ]; then
-          CENSUS_HITS="$(sort -u "$CENSUS_FILE" | tr '\n' ' ')"
+          # Each line is "<name> pid=<pid> ppid=<parent> cmdline=<cmdline>" -- the short name list
+          # for the [FAIL] message below is field 1, deduplicated; the full per-hit detail
+          # (pid/parent/cmdline) survives in $CENSUS_FILE itself for the run record.
+          CENSUS_HITS="$(awk '{print $1}' "$CENSUS_FILE" | sort -u | tr '\n' ' ')"
         fi
         if [ "$build_rc" -ne 0 ]; then
           echo "[FAIL] verify: the corroborating real build exited ${build_rc} even though the gate was clean -- see ${BUILD_LOG}" >&2
           RUN_FAILED=1; break
         fi
         if [ -n "$CENSUS_HITS" ]; then
-          echo "[FAIL] verify: process census observed a LOCAL SOLVER running during a build the gate said had no jobs: ${CENSUS_HITS}-- the cloud already solved this target and the local side solved it again. This is the exact double payment the transport exists to prevent." >&2
+          echo "[FAIL] verify: process census observed a LOCAL SOLVER (descendant of this build's own process tree) running during a build the gate said had no jobs: ${CENSUS_HITS}-- the cloud already solved this target and the local side solved it again. This is the exact double payment the transport exists to prevent. Per-hit pid/parent/cmdline detail: see ${CENSUS_FILE}" >&2
           RUN_FAILED=1; break
         fi
-        echo "[PASS] verify: process census clean -- no 'lean' and no 'cvc5' process observed for the whole of the local build"
+        echo "[PASS] verify: process census clean -- no 'lean' and no 'cvc5' process descended from this build's own process tree was observed for the whole of the local build"
       fi
       runstate_mark "$RUN_ID" "verify"
       ;;

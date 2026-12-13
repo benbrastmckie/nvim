@@ -294,34 +294,36 @@ line in the library is a hard stop, not a note.
 
 ---
 
-### Phase 3: Wire the Scoped Census into `solver-offload-run.sh` [NOT STARTED]
+### Phase 3: Wire the Scoped Census into `solver-offload-run.sh` [COMPLETED]
 
 **Goal**: The verify step's sampling loop counts only descendants of `$_build_pid`, and each hit
 is attributable from the census file alone.
 
 **Tasks**:
 
-- [ ] Add `source "${SCRIPT_DIR}/lib/solver-offload-census-lib.sh"` to the flat source list at
+- [x] Add `source "${SCRIPT_DIR}/lib/solver-offload-census-lib.sh"` to the flat source list at
       the top of `agent-system/extensions/solver/scripts/solver-offload-run.sh`, matching the
-      `# shellcheck source=/dev/null` comment style of its six siblings.
-- [ ] In the verify step's corroborating-build sampling loop, replace the
+      `# shellcheck source=/dev/null` comment style of its six siblings. *(completed)*
+- [x] In the verify step's corroborating-build sampling loop, replace the
       `for _proc in lean cvc5; do if pgrep -x "$_proc" ...` body with one
       `census_descendant_hits "$_build_pid" lean cvc5` call per sample, appending whatever it
       emits to `$CENSUS_FILE`. `pgrep -x` stays the matching mode inside the library; `pgrep -f`
-      is a NON-GOAL.
-- [ ] Keep the loop's existing `kill -0 "$_build_pid"` writer-liveness gate and its `wait`
-      exactly as they are — the bounded-build-waiter idiom is not what this task changes.
-- [ ] Update the comment block above the sampling loop so it describes the scoped census (why
+      is a NON-GOAL. *(completed)*
+- [x] Keep the loop's existing `kill -0 "$_build_pid"` writer-liveness gate and its `wait`
+      exactly as they are — the bounded-build-waiter idiom is not what this task changes. *(completed: unchanged)*
+- [x] Update the comment block above the sampling loop so it describes the scoped census (why
       `_build_pid` is the root, and the blind spot named in the library) rather than the
-      machine-wide one.
-- [ ] Adjust the `CENSUS_HITS` summary so the `[FAIL]` message still reads as a short name list
+      machine-wide one. *(completed)*
+- [x] Adjust the `CENSUS_HITS` summary so the `[FAIL]` message still reads as a short name list
       while the per-hit pid/parent/cmdline detail survives in `$CENSUS_FILE` for the run record
       — a hit must be attributable from the record alone, and the message must stay readable.
-- [ ] Update the dry-run branch's echo (`would then sample for 'lean' and 'cvc5' processes for
+      *(completed: CENSUS_HITS derived via `awk '{print $1}' | sort -u`, [FAIL] message also
+      names $CENSUS_FILE for per-hit detail)*
+- [x] Update the dry-run branch's echo (`would then sample for 'lean' and 'cvc5' processes for
       the whole of the real build`) to say the sampling is scoped to the build's own process
       tree, so the dry-run narration does not contradict the corrected documentation.
       `test-solver-offload-run-dryrun.sh` does not assert on that string (measured at
-      `adb67f06c`), so this is a safe text change rather than a suite-coupled one.
+      `adb67f06c`), so this is a safe text change rather than a suite-coupled one. *(completed)*
 
 **Timing**: 1 hour
 
