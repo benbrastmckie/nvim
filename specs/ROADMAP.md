@@ -11,14 +11,14 @@
   - **Maturity**: mature -- 1/1 milestones closed, 0/0 tasks done
 - **Rank work by what a defect costs**: Rank by what a defect costs. First: work the system stops recording, or records falsely. Then work lost unrecoverably by a dropped path. Then a gate or validator refusing conforming input. Then prevention of a recurrence nothing is currently hitting. Then the quality of what gets filed and chosen. Documents alone are last, and saying so plainly beats promoting them for being cheap. A bounded blast radius ranks below a lifecycle-wide one.
 - **Solve remotely, cache locally, and witness the proof here**: Heavy solving runs on rented hardware, the built artifacts come home, and the local toolchain accepts them without re-solving. A proof counts as checked only when the local replay gate passes -- never because the remote machine reported that it checked. Rentals are bounded, disposed and honestly billed, because this aim is paid for in real money and every figure that ranks it comes from a run that was already billed.
-  - **Maturity**: 1/4 milestones closed, 5/8 tasks done
+  - **Maturity**: 1/4 milestones closed, 6/8 tasks done
   - **Gate**: Remote solving is bounded, disposed and honestly billed; a transported solve replays on a real local control so the proof is witnessed here rather than reported; and one warm machine serves many targets, with a plan declaring the solving sites it pays for.
 
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
 | [M25: Nothing rented is lost, and nothing billed goes unreported](#milestone-m25) | planned | 4/4 | prepared |
-| [M26: A cloud-built proof is witnessed locally, not reported by the remote machine](#milestone-m26) | planned | 1/1 | none |
-| [M27: One warm machine solves many targets, and a plan declares what it pays for](#milestone-m27) | planned | 0/3 | none |
+| [M26: A cloud-built proof is witnessed locally, not reported by the remote machine](#milestone-m26) | planned | 1/1 | prepared |
+| [M27: One warm machine solves many targets, and a plan declares what it pays for](#milestone-m27) | planned | 1/3 | none |
 | [M28: A value the system was handed, silently discarded](#milestone-m28) | planned | 0/2 | none |
 | [M29: An extension carries the house rules its consumers keep asking for by hand](#milestone-m29) | planned | 0/2 | none |
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 0/1 | none |
@@ -50,10 +50,12 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-12T22:22:58Z -- session sess_1797098692_74f0bd
+Recorded 2026-12-13T06:29:41Z -- session sess_1797115621_82864c
 
 ```
-826 completed       offload_replay_artifact_pinning
+810 completed       multi_target_offload_run_one_warm_machine
+831 completed       offload_swap_and_thread_lever
+832 completed       offload_verify_census_scope_to_build_tree
 ```
 
 ### Dispatch order
@@ -65,8 +67,8 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 768, 775, 808, 809, 810, 813, 819, 823, 830, 831, 832
-2. 561, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 794, 797, 801, 812, 818, 820, 822, 824
+1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 768, 775, 808, 809, 812, 813, 819, 822, 823, 830, 833
+2. 561, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 794, 797, 801, 818, 820, 824
 3. 454, 595, 720, 729, 769, 798, 814, 815, 816, 817
 4. 596, 641, 721
 5. 642, 722
@@ -92,7 +94,7 @@ Close the harms the paid offload runs measured: a session reaping another sessio
 Make a transported solve replay on a real local control, so the local toolchain accepts cloud-built artifacts without re-solving. Every run on record reports verify=FAIL, which leaves only paying the full cost twice or taking the remote machine's word that the proof checked.
 
 - **Progress**: planned -- 1/1 batches, 1/1 tasks done -- Expected to land PARTIAL: completing it needs a rental gated on a parked concurrency question owned elsewhere.
-- **Review**: none
+- **Review**: prepared (updated 2026-12-12)
 - **Gate**: A transported solve replays on a real control with the replay gate passing, so the local toolchain accepts the cloud-built artifacts without re-solving and without the remote machine's own report standing in for a local check.
 
 **Batch 1** (done) -- The replay gate alone: witnessing is the aim, and sharing its territory would cost correctness
@@ -102,17 +104,17 @@ Make a transported solve replay on a real local control, so the local toolchain 
 
 Make remote solving economical rather than one rental per target: one warm machine builds many targets in a run, a warm queue serves solving across a cycle, and a plan phase declares the solving sites it will pay for.
 
-- **Progress**: planned -- 0/1 batches, 0/3 tasks done -- Waits on the bounded refusing run above: 810 follows 827, then 812 and 822 follow 810.
+- **Progress**: planned -- 0/1 batches, 1/3 tasks done -- Waits on the bounded refusing run above: 810 follows 827, then 812 and 822 follow 810.
 - **Review**: none
 - **Gate**: One run builds multiple targets on one warm machine with cost attributed per target; a warm machine serves solving requests across tasks within a cycle; and a plan phase declares its solving sites, enforced at plan time.
 
-**Batch 1** -- Economy as one ordered chain: a rental serves many targets, a plan says what it pays for
+**Batch 1** -- Economy as one ordered chain: a rental serves many targets, a plan says what it pays for (1/3 done)
 
 ```
-/orchestrate 810, 812, 822
-812 blocked:810     cross_task_warm_solving_queue
-822 blocked:810     plan_phase_solving_site_declaration_enforcement
-810 ready           multi_target_offload_run_one_warm_machine
+/orchestrate 812, 822
+812 ready           cross_task_warm_solving_queue
+822 ready           plan_phase_solving_site_declaration_enforcement
+810 done            multi_target_offload_run_one_warm_machine
 ```
 
 <a id="milestone-m28"></a>
@@ -497,6 +499,5 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 757 ready           fix_backlog_prompt_filter_arg_strlen
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...
 809 ready           Surface a blocked task's own reason on the first cycle instead of dropping it...
-831 ready           offload_swap_and_thread_lever
-832 ready           offload_verify_census_scope_to_build_tree
+833 ready           declared_uncommittable_path_in_phase_commit
 ```
