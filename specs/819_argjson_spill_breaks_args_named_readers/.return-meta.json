@@ -1,45 +1,31 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/819_argjson_spill_breaks_args_named_readers/reports/01_argjson_spill_args_named.md",
-      "summary": "Confirms the $ARGS.named/spill defect via direct jq experimentation, verifies candidate (a) (shadow-merge $ARGS to inject spilled bindings into $ARGS.named) is expressible and closes the defect class in one place, identifies the exact existing test fixture to extend, and finds meta-builder-agent.md's committed Stage 6 template does not currently exercise the spill path for any of its six $ARGS.named reads."
+      "type": "plan",
+      "path": "specs/819_argjson_spill_breaks_args_named_readers/plans/01_argjson-spill-args-named.md",
+      "summary": "Light-tier two-phase plan: the as-$ARGS shadow-merge fix plus a failing-then-passing $ARGS.named regression case in state-write.sh's existing large-payload suite, then redeploy and deployed-path confirmation."
     }
   ],
-  "next_steps": "Run /orchestrate 819 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1797169493_9a0f1e_819",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  },
-  "dispatch_seq": 1,
-  "findings_count": 5,
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Self-contained, single-mechanism fix (one EFFECTIVE_FILTER construction site in state-write.sh plus a header-comment update) with a concrete, already-verified jq idiom and a clear existing test fixture to extend -- more than a one-line edit (script + test + header + redeploy verification) but no multi-wave dependency ordering.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research that already settled the design question with a direct jq proof; no further research, revision, or division needed.",
     "evidence": [
-      "fix is a single additive clause in one existing code block (state-write.sh lines 722-733), verified directly with jq",
-      "no new file needed: two existing test suites already build the exact --argjson-file fixture to extend",
-      "no multi-file/multi-extension fan-out; meta-builder-agent.md needs no edit since it does not currently exercise the spill path",
-      "verification set (shellcheck, test suite, real task-creation smoke test, deploy-headless reproduction) is a short, enumerable checklist, not a dependency graph"
+      "research resolved candidate (a) and verified it in jq; edit site and fixture named exactly",
+      "two phases, wave 1 then wave 2, no ambiguity in approach or sequencing",
+      "validate-artifact.sh PASS (one advisory size WARN only)"
     ]
   },
-  "memory_candidates": [
-    {
-      "content": "jq's $ARGS.named is populated only from --arg/--argjson CLI bindings, never from an `as $NAME` binding synthesized inside the filter text (e.g. restoring a --slurpfile spill). A value restored via `($slurp[0]) as $NAME` resolves correctly as bare $NAME but $ARGS.named.NAME stays null -- $ARGS.named instead carries whatever --slurpfile binding name was actually passed on the CLI. Fix: $ARGS can be shadowed like any ordinary variable -- `{named: ($ARGS.named + {NAME: $NAME}), positional: $ARGS.positional} as $ARGS | ...` makes $ARGS.named.NAME resolve correctly for every such restored binding, confirmed for multiple simultaneous bindings in one jq-1.8.2 invocation, while leaving bare $NAME and $ARGS.positional untouched.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/819_argjson_spill_breaks_args_named_readers/reports/01_argjson_spill_args_named.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["jq", "ARGS.named", "slurpfile", "argjson", "variable-shadowing"]
-    },
-    {
-      "content": "In state-write.sh, --route-verdict-creation's two synthesized bindings ($route_verdict, $route_verdict_history_entry) are appended directly to JQ_ARGS via JQ_ARGS+=(--argjson ...), bypassing the argument-parsing while loop's --argjson case arm entirely -- so they never enter the SPILL_THRESHOLD check and can never be spilled, regardless of payload size. Any future reasoning about which state-write.sh bindings are 'spillable' must check whether the binding flows through that one case arm, not just whether it uses --argjson syntax.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/819_argjson_spill_breaks_args_named_readers/reports/01_argjson_spill_args_named.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["state-write.sh", "route-verdict-creation", "spill-threshold", "jq-argjson"]
-    }
-  ]
+  "next_steps": "Run /orchestrate 819 to execute the plan",
+  "phase_count": 2,
+  "estimated_hours": 2,
+  "dependency_waves": 2,
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1797169493_9a0f1e_819",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 3
 }

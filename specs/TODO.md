@@ -92,7 +92,7 @@ next_project_number: 835
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
-819 [RESEARCHED] — A spilled jq binding is unreachable via $ARGS.named, silently...
+819 [PLANNED] — A spilled jq binding is unreachable via $ARGS.named, silently...
 833 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
   └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
@@ -123,7 +123,7 @@ next_project_number: 835
 
 ### Agent System Safety
 
-823 [RESEARCHED] — Decide and implement a posture for git stash push...
+823 [PLANNING] — Decide and implement a posture for git stash push...
 
 ### Agent System Quality
 
@@ -240,7 +240,7 @@ ACCEPTANCE: the survey's finding is stated with its numbers; the chosen posture 
 ---
 
 ### 823. Close keep index pathspec stash gap in destructive git guard
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system-safety
 - **Dependencies**: None
@@ -332,11 +332,12 @@ NOTE ON SIZING, for the planner rather than the researcher: this record now carr
 ---
 
 ### 819. A spilled jq binding is unreachable via $ARGS.named, silently nulling a written field
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [819_argjson_spill_breaks_args_named_readers/reports/01_argjson_spill_args_named.md]
+- **Plan**: [819_argjson_spill_breaks_args_named_readers/plans/01_argjson-spill-args-named.md]
 
 **Description**: A value that `state-write.sh` spills into a `jq --slurpfile` binding is reachable only as a bare `$NAME` reference. It is absent from `$ARGS.named`, so any write template reading it as `$ARGS.named.NAME` silently receives `null` and the write still exits 0. Fix the binding contract, the consuming template, or both.
 
