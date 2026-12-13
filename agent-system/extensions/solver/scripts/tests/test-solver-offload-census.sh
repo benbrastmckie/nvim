@@ -9,6 +9,14 @@
 # by `pgrep -x lean` -- this is the technique both cases below use.
 #
 # Exit codes: 0 both cases PASS; 1 at least one case FAILED; 2 environment error.
+#
+# MUTATION-CHECKED: both cases below were falsified, not merely written. Mutant A (in
+# solver-offload-census-lib.sh, bypassing the `_census_is_descendant_of` filter so every
+# `pgrep -x` name match counts as a hit -- the pre-fix bare-pgrep behavior) turned test (a) RED
+# (3 foreign/unrelated "lean" hits reported, including this machine's own real `lean --worker`
+# and `lean --server` processes) while leaving test (b) green. Mutant B (truncating the ancestry
+# walk's hop limit to 1, i.e. inspecting only the candidate's direct parent) turned test (b) RED
+# while leaving test (a) green. Both mutants were reverted; neither remains in the tree.
 
 set -uo pipefail
 

@@ -239,24 +239,26 @@ paths means the phase overran its own scope.
 
 ---
 
-### Phase 2: Mutation-Check Both Tests [NOT STARTED]
+### Phase 2: Mutation-Check Both Tests [COMPLETED]
 
 **Goal**: Prove each test actually constrains the behavior it names, and leave neither mutant in
 the tree.
 
 **Tasks**:
 
-- [ ] Mutant A: in `solver-offload-census-lib.sh`, temporarily replace the descendant filter with
+- [x] Mutant A: in `solver-offload-census-lib.sh`, temporarily replace the descendant filter with
       the pre-fix bare `pgrep -x` behavior (every name match counts as a hit). Run the new suite
-      and observe test (a) turn RED. Revert the mutant.
-- [ ] Mutant B: temporarily truncate the ancestry walk to inspect only the candidate's DIRECT
+      and observe test (a) turn RED. Revert the mutant. *(completed: test (a) FAILED, reporting 3
+      foreign "lean" hits including this machine's own real lean --worker/--server processes;
+      test (b) stayed green)*
+- [x] Mutant B: temporarily truncate the ancestry walk to inspect only the candidate's DIRECT
       parent (one hop, no chain). Run the new suite and observe test (b) turn RED. Revert the
-      mutant.
-- [ ] Confirm the tree holds neither mutant: `git diff` against the Phase 1 commit shows only the
-      documentation comment added below, and the full suite is green again.
-- [ ] Record the mutation check in the test file itself as a `# MUTATION-CHECKED` header comment
+      mutant. *(completed: implemented as hop_limit=1; test (b) FAILED, test (a) stayed green)*
+- [x] Confirm the tree holds neither mutant: `git diff` against the Phase 1 commit shows only the
+      documentation comment added below, and the full suite is green again. *(completed)*
+- [x] Record the mutation check in the test file itself as a `# MUTATION-CHECKED` header comment
       naming both mutants and the test each turned red, so a future reader knows the two cases
-      were falsified rather than merely written.
+      were falsified rather than merely written. *(completed)*
 
 **Timing**: 0.5 hours
 
