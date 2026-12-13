@@ -363,7 +363,7 @@ widened before any edit lands.
 
 ---
 
-### Phase 4: Preserve the Verify Step's Evidence on Three Branches [NOT STARTED]
+### Phase 4: Preserve the Verify Step's Evidence on Three Branches [COMPLETED]
 
 **Goal**: A passing verify step, a failing corroborating build, and a census hit each leave the
 gate output, gate mappings, pin log, build log and census result in the durable run record under
@@ -371,23 +371,30 @@ a distinguishing label.
 
 **Tasks**:
 
-- [ ] On the pass path (immediately before `runstate_mark "$RUN_ID" "verify"` is reached for a
+- [x] On the pass path (immediately before `runstate_mark "$RUN_ID" "verify"` is reached for a
       real run), call `runstate_preserve_evidence "$RUN_ID" "verify-pass" "$GATE_OUT_FILE"
-      "$GATE_MAPPINGS" "$LOCAL_PINS_LOG" "$BUILD_LOG" "$CENSUS_FILE" || true`.
-- [ ] On the `build_rc != 0` branch, add the same preservation under a label naming that failure
-      (e.g. `verify-corroborating-build-failure`), before `RUN_FAILED=1; break`.
-- [ ] On the non-empty `CENSUS_HITS` branch, add the same preservation under a label naming that
-      failure (e.g. `verify-census-hit`), before `RUN_FAILED=1; break`.
-- [ ] Rely on `runstate_preserve_evidence`'s own contract for absent paths: `$LOCAL_PINS_LOG` is
+      "$GATE_MAPPINGS" "$LOCAL_PINS_LOG" "$BUILD_LOG" "$CENSUS_FILE" || true`. *(completed)*
+- [x] On the `build_rc != 0` branch, add the same preservation under a label naming that failure
+      (e.g. `verify-corroborating-build-failure`), before `RUN_FAILED=1; break`. *(completed)*
+- [x] On the non-empty `CENSUS_HITS` branch, add the same preservation under a label naming that
+      failure (e.g. `verify-census-hit`), before `RUN_FAILED=1; break`. *(completed)*
+- [x] Rely on `runstate_preserve_evidence`'s own contract for absent paths: `$LOCAL_PINS_LOG` is
       set only when the repository has `scripts/check-pins.sh`, and an empty or non-existent
       argument is skipped, never an error — add no extra existence guard at any of the three call
       sites, and append `|| true` so preservation can never turn a reached verdict into a
-      different one.
-- [ ] Confirm the three labels are mutually distinct and distinct from the existing
+      different one. *(completed: also declared `LOCAL_PINS_LOG=""` unconditionally before the
+      existence-gated block, since the three new call sites are reached whether or not
+      check-pins.sh exists, and this script runs under `set -u` — an unset reference there would
+      abort the script, not merely skip; deviation beyond the plan's literal text, recorded
+      because the plan's "no extra existence guard" referred to runstate_preserve_evidence's own
+      best-effort file-argument contract, not to bash's unbound-variable behavior under `set -u`)*
+- [x] Confirm the three labels are mutually distinct and distinct from the existing
       `verify-gate-failure` and `verify-pin-gate-failure`, so a reader of `run.json`'s
-      `evidence[]` array can tell which outcome produced which directory.
-- [ ] Leave the `verify` mark's meaning untouched: it still follows the whole arm as a conjunction
-      of every check, and preservation is added beside it, never in place of a check.
+      `evidence[]` array can tell which outcome produced which directory. *(completed: five
+      distinct labels total — verify-gate-failure, verify-pin-gate-failure,
+      verify-corroborating-build-failure, verify-census-hit, verify-pass)*
+- [x] Leave the `verify` mark's meaning untouched: it still follows the whole arm as a conjunction
+      of every check, and preservation is added beside it, never in place of a check. *(completed)*
 
 **Timing**: 0.75 hours
 

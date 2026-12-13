@@ -996,6 +996,11 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         # (mirrors the remote "build" step's own pin-gate clause) and blocking on failure --
         # never only recorded and ignored, which is exactly what the pre-fix `;`-joined
         # regeneration clause did for this assertion on this hop.
+        # Declared empty (not just existence-gated) so the three evidence-preservation call
+        # sites further below -- reached whether or not check-pins.sh exists -- can reference it
+        # safely under this script's `set -u`; `runstate_preserve_evidence`'s own contract skips
+        # an empty argument, never erroring on it.
+        LOCAL_PINS_LOG=""
         if [ -f "${REPO}/scripts/check-pins.sh" ]; then
           LOCAL_PINS_LOG="${SCRATCH_ROOT}/verify-pins.log"
           if ! ( cd "$REPO" && bash scripts/check-pins.sh ) > "$LOCAL_PINS_LOG" 2>&1; then
@@ -1051,13 +1056,33 @@ for (( idx=START_INDEX; idx<${#STEPS[@]}; idx++ )); do
         fi
         if [ "$build_rc" -ne 0 ]; then
           echo "[FAIL] verify: the corroborating real build exited ${build_rc} even though the gate was clean -- see ${BUILD_LOG}" >&2
+          # Preserve this failure's evidence into the durable run record before this step's
+          # scratch directory (under `mktemp -d`) becomes unreachable -- best effort, never
+          # fatal: the verdict above stands either way.
+          runstate_preserve_evidence "$RUN_ID" "verify-corroborating-build-failure" \
+            "$GATE_OUT_FILE" "$GATE_MAPPINGS" "$LOCAL_PINS_LOG" "$BUILD_LOG" "$CENSUS_FILE" || true
           RUN_FAILED=1; break
         fi
         if [ -n "$CENSUS_HITS" ]; then
           echo "[FAIL] verify: process census observed a LOCAL SOLVER (descendant of this build's own process tree) running during a build the gate said had no jobs: ${CENSUS_HITS}-- the cloud already solved this target and the local side solved it again. This is the exact double payment the transport exists to prevent. Per-hit pid/parent/cmdline detail: see ${CENSUS_FILE}" >&2
+          # Preserve this failure's evidence into the durable run record -- best effort, never
+          # fatal.
+          runstate_preserve_evidence "$RUN_ID" "verify-census-hit" \
+            "$GATE_OUT_FILE" "$GATE_MAPPINGS" "$LOCAL_PINS_LOG" "$BUILD_LOG" "$CENSUS_FILE" || true
           RUN_FAILED=1; break
         fi
         echo "[PASS] verify: process census clean -- no 'lean' and no 'cvc5' process descended from this build's own process tree was observed for the whole of the local build"
+        # A PASSING verify step previously preserved nothing into the run record but the
+        # `verify` mark itself -- this gate output, the gate mappings, the pin log, the
+        # corroborating build log, and the census result all lived only in this invocation's
+        # `mktemp -d` scratch directory and were lost once it was torn down, so a successful
+        # witness left no gate output behind it. Preserve them under a label distinct from both
+        # failure labels above and from the gate-refusal/pin-refusal labels, so a reader of
+        # run.json's evidence[] array can tell a pass from each failure. Best effort, never
+        # fatal: this runs before runstate_mark below, but nothing here can change the verdict
+        # already reached.
+        runstate_preserve_evidence "$RUN_ID" "verify-pass" \
+          "$GATE_OUT_FILE" "$GATE_MAPPINGS" "$LOCAL_PINS_LOG" "$BUILD_LOG" "$CENSUS_FILE" || true
       fi
       runstate_mark "$RUN_ID" "verify"
       ;;
