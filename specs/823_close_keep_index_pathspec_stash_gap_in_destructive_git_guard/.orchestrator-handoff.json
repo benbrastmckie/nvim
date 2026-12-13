@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Authored a light-tier 2-phase plan adopting Option (a): guard-destructive-git.sh's stash_revert detector blocks a pathspec-bearing git stash push on a dirty tree, with or without --keep-index, keeping DESTRUCTIVE_ACTION_CLASS=stash_revert so the snapshot and grant exemptions release it with no new wiring. Phase 1 lands the predicate plus run-proven blocked/allowed/grant-release tests; Phase 2 moves the form out of rules/git-workflow.md's Not-blocked list and records the posture and all three rejected alternatives in the non-eager narrative, with the registered note's line_count and summary reviewed. Option (b) was rejected because the research measured --keep-index inert for an unstaged edit, so a flag-keyed block would leave the identical flagless form open; Option (c) rejected because prose has already been measured failing as a control (three incident entries). A path-content-aware middle path was argued and rejected on cost and granularity.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/823_close_keep_index_pathspec_stash_gap_in_destructive_git_guard/plans/01_pathspec-stash-posture.md",
+      "summary": "Light-tier 2-phase plan: predicate change plus tests, then rule text and narrative verdict."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Posture decided on the research's settled facts, both edit phases have concrete file targets and run-based verification, and no further research, revision, or division is needed.",
+    "evidence": [
+      "Option (a) chosen on the research's measured finding that --keep-index is inert for an unstaged edit",
+      "suite_selection_select run once over each phase's whole declared path set; both returned real suite lists, no sentinel",
+      "one research-flagged risk retired by code read: drive_bash_call does not inspect the guard verdict",
+      "Gate 20 eager-load exposure identified and mitigated by a bullet-move design plus a declared contingency path"
+    ]
+  },
+  "dispatch_seq": 4
+}
