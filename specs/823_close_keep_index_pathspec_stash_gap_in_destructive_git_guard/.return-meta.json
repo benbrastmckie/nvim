@@ -1,0 +1,42 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "task_number": 823,
+  "session_id": "sess_1797169493_9a0f1e_823",
+  "dispatch_seq": 2,
+  "findings_count": 5,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/823_close_keep_index_pathspec_stash_gap_in_destructive_git_guard/reports/01_keep-index-pathspec-stash-gap.md",
+      "summary": "Confirms the guard permits git stash push --keep-index -- <pathspec> on a dirty tree; finds no sanctioned workflow depends on --keep-index+pathspec specifically (only self-corrected incidents and one unreviewed memory recommendation); finds the plain pathspec form IS load-bearing (tested, documented Item 7 design); and shows via a direct git experiment that --keep-index does not change the working-tree-revert outcome for an unstaged edit (the measured incident's own shape), which undercuts Option (b)'s premise. Recommends Option (a) as the mechanism-correct fix while flagging its real cost and a possible narrower middle path for the planning phase."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "git stash push --keep-index does NOT change the working-tree-revert outcome for a file with only UNSTAGED edits -- verified by direct experiment. --keep-index only has an effect when the target path was `git add`-ed (staged) first: in that case the staged content survives in both index and working tree. For an unstaged edit (the common 'quick diff against HEAD' case), `git stash push -- path` and `git stash push --keep-index -- path` are behaviorally identical: both fully revert the path to HEAD. Any guard/rule reasoning that treats --keep-index as inherently more dangerous than a flagless pathspec stash should check which case (staged vs unstaged) it is actually reasoning about.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/823_close_keep_index_pathspec_stash_gap_in_destructive_git_guard/reports/01_keep-index-pathspec-stash-gap.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["git-stash", "keep-index", "working-tree-revert", "guard-destructive-git", "pathspec"]
+    },
+    {
+      "content": "When auditing whether a rule/guard carve-out is load-bearing, check three places, not just the rule text itself: (1) sanctioned scripts/hooks that invoke the form, (2) regression tests that assert it stays allowed (the strongest evidence of deliberate, reviewed design), and (3) incident/memory logs -- but treat a memory-candidate RECOMMENDING a pattern as evidence the pattern is unreviewed and recurring, not as evidence it is sanctioned. A carve-out with tests defending it (git-workflow-narrative.md's Item 7 verdict + test-guard-destructive-git.sh assertions) is categorically different from one with only self-corrected incident reports and a stale memory suggestion.",
+      "category": "PATTERN",
+      "source_artifact": "specs/823_close_keep_index_pathspec_stash_gap_in_destructive_git_guard/reports/01_keep-index-pathspec-stash-gap.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["sanctioned-workflow-audit", "load-bearing-carveout", "memory-candidate-hygiene", "regression-tests-as-evidence"]
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Self-contained decision with no further premise-checking needed: the guard behavior, the rule text, the sanctioned-consumer question, and the mechanism (--keep-index vs. plain pathspec) are all settled by this round. Edit sites are concretely named (guard predicate, rule text, possibly one test file) but there is no multi-phase dependency order -- a short plan naming the edit sites and verification command adds value without needing phased waves.",
+    "evidence": [
+      "two-to-three file edit (guard hook predicate, rule text, conditionally a test file)",
+      "no remaining unknowns: sanctioned-consumer search complete, mechanism verified by direct experiment",
+      "no dependency ordering between the guard change and the rule-text change",
+      "a concrete recommendation (Option a) plus a flagged alternative middle path for the plan to weigh"
+    ]
+  }
+}

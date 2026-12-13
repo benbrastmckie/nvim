@@ -123,7 +123,7 @@ next_project_number: 835
 
 ### Agent System Safety
 
-823 [RESEARCHING] — Decide and implement a posture for git stash push...
+823 [RESEARCHED] — Decide and implement a posture for git stash push...
 
 ### Agent System Quality
 
@@ -240,10 +240,11 @@ ACCEPTANCE: the survey's finding is stated with its numbers; the chosen posture 
 ---
 
 ### 823. Close keep index pathspec stash gap in destructive git guard
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system-safety
 - **Dependencies**: None
+- **Research**: [823_close_keep_index_pathspec_stash_gap_in_destructive_git_guard/reports/01_keep-index-pathspec-stash-gap.md]
 
 **Description**: Decide and implement a posture for `git stash push --keep-index -- <pathspec>`, which discards working-tree content for the named paths yet is currently permitted by both the rule text and the guard.
 
