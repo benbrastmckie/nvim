@@ -7852,7 +7852,8 @@
         "note": "809 leads and is ready; the chain is serialized on the planner and the postflight every member rewrites, so one dispatch carries it."
       },
       "review": {
-        "state": "none"
+        "state": "prepared",
+        "updated": "2026-12-14"
       },
       "batches": [
         {
