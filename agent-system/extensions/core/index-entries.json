@@ -1654,7 +1654,7 @@
       "domain": "core",
       "subdomain": "schemas",
       "summary": "Draft-07 JSON Schema for specs/state.json, and the single machine-readable anchor for the closed 13-value task-status enum",
-      "line_count": 1021,
+      "line_count": 1036,
       "keywords": [
         "state",
         "schema",
@@ -2050,7 +2050,7 @@
       "domain": "core",
       "subdomain": "standards",
       "summary": "Task status marker conventions",
-      "line_count": 610,
+      "line_count": 661,
       "keywords": [
         "standards",
         "status",

@@ -43,7 +43,8 @@ This directory contains the documentation for the `.claude/` agent system. The s
     ├── system-overview.md      # Three-layer architecture overview
     ├── extension-system.md     # Extension system architecture
     ├── handoff-schema.md       # Orchestrator handoff JSON schema
-    └── orchestrate-state-machine.md # /orchestrate state machine spec
+    ├── orchestrate-state-machine.md # /orchestrate state machine spec
+    └── task-status-model.md    # Task-status enum, transitions, derived signals, hold liftability
 ```
 
 ---

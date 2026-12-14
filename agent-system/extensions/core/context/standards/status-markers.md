@@ -190,6 +190,34 @@ human files any follow-up with `/task`.
 - `- **Blocked**: YYYY-MM-DD` timestamp
 - `- **Blocking Reason**: {reason}` or `- **Blocked by**: {dependency}`
 
+**Structured Cause (`blocked_cause`, optional)**: a machine-branchable companion to the
+free-text reason above, present only when `status == "blocked"` was written by one of the four
+durable orchestration-failure charge sites — see
+`docs/architecture/task-status-model.md`'s "A Durable Status for a Genuine Orchestration
+Failure" section for the full account. An object carrying a closed `kind` enum (`needs_human`,
+`offschema_failed_blocked`, `max_infra_failures`, `failed`) plus a required, non-empty free-text
+`detail` — never bare prose alone. `scripts/validate-state.sh` refuses an orphaned cause (present
+while `status != "blocked"`), an off-enum `kind`, or an empty `detail`. The `kind` enum
+deliberately excludes the re-derivable dependency-edge cause — see `[DEPENDENCY-GATED]` /
+"Derived BLOCKED" below — since that cause is recomputed fresh from the live graph every cycle
+and must never be written durably. Written via
+`update-task-status.sh postflight <N> blocked --blocked-cause-kind=<kind>
+--blocked-cause-detail=<text>`, idempotently (a charge site writes it only once per task per
+session, never re-stamping an already-recorded cause).
+
+#### Dependency-Gated `[BLOCKED]` (a derivation, never a stored status)
+
+Distinct from the stored `[BLOCKED]` value just above: a task whose `dependencies[]` names a
+predecessor that has not reached a discharging disposition renders `[BLOCKED]` in TODO.md and in
+`/orchestrate`'s own per-cycle output, computed fresh every time from the live dependency graph —
+`state.json`'s own `status` field is never touched by this rendering, and there is no reconciler
+that can fall out of sync. The marker is produced by overriding the rendered marker at the print
+site, never by passing a synthetic value through the status-to-marker formatter (which has no
+fallback branch and refuses on anything outside the closed enum). See
+`docs/architecture/task-status-model.md`'s "Dependency-Gated BLOCKED" section for the shared
+predicate both readers consult, and for why the rendering clears itself automatically the moment
+the holding predecessor's disposition changes.
+
 #### `[HOLD]`
 **TODO.md Format**: `- **Status**: [HOLD]`
 **state.json Value**: `"status": "hold"`
@@ -208,8 +236,25 @@ its exemption from the terminal-status guard above.
 already-held task is supported — it updates `hold_reason` in place without disturbing the
 recorded `prior_status`). Lifted via `preflight:unhold`, which restores the EXACT `prior_status`
 recorded at hold time. No other command may move a task off `[HOLD]` — see "Forcing-Flag
-Override" below for the one deliberate exception, and "Machine-Liftable Carve-Out" immediately
+Override" and "One-Acceptance Admission" below for the two deliberate exceptions that admit a
+held task for one dispatch without lifting the hold, and "Machine-Liftable Carve-Out" immediately
 below for the one other exception, narrowly scoped to a `hold_until_condition`-bearing hold.
+
+**One-Acceptance Admission (the ordinary path, no forcing flag required)**: resuming a held task
+costs the operator at most one interactive acceptance. Encountering a held, unforced task during
+`/orchestrate`'s own admission pass pushes one batched `AskUserQuestion` entry — naming the task,
+its `hold_reason`, and the phase an admission would run (derived from the recorded `prior_status`)
+— with options "Admit for one dispatch" / "Keep held", recommended "Keep held". Answering "Admit"
+calls `scripts/orchestrate-admit-held-task.sh`, which writes ONLY
+`force_phases_remaining[<task>]` on the current invocation's own multi-task state file — never
+`status`, never `hold_until_condition`, and never `forced_round_seeded` (that field's seeding
+semantics are reserved for the CLI `--force-phases` path; leaving it untouched is what makes this
+admission revert to ordinary hold routing the instant the seeded phase is consumed, with no
+further bookkeeping). The question is asked and answered within the SAME `/orchestrate` loop
+cycle body that decides whether to continue to another cycle, so the seeded phase is actually
+dispatched within the same invocation. See `docs/architecture/task-status-model.md`'s Hold
+Liftability section for the full mechanism, including why a held task must be ADMITTED into the
+batch (not filtered out) for this path to ever be reached at all.
 
 **Machine-Liftable Carve-Out (narrow, additive)**: a hold carrying `hold_until_condition` (set
 by an accepted `hold_until` route verdict — see `context/contracts/route-verdict.md`) is lifted
@@ -241,7 +286,12 @@ elsewhere: a human typing an explicit forcing flag at the command line **is** th
 the hold for one dispatch, without needing a separate `unhold` round-trip. This reuses the
 EXISTING `task_has_forced_phase()` predicate and `effective_group` precedence in
 `orchestrate-cycle-plan.sh` — both already resolve a forced phase before `triage_group[$t]` is
-even consulted, so no second override mechanism was minted. `scripts/command-gate-in.sh`
+even consulted, so no second override mechanism was minted. **This admission is honored
+end-to-end**: the consumption-time dispatch-freshness precheck's own status axis narrows the
+`hold` case (rather than bucketing it with the three genuinely terminal statuses) to read FRESH
+only when the current dispatch's own sequence number matches a recorded, force-flagged pending
+dispatch, failing closed on anything else — a held task reached without this exact signal still
+reads SUPERSEDED, so ordinary routing can never reach it by accident. `scripts/command-gate-in.sh`
 deliberately has NO such override: that gate serves one bare research, plan, or
 implement dispatch with no forcing-flag plumbing of its own, so a held task simply ABORTs there
 until lifted, or until routed through `/orchestrate`'s forcing-flag path instead. **Residue note
@@ -402,7 +452,8 @@ agent contract states the mechanism.
 | `[PR READY]` | `pr_ready` | `task_type == "pr"` only; implementation complete, awaiting `/slice` |
 | `[COMPLETED]` | `completed` | Task fully completed |
 | `[PARTIAL]` | `partial` | Implementation partially complete |
-| `[BLOCKED]` | `blocked` | Task blocked |
+| `[BLOCKED]` | `blocked` | Task blocked (stored; optionally carries a structured `blocked_cause`) |
+| `[BLOCKED]` (dependency-gated) | *(no stored value — a derivation)* | A live predecessor still holds the edge; `state.json` keeps the task's own resting status, rendered as a derivation only |
 | `[HOLD]` | `hold` | Task deliberately paused by an operator; non-terminal yet non-dispatchable |
 | `[ABANDONED]` | `abandoned` | Task abandoned |
 | `[EXPANDED]` | `expanded` | Task expanded into subtasks |

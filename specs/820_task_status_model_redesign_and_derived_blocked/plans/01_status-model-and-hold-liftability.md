@@ -569,13 +569,13 @@ and no reconciler that can go stale.
 
 ---
 
-### Phase 7: The Design Record and Documentation Reconciliation [NOT STARTED]
+### Phase 7: The Design Record and Documentation Reconciliation [COMPLETED]
 
 **Goal**: One durable design record states the shipped status model, and every document that
 describes that model agrees with the code.
 
 **Tasks**:
-- [ ] Write `docs/architecture/task-status-model.md`: the status enum; the transition table; the
+- [x] Write `docs/architecture/task-status-model.md`: the status enum; the transition table; the
       per-value writer/reader/clearer assignment; the derived signals that are not enum members
       and why; where the dependency-liveness derivation is computed, which readers call it, and
       how TODO.md renders it without `state.json` carrying it; the keep-or-collapse verdict and
@@ -583,30 +583,30 @@ describes that model agrees with the code.
       one-acceptance path. This file lives outside `specs/**`, so it must cite durable anchors —
       filenames, section headings, decision-record names — and must contain **no task-number
       references** and **no record-versioning language** (`rules/no-task-references-in-deliverables.md`,
-      `rules/no-record-versioning-in-deliverables.md`).
-- [ ] Add the new record's row to `docs/docs-README.md`'s architecture listing.
-- [ ] Correct `merge-sources/claudemd.md`'s `### Status Markers` section so the `[HOLD]` bullet
+      `rules/no-record-versioning-in-deliverables.md`). *(completed; lint-clean on both)*
+- [x] Add the new record's row to `docs/docs-README.md`'s architecture listing. *(completed)*
+- [x] Correct `merge-sources/claudemd.md`'s `### Status Markers` section so the `[HOLD]` bullet
       describes the shipped behaviour: a forcing flag admits the task for one dispatch and
       preserves the hold, and that admission now costs one interactive acceptance rather than a
       hand-run script. `.claude/CLAUDE.md` is generated from this file and is never edited
-      directly. Headroom measured at ~2,935 B against the Rule V ceiling.
-- [ ] Reconcile `commands/orchestrate.md`'s hold branch with the shipped admission path, and
-      document `--allow-planless-direct`.
-- [ ] Reconcile `context/standards/status-markers.md` (the hold section, the forcing-flag override
+      directly. Headroom measured at ~2,935 B against the Rule V ceiling. *(completed; 17,495 B against the 19,950 B ceiling after the edit)*
+- [x] Reconcile `commands/orchestrate.md`'s hold branch with the shipped admission path, and
+      document `--allow-planless-direct`. *(completed. A GENUINE FUNCTIONAL BUG was found and fixed during this reconciliation, not just prose: STAGE 0's own validated_tasks loop was EXCLUDING a held task from the batch entirely whenever no explicit forcing flag was given, which made the one-acceptance admission path built in an earlier phase structurally unreachable for the ordinary case -- a held task never even reached orchestrate-cycle-plan.sh's own hold triage arm. Fixed: a held task is now always admitted into validated_tasks, with a loud informational NOTE rather than a skip when no forcing flag is given. test-force-phases.sh's own STAGE 0 fixture asserted the OLD, broken behavior and was updated to assert the fix.)*
+- [x] Reconcile `context/standards/status-markers.md` (the hold section, the forcing-flag override
       section, and the new structured cause field) and `rules/state-management.md` (the transition
-      list and the new field).
-- [ ] Extend `docs/architecture/orchestrate-state-machine.md`'s existing
+      list and the new field). *(completed)*
+- [x] Extend `docs/architecture/orchestrate-state-machine.md`'s existing
       "What may be charged to `failed_tasks`, and by whom" passage — measured present as a bolded
       paragraph lead-in, not missing — with the durable-`blocked` write Phase 5 adds. Do not
-      create a second section for it.
-- [ ] **Registration-description review**: `context/standards/status-markers.md` is a registered
+      create a second section for it. *(completed: one new bullet added to the existing list)*
+- [x] **Registration-description review**: `context/standards/status-markers.md` is a registered
       context note whose CONTENT this phase rewrites, so both of its registration descriptions are
       review targets here. Read each against the new content and record a conclusion for each
       rather than assuming stability: (i) `README.md` — measured to carry a directory-tree listing
       with no per-file description row for this note, so there is likely nothing to change, but
       the conclusion is recorded after reading, not before; (ii) `index-entries.json`'s `summary`
       for `standards/status-markers.md`, currently "Task status marker conventions" — judge whether
-      the rewritten content overturns it and amend it if so.
+      the rewritten content overturns it and amend it if so. *(completed: (i) confirmed -- README.md carries only a category-level "docs/architecture/, examples/" line, no per-file row, no change made; (ii) judged the existing summary still accurate at its own level of generality -- the rewritten content is still squarely "task status marker conventions" -- no change made; line_count regenerated via generate-context-line-counts.sh --write)*
 - [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile
       `index-entries.json`'s `line_count` for every context file this phase edits. This writes to
       the source store and needs only a pre-existing deployed `scripts/` tree, not a redeploy of

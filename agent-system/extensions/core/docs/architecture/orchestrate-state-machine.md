@@ -1149,6 +1149,21 @@ load-bearing:
   is never retracted, by construction: the re-derivation step is gated strictly on the tag's
   value, never on the dependency verdict alone, so a blanket re-check can never wrongly un-charge
   an entry from one of the four permanent causes.
+- **Each of the four permanent charge sites additionally writes a DURABLE `blocked_cause` to
+  `specs/state.json`, closing the gap this ephemeral ledger otherwise leaves.** Charging
+  `failed_tasks` by itself is scoped to one orchestration invocation's own multi-task state file —
+  a fresh invocation, and TODO.md, cannot see it. At the moment each of the four permanent causes
+  (`needs_human`; the off-schema/failed/blocked verdict; the `MAX_INFRA_FAILURES` cap; the
+  generic failed-and-not-re-promptable verdict) is charged, the SAME site additionally calls
+  `update-task-status.sh postflight <N> blocked --blocked-cause-kind=<kind>
+  --blocked-cause-detail=<text>` — the sanctioned writer, never a direct edit — so `status`
+  itself durably reflects the failure afterward. Idempotent per task per session: a site checks
+  for an already-recorded cause before writing, so a task charged repeatedly across many cycles of
+  the same session is stamped exactly once. The re-derivable dependency cause above is
+  deliberately excluded from this durable write — see
+  `docs/architecture/task-status-model.md`'s "A Durable Status for a Genuine Orchestration
+  Failure" section for the full field shape and the keep-or-collapse reasoning behind folding
+  this case into `blocked` rather than minting a new enum member.
 - **Every `failed_tasks` exclusion that persists past the re-derivation step emits a reasoned
   `blocked[]` row every cycle it persists, not only the cycle it was charged.** A dependency-tagged
   entry that is still blocked reaffirms with the same reason text its charge site uses; an
