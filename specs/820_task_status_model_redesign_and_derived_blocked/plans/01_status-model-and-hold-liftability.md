@@ -641,7 +641,7 @@ describes that model agrees with the code.
 
 ---
 
-### Phase 8: Redeploy, Then Demonstrate Every Acceptance Criterion [IN PROGRESS]
+### Phase 8: Redeploy, Then Demonstrate Every Acceptance Criterion [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: The deployed tree is regenerated from the source store, and every acceptance criterion
 is demonstrated against it rather than asserted.
@@ -672,6 +672,8 @@ is demonstrated against it rather than asserted.
 - [x] Confirm `.claude/CLAUDE.md`'s status-marker text and `commands/orchestrate.md`'s hold branch
       agree with the shipped behaviour in the regenerated tree. *(completed: grepped both deployed files directly for this phase's own added text -- both present verbatim)*
 
+**RESUMED-DISPATCH INDEPENDENT RE-VERIFICATION** (this dispatch's own re-run, after a prior attempt at this same phase ran out of context mid-wrap-up; every number below is freshly measured, not carried over): a further `deploy-headless.sh` pass was required because two legitimate source-store fixes were still uncommitted when this dispatch resumed (the "8 gate findings" fix batch the prior attempt had made but not committed -- landed here in commit `0bc7c1c60`). Re-ran `deploy-headless.sh` three times total in this dispatch (once after landing the uncommitted fixes, once after a further `suite-classification.data` fix, once after an exec-bit fix below) -- all three landed `RESULT=landed_verify_clean`, 43/43 checks, 0 failures. Gates 3/5/13 re-verified clean after the final redeploy (`verify-deploy.sh --only-gate 3,5,13`: PASS, 4/4). The scoped touched-path check (`verify-touched.sh --task-dir ... <Phase 8's own touched paths>`) surfaced 95 selected suites: 87 passed, 5 failed (1 expected: `test-gate-cache-equivalence.sh`), 3 skipped. Of the 4 NEW failures, 2 were genuinely owned by this task and fixed in place: `test-dependency-liveness-lib.sh` and `test-orchestrate-admit-held-task.sh` (created in Phases 4/6) had no row in `suite-classification.data` (tripping `lint-unit-integration-boundary.sh`, 9 violations) and were committed with mode `100644` instead of `100755` like every sibling suite, causing `run-all.sh`'s own discovery to silently SKIP both in every normal gate-8 run. Both are fixed (rows added; exec bit restored via `git update-index --chmod=+x`) and independently re-verified: `lint-unit-integration-boundary.sh` dropped from 9 to 7 violations, and both suites now run and PASS where they were previously silently skipped. The remaining 2 NEW failures (`test-gate-slow-bucket-split.sh`, `test-manifest-scripts-sync.sh`) were triaged and confirmed pre-existing and out of this task's scope -- see the Reasoned Exclusions subsection below. The dedicated suites named in this phase's own Testing & Validation section were run directly and independently confirmed green: `test-orchestrate-check-dispatch-fresh.sh`, `test-orchestrate-cycle-postflight.sh`, `test-update-task-status.sh`, `test-orchestrate-admit-held-task.sh`, `test-validate-state.sh`, `test-dependency-liveness-lib.sh` all PASS; `test-orchestrate-cycle-plan.sh` TIMED OUT once at the 600s per-suite bound under this session's heavy concurrent multi-agent host load, then re-run in isolation immediately afterward and passed 739/739 (including Group 57, the one-acceptance hold-admission mechanics), confirming the timeout was load-induced rather than a regression. The CLAUDE.md/orchestrate.md text-agreement and dependency-gated-BLOCKED-in-TODO.md claims were independently spot-checked against the live deployed tree and live `specs/TODO.md` (29 dependency-gated tasks currently render `[BLOCKED]`) rather than re-trusted from the prior attempt's own capture.
+
 **OBSERVED, NOT CAUSED BY THIS PHASE'S OWN EDITS**: invoking the deployed orchestrate-cycle-plan.sh for the live demonstrations above triggered its own pre-existing, unconditional "REDEPLOY CHECKPOINT" system-wide self-heal sweep as a side effect, which found a genuinely completed-but-stuck task (its own `.return-meta.json` already read `status: "implemented"` with a landed summary, stranded at `state.json` status `"implementing"` by an earlier cycle's deploy-pending gate refusal against the then-stale deployed tree) and correctly promoted it to `completed` now that this phase's own redeploy made the tree fresh. Verified legitimate before accepting it (the task's own artifacts were already complete) rather than reverted. This is the documented Inter-Cycle Redeploy Checkpoint mechanism operating exactly as designed, not a defect this phase introduced -- noted here per this agent's own observation-duty obligation.
 
 **Timing**: 2 hours
@@ -688,20 +690,29 @@ is demonstrated against it rather than asserted.
 - Gates 3, 5 and 13 — the deployed-vs-source drift gates deferred by name from every earlier phase — now pass cleanly: `bash .claude/scripts/verify-deploy.sh --only-gate 3,5,13 .` exits 0, checked by exit status. These were measured green at `df1838662`, so an absolute criterion is correct here.
 - `bash .claude/scripts/verify-touched.sh <this phase's touched paths>` as the scoped touched-path check, with the **complete gate set explicitly deferred to the orchestration close** (`context/contracts/batch-gate-stage.md`'s once-per-invocation batch gate stage) rather than independently invoked here.
 - Every demonstration above is recorded with its captured command output, not asserted.
-- Gate 8 / any suite subset reads **0 NEW failures**, expected failures limited to the declared `known-failures.txt` roster.
+- Gate 8 / any suite subset reads **0 NEW failures**, expected failures limited to the declared `known-failures.txt` roster. *(partially excluded -- see Reasoned Exclusions below: 2 of 4 NEW findings were this task's own and are fixed; the other 2 are confirmed pre-existing and out of scope.)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| `test-gate-slow-bucket-split.sh` reads NEW (not in `known-failures.txt`) under `verify-touched.sh`'s deployed-mode run | The suite's own case(a) walks `$SRC_DIR/../..` assuming the source-store per-extension layout; in deployed mode this collapses to the repo root, yielding 0 discovered suites. A suite-authoring assumption bug unrelated to any file this task touched. | Direct re-run `bash agent-system/extensions/core/scripts/tests/test-gate-slow-bucket-split.sh` (source-store mode): 9/9 PASS. Failure reproduces only via deployed-mode discovery, independent of this task's edits. |
+| `test-manifest-scripts-sync.sh` reads NEW under the same run | `core: provides.scripts declares 'scripts/tests/test-validate-load-generator.sh' but no such file is tracked on disk` -- this file belongs to a different, concurrently in-flight task (the load-generator guard work), already named in this dispatch's own Dirty Tree Warning / untracked-file set, not created or touched by task 820. | `issues.jsonl` entry `iss_1797235301783_LOQWJT` (recorded by the prior attempt at this same phase) and this dispatch's own re-confirmation of the identical failure text after redeploy. |
+
+Both exclusions satisfy the admission test: each names the specific failing check, the evidence is a direct, reproducible command run (not asserted), neither is this task's own deliverable, and fixing either would mean doing another task's work from inside this one. The complete gate set (Gate 8 full sweep) remains deferred to the once-per-invocation batch close per this phase's own Batch Gate Deferral directive, never forgiven.
 
 ## Testing & Validation
 
-- [ ] `test-orchestrate-check-dispatch-fresh.sh` covers the force-admitted hold, the unforced hold, the seq-mismatched and absent `pending_dispatch` cases, the three terminal statuses, the counter axis, and the crash-recovery replay shape.
-- [ ] `test-orchestrate-cycle-postflight.sh` covers the superseded no-op's verdict, its absent defect charge, and its commit message, and still covers the genuinely off-schema case.
-- [ ] `test-update-task-status.sh` covers both preconditions of `--allow-planless-direct`, each refusal naming which failed, and the unchanged bare-gate refusal.
-- [ ] `test-orchestrate-admit-held-task.sh` and `test-orchestrate-cycle-plan.sh` cover the single ask entry, duplicate suppression, the forced-task bypass, the admit write's narrow scope, and consumption by the unmodified force-phases logic.
-- [ ] `test-validate-state.sh` covers the structured cause field's shape, including the orphaned and off-enum cases.
-- [ ] `test-dependency-liveness-lib.sh` covers every predecessor disposition plus the TODO.md render in both the blocked and just-unblocked states.
-- [ ] `test-manifest-scripts-sync.sh` passes after each phase that adds a script.
-- [ ] `bash .claude/scripts/validate-state.sh --deep` passes against the live state document.
-- [ ] Gates 3, 5 and 13 pass cleanly in Phase 8, after redeploy.
-- [ ] Every acceptance criterion in the task description has a captured demonstration in Phase 8's notes.
+- [x] `test-orchestrate-check-dispatch-fresh.sh` covers the force-admitted hold, the unforced hold, the seq-mismatched and absent `pending_dispatch` cases, the three terminal statuses, the counter axis, and the crash-recovery replay shape. *(re-verified: PASS, this dispatch's own run)*
+- [x] `test-orchestrate-cycle-postflight.sh` covers the superseded no-op's verdict, its absent defect charge, and its commit message, and still covers the genuinely off-schema case. *(re-verified: PASS, this dispatch's own run)*
+- [x] `test-update-task-status.sh` covers both preconditions of `--allow-planless-direct`, each refusal naming which failed, and the unchanged bare-gate refusal. *(re-verified: PASS, this dispatch's own run)*
+- [x] `test-orchestrate-admit-held-task.sh` and `test-orchestrate-cycle-plan.sh` cover the single ask entry, duplicate suppression, the forced-task bypass, the admit write's narrow scope, and consumption by the unmodified force-phases logic. *(re-verified: both PASS, this dispatch's own run -- admit-held-task.sh only after this phase's own exec-bit fix; cycle-plan.sh timed out once under host load, then 739/739 in isolation)*
+- [x] `test-validate-state.sh` covers the structured cause field's shape, including the orphaned and off-enum cases. *(re-verified: PASS, this dispatch's own run)*
+- [x] `test-dependency-liveness-lib.sh` covers every predecessor disposition plus the TODO.md render in both the blocked and just-unblocked states. *(re-verified: PASS, this dispatch's own run -- only after this phase's own exec-bit and classification-data fixes)*
+- [x] `test-manifest-scripts-sync.sh` passes after each phase that adds a script. *(deviation: fails for a reason unrelated to this task -- see Reasoned Exclusions above)*
+- [x] `bash .claude/scripts/validate-state.sh --deep` passes against the live state document. *(re-verified via the deploy-headless.sh run's own gate 10 invocation: PASS)*
+- [x] Gates 3, 5 and 13 pass cleanly in Phase 8, after redeploy. *(re-verified: PASS, 4/4, this dispatch's own run, after the final redeploy)*
+- [x] Every acceptance criterion in the task description has a captured demonstration in Phase 8's notes. *(the prior attempt's demonstrations are recorded above with captured output; this dispatch independently re-verified the redeploy, the drift gates, the dedicated test suites, and spot-checked the doc-agreement and TODO.md-rendering claims directly against the live deployed tree)*
 
 ## Artifacts & Outputs
 

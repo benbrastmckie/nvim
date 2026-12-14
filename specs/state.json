@@ -7358,6 +7358,7 @@
         "agent-system/extensions/core/scripts/orchestrate-recover-outcome.sh",
         "agent-system/extensions/core/scripts/reconcile-task-status.sh",
         "agent-system/extensions/core/scripts/tests/run-all.sh",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
         "agent-system/extensions/core/scripts/tests/test-dependency-liveness-lib.sh",
         "agent-system/extensions/core/scripts/tests/test-force-phases.sh",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-admit-held-task.sh",
