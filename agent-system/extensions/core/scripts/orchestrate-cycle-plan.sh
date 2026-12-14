@@ -369,6 +369,10 @@ if ! . "${SCRIPT_DIR}/lib/task-classification-lib.sh" 2>/dev/null; then
   echo "ERROR: orchestrate-cycle-plan.sh: could not source ${SCRIPT_DIR}/lib/task-classification-lib.sh." >&2
   exit 2
 fi
+if ! . "${SCRIPT_DIR}/lib/dependency-liveness-lib.sh" 2>/dev/null; then
+  echo "ERROR: orchestrate-cycle-plan.sh: could not source ${SCRIPT_DIR}/lib/dependency-liveness-lib.sh." >&2
+  exit 2
+fi
 if ! . "${SCRIPT_DIR}/lib/redeploy-checkpoint-lib.sh" 2>/dev/null; then
   echo "ERROR: orchestrate-cycle-plan.sh: could not source ${SCRIPT_DIR}/lib/redeploy-checkpoint-lib.sh." >&2
   exit 2
@@ -2228,7 +2232,7 @@ identical_dispatch_halted_json=$(mt_get_json '.identical_dispatch_halted')
 # re-derivation step this cycle's own per-session state re-evaluation runs ahead of section (b).
 # Never duplicate this predicate inline a second time; add a third caller instead.
 compute_dependency_verdict() {
-  local _cdv_t="$1" _cdv_deps _cdv_dep_count _cdv_d _cdv_d_entry _cdv_d_status
+  local _cdv_t="$1" _cdv_deps _cdv_dep_count _cdv_d _cdv_d_entry _cdv_d_status _cdv_dl_rc
   _cdv_deps="${dependency_lists[$_cdv_t]}"
   _cdv_dep_count=$(echo "$_cdv_deps" | jq 'length')
   all_preds_done=true
@@ -2241,11 +2245,27 @@ compute_dependency_verdict() {
       [ -z "$_cdv_d" ] && continue
       _cdv_d_entry=$(lookup_project "$_cdv_d") || _cdv_d_entry=""
       _cdv_d_status=$(echo "${_cdv_d_entry:-null}" | jq -r '.status // ""' 2>/dev/null) || _cdv_d_status=""
-      if is_terminal_status "$_cdv_d_status"; then
-        if [ "$(echo "$_cdv_d_status" | tr '[:upper:]' '[:lower:]')" != "completed" ]; then
+      # Delegates the terminal/completed distinction to the shared predicate
+      # (scripts/lib/dependency-liveness-lib.sh) so this reader and generate-todo.sh's derived-
+      # BLOCKED render cannot drift apart (docs/architecture/task-status-model.md). Exit 0 =
+      # discharged (completed; an EMPTY _cdv_d_status never reaches this call, since an empty
+      # status here means lookup_project found no live entry at all -- that is this function's
+      # OWN separate dangling/archived-resolution branch below, not this predicate's "not found"
+      # case, which is specific to dependency_liveness_check_task()'s own state.json-only walk).
+      # Exit 2 = permanent (non-completed terminal: abandoned|expanded). Exit 1 = ordinary live
+      # wait -- falls through to the unchanged failed_tasks_json/dangling/batch-membership logic
+      # below, exactly as before.
+      if [ -n "$_cdv_d_status" ]; then
+        # The guarded `&& ... || ...` form (never a bare call followed by `_cdv_dl_rc=$?` on its
+        # own line) is load-bearing under this script's own `set -e`: a bare nonzero-returning
+        # statement at top level trips -e immediately, before the next line ever assigns the rc.
+        dependency_liveness_classify_status "$_cdv_d_status" && _cdv_dl_rc=0 || _cdv_dl_rc=$?
+        if [ "$_cdv_dl_rc" -eq 0 ]; then
+          continue
+        elif [ "$_cdv_dl_rc" -eq 2 ]; then
           has_failed_pred=true
+          continue
         fi
-        continue
       fi
       if in_json_array "$_cdv_d" "$failed_tasks_json"; then
         has_failed_pred=true

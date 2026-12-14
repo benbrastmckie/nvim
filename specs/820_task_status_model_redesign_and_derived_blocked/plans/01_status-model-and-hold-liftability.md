@@ -513,36 +513,36 @@ invocation cannot see.
 
 ---
 
-### Phase 6: Derived BLOCKED Through a Shared Dependency-Liveness Predicate [NOT STARTED]
+### Phase 6: Derived BLOCKED Through a Shared Dependency-Liveness Predicate [COMPLETED]
 
 **Goal**: A task whose `dependencies[]` names a non-terminal task reads `[BLOCKED]` in TODO.md and
 in `/orchestrate`, computed fresh from the graph every time, with nothing stored in `state.json`
 and no reconciler that can go stale.
 
 **Tasks**:
-- [ ] Add `scripts/lib/dependency-liveness-lib.sh`: one sourced anchor exporting the predicate —
+- [x] Add `scripts/lib/dependency-liveness-lib.sh`: one sourced anchor exporting the predicate —
       given a task number and the state document, is any named predecessor non-terminal? It must
       mirror the existing classification exactly: a completed-or-archived predecessor discharges
       the edge; a predecessor at a non-completed terminal status, or itself failed, is the
       permanent case, distinct from an ordinary wait. Follow the library conventions already in
-      use (sourced never executed, no shell options set, no `exit`, prefixed internals).
-- [ ] Have `orchestrate-cycle-plan.sh` source the library for its own dependency verdict instead of
-      keeping an inline copy, so the two readers cannot drift.
-- [ ] Have `generate-todo.sh` source the same library and render `[BLOCKED]` in the status-marker
+      use (sourced never executed, no shell options set, no `exit`, prefixed internals). *(completed: two functions -- `dependency_liveness_classify_status` (pure, per-status) and `dependency_liveness_check_task` (state.json-walking convenience wrapper))*
+- [x] Have `orchestrate-cycle-plan.sh` source the library for its own dependency verdict instead of
+      keeping an inline copy, so the two readers cannot drift. *(completed: `compute_dependency_verdict()` now delegates its terminal/completed distinction to `dependency_liveness_classify_status`, keeping its own batch-membership/dangling-edge logic -- which has no analogue outside a live cycle -- untouched. Required a `set -e`-safe `&&`/`||` capture of the function's exit code, discovered live: a bare call followed by `_rc=$?` on the next line tripped this script's own `set -euo pipefail` immediately)*
+- [x] Have `generate-todo.sh` source the same library and render `[BLOCKED]` in the status-marker
       position when the predicate holds — **overriding the marker at the print site**, never by
       passing a synthetic value through `format_status()`, which has no fallback branch and exits
-      1 on anything outside the closed enum.
-- [ ] Render the stored status alongside the derived marker, so the derivation is legible rather
+      1 on anything outside the closed enum. *(completed)*
+- [x] Render the stored status alongside the derived marker, so the derivation is legible rather
       than masking: the derived `[BLOCKED]` marker plus a line naming the task's own resting status
-      and which predecessor is holding it.
-- [ ] Confirm the clearing property by construction, in a test rather than in prose: the moment a
+      and which predecessor is holding it. *(completed: a `- **Dependency-blocked**:` line)*
+- [x] Confirm the clearing property by construction, in a test rather than in prose: the moment a
       predecessor completes, the next render drops `[BLOCKED]` with no write to `state.json` and
-      no reconciliation step.
-- [ ] Declare the new library and its suite in `manifest.json`'s `provides.scripts`.
-- [ ] Add `test-dependency-liveness-lib.sh`: each predecessor disposition (completed, archived,
+      no reconciliation step. *(completed)*
+- [x] Declare the new library and its suite in `manifest.json`'s `provides.scripts`. *(completed)*
+- [x] Add `test-dependency-liveness-lib.sh`: each predecessor disposition (completed, archived,
       non-terminal in-batch, non-terminal out-of-batch, non-completed terminal, failed), the
       empty-`dependencies[]` case, and a `generate-todo.sh` render assertion for both the blocked
-      and the just-unblocked state.
+      and the just-unblocked state. *(completed: 29 cases. The in-batch/out-of-batch and ephemeral-"failed" dispositions are deliberately NOT this library's own concern -- documented in its header as batch/session-ephemeral concepts this state.json-only predicate cannot see -- and remain covered, unchanged, by test-orchestrate-cycle-plan.sh's own pre-existing dependency-verdict fixtures, reverified green against the refactored delegation)*
 
 **Timing**: 2.5 hours
 

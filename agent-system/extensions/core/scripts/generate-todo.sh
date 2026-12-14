@@ -58,6 +58,31 @@ fi
 # shellcheck disable=SC1090
 . "$VOCAB_LIB"
 
+# dependency-liveness-lib.sh: the shared predicate for rendering a derived [BLOCKED] marker
+# (docs/architecture/task-status-model.md) -- resolved via the SAME candidate-search convention
+# as VOCAB_LIB above (script-relative first, then the two cross-tree fallbacks), since this
+# script runs from both the deployed and the source-store tree.
+DEP_LIVENESS_LIB_CANDIDATES=(
+  "${SCRIPT_DIR}/lib/dependency-liveness-lib.sh"
+  "${PROJECT_ROOT}/agent-system/extensions/core/scripts/lib/dependency-liveness-lib.sh"
+)
+DEP_LIVENESS_LIB=""
+for _depl_candidate in "${DEP_LIVENESS_LIB_CANDIDATES[@]}"; do
+  if [[ -f "$_depl_candidate" ]]; then
+    DEP_LIVENESS_LIB="$_depl_candidate"
+    break
+  fi
+done
+if [[ -z "$DEP_LIVENESS_LIB" ]]; then
+  echo "ERROR: shared library dependency-liveness-lib.sh not found at any of:" >&2
+  for _depl_candidate in "${DEP_LIVENESS_LIB_CANDIDATES[@]}"; do
+    echo "  $_depl_candidate" >&2
+  done
+  exit 1
+fi
+# shellcheck disable=SC1090
+. "$DEP_LIVENESS_LIB"
+
 # ============================================================================
 # Default Values
 # ============================================================================
@@ -208,6 +233,31 @@ generate_task_entry() {
     exit 1
   fi
 
+  # Derived [BLOCKED]: a dependency-gated task is rendered BLOCKED whenever dependencies[] names
+  # a non-terminal (or non-completed-terminal) predecessor -- a DERIVATION, never a stored
+  # status (docs/architecture/task-status-model.md). format_status()/status_vocabulary_todo_marker
+  # has no fallback branch and exits 1 on anything outside its closed enum, so the marker is
+  # overridden HERE, at the print site, rather than ever passing a synthetic value through it.
+  # The derivation is rendered alongside the task's own resting status, never masking it (see
+  # the extra line below), and is skipped entirely for a task already in a genuinely terminal
+  # state (completed/abandoned/expanded) -- is_terminal_status() itself would never be reached
+  # by a live batch for such a task, but this render runs over the WHOLE backlog unconditionally,
+  # so the skip is this function's own, not inherited.
+  local dep_liveness_blocked="false" dep_liveness_holding_task="" dep_liveness_holding_status=""
+  case "$(echo "$status" | tr '[:upper:]' '[:lower:]')" in
+    completed|abandoned|expanded) ;;
+    *)
+      dependency_liveness_check_task "$task_num" "$STATE_FILE"
+      dep_liveness_blocked="$DEPENDENCY_LIVENESS_BLOCKED"
+      dep_liveness_holding_task="$DEPENDENCY_LIVENESS_HOLDING_TASK"
+      dep_liveness_holding_status="$DEPENDENCY_LIVENESS_HOLDING_STATUS"
+      ;;
+  esac
+  local resting_status_display="$status_display"
+  if [[ "$dep_liveness_blocked" == "true" ]]; then
+    status_display="BLOCKED"
+  fi
+
   # Heading
   printf '### %s. %s\n' "$task_num" "$title"
 
@@ -218,6 +268,14 @@ generate_task_entry() {
 
   # Status
   printf -- '- **Status**: [%s]\n' "$status_display"
+
+  # Derived-BLOCKED legibility line: names the task's own resting status (never masked by the
+  # derived marker above) and which predecessor is holding it, so the derivation is legible
+  # rather than opaque.
+  if [[ "$dep_liveness_blocked" == "true" ]]; then
+    printf -- '- **Dependency-blocked**: resting status is %s, held by task #%s (%s)\n' \
+      "$resting_status_display" "$dep_liveness_holding_task" "$dep_liveness_holding_status"
+  fi
 
   # Held date (hold-status only): the TODO.md twin of state.json's held_at field, per
   # context/standards/status-markers.md's [HOLD] Required Information block.
