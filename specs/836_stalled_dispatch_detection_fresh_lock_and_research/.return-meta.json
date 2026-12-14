@@ -1,12 +1,138 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 12,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/836_stalled_dispatch_detection_fresh_lock_and_research/summaries/01_stalled-dispatch-detection-fix-summary.md",
+      "summary": "All six phases complete: dispatch-strand-probe.sh's --phase suppression, the new dispatch-return-meta-probe.sh resolution probe, postflight/watchdog pass-through, the idle-notice prose rewrite, and a clean redeploy with two self-caught defects fixed (manifest.json provides.scripts, SKILL.md gate-20 budget ceiling)."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Closed both measured stalled-dispatch detection gaps by substituting .return-meta.json's own terminal-status/dispatch_seq state for the signals that could not fire: dispatch-strand-probe.sh now declines the stranded conjunction for research/plan, and both the lead's idle-notice re-check and the watchdog's dispatch_resolved() resolve via the new dispatch-return-meta-probe.sh rather than the handoff-only read. All six phases committed, deployed, and verified; two self-caused redeploy-time defects (a missing manifest.json registration, a SKILL.md budget-ceiling overage) were found and fixed in Phase 6."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/context/patterns/task-lock.md",
+    "agent-system/extensions/core/docs/architecture/handoff-schema.md",
+    "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/dispatch-return-meta-probe.sh",
+    "agent-system/extensions/core/scripts/dispatch-strand-probe.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/orchestrate-dispatch-watchdog.sh",
+    "agent-system/extensions/core/scripts/reconcile-task-status.sh",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/scripts/tests/test-dispatch-return-meta-probe.sh",
+    "agent-system/extensions/core/scripts/tests/test-dispatch-strand-probe.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-dispatch-watchdog.sh",
+    "agent-system/extensions/core/scripts/tests/test-stall-reprompt-wiring.sh",
+    "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "scripts/lib/return-meta-status-vocabulary.sh's is_return_meta_terminal_status answers \"is this a recognized .return-meta.json status value at all\" (validate-return-meta.sh Check 2's actual need), and its canonical 8-value enum deliberately includes \"in_progress\" as a valid member -- it is NOT a \"has this dispatch finished\" predicate. A consumer that needs the latter (e.g. a resolution probe distinguishing a just-started dispatch from a finished one) must explicitly exclude status==\"in_progress\" before consulting that predicate, or every in-progress dispatch is misclassified as resolved.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/836_stalled_dispatch_detection_fresh_lock_and_research/summaries/01_stalled-dispatch-detection-fix-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "return-meta-status-vocabulary",
+        "terminal-status",
+        "in_progress",
+        "resolution-probe",
+        "library-semantics-trap"
+      ]
+    },
+    {
+      "content": "git-commit-scoped.sh's `git commit -- <pathspec>` re-reads the working tree fresh for each named path at commit time, regardless of what git add last staged -- so a concurrently-edited shared file (e.g. a widely cross-referenced orchestration SKILL.md two sibling tasks both touch) cannot be hunk-isolated between tasks with this tooling: whichever task commits first captures the other's then-uncommitted content for that file. The practical \"stage only this task's own hunks\" guidance therefore means \"a single-file pathspec, never a directory/glob\" -- true sub-file hunk isolation is not achievable, and an unrelated sibling's content landing in your own commit for a shared file is expected collateral, not a defect to chase.",
+      "category": "PATTERN",
+      "source_artifact": "specs/836_stalled_dispatch_detection_fresh_lock_and_research/summaries/01_stalled-dispatch-detection-fix-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "git-commit-scoped",
+        "shared-file-concurrency",
+        "hunk-isolation",
+        "pathspec-commit",
+        "sibling-task-collision"
+      ]
+    },
+    {
+      "content": "A \"load-sensitive: serialized\" shell test suite (run-all.sh's own classification) can stall for 540s+ without completing under heavy concurrent multi-task-batch host load (observed: ~49 load average on a 24-core host from many sibling /orchestrate dispatches), yet complete in well under 200s once isolated or once load eases -- this is host contention, not a hang or a defect in the suite or the edit under test. Confirm by running the stalling suite alone before concluding anything is broken; substitute already-gathered per-suite evidence from earlier in the dispatch rather than repeatedly re-attempting an expensive wide-blast-radius selector run against a persistently overloaded host.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/836_stalled_dispatch_detection_fresh_lock_and_research/summaries/01_stalled-dispatch-detection-fix-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "load-sensitive-suite",
+        "host-contention",
+        "verify-touched",
+        "multi-task-batch",
+        "bounded-wait"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "return-meta-status-vocabulary.sh's is_return_meta_terminal_status",
+      "predicate": "has the constraint",
+      "value": "Treats \"in_progress\" as a valid canonical member of the 8-value .return-meta.json status enum (it exists for validate-return-meta.sh's recognized-value check), not as evidence of non-termination. A resolution probe needing \"has this dispatch finished\" must exclude status==\"in_progress\" explicitly before calling this predicate, or every in-progress dispatch misclassifies as resolved.",
+      "ko_type": "constraint",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/dispatch-return-meta-probe.sh"
+    },
+    {
+      "subject": "git-commit-scoped.sh's pathspec-based commit",
+      "predicate": "measured fact is",
+      "value": "`git commit -- <pathspec>` re-reads the working tree fresh for each named path at commit time regardless of index state, so sub-file hunk-level isolation between two tasks concurrently editing the same shared file is not achievable with this repository's commit tooling -- whichever task commits first captures the other's then-uncommitted content for that file.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md (two concurrent-sibling-capture incidents observed during task 836)"
+    },
+    {
+      "subject": "dispatch-strand-probe.sh's heartbeat-stale term, during the Idle-Notice Variant's confirmation window",
+      "predicate": "measured fact is",
+      "value": "Always false for the entire window an idle harness notification can arrive in, by construction: an idle notification implies the dispatch just went idle, and the task lock cannot have gone stale yet. A probe-based confirmation at that exact call site can therefore never fire, independent of any threshold tuning -- this was the root cause of the missed-stall gap (Gap A) this task closed.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md (Idle-Notice Variant subsection)"
+    },
+    {
+      "subject": "A run-all.sh \"load-sensitive: serialized\" shell test suite under heavy concurrent host load",
+      "predicate": "measured fact is",
+      "value": "Can stall 540s+ without completing at ~49 load average on a 24-core host (many concurrent /orchestrate dispatches in one multi-task batch), yet completes in well under 200s once isolated or once load eases -- host contention, not a hang or a defect in the suite/edit under test.",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/tests/run-all.sh (test-four-tier-conflict.sh, test-gate-lock.sh, test-run-all-parallel.sh)"
+    },
+    {
+      "subject": "manifest.json's provides.scripts registration",
+      "predicate": "has the constraint",
+      "value": "Adding a new scripts/*.sh file (and its tests/test-*.sh pair) to the source store requires a corresponding provides.scripts entry, or gate 3 (doc-lint, check-extension-docs.sh) fails at redeploy time with \"script file on disk NOT in provides.scripts\" -- this is only caught at deploy-headless.sh time, not at authoring time, so a new-script-creating phase should run sync-manifest-scripts.sh --write (or add the entries by hand) in the same phase it creates the file.",
+      "ko_type": "constraint",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/sync-manifest-scripts.sh"
+    },
+    {
+      "subject": "orchestrator-context-budget.json's per-file ceiling_bytes gate (gate 20)",
+      "predicate": "has the convention",
+      "value": "The sanctioned remedy for a shared, heavily cross-referenced file (e.g. skills/skill-orchestrate/SKILL.md) exceeding its budget ceiling from cumulative cross-task edits is a reviewed, dated ceiling move in this file's own derivation ledger -- date plus short descriptive decision name, an honest before/after byte measurement, attribution of growth to the specific edits that caused it, and rounding up to the next 500 B -- only after at least one good-faith compaction pass, following the file's own extensively precedented house style rather than inventing a new format.",
+      "ko_type": "convention",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/config/orchestrator-context-budget.json"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797205600_935005",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "phases_completed": 0,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 6,
     "phases_total": 6
   }
 }

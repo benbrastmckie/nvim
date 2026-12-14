@@ -1,27 +1,18 @@
 {
   "task": 836,
-  "phase": "plan",
-  "status": "planned",
-  "dispatch_seq": 7,
-  "session_id": "sess_1797205600_935005_836",
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "dispatch_seq": 12,
+  "session_id": "sess_1797205600_935005",
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Authored a six-phase, four-wave plan closing both measured stalled-dispatch detection gaps. Gap B is closed by an additive --phase flag on dispatch-strand-probe.sh that returns unknown instead of stranded for research/plan, where the two quiescence terms are structurally vacuous; Gap A by substituting .return-meta.json's own terminal-status/dispatch_seq read for the handoff-staleness term and replacing the probe-confirmation term with one bounded 4-minute re-check drained at Move 4. Suite and gate baselines were measured at the starting commit and recorded in the plan; one research-report premise was corrected (planner-agent.md does write .orchestrator-handoff.json), and one additional false-alarm path the report did not name (the watchdog's handoff-only dispatch_resolved, which alerts outer_bound_reached for every long research dispatch) was folded into Phase 4.",
+  "summary": "Closed both measured stalled-dispatch detection gaps across six phases: dispatch-strand-probe.sh now declines the stranded conjunction for research/plan dispatches (Gap B), and both the lead's idle-notice bounded re-check and the watchdog's dispatch_resolved() resolve via a new dispatch-return-meta-probe.sh (reading .return-meta.json's own terminal-status/dispatch_seq) rather than the handoff-only read (Gap A plus the watchdog's own research-only outer_bound_reached false alarm). Every prose surface describing the mechanism was updated to match. Phase 6's redeploy caught and fixed two self-caused defects (a missing manifest.json registration, a SKILL.md gate-20 budget-ceiling overage) before landing clean.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/836_stalled_dispatch_detection_fresh_lock_and_research/plans/01_stalled-dispatch-detection-fix.md",
-      "summary": "Six-phase plan: probe --phase suppression, a new return-metadata resolution probe, postflight pass-through, watchdog grammar plus return-metadata resolution, the idle-notice prose rewrite, and redeploy."
+      "type": "summary",
+      "path": "specs/836_stalled_dispatch_detection_fresh_lock_and_research/summaries/01_stalled-dispatch-detection-fix-summary.md",
+      "summary": "All six phases complete: dispatch-strand-probe.sh's --phase suppression, the new dispatch-return-meta-probe.sh resolution probe, postflight/watchdog pass-through, the idle-notice prose rewrite, and a clean redeploy with two self-caught defects fixed."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a stable research report whose premises were re-derived at plan time; every phase has concrete source-store file targets, a measured baseline, and a dependency-ordered wave assignment.",
-    "evidence": [
-      "validate-artifact.sh: PASS, 0 warnings",
-      "plan-file-scope-harvest.sh harvests 20 entries including the __WHOLE_TREE__ sentinel and .claude-extensions.json",
-      "baselines measured at starting commit b446e614602a0ad22dc5e506fc969d596274f958; gate 3 RED with 2 pre-existing drift FAILs, recorded"
-    ]
-  }
+  ]
 }

@@ -5,7 +5,7 @@
     {
       "project_number": 836,
       "project_name": "stalled_dispatch_detection_fresh_lock_and_research",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "description": "Close two measured gaps in orchestrate's stalled-dispatch detection: an idle dispatch holding a fresh lock is never flagged, and a healthy long research dispatch is flagged as stranded.\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree -- see rules/source-store-deploy-boundary.md). Edit at the mirrored path, then REDEPLOY via deploy-headless.sh with the bounded-wait idiom. No task-number references and no record-versioning language under agent-system/**.\n\nORIGIN: one /orchestrate run of three tasks in a consumer repository (session sess_1797163440_b70578).\n\nGAP A -- MISSED STALL. An implementation dispatch backgrounded a five-run verification, armed a Monitor, and ended its turn; its idle notification's own result text said it was waiting on that monitor. The verification finished and both completion notices were queued, but the dispatch did not act on them. MEASURED: idle for about 16 minutes with its final phase still in progress, no file written under its task directory for 19 minutes and no test process running, while dispatch-strand-probe.sh returned verdict `live`, lock_state `held-fresh`, evidence `heartbeat_fresh_or_no_lock`. The lead's idle-notice rule had recorded `idle_notice_observed` and proceeded, as written; nothing re-checked afterwards. Only an operator asking \"is anything running?\" surfaced it; a direct re-prompt of the same agent finished the task within minutes. The probe's three-signal conjunction cannot fire here by construction: the heartbeat term is false for as long as the lock is fresh, whatever the other two signals say. The Idle-Notice Variant in docs/architecture/orchestrate-state-machine.md takes that probe as its third trigger term, so the notice falls through and nothing re-arms a later check; the variant defers the work to that task's own Move 3, which an idle dispatch never reaches.\n\nGAP B -- FALSE ALARM. The dispatch watchdog wrote `{\"task\":229,\"dispatch_seq\":2,\"verdict\":\"stranded\",\"heartbeat_age_min\":38,\"evidence\":[\"heartbeat_stale\",\"artifact_quiescent\",\"commit_quiescent\"]}` for a research dispatch that returned `researched` normally nine minutes later. That dispatch ran about 35 live measurement probes and wrote its report once, at the end. A research or plan dispatch writes no artifact and makes no commit until it finishes, so all three signals hold for healthy work; in a repository whose specs tree is gitignored the commit-quiescence term is vacuous for those phases as well.\n\nWHAT THIS TASK OWES: research first -- the detection semantics are a design question, not a patch. (A) An idle notice for a dispatch whose return metadata for its own dispatch_seq is not yet written leads to a bounded re-check and, past a stated quiet interval, the existing stall re-prompt relay, independent of heartbeat age. (B) The stranded verdict for research and plan phases rests on a signal those phases actually emit while healthy, or its threshold is phase-aware, so a long quiet research round is not reported. Both changes keep the measured-conjunction principle the probe's header states: never bare staleness, never a process-name walk.\n\nRELATED OPEN RECORDS, NOT DUPLICATED HERE: same_turn_gate_runs_foreground, bounded_waiter_lint_beyond_rule_two and reground_foreground_wait_cap_and_idiom address why a dispatch ends its turn on a background wait (the cause of Gap A); stranded_research_task_detector concerns a task resting at researched with no landing target, a different sense of \"stranded\". This task is the detection side only.",
       "topic": "orchestrator",
@@ -35,7 +35,7 @@
       ],
       "dependencies": [],
       "created": "2026-12-13T16:36:38Z",
-      "last_updated": "2026-12-14T00:20:29Z",
+      "last_updated": "2026-12-14T02:25:15Z",
       "audit_override": "Operator confirmed creation after reviewing the audit: refines the completed idle-notice rule (lead_side_idle_notice_rule_and_watchdog_outer_bound) for the fresh-heartbeat case it does not reach, and names the three open bounded-waiter records as the cause side rather than duplicating them",
       "session_id": "sess_1797205600_935005",
       "route_verdict": {
@@ -74,6 +74,11 @@
           "path": "specs/836_stalled_dispatch_detection_fresh_lock_and_research/plans/01_stalled-dispatch-detection-fix.md",
           "type": "plan",
           "summary": "Six-phase plan: probe --phase suppression, a new return-metadata resolution probe, postflight pass-through, watchdog grammar plus return-metadata resolution, the idle-notice prose rewrite, and redeploy."
+        },
+        {
+          "path": "specs/836_stalled_dispatch_detection_fresh_lock_and_research/summaries/01_stalled-dispatch-detection-fix-summary.md",
+          "type": "summary",
+          "summary": "All six phases complete: dispatch-strand-probe.sh's --phase suppression, the new dispatch-return-meta-probe.sh resolution probe, postflight/watchdog pass-through, the idle-notice prose rewrite, and a clean redeploy with two self-caught defects fixed."
         }
       ],
       "next_artifact_number": 2,
@@ -81,7 +86,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 7
-      }
+      },
+      "completion_summary": "Closed both measured stalled-dispatch detection gaps by substituting .return-meta.json's own terminal-status/dispatch_seq state for the signals that could not fire: dispatch-strand-probe.sh now declines the stranded conjunction for research/plan, and both the lead's idle-notice re-check and the watchdog's dispatch_resolved() resolve via the new dispatch-return-meta-probe.sh rather than the handoff-only read. All six phases committed, deployed, and verified; two self-caused redeploy-time defects (a missing manifest.json registration, a SKILL.md budget-ceiling overage) were found and fixed in Phase 6."
     },
     {
       "project_number": 835,

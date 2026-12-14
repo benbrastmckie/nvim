@@ -13,7 +13,7 @@ next_project_number: 837
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,812,813,822,830,833,835,836 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,812,813,822,830,833,835 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,818,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,833 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,814,815 | 533,561,594,719,728,755,794,797 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,816,817 | 454,595,720,814,815 | neovim, orchestrator, agent-system |
@@ -65,7 +65,6 @@ next_project_number: 837
   └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
-836 [IMPLEMENTING] — Close two measured gaps in orchestrate's stalled-dispatch...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
@@ -136,12 +135,13 @@ next_project_number: 837
 ## Tasks
 
 ### 836. Stalled dispatch detection fresh lock and research
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
 - **Research**: [836_stalled_dispatch_detection_fresh_lock_and_research/reports/01_stalled-dispatch-detection-semantics.md]
 - **Plan**: [836_stalled_dispatch_detection_fresh_lock_and_research/plans/01_stalled-dispatch-detection-fix.md]
+- **Summary**: [836_stalled_dispatch_detection_fresh_lock_and_research/summaries/01_stalled-dispatch-detection-fix-summary.md]
 
 **Description**: Close two measured gaps in orchestrate's stalled-dispatch detection: an idle dispatch holding a fresh lock is never flagged, and a healthy long research dispatch is flagged as stranded.
 
