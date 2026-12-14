@@ -52,7 +52,7 @@ if [[ ! -d "$DEPLOY_SCRIPTS_SRC" ]]; then
 fi
 REQUIRED_SCRIPTS=(update-task-status.sh state-write.sh task-lock.sh generate-todo.sh
                    generate-task-order.sh update-plan-status.sh update-phase-status.sh
-                   deploy-root-guard.sh validate-state.sh)
+                   deploy-root-guard.sh validate-state.sh orchestrate-loop-guard-init.sh)
 for req in "${REQUIRED_SCRIPTS[@]}"; do
   if [[ ! -f "$DEPLOY_SCRIPTS_SRC/$req" ]]; then
     echo "ERROR: required deployed script missing: $DEPLOY_SCRIPTS_SRC/$req" >&2
@@ -1710,6 +1710,130 @@ else
   common_test_fail "SOURCE_STORE_SCRIPTS did not resolve against the external-source-store fixture (got '$EXTSTORE_RESOLVED')"
 fi
 rm -rf "$EXTSTORE_FIXTURE_ROOT"
+
+# =====================================================================
+# Case 22: --allow-planless-direct -- the sanctioned direct-completion transition for a
+# planless, never-dispatched task. Covers: (a) a planless never-dispatched task passes and
+# completes; (b) a plan-bearing task is refused naming precondition (a); (c) a planless task
+# with a nonzero dispatch_seq_counter is refused naming precondition (b); (d) the bare gate (no
+# flag, no signal) still refuses with exit 8 and writes nothing, unchanged by this addition.
+# =====================================================================
+common_test_info "=== Case 22: --allow-planless-direct (exit 8 preconditions) ==="
+
+# --- 22a: a planless, never-dispatched task passes and completes. Fresh fixture: not_started,
+# no plans/ dir, no .orchestrator-loop-guard at all (absent -> dispatch_seq_counter degrades to
+# 0 via orchestrate-loop-guard-init.sh --seed's own documented first-sight default). ---
+FIXTURE_ROOT="$WORKDIR/case22a"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 implement sess_test_c22asetup >/dev/null 2>&1 || true
+BEFORE_22A_STATUS="$(task_status)"
+UTS postflight 1 implement sess_test_c22a --allow-planless-direct \
+    >"$WORKDIR/c22a.out" 2>"$WORKDIR/c22a.err"
+rc22a=$?
+if [[ "$rc22a" -eq 0 ]]; then
+  st22a="$(task_status)"
+  if [[ "$BEFORE_22A_STATUS" == "implementing" && "$st22a" == "completed" ]]; then
+    common_test_pass "22a: --allow-planless-direct admits a planless never-dispatched task (implementing -> completed)"
+  else
+    common_test_fail "22a: expected implementing -> completed, got '$BEFORE_22A_STATUS' -> '$st22a'"
+  fi
+else
+  common_test_fail "22a: --allow-planless-direct postflight/implement exited nonzero ($rc22a, see $WORKDIR/c22a.err)"
+fi
+if grep -q "both preconditions held" "$WORKDIR/c22a.err"; then
+  common_test_pass "22a: stderr names both preconditions held"
+else
+  common_test_fail "22a: stderr does not name the preconditions-held notice (see $WORKDIR/c22a.err)"
+fi
+
+# --- 22b: a plan-bearing task is refused naming precondition (a). Fresh fixture with a plan
+# file under plans/ (mirrors Case 20's own plan-seeding pattern) -- never dispatched (no
+# .orchestrator-loop-guard), so precondition (b) alone would pass; (a) must be what refuses. ---
+FIXTURE_ROOT="$WORKDIR/case22b"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 implement sess_test_c22bsetup >/dev/null 2>&1 || true
+mkdir -p "$FIXTURE_ROOT/specs/001_fixture_task/plans"
+cat > "$FIXTURE_ROOT/specs/001_fixture_task/plans/01_fixture-plan.md" << 'PLANEOF'
+# Implementation Plan: Fixture Task
+
+- **Status**: [IMPLEMENTING]
+
+## Implementation Phases
+
+### Phase 1: First phase [COMPLETED]
+PLANEOF
+BEFORE_22B="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+UTS postflight 1 implement sess_test_c22b --allow-planless-direct \
+    >"$WORKDIR/c22b.out" 2>"$WORKDIR/c22b.err"
+rc22b=$?
+if [[ "$rc22b" -eq 8 ]]; then
+  common_test_pass "22b: a plan-bearing task is refused with exit 8"
+else
+  common_test_fail "22b: expected exit 8, got $rc22b (see $WORKDIR/c22b.err)"
+fi
+if grep -q "precondition (a) failed" "$WORKDIR/c22b.err"; then
+  common_test_pass "22b: the refusal names precondition (a)"
+else
+  common_test_fail "22b: the refusal does not name precondition (a) (see $WORKDIR/c22b.err)"
+fi
+AFTER_22B="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+if [[ "$BEFORE_22B" == "$AFTER_22B" ]]; then
+  common_test_pass "22b: state.json is byte-identical after the refusal (nothing written)"
+else
+  common_test_fail "22b: state.json changed despite the refusal, before='$BEFORE_22B' after='$AFTER_22B'"
+fi
+
+# --- 22c: a planless task with a NONZERO dispatch_seq_counter is refused naming precondition
+# (b). No plans/ dir at all, so precondition (a) alone would pass; the seeded loop-guard file's
+# dispatch_seq_counter must be what refuses. ---
+FIXTURE_ROOT="$WORKDIR/case22c"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 implement sess_test_c22csetup >/dev/null 2>&1 || true
+mkdir -p "$FIXTURE_ROOT/specs/001_fixture_task"
+cat > "$FIXTURE_ROOT/specs/001_fixture_task/.orchestrator-loop-guard" << 'EOF'
+{"dispatch_seq_counter": 2, "detected_defects": [], "infra_failures": 0}
+EOF
+BEFORE_22C="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+UTS postflight 1 implement sess_test_c22c --allow-planless-direct \
+    >"$WORKDIR/c22c.out" 2>"$WORKDIR/c22c.err"
+rc22c=$?
+if [[ "$rc22c" -eq 8 ]]; then
+  common_test_pass "22c: a planless task with a minted dispatch_seq is refused with exit 8"
+else
+  common_test_fail "22c: expected exit 8, got $rc22c (see $WORKDIR/c22c.err)"
+fi
+if grep -q "precondition (b) failed" "$WORKDIR/c22c.err"; then
+  common_test_pass "22c: the refusal names precondition (b)"
+else
+  common_test_fail "22c: the refusal does not name precondition (b) (see $WORKDIR/c22c.err)"
+fi
+AFTER_22C="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+if [[ "$BEFORE_22C" == "$AFTER_22C" ]]; then
+  common_test_pass "22c: state.json is byte-identical after the refusal (nothing written)"
+else
+  common_test_fail "22c: state.json changed despite the refusal, before='$BEFORE_22C' after='$AFTER_22C'"
+fi
+
+# --- 22d: the bare gate (no flag, no signal) still refuses with exit 8 and writes nothing --
+# this addition must not have weakened PHASE 0.4's own unconditional refusal. ---
+FIXTURE_ROOT="$WORKDIR/case22d"
+build_fixture_repo "$FIXTURE_ROOT"
+UTS preflight 1 implement sess_test_c22dsetup >/dev/null 2>&1 || true
+BEFORE_22D="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+UTS postflight 1 implement sess_test_c22d \
+    >"$WORKDIR/c22d.out" 2>"$WORKDIR/c22d.err"
+rc22d=$?
+if [[ "$rc22d" -eq 8 ]]; then
+  common_test_pass "22d: the bare gate (no --allow-planless-direct, no cooperative signal) still refuses with exit 8"
+else
+  common_test_fail "22d: expected exit 8, got $rc22d (see $WORKDIR/c22d.err)"
+fi
+AFTER_22D="$(jq -c '.active_projects[0]' "$FIXTURE_ROOT/specs/state.json")"
+if [[ "$BEFORE_22D" == "$AFTER_22D" ]]; then
+  common_test_pass "22d: state.json is byte-identical after the bare-gate refusal (nothing written)"
+else
+  common_test_fail "22d: state.json changed despite the bare-gate refusal, before='$BEFORE_22D' after='$AFTER_22D'"
+fi
 
 # =====================================================================
 # Real-tree contamination guard (delta check against the pre-suite baseline; see

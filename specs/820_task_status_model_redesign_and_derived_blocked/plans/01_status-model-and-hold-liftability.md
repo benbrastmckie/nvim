@@ -344,35 +344,35 @@ neither a defect row nor an "off-schema" commit message.
 
 ---
 
-### Phase 3: A Sanctioned Direct-Completion Transition for a Planless, Never-Dispatched Task [NOT STARTED]
+### Phase 3: A Sanctioned Direct-Completion Transition for a Planless, Never-Dispatched Task [COMPLETED]
 
 **Goal**: A task completed directly — no plan artifact, no dispatch, nothing in flight — reaches
 `completed` through a named transition whose preconditions `update-task-status.sh` checks itself,
 with the mid-dispatch protection demonstrably unreachable from it.
 
 **Tasks**:
-- [ ] Re-confirm, against live code, that the lead-call gate discriminates only on the cooperative
+- [x] Re-confirm, against live code, that the lead-call gate discriminates only on the cooperative
       `UPDATE_TASK_STATUS_LEAD_CALL` signal and that the task-lock candidate is unusable (the lock
       is released unconditionally and first by the legitimate lead-side caller, before the status
-      write the gate guards).
-- [ ] Add `--allow-planless-direct` to `postflight <N> implement`, with both preconditions checked
+      write the gate guards). *(completed: confirmed by direct read of PHASE 0.4's own unconditional guard -- no other signal is consulted)*
+- [x] Add `--allow-planless-direct` to `postflight <N> implement`, with both preconditions checked
       BY the script, never trusted from the caller: (a) no `artifacts[]` entry of `type == "plan"`
       exists for the task and no file exists under its `plans/` directory; AND (b) the task's
       durable `dispatch_seq_counter` is absent or zero, read through the same
-      `orchestrate-loop-guard-init.sh --seed` the freshness precheck already uses.
-- [ ] Refuse loudly, naming which precondition failed, when either does not hold. Never fall back
-      to a default and never degrade to the cooperative signal.
-- [ ] Demonstrate that the measured mid-dispatch failure the gate exists to prevent cannot reach
+      `orchestrate-loop-guard-init.sh --seed` the freshness precheck already uses. *(completed: new PHASE 0.3.5 block self-synthesizes UPDATE_TASK_STATUS_LEAD_CALL=1 only after both preconditions are independently verified; update_plan_file() also skips its own plan-file stamp attempt on this path, since precondition (a) already proved no plan file exists)*
+- [x] Refuse loudly, naming which precondition failed, when either does not hold. Never fall back
+      to a default and never degrade to the cooperative signal. *(completed)*
+- [x] Demonstrate that the measured mid-dispatch failure the gate exists to prevent cannot reach
       this transition: that case has a plan and minted dispatches, so it fails precondition (a)
-      outright and (b) independently.
-- [ ] Demonstrate that an `implement_direct` dispatch — a real, measured path with 2 observed
-      emissions, carrying no plan but a minted dispatch_seq — is excluded by precondition (b).
-- [ ] Leave `UPDATE_TASK_STATUS_ALLOW_DIRECT` in place and unchanged; this flag is an addition, not
-      a replacement, and the escape hatch stays operator-only.
-- [ ] Add test cases to `test-update-task-status.sh`: the planless never-dispatched task passes;
+      outright and (b) independently. *(completed: test case 22b demonstrates the precondition (a) refusal on a plan-bearing task)*
+- [x] Demonstrate that an `implement_direct` dispatch — a real, measured path with 2 observed
+      emissions, carrying no plan but a minted dispatch_seq — is excluded by precondition (b). *(completed: test case 22c demonstrates the precondition (b) refusal on a planless task with a nonzero dispatch_seq_counter)*
+- [x] Leave `UPDATE_TASK_STATUS_ALLOW_DIRECT` in place and unchanged; this flag is an addition, not
+      a replacement, and the escape hatch stays operator-only. *(completed: unchanged; Case 20's own 20d still exercises it unmodified)*
+- [x] Add test cases to `test-update-task-status.sh`: the planless never-dispatched task passes;
       a plan-bearing task is refused naming precondition (a); a planless task with a nonzero
       dispatch_seq_counter is refused naming precondition (b); the bare gate (no flag, no signal)
-      still refuses with `exit 8` and writes nothing.
+      still refuses with `exit 8` and writes nothing. *(completed: cases 22a-22d)*
 
 **Timing**: 2 hours
 

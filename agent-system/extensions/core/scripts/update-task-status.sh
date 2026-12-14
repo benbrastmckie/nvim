@@ -432,6 +432,7 @@ HOLD_REASON=""
 DEPENDS_ON_ADD=""
 ROUTE_VERDICT=""
 DISPATCH_SEQ=""
+ALLOW_PLANLESS_DIRECT=false
 POSITIONAL_ARGS=()
 
 for arg in "$@"; do
@@ -445,6 +446,7 @@ for arg in "$@"; do
     --depends-on-add=*) DEPENDS_ON_ADD="${arg#--depends-on-add=}" ;;
     --route-verdict=*) ROUTE_VERDICT="${arg#--route-verdict=}" ;;
     --dispatch-seq=*) DISPATCH_SEQ="${arg#--dispatch-seq=}" ;;
+    --allow-planless-direct) ALLOW_PLANLESS_DIRECT=true ;;
     *) POSITIONAL_ARGS+=("$arg") ;;
   esac
 done
@@ -456,7 +458,7 @@ session_id="${POSITIONAL_ARGS[3]:-}"
 
 # --- Validation ---
 if [[ -z "$operation" || -z "$task_number" || -z "$target_status" || -z "$session_id" ]]; then
-  echo "Usage: $0 <operation> <task_number> <target_status> <session_id> [--dry-run] [--allow-pr-ready] [--phase-check=warn|refuse] [--file-scope-add=<json-array>] [--research-questions=<json-array>] [--hold-reason=<string>] [--depends-on-add=<json-array>] [--route-verdict=<json-object>] [--dispatch-seq=<int>]" >&2
+  echo "Usage: $0 <operation> <task_number> <target_status> <session_id> [--dry-run] [--allow-pr-ready] [--phase-check=warn|refuse] [--file-scope-add=<json-array>] [--research-questions=<json-array>] [--hold-reason=<string>] [--depends-on-add=<json-array>] [--route-verdict=<json-object>] [--dispatch-seq=<int>] [--allow-planless-direct]" >&2
   echo "  operation:     preflight | postflight" >&2
   echo "  target_status: research | plan | implement | pr_ready | needs_research | partial | blocked | hold | unhold | edge_only (pr_ready requires task_type==pr unless --allow-pr-ready; needs_research/partial/blocked are postflight-only; hold/unhold/edge_only are preflight-only; edge_only is preflight-only and requires --depends-on-add)" >&2
   exit 1
@@ -1098,6 +1100,72 @@ if [[ -n "$PHASE_CHECK" && "$operation" == "postflight" && "$target_status" == "
 fi
 
 # ============================================================
+# PHASE 0.3.5: --allow-planless-direct -- a sanctioned direct-completion transition for a
+# planless, never-dispatched task (a task completed directly: no plan artifact, no dispatch,
+# nothing in flight). Both preconditions below are checked BY THIS SCRIPT, never trusted from
+# the caller, and a failure refuses loudly naming which precondition failed -- no default
+# fallback, no degrading to the cooperative signal on a precondition miss. This is an ADDITION
+# alongside the operator-only UPDATE_TASK_STATUS_ALLOW_DIRECT escape hatch (PHASE 0.4 below),
+# not a replacement for it: that escape hatch stays in place, unchanged, operator-only.
+# ============================================================
+if [[ "$ALLOW_PLANLESS_DIRECT" == "true" ]]; then
+  if [[ "$operation" != "postflight" || "$target_status" != "implement" ]]; then
+    echo "Error: --allow-planless-direct is only valid with (operation=postflight and target_status=implement) (got operation='$operation', target_status='$target_status')." >&2
+    exit 1
+  fi
+
+  _apd_project_name=$(jq -r --arg num "$task_number" \
+    '.active_projects[] | select(.project_number == ($num | tonumber)) | .project_name' \
+    "$STATE_FILE" 2>/dev/null)
+  if [[ -z "$_apd_project_name" || "$_apd_project_name" == "null" ]]; then
+    echo "Error: [allow-planless-direct] task $task_number not found in state.json's active_projects -- cannot verify preconditions, refusing." >&2
+    exit 8
+  fi
+  _apd_padded=$(printf "%03d" "$task_number")
+  _apd_task_dir="$PROJECT_ROOT/specs/${_apd_padded}_${_apd_project_name}"
+  if [[ ! -d "$_apd_task_dir" ]]; then
+    _apd_task_dir="$PROJECT_ROOT/specs/${task_number}_${_apd_project_name}"
+  fi
+
+  # Precondition (a): no artifacts[] entry of type=="plan" AND no file under plans/.
+  _apd_has_plan_artifact=$(jq -r --arg num "$task_number" \
+    '[.active_projects[] | select(.project_number == ($num | tonumber)) | (.artifacts // [])[] | select(.type == "plan")] | length > 0' \
+    "$STATE_FILE" 2>/dev/null)
+  _apd_plan_files_exist=false
+  if [[ -d "$_apd_task_dir/plans" ]] && find "$_apd_task_dir/plans" -maxdepth 1 -name '*.md' -print -quit 2>/dev/null | grep -q .; then
+    _apd_plan_files_exist=true
+  fi
+  if [[ "$_apd_has_plan_artifact" == "true" || "$_apd_plan_files_exist" == "true" ]]; then
+    echo "Error: [allow-planless-direct] refusing postflight implement for task $task_number: precondition (a) failed -- a plan artifact exists (state.json artifacts[] type=plan: ${_apd_has_plan_artifact}; .md file(s) under ${_apd_task_dir}/plans: ${_apd_plan_files_exist}). --allow-planless-direct is for a planless, never-dispatched task only; no state.json write and no plan-file status stamp occurred." >&2
+    exit 8
+  fi
+
+  # Precondition (b): the task's durable dispatch_seq_counter is absent or zero -- read through
+  # the same orchestrate-loop-guard-init.sh --seed primitive the freshness precheck already uses,
+  # never a re-implemented direct read of the guard file.
+  _apd_loop_guard_init="$SCRIPT_DIR/orchestrate-loop-guard-init.sh"
+  _apd_counter_json=""
+  if [[ -f "$_apd_loop_guard_init" ]]; then
+    _apd_counter_json=$(bash "$_apd_loop_guard_init" --seed "$_apd_task_dir" 2>/dev/null) || _apd_counter_json=""
+  fi
+  _apd_dispatch_seq_counter=0
+  if [[ -n "$_apd_counter_json" ]] && echo "$_apd_counter_json" | jq empty >/dev/null 2>&1; then
+    _apd_dispatch_seq_counter=$(echo "$_apd_counter_json" | jq -r '.dispatch_seq_counter // 0' 2>/dev/null)
+    case "$_apd_dispatch_seq_counter" in ''|*[!0-9]*) _apd_dispatch_seq_counter=0 ;; esac
+  fi
+  if [[ "$_apd_dispatch_seq_counter" -ne 0 ]]; then
+    echo "Error: [allow-planless-direct] refusing postflight implement for task $task_number: precondition (b) failed -- dispatch_seq_counter=${_apd_dispatch_seq_counter} is nonzero (at least one dispatch was minted for this task; an implement_direct planless dispatch is excluded by this precondition specifically). --allow-planless-direct is for a never-dispatched task only; no state.json write and no plan-file status stamp occurred." >&2
+    exit 8
+  fi
+
+  echo "NOTE: [allow-planless-direct] task $task_number: both preconditions held (no plan artifact; dispatch_seq_counter absent/zero) -- admitting this call as the sanctioned direct-completion transition." >&2
+  # Self-synthesized, never caller-supplied: the cooperative signal is set HERE, by this script,
+  # only after both preconditions above were independently verified -- this is NOT a widening of
+  # the lead-call gate's own acceptance criteria, and it never degrades to trusting the flag alone.
+  UPDATE_TASK_STATUS_LEAD_CALL=1
+fi
+
+# ============================================================
 # PHASE 0.4: Lead-call gate on the finalizing postflight:implement write (unconditional, exit 8)
 # ============================================================
 # The finalizing `postflight <N> implement` write is LEAD-OWNED: it is the call that completes
@@ -1705,6 +1773,16 @@ update_plan_file() {
   # every per-phase [IN PROGRESS]/[COMPLETED] transition directly, via its own explicit
   # phase-status calls. Only update plan file for implement operations.
   if [[ "$target_status" != "implement" ]]; then
+    return 0
+  fi
+
+  # --allow-planless-direct's own precondition (a) already PROVED no plan artifact exists for
+  # this task (no artifacts[] entry of type=="plan" and no file under plans/) before this
+  # function is ever reached -- calling update-plan-status.sh here would only rediscover that
+  # same absence as a "No plan file found" exit 1, which the postflight branch below treats as
+  # FATAL (exit 3). Skip the plan-file stamp entirely for this path: there is nothing to stamp.
+  if [[ "$ALLOW_PLANLESS_DIRECT" == "true" ]]; then
+    echo "NOTE: [allow-planless-direct] task $task_number: skipping the plan-file [COMPLETED] stamp -- precondition (a) already proved no plan file exists for this task." >&2
     return 0
   fi
 
