@@ -5,7 +5,7 @@
   - **Maturity**: 4/5 milestones closed, 0/2 tasks done
   - **Gate**: Every route from a work branch to review except /slice is deleted, the containment and commit-layer chain the open backlog waits behind is closed, and the residue deletion left -- skill-email-cleanup's Stage 7 harvest still reading a substrate the memory extension owned -- is gone.
 - **/orchestrate is the only lifecycle entry point, and token-cheap**: `/orchestrate` is the only lifecycle entry point, and it is token-cheap by construction: delegate, read back compact verdicts, ask the user only when a decision is genuinely the user's. `MAX_TASKS` is 8, enforced in `commands/orchestrate.md`.
-  - **Maturity**: 2/4 milestones closed, 1/11 tasks done
+  - **Maturity**: 2/4 milestones closed, 6/11 tasks done
   - **Gate**: No lifecycle entry point except /orchestrate remains; a cycle delegates, reads back compact verdicts, and asks the user only when a decision is genuinely the user's; no dispatch strands or is paid for and returns nothing; and MAX_TASKS stays bounded at 8, enforced in commands/orchestrate.md.
 - **Counts and rosters are generated, never transcribed**: Counts and rosters are generated (`generate-task-order.sh --print`, `roadmap-integration.sh --regenerate`, `orchestrate-suggest-next-batch.sh --next-batch`). Never transcribe one here; read the generated dashboard instead.
   - **Maturity**: mature -- 1/1 milestones closed, 0/0 tasks done
@@ -17,7 +17,7 @@
 | Milestone | Status | Tasks done | Review |
 |---|---|---|---|
 | [M28: A value the system was handed, silently discarded](#milestone-m28) | planned | 2/2 | prepared |
-| [M30: What a dispatch reports about itself, and what each phase costs](#milestone-m30) | planned | 0/5 | none |
+| [M30: What a dispatch reports about itself, and what each phase costs](#milestone-m30) | planned | 5/5 | none |
 | [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 1/6 | none |
 | [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 0/3 | none |
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 0/2 | none |
@@ -51,10 +51,14 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-13T17:37:47Z -- session sess_1797180235_171884
+Recorded 2026-12-14T12:17:53Z -- session sess_1797216243_7bfc54
 
 ```
-834 completed       Make a failed module non-fatal to an offload run
+794 completed       reduce_orchestrate_per_phase_overhead
+809 completed       Surface a blocked task's own reason on the first cycle instead of dropping it...
+814 completed       revision_cannot_rebrief_live_dispatch
+816 completed       return_metadata_state_claim_freshness
+820 completed       Redesign the task-status model and derive BLOCKED for dependency-gated tasks
 ```
 
 ### Dispatch order
@@ -66,11 +70,11 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 718, 730, 745, 747, 754, 757, 768, 775, 808, 809, 812, 813, 822, 830, 833, 835, 836
-2. 561, 566, 576, 594, 605, 655, 672, 679, 686, 719, 728, 749, 755, 794, 797, 801, 818, 824
-3. 454, 595, 720, 729, 769, 798, 814, 815
-4. 596, 641, 721, 816, 817
-5. 642, 722, 820
+1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 686, 718, 730, 745, 747, 754, 757, 768, 775, 808, 812, 813, 822, 830, 833
+2. 561, 566, 576, 594, 605, 655, 672, 679, 719, 728, 749, 755, 797, 801, 815, 818, 824
+3. 454, 595, 720, 729, 769, 798, 817
+4. 596, 641, 721
+5. 642, 722
 
 See also: [Rules, conventions and repo context](#roadmap-context)
 
@@ -90,20 +94,11 @@ Close two measured silent losses in core: a state write whose spilled binding re
 
 Make /orchestrate's account of its own work true and cheap: a skip verdict that reaches the operator instead of three silent cycles, scaffolding paid once per task rather than once per phase, a revision that reaches a live dispatch, and a dependency-gated task that reads BLOCKED.
 
-- **Progress**: planned -- 0/1 batches, 0/5 tasks done -- 809 leads and is ready; the chain is serialized on the planner and the postflight every member rewrites, so one dispatch carries it.
+- **Progress**: planned -- 1/1 batches, 5/5 tasks done -- 809 leads and is ready; the chain is serialized on the planner and the postflight every member rewrites, so one dispatch carries it.
 - **Review**: none
 - **Gate**: A solo /orchestrate on a blocked task reports its own reason on the first cycle; fixed per-phase overhead is paid once per task, with phase counts driven by the ordering constraints actually present; a revision rebriefs a live dispatch rather than stranding it; return metadata carries a state claim a later reader can check for freshness; and a dependency-gated task reads BLOCKED.
 
-**Batch 1** -- One serialized chain: the dropped triage verdict, the per-phase cost, then the status-model redesign
-
-```
-/orchestrate 809, 794, 814, 816, 820
-794 blocked:809     reduce_orchestrate_per_phase_overhead
-814 blocked:794     revision_cannot_rebrief_live_dispatch
-816 blocked:794,814 return_metadata_state_claim_freshness
-820 blocked:809,816 Redesign the task-status model and derive BLOCKED for dependency-gated tasks
-809 ready           Surface a blocked task's own reason on the first cycle instead of dropping it...
-```
+**Batch 1** (done) -- One serialized chain: the dropped triage verdict, the per-phase cost, then the status-model redesign
 
 <a id="milestone-m17"></a>
 ## M17: The bounded wait: no stranded dispatch, no self-refusing contract
@@ -162,10 +157,10 @@ Settle which paths a phase commit may drop and from which root, detect a phase t
 
 **Batch 2** -- The generated-path declaration alone: it waits on 833 above and on the triage repair
 
-No command until 809, 833 land -- blocked by out-of-batch predecessors not in this batch.
+No command until 833 lands -- blocked by an out-of-batch predecessor not in this batch.
 
 ```
-655 blocked:809,833 Declare generated paths so they collapse in review
+655 blocked:833     Declare generated paths so they collapse in review
 ```
 
 <a id="milestone-m27"></a>
@@ -181,7 +176,7 @@ Make remote solving economical rather than one rental per target: one warm machi
 
 ```
 /orchestrate 812, 822
-812 ready           cross_task_warm_solving_queue
+812 IN FLIGHT       cross_task_warm_solving_queue
 822 ready           plan_phase_solving_site_declaration_enforcement
 810 done            multi_target_offload_run_one_warm_machine
 ```
@@ -495,11 +490,9 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 808 PARTIAL         Account for the rented machine solving one control nearly three times slower ...   <- premise refuted by its own research (two encodings compared, not one target); parked, and never co-batched with compute-heavy siblings
 797 blocked:745     A command that answers which batch to run next, scoped to a goal and ranked b...   <- the /next door and ranking follow the topic ruling it needs; left out of that batch because a new command is not a self-description defect
 798 blocked:797     A task can name a prerequisite in another repository, surfaced but never gating   <- follows 797 by edge; there is no batch surface to say a cross-repository prerequisite out loud until that command lands
-815 blocked:533,794 memory_precondition_before_local_build   <- waits on the per-phase overhead work and the build-guard replay hole, which sit in different milestones, so no batch is dependency-closed over it
-817 blocked:533,794,815  halted_dispatch_is_resumable_not_terminal   <- same split predecessors as 815, and serialized behind it on lake-build-guard.sh and task-lock.md
+815 blocked:533     memory_precondition_before_local_build   <- waits on the per-phase overhead work and the build-guard replay hole, which sit in different milestones, so no batch is dependency-closed over it
+817 blocked:533,815 halted_dispatch_is_resumable_not_terminal   <- same split predecessors as 815, and serialized behind it on lake-build-guard.sh and task-lock.md
 818 blocked:559     Evaluate and narrowly integrate the Jev decision model into the agent harness   <- shares 559's audit-task-proposals territory and follows it by edge; left out of that batch because a decision-model integration is not a self-description defect
 824 blocked:593     reconcile_light_tier_plan_size_target_with_per_site_edit_lists   <- waits on 593 and shares plan-format.md with the whole Challenge chain, a declared hub path, so nothing admissible can batch with it until that chain lands
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...   <- edit targets are the sf1-engine TUI and the dotfiles service defaults, outside this repository, so no batch here can carry it
-835 ready           fix_orchestrate_and_task_creation_surface_defects
-836 ready           stalled_dispatch_detection_fresh_lock_and_research
 ```
