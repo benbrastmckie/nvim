@@ -6,7 +6,7 @@ next_project_number: 837
 
 ## Task Order
 
-*Updated 2026-12-13. Generated from state.json dependency graph.*
+*Updated 2026-12-14. Generated from state.json dependency graph.*
 
 **Goal**: Make specs/ROADMAP.md generated (306, 307, 308, 313) so planning stops drifting, then push consent and admission posture.
 
@@ -30,7 +30,7 @@ next_project_number: 837
 745 [RESEARCHED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
-835 [RESEARCHING] — Fix four small, independently measured defects in the core...
+835 [RESEARCHED] — Fix four small, independently measured defects in the core...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 820 [NOT STARTED] — Redesign the task-status model and derive BLOCKED for...
@@ -65,7 +65,7 @@ next_project_number: 837
   └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
-836 [RESEARCHING] — Close two measured gaps in orchestrate's stalled-dispatch...
+836 [PLANNING] — Close two measured gaps in orchestrate's stalled-dispatch...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
@@ -115,7 +115,7 @@ next_project_number: 837
 
 ### Orchestrate Triage
 
-809 [PLANNING] — Surface a blocked task's own reason on the first cycle...
+809 [IMPLEMENTING] — Surface a blocked task's own reason on the first cycle...
   └─ 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
 
 ### Nix Extension
@@ -129,17 +129,18 @@ next_project_number: 837
 ### Cloud Offload
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
-812 [RESEARCHED] — Drain a whole batch's cloud-sited solving work through one...
+812 [PLANNING] — Drain a whole batch's cloud-sited solving work through one...
 
 ### Uncategorized
 
 ## Tasks
 
 ### 836. Stalled dispatch detection fresh lock and research
-- **Status**: [RESEARCHING]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
+- **Research**: [836_stalled_dispatch_detection_fresh_lock_and_research/reports/01_stalled-dispatch-detection-semantics.md]
 
 **Description**: Close two measured gaps in orchestrate's stalled-dispatch detection: an idle dispatch holding a fresh lock is never flagged, and a healthy long research dispatch is flagged as stranded.
 
@@ -158,10 +159,11 @@ RELATED OPEN RECORDS, NOT DUPLICATED HERE: same_turn_gate_runs_foreground, bound
 ---
 
 ### 835. Fix orchestrate and task creation surface defects
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
+- **Research**: [835_fix_orchestrate_and_task_creation_surface_defects/reports/01_orchestrate-task-surface-defects.md]
 
 **Description**: Fix four small, independently measured defects in the core extension's orchestrate and task-creation surfaces.
 
@@ -692,7 +694,7 @@ The extension's content lints pass; every changed file is a source-store path, n
 ---
 
 ### 812. Cross task warm solving queue
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 810, Task 827
@@ -717,11 +719,12 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 809. Surface a blocked task's own reason on the first cycle instead of dropping its triage verdict
-- **Status**: [PLANNING]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: orchestrate-triage
 - **Dependencies**: None
 - **Research**: [809_blocked_task_reason_reaches_operator/reports/01_blocked-reason-triage-fix.md]
+- **Plan**: [809_blocked_task_reason_reaches_operator/plans/01_blocked-reason-triage-fix.md]
 
 **Description**: A solo /orchestrate on a task whose status is `blocked` with an empty `dependencies[]` array dispatches nothing, reports no reason, and burns three silent cycles before stopping on a `convergence_guard` verdict whose cause list omits the actual cause. The operator gets no signal that the task needs a human.
 
