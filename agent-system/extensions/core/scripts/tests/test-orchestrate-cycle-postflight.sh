@@ -2553,6 +2553,15 @@ if [ "$(jqf '.infra_exempt_cycle')" = "false" ]; then
 else
   common_test_fail "invariant: expected infra_exempt_cycle=false for an off-schema status, got: $LAST_STDOUT"
 fi
+# A genuinely off-schema dispatch_status (distinct from the META_SUPERSEDED_NOOP no-op fixture
+# above, which has decline_reason set but no handoff at all) still falls through to the off-
+# schema commit message -- the new decline_reason guard must not widen to swallow this case.
+inv705_commit_subject=$(cd "$WORKDIR" && git log -1 --format=%s)
+if [[ "$inv705_commit_subject" == *"orchestration dispatch off-schema"* ]]; then
+  common_test_pass "invariant: a genuinely off-schema dispatch_status still yields the off-schema commit message"
+else
+  common_test_fail "invariant: expected the off-schema commit message, got: '$inv705_commit_subject'"
+fi
 # Cross-check, same sandbox: a genuine IN-VOCABULARY dispatch_status="failed" (a present, fresh,
 # correctly-seq'd handoff -- the ordinary "the dispatched agent reported it failed" case) must
 # NOT set halt=true, or every caller's loop-control would incorrectly stop the whole invocation
@@ -6366,6 +6375,18 @@ if echo "$LAST_STDERR" | grep -qi "dispatch_seq mismatch\|the real fault is agen
   common_test_fail "fixture (META_SUPERSEDED): stderr must never read as a mismatch/agent-fault attribution for this case"
 else
   common_test_pass "fixture (META_SUPERSEDED): stderr carries no mismatch/agent-fault attribution"
+fi
+# Commit-message half (reproduced live before the fix, per the plan's own reproduction task):
+# dispatch_status is never assigned on this path (recovery declined before the assignment), so
+# the commit-message `case "$dispatch_status" in ... *)` catch-all previously fell to
+# "task N: orchestration dispatch off-schema" -- a benign no-op mischarged as off-schema. The
+# fix recognizes decline_reason == META_SUPERSEDED_NOOP ahead of that case and emits a message
+# naming the benign outcome instead.
+ms_commit_subject=$(cd "$WORKDIR" && git log -1 --format=%s)
+if [[ "$ms_commit_subject" == *"off-schema"* ]]; then
+  common_test_fail "fixture (META_SUPERSEDED): commit message must not read off-schema for a correctly-aborted no-op, got: '$ms_commit_subject'"
+else
+  common_test_pass "fixture (META_SUPERSEDED): commit message does not read off-schema for a correctly-aborted no-op (got: '$ms_commit_subject')"
 fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════

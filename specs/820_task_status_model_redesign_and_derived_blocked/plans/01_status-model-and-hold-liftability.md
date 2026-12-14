@@ -296,31 +296,31 @@ while the three genuinely terminal statuses and the counter axis behave exactly 
 
 ---
 
-### Phase 2: Stop Charging a Correctly-Aborted Superseded Dispatch [NOT STARTED]
+### Phase 2: Stop Charging a Correctly-Aborted Superseded Dispatch [COMPLETED]
 
 **Goal**: A dispatch that declined to write a handoff exactly as its own contract requires produces
 neither a defect row nor an "off-schema" commit message.
 
 **Tasks**:
-- [ ] Reproduce the exact scenario live before changing anything: drive a dispatch that aborts via
+- [x] Reproduce the exact scenario live before changing anything: drive a dispatch that aborts via
       the freshness precheck as SUPERSEDED (the counter axis is the cheapest trigger), then run
       `orchestrate-cycle-postflight.sh` against it and capture both the defect-store state and the
-      commit message actually produced.
-- [ ] Record the reproduction result as the acceptance evidence for the defect-row half. The
+      commit message actually produced. *(completed: the META_SUPERSEDED fixture in test-orchestrate-cycle-postflight.sh was extended with a commit-subject assertion and run pre-fix; captured commit subject was literally `task 920: orchestration dispatch off-schema`)*
+- [x] Record the reproduction result as the acceptance evidence for the defect-row half. The
       `META_SUPERSEDED_NOOP` arms are expected to suppress it already; confirm rather than assume,
-      and if confirmed, make no code change on that half.
-- [ ] Fix the commit-message half: `$dispatch_status` is never assigned on this path (recovery
+      and if confirmed, make no code change on that half. *(completed: confirmed by the fixture's pre-existing passing assertions -- 0 detected_defects, 0 infra_failures, no status transition, verdict=defer -- all passed unchanged; no code change made to that half)*
+- [x] Fix the commit-message half: `$dispatch_status` is never assigned on this path (recovery
       declines before the assignment), so the message falls to the `*)` off-schema arm. Make the
       message selection recognise the superseded no-op — preferring a discriminator already in
       scope (`$decline_reason == "META_SUPERSEDED_NOOP"`, or the resolved `defer` verdict) over
       inventing a new signal — and emit a message naming the benign outcome rather than
-      "off-schema".
-- [ ] Confirm the `modified_count -eq 0` branch's behaviour is understood and stated: it prints a
-      WARNING and does not skip the commit, which is why the message matters.
-- [ ] Add test cases to `test-orchestrate-cycle-postflight.sh`: a superseded no-op yields
+      "off-schema". *(completed: an `if [ "$decline_reason" = "META_SUPERSEDED_NOOP" ]` guard now precedes the dispatch_status case switch)*
+- [x] Confirm the `modified_count -eq 0` branch's behaviour is understood and stated: it prints a
+      WARNING and does not skip the commit, which is why the message matters. *(completed: confirmed by direct read -- the branch at the modified_files loop only echoes a WARNING to stderr and falls through to the unconditional commit below, which is exactly why the message selection mattered for this no-op path)*
+- [x] Add test cases to `test-orchestrate-cycle-postflight.sh`: a superseded no-op yields
       `verdict="defer"`, no `system-defect-record.sh` call, no detected-defect append, no
       artifact-round advancement, and a commit message that is not the off-schema one; a genuinely
-      off-schema `dispatch_status` still yields the off-schema message and its defect charge.
+      off-schema `dispatch_status` still yields the off-schema message and its defect charge. *(completed: commit-subject assertion added to the META_SUPERSEDED fixture; a second commit-subject assertion added to the existing genuinely-off-schema invariant fixture (candidate #705) confirming it still reads off-schema)*
 
 **Timing**: 1.5 hours
 

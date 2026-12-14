@@ -2612,6 +2612,18 @@ if is_live && [ "$research_gate_failed" != "true" ]; then
   fi
 
   commit_body=""
+  if [ "${decline_reason:-}" = "META_SUPERSEDED_NOOP" ]; then
+    # A dispatch that correctly recognized its own supersession at the freshness precheck and
+    # aborted before doing any work (per context/contracts/dispatch-freshness-precheck.md) never
+    # assigns $dispatch_status -- it stays at its "" initialization, because recovery declines
+    # before the `dispatch_status="$out_recovered_reported_status"` assignment. Without this arm
+    # the case switch below falls through every named branch to the `*)` off-schema catch-all,
+    # mischarging a benign no-op as "orchestration dispatch off-schema". Prefer the discriminator
+    # already in scope here (decline_reason) over inventing a new signal; this mirrors the
+    # verdict resolution's own `elif [ "$decline_reason" = "META_SUPERSEDED_NOOP" ]` arm above,
+    # which already resolves verdict="defer" for the exact same case.
+    commit_message="task ${task_number}: dispatch ${expected_dispatch_seq:-<unknown>} correctly declined as superseded (cycle ${cycle_count})"
+  else
   case "$dispatch_status" in
     researched) commit_message="task ${task_number}: complete research" ;;
     planned)    commit_message="task ${task_number}: create implementation plan" ;;
@@ -2637,6 +2649,7 @@ if is_live && [ "$research_gate_failed" != "true" ]; then
     needs_research) commit_message="task ${task_number}: request research (needs_research)" ;;
     *) commit_message="task ${task_number}: orchestration dispatch off-schema" ;;
   esac
+  fi
 
   # No per-call-site >&2: git-commit-scoped.sh prints its own commit summary to STDOUT, which
   # would otherwise corrupt this script's own single-JSON-line stdout contract (every caller of
