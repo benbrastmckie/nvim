@@ -423,7 +423,24 @@ in the fixture's own wrapper, or `set -x` line counting), not by trusting the st
 
 ---
 
-### Phase 4: Re-Measure Both Probe Artifacts Against the Optimized System [PARTIAL]
+### Phase 4: Re-Measure Both Probe Artifacts Against the Optimized System [COMPLETED WITH EXCLUSIONS]
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|---|---|---|
+| Clean re-timing of `test-gate-cache-equivalence.sh` | The only attempt ran under concurrent third-party load and is void by this phase's own judgment, not a baseline. The host carries persistent, un-quiesceable load from other repositories' work, so no in-repo change can clear the gate. | Attempt measured 576.6s with load at 3.26-3.86 immediately after; the revised gate requires all three `/proc/loadavg` windows at or below 2.0, and the host read `2.59 1.70 2.59` at exclusion time. |
+| `suite-cost-hints.txt` regeneration (`--regen-hints --skip-gate-measure`) | Blocked behind the same idleness gate. A contaminated regeneration would actively mislead `--max-cost` and `run-all.sh`'s scheduler, so a stale-and-openly-recorded artifact is the correct resting state. | Deferred at the Phase 4 decision point with load 3.26-3.86; the file still sums to the pre-optimization 1,406,493 ms. |
+| `gate-cost-model.csv` regeneration | Same gate, same reasoning. | Still a single-row, `gate8`-only model dated 2026-10-19. |
+| Realized-total-saving figure | Derives arithmetically from the two regenerations above; cannot be computed without them. | The two trustworthy figures remain the stale 543.0s hint row (2026-10-16) and `test-verify-deploy-gate-selection-crash-net.sh` at 78.68s, measured clean. |
+
+This phase takes the terminal exit its own escalation ladder names rather than retrying: the
+ladder's third-dispatch arm prescribes closing Phase 4 permanently and filing the remainder as a
+task whose single precondition is a confirmed-idle host. None of the four excluded items is
+abandoned -- each is carried into that successor record. The exclusions record a host-availability
+limit, not a defect in the work, and none of the plan's four named non-remedies (raising the
+threshold, skipping the guard, hand-editing an artifact, interfering with another session's
+processes) was used to get past the gate.
 
 **Goal**: `gate-cost-model.csv` and `suite-cost-hints.txt` carry fresh, idle-validated figures
 describing the post-optimization system, and the realized saving on the two expensive suites is
