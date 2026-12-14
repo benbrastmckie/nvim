@@ -13,7 +13,7 @@ next_project_number: 837
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,754,757,768,775,808,812,813,820,822,830,833,835 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,754,757,768,775,808,812,813,820,822,830,833 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,719,728,749,755,797,801,815,818,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,833 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,817 | 561,594,719,728,755,797,815 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
@@ -31,7 +31,6 @@ next_project_number: 837
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
 820 [IMPLEMENTING] — Redesign the task-status model and derive BLOCKED for...
-835 [IMPLEMENTING] — Fix four small, independently measured defects in the core...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 
@@ -151,7 +150,7 @@ RELATED OPEN RECORDS, NOT DUPLICATED HERE: same_turn_gate_runs_foreground, bound
 ---
 
 ### 835. Fix orchestrate and task creation surface defects
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -254,7 +253,8 @@ WHAT THIS TASK OWES. A declared-uncommittable input the script can actually read
 ---
 
 ### 824. Reconcile light tier plan size target with per site edit lists
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #593 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system-quality
 - **Dependencies**: Task 593
@@ -434,7 +434,8 @@ A held record (`two_root_classification_of_remaining_consumers`) also declares `
 ---
 
 ### 818. Evaluate and narrowly integrate the Jev decision model into the agent harness
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #559 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 559
@@ -505,7 +506,8 @@ Any new script passes the repo's shellcheck gate and carries its own suite in th
 ---
 
 ### 817. Halted dispatch is resumable not terminal
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #533 (not_started)
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 533, Task 794, Task 815
@@ -576,7 +578,8 @@ DONE WHEN return metadata can express the freshness of a state claim, postflight
 ---
 
 ### 815. Memory precondition before local build
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #533 (not_started)
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 794, Task 533
@@ -767,7 +770,8 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 801. Himalaya docs current design
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #718 (not_started)
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: Task 718
@@ -777,7 +781,8 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 798. A task can name a prerequisite in another repository, surfaced but never gating
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #797 (not_started)
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 797
@@ -787,7 +792,8 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 797. A command that answers which batch to run next, scoped to a goal and ranked by priority
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #745 (researched)
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 745, Task 789
@@ -857,7 +863,8 @@ Done when a fresh sf1-dev launch from nvim (<leader>as) shows no banner lines, n
 ---
 
 ### 769. Bring the orchestrator eager-load budget back under baseline, trim before bump
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #755 (not_started)
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 755
@@ -929,7 +936,8 @@ CONFIRMING CONTRAST, same script and same caller, only document size differing. 
 ---
 
 ### 755. State merging explicitly in pr-prohibition.md instead of leaving it inferable from rationale
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #754 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 754
@@ -991,7 +999,8 @@ BACKLOG AUDIT: both this proposal and its companion rule task returned covered-b
 ---
 
 ### 749. Record that coherence governs slice boundaries and size is descriptive
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #747 (not_started)
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 747
@@ -1166,7 +1175,8 @@ Done when an active repository with a `disabled` exact-path entry is left untouc
 
 ### 729. Generalize cslib's /vet into a repo-agnostic standards-conformance gate in core
 - **Effort**: large (3-6 hours)
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #728 (not_started)
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 728
@@ -1220,7 +1230,8 @@ A repo-agnostic standards-conformance gate is live in core with no hardcoded rep
 
 ### 728. Promote the Mathlib lint/CI toolchain cluster from cslib into the lean extension
 - **Effort**: medium (1-3 hours)
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #530 (not_started)
 - **Task Type**: meta
 - **Topic**: extensions
 - **Dependencies**: Task 530, Task 734
@@ -1275,7 +1286,8 @@ Four files (plus the partial fifth) are live under agent-system/extensions/lean/
 ---
 
 ### 722. Port retained tests, verify, and retire the himalaya tree
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #721 (not_started)
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: Task 721
@@ -1331,7 +1343,8 @@ The retained tests pass; the new surface loads headless; the himalaya tree and i
 ---
 
 ### 721. Rewire the leader-m email keymaps and which-key surface
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #720 (not_started)
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: Task 720
@@ -1383,7 +1396,8 @@ No <leader>m binding points at a removed Himalaya surface; the three retained bi
 ---
 
 ### 720. Port the preserved email UI layer onto the notmuch adapter
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #719 (not_started)
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: Task 719
@@ -1435,7 +1449,8 @@ Every module on the port manifest's preserve list runs against the adapter with 
 ---
 
 ### 719. Install notmuch.nvim and build the notmuch data-layer adapter
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #718 (not_started)
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: Task 718
@@ -1570,7 +1585,8 @@ VERIFICATION CRITERIA THIS TASK OWNS:
 ---
 
 ### 679. Sapience collaborator setup for plain claude code
-- **Status**: [RESEARCHED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is RESEARCHED, held by task #730 (partial)
 - **Task Type**: meta
 - **Topic**: sapience
 - **Dependencies**: Task 677, Task 678, Task 682, Task 683, Task 730
@@ -1612,7 +1628,8 @@ VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION b
 ---
 
 ### 672. Classify every remaining project-root consumer as code-root, state-root or both
-- **Status**: [HOLD]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is HOLD, held by task #670 (hold)
 - **Held**: 2026-11-23
 - **Task Type**: meta
 - **Topic**: orchestrator
@@ -1702,7 +1719,8 @@ VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION b
 ---
 
 ### 655. Declare generated paths so they collapse in review
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #833 (not_started)
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 513, Task 517, Task 553, Task 598, Task 654, Task 657, Task 688, Task 701, Task 717, Task 789, Task 809, Task 833
@@ -1754,7 +1772,8 @@ VERIFICATION. The declared generated paths render collapsed in review. Nothing t
 ---
 
 ### 642. Re-propagate the amended bounded-wait contract bullets to the carrying agent contracts and reconcile the lint checks
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #641 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 641
@@ -1849,7 +1868,8 @@ them need the mechanical pass.
 ---
 
 ### 641. Re-ground the documented foreground-wait cap and make the bounded-waiter idiom survive a long wait
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #454 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 454, Task 561
@@ -1994,7 +2014,8 @@ TERRITORY CONTENTION: none. No open record in this repository declares
 ---
 
 ### 605. Flag an advisory known-failures roster row whose named suite now passes
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #586 (partial)
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 476, Task 523, Task 586, Task 604
@@ -2138,7 +2159,8 @@ missing check. Verify the live roster contents before relying on any count state
 
 ### 596. Separate generator-written files from hand-edited read-only scope declarations
 - **Effort**: medium
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #593 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 593, Task 594, Task 595, Task 597, Task 599
@@ -2264,7 +2286,8 @@ not be carried across.
 
 ### 595. Define Goal Polarity semantics for decision-gate plans
 - **Effort**: medium
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #593 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 539, Task 593, Task 594, Task 597, Task 599
@@ -2376,7 +2399,8 @@ not be carried across.
 
 ### 594. Size symmetric-pair phases and iteration obligations separately
 - **Effort**: medium
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #593 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 593, Task 597, Task 599
@@ -2694,7 +2718,8 @@ named explicitly. Converting a slow check into a silent one is the failure mode 
 ---
 
 ### 576. Record the Lean verification-tier gate-naming rule, the Constraints-consumed marker duty, and the build-guard replay window
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #533 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 533, Task 549
@@ -2823,7 +2848,8 @@ a blanket flag instruction. (5) No condition duplicates existing Condition 1 or 
 ---
 
 ### 566. Document that the validate-state.sh cycle check requires --deep at every call site that specifies it
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #480 (not_started)
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 452, Task 480
@@ -2853,7 +2879,8 @@ NON-GOALS. No hand-authored file under any deployed .claude/** tree; no change t
 ---
 
 ### 561. Record the load-sized bound and the diagnostic-preserving output capture on the bounded-waiter idiom
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #552 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 552, Task 737
@@ -4122,7 +4149,8 @@ Note the natural adjacency to /todo: archival is the moment the loss becomes rea
 ---
 
 ### 454. State the result-needed-this-turn criterion for choosing the foreground form, and name the arrived-but-unconsumed notification as its own wait failure shape
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #561 (not_started)
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 328, Task 435, Task 439, Task 515, Task 561

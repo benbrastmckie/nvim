@@ -1,7 +1,7 @@
 # Implementation Plan: Task #835
 
 - **Task**: 835 - Fix orchestrate and task-creation surface defects
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 6.5 hours
 - **Dependencies**: None declared
 - **Research Inputs**: specs/835_fix_orchestrate_and_task_creation_surface_defects/reports/01_orchestrate-task-surface-defects.md
