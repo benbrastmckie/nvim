@@ -5049,7 +5049,7 @@ else
   common_test_pass "case 980: no STATUS DEMOTED line for exit 6"
 fi
 
-common_test_info "Case 981: a stubbed exit 1 (benign nothing-to-commit) stays on the unchanged non-blocking WARNING path -- no ERROR, empty .note"
+common_test_info "Case 981: a stubbed exit 1 (benign nothing-to-commit, git-commit-scoped.sh's exit 1 is reserved exclusively for this shape) is now fully silent -- no WARNING, no ERROR, empty .note"
 
 setup_sandbox
 write_case98x_fixture 981
@@ -5059,10 +5059,10 @@ run_sut specs/981_candidate --session sess_981 --phase implement --task-type gen
   --dispatch-seq 1 --dispatch-start-ts "$(( $(now_ts) - 5 ))" 981
 note_981="$(jqf '.note')"
 
-if echo "$LAST_STDERR" | grep -q "WARNING: commit failed for task 981 (non-blocking)"; then
-  common_test_pass "case 981: the benign exit-1 no-op still uses the existing non-blocking WARNING wording, verbatim"
+if grep -q "WARNING: commit failed for task 981" <<< "$LAST_STDERR"; then
+  common_test_fail "case 981: unexpected WARNING for the benign, silent exit-1 no-op: $LAST_STDERR"
 else
-  common_test_fail "case 981: expected the existing non-blocking WARNING for exit 1; got: $LAST_STDERR"
+  common_test_pass "case 981: no WARNING for the benign exit-1 no-op (exit 1 is now fully silent)"
 fi
 if grep -q "ERROR: git-commit-scoped.sh exited" <<< "$LAST_STDERR"; then
   common_test_fail "case 981: unexpected attribution ERROR for the benign exit-1 case: $LAST_STDERR"
@@ -5083,6 +5083,42 @@ if grep -q "STATUS DEMOTED" <<< "$LAST_STDERR"; then
   common_test_fail "case 981: unexpected STATUS DEMOTED line for the benign exit-1 no-op: $LAST_STDERR"
 else
   common_test_pass "case 981: no STATUS DEMOTED line for exit 1"
+fi
+
+common_test_info "Case 982: a stubbed exit 10 (genuine commit failure) takes the non-blocking WARNING path -- the shape exit 1 took before this task's fix, now exclusive to exit 10"
+
+setup_sandbox
+write_case98x_fixture 982
+stub_git_commit_scoped 10
+run_sut specs/982_candidate --session sess_982 --phase implement --task-type general \
+  --agent general-implementation-agent --loop-guard-file specs/982_candidate/.orchestrator-loop-guard \
+  --dispatch-seq 1 --dispatch-start-ts "$(( $(now_ts) - 5 ))" 982
+note_982="$(jqf '.note')"
+
+if grep -q "WARNING: commit failed for task 982 (non-blocking)" <<< "$LAST_STDERR"; then
+  common_test_pass "case 982: the genuine exit-10 commit failure prints the non-blocking WARNING"
+else
+  common_test_fail "case 982: expected the non-blocking WARNING for exit 10; got: $LAST_STDERR"
+fi
+if grep -q "ERROR: git-commit-scoped.sh exited" <<< "$LAST_STDERR"; then
+  common_test_fail "case 982: unexpected attribution ERROR for exit 10 (that arm is reserved for 2-6, never 10): $LAST_STDERR"
+else
+  common_test_pass "case 982: no attribution ERROR for exit 10 (it takes the WARNING arm, not the ERROR arm)"
+fi
+if [ -z "$note_982" ] || [ "$note_982" = "null" ]; then
+  common_test_pass "case 982: .note is empty for exit 10 (the WARNING arm never populates commit_attribution_note)"
+else
+  common_test_fail "case 982: expected .note empty for exit 10; got '$note_982'"
+fi
+if [ "$(jqf '.persisted_status')" = "completed" ]; then
+  common_test_pass "case 982: exit 10 does not demote -- persisted_status stays completed (exit 10 is a deliberate Reasoned Exclusion from the second case statement's 2|3|4|5 demotion arm)"
+else
+  common_test_fail "case 982: expected persisted_status=completed (no demotion) for exit 10, got: $(jqf '.persisted_status')"
+fi
+if grep -q "STATUS DEMOTED" <<< "$LAST_STDERR"; then
+  common_test_fail "case 982: unexpected STATUS DEMOTED line for exit 10: $LAST_STDERR"
+else
+  common_test_pass "case 982: no STATUS DEMOTED line for exit 10"
 fi
 # task-ref-ok:end
 

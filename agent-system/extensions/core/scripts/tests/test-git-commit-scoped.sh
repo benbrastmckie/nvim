@@ -2838,9 +2838,10 @@ fi
 
 # =====================================================================
 # EE1: a hard pre-commit-hook refusal (nonzero exit, no commit created) must be reported as a
-# BLOCKING cause, distinct from the V8 silent-staging-drop defect above -- the shape this record
-# fixes. The hook's own text must appear on STDERR, the V8 ERROR must NOT fire, "non-blocking"
-# must NOT appear, and git's own propagated exit code must survive unchanged (never 4, never 5).
+# BLOCKING cause, distinct from the V8 silent-staging-drop defect above. The hook's own text must
+# appear on STDERR, the V8 ERROR must NOT fire, "non-blocking" must NOT appear, and this genuine
+# commit failure takes the dedicated exit code 10 -- never git's own raw hook exit code, and
+# never 1 (reserved exclusively for the benign nothing-to-commit no-op), 4, or 5.
 # =====================================================================
 
 repo_ee1="$(build_repo covered)"
@@ -2858,16 +2859,16 @@ out_ee1="$(run_commit "$repo_ee1" --message "EE1 probe commit" --session "sess_e
 rc_ee1=$?
 after_ee1=$(git -C "$repo_ee1" rev-list --count HEAD 2>/dev/null || echo "$before_ee1")
 
-if [ "$rc_ee1" -eq 1 ] && [ "$after_ee1" -eq "$before_ee1" ] \
+if [ "$rc_ee1" -eq 10 ] && [ "$after_ee1" -eq "$before_ee1" ] \
   && echo "$out_ee1" | grep -qF "refusing-hook: a fixture gate refuses every commit here" \
   && echo "$out_ee1" | grep -qF "refusing-hook: run 'fixture --fix' then retry" \
   && ! echo "$out_ee1" | grep -q "silent-staging-drop" \
   && ! echo "$out_ee1" | grep -q "Verified Finding V8" \
   && ! echo "$out_ee1" | grep -qi "non-blocking" \
   && echo "$out_ee1" | grep -qE "^ERROR:.*BLOCKING"; then
-  common_test_pass "EE1: a hard pre-commit-hook refusal is reported as a BLOCKING ERROR reproducing the hook's own text, never as the V8 silent-staging-drop defect and never as non-blocking -- exit code preserved as the hook's own (1), no commit created"
+  common_test_pass "EE1: a hard pre-commit-hook refusal is reported as a BLOCKING ERROR reproducing the hook's own text, never as the V8 silent-staging-drop defect and never as non-blocking -- dedicated exit code 10, no commit created"
 else
-  common_test_fail "EE1: expected rc=1, no new commit, hook text on STDERR, no silent-staging-drop/V8/non-blocking wording, a BLOCKING ERROR line; got rc=$rc_ee1 before=$before_ee1 after=$after_ee1 output=$out_ee1"
+  common_test_fail "EE1: expected rc=10, no new commit, hook text on STDERR, no silent-staging-drop/V8/non-blocking wording, a BLOCKING ERROR line; got rc=$rc_ee1 before=$before_ee1 after=$after_ee1 output=$out_ee1"
 fi
 
 # --- EE1 negative control: the suite's existing V8 fixture (X1, same repo shape plus a planted
