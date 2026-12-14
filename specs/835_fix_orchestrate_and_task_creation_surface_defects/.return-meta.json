@@ -1,31 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/835_fix_orchestrate_and_task_creation_surface_defects/plans/01_fix-orchestrate-task-surface-defects.md",
-      "summary": "Six-phase plan fixing five measured orchestrate/task-creation surface defects in the core extension source store, plus the defect-1 class sweep remedy, closed by one whole-tree redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a research report that confirmed every defect at its cited source line; all five fix directions are concrete, the one scope decision research deferred is resolved, and gate baselines are measured.",
-    "evidence": [
-      "All five defects re-derived at plan time against live source; every cited line confirmed unchanged",
-      "validate-artifact.sh passes with 0 warnings; plan-file-scope-harvest.sh harvests all 16 declared paths including the __WHOLE_TREE__ sentinel",
-      "Gate baselines measured at starting commit b446e614602a0ad22dc5e506fc969d596274f958: gate 3 FAIL/2 findings, gate 4 PASS, gate 5 FAIL/2 findings, gate 13 PASS"
-    ]
-  },
-  "next_steps": "Run /orchestrate 835 to execute the plan",
-  "phase_count": 6,
-  "estimated_hours": 6.5,
-  "dependency_waves": 2,
-  "memory_candidates": [],
+  "status": "in_progress",
+  "dispatch_seq": 11,
   "metadata": {
-    "session_id": "sess_1797205600_935005_835",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 9
+    "session_id": "sess_1797205600_935005",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

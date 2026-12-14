@@ -29,8 +29,8 @@ verification tier; forwarded unchanged and never acted on by this skill),
 `offload_ceiling_flag`, `solve_local_flag` (`--offload-ceiling N` / `--solve-local`
 passthrough, no sticky state, like `--lit`),
 `hard_mode` (`"true"` iff `effort_flag = "hard"`), `force_phases`,
-`focus_prompt` (free-form `$2+` text after the task number(s) on the `/orchestrate` command line
-— see `commands/orchestrate.md`; passed to Move 1 below, applied to every task in the batch).
+`focus_prompt` (free-form text after the task number(s) on the `/orchestrate` command line — see
+`commands/orchestrate.md`; passed to Move 1 below, applied to every task in the batch).
 Register the batch's in-flight session and queue entry (best-effort, non-blocking;
 `queue-register` outlives the session entry, archived not deleted on finish — see
 `task-lock.md`'s Orchestration-Queue CLI section):
@@ -73,6 +73,7 @@ focus_args=()
 [ -n "${focus_prompt:-}" ] && focus_args=(--focus "$focus_prompt")
 cycle_log="specs/.orchestration/.cycle-plan-${session_id}.log"
 mkdir -p "$(dirname "$cycle_log")"
+: "${cycle_log:?unset}"
 nohup bash .claude/scripts/orchestrate-cycle-plan.sh \
   --session "$session_id" --state-file specs/state.json \
   $( [ -n "${force_phases:-}" ] && echo --force-phases "$force_phases" ) \
@@ -90,7 +91,8 @@ nohup bash .claude/scripts/orchestrate-cycle-plan.sh \
   "${focus_args[@]+"${focus_args[@]}"}" \
   "${task_numbers[@]}" >"$cycle_log" & echo $! > "$cycle_log.pid"
 pid=$(cat "$cycle_log.pid")
-timeout 540 bash -c 'while kill -0 "$1" 2>/dev/null; do sleep 10; done' _ "$pid"
+SECONDS=0
+while kill -0 "$pid" 2>/dev/null && [ "$SECONDS" -lt 540 ]; do sleep 10; done
 # STILL RUNNING at deadline: repeat the bounded kill-0 wait (tool timeout 600000), re-reading
 # pid from "$cycle_log.pid"; never end the turn unresolved. WRITER DEAD: read the log ONCE:
 plan_json="$(cat "$cycle_log")"
@@ -179,7 +181,7 @@ see the script's own header for the full contract):
 ```bash
 if [ "$(echo "$plan_json" | jq '.dispatch | length')" -gt 0 ]; then
   pairs=$(echo "$plan_json" | jq -r --slurpfile mt "$mt_state_file" \
-    '[.dispatch[] | "\(.task):\($mt[0].dispatch_seq[.task|tostring])"] | join(" ")')
+    '[.dispatch[] | "\(.task):\($mt[0].dispatch_seq[.task|tostring]):\(.phase)"] | join(" ")')
   alert_file="specs/.orchestration/dispatch-watchdog-alerts-${session_id}.jsonl"
   watchdog_pidfile="specs/.orchestration/.watchdog-pid-${session_id}"
   watchdog_innerpidfile="specs/.orchestration/.watchdog-inner-pid-${session_id}"

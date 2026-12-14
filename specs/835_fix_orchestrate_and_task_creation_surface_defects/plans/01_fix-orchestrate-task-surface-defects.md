@@ -1,7 +1,7 @@
 # Implementation Plan: Task #835
 
 - **Task**: 835 - Fix orchestrate and task-creation surface defects
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 6.5 hours
 - **Dependencies**: None declared
 - **Research Inputs**: specs/835_fix_orchestrate_and_task_creation_surface_defects/reports/01_orchestrate-task-surface-defects.md
@@ -157,30 +157,30 @@ genuinely independent; Phase 6 is the plan's final phase and depends directly on
 
 ---
 
-### Phase 1: Remove the Rendered Positional Tokens and Guard `cycle_log` in skill-orchestrate [NOT STARTED]
+### Phase 1: Remove the Rendered Positional Tokens and Guard `cycle_log` in skill-orchestrate [COMPLETED]
 
 **Goal**: Defects 1 and 2 — the two measured defects, both inside
 `skills/skill-orchestrate/SKILL.md`'s Setup paragraph and Move 1 block.
 
 **Tasks**:
-- [ ] Re-read `skills/skill-orchestrate/SKILL.md` lines 25-100 and re-derive the three target
+- [x] Re-read `skills/skill-orchestrate/SKILL.md` lines 25-100 and re-derive the three target
       lines (plan-time positions: 32, 91, 93). Confirm sibling task 836 has not already moved
-      them; if it has, rebase onto its text rather than restoring these line numbers.
-- [ ] Line 93: replace the `bash -c` positional-parameter waiter with a named-variable deadline
+      them; if it has, rebase onto its text rather than restoring these line numbers. *(completed: lines unchanged from plan-time positions; task 836 had not touched this file)*
+- [x] Line 93: replace the `bash -c` positional-parameter waiter with a named-variable deadline
       loop carrying no positional parameter at all, e.g.
       `deadline=$(( $(date +%s) + 540 ))` followed by
       `while kill -0 "$pid" 2>/dev/null; do [ "$(date +%s)" -ge "$deadline" ] && break; sleep 10; done`.
       `kill -0` on a captured PID is retained (it is the correct liveness primitive per
       `context/patterns/bounded-build-waiter.md` Rule 2); no `pgrep`/`ps | grep` is introduced, so
-      `hooks/validate-bounded-waiter.sh`'s three-leg block is not approached.
-- [ ] Line 91: insert `: "${cycle_log:?cycle_log must be set -- rerun from the cycle_log= line above}"`
+      `hooks/validate-bounded-waiter.sh`'s three-leg block is not approached. *(completed)*
+- [x] Line 91: insert `: "${cycle_log:?cycle_log must be set -- rerun from the cycle_log= line above}"`
       (or equivalent) immediately before the redirect, so a split-block execution fails loudly
-      instead of writing `./.pid` at the repository root.
-- [ ] Line 32: rewrite the prose to name the focus text without the `$2+` token (e.g. "free-form
-      focus text following the task number(s) on the `/orchestrate` command line").
-- [ ] Re-grep the whole file for `$1`, `$2`, `$*`, `$@`, `$ARGUMENTS` and confirm zero remaining
-      bare positional tokens anywhere in the body, prose or fenced block.
-- [ ] Record an issue/win entry via `issue-record.sh` for anything that deviated.
+      instead of writing `./.pid` at the repository root. *(completed)*
+- [x] Line 32: rewrite the prose to name the focus text without the `$2+` token (e.g. "free-form
+      focus text following the task number(s) on the `/orchestrate` command line"). *(completed)*
+- [x] Re-grep the whole file for `$1`, `$2`, `$*`, `$@`, `$ARGUMENTS` and confirm zero remaining
+      bare positional tokens anywhere in the body, prose or fenced block. *(completed: zero hits)*
+- [x] Record an issue/win entry via `issue-record.sh` for anything that deviated. *(completed: no deviations)*
 
 **Timing**: 1 hour
 
@@ -213,37 +213,40 @@ genuinely independent; Phase 6 is the plan's final phase and depends directly on
 
 ---
 
-### Phase 2: Remedy the Defect-1 Class Across the Four Remaining Skill Bodies [NOT STARTED]
+### Phase 2: Remedy the Defect-1 Class Across the Four Remaining Skill Bodies [COMPLETED]
 
 **Goal**: Defect 1's OWED sweep remedy — remove every bare positional token from the four other
 core-extension skill bodies the check surfaced, so no rendered skill body carries a token the
 harness will substitute.
 
 **Tasks**:
-- [ ] Re-derive each hit's current line by `grep -n` (plan-time positions: `skill-spawn/SKILL.md`
+- [x] Re-derive each hit's current line by `grep -n` (plan-time positions: `skill-spawn/SKILL.md`
       38-40; `skill-roadmap/SKILL.md` 38; `skill-zulip/SKILL.md` 19-20; `skill-refresh/SKILL.md`
-      60, 63).
-- [ ] `skill-roadmap/SKILL.md`: replace `instruction="$1"` with `instruction="$ARGUMENTS"`. The
+      60, 63). *(completed: all four at exactly their plan-time positions)*
+- [x] `skill-roadmap/SKILL.md`: replace `instruction="$1"` with `instruction="$ARGUMENTS"`. The
       caller (`commands/roadmap.md:52`) passes `args: "{instruction}"` — a single free-form field —
       so `$ARGUMENTS` is exactly the intended value and the `$1` form additionally truncated a
-      multi-word instruction.
-- [ ] `skill-zulip/SKILL.md`: replace the two `awk` extractions, whose `$1`/`$2` are awk's own
+      multi-word instruction. *(completed)*
+- [x] `skill-zulip/SKILL.md`: replace the two `awk` extractions, whose `$1`/`$2` are awk's own
       field variables inside a single-quoted script and are therefore exposed to the same
       substitution, with a shell-native split that contains no `$`-digit token — e.g.
       `read -r url output_path _ <<< "$ARGUMENTS"`. Preserve the existing empty-`output_path`
       behavior (the current `NF>=2` guard yields an empty string when no second field is present;
-      `read` yields the same).
-- [ ] `skill-spawn/SKILL.md`: replace `task_number=$1` / `session_id="$2"` / `blocker_prompt="$3"`
+      `read` yields the same). *(completed: verified empty output_path on a one-field $ARGUMENTS)*
+- [x] `skill-spawn/SKILL.md`: replace `task_number=$1` / `session_id="$2"` / `blocker_prompt="$3"`
       with named-field extraction from `$ARGUMENTS`, matching the caller's own shape
       (`commands/spawn.md:109` passes `task_number={N} session_id={session_id}
       blocker_prompt={blocker_prompt}`). `blocker_prompt` is trailing free text and must keep
-      everything after `blocker_prompt=`, not just its first word.
-- [ ] `skill-refresh/SKILL.md` lines 60 and 63: replace `"$*"` with `"$ARGUMENTS"` in both flag
-      tests.
-- [ ] Re-run the sweep across every `skills/**/SKILL.md` and `commands/*.md` in the core extension
+      everything after `blocker_prompt=`, not just its first word. *(completed: verified trailing
+      multi-word blocker_prompt preserved)*
+- [x] `skill-refresh/SKILL.md` lines 60 and 63: replace `"$*"` with `"$ARGUMENTS"` in both flag
+      tests. *(completed)*
+- [x] Re-run the sweep across every `skills/**/SKILL.md` and `commands/*.md` in the core extension
       for a bare `$1`/`$2`/`$3`/`$*`/`$@` inside a fenced bash block and confirm zero remaining
-      hits; record the sweep's result in the phase commit message.
-- [ ] Record an issue/win entry via `issue-record.sh`.
+      hits; record the sweep's result in the phase commit message. *(completed: zero hits; the
+      one remaining textual hit, skill-refresh/SKILL.md:673, is inline prose describing a
+      detected pattern shape, not a fenced bash block)*
+- [x] Record an issue/win entry via `issue-record.sh`. *(completed)*
 
 **Timing**: 1.25 hours
 
@@ -273,29 +276,33 @@ harness will substitute.
 
 ---
 
-### Phase 3: Extract an Absolute Path With Its Leading Slash, and Fixture It [NOT STARTED]
+### Phase 3: Extract an Absolute Path With Its Leading Slash, and Fixture It [COMPLETED]
 
 **Goal**: Defect 3 — `commands/task.md` Step 5.5's candidate-extraction regex must match an
 absolute path from its leading `/`, so an existing absolute path named in a description reaches
 the mechanical audit pass.
 
 **Tasks**:
-- [ ] Re-derive the regex's current line (plan-time position: `commands/task.md:188`) and re-read
+- [x] Re-derive the regex's current line (plan-time position: `commands/task.md:188`) and re-read
       the surrounding Step 5.5 block (lines 184-196) including the `[[ -e "$cand" ]]` filter.
-- [ ] Make the second alternative's leading slash optional:
+      *(completed: confirmed at line 188 verbatim, unchanged from plan time)*
+- [x] Make the second alternative's leading slash optional:
       `` `[^`]*/[^`]*`|/?[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+ ``. The backtick-quoted alternative is
       untouched — it already handled absolute paths, having no restriction on its first character.
-- [ ] Add cases to `scripts/tests/test-audit-task-proposals.sh` that read the regex literal out of
+      *(completed)*
+- [x] Add cases to `scripts/tests/test-audit-task-proposals.sh` that read the regex literal out of
       `commands/task.md` (single source of truth, never a duplicated copy of the pattern) and
       exercise it: (a) a description naming an absolute path yields a candidate retaining its
       leading slash; (b) that candidate survives an `[[ -e ]]` check against a real file the
       fixture creates; (c) a relative path and a backtick-quoted path still extract as before (no
-      regression).
-- [ ] Resolve `commands/task.md` in those cases **source-store-first**, not deploy-tree-first, via
+      regression). *(completed: Fixture H, 6 new PASS cases incl. a binding proof against a
+      frozen pre-fix pattern)*
+- [x] Resolve `commands/task.md` in those cases **source-store-first**, not deploy-tree-first, via
       the mode-selectable resolver in `scripts/lib/common.sh`. This is the declared true-read
       mechanism: the deployed `.claude/commands/task.md` still holds the pre-fix regex until
       Phase 6 redeploys, so a deploy-tree-first read would test stale logic and pass vacuously.
-- [ ] Record an issue/win entry via `issue-record.sh`.
+      *(completed: common_test_resolve_subject mode "source-store")*
+- [x] Record an issue/win entry via `issue-record.sh`. *(completed)*
 
 **Timing**: 1.5 hours
 
@@ -328,44 +335,50 @@ the mechanical audit pass.
 
 ---
 
-### Phase 4: Distinguish Nothing-to-Commit From a Failed Commit at the Source [NOT STARTED]
+### Phase 4: Distinguish Nothing-to-Commit From a Failed Commit at the Source [COMPLETED]
 
 **Goal**: Defect 4 — give the non-benign commit path its own exit code so the clean,
 already-fully-committed case prints no warning, and reconcile every caller that branches on the
 code.
 
 **Tasks**:
-- [ ] Re-derive the current positions of `git-commit-scoped.sh`'s `commit_benign_noop` assignment
+- [x] Re-derive the current positions of `git-commit-scoped.sh`'s `commit_benign_noop` assignment
       (plan-time ~1517-1524), its `NOTE:`/`ERROR:` branches (1576/1578), its unconditional
-      `exit "$commit_exit"` (1634), and its header exit-code note (425).
-- [ ] In `git-commit-scoped.sh`: keep exit 1 exclusively for `commit_benign_noop=true`; make the
+      `exit "$commit_exit"` (1634), and its header exit-code note (425). *(completed: all
+      confirmed at exactly their plan-time positions)*
+- [x] In `git-commit-scoped.sh`: keep exit 1 exclusively for `commit_benign_noop=true`; make the
       non-benign branch (the one that already prints the loud BLOCKING `ERROR:`) exit **10**
-      rather than falling through to `exit "$commit_exit"`.
-- [ ] Update `git-commit-scoped.sh`'s own header exit-code table: document 10 as "genuine commit
+      rather than falling through to `exit "$commit_exit"`. *(completed)*
+- [x] Update `git-commit-scoped.sh`'s own header exit-code table: document 10 as "genuine commit
       failure (refused or failed attempt; no commit created)", replacing the line at 425 that
       states 10 is unconsumed. State the current design only — no draft-history or
-      supersession language (`rules/no-record-versioning-in-deliverables.md`).
-- [ ] In `orchestrate-cycle-postflight.sh`'s first `case "$commit_rc"` (plan-time line 2667): make
+      supersession language (`rules/no-record-versioning-in-deliverables.md`). *(completed)*
+- [x] In `orchestrate-cycle-postflight.sh`'s first `case "$commit_rc"` (plan-time line 2667): make
       `1)` fully silent (`: ;`) and add a `10)` arm carrying today's WARNING text, which is now
       accurate because it fires only on a genuine failure. Keep it non-blocking, per
-      `rules/error-handling.md`'s "Git commit failures" non-blocking class.
-- [ ] In `scripts/lib/redeploy-checkpoint-lib.sh`'s `case "$_pdr_commit_rc"` (plan-time line 320):
+      `rules/error-handling.md`'s "Git commit failures" non-blocking class. *(completed)*
+- [x] In `scripts/lib/redeploy-checkpoint-lib.sh`'s `case "$_pdr_commit_rc"` (plan-time line 320):
       add a silent `1)` arm. **Found at plan time, not in the research report**: that case
       enumerates only `0)`, `8)`, `9)`, `*)`, so exit 1 ("nothing to commit") currently falls into
       the wildcard and prints "REDEPLOY CHECKPOINT WARNING: commit failed" — the identical defect-4
-      symptom at a second site.
-- [ ] In `scripts/git-commit-phase.sh`: add a one-line note to its `EXIT-CODE MAPPING` header
+      symptom at a second site. *(completed)*
+- [x] In `scripts/git-commit-phase.sh`: add a one-line note to its `EXIT-CODE MAPPING` header
       (plan-time line 209) recording that inner code 10 passes through, alongside the existing
       8/9 passthrough note. Its header currently asserts its reserved 6 "never collides with
       git-commit-scoped.sh's own 0-5 vocabulary"; adjust that wording so it stays accurate with 10
-      in the vocabulary.
-- [ ] Re-run the caller sweep at implement time
+      in the vocabulary. *(completed)*
+- [x] Re-run the caller sweep at implement time
       (`grep -rn 'commit_rc\|commit_exit' --include=*.sh scripts/`) and read every
       `case`-shaped branch on a `git-commit-scoped.sh` result. Plan-time finding, to be
       re-confirmed not trusted: `orchestrate-conclusion-roadmap.sh`'s three sites (292, 420, 501)
       each already route an unenumerated code through a `*)` warning arm, so none breaks silently.
-      Fix or explicitly name as safe every site the re-run surfaces.
-- [ ] Record an issue/win entry via `issue-record.sh`, including the two plan-time findings above.
+      Fix or explicitly name as safe every site the re-run surfaces. *(completed: re-confirmed, no
+      change needed at those three sites)*
+- [x] Record an issue/win entry via `issue-record.sh`, including the two plan-time findings above.
+      *(completed. Deviation: two EXISTING test fixtures -- test-git-commit-scoped.sh's EE1 and
+      test-orchestrate-cycle-postflight.sh's Case 981 -- encoded the pre-fix conflated
+      exit-code contract and were updated to match the new one; Case 982 added for exit 10. See
+      the phase's own progress-file deviations array.)*
 
 **Timing**: 1.75 hours
 
@@ -398,30 +411,37 @@ code.
 
 ---
 
-### Phase 5: Capture-Then-Match the Three pipefail/`grep -q` Assertions [NOT STARTED]
+### Phase 5: Capture-Then-Match the Three pipefail/`grep -q` Assertions [COMPLETED]
 
 **Goal**: Defect 5 — remove the SIGPIPE race from
 `test-lint-state-writer-boundary.sh`'s three assertions, and record the `scripts/tests/` sweep's
 conclusion.
 
 **Tasks**:
-- [ ] Re-derive the three site positions (plan-time: lines 137, 334, 360) and confirm line 17 still
-      sets `set -uo pipefail`.
-- [ ] At each site, capture the lint's output into a variable first, then match against the
+- [x] Re-derive the three site positions (plan-time: lines 137, 334, 360) and confirm line 17 still
+      sets `set -uo pipefail`. *(completed: sites shifted to 137/335/361 after an earlier
+      insertion elsewhere in the file; line 17 confirmed unchanged)*
+- [x] At each site, capture the lint's output into a variable first, then match against the
       capture — a pure in-memory operation with no pipe and therefore no SIGPIPE path. Shape:
       `out=$(bash "$LINT_SCRIPT" --verbose "$DIR" 2>&1); if grep -q "PATTERN" <<< "$out"; then`.
       Note that the capturing command substitution itself must tolerate a non-zero lint exit under
       `set -u`/`pipefail`; assign with an explicit `|| true` or capture the status separately if
-      the lint is expected to exit non-zero in that case.
-- [ ] Re-run the `scripts/tests/` sweep for the same shape (a `pipefail`-bearing file piping a
+      the lint is expected to exit non-zero in that case. *(completed: all three sites converted,
+      each with `|| true` on the capturing assignment)*
+- [x] Re-run the `scripts/tests/` sweep for the same shape (a `pipefail`-bearing file piping a
       live, incrementally-writing external producer into a bare `grep -q`) and record the result.
       Research's conclusion, to be re-confirmed not trusted: no further hazardous occurrence —
       every other `| grep -q` under `pipefail` reads an already-materialized, small, fast-closing
       source and is safe by scale, and three apparent hits (`test-orchestrate-cycle-plan.sh:256`,
       `test-orchestrate-build-aux-dispatch.sh:189`, `test-validate-return-meta.sh:256`) are `||`
       boolean chaining, not pipes. Fix any new hit the re-run surfaces, or name it safe with its
-      reason.
-- [ ] Record an issue/win entry via `issue-record.sh` naming the sweep's re-confirmed conclusion.
+      reason. *(completed: re-confirmed. A targeted grep across every scripts/tests/*.sh file for
+      an executable invocation (bash/python3/./) piped directly into `grep -q` found ZERO hits
+      repo-wide after this phase's fix -- the three sites fixed here were the only instances of
+      that exact shape. The three named apparent hits re-confirmed as `||` boolean chaining, not
+      pipes, at their current lines.)*
+- [x] Record an issue/win entry via `issue-record.sh` naming the sweep's re-confirmed conclusion.
+      *(completed)*
 
 **Timing**: 0.75 hours
 
