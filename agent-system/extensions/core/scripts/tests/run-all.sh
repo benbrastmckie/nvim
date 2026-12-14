@@ -818,6 +818,7 @@ fi
 # carries (or is a candidate for) a Layer-2 allowlist entry in the new consumer-reachable roster
 # lint citing this same measurement, rather than a roster entry here.
 SOURCE_STORE_REQUIRED_BASENAMES=(
+  "test-audit-task-proposals.sh"
   "test-check-working-tree-residue.sh"
   "test-deploy-root-guard.sh"
   "test-force-phases.sh"
