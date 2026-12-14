@@ -641,36 +641,38 @@ describes that model agrees with the code.
 
 ---
 
-### Phase 8: Redeploy, Then Demonstrate Every Acceptance Criterion [NOT STARTED]
+### Phase 8: Redeploy, Then Demonstrate Every Acceptance Criterion [IN PROGRESS]
 
 **Goal**: The deployed tree is regenerated from the source store, and every acceptance criterion
 is demonstrated against it rather than asserted.
 
 **Tasks**:
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` with a Bash tool timeout of
-      600000 ms, per the bounded-wait idiom the task description names.
-- [ ] Demonstrate, on a real held task: resuming it costs exactly one interactive acceptance —
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` with a Bash tool timeout of
+      600000 ms, per the bounded-wait idiom the task description names. *(completed: redeployed twice -- the first pass surfaced 8 gate findings from this task's own earlier phases, all fixed (shellcheck SC2034s, a subject-resolution declaration gap, two fixture-dependency declaration gaps, a source-store suite roster gap, and the eager-load/per-file context-budget overage); the second pass landed RESULT=landed_verify_clean, 43/43 checks)*
+- [x] Demonstrate, on a real held task: resuming it costs exactly one interactive acceptance —
       the `AskUserQuestion` appears, the answer is recorded, the forced phase is seeded, and the
       next cycle dispatches. Capture the sequence, including the fact that no privileged script
-      was hand-run.
-- [ ] Demonstrate that the hold survives: after the one admitted dispatch, `status` is still
-      `hold`, and the task is not dispatched again without a second acceptance.
-- [ ] Demonstrate that ordinary routing still cannot reach a held task: a dispatch carrying no
+      was hand-run. *(completed, in a fully isolated scratch sandbox running the DEPLOYED scripts directly against a synthetic held task: cycle 1 pushed the blocked[] row plus exactly one pending_ask_user[] entry naming the task, its hold_reason, and phase="implement"; orchestrate-admit-held-task.sh seeded force_phases_remaining{9001:[implement]} and nothing else; cycle 2 dispatched {"task":9001,"phase":"implement",...,"force":true} -- no hand-run privileged script anywhere in the sequence)*
+- [x] Demonstrate that the hold survives: after the one admitted dispatch, `status` is still
+      `hold`, and the task is not dispatched again without a second acceptance. *(completed: status read 'hold' immediately after the admitted dispatch (preflight write correctly no-opped: "task 9001 state.json already at 'hold' (no-op)"); a follow-up cycle with the now-empty force_phases_remaining queue and no new admission fell back to the ordinary hold arm, blocking the task again rather than dispatching)*
+- [x] Demonstrate that ordinary routing still cannot reach a held task: a dispatch carrying no
       forcing flag still reads `SUPERSEDED` at the precheck and the hold-sticky guard still
-      no-ops the status write.
-- [ ] Demonstrate that the precheck's refusals on `completed`, `abandoned` and `expanded`, and its
-      counter axis, are unchanged.
-- [ ] Demonstrate that `preflight:unhold`'s `prior_status` behaviour is intact: it resolves the
+      no-ops the status write. *(completed: orchestrate-check-dispatch-fresh.sh read SUPERSEDED for a hold with no pending_dispatch at all, and SUPERSEDED (fail closed) for a hold with a seq-mismatched pending_dispatch; both named which condition failed)*
+- [x] Demonstrate that the precheck's refusals on `completed`, `abandoned` and `expanded`, and its
+      counter axis, are unchanged. *(completed: all three terminal statuses read SUPERSEDED even with a matching forced pending_dispatch present; the counter axis's own <, ==, > cases read SUPERSEDED/FRESH/INDETERMINATE exactly as before)*
+- [x] Demonstrate that `preflight:unhold`'s `prior_status` behaviour is intact: it resolves the
       target from the recorded value and refuses loudly when it is absent or off-enum, never
-      falling back to a default.
-- [ ] Demonstrate that a correctly-aborted superseded dispatch produces no `HANDOFF_STALE_OR_ABSENT`
-      row and no off-schema commit message.
-- [ ] Demonstrate that a dependency-gated task renders `[BLOCKED]` in TODO.md while `state.json`
+      falling back to a default. *(completed: a recorded prior_status="implementing" was restored exactly, clearing hold_reason/prior_status; an entry with no prior_status recorded refused with exit 1 and a named reason, no default taken)*
+- [x] Demonstrate that a correctly-aborted superseded dispatch produces no `HANDOFF_STALE_OR_ABSENT`
+      row and no off-schema commit message. *(completed: a live superseded-dispatch reproduction (counter axis trigger) landed the commit "task 9004: dispatch 1 correctly declined as superseded (cycle 0)" -- never the off-schema message -- with 0 detected_defects and 0 infra_failures charged)*
+- [x] Demonstrate that a dependency-gated task renders `[BLOCKED]` in TODO.md while `state.json`
       still records its own resting status, and that the marker clears on the predecessor's
-      completion with no write and no reconciler.
-- [ ] Demonstrate that the mid-dispatch protection remains in force against its own measured case.
-- [ ] Confirm `.claude/CLAUDE.md`'s status-marker text and `commands/orchestrate.md`'s hold branch
-      agree with the shipped behaviour in the regenerated tree.
+      completion with no write and no reconciler. *(completed, both in the isolated sandbox AND against the real repository's own live backlog: generate-todo.sh now renders 29 real dependency-gated tasks as [BLOCKED] in specs/TODO.md with a "Dependency-blocked" legibility line, while each one's own state.json status is untouched; the sandbox demo additionally showed the marker dropping to the task's own resting marker the moment the predecessor's status flipped to completed, via a second render with no intervening write)*
+- [x] Demonstrate that the mid-dispatch protection remains in force against its own measured case. *(completed: --allow-planless-direct correctly admitted a genuinely planless, never-dispatched task to completed, and separately refused a plan-bearing task with exit 8, naming precondition (a) -- the exact shape of the measured mid-dispatch failure case)*
+- [x] Confirm `.claude/CLAUDE.md`'s status-marker text and `commands/orchestrate.md`'s hold branch
+      agree with the shipped behaviour in the regenerated tree. *(completed: grepped both deployed files directly for this phase's own added text -- both present verbatim)*
+
+**OBSERVED, NOT CAUSED BY THIS PHASE'S OWN EDITS**: invoking the deployed orchestrate-cycle-plan.sh for the live demonstrations above triggered its own pre-existing, unconditional "REDEPLOY CHECKPOINT" system-wide self-heal sweep as a side effect, which found a genuinely completed-but-stuck task (its own `.return-meta.json` already read `status: "implemented"` with a landed summary, stranded at `state.json` status `"implementing"` by an earlier cycle's deploy-pending gate refusal against the then-stale deployed tree) and correctly promoted it to `completed` now that this phase's own redeploy made the tree fresh. Verified legitimate before accepting it (the task's own artifacts were already complete) rather than reverted. This is the documented Inter-Cycle Redeploy Checkpoint mechanism operating exactly as designed, not a defect this phase introduced -- noted here per this agent's own observation-duty obligation.
 
 **Timing**: 2 hours
 
