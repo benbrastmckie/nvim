@@ -34,10 +34,13 @@ This skill activates when:
 Parse inputs from the /spawn command:
 
 ```bash
-# Extract from delegation context
-task_number=$1
-session_id="$2"
-blocker_prompt="$3"  # May be empty
+# Extract from delegation context -- named-field extraction from $ARGUMENTS
+# (format: "task_number={N} session_id={session_id} blocker_prompt={blocker_prompt}",
+# per commands/spawn.md's Skill invocation; blocker_prompt is trailing free text and
+# keeps everything after "blocker_prompt=", not just its first word)
+task_number=$(sed -n 's/.*task_number=\([^ ]*\).*/\1/p' <<< "$ARGUMENTS")
+session_id=$(sed -n 's/.*session_id=\([^ ]*\).*/\1/p' <<< "$ARGUMENTS")
+blocker_prompt=$(sed -n 's/.*blocker_prompt=//p' <<< "$ARGUMENTS")  # May be empty
 
 # Lookup task data (skill_validate_input exits 1 with its own not-found/terminal-state message;
 # no separate existence check needed)

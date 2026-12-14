@@ -57,10 +57,10 @@ Extract flags from command input:
 # Parse from command input
 dry_run=false
 force=false
-if [[ "$*" == *"--dry-run"* ]]; then
+if [[ "$ARGUMENTS" == *"--dry-run"* ]]; then
   dry_run=true
 fi
-if [[ "$*" == *"--force"* ]]; then
+if [[ "$ARGUMENTS" == *"--force"* ]]; then
   force=true
 fi
 ```

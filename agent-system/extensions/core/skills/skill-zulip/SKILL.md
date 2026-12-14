@@ -17,8 +17,7 @@ Extract URL and optional output path from the arguments passed to this skill.
 Run these bash commands to parse the arguments:
 
 ```bash
-url=$(echo "$ARGUMENTS" | awk '{print $1}')
-output_path=$(echo "$ARGUMENTS" | awk 'NF>=2{print $2}')
+read -r url output_path _ <<< "$ARGUMENTS"
 ```
 
 If `$url` is empty, print usage and stop:

@@ -35,7 +35,7 @@ Reference (do not load eagerly):
 ```bash
 source .claude/scripts/lib/common.sh
 session_id="$(common_session_id)"
-instruction="$1"   # may be empty -- no argument means a full maintenance pass
+instruction="$ARGUMENTS"   # may be empty -- no argument means a full maintenance pass
 ```
 
 Resolve the roadmap's path from the store (`roadmap_context.output_path`, default
