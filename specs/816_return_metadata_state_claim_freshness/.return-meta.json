@@ -1,58 +1,31 @@
 {
-  "status": "researched",
-  "dispatch_seq": 16,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/816_return_metadata_state_claim_freshness/reports/01_state-claim-freshness.md",
-      "summary": "Recommends a new optional state_claim_reads field on .return-meta.json, a postflight mtime comparator in skill_read_metadata reusing the existing ARTIFACTS_SHAPE_MISMATCH warning idiom under a new STATE_CLAIM_STALE defect class, and a lead-side relay rule placed directly in the always-loaded merge-sources/claudemd.md."
+      "type": "plan",
+      "path": "specs/816_return_metadata_state_claim_freshness/plans/01_state-claim-freshness.md",
+      "summary": "Light-tier 3-phase plan: state_claim_reads field spec plus new state-claim-freshness contract and lead-side CLAUDE.md rule, then the non-blocking STATE_CLAIM_STALE comparator in skill_read_metadata, then redeploy."
     }
   ],
-  "next_steps": "Run /orchestrate 816 to create an implementation plan",
   "next": {
-    "verdict": "light_plan",
-    "rationale": "A small, enumerable set of source-store files with a single natural ordering (schema spec, then its consumer, then the redeploy) -- more than one file but with no branching or dependency waves.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research with every edit site confirmed on disk; no further research, revision, or division needed.",
     "evidence": [
-      "edit sites: return-metadata-file.md, skill-base.sh, system-defect-discrimination.md, merge-sources/claudemd.md, a new state-claim-freshness.md contract file",
-      "single natural order: field spec before its postflight consumer before redeploy",
-      "no divisible independent pieces -- the field, its comparator, and the lead rule are one coherent change",
-      "every mechanical primitive (portable mtime idiom, warning+defect-record pattern, extensible defect-class registry) already exists and is confirmed by direct file reads, not assumed"
+      "all four named existing source-store edit sites confirmed present; the one new contract file confirmed absent as expected",
+      "suite_selection_select run once per non-final phase over its whole declared path set; validate-artifact.sh reports no under-verification warning",
+      "deployed-vs-source drift gates 3, 5, 13 identified from gate-registry.data and deferred by name to the redeploy phase"
     ]
   },
-  "landing_target": {
-    "resolved": true,
-    "kind": "document-or-manual-section",
-    "target": "agent-system/extensions/core/context/formats/return-metadata-file.md and agent-system/extensions/core/merge-sources/claudemd.md",
-    "obstruction": null
-  },
-  "memory_candidates": [
-    {
-      "content": "scripts/skill-base.sh's skill_read_metadata already implements the exact advisory-warning-plus-recorded-defect pattern needed for any future 'detect a schema/content problem in .return-meta.json without blocking postflight' feature: emit a loud '[skill-base] WARNING: <CLASS> in <file>: ...' stderr line, then call system-defect-record.sh --defect-class <CLASS> --detecting-site ... --task ... --message ... --dispatched-agent ..., non-blockingly (|| echo ... non-fatal note), never touching SUBAGENT_STATUS. Reuse this site and idiom rather than inventing a new one.",
-      "category": "PATTERN",
-      "source_artifact": "specs/816_return_metadata_state_claim_freshness/reports/01_state-claim-freshness.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["skill-base.sh", "skill_read_metadata", "ARTIFACTS_SHAPE_MISMATCH", "defect-record", "advisory-warning"]
-    },
-    {
-      "content": "The portable epoch-mtime idiom `stat -c %Y \"$path\" 2>/dev/null || stat -f %m \"$path\" 2>/dev/null || echo 0` is already used twice in orchestrate-recover-outcome.sh and is the established primitive for any future file-freshness/staleness comparison in this codebase -- prefer it over introducing a content digest unless a specific robustness gap against mtime is identified.",
-      "category": "CONFIG",
-      "source_artifact": "specs/816_return_metadata_state_claim_freshness/reports/01_state-claim-freshness.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["mtime", "stat", "portable", "freshness", "orchestrate-recover-outcome.sh"]
-    },
-    {
-      "content": ".claude/CLAUDE.md is generated at deploy time from each loaded extension's agent-system/extensions/*/merge-sources/claudemd.md fragment (confirmed by grepping core's merge-sources/claudemd.md for text appearing verbatim in the deployed file). Any rule that must reach every session unconditionally (not just lazily-loaded context/** readers) belongs in a merge-sources/claudemd.md edit, redeployed via deploy-headless.sh -- never hand-edited in .claude/CLAUDE.md directly, which the next regeneration silently wipes.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/816_return_metadata_state_claim_freshness/reports/01_state-claim-freshness.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["CLAUDE.md", "merge-sources", "deploy-headless.sh", "always-loaded", "source-store"]
-    }
-  ],
+  "next_steps": "Run /orchestrate 816 to execute the plan",
+  "phase_count": 3,
+  "estimated_hours": 2.5,
+  "dependency_waves": 3,
+  "memory_candidates": [],
   "metadata": {
     "session_id": "sess_1797216243_7bfc54_816",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 6
-  }
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 17
 }

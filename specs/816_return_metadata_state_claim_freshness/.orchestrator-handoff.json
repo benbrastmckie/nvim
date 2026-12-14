@@ -1,0 +1,26 @@
+{
+  "task_number": 816,
+  "phase": "plan",
+  "status": "planned",
+  "dispatch_seq": 17,
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Authored a light-tier 3-phase plan for state-claim freshness. Phase 1 lands the state_claim_reads field spec in return-metadata-file.md, a new context/contracts/state-claim-freshness.md, the STATE_CLAIM_STALE Signal A registration, the lead-side CLAUDE.md sentence, and the index-entries.json registration plus regenerated line_counts. Phase 2 adds the non-blocking specs/state.json mtime comparator to skill_read_metadata with four test cases. Phase 3 redeploys and discharges the drift gates (3, 5, 13) the earlier phases defer by name. One issue recorded: the light-tier 10KB target and the Tier Justification measurement obligation collide on this task, resolved in favour of naming all 35 measured suites.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/816_return_metadata_state_claim_freshness/plans/01_state-claim-freshness.md",
+      "summary": "Light-tier 3-phase plan: contract surface, postflight comparator, redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research with every edit site confirmed on disk; no further research, revision, or division needed.",
+    "evidence": [
+      "all four named existing source-store edit sites confirmed present; the one new contract file confirmed absent as expected",
+      "suite_selection_select run once per non-final phase over its whole declared path set; validate-artifact.sh reports no under-verification warning",
+      "deployed-vs-source drift gates 3, 5, 13 identified from gate-registry.data and deferred by name to the redeploy phase"
+    ]
+  }
+}

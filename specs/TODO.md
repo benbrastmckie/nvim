@@ -66,7 +66,7 @@ next_project_number: 837
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-816 [RESEARCHED] — SOURCE STORE IS THE EDIT TARGET:...
+816 [PLANNED] — SOURCE STORE IS THE EDIT TARGET:...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
   └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
@@ -540,11 +540,12 @@ DONE WHEN the unreachability rule is stated where both a lead and a sibling agen
 ---
 
 ### 816. Return metadata state claim freshness
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 794, Task 814
 - **Research**: [816_return_metadata_state_claim_freshness/reports/01_state-claim-freshness.md]
+- **Plan**: [816_return_metadata_state_claim_freshness/plans/01_state-claim-freshness.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
