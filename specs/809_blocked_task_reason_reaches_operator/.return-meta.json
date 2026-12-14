@@ -23,14 +23,26 @@
       "category": "PATTERN",
       "source_artifact": "specs/809_blocked_task_reason_reaches_operator/summaries/01_blocked-reason-triage-fix-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["dirty-tree-warning", "file_scope", "resumed-dispatch", "interrupted-dispatch", "git-staging-scope"]
+      "suggested_keywords": [
+        "dirty-tree-warning",
+        "file_scope",
+        "resumed-dispatch",
+        "interrupted-dispatch",
+        "git-staging-scope"
+      ]
     },
     {
       "content": "To get a RED/GREEN pair for a one-file bugfix in a bash script without touching git history or invoking a snapshot: back up the current (fixed) file content, overwrite the live file in place with `git show HEAD~1:path > path` (the pre-fix committed version), run the scoped test suite, then restore the backup. This is an ordinary file write, not a git operation, so it carries none of git-workflow.md's destructive-git restrictions, and it exercises the exact script the test suite's sandbox copies from, unlike a scratch-directory copy of the whole repo.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/809_blocked_task_reason_reaches_operator/summaries/01_blocked-reason-triage-fix-summary.md",
       "confidence": 0.8,
-      "suggested_keywords": ["RED-GREEN", "shell-script-testing", "pre-fix-baseline", "git-show", "regression-confirmation"]
+      "suggested_keywords": [
+        "RED-GREEN",
+        "shell-script-testing",
+        "pre-fix-baseline",
+        "git-show",
+        "regression-confirmation"
+      ]
     }
   ],
   "sapience_notes": [
@@ -71,7 +83,11 @@
     "session_id": "sess_1797216243_7bfc54",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 2,
     "phases_total": 2
   }

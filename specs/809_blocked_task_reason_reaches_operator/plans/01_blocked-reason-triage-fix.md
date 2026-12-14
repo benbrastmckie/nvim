@@ -1,7 +1,7 @@
 # Implementation Plan: Surface a blocked task's own reason on the first cycle
 
 - **Task**: 809 - Blocked task reason reaches operator
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/809_blocked_task_reason_reaches_operator/reports/01_blocked-reason-triage-fix.md

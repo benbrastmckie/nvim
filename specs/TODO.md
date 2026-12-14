@@ -13,11 +13,11 @@ next_project_number: 837
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,718,730,745,747,754,757,768,775,808,809,812,813,822,830,833,835 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,686,719,728,749,755,794,797,801,818,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,809,833 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,769,798,814,815 | 533,561,594,719,728,755,794,797 | core-agent-system, extensions, neovim, ... |
-| 4 | 596,641,721,816,817 | 454,595,720,814,815 | neovim, orchestrator, agent-system |
-| 5 | 642,722,820 | 641,721,816 | core-agent-system, neovim, agent-system |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,754,757,768,775,794,808,812,813,822,830,833,835 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,719,728,749,755,797,801,814,815,818,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,794,833 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,769,798,816,817 | 561,594,719,728,755,797,814,815 | core-agent-system, extensions, neovim, ... |
+| 4 | 596,641,721,820 | 454,595,720,816 | core-agent-system, neovim, agent-system |
+| 5 | 642,722 | 641,721 | neovim, agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -65,8 +65,8 @@ next_project_number: 837
   └─ 672 [HOLD] — Classify every remaining project-root consumer as code-root,...
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
-655 [NOT STARTED] — Declare generated paths so they collapse in review
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
+655 [NOT STARTED] — Declare generated paths so they collapse in review
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
   └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
 814 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
@@ -112,11 +112,6 @@ next_project_number: 837
 
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 
-### Orchestrate Triage
-
-809 [IMPLEMENTING] — Surface a blocked task's own reason on the first cycle...
-  └─ 794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
-
 ### Nix Extension
 
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
@@ -131,6 +126,10 @@ next_project_number: 837
 812 [IMPLEMENTING] — Drain a whole batch's cloud-sited solving work through one...
 
 ### Uncategorized
+
+794 [NOT STARTED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
+  └─ 814 [NOT STARTED] — (orchestrator: SOURCE STORE IS THE EDIT TARGET:...) (see above)
+  └─ 815 [NOT STARTED] — (orchestrator: SOURCE STORE IS THE EDIT TARGET:...) (see above)
 
 ## Tasks
 
@@ -723,12 +722,13 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 809. Surface a blocked task's own reason on the first cycle instead of dropping its triage verdict
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrate-triage
 - **Dependencies**: None
 - **Research**: [809_blocked_task_reason_reaches_operator/reports/01_blocked-reason-triage-fix.md]
 - **Plan**: [809_blocked_task_reason_reaches_operator/plans/01_blocked-reason-triage-fix.md]
+- **Summary**: [809_blocked_task_reason_reaches_operator/summaries/01_blocked-reason-triage-fix-summary.md]
 
 **Description**: A solo /orchestrate on a task whose status is `blocked` with an empty `dependencies[]` array dispatches nothing, reports no reason, and burns three silent cycles before stopping on a `convergence_guard` verdict whose cause list omits the actual cause. The operator gets no signal that the task needs a human.
 

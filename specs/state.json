@@ -6830,7 +6830,7 @@
     {
       "project_number": 809,
       "project_name": "blocked_task_reason_reaches_operator",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "Surface a blocked task's own reason on the first cycle instead of dropping its triage verdict",
       "description": "A solo /orchestrate on a task whose status is `blocked` with an empty `dependencies[]` array dispatches nothing, reports no reason, and burns three silent cycles before stopping on a `convergence_guard` verdict whose cause list omits the actual cause. The operator gets no signal that the task needs a human.\n\nMEASURED, with the defect localized to two sites in one file. `scripts/orchestrate-cycle-plan.sh:3217` emits an `out_blocked_rows` entry carrying `triage_reason[$t]` for group `needs_human`, so a needs_human verdict reaches the operator. The group-dispatch switch beginning at `scripts/orchestrate-cycle-plan.sh:3198` has NO case arm for group `skip` at all, so a `skip` verdict falls through with no row, no log and no reason. That same file's degraded inline fallback table at line 2466 maps `blocked) triage_group[$t]=\"needs_human\"` -- the correct behaviour -- while the LIVE classifier, `scripts/orchestrate-triage-classify.sh`, returns `skip` for the same input. The live classifier and its own documented-parity fallback therefore disagree on exactly this row, and the live path is the silent one.\n\nReproduced end to end against a real blocked task (status `blocked`, `dependencies: []`): `orchestrate-triage-classify.sh mt <N>` returns `{\"group\":\"skip\",\"status\":\"blocked\",\"handoff_state\":\"blockers\",\"blocker_count\":1,\"reason\":\"task #<N> is blocked with no tracked dependencies; likely externally or manually blocked (mt skips)\"}`. That reason string is computed and then discarded. Three consecutive cycles each emitted `{\"dispatch\":[],\"aux_dispatch\":[],\"deferred\":[],\"blocked\":[],\"stop\":null}`. The third hit `CONVERGENCE_IDLE_LIMIT=3` and stopped with `stop_reason: \"convergence_guard\"`, whose message names six candidate causes (acquire-time lock conflict, orchestrate-build-dispatch.sh failure, identity-seq mismatch, identical-dispatch halt, H1 hard-mode phase-selection refusal, unresolvable project_name) plus a seventh deferred one -- none of them \"the task is blocked and needs a human\" -- and suggests `--allow-self-modifying`, which is irrelevant to this case.\n\nWHY THE EXISTING JUSTIFICATION DOES NOT HOLD: `scripts/orchestrate-triage-classify.sh`'s header paragraph (around lines 160-182) documents the `mt`-skips / `single`-escalates divergence as deliberate design, stating \"Converging `single` to `skip` here would introduce a new defect (a solo /orchestrate on a genuinely blocked task would do nothing at all), not fix one\". That reasoning depends on a solo invocation reaching a single-task engine's Stage 4 `#### State: blocked` handler, which always escalated to a human. `commands/orchestrate.md` records that engine as deleted, and `skills/skill-orchestrate/SKILL.md` states one engine drives every invocation -- \"a single task number is a batch of size one through the SAME four-move loop, no separate single-task code path\". So `mt` is the only engine, the `single` arm is unreachable, and that header's own stated audit discriminator (\"does the OTHER engine's own handler implement the divergence in its own code, or does only this shared table assert it?\") resolves to: only this shared table asserts it.\n\nDO:\n1. Change the live classifier's non-discharged `blocked` + `mt` row from `skip` to `needs_human`, so it agrees with the fallback table in orchestrate-cycle-plan.sh. Preserve the existing reason string -- it is already operator-useful, and the out_blocked_rows path carries it through unchanged.\n2. Rewrite the stale header paragraph to state the current single-engine design on its own terms, citing the single-engine fact and the fallback-parity requirement as durable anchors.\n3. Add an explicit `skip)` case arm to the group-dispatch switch that logs the dropped group and its task number, so a future verdict routed to a group with no arm is visible instead of invisible. This is the generalizing half: step 1 converges the specific row, step 3 ensures the next such drop announces itself.\n4. Extend the parity coverage under scripts/tests/ so this row is asserted. The classifier header references a \"Group 13 parity fixture in tests/test-orchestrate-cycle-plan.sh\" that asserts the fallback table and the live classifier agree; it evidently does not cover the blocked row, since they disagree there today. Determine whether the fixture omits `blocked` or asserts the wrong value, and close the coverage gap -- a passing parity fixture over a disagreeing pair is itself a finding worth recording in the summary.\n\nACCEPTANCE: a solo /orchestrate on a non-discharged blocked task with an empty `dependencies[]` array surfaces that task's own blocked reason in `blocked[]` on its FIRST cycle, not after three silent ones, and never reaches `convergence_guard` for this case. Both named test files pass. A group with no case arm in the dispatch switch produces a log line naming the group and task rather than silence.\n\nNON-GOALS: do not converge the DISCHARGED blocked case -- it already routes correctly via `previous_status` and both arms agree there. Do not weaken the `unknown` row, which the archived `orchestrate_eligibility_not_status_gated` report's Decision 3 leaves deliberately untouched. Do not widen into the handoff-relay knock-on described below; it was considered and deliberately kept out of scope.\n\nKNOWN KNOCK-ON, out of scope here and recorded for separate treatment: because no dispatch runs for such a task, no postflight runs, so nothing reads its `.orchestrator-handoff.json`. A real blocked task's handoff carried a populated `blockers[]` naming a genuine route decision; `pending_ask_user` stayed empty and the decision never reached the operator, who had to diagnose it by hand. Closing that gap touches skill-orchestrate/SKILL.md and the postflight boundary, so it belongs to its own task.\n\nDELIVERABLE RULE: files written outside specs/ must not cite task numbers and must not narrate their own draft history; cite file names, line anchors, section headings or verified facts.",
@@ -6852,6 +6852,11 @@
           "path": "specs/809_blocked_task_reason_reaches_operator/plans/01_blocked-reason-triage-fix.md",
           "type": "plan",
           "summary": "Two-phase light-tier plan converging the blocked-row classification and adding the skip logging arm plus test coverage."
+        },
+        {
+          "path": "specs/809_blocked_task_reason_reaches_operator/summaries/01_blocked-reason-triage-fix-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering both phases, the RED/GREEN confirmation method, and the out-of-scope handoff-relay knock-on."
         }
       ],
       "audit_verdict": {
@@ -6904,8 +6909,8 @@
         },
         "degradations_count": 46
       },
-      "last_updated": "2026-12-13T23:58:35Z",
-      "session_id": "sess_1797205600_935005",
+      "last_updated": "2026-12-14T03:32:44Z",
+      "session_id": "sess_1797216243_7bfc54",
       "route_verdict": {
         "verdict": "implement",
         "rationale": "Plan is fully scoped against a stable research report whose line anchors were re-validated live; no further research, revision, or division needed.",
@@ -6936,7 +6941,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 5
-      }
+      },
+      "completion_summary": "Converged orchestrate-triage-classify.sh's empty-dependencies[] blocked row to an unconditional needs_human (both engines), added a dedicated skip) logging arm to orchestrate-cycle-plan.sh's dispatch switch so a future no-arm group announces itself, flipped the stale test-orchestrate-triage-classify.sh fixture, and closed test-orchestrate-cycle-plan.sh's two coverage gaps (a Group 13 blocked fixture and a new end-to-end Group 56 first-cycle regression). Deployed via deploy-headless.sh --skip-verify; the 11-suite scoped tier passes 11/11."
     },
     {
       "project_number": 813,
