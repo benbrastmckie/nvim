@@ -164,14 +164,18 @@ divergence in the progress file rather than forcing the list above.
 
 ---
 
-### Phase 2: Redeploy and Record the Per-Target Dispositions [NOT STARTED]
+### Phase 2: Redeploy and Record the Per-Target Dispositions [COMPLETED]
 
 **Goal**: the deployed `.claude/` tree reflects the source-store edits, and a durable record
 states a disposition per investigation target with the projected reduction.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
-- [ ] Write the per-target disposition record into this task's completion summary (authored at
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
+      *(completed: RESULT=landed_verify_clean, 43 checks, 0 failures; the deployed
+      `.claude/context/index.json` entry for `workflows/task-breakdown.md` confirms
+      `line_count: 345` matching source, and the deployed
+      `general-implementation-agent.md`/`planner-agent.md` both carry the new text)*
+- [x] Write the per-target disposition record into this task's completion summary (authored at
       Stage 5; the durable carrier for this record, not a dispatch-created sidecar). One stated
       disposition each: (a) per-phase artifacts — phase-end handoff NARROWED; progress file,
       heading marker, and commit KEPT with the evidence that each is mechanically read;
@@ -179,12 +183,13 @@ states a disposition per investigation target with the projected reduction.
       core; (b) phase-sizing guidance — CHANGED, new rule quoted; (c) single-phase-per-dispatch —
       KEPT, with `phase-closure.md`'s own text as the evidence that multi-phase dispatch was
       already permitted; (d) per-cycle admission cost — NO INDEPENDENT CHANGE, derived from phase
-      count times dispatch granularity.
-- [ ] In that same record, state the projected per-phase reduction against the measured baseline
+      count times dispatch granularity. *(completed — see summary's Decisions section)*
+- [x] In that same record, state the projected per-phase reduction against the measured baseline
       (9 phases / 7 waves, 186k-294k tokens and 32-82 tool calls per dispatch, 11 cycles),
       derived from the phase count the single genuine ordering edge in that work supports
       (roughly four) and from the handoff writes removed once a dispatch closes more than one
       phase. State it as a projection; do not restate any measured figure as newly verified.
+      *(completed)*
 
 **Timing**: 1 hour
 
