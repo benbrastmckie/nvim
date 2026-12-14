@@ -56,33 +56,64 @@
     {
       "project_number": 835,
       "project_name": "fix_orchestrate_and_task_creation_surface_defects",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "description": "Fix four small, independently measured defects in the core extension's orchestrate and task-creation surfaces.\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh with the bounded-wait idiom. No task-number references and no record-versioning language in any file landing under agent-system/**. Line numbers below were read from the source store on 2026-12-13 and move; re-derive each.\n\nORIGIN: observed during one /orchestrate run of three tasks in a consumer repository (session sess_1797163440_b70578), each reproduced or read directly in the source store afterwards.\n\n(1) skills/skill-orchestrate/SKILL.md carries literal `$1` and `$2+`, which the harness replaces with the skill invocation's own positional arguments when it renders the skill body. MEASURED: invoked with args beginning `task_numbers=[...] waves=[[228,229,230]] dependency_graph={...}`, the rendered Move 1 block read `timeout 540 bash -c 'while kill -0 \"waves=[[228,229,230]]\" 2>/dev/null; do sleep 10; done' _ \"$pid\"` (source line 93 has `\"$1\"`), and the Setup paragraph read \"free-form `dependency_graph={...}+` text\" (source line 32 has `$2+`). A lead that runs the rendered loop verbatim calls kill -0 on a non-pid, the loop exits at once, and the plan log is read before its writer finishes. OWED: neither token survives rendering as a substitution -- the wait loop takes its pid without a positional parameter (or otherwise in a form the renderer leaves alone) and the prose names the focus text without `$2+`; plus a check that no other skill or command body in the core extension carries a bare positional token inside an executable block.\n\n(2) The same Move 1 block writes `echo $! > \"$cycle_log.pid\"` with no guard on `cycle_log`. Shell variables do not persist across separate Bash tool calls, so a lead that splits the block writes `./.pid` in the repository root. OBSERVED (cause inferred, not reproduced): a 7-byte untracked `.pid` holding a dead pid at a consumer repository's root, with no tracked writer of that name anywhere in that repository. OWED: the block fails loudly on an unset `cycle_log` (`: \"${cycle_log:?}\"` or equivalent) before any redirect.\n\n(3) commands/task.md Step 5.5 extracts audit-only file_scope candidates with `[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+` (source line 188), which cannot begin at a `/`. MEASURED: a description naming the absolute path /home/.../SapienceLogos.typ yielded the candidate `home/.../SapienceLogos.typ`, which does not exist relative to the repository root, so an existing named path never reached the mechanical audit pass. OWED: an absolute path named in a description is extracted with its leading slash and survives the exists-on-disk filter; a fixture covers it.\n\n(4) scripts/orchestrate-cycle-postflight.sh prints `WARNING: commit failed for task N (non-blocking)` (source line 2672), preceded by git-commit-scoped.sh's `NOTE: Nothing to commit or git commit failed` (line 1576), when the implementing agent has already committed every phase and nothing remains to stage. MEASURED: printed for all three completed tasks of the run above, each of which had landed its phase commits. OWED: nothing-to-commit and a failed commit are distinguished at the source, and the clean case prints no warning.\n\n(5) scripts/tests/test-lint-state-writer-boundary.sh sets `set -uo pipefail` (line 17) and asserts with `bash \"$LINT_SCRIPT\" --verbose ... 2>&1 | grep -q \"...\"` at three sites. grep -q exits at the first match, the writer takes SIGPIPE, and pipefail turns the pipeline's status non-zero. MEASURED: 1 failure in 3 consecutive runs at a one-minute load of about 16 (case \"--verbose did not name the read-only-open EXEMPT reason for the explicit 'r' case\"; 27 of 27 on the other two runs), and one failure inside a consumer repository's full-battery fallback run. OWED: each such assertion captures the lint output first and matches against the capture; a sweep of scripts/tests/ for the same pipefail-plus-`| grep -q` shape, with every hit fixed or named as safe.",
       "topic": "core-agent-system",
       "file_scope": [
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
         "agent-system/extensions/core/commands/task.md",
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/scripts/git-commit-phase.sh",
         "agent-system/extensions/core/scripts/git-commit-scoped.sh",
+        "agent-system/extensions/core/scripts/lib/redeploy-checkpoint-lib.sh",
         "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+        "agent-system/extensions/core/scripts/tests/suite-selection-map.data",
+        "agent-system/extensions/core/scripts/tests/test-audit-task-proposals.sh",
         "agent-system/extensions/core/scripts/tests/test-lint-state-writer-boundary.sh",
         "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+        "agent-system/extensions/core/skills/skill-refresh/SKILL.md",
         "agent-system/extensions/core/skills/skill-roadmap/SKILL.md",
         "agent-system/extensions/core/skills/skill-spawn/SKILL.md",
         "agent-system/extensions/core/skills/skill-zulip/SKILL.md"
       ],
       "dependencies": [],
       "created": "2026-12-13T16:36:29Z",
-      "last_updated": "2026-12-14T00:00:25Z",
+      "last_updated": "2026-12-14T00:12:39Z",
       "audit_override": "Operator confirmed creation after reviewing the audit: matches are shared hot files (SKILL.md, cycle-postflight, git-commit-scoped), none of the matched records names any of the five defects, each of which was read in the source store on 2026-12-13",
-      "session_id": "sess_1797205600_935005_835",
+      "session_id": "sess_1797205600_935005",
       "artifacts": [
         {
           "path": "specs/835_fix_orchestrate_and_task_creation_surface_defects/reports/01_orchestrate-task-surface-defects.md",
           "type": "report",
           "summary": "Confirms all 5 described defects at re-derived source lines, establishes each fix's mechanism, finds exit code 10 already reserved for defect 4, confirms defect 5's 3 sites with a clean sweep of scripts/tests/ otherwise, and surfaces 3 additional bare-positional-token candidates (skill-spawn, skill-roadmap, skill-zulip) from defect 1's required sweep."
+        },
+        {
+          "path": "specs/835_fix_orchestrate_and_task_creation_surface_defects/plans/01_fix-orchestrate-task-surface-defects.md",
+          "type": "plan",
+          "summary": "Six-phase plan fixing five measured orchestrate/task-creation surface defects in the core extension source store, plus the defect-1 class sweep remedy, closed by one whole-tree redeploy."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict": {
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a research report that confirmed every defect at its cited source line; all five fix directions are concrete, the one scope decision research deferred is resolved, and gate baselines are measured.",
+        "evidence": [
+          "All five defects re-derived at plan time against live source; every cited line confirmed unchanged",
+          "validate-artifact.sh passes with 0 warnings; plan-file-scope-harvest.sh harvests all 16 declared paths including the __WHOLE_TREE__ sentinel",
+          "Gate baselines measured at starting commit b446e614602a0ad22dc5e506fc969d596274f958: gate 3 FAIL/2 findings, gate 4 PASS, gate 5 FAIL/2 findings, gate 13 PASS"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 9,
+          "timestamp": "2026-12-14T00:12:39Z",
+          "disposition": "accepted"
+        }
+      ]
     },
     {
       "title": "Create a logos extension on top of typst: house rules, conventions and lints for Logos manuals",
@@ -477,7 +508,7 @@
     {
       "project_number": 812,
       "project_name": "cross_task_warm_solving_queue",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "topic": "cloud-offload",
       "description": "Drain a whole batch's cloud-sited solving work through one warm rented machine, in one continuous sequence, instead of one provision and teardown per phase -- so a large solver-intensive batch is economical rather than merely possible.\n\nTHE AIM, STATED BY THE OPERATOR. Avoid occupying the local machine with computational work that belongs on rented hardware; run low-intensity, fast work locally; and stack the rest into a single continuous sequence of requests against a machine kept warm for the duration, rather than paying a provision, a teardown and an hourly minimum per target.\n\nWHAT ALREADY EXISTS, AND WHAT IT IS NOT. The \"warm image\" in context/project/solver/domain/cloud-offload.md is a DISK SNAPSHOT, not a live machine: scripts/solver-offload-snapshot.sh pays the cold dependency build once, snapshots it with a fingerprint stamped into the description, and destroys the machine; later runs provision FROM that snapshot and so skip the dependency build. That saves setup time, not provisioning. Every run remains one-shot: cloud-offload.md states \"every target is a server this same run created and destroys within the hour\", and --run-id resumption is crash recovery rather than stacking. So the economical-batch property the operator wants does not exist yet at either layer.\n\nTHE TWO LAYERS, AND WHY THIS IS THE SECOND. Multi-target-per-run is the transport-layer half and has its own task: one provision, several Lake targets, one teardown. THIS task is the orchestrator-layer half: collecting every cloud-sited solving target ACROSS the tasks of an orchestrate batch and dispatching them as one warm sequence. The two compose; this one is pointless without the first, which is why the dependency edge exists. It may also turn out that multi-target-per-run alone is sufficient for realistic batches, in which case the honest outcome of this task is to say so and close rather than to build a scheduler nobody needs -- establish that before building.\n\nWHAT HAS TO BE DECIDED, NOT JUST BUILT. (1) Where the collection happens: scripts/orchestrate-cycle-plan.sh already composes per-task dispatch and knows the batch membership, but a solving target is named inside a PLAN PHASE, which the orchestrator deliberately does not read (the Context Flatness Constraint in skills/skill-orchestrate/SKILL.md forbids the lead reading plans). So either phases must declare their cloud targets somewhere the orchestrator may read, or the collection must happen inside a dispatched agent rather than the lead. This is the central design question and it is a real constraint, not a detail. (2) How a warm machine's lifetime is bounded and who guarantees disposal when the sequence spans several dispatches -- the current disposal guarantee is per-run and trap-based, and a machine outliving one run has no such owner. A leaked dedicated instance bills by the hour. (3) How the replay gate works across a sequence: today verify runs per run, immediately after unstage. (4) What happens when one target in the sequence fails: does the machine stay warm for the rest, and does the batch's own failure accounting change.\n\nCONSTRAINT WORTH KNOWING UP FRONT. The account's dedicated-vCPU limit was recorded as 19 and one ccx43 is 16, so there is no parallel fleet to schedule across; this is a serial queue on one machine, which simplifies the design and should be stated as a premise rather than rediscovered.\n\nDONE WHEN the collection site is decided against the Context Flatness Constraint with the decision recorded, a warm machine's lifetime and disposal owner are specified and tested without renting, and either a batch of cloud-sited targets demonstrably runs through one machine or the task records why multi-target-per-run alone already suffices.\n\nDELIVERABLE RULE: files written outside specs/ must not cite task numbers and must not narrate their own draft history; cite file names, line anchors, section headings or verified facts.",
@@ -510,7 +541,7 @@
         "agent-system/extensions/solver/scripts/tests/test-solver-offload-ledger.sh"
       ],
       "created": "2026-12-11T17:28:00Z",
-      "last_updated": "2026-12-14T00:08:33Z",
+      "last_updated": "2026-12-14T00:09:18Z",
       "audit_verdict": {
         "proposal": {
           "id": "cross_task_warm_solving_queue",
@@ -648,8 +679,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 2
+        "overrides": 2,
+        "consumed_seq": 6
       }
     },
     {

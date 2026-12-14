@@ -1,63 +1,31 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/835_fix_orchestrate_and_task_creation_surface_defects/reports/01_orchestrate-task-surface-defects.md",
-      "summary": "Confirms all 5 described defects at re-derived source lines, establishes each fix's mechanism, finds exit code 10 already reserved for defect 4, confirms defect 5's 3 sites with a clean sweep of scripts/tests/ otherwise, and surfaces 3 additional bare-positional-token candidates (skill-spawn, skill-roadmap, skill-zulip) from defect 1's required sweep."
+      "type": "plan",
+      "path": "specs/835_fix_orchestrate_and_task_creation_surface_defects/plans/01_fix-orchestrate-task-surface-defects.md",
+      "summary": "Six-phase plan fixing five measured orchestrate/task-creation surface defects in the core extension source store, plus the defect-1 class sweep remedy, closed by one whole-tree redeploy."
     }
-  ],
-  "next_steps": "Run /orchestrate 835 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1797205600_935005_835",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 8
-  },
-  "memory_candidates": [
-    {
-      "content": "Claude Code's Skill-tool args rendering substitutes bare $1/$2/$N+ tokens against the skill's OWN constructed args string (from its caller's `args:` field), not the user's raw slash-command line, and does so even inside a single-quoted nested bash -c or awk script literal (quoting provides no protection). The otherwise-safe `bash -c '... \"$1\" ...' _ \"$val\"` idiom (context/patterns/bounded-build-waiter.md's canonical form) is safe only inside a .sh script, never inlined directly in a skill/command markdown body subject to this rendering.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/835_fix_orchestrate_and_task_creation_surface_defects/reports/01_orchestrate-task-surface-defects.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["skill-rendering", "positional-parameter", "args-substitution", "bash -c", "skill-orchestrate"]
-    },
-    {
-      "content": "git-commit-scoped.sh already computes a commit_benign_noop boolean distinguishing a genuine 'nothing to commit' no-op from an actual commit failure (hook refusal etc.), reflected correctly in its stderr text (NOTE vs ERROR), but discards the distinction at exit time -- both paths fall through to `exit \"$commit_exit\"`, which is typically 1 for both. The script's own header comment (near its V10 decision record) confirms exit code 10 is deliberately unconsumed, making it the natural slot for a dedicated 'genuine failure' exit code so callers (e.g. orchestrate-cycle-postflight.sh) can stop warning on the benign case.",
-      "category": "PATTERN",
-      "source_artifact": "specs/835_fix_orchestrate_and_task_creation_surface_defects/reports/01_orchestrate-task-surface-defects.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["git-commit-scoped.sh", "exit-code", "commit_benign_noop", "orchestrate-cycle-postflight"]
-    },
-    {
-      "content": "grep -q piped from a live, incrementally-writing external process under `set -o pipefail` is a genuine, load-dependent race: grep -q closes its read end at the first match, the still-writing producer gets SIGPIPE on its next write and exits 141, and bash's pipefail reports the pipeline's status as the last non-zero exit among stages -- so a pipeline that logically succeeded (the match was found) can report failure. Safe only when the left side's full output is already small/static/fast-closing (a file read, a bounded -A/-1/--stat extract, a single-value jq/awk result) or when captured into a variable first and matched with `<<<` instead of a live pipe.",
-      "category": "TECHNIQUE",
-      "source_artifact": "specs/835_fix_orchestrate_and_task_creation_surface_defects/reports/01_orchestrate-task-surface-defects.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["pipefail", "SIGPIPE", "grep -q", "bash pipeline", "flaky-test"]
-    }
-  ],
-  "proposed_file_scope": [
-    "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
-    "agent-system/extensions/core/commands/task.md",
-    "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
-    "agent-system/extensions/core/scripts/git-commit-scoped.sh",
-    "agent-system/extensions/core/scripts/tests/test-lint-state-writer-boundary.sh",
-    "agent-system/extensions/core/skills/skill-spawn/SKILL.md",
-    "agent-system/extensions/core/skills/skill-roadmap/SKILL.md",
-    "agent-system/extensions/core/skills/skill-zulip/SKILL.md"
   ],
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Five (plausibly eight, pending a planning-time scope call on the sweep hits) independently-fixable, mechanically-understood edits across unrelated files with a single shared final step (redeploy via deploy-headless.sh); no cross-fix dependency ordering, no remaining unknowns, but enough files and one scope decision (fold in the 3 sweep hits or not) to warrant naming edit sites and verification explicitly rather than implementing directly.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a research report that confirmed every defect at its cited source line; all five fix directions are concrete, the one scope decision research deferred is resolved, and gate baselines are measured.",
     "evidence": [
-      "all 5 described defects confirmed with exact re-derived line numbers and mechanisms",
-      "defect 4's fix target (exit code 10) already confirmed free via the script's own header comment",
-      "defect 1's OWED sweep surfaced 3 additional same-class candidates outside declared file_scope, needing an explicit scope decision before implementation",
-      "territory collision with concurrent sibling task 836 on 2 of the 5 declared files, needing sequencing awareness in the plan",
-      "no architectural uncertainty or unresolved premise remains"
+      "All five defects re-derived at plan time against live source; every cited line confirmed unchanged",
+      "validate-artifact.sh passes with 0 warnings; plan-file-scope-harvest.sh harvests all 16 declared paths including the __WHOLE_TREE__ sentinel",
+      "Gate baselines measured at starting commit b446e614602a0ad22dc5e506fc969d596274f958: gate 3 FAIL/2 findings, gate 4 PASS, gate 5 FAIL/2 findings, gate 13 PASS"
     ]
   },
-  "dispatch_seq": 3
+  "next_steps": "Run /orchestrate 835 to execute the plan",
+  "phase_count": 6,
+  "estimated_hours": 6.5,
+  "dependency_waves": 2,
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1797205600_935005_835",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 9
 }
