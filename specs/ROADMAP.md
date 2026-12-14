@@ -23,7 +23,7 @@
 | [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 0/3 | none |
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 0/2 | none |
 | [M27: One warm machine solves many targets, and a plan declares what it pays for](#milestone-m27) | active | 1/2 | none |
-| [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 0/2 | none |
+| [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 1/2 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 0/10 | none |
 | [M18: What the system says about its own backlog and its own docs is true](#milestone-m18) | planned | 0/6 | none |
 | [M21: The port off Bash: a translation extension that emits its work as tasks](#milestone-m21) | planned | 0/1 | none |
@@ -52,10 +52,10 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-14T19:18:37Z -- session sess_1797271090_d28f90
+Recorded 2026-12-14T21:01:42Z -- session sess_1797281682_e118fa
 
 ```
-812 completed       cross_task_warm_solving_queue
+586 implementing    Stand up the suite and gate wall-clock cost consumer: delete, optimize, or de...
 ```
 
 ### Dispatch order
@@ -67,11 +67,12 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 686, 718, 730, 745, 747, 757, 768, 775, 808, 813, 822, 830, 833, 837, 838, 839
-2. 561, 566, 576, 594, 605, 655, 672, 679, 719, 728, 749, 797, 801, 815, 818, 824, 840
-3. 454, 595, 720, 729, 754, 798, 817
-4. 596, 641, 721, 755
-5. 642, 722, 769
+1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 679, 686, 718, 745, 747, 757, 768, 775, 808, 813, 822, 830, 833, 837, 838, 841, 842
+2. 561, 566, 576, 594, 605, 655, 672, 719, 728, 749, 797, 801, 815, 818, 824, 839
+3. 454, 595, 720, 729, 798, 817, 840
+4. 596, 641, 721, 754
+5. 642, 722, 755
+6. 769
 
 See also: [Rules, conventions and repo context](#roadmap-context)
 
@@ -135,7 +136,7 @@ Make a green battery informative: clear the standing verify-deploy reds, settle 
 
 ```
 /orchestrate 586, 605, 768
-586 PARTIAL         Stand up the suite and gate wall-clock cost consumer: delete, optimize, or de...
+586 IN FLIGHT       Stand up the suite and gate wall-clock cost consumer: delete, optimize, or de...
 605 blocked:586     Flag an advisory known-failures roster row whose named suite now passes
 768 ready           Port the test-suite git guard into core common.sh
 ```
@@ -186,16 +187,16 @@ Make remote solving economical rather than one rental per target: one warm machi
 
 Make a linked repository workable by a second person, and let extension activation alone decide a repo capture: a collaborator setup that needs no help, a coupling that seeds once instead of asserting forever, and a toggle that turns a repo back on.
 
-- **Progress**: active -- 0/1 batches, 0/2 tasks done -- The link decides every write and read and the token is out of the MCP entry; collaborator setup and the once-only capture seed remain.
+- **Progress**: active -- 0/1 batches, 1/2 tasks done -- The link decides every write and read and the token is out of the MCP entry; collaborator setup and the once-only capture seed remain.
 - **Review**: none
 - **Gate**: A collaborator with their own account and a plain Claude Code install goes from a fresh clone of a linked repo to a verified project note without help; and extension activation seeds a repo capture once, never re-asserting it, with a which-key toggle to turn it back on.
 
-**Batch 1** -- Only two live members: collaborator setup behind the capture coupling it depends on
+**Batch 1** -- Only two live members: collaborator setup behind the capture coupling it depends on (1/2 done)
 
 ```
-/orchestrate 679, 730
-730 PARTIAL         Make the Sapience capture/activation coupling seed once instead of asserting ...
-679 blocked:730     sapience_collaborator_setup_for_plain_claude_code
+/orchestrate 679
+679 ready           sapience_collaborator_setup_for_plain_claude_code
+730 done            Make the Sapience capture/activation coupling seed once instead of asserting ...
 ```
 
 <a id="milestone-m7"></a>
@@ -495,7 +496,9 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 817 blocked:533,815 halted_dispatch_is_resumable_not_terminal   <- waits on the same build-guard repair and is serialized behind 815 on lake-build-guard.sh and task-lock.md
 818 blocked:559     Evaluate and narrowly integrate the Jev decision model into the agent harness   <- shares 559's audit-task-proposals territory and follows it by edge; left out of that batch because a decision-model integration is not a self-description defect
 824 blocked:593     reconcile_light_tier_plan_size_target_with_per_site_edit_lists   <- waits on 593 and shares plan-format.md with the whole Challenge chain, a declared hub path, so nothing admissible can batch with it until that chain lands
+839 blocked:841     Thread a target-repository argument through both halves of the /please grant ...
 840 blocked:839     Replace /please's closed grant grammar with an open any-git-command class, ga...
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...   <- edit targets are the sf1-engine TUI and the dotfiles service defaults, outside this repository, so no batch here can carry it
-839 ready           Thread a target-repository argument through both halves of the /please grant ...
+841 ready           update_task_status_no_op_branch_silent_write_failure
+842 ready           remeasure_cost_artifacts_confirmed_idle_host
 ```
