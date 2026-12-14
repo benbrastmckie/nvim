@@ -266,7 +266,7 @@ two quiescence terms carry zero discriminating power for those phases.
 
 ---
 
-### Phase 2: A Return-Metadata Resolution Probe [NOT STARTED]
+### Phase 2: A Return-Metadata Resolution Probe [COMPLETED]
 
 **Goal**: a read-only CLI that answers "has this task's dispatch resolved at seq N?" from
 `.return-meta.json`'s own `status`/`dispatch_seq`, using the canonical terminal-status vocabulary
@@ -274,37 +274,45 @@ rather than a hardcoded list — the carrier both Gap A's term 2 and Phase 4's w
 need.
 
 **Tasks**:
-- [ ] Create `scripts/dispatch-return-meta-probe.sh`, modelled structurally on
+- [x] Create `scripts/dispatch-return-meta-probe.sh`, modelled structurally on
       `dispatch-strand-probe.sh`: `set -uo pipefail`, `source lib/common.sh`,
       `. deploy-root-guard.sh`, `source lib/task-lookup-lib.sh`, plus
       `source lib/return-meta-status-vocabulary.sh` for the status enum. Never re-derive or inline
-      that vocabulary.
-- [ ] Grammar: `dispatch-return-meta-probe.sh <task_number> --dispatch-seq N [--task-dir DIR]
+      that vocabulary. *(completed)*
+- [x] Grammar: `dispatch-return-meta-probe.sh <task_number> --dispatch-seq N [--task-dir DIR]
       [--repo-root DIR] [--json]`. Resolve the task directory via
       `task_lookup_entry`/`task_lookup_dir` (never a hand-rolled
       `jq '.active_projects[] | select(...)'`, which `lint-task-lookup-adoption.sh` refuses).
-- [ ] Emit exactly one compact JSON line: `{task, dispatch_seq_expected, dispatch_seq_observed,
+      *(completed)*
+- [x] Emit exactly one compact JSON line: `{task, dispatch_seq_expected, dispatch_seq_observed,
       status, resolution, evidence}` where `resolution` is one of `resolved` (terminal status at the
       expected seq), `not_terminal` (file present, seq matches, status not terminal — the
       `in_progress` case), `seq_stale` (file present, seq mismatched), `absent`, or `unknown`.
       Exit 0 for every resolution (verdicts are DATA), exit 2 on a usage error or a missing
-      collaborator — matching `dispatch-strand-probe.sh`'s own convention exactly.
-- [ ] Fail CLOSED throughout: an unresolvable task directory, an unreadable or unparseable
+      collaborator — matching `dispatch-strand-probe.sh`'s own convention exactly. *(completed:
+      one correction beyond the plan's own text -- "in_progress" is itself a member of the
+      canonical vocabulary library's 8-value enum, so `is_return_meta_terminal_status` alone
+      would misclassify it as `resolved`; the script excludes it explicitly before consulting
+      that predicate, see the script's own inline comment)*
+- [x] Fail CLOSED throughout: an unresolvable task directory, an unreadable or unparseable
       `.return-meta.json`, or an absent `dispatch_seq` field all yield `unknown` or `absent`, never
-      `resolved`.
-- [ ] Mutate nothing: no lock operation, no `state.json` write, no file touch.
-- [ ] Create `scripts/tests/test-dispatch-return-meta-probe.sh` covering all five `resolution`
+      `resolved`. *(completed: also extended to an unrecognized/forbidden status value, e.g.
+      "completed", which likewise yields unknown)*
+- [x] Mutate nothing: no lock operation, no `state.json` write, no file touch. *(completed:
+      verified by test case 7, a before/after fixture-root manifest diff)*
+- [x] Create `scripts/tests/test-dispatch-return-meta-probe.sh` covering all five `resolution`
       values plus the two exit-2 paths. Resolve its subject-under-test through the mandatory
       declaration pair (`common_test_declare_subject` / `common_test_resolve_subject`,
       `lib/common.sh`) in deploy-tree-first mode — gate 27 refuses an undeclared or
       silently-ordered resolution, and deploy-tree-first keeps it off gate 33's source-store
       roster. Resolve the repo/extensions root without an unconditional fixed-depth `../` walk
       (gate 29). Declare every `lib/*.sh` dependency of any script it copies into a sandbox (gate 30).
-- [ ] Add the new suite's row to `scripts/tests/suite-classification.data` (TAB-separated:
+      *(completed: 13/13 passing; lints 27, 29, 30, 33 all report no finding against the new suite)*
+- [x] Add the new suite's row to `scripts/tests/suite-classification.data` (TAB-separated:
       `basename`, `class`, `reason`). Classify `unit` with reason `-` provided the suite spawns
       none of `deploy-headless.sh`/`verify-deploy.sh`/`run-all.sh`;
       `lint-unit-integration-boundary.sh` fails loudly on an unclassified suite, so this row is
-      owed in THIS phase, not a later one.
+      owed in THIS phase, not a later one. *(completed)*
 
 **Timing**: 2 hours
 

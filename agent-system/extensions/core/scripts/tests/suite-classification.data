@@ -81,6 +81,7 @@ test-deploy-verify-wiring.sh	integration	invokes:deploy-headless.sh,verify-deplo
 test-derived-artifact-probe-lib.sh	unit	-
 test-detect-noop-bash.sh	unit	-
 test-dispatch-metrics.sh	unit	-
+test-dispatch-return-meta-probe.sh	unit	-
 test-dispatch-strand-probe.sh	unit	-
 test-double-loading-check.sh	integration	invokes:deploy-headless.sh,run-all.sh
 test-engine-written-state-paths-lib.sh	unit	-
