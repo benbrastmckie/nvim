@@ -1,0 +1,41 @@
+{
+  "status": "planned",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/836_stalled_dispatch_detection_fresh_lock_and_research/plans/01_stalled-dispatch-detection-fix.md",
+      "summary": "Six-phase, four-wave plan closing both stalled-dispatch detection gaps: a --phase flag suppressing the vacuous stranded conjunction for research/plan, and a .return-meta.json-based idle-notice term plus one bounded re-check drained at Move 4."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report whose premises were re-derived at plan time; every phase has concrete source-store file targets, a measured suite/gate baseline, and a dependency-ordered wave assignment.",
+    "evidence": [
+      "validate-artifact.sh: PASS, 0 warnings",
+      "plan-file-scope-harvest.sh harvests 20 entries including the __WHOLE_TREE__ sentinel and .claude-extensions.json for the redeploy phase",
+      "baselines measured at starting commit b446e614602a0ad22dc5e506fc969d596274f958: probe/watchdog/reconcile/stall-reprompt suites 4/4 GREEN, postflight suite 1/1 GREEN, gate 4 GREEN, gate 33 GREEN, gate 3 RED with 2 pre-existing drift FAILs",
+      "one research premise corrected at plan time: planner-agent.md DOES write .orchestrator-handoff.json on orchestrator_mode dispatches, so the handoff-unusability argument narrows to research only"
+    ]
+  },
+  "research_path": "specs/836_stalled_dispatch_detection_fresh_lock_and_research/reports/01_stalled-dispatch-detection-semantics.md",
+  "next_steps": "Run /orchestrate 836 to execute the plan",
+  "memory_candidates": [
+    {
+      "content": "validate-artifact.sh's Tier Justification suite-list check runs suite_selection_select against the DEPLOYED corpus (a flat union of every loaded extension's suites), while an author running the same function from the source-store copy gets a strictly narrower result. A justification enumerating the source-store-measured suites therefore warns 'under-verifies' against a much larger deployed set, and naming any test file path at all trips the lexical 'test-*.sh' claim extractor (including 'fabricates coverage' for a suite file the phase is about to create). The check explicitly passes over a justification naming NEITHER a suite basename NOR the __FULL_SWEEP__ sentinel -- the full-tier surface-naming shape. For a phase touching a genuinely cross-cutting surface (an orchestration SKILL.md, a postflight engine script, a test-harness roster data file, a context index), the honest and lint-clean resolution is to declare Verification Tier full and justify by naming the surface, not to enumerate suites; under /orchestrate the batch-aware deferral narrows that phase's in-dispatch obligation back to the scoped touched-path check anyway, so the cost objection to a non-final full is much weaker than it looks.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/836_stalled_dispatch_detection_fresh_lock_and_research/plans/01_stalled-dispatch-detection-fix.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["tier-justification", "suite-selection", "validate-artifact", "plan-authoring", "verification-tier", "deployed-corpus"]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1797205600_935005_836",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 6,
+    "estimated_hours": 8,
+    "dependency_waves": [[1, 2], [3, 4], [5], [6]]
+  },
+  "dispatch_seq": 7
+}

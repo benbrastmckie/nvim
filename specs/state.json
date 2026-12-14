@@ -5,29 +5,45 @@
     {
       "project_number": 836,
       "project_name": "stalled_dispatch_detection_fresh_lock_and_research",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "description": "Close two measured gaps in orchestrate's stalled-dispatch detection: an idle dispatch holding a fresh lock is never flagged, and a healthy long research dispatch is flagged as stranded.\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree -- see rules/source-store-deploy-boundary.md). Edit at the mirrored path, then REDEPLOY via deploy-headless.sh with the bounded-wait idiom. No task-number references and no record-versioning language under agent-system/**.\n\nORIGIN: one /orchestrate run of three tasks in a consumer repository (session sess_1797163440_b70578).\n\nGAP A -- MISSED STALL. An implementation dispatch backgrounded a five-run verification, armed a Monitor, and ended its turn; its idle notification's own result text said it was waiting on that monitor. The verification finished and both completion notices were queued, but the dispatch did not act on them. MEASURED: idle for about 16 minutes with its final phase still in progress, no file written under its task directory for 19 minutes and no test process running, while dispatch-strand-probe.sh returned verdict `live`, lock_state `held-fresh`, evidence `heartbeat_fresh_or_no_lock`. The lead's idle-notice rule had recorded `idle_notice_observed` and proceeded, as written; nothing re-checked afterwards. Only an operator asking \"is anything running?\" surfaced it; a direct re-prompt of the same agent finished the task within minutes. The probe's three-signal conjunction cannot fire here by construction: the heartbeat term is false for as long as the lock is fresh, whatever the other two signals say. The Idle-Notice Variant in docs/architecture/orchestrate-state-machine.md takes that probe as its third trigger term, so the notice falls through and nothing re-arms a later check; the variant defers the work to that task's own Move 3, which an idle dispatch never reaches.\n\nGAP B -- FALSE ALARM. The dispatch watchdog wrote `{\"task\":229,\"dispatch_seq\":2,\"verdict\":\"stranded\",\"heartbeat_age_min\":38,\"evidence\":[\"heartbeat_stale\",\"artifact_quiescent\",\"commit_quiescent\"]}` for a research dispatch that returned `researched` normally nine minutes later. That dispatch ran about 35 live measurement probes and wrote its report once, at the end. A research or plan dispatch writes no artifact and makes no commit until it finishes, so all three signals hold for healthy work; in a repository whose specs tree is gitignored the commit-quiescence term is vacuous for those phases as well.\n\nWHAT THIS TASK OWES: research first -- the detection semantics are a design question, not a patch. (A) An idle notice for a dispatch whose return metadata for its own dispatch_seq is not yet written leads to a bounded re-check and, past a stated quiet interval, the existing stall re-prompt relay, independent of heartbeat age. (B) The stranded verdict for research and plan phases rests on a signal those phases actually emit while healthy, or its threshold is phase-aware, so a long quiet research round is not reported. Both changes keep the measured-conjunction principle the probe's header states: never bare staleness, never a process-name walk.\n\nRELATED OPEN RECORDS, NOT DUPLICATED HERE: same_turn_gate_runs_foreground, bounded_waiter_lint_beyond_rule_two and reground_foreground_wait_cap_and_idiom address why a dispatch ends its turn on a background wait (the cause of Gap A); stranded_research_task_detector concerns a task resting at researched with no landing target, a different sense of \"stranded\". This task is the detection side only.",
       "topic": "orchestrator",
       "file_scope": [
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/README.md",
+        "agent-system/extensions/core/context/patterns/task-lock.md",
+        "agent-system/extensions/core/docs/architecture/handoff-schema.md",
+        "agent-system/extensions/core/docs/architecture/orchestrate-state-machine.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/dispatch-return-meta-probe.sh",
         "agent-system/extensions/core/scripts/dispatch-strand-probe.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
         "agent-system/extensions/core/scripts/orchestrate-dispatch-watchdog.sh",
-        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
-        "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+        "agent-system/extensions/core/scripts/reconcile-task-status.sh",
+        "agent-system/extensions/core/scripts/tests/run-all.sh",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
+        "agent-system/extensions/core/scripts/tests/test-dispatch-return-meta-probe.sh",
+        "agent-system/extensions/core/scripts/tests/test-dispatch-strand-probe.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+        "agent-system/extensions/core/scripts/tests/test-orchestrate-dispatch-watchdog.sh",
+        "agent-system/extensions/core/scripts/tests/test-stall-reprompt-wiring.sh",
+        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
       ],
       "dependencies": [],
       "created": "2026-12-13T16:36:38Z",
-      "last_updated": "2026-12-13T23:57:20Z",
+      "last_updated": "2026-12-14T00:15:43Z",
       "audit_override": "Operator confirmed creation after reviewing the audit: refines the completed idle-notice rule (lead_side_idle_notice_rule_and_watchdog_outer_bound) for the fresh-heartbeat case it does not reach, and names the three open bounded-waiter records as the cause side rather than duplicating them",
-      "session_id": "sess_1797205600_935005_836",
+      "session_id": "sess_1797205600_935005",
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "The fix spans five scripts and two prose docs with a dependency order (the probe's new --phase flag must land before callers pass it, and the watchdog's input shape must change before it can thread phase through), plus a direct file-territory overlap with a concurrently-dispatched sibling task on SKILL.md.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a stable research report whose premises were re-derived at plan time; every phase has concrete source-store file targets, a measured suite/gate baseline, and a dependency-ordered wave assignment.",
         "evidence": [
-          "five+ files touched across scripts/, skills/, and docs/architecture/",
-          "dependency order: probe flag before caller pass-through before watchdog input-shape change",
-          "watchdog's task:dispatch_seq pair shape must gain a phase field, not a pure pass-through",
-          "file-scope overlap with concurrent sibling task 809 on skill-orchestrate/SKILL.md"
+          "validate-artifact.sh: PASS, 0 warnings",
+          "plan-file-scope-harvest.sh harvests 20 entries including the __WHOLE_TREE__ sentinel and .claude-extensions.json for the redeploy phase",
+          "baselines measured at starting commit b446e614602a0ad22dc5e506fc969d596274f958: probe/watchdog/reconcile/stall-reprompt suites 4/4 GREEN, postflight suite 1/1 GREEN, gate 4 GREEN, gate 33 GREEN, gate 3 RED with 2 pre-existing drift FAILs",
+          "one research premise corrected at plan time: planner-agent.md DOES write .orchestrator-handoff.json on orchestrator_mode dispatches, so the handoff-unusability argument narrows to research only"
         ]
       },
       "route_verdict_history": [
@@ -37,6 +53,13 @@
           "dispatch_seq": 4,
           "timestamp": "2026-12-13T23:56:54Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 7,
+          "timestamp": "2026-12-14T00:15:43Z",
+          "disposition": "accepted"
         }
       ],
       "artifacts": [
@@ -44,6 +67,11 @@
           "path": "specs/836_stalled_dispatch_detection_fresh_lock_and_research/reports/01_stalled-dispatch-detection-semantics.md",
           "type": "report",
           "summary": "Diagnoses both stalled-dispatch detection gaps to their structural root causes and recommends a phased, multi-file fix: a .return-meta.json-based bounded re-check replacing the probe-confirmation gate for idle notices, and a phase-aware suppression of the stranded verdict for research/plan dispatches."
+        },
+        {
+          "path": "specs/836_stalled_dispatch_detection_fresh_lock_and_research/plans/01_stalled-dispatch-detection-fix.md",
+          "type": "plan",
+          "summary": "Six-phase plan: probe --phase suppression, a new return-metadata resolution probe, postflight pass-through, watchdog grammar plus return-metadata resolution, the idle-notice prose rewrite, and redeploy."
         }
       ],
       "next_artifact_number": 2,
