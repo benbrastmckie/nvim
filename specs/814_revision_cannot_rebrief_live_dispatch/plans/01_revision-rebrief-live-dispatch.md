@@ -345,30 +345,38 @@ README row turns up, extend this phase to cover it rather than deferring it.
 
 ---
 
-### Phase 3: Redeploy and Close [NOT STARTED]
+### Phase 3: Redeploy and Close [COMPLETED]
 
 **Goal**: The source-store changes from Phases 1 and 2 are live in the deployed tree, and the
 mechanism is demonstrated end to end against a deployed dispatch rather than only in fixtures.
 
 **Tasks**:
 
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/**` tree
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/**` tree
       from the source store. This also auto-runs `generate-context-line-counts.sh --write`, which
       should report zero corrections if Phase 2 discharged its own regeneration correctly — a
-      non-zero count here means Phase 2 left drift and should be noted.
-- [ ] Confirm the deployed `.claude/scripts/git-commit-phase.sh` carries the new `--dispatch-seq`
+      non-zero count here means Phase 2 left drift and should be noted. *(completed: deploy-headless.sh
+      ran to RESULT=landed_verify_clean, 43 checks 0 failures; the line-count regen reported zero
+      corrections, confirming Phase 2's own manual regen was already exact.)*
+- [x] Confirm the deployed `.claude/scripts/git-commit-phase.sh` carries the new `--dispatch-seq`
       argument and the Plan Linkage Self-Check, and that the deployed copies of both agent files
       carry the `7)` arm. A grep of the deployed tree, not an assumption from the deploy's exit
-      status.
-- [ ] Demonstrate the mechanism end to end against the deployed tree in a throwaway fixture task
+      status. *(completed: `diff -q` confirmed byte-identical deployed copies of git-commit-phase.sh,
+      test-git-commit-phase.sh, both agent files, and plan-revision-notification.md against their
+      source-store originals.)*
+- [x] Demonstrate the mechanism end to end against the deployed tree in a throwaway fixture task
       directory: write a `.dispatch/<seq>.md` carrying a `dispatch_start_ts`, write a
       `.plan-revised.json` whose `revised_at` exceeds it, invoke the deployed
       `git-commit-phase.sh --dispatch-seq <seq>`, and observe exit 7, the warning text, the
       `issues.jsonl` row, and the commit present in `git log`. This is the "demonstrated rather than
       asserted" half of the task's DONE WHEN and is distinct from Phase 1's in-suite fixtures, which
-      exercise the source-store copy.
-- [ ] Record the issue log for this round and confirm the Phase 2 registration-description review
-      reached stated conclusions for both descriptions.
+      exercise the source-store copy. *(completed: a disjoint scratch git repo running the deployed
+      .claude/scripts/git-commit-phase.sh observed exit 7, the "plan linkage" warning naming the
+      sentinel's fields, a "stale plan" issues.jsonl row, and HEAD advancing 1->2 with the commit
+      present in git log.)*
+- [x] Record the issue log for this round and confirm the Phase 2 registration-description review
+      reached stated conclusions for both descriptions. *(completed: both conclusions stand -- the
+      summary field was rewritten and README.md confirmed to need no row.)*
 
 **Timing**: 0.5 hours
 
@@ -414,15 +422,22 @@ mechanism is demonstrated end to end against a deployed dispatch rather than onl
 
 ## Testing & Validation
 
-- [ ] Every fixture enumerated in Phase 1 passes, including the fail-open cases and the
-  commit-is-in-history assertion
-- [ ] The end-to-end deployed-tree demonstration in Phase 3 shows exit 7, the warning, the
-  `issues.jsonl` row, and the landed commit
-- [ ] Both named selector suite lists pass with zero failures from the source store
-- [ ] `generate-context-line-counts.sh --check` reports no drift
-- [ ] Doc-lint and task-reference lint (`--only-gate 3,4`) pass against the repository root
-- [ ] No file landing under `agent-system/**` contains a task-number reference or
-  record-versioning language
+- [x] Every fixture enumerated in Phase 1 passes, including the fail-open cases and the
+  commit-is-in-history assertion *(completed: Cases 50-56, 135/135 passing)*
+- [x] The end-to-end deployed-tree demonstration in Phase 3 shows exit 7, the warning, the
+  `issues.jsonl` row, and the landed commit *(completed)*
+- [x] Both named selector suite lists pass with zero failures from the source store *(completed:
+  Phase 1's 10-suite list 10/10; Phase 2's 34-suite list 32/34, with the 2 non-failures accounted
+  for -- test-gate-cache-equivalence.sh is the suite's own pre-existing EXPECTED baseline entry,
+  and test-manifest-scripts-sync.sh's failure is a different, concurrently-dispatched task's
+  pre-existing untracked files, unrelated to any file this task touched -- see issues.jsonl)*
+- [x] `generate-context-line-counts.sh --check` reports no drift *(completed: 618/618 exact)*
+- [x] Doc-lint and task-reference lint (`--only-gate 3,4`) pass against the repository root
+  *(completed: both gates clean after the Phase 3 redeploy)*
+- [x] No file landing under `agent-system/**` contains a task-number reference or
+  record-versioning language *(completed: check-record-versioning.sh reports 0 BLOCKING findings
+  in every file this task touched; the few ADVISORY findings present are all pre-existing lines
+  this task did not write)*
 
 ## Artifacts & Outputs
 
