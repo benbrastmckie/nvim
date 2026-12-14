@@ -1,28 +1,18 @@
 {
   "task_number": 794,
-  "phase": "plan",
-  "status": "planned",
-  "session_id": "sess_1797216243_7bfc54_794",
-  "dispatch_seq": 11,
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "session_id": "sess_1797216243_7bfc54",
+  "dispatch_seq": 12,
+  "phases_completed": 2,
   "phases_total": 2,
-  "summary": "Authored a light-tier 2-phase plan from the existing research report. Phase 1 installs an ordering/territory phase-boundary rule across planner-agent.md and context/workflows/task-breakdown.md, narrows general-implementation-agent.md Stage 4D-iii's phase-end handoff to fire only when a dispatch is actually ending, and reconciles index-entries.json's coupled line count in the same phase. Phase 2 redeploys and records a per-investigation-target disposition with the projected reduction stated against the measured baseline. phase-closure.md and orchestrate-cycle-plan.sh are explicitly kept unchanged per the research findings.",
+  "summary": "Installed an ordering/territory phase-boundary rule in planner-agent.md and task-breakdown.md, replacing the 1-2hr time ceiling and thematic-grouping framing at 8 sites (plus a worked contrast section). Narrowed general-implementation-agent.md's Stage 4D-iii phase-end handoff to fire only when a dispatch is actually ending. Regenerated the coupled index-entries.json line count and redeployed the tree clean (43 checks, 0 failures). Both plan phases closed in this one dispatch with their own phase commits.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/794_reduce_orchestrate_per_phase_overhead/plans/01_phase-overhead-and-sizing.md",
-      "summary": "Two-phase light-tier implementation plan for the phase-sizing rule and the conditional phase-end handoff."
+      "type": "summary",
+      "path": "specs/794_reduce_orchestrate_per_phase_overhead/summaries/01_phase-overhead-and-sizing-summary.md",
+      "summary": "Per-investigation-target disposition record plus the projected per-phase reduction against the measured baseline."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a stable research report whose five dispositions were adoptable as written; no further research, revision, or division needed.",
-    "evidence": [
-      "Route verdict stored in specs/state.json is light_plan, so the plan tier is light and no plan-time baseline measurement was owed",
-      "All four investigation targets have a research-backed disposition carried into phase tasks",
-      "Every edit target was confirmed to exist on disk at authoring time",
-      "The one genuine ordering edge (redeploy after source-store edits) is the plan's only wave boundary"
-    ]
-  }
+  ]
 }

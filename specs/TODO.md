@@ -13,10 +13,10 @@ next_project_number: 837
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,754,757,768,775,794,808,812,813,822,830,833,835 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,719,728,749,755,797,801,814,815,818,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,794,833 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,769,798,816,817 | 561,594,719,728,755,797,814,815 | core-agent-system, extensions, neovim, ... |
-| 4 | 596,641,721,820 | 454,595,720,816 | core-agent-system, neovim, agent-system |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,754,757,768,775,808,812,813,814,822,830,833,835 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,719,728,749,755,797,801,815,816,818,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,814,833 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,769,798,817,820 | 561,594,719,728,755,797,815,816 | core-agent-system, extensions, neovim, ... |
+| 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -66,11 +66,11 @@ next_project_number: 837
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
+814 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+  └─ 816 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
   └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
-814 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-  └─ 816 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 817 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 
@@ -124,12 +124,6 @@ next_project_number: 837
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 812 [IMPLEMENTING] — Drain a whole batch's cloud-sited solving work through one...
-
-### Uncategorized
-
-794 [IMPLEMENTING] — Reduce the fixed per-phase overhead /orchestrate pays on a...
-  └─ 814 [NOT STARTED] — (orchestrator: SOURCE STORE IS THE EDIT TARGET:...) (see above)
-  └─ 815 [NOT STARTED] — (orchestrator: SOURCE STORE IS THE EDIT TARGET:...) (see above)
 
 ## Tasks
 
@@ -798,11 +792,12 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 
 ### 794. Reduce orchestrate per phase overhead
 - **Effort**: 4-6 hours
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Dependencies**: Task 795, Task 796, Task 809
 - **Research**: [794_reduce_orchestrate_per_phase_overhead/reports/01_phase-overhead-and-sizing.md]
 - **Plan**: [794_reduce_orchestrate_per_phase_overhead/plans/01_phase-overhead-and-sizing.md]
+- **Summary**: [794_reduce_orchestrate_per_phase_overhead/summaries/01_phase-overhead-and-sizing-summary.md]
 
 **Description**: Reduce the fixed per-phase overhead `/orchestrate` pays on a multi-phase implementation plan, and tighten the phase-sizing guidance that produces phase counts out of proportion to the ordering constraints actually present.
 
