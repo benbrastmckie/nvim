@@ -772,7 +772,7 @@ _render_sibling_cloud_advisory_lines() {
   out+="Neither task is obliged to offload -- the choice remains the implementing agent's own, per the standing implicit-decision ruling (context/project/solver/domain/no-offload-command-decision.md)."$'\n'
   out+="Declared sibling cloud offload targets this cycle:"$'\n'
 
-  local task_row task_number groups_json group repo package targets_csv shared
+  local task_row task_number group repo package targets_csv shared
   while IFS= read -r task_row; do
     [ -z "$task_row" ] && continue
     task_number="$(echo "$task_row" | jq -r '.task_number')"
