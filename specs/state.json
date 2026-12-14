@@ -8839,35 +8839,20 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797267363_ba040e",
-    "recorded_at": "2026-12-14T17:21:47Z",
+    "session_id": "sess_1797271090_d28f90",
+    "recorded_at": "2026-12-14T19:18:37Z",
     "tasks": [
       {
-        "number": 839,
-        "title": "Thread a target-repository argument through both halves of the /please grant mechanism, so a grant can authorize an action in a repository other than the one it was minted from",
-        "outcome": "planned",
-        "milestone": null
+        "number": 812,
+        "title": "cross_task_warm_solving_queue",
+        "outcome": "completed",
+        "milestone": "M27"
       }
     ],
-    "milestones": [],
-    "route_verdicts": [
-      {
-        "task": 839,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 839,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      }
+    "milestones": [
+      "M27"
     ],
+    "route_verdicts": [],
     "spawned_tasks": []
   }
 }
