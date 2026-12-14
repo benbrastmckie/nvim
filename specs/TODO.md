@@ -1,5 +1,5 @@
 ---
-next_project_number: 839
+next_project_number: 841
 ---
 
 # TODO
@@ -13,11 +13,11 @@ next_project_number: 839
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,754,757,768,775,808,812,813,822,830,833,837,838 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,719,728,749,755,797,801,815,818,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,833 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,769,798,817 | 561,594,719,728,755,797,815 | core-agent-system, extensions, neovim, ... |
-| 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
-| 5 | 642,722 | 641,721 | neovim, agent-system |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,757,768,775,808,812,813,822,830,833,837,838,839 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,719,728,749,797,801,815,818,824,840 | 480,530,533,552,559,586,593,670,718,730,745,747,812,833,839 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,754,798,817 | 561,566,594,719,728,797,815,840 | core-agent-system, extensions, neovim, ... |
+| 4 | 596,641,721,755 | 454,595,720,754 | neovim, agent-system, agent-system-git-surface |
+| 5 | 642,722,769 | 641,721,755 | core-agent-system, neovim, agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -114,6 +114,11 @@ next_project_number: 839
 
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
+### Git
+
+839 [NOT STARTED] — Thread a target-repository argument through both halves of...
+  └─ 840 [NOT STARTED] — Replace /please's closed grant grammar with an open...
+
 ### Agent System Quality
 
 824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
@@ -124,6 +129,77 @@ next_project_number: 839
 812 [IMPLEMENTING] — Drain a whole batch's cloud-sited solving work through one...
 
 ## Tasks
+
+### 840. Replace /please's closed grant grammar with an open any-git-command class, gated by a verbatim-command echo and confirmation with the never-list enforced before mint
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #839 (not_started)
+- **Task Type**: meta
+- **Topic**: git
+- **Dependencies**: Task 839
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. The targets span TWO extensions -- git and core -- so resolve each via .claude-extensions.json's source_dir. No task-number references and no record-versioning language in any file landing under agent-system/**.
+
+THE OWNER'S RULING, recorded as a decision rather than a premise to re-derive. Asked to choose among a closed-but-wider grammar, a hybrid (open for local and read-shaped git commands, closed for anything writing to a remote or discarding work), and a fully open class, the owner chose FULLY OPEN: one grant class covering any git subcommand, gated by a mandatory verbatim-command echo plus confirmation, with the never-list enforced before mint. The owner's words were "fix /please so I can run any git command needed". The recommendation presented alongside was the hybrid; the owner overrode it. Build what was chosen.
+
+WHAT THAT RULING COSTS, stated plainly so the implementation answers it rather than discovers it. commands/please.md's own Warning carries the load-bearing reason the grammar was closed: "Typing /please ... proves to the system that a human submitted THIS prompt -- it does not prove that the command this command then runs is the one the human meant. The grant is provenance, not intent-verification." A closed grammar makes a mistyped or misread command unauthorizable BY CONSTRUCTION -- no grant form matches it, so nothing mints. An open class removes that structural check and moves the entire burden onto two things: the confirmation step, and the fidelity of the rendering the user confirms against. The verbatim-command echo is therefore not a nicety in this design; it is the only remaining check, and it must show the exact argv that will execute, not a paraphrase, a reconstruction, or a summary.
+
+SCOPE.
+
+1. An open grant class in hooks/please-grant.sh covering any git subcommand, minted single-use and HMAC-signed exactly as the existing grants are, bound to the exact argv it authorizes. Argv binding is what keeps "open" from meaning "unbounded": a grant minted for one command must not be consumable by a different one, including a near neighbour differing only in a flag.
+
+2. A sanctioned execution path in the shape of scripts/git-push-granted.sh, consuming that grant. Decide whether this is a new wrapper or a generalization of the existing one, and say which and why; the existing wrapper's push-specific argument surface (--remote, --ref, --force-with-lease, --tag) does not generalize to an arbitrary subcommand without a decision about how argv reaches it.
+
+3. The mandatory verbatim-command echo plus confirmation, per the cost analysis above. Specify where the echoed text comes from and prove it is the same argv the execution path runs -- a rendering derived separately from what executes is the exact failure the echo exists to prevent.
+
+4. The never-list enforced BEFORE mint, not merely before execution: credential or secret access, deletion outside the repository, .git internals, and any write to hooks, hook settings, or the grant store or key path. An open class makes this enforcement point materially more load-bearing than it was under a closed grammar, because the grammar is no longer doing any filtering of its own.
+
+5. WRITE DOWN the resulting authorizable-command list as a list a reader can check against: which git commands the owner can authorize after this change and which remain refused, with the refusal reason for each in the second group. A design whose reach cannot be stated is a design whose reach cannot be reviewed.
+
+6. SETTLE EXPLICITLY, rather than inheriting, how the open class interacts with guard-destructive-git.sh. That guard refuses a set of destructive forms on a dirty tree with a snapshot exemption, and refuses history rewrites while another writer is live with no exemption at all. State for each guarded form whether an open-class grant satisfies it, and whether the concurrency-gated history-rewrite predicate in particular is grantable at all -- that predicate protects another live writer's work, not the user's own, so a user grant does not obviously speak for it.
+
+CONSTRAINTS, all hard.
+
+- Both tamper guards stay in force, unweakened and without exception: guard-git-push.sh's tamper guard, and the PreToolUse hook blocking any Bash command that references the grant store directory or the key path. Testable without an agent ever reading the store, via the PUSH_GRANT_DIR and PUSH_GRANT_KEY_PATH overrides.
+- rules/pr-prohibition.md is untouched. Widening what a USER may authorize must not widen what an agent may do unasked. The mint path must remain reachable only from a literal, human-typed prompt submission -- never an expanded command body, never an inter-agent message.
+- No new prompt prefix. The capability is a grant form INSIDE /please. please-grant.sh's own header comment states it recognises exactly three literal prompt prefixes; if that count changes, change it honestly, but do not add a fourth prefix.
+- A known evasion surface, recorded in this repository's own knowledge and verified: the PreToolUse guard for pushes matches on the RAW TEXT of the Bash tool's command string, not on resolved git state. Anything built here the same way inherits the same surface -- aliases, variable indirection, and spellings that never contain the matched token. An open class widens what that matcher must cover; design against it rather than around it.
+
+DONE WHEN the open class mints and consumes an argv-bound grant for a git command no previous form could reach, the verbatim echo is shown to be the same argv that executes, the authorizable-command list is written down with refusal reasons, the guard-destructive-git.sh interaction is settled form by form, and the never-list plus both tamper guards are shown still in force.
+
+---
+
+### 839. Thread a target-repository argument through both halves of the /please grant mechanism, so a grant can authorize an action in a repository other than the one it was minted from
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: git
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. The targets span TWO extensions -- git (agent-system/extensions/git) and core (agent-system/extensions/core) -- so do not assume a single source_dir; resolve each via .claude-extensions.json's source_dir. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+MEASURED FAILURE THAT MOTIVATES THIS, not hypothetical. A /please-authorized push was confirmed by the user through the command's own mandatory AskUserQuestion gate and then refused by the sanctioned wrapper with: "ERROR: no matching, fresh, verifying grant for push_branch origin veil-bmc-smt-goal-match (force=0). Run /please push origin veil-bmc-smt-goal-match first." The cause is not a malformed request and retyping /please cannot fix it. Two facts, each verified live: (a) scripts/lib/push-grant-lib.sh's pg_grant_dir() resolves the grant store directory CWD-relative, deliberately so per that file's own header comment near line 12; (b) scripts/git-push-granted.sh exposes no -C or --repo-dir flag at all -- its --help lists only --remote, --ref, --force-with-lease, --tag, --session, --revoke, --help. So grant lookup and push target are BOTH pinned to one working directory, and there is no argument by which they can differ.
+
+THE CASE THAT BROKE IT. The branch needing the push (veil-bmc-smt-goal-match, commit c6f0e26, one commit ahead of the pinned cb291ad9, no force) lived in a vendored dependency checkout under .lake/packages/veil, whose own origin is a DIFFERENT GitHub repository from the parent project's. The grant was minted in the parent repository, where the user typed /please. Run the wrapper from the vendored checkout and it finds no grant store; run it from the parent repository root and the grant matches but the ref does not exist there to push. The mechanism is structurally single-repository and this push crossed two. No workaround was attempted and none should be: a bare git push is blocked unconditionally by guard-git-push.sh, correctly.
+
+SCOPE.
+
+1. Thread a target-repository argument through BOTH halves of the mechanism: the mint path (hooks/please-grant.sh, which parses the literal typed prompt and calls pg_grant_mint near line 259) and the consume path (scripts/git-push-granted.sh). One argument, both halves; a repository-aware consume path with a repository-blind mint path mints grants that cannot be consumed, which is the defect in reverse.
+
+2. The grant must BIND the repository it authorizes, not merely carry it. Today a grant binds (action_class, remote, ref, force, head_sha). A grant minted for a push in a vendored checkout MUST NOT be consumable against the parent repository's identically-named ref, and vice versa. Identically-named branches across a parent project and its vendored dependency are the normal case, not a corner case, so this binding is load-bearing in exactly the way the existing ref binding is.
+
+3. DECIDE AND RECORD, with the reasoning, where the grant store lives when the target repository differs from the invocation repository: the invocation repository's own store keyed by target repository, or the target repository's own store. Both are defensible and the choice has consequences -- a vendored checkout is frequently gitignored by its parent and may be wiped by a dependency update, which bears on durability; a parent-sited store keeps one audit trail but must then name a repository it does not contain. State which and why, not merely which.
+
+4. commands/please.md's STEP 2 state-computation block assumes the invocation CWD is the target repository throughout (it runs git fetch, git rev-parse, git merge-base and the tracking probe with no repository argument) and must take the same argument as the two halves above. The Please Summary it renders must name the target repository explicitly whenever it differs from the invocation repository, because a confirmation that does not say which repository it is about cannot discharge the command's own stated caveat that the grant is provenance rather than intent-verification.
+
+CONSTRAINTS, all hard.
+
+- commands/please.md's never-list stays intact and enforced before STEP 1: credential or secret access, deletion outside the repository, .git internals, and any write to hooks, hook settings, or the grant store or key path. Note that "outside this repository" acquires a second reading once a target-repository argument exists, and that reading must be settled explicitly rather than inherited.
+- The grant store and key path remain unreadable and unwritable to an agent. guard-git-push.sh's tamper guard and the PreToolUse hook that blocks any Bash command referencing the grant store directory or the key path both STAY IN FORCE. This task must not weaken, bypass, or carve an exception into either. A reference implementation must be testable without an agent ever reading the store: the PUSH_GRANT_DIR and PUSH_GRANT_KEY_PATH overrides exist for exactly that purpose, per push-grant-lib.sh near line 56.
+- rules/pr-prohibition.md's agent-side prohibition is untouched. Widening the repositories a USER may authorize a push in must not widen what an agent may do unasked, and the mint path must remain reachable only from a literal human prompt submission -- never from an expanded command body and never from an inter-agent message.
+- Name which file lands in which extension before editing: the mint path and commands/please.md are git-provided; push-grant-lib.sh, git-push-granted.sh and guard-git-push.sh are core-provided and the guard is always registered in every load state.
+
+DONE WHEN the cross-repository case is demonstrated end to end by a real push authorized from a parent repository into a vendored checkout, a grant minted for one repository is shown refused against another repository's identically-named ref, the store-siting decision is recorded with its reasoning, and the never-list plus both tamper guards are shown still in force.
+
+---
 
 ### 838. Discriminate context exhaustion from abandoned wait
 - **Status**: [NOT STARTED]
@@ -866,10 +942,10 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 
 ### 798. A task can name a prerequisite in another repository, surfaced but never gating
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #797 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #566 (not_started)
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 797
+- **Dependencies**: Task 566, Task 797
 
 **Description**: Let a task name a prerequisite that lives in another repository, and make the batch surfaces say so out loud, so that a cross-repository ordering constraint stops living only in the operator's head. GROUND (measured 2026-12-09): `dependencies` is a bare array of integers scoped to one specs/state.json, so an edge between repositories is not expressible, nothing can gate on it, and no surface warns about it. A live instance, measured across three stores on this machine: in ~/.config/nvim, the record titled "Heavy solving runs on a rented CPU, with the oleans landing back in the repository" builds the offload transport and its own description requires it be "proven on a real control rather than a toy"; the proof it needs is the record titled "Bring up a rented machine by hand and prove one control round-trips without re-solving" in ~/Projects/Sapience/sapience-hackathon, whose own description states its purpose is that "the machinery built later generalises a proven procedure instead of inventing one". The nvim record is `not_started` and admission reports it ready behind only its intra-store chain; the hackathon record is `not_started` and blocked on a `partial` predecessor there. Nothing connects the two, so every batch surface in the nvim store will happily propose building the transport before the procedure it is meant to generalise exists. A second instance in the same pair: the cost-model record in nvim depends on the primary-source cost check in the hackathon store. THE DELIBERATE NON-GOAL: this record does NOT build a cross-repository dependency resolver, does not read another store's state.json at admission time, and does not gate, defer or block anything on an external record's status. That design was considered and rejected here as large, stateful and failure-prone, and as introducing a cross-store read into an admission path whose single source of truth is deliberately local. WORK: (1) A DECLARED, ADVISORY FIELD on a task record naming, per external prerequisite, the repository, the record identified by a durable anchor rather than a number alone (numbers are renumbered by vault operations, so research must decide the anchor: project_name, title, or a repo-qualified pair), and one sentence of what is being waited on. Research decides the field name and whether it belongs beside `dependencies` or in its own key, and MUST state why it is not named in a way that invites a future reader to mistake it for a gating edge. (2) SURFACING, loudly, at exactly two sites and no others: the batch-suggestion command this record is ordered after, and scripts/orchestrate-predispatch-review.sh, whose existing advisory-loud-never-blocking posture across its nine-plus defect classes is the exact precedent to extend rather than redesign -- a new class row, charged against nothing. (3) SCHEMA AND WRITER SUPPORT: scripts/validate-state.sh accepts and shape-checks the field, scripts/update-task-status.sh can set and clear it, and rules/state-management.md documents it with the non-gating property stated in the rule text itself, not only in a report. (4) THE STATUS QUESTION, answered honestly: a surface that names an external prerequisite will be asked what its status is. Research must either establish a cheap, read-only, fail-soft way to read it (and state exactly what happens when the other repository is absent, unreadable, or mid-write) or rule that the surface names the prerequisite without claiming its state, and say which, with the reason. Guessing a status is worse than declining to show one. CONSTRAINTS: additive only -- no existing admission verdict, defer gate, cycle charge or exit status may change, and a record carrying the field must admit and dispatch exactly as it does today. No task-number references and no record-versioning language in any file landing under agent-system/**. SOURCE STORE IS THE EDIT TARGET for every file here; redeploy via deploy-headless.sh afterward. LEFT OUT: any write to another repository; any synchronisation, mirroring or import of records between stores; and the batch-suggestion command itself, which this record is ordered after and merely adds a row to. DONE WHEN: a record in one store can declare a prerequisite in another and the declaration survives validate-state.sh; both named surfaces render it distinctly from a real dependency edge; a record carrying it is shown admitting and dispatching unchanged; the absent-or-unreadable other repository is shown degrading without failing the surface that mentions it; and the rule text states the non-gating property where a future reader will meet it
 
@@ -1043,10 +1119,11 @@ BACKLOG AUDIT: covered-by-closed against remove_merge_command, git_extension_ext
 ---
 
 ### 754. Extend the /please grant mechanism to authorize pull-request merges and four further remote-write operations
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #840 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
-- **Dependencies**: None
+- **Dependencies**: Task 840
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. The targets span TWO extensions -- git (agent-system/extensions/git) and core (agent-system/extensions/core) -- so do not assume a single source_dir; resolve each via .claude-extensions.json's source_dir. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
@@ -1804,10 +1881,10 @@ VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION b
 
 ### 655. Declare generated paths so they collapse in review
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #833 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #812 (implementing)
 - **Task Type**: meta
 - **Topic**: orchestrator
-- **Dependencies**: Task 513, Task 517, Task 553, Task 598, Task 654, Task 657, Task 688, Task 701, Task 717, Task 789, Task 809, Task 833
+- **Dependencies**: Task 513, Task 517, Task 553, Task 598, Task 654, Task 657, Task 688, Task 701, Task 717, Task 789, Task 809, Task 812, Task 833
 
 **Description**: RE-GROUNDED 2026-11-24 ON THE /slice RULING. specs/decisions/slice-command-one-path-to-review.md gives this record's generated-path declaration a second consumer and overturns the ground it was last given ("Verdict on each open record", this record's row). A slice is a declared set of paths cut from the work-branch tip, and it is refused when it is over a size bar ("The size bar"). That bar counts added lines over the slice's paths, and "What is counted" in the same section excludes paths declared generated from the line count while still listing them. The declaration of generated paths is this record's. Until it exists every path counts toward the bar and the /slice proposal prompt says so, which makes the bar wrong, on the high side, in any repository that commits generated files: the ruling calls this a hard edge from the accuracy of the bar onto this record, not from the bar's existence.
 
