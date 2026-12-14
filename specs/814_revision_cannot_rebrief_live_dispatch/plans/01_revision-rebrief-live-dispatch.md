@@ -226,7 +226,7 @@ free code and carry that value consistently into Phase 2's call-site arms.
 
 ---
 
-### Phase 2: Wire the Call Sites, Tighten the Reader Grain, and Publish the Decisions [NOT STARTED]
+### Phase 2: Wire the Call Sites, Tighten the Reader Grain, and Publish the Decisions [COMPLETED]
 
 **Goal**: Every implement commit call site passes `--dispatch-seq` and handles the new exit status;
 the reader obligation covers each sub-step rather than only the first edit of a phase; and
@@ -235,51 +235,65 @@ revision actually does to the plan file, and the explicit distinction from the s
 
 **Tasks**:
 
-- [ ] Add `--dispatch-seq "{dispatch_seq}"` to all three `git-commit-phase.sh` invocations: the
+- [x] Add `--dispatch-seq "{dispatch_seq}"` to all three `git-commit-phase.sh` invocations: the
       per-objective sub-step commit and the phase-closing commit in
       `general-implementation-agent.md`, and the commit call site in `lean-implementation-agent.md`.
       Add `--plan-path "{plan_path}"` to the two sites that currently omit it, so the secondary
-      signal is live everywhere rather than at one site only.
-- [ ] Add a `7)` arm to each of those three `case "$rc"` blocks. The arm states the outcome
+      signal is live everywhere rather than at one site only. *(deviation: altered — re-grepping found
+      only TWO real `git-commit-phase.sh` call sites, both in `general-implementation-agent.md`;
+      `lean-implementation-agent.md`'s Phase Checkpoint Protocol commits via `git-commit-scoped.sh`
+      directly, with no `git-commit-phase.sh` call site to wire and no `case "$rc"` block to extend.
+      Both real call sites got `--dispatch-seq`; the per-objective site also got the `--plan-path` it
+      was missing. Wiring lean's own commit path into this mechanism is recorded as a separate,
+      out-of-scope defect rather than silently expanded into — see issues.jsonl.)*
+- [x] Add a `7)` arm to each of those three `case "$rc"` blocks. The arm states the outcome
       Decision 3 fixes: the commit landed; do NOT revert, amend, or retract it; re-read the plan
       path now linked in `specs/state.json` before any further work; name the stale-plan commit and
       the sentinel's `summary` in the handoff; and return `partial` with a `continuation_path`
-      rather than starting another sub-step from the stale excerpt.
-- [ ] Tighten the "Pre-write re-read obligation" in both agents from "immediately before writing the
+      rather than starting another sub-step from the stale excerpt. *(deviation: altered — a `7)` arm
+      was added to both of the two real `case "$rc"` blocks in `general-implementation-agent.md`;
+      `lean-implementation-agent.md` has no such block to extend, per the premise correction above.)*
+- [x] Tighten the "Pre-write re-read obligation" in both agents from "immediately before writing the
       first edit of this phase" to "immediately before each sub-step's own commit, and before the
       first edit of the phase". Keep the existing narrow scope (that phase's section only, never the
       full plan) verbatim — the grain changes, the breadth does not. State that the mechanized
       commit-time check is the backstop and the prose obligation is the earlier, cheaper catch,
-      neither substituting for the other.
-- [ ] In `plan-revision-notification.md`, correct "can rewrite `plans/*.md` in place" in "## The
+      neither substituting for the other. *(completed: both agents tightened; lean-implementation-agent.md
+      additionally notes that this prose re-read is its ONLY guarantee, having no git-commit-phase.sh
+      backstop of its own.)*
+- [x] In `plan-revision-notification.md`, correct "can rewrite `plans/*.md` in place" in "## The
       hazard": the `/revise N` path takes `next_artifact_number` directly and increments it, so it
       writes a new plan path, while the aux-row prompt supplies no `artifact_number`, leaving that
       path's numbering agent-derived. State both, and state that this is why the commit-time check
-      keys on the sentinel's freshness rather than on a plan-path change.
-- [ ] Extend "## Which remedy carries which guarantee" with the commit-time Plan Linkage Self-Check
+      keys on the sentinel's freshness rather than on a plan-path change. *(completed)*
+- [x] Extend "## Which remedy carries which guarantee" with the commit-time Plan Linkage Self-Check
       as a third guarantee layer: what it covers that the per-sub-step re-read does not (it is
       mechanized, and the re-read is prose), its fail-open posture, its accepted limitation, and
-      exit status 7 as its carrier.
-- [ ] Add a short subsection recording Decisions 1, 2, and 3 with their rationale, so the
-      no-mutual-exclusion design and the choice not to reverse it are stated in one place.
-- [ ] Add, to "## Adjacent mechanisms that are NOT coverage", a bullet for the `dispatch_seq`
+      exit status 7 as its carrier. *(completed)*
+- [x] Add a short subsection recording Decisions 1, 2, and 3 with their rationale, so the
+      no-mutual-exclusion design and the choice not to reverse it are stated in one place. *(completed)*
+- [x] Add, to "## Adjacent mechanisms that are NOT coverage", a bullet for the `dispatch_seq`
       superseded-seq guard explaining why it structurally cannot fire here: a revision mints no
       dispatch and advances no seq, and the precheck is read once at a dispatch's own Stage 0, so it
       cannot reach an already-running dispatch. This is the task's stated requirement that a later
-      reader not mistake the two mechanisms for one.
-- [ ] Review both of this note's registration descriptions against the rewritten content and reach a
+      reader not mistake the two mechanisms for one. *(completed)*
+- [x] Review both of this note's registration descriptions against the rewritten content and reach a
       stated conclusion on each, rather than assuming either is stable: the `summary` field of the
       `patterns/plan-revision-notification.md` entry in `agent-system/extensions/core/index-entries.json`
       (currently "Sentinel and re-read contract for detecting a plan revision landing concurrently
       with a live implement dispatch" — likely now understating the note, which gains a third,
       mechanized layer), and any row for this note in `agent-system/extensions/core/README.md`. A
       grep at the starting commit found no README row for this note; if that still holds, record "no
-      README row exists" as the conclusion rather than adding one.
-- [ ] Regenerate the coupled `line_count` in this same phase, since Rule R is commit-blocking
+      README row exists" as the conclusion rather than adding one. *(completed: summary field rewritten
+      to name the third mechanized layer and the decision record; a fresh grep confirmed no README row
+      exists for this note, so "no README row exists" is the conclusion and README.md is unchanged.)*
+- [x] Regenerate the coupled `line_count` in this same phase, since Rule R is commit-blocking
       (`INDEX_TRUTH_GATE_MODE` defaults to `hard`, so a mismatch is a FAIL, not an advisory):
       `bash .claude/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/patterns/plan-revision-notification.md`.
       The `--only` argument requires that full repo-root-relative form, not the bare
       `patterns/plan-revision-notification.md` entry path, which is refused with exit 2.
+      *(completed: ran with the full repo-root-relative form; 0 changed, confirming the manually
+      computed line_count of 190 was already exact)*
 
 **Timing**: 2 hours
 

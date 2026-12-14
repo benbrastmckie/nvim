@@ -116,14 +116,24 @@ This phase-heading marker is the ONLY plan-file status field this agent edits. T
 top-level metadata `- **Status**:` field is a separate, differently-owned field -- see
 `context/contracts/plan-status-ownership.md`.
 
-**Pre-write re-read obligation**: immediately before writing the first edit of this phase,
-re-read that phase's own section of the plan file and check `{task_dir}/.plan-revised.json` for a
-sentinel with `revised_at >= dispatch_start_ts`. Scope this narrowly: that phase's section only,
-once per phase, never the full plan. On a hit, re-derive this phase's steps and file list from the
-freshly re-read text and record the observation in the handoff and summary rather than silently
-proceeding as if nothing changed. This guards against a `plan-revision` aux row landing in place
-while this phase's own excerpt is stale -- see `context/patterns/plan-revision-notification.md`
-for the sentinel's field list and the freshness rule.
+**Pre-write re-read obligation**: immediately before each sub-step's own commit, and before the
+first edit of the phase, re-read that phase's own section of the plan file and check
+`{task_dir}/.plan-revised.json` for a sentinel with `revised_at >= dispatch_start_ts`. Scope this
+narrowly: that phase's section only, once per sub-step, never the full plan. On a hit, re-derive
+this phase's steps and file list from the freshly re-read text and record the observation in the
+handoff and summary rather than silently proceeding as if nothing changed. This guards against a
+`plan-revision` aux row landing in place while this phase's own excerpt is stale -- see
+`context/patterns/plan-revision-notification.md` for the sentinel's field list and the freshness
+rule.
+
+This agent's own Phase Checkpoint Protocol commits via `git-commit-scoped.sh` directly rather
+than via `git-commit-phase.sh`, so it carries no mechanized Plan Linkage Self-Check of its own
+(see `plan-revision-notification.md`'s "Which remedy carries which guarantee" section for the
+distinction, and this task's own implementation summary for why wiring one here is a separate,
+out-of-scope defect). This prose re-read is therefore this agent's ONLY guarantee against a
+mid-phase plan revision, not the earlier half of a two-layer mechanism as it is for
+`general-implementation-agent.md` -- tightening its grain to per-sub-step matters more here, not
+less.
 
 ### After Completing a Phase
 

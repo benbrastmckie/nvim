@@ -302,17 +302,26 @@ This is the per-phase case; the plan's own top-level metadata `- **Status**:` fi
 
 **B. Execute Steps**
 
-**Pre-write re-read obligation**: immediately before writing the first edit of this phase,
-re-read that phase's own section of the plan file and check `{task_dir}/.plan-revised.json` for a
-sentinel with `revised_at >= dispatch_start_ts`. Scope this narrowly: that phase's section only,
-once per phase, never the full plan. On a hit, re-derive this phase's steps and file list from the
-freshly re-read text and record the observation in the handoff and summary rather than silently
-proceeding as if nothing changed. This guards against a `plan-revision` aux row landing in place
-while this phase's own excerpt is stale — see `context/patterns/plan-revision-notification.md`
-for the sentinel's field list, the freshness rule, and why this is the correctness guarantee
-(the sentinel alone is only the awareness layer). This applies even on a successor dispatch (see
-the Successor Behavior carve-out above) — a successor is exactly the case where the plan is most
-likely to have been revised since the prior read.
+**Pre-write re-read obligation**: immediately before each sub-step's own commit, and before the
+first edit of the phase, re-read that phase's own section of the plan file and check
+`{task_dir}/.plan-revised.json` for a sentinel with `revised_at >= dispatch_start_ts`. Scope this
+narrowly: that phase's section only, once per sub-step, never the full plan. On a hit, re-derive
+this phase's steps and file list from the freshly re-read text and record the observation in the
+handoff and summary rather than silently proceeding as if nothing changed. This guards against a
+`plan-revision` aux row landing in place while this phase's own excerpt is stale — see
+`context/patterns/plan-revision-notification.md` for the sentinel's field list, the freshness
+rule, and why this is the correctness guarantee (the sentinel alone is only the awareness layer).
+This applies even on a successor dispatch (see the Successor Behavior carve-out above) — a
+successor is exactly the case where the plan is most likely to have been revised since the prior
+read.
+
+This per-sub-step prose obligation and `git-commit-phase.sh`'s own mechanized Plan Linkage
+Self-Check (exit status 7, see Stage 4B below) are two distinct, non-substituting guarantees, not
+one mechanism described twice. This re-read is the earlier, cheaper catch: it runs before any
+edit lands, so it can redirect a sub-step before it is even written. The commit-time check is the
+backstop: it mechanically catches whatever a missed or skipped re-read lets through, at the one
+point every sub-step must pass through regardless — the commit itself — which is why it is
+reachable even when this prose step is forgotten. Neither replaces the other.
 
 For each step in the phase:
 
@@ -464,6 +473,7 @@ already knows what the phase touched where `git-commit-scoped.sh` never would.
 ```bash
 bash .claude/scripts/git-commit-phase.sh \
   --task "{N}" --project "{SLUG}" --phase "{P}" --objective "{objective_id}" \
+  --plan-path "{plan_path}" --dispatch-seq "{dispatch_seq}" \
   --message "task {N} phase {P}.{O}: {objective_description}" \
   --session "{session_id}"
 rc=$?
@@ -475,6 +485,7 @@ case "$rc" in
   4) : ;; # V6 non-blocking notice: a positive pathspec entry was genuinely unmatched
   5) echo "git-commit-phase.sh: V8 partial-commit mismatch detected inside git-commit-scoped.sh — investigate before proceeding" >&2 ;;
   6) echo "git-commit-phase.sh: completeness check failed — one or more files_touched paths are not clean against HEAD; recover with a FOLLOW-UP commit of the named paths, never a widened pathspec" >&2 ;;
+  7) echo "git-commit-phase.sh: Plan Linkage Self-Check fired — the commit landed; do NOT revert, amend, or retract it. Re-read the plan now linked in specs/state.json before any further work, name the stale-plan commit and the sentinel's summary in the handoff, and return partial with a continuation_path rather than starting another sub-step from the stale excerpt." >&2 ;;
 esac
 ```
 
@@ -1089,6 +1100,7 @@ For each phase in the implementation plan:
    ```bash
    bash .claude/scripts/git-commit-phase.sh \
      --task "{N}" --project "{SLUG}" --phase "{P}" --plan-path "{plan_path}" \
+     --dispatch-seq "{dispatch_seq}" \
      --message "task {N} phase {P}: {phase_name}" \
      --session "{session_id}"
    rc=$?
@@ -1100,6 +1112,7 @@ For each phase in the implementation plan:
      4) : ;; # V6 non-blocking notice: a positive pathspec entry was genuinely unmatched
      5) echo "git-commit-phase.sh: V8 partial-commit mismatch detected inside git-commit-scoped.sh — investigate before proceeding" >&2 ;;
      6) echo "git-commit-phase.sh: completeness check failed — one or more files_touched paths are not clean against HEAD; recover with a FOLLOW-UP commit of the named paths, never a widened pathspec" >&2 ;;
+     7) echo "git-commit-phase.sh: Plan Linkage Self-Check fired — the commit landed; do NOT revert, amend, or retract it. Re-read the plan now linked in specs/state.json before any further work, name the stale-plan commit and the sentinel's summary in the handoff, and return partial with a continuation_path rather than starting another phase from the stale excerpt." >&2 ;;
    esac
    ```
    The task-directory pathspec the wrapper always includes already sweeps in the phase-heading
