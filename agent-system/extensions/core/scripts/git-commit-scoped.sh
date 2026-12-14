@@ -52,13 +52,14 @@
 #
 # Exit codes:
 #   0 - commit created
-#   1 - "nothing to commit" (identical to a bare `git commit`'s own exit code — V4) or the git
-#       commit itself failed after the bounded index.lock retry; non-blocking, matches every call
-#       site's existing `|| echo "Note: Nothing to commit..."` fallback. Also emitted by the V14
-#       pre-V3 decision below (every surviving positive pathspec was an already-landed deletion,
-#       case 4) and reached via the ordinary post-commit path whenever an already-landed
-#       deletion coincides with a no-diff survivor — see V14 below for why this is the correct
-#       code rather than V6's 4.
+#   1 - "nothing to commit" (identical to a bare `git commit`'s own exit code — V4); non-blocking,
+#       matches every call site's existing `|| echo "Note: Nothing to commit..."` fallback. Also
+#       emitted by the V14 pre-V3 decision below (every surviving positive pathspec was an
+#       already-landed deletion, case 4) and reached via the ordinary post-commit path whenever an
+#       already-landed deletion coincides with a no-diff survivor — see V14 below for why this is
+#       the correct code rather than V6's 4. Reserved exclusively for this benign, routine no-op
+#       shape — a genuine commit refusal or failure (even after the bounded index.lock retry)
+#       takes exit code 10 instead, never this code; see 10 below.
 #   2 - usage error, the V3 degenerate-pathspec refusal (exclude-only list; refused before any
 #       git add/commit), or git add left one or more staged paths genuinely unstaged (verified
 #       against the index, not inferred from git add's exit code — see V7)
@@ -113,6 +114,11 @@
 #       no-`--task` invocation also appends one `specs/events.jsonl` deviation line via
 #       v13_record_skip_event; a `--task`-bearing invocation deliberately does not (its caller
 #       owns the task-local record).
+#   10 - genuine commit failure: the commit attempt was refused or failed (a pre-commit hook
+#        refusing the attempt is the most likely cause) and no commit was created — the ERROR:
+#        branch at the bottom of this script, distinct from exit 1's benign nothing-to-commit
+#        shape. BLOCKING: a caller must treat this as a real failure, never dismiss it as the
+#        routine no-op exit 1 represents.
 #
 # Safety gates (empirically discovered; see specs/908_.../reports/02_commit-site-inventory.md):
 #   V2 - an unmatched path in the commit pathspec aborts the WHOLE commit in bare git. This
@@ -421,9 +427,10 @@
 # missed detection: nothing in this script's gate set is designed to see that shape, and nothing
 # in it is intended to be.
 #
-# Ruling: no pre-`git add` staged-vs-working-tree divergence check is added to this script, no
-# new gate is introduced, and no new exit code is consumed — exit code 10 remains unconsumed. A
-# divergence check sited inside this script could not have fired against the hand-run `git
+# Ruling: no pre-`git add` staged-vs-working-tree divergence check is added to this script, and
+# no new gate is introduced for it — this ruling consumes no exit code of its own. (Exit code 10
+# is reserved elsewhere in this script, for a genuine commit failure; see the Exit codes list
+# above.) A divergence check sited inside this script could not have fired against the hand-run `git
 # commit -- <pathspec>` incident that first raised the question, since that incident never
 # invoked this script at all; and no caller in this source store pre-stages a sub-file partial
 # range before invoking this script — the two in-tree `git add` call sites each stage the full
@@ -1631,4 +1638,16 @@ if [ "${#ignored_dropped[@]}" -gt 0 ] && [ "$commit_exit" -eq 0 ]; then
   exit 9
 fi
 
-exit "$commit_exit"
+# --- Final exit-code decision: a benign nothing-to-commit no-op always exits 1 (regardless of
+# git's own raw exit status for that case), and a genuine commit refusal/failure -- the ERROR:
+# branch printed just above -- exits 10, the one code git-commit-scoped.sh's own header
+# documents as reserved for exactly this (never the conflated, ambiguous commit_exit passthrough
+# this replaces). A commit that WAS created (commit_exit 0) falls through unchanged; every
+# dedicated V6/V8/V9/V10/V13 code above already exited before reaching this point. ---
+if [ "$commit_exit" -eq 0 ]; then
+  exit 0
+elif [ "$commit_benign_noop" = "true" ]; then
+  exit 1
+else
+  exit 10
+fi

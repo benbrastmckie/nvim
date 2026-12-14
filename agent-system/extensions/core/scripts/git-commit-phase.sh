@@ -213,10 +213,11 @@
 #        fail-open path, which always exits with the inner code.
 #   6    The completeness check failed: one or more derived `files_touched` paths are not clean
 #        against HEAD after the commit. This is reserved and never collides with
-#        git-commit-scoped.sh's own 0-5 vocabulary. Note explicitly: "nothing to commit" (inner
-#        code 1) together with one or more dirty `files_touched` paths IS the silent-drop shape
-#        this script exists to catch, and correctly yields 6 rather than 1 -- a caller that reads
-#        an inner "nothing to commit" as benign would otherwise miss exactly the incident this
+#        git-commit-scoped.sh's own 0-5 vocabulary (8, 9, and 10 also never collide with it --
+#        see the PASSTHROUGH notes below). Note explicitly: "nothing to commit" (inner code 1)
+#        together with one or more dirty `files_touched` paths IS the silent-drop shape this
+#        script exists to catch, and correctly yields 6 rather than 1 -- a caller that reads an
+#        inner "nothing to commit" as benign would otherwise miss exactly the incident this
 #        script closes.
 #   2    Usage/argument error, before any commit is attempted.
 #
@@ -226,6 +227,12 @@
 # rule above -- they are not a separate case. They do NOT collide with this script's own
 # locally-reserved 6, because 8 and 9 land outside the 0-6 range this script reserves for its own
 # completeness-check failure.
+#
+# 10 PASSTHROUGH (git-commit-scoped.sh's genuine-commit-failure code): inner code 10 (a refused
+# or failed commit attempt; no commit created) is ALSO passed through verbatim by the same rule
+# above, for the identical reason 8/9 are: it lands outside the 0-6 range this script reserves
+# for its own completeness-check failure, so it does not collide with this script's locally
+# reserved 6 either.
 #
 # PRE-EXISTING, UNFIXED AMBIGUITY (recorded, not fixed, out of scope here): inner codes 6
 # (git-commit-scoped.sh's own V9 out-of-repository-drop-alongside-a-landed-commit code) and 7

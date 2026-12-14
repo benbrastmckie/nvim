@@ -319,6 +319,11 @@ if [ "$dry_run" != "true" ] && [ "$_pdr_candidates_json" != "[]" ]; then
         || _pdr_commit_rc=$?
       case "$_pdr_commit_rc" in
         0) : ;;
+        1)
+          # Benign "nothing to commit" (git-commit-scoped.sh's exit 1 is reserved exclusively
+          # for this shape) -- nothing was ever staged for this path set, not a failed commit.
+          # The 'completed' status on disk is already correct; no WARNING.
+          : ;;
         8)
           echo "[orchestrate] NOTE: git-commit-scoped.sh exited 8 for task #${_pdr_t}'s post-deploy reconcile promotion -- this repository's own specs tree is wholly gitignored (Verified Finding V13), so nothing was committed. The 'completed' status is already correctly on disk; this is the repository's own configuration, not a commit failure." >&2
           ;;
