@@ -1,0 +1,27 @@
+{
+  "task_number": 820,
+  "phase": "plan",
+  "status": "planned",
+  "dispatch_seq": 20,
+  "phases_completed": 0,
+  "phases_total": 8,
+  "summary": "Authored an 8-phase plan covering all five questions, with the hold-liftability work phased first per the operator's stated priority (Phase 1 narrows the freshness precheck's status axis; Phase 4 builds the one-acceptance admission on the existing batched AskUserQuestion relay). Plan-time measurement confirmed the fourth question's force signal is already durable and already fetched by the precheck, and corrected three research-report findings: the fifth question is half-fixed (the commit-message arm is still live because it switches on an unassigned dispatch_status), the supposedly-missing failed_tasks section is present as a bolded lead-in, and implement_direct is a real planless-implement path with 2 measured emissions that makes the third question's second precondition load-bearing. Gates 3/4/5/13 measured green at df1838662 and recorded as the baseline; the two declared known-failing suites are recorded for the phases whose selections contain them.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/820_task_status_model_redesign_and_derived_blocked/plans/01_status-model-and-hold-liftability.md",
+      "summary": "Eight-phase plan in five waves: precheck status-axis narrowing, superseded-dispatch accounting, planless direct completion, one-acceptance hold admission, durable status for a genuine orchestration failure, derived BLOCKED via a shared dependency-liveness predicate, the design record and doc reconciliation, then redeploy with every acceptance criterion demonstrated."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research, with every load-bearing mechanical claim re-measured live at plan time; no further research, revision, or division needed.",
+    "evidence": [
+      "pending_dispatch.forced confirmed live on this task's own .orchestrator-loop-guard file, already fetched by the precheck as counter_json",
+      "Gates 3,4,5,13 measured PASS at starting commit df1838662",
+      "suite_selection_select run once per phase over each phase's whole declared path set; validate-artifact.sh passes with 0 warnings",
+      "plan-file-scope-harvest.sh harvests all 31 declared paths with no refusal and the __WHOLE_TREE__ sentinel preserved"
+    ]
+  }
+}

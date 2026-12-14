@@ -1,50 +1,32 @@
 {
-  "status": "researched",
-  "agent_type": "general-research-agent",
-  "delegation_path": ["orchestrator", "research", "general-research-agent"],
-  "session_id": "sess_1797216243_7bfc54_820",
-  "dispatch_seq": 19,
-  "task_number": 820,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/820_task_status_model_redesign_and_derived_blocked/reports/01_status-model-grounding-and-recommendations.md",
-      "summary": "Full status-enum writer/reader/clearer inventory; finds the two cited prior-art tasks abandoned with empty artifacts (substance already implemented elsewhere); finds the Fifth Question's defect likely already fixed by a prior landed change; derives a minimal, in-file-scope fix for the Fourth Question using an already-durable but currently-discarded loop-guard field; answers the Third Question's mechanical-distinguishability test; gives keep/collapse verdicts for every Second Question candidate state."
+      "type": "plan",
+      "path": "specs/820_task_status_model_redesign_and_derived_blocked/plans/01_status-model-and-hold-liftability.md",
+      "summary": "Eight-phase plan in five waves covering all five questions, with the hold-liftability work phased first per the operator's priority."
     }
   ],
-  "findings_count": 9,
-  "next_steps": "Run /orchestrate 820 to create implementation plan",
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "Five questions compose a genuine multi-phase change across most of the 14 declared files with an operator-stated phase order (hold-liftability first); no file_scope widening was found necessary, but ordering and cross-file coordination (e.g. the shared dependency-liveness predicate for TODO.md) still warrant explicit phases.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research, with every load-bearing mechanical claim re-measured live at plan time; no further research, revision, or division needed.",
     "evidence": [
-      "14-file declared scope",
-      "operator NOTE ON SIZING explicitly requests phasing with hold-liftability first",
-      "fixes span three largely-independent subsystems (freshness precheck, AskUserQuestion admission relay, status-enum collapse) that can be phased and verified separately",
-      "a redeploy-last step is required per the task description"
+      "pending_dispatch.forced confirmed live on this task's own .orchestrator-loop-guard file, already fetched by the precheck as counter_json",
+      "Gates 3,4,5,13 measured PASS at starting commit df1838662",
+      "suite_selection_select run once per phase over each phase's whole declared path set; validate-artifact.sh passes with 0 warnings",
+      "plan-file-scope-harvest.sh harvests all 31 declared paths with no refusal and the __WHOLE_TREE__ sentinel preserved"
     ]
   },
-  "memory_candidates": [
-    {
-      "content": "When a dispatch's own consumption-time precheck needs to know whether THIS dispatch was force-admitted (vs. ordinary status-derived routing), check whether the admission engine already writes a durable, per-dispatch_seq record the precheck already reads but only partially consumes, before adding a new CLI argument or touching the dispatch-file renderer. In this codebase, orchestrate-cycle-plan.sh's `--record-pending` call already writes `{seq, forced, ...}` onto the loop-guard file's `pending_dispatch` key, and orchestrate-check-dispatch-fresh.sh already fetches that same JSON (via `--seed`) for its counter axis while discarding `.pending_dispatch` entirely -- the fix was reading a field already in hand, not threading a new signal end-to-end.",
-      "category": "PATTERN",
-      "source_artifact": "specs/820_task_status_model_redesign_and_derived_blocked/reports/01_status-model-grounding-and-recommendations.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["dispatch-freshness-precheck", "pending_dispatch", "loop-guard", "force-admission", "orchestrate-cycle-plan"]
-    },
-    {
-      "content": "A task description's 'PRIOR ART' or 'closed record' citation should be verified live before being trusted as a ruling to build on: two records cited as closed/settled prior art in this codebase (carry_reason_on_dependency_edges, decide_disposition_for_terminal_dependency_edges) turned out to be ABANDONED with empty archive directories (zero artifacts), not completed. Their substantive outcomes existed anyway, implemented independently under other work -- but that had to be re-derived from the live code, not read off an artifact that did not exist. Always check specs/CHANGE_LOG.md and the archive directory's actual file list before citing a 'closed' record's ruling.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/820_task_status_model_redesign_and_derived_blocked/reports/01_status-model-grounding-and-recommendations.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["prior-art", "abandoned-task", "CHANGE_LOG", "archive", "stale-citation"]
-    },
-    {
-      "content": "To let an interactive AskUserQuestion answer grant a one-shot forced admission without any new consumption code, write the answer directly into the SAME per-task queue the CLI forcing flag already seeds (here: orchestrate-cycle-plan.sh's mt_state_file `.force_phases_remaining[$t]`), targeting only the per-task queue and never the global 'seeded this run' flag. The existing consumption logic then treats it identically to a CLI-sourced force on the next cycle, and because the underlying persisted status never changed, the task reverts to its prior routing once the queue drains -- giving 'admit for exactly one dispatch, then revert' for free.",
-      "category": "PATTERN",
-      "source_artifact": "specs/820_task_status_model_redesign_and_derived_blocked/reports/01_status-model-grounding-and-recommendations.md",
-      "confidence": 0.65,
-      "suggested_keywords": ["AskUserQuestion", "force_phases_remaining", "one-shot-admission", "multi-task-state", "hold"]
-    }
-  ]
+  "next_steps": "Run /orchestrate 820 to execute the plan",
+  "phase_count": 8,
+  "estimated_hours": 14,
+  "dependency_waves": [[1, 2, 3], [4, 5], [6], [7], [8]],
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1797216243_7bfc54_820",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 20
 }
