@@ -975,6 +975,24 @@ out=$("$VALIDATE_SRC" "$f" plan 2>&1)
 if echo "$out" | grep -qF "Tier Justification"; then common_test_fail "TJ(positive): measured claim incorrectly drew a Tier Justification finding: $out"; else common_test_pass "TJ(positive): measured claim draws no Tier Justification finding"; fi
 if echo "$out" | grep -qF "[PASS]"; then common_test_pass "TJ(positive): overall [PASS]"; else common_test_fail "TJ(positive) did not PASS overall: $out"; fi
 
+# ─── Tier Justification (verify-touched.sh path-argument, not a claim): the sanctioned
+# `bash .../verify-touched.sh PATH[...]` justification shape, where PATH is itself a real
+# `test-*.sh` file unrelated to the phase's declared touched paths' own suite coverage. Before
+# this task's fix, the claim extractor misread that PATH ARGUMENT as a claimed suite name,
+# producing a false "fabricates coverage" warning (the path argument "claimed" but never
+# actually returned) AND a false "under-verifies" warning (the real suites returned but never
+# named, because the justification never names them -- it only names the verify-touched.sh
+# invocation). A `verify-touched.sh` PATH argument is a touched-file path, not a suite-name
+# claim; this phase's Files to modify declares an unrelated real-suite-covered path, so the
+# measurement is bounded to suite_selection_select-grounded claims only -- and since the
+# justification never actually claims a suite or the sentinel, the check must skip silently ──
+TJ_UNRELATED_TEST_FILE="test-guard-git-push.sh"
+f=$(make_tj_fixture "**Files to modify**:
+- \`${TJ_REAL_SUITE_PATH}\`" "\`bash agent-system/extensions/core/scripts/verify-touched.sh agent-system/extensions/core/scripts/tests/${TJ_UNRELATED_TEST_FILE}\` is the narrowing command.")
+out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+if echo "$out" | grep -qF "Tier Justification"; then common_test_fail "TJ(verify-touched path-arg): verify-touched.sh PATH argument incorrectly misread as a suite claim: $out"; else common_test_pass "TJ(verify-touched path-arg): verify-touched.sh PATH argument draws no Tier Justification finding"; fi
+if echo "$out" | grep -qF "[PASS]"; then common_test_pass "TJ(verify-touched path-arg): overall [PASS]"; else common_test_fail "TJ(verify-touched path-arg) did not PASS overall: $out"; fi
+
 # ─── Tier Justification (negative/fabrication): claim includes the real suite(s) PLUS a
 # fabricated one that suite_selection_select never returns -- exactly one mismatch warning
 # (fabrication only; the real suites' presence in the claim means no under-verification

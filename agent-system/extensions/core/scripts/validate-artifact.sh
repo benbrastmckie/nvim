@@ -879,7 +879,22 @@ if [ "$artifact_type" = "plan" ]; then
           # interchangeably. A `--only` match never false-positives on the sibling `--only-gate`
           # gate-subset mechanism: "--only-gate" has no whitespace directly after "--only", so it
           # cannot match either extraction below.
-          mapfile -t _tj_claimed < <(echo "$_tier_just_block" | grep -oE 'test-[A-Za-z0-9_-]+\.sh' | sort -u)
+          #
+          # Exclusion: a `test-*.sh` token that is itself a PATH ARGUMENT to a
+          # `verify-touched.sh` invocation (the sanctioned `bash .../verify-touched.sh
+          # PATH[...]` justification shape) is a touched-file path, not a suite-name claim --
+          # `verify-touched.sh` resolves its path arguments to suites internally; the caller
+          # never names the resulting suite directly in this form. Strip the invocation's own
+          # argument list (everything from `verify-touched.sh` up to the next backtick, or to
+          # end of line if the justification omits the closing backtick) before scanning for
+          # claimed tokens, so a test-file path named as a `verify-touched.sh` argument is never
+          # misread as a suite-list claim. This is per-line (sed's default unit here), so it
+          # cannot reach past a line break into an unrelated later clause -- e.g. a
+          # `verify-touched.sh test-lint-state-writer-boundary.sh\`` invocation drops only
+          # that one path argument and leaves a later, separately-quoted real suite list (a
+          # third surface form, each name individually backtick-wrapped) fully intact.
+          _tj_claim_scan_text=$(echo "$_tier_just_block" | sed -E 's/(verify-touched\.sh)[^`]*/\1/g')
+          mapfile -t _tj_claimed < <(echo "$_tj_claim_scan_text" | grep -oE 'test-[A-Za-z0-9_-]+\.sh' | sort -u)
           if [ "${#_tj_claimed[@]}" -gt 0 ]; then
             _tj_claim_kind="suitelist"
           elif echo "$_tier_just_block" | grep -qF "$SUITE_SELECTION_FULL_SWEEP_SENTINEL"; then
