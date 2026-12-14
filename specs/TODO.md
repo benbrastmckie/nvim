@@ -26,7 +26,7 @@ next_project_number: 843
 
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
-586 [PARTIAL] — Stand up the suite and gate wall-clock cost consumer: delete,...
+586 [IMPLEMENTING] — Stand up the suite and gate wall-clock cost consumer: delete,...
   └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 745 [RESEARCHED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
@@ -2223,7 +2223,7 @@ TERRITORY CONTENTION: none. No open record in this repository declares
 
 ### 605. Flag an advisory known-failures roster row whose named suite now passes
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #586 (partial)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #586 (implementing)
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 476, Task 523, Task 586, Task 604
@@ -2838,7 +2838,7 @@ not be carried across.
 ---
 
 ### 586. Stand up the suite and gate wall-clock cost consumer: delete, optimize, or demote every suite the probe indicts
-- **Status**: [PARTIAL]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 476, Task 776
