@@ -793,7 +793,7 @@
     {
       "project_number": 794,
       "project_name": "reduce_orchestrate_per_phase_overhead",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "description": "Reduce the fixed per-phase overhead `/orchestrate` pays on a multi-phase implementation plan, and tighten the phase-sizing guidance that produces phase counts out of proportion to the ordering constraints actually present.\n\nMEASURED MOTIVATION, from one `/orchestrate --hard --fable` run in a consumer repository (9-phase plan, 11 cycles, 6 content commits, roughly eleven hours wall clock):\n\n1. FIXED PER-PHASE COST PAID ONCE PER PHASE, NOT ONCE PER TASK. Each implement dispatch wrote its own prediction record, pre-edit and post-edit verification regimes, `handoffs/phase-N-handoff-*.md`, `progress/phase-N-progress.json`, a `records/phaseN-logs/` directory, and a phase commit. Nine phases paid that scaffolding nine times. Per-dispatch subagent token cost ran 186k-294k with 32-82 tool calls each.\n\n2. THE PHASE COUNT WAS NOT DRIVEN BY THE ORDERING CONSTRAINTS. The plan declared 9 phases across 7 dependency waves, so almost nothing ran concurrently and the scaffolding above was serialized at full price. The genuine ordering constraint in that work was ONE edge -- generated artifacts had to be regenerated after the code edits that re-stale them. A plan honoring that single edge needs roughly four phases, not nine in seven waves.\n\n3. ONE PHASE PER DISPATCH, BY DISPATCH DESIGN. Every implement dispatch returned `partial` after closing exactly one phase, so the number of Agent round trips equals the number of phases. Each round trip re-reads its dispatch file and re-establishes context the previous dispatch had already built. Whether a dispatch may close more than one phase when the phases share file territory and verification regime is the central question this task should settle.\n\nINVESTIGATION TARGETS, to be confirmed or refuted rather than accepted from this list:\n- Which per-phase artifacts are load-bearing for crash recovery (the checkpoint-before-overflow guarantee) and which are produced because the templates ask for them. Cutting a recovery artifact is not in scope; cutting a redundant one is.\n- Whether `plans/` phase-sizing guidance should carry an explicit floor on phase size, or a stated rule that a phase boundary requires a real ordering or territory constraint rather than a thematic grouping.\n- Whether the single-phase-per-dispatch convention is a hard contract or an emergent habit of the dispatch prompt's wording, and what the cost and risk of a multi-phase dispatch would be.\n- The orchestrate-side cycle cost: 11 cycles for one task, each running a full `orchestrate-cycle-plan.sh` admission and routing pass (status refresh, eligibility, four defer gates, self-modification tie-breaker, convergence guard, dispatch-file composition) to dispatch exactly one agent.\n\nEVIDENCE ALREADY RECORDED AND CITABLE: that run's conclusion stage recorded 14 channel (b) proposals as `conclusion_proposal_recorded` events, including three separate classes describing one harness behaviour (a foreground Bash call moved to the background at roughly 180s regardless of a raised 600000ms timeout parameter, contradicting `external-process-wait.md`'s documented idiom), the `setsid nohup ... & pid=$!` pid-capture trap, and a `verify-touched.sh` fallback set containing suites that structurally cannot pass in a consumer repository because they require a source-store tree. Those are separately actionable and are NOT this task's subject; this task is the phase-overhead and phase-sizing question alone.\n\nNON-GOALS: do not weaken the postflight boundary, the context flatness guarantee, or any handoff validation. Do not remove an artifact that crash recovery reads. Reducing cost by reducing recoverability is the failure mode this task must avoid.\n\nLANDING TARGET: edits under `agent-system/extensions/core/` -- the phase-sizing guidance the planner reads, the implement dispatch's own artifact requirements, and if the investigation supports it the single-phase-per-dispatch convention -- plus a record stating per investigation target whether it was changed, narrowed or kept, and why.\n\nDONE WHEN: each investigation target above has a stated disposition backed by evidence; every artifact or phase-boundary requirement removed is shown not to be read by crash recovery; and the projected per-phase cost reduction is stated against the measured figures recorded above.",
       "dependencies": [
@@ -803,19 +803,29 @@
       ],
       "effort": "4-6 hours",
       "file_scope": [
-        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
-        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
-        "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/agents/general-implementation-agent.md",
+        "agent-system/extensions/core/agents/planner-agent.md",
         "agent-system/extensions/core/context/formats/plan-format.md",
-        "agent-system/extensions/core/agents/planner-agent.md"
+        "agent-system/extensions/core/context/workflows/task-breakdown.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+        "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+        "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+        "specs/794_reduce_orchestrate_per_phase_overhead/summaries/01_phase-overhead-and-sizing-summary.md"
       ],
       "created": "2026-12-09T12:48:00Z",
-      "last_updated": "2026-12-14T03:42:30Z",
+      "last_updated": "2026-12-14T04:03:01Z",
       "artifacts": [
         {
           "path": "specs/794_reduce_orchestrate_per_phase_overhead/reports/01_phase-overhead-and-sizing.md",
           "type": "report",
           "summary": "Confirms phase-sizing guidance (1-2hr ceiling, thematic grouping) is the root cause of phase over-fragmentation; confirms single-phase-per-dispatch is an emergent habit (phase-closure.md already permits multi-phase dispatch); identifies the unconditional phase-end handoff as the one template-driven (not crash-recovery-load-bearing) per-phase artifact; finds no current-core mandate for 'prediction record' or records/phaseN-logs/; treats cycle-level cost as derived rather than independently fixable."
+        },
+        {
+          "path": "specs/794_reduce_orchestrate_per_phase_overhead/plans/01_phase-overhead-and-sizing.md",
+          "type": "plan",
+          "summary": "Two-phase light-tier implementation plan for the phase-sizing rule and the conditional phase-end handoff."
         }
       ],
       "audit_override": "Filed from a /orchestrate conclusion in the sapience-app consumer repository, per the source-store/deploy-boundary Task Siting rule: the declared edit target is agent-system/extensions/core/** whose source_dir resolves to this repository, so the task must be created here and not in the consumer repo where the evidence was measured. Backlog audit not run interactively from the remote session; the task's five declared file_scope paths and its phase-overhead subject were checked against this repository's own open CI/orchestrate tasks by description scan before filing.",
@@ -830,14 +840,15 @@
           "kind": "serialization"
         }
       },
-      "session_id": "sess_1797216243_7bfc54_794",
+      "session_id": "sess_1797216243_7bfc54",
       "route_verdict": {
-        "verdict": "light_plan",
-        "rationale": "Three independent, non-overlapping file edits (task-breakdown.md, planner-agent.md, general-implementation-agent.md) with no real dependency order between them and one trailing line-count regen step -- enough structure to name edit sites and verification explicitly, but no genuine dependency waves warranting a phased plan.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a stable research report whose five dispositions were adoptable as written; no further research, revision, or division needed.",
         "evidence": [
-          "3 files, each independently editable",
-          "no ordering constraint between the sizing-guidance edit and the handoff-conditionality edit",
-          "one coupled generated surface (index-entries.json line_count) resolved by a single trailing regen command, not a separate phase"
+          "Route verdict stored in specs/state.json is light_plan, so the plan tier is light and no plan-time baseline measurement was owed",
+          "All four investigation targets have a research-backed disposition carried into phase tasks",
+          "Every edit target was confirmed to exist on disk at authoring time",
+          "The one genuine ordering edge (redeploy after source-store edits) is the plan's only wave boundary"
         ]
       },
       "route_verdict_history": [
@@ -846,6 +857,13 @@
           "phase": "research",
           "dispatch_seq": 9,
           "timestamp": "2026-12-14T03:42:02Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 11,
+          "timestamp": "2026-12-14T04:03:01Z",
           "disposition": "accepted"
         }
       ],

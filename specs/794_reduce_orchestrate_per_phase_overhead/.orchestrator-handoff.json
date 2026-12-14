@@ -1,0 +1,28 @@
+{
+  "task_number": 794,
+  "phase": "plan",
+  "status": "planned",
+  "session_id": "sess_1797216243_7bfc54_794",
+  "dispatch_seq": 11,
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Authored a light-tier 2-phase plan from the existing research report. Phase 1 installs an ordering/territory phase-boundary rule across planner-agent.md and context/workflows/task-breakdown.md, narrows general-implementation-agent.md Stage 4D-iii's phase-end handoff to fire only when a dispatch is actually ending, and reconciles index-entries.json's coupled line count in the same phase. Phase 2 redeploys and records a per-investigation-target disposition with the projected reduction stated against the measured baseline. phase-closure.md and orchestrate-cycle-plan.sh are explicitly kept unchanged per the research findings.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/794_reduce_orchestrate_per_phase_overhead/plans/01_phase-overhead-and-sizing.md",
+      "summary": "Two-phase light-tier implementation plan for the phase-sizing rule and the conditional phase-end handoff."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report whose five dispositions were adoptable as written; no further research, revision, or division needed.",
+    "evidence": [
+      "Route verdict stored in specs/state.json is light_plan, so the plan tier is light and no plan-time baseline measurement was owed",
+      "All four investigation targets have a research-backed disposition carried into phase tasks",
+      "Every edit target was confirmed to exist on disk at authoring time",
+      "The one genuine ordering edge (redeploy after source-store edits) is the plan's only wave boundary"
+    ]
+  }
+}
