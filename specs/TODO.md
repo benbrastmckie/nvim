@@ -1,5 +1,5 @@
 ---
-next_project_number: 842
+next_project_number: 843
 ---
 
 # TODO
@@ -13,11 +13,12 @@ next_project_number: 842
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,757,768,775,808,813,822,830,833,837,838,839,841 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,719,728,749,797,801,815,818,824,840 | 480,530,533,552,559,586,593,670,718,730,745,747,833,839 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,754,798,817 | 561,566,594,719,728,797,815,840 | core-agent-system, extensions, neovim, ... |
-| 4 | 596,641,721,755 | 454,595,720,754 | neovim, agent-system, agent-system-git-surface |
-| 5 | 642,722,769 | 641,721,755 | core-agent-system, neovim, agent-system |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,841,842 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,719,728,749,797,801,815,818,824,839 | 480,530,533,552,559,586,593,670,718,745,747,833,841 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,798,817,840 | 561,566,594,719,728,797,815,839 | core-agent-system, extensions, neovim, ... |
+| 4 | 596,641,721,754 | 454,595,720,840 | neovim, agent-system, agent-system-git-surface |
+| 5 | 642,722,755 | 641,721,754 | neovim, agent-system, agent-system-git-surface |
+| 6 | 769 | 755 | core-agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -31,6 +32,7 @@ next_project_number: 842
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
 841 [NOT STARTED] — Make update-task-status.sh's no-op branch report a failed...
+842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 
@@ -98,8 +100,7 @@ next_project_number: 842
 
 ### Sapience
 
-730 [PARTIAL] — Make the Sapience capture/activation coupling seed once...
-  └─ 679 [RESEARCHED] — Give a collaborator who does not use this extension picker a...
+679 [RESEARCHED] — Give a collaborator who does not use this extension picker a...
 775 [NOT STARTED] — Quiet sf1-dev presentation: remove the tab-title text, SF-1...
 
 ### Agent System Git Surface
@@ -129,6 +130,16 @@ next_project_number: 842
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 
 ## Tasks
+
+### 842. Remeasure cost artifacts confirmed idle host
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: Re-measure the two suite/gate cost artifacts under a confirmed-idle host. SINGLE PRECONDITION, and the reason this is its own record: all three /proc/loadavg windows at or below the 2.0 threshold, confirmed sustained by re-reading after a settle, with load sampled DURING the run and not only before it. The predecessor work closed its own re-measurement phase [COMPLETED WITH EXCLUSIONS] because this host carries persistent, un-quiesceable third-party load that no change inside this repository can clear; its one attempt read 1.49-1.77 beforehand and found 3.26-3.86 immediately after. WORK. (1) Regenerate the suite-level hints: `bash agent-system/extensions/core/scripts/measure-gate-costs.sh --regen-hints --skip-gate-measure`. (2) Regenerate the gate cost model: `bash agent-system/extensions/core/scripts/measure-gate-costs.sh`. For each, read the written file own `# ALL_VALID=` header to decide whether the sample is trustworthy, never stderr alone, per that script own header. (3) Re-time `test-gate-cache-equivalence.sh` cleanly, treating the earlier 576.6s reading as VOID rather than as a baseline: a delta computed against it is not a result. Its only trustworthy figure is the stale 543.0s hint row dated 2026-10-16. (4) Record the realized total saving: the regenerated hints file new sum against the 1,406,493 ms baseline, plus the per-suite delta against `test-verify-deploy-gate-selection-crash-net.sh` at 78.68s, which was measured clean and is citable as-is. (5) State in the commit message whether `gate-cost-model.csv` still covers only gate8 or now carries rows for the other registered gates; the current file is a 1-of-~26 model dated 2026-10-19. If the regeneration still produces one row, say so explicitly rather than leaving the reader to infer the model real coverage. NON-REMEDIES, none of which may be used to get past the gate: raising `--load-threshold` or setting `MEASURE_GATE_COSTS_LOAD_THRESHOLD` above 2.0; passing `--skip-gate-measure` to avoid the guard while still writing a cost artifact; hand-editing either artifact or hand-patching a single row in place of a measured run; killing, renicing or otherwise interfering with another session processes to lower the load. If the idleness gate fails, record the three observed figures and STOP for that dispatch -- do not block, poll, or sleep-wait, which burns budget without making the host quieter. A contaminated artifact is worse than a stale one, because `--max-cost` and `run-all.sh` own scheduler both act on these files; staying stale and openly recorded as stale costs nothing new. LANDING TARGET: both regenerated artifacts under `agent-system/extensions/core/scripts/` (the source store, never a deployed `.claude/**` copy), plus an appended realized-state paragraph in `specs/decisions/suite-cost-delete-keep-verdict.md`. DONE WHEN both artifacts carry `ALL_VALID=true` figures taken under confirmed-sustained idleness, the cache-equivalence suite has one clean timing, and the realized saving is stated against the 1,406,493 ms baseline.
+
+---
 
 ### 841. Update task status no op branch silent write failure
 - **Status**: [NOT STARTED]
@@ -202,10 +213,11 @@ DONE WHEN the open class mints and consumes an argv-bound grant for a git comman
 ---
 
 ### 839. Thread a target-repository argument through both halves of the /please grant mechanism, so a grant can authorize an action in a repository other than the one it was minted from
-- **Status**: [PLANNED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is PLANNED, held by task #841 (not_started)
 - **Task Type**: meta
 - **Topic**: git
-- **Dependencies**: None
+- **Dependencies**: Task 841
 - **Research**: [839_please_grant_cross_repository_scope/reports/01_please-grant-cross-repository-scope.md]
 - **Plan**: [839_please_grant_cross_repository_scope/plans/01_please-grant-cross-repository-scope.md]
 
@@ -1346,7 +1358,7 @@ VERIFICATION.
 ---
 
 ### 730. Make the Sapience capture/activation coupling seed once instead of asserting forever, so the app panel and the local CLI become a genuine two-way pair.
-- **Status**: [PARTIAL]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: sapience
 - **Dependencies**: None
@@ -1782,8 +1794,7 @@ VERIFICATION CRITERIA THIS TASK OWNS:
 ---
 
 ### 679. Sapience collaborator setup for plain claude code
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is RESEARCHED, held by task #730 (partial)
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: sapience
 - **Dependencies**: Task 677, Task 678, Task 682, Task 683, Task 730
