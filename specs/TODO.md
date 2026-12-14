@@ -1,5 +1,5 @@
 ---
-next_project_number: 837
+next_project_number: 839
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 837
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,754,757,768,775,808,812,813,822,830,833 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,754,757,768,775,808,812,813,822,830,833,837,838 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,719,728,749,755,797,801,815,818,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,833 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,817 | 561,594,719,728,755,797,815 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
@@ -64,6 +64,8 @@ next_project_number: 837
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
+837 [NOT STARTED] — Diagnose and contain relative-path writes that reach the...
+838 [NOT STARTED] — Discriminate a context-exhausted dispatch from an abandoned...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
   └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
@@ -122,6 +124,88 @@ next_project_number: 837
 812 [IMPLEMENTING] — Drain a whole batch's cloud-sited solving work through one...
 
 ## Tasks
+
+### 838. Discriminate context exhaustion from abandoned wait
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: None
+
+**Description**: Discriminate a context-exhausted dispatch from an abandoned background wait, so the stall remedy and the attributed defect class match the actual cause
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+ORIGIN: measured twice in one /orchestrate run in this repository, 2026-12-14, across two different tasks, with two different root causes reported identically.
+
+SEVERITY: costly in misdirection, not in corruption. Both occurrences recovered, but one recovered because the emitted remedy happened to also work for a cause it was not written for, and both left a defect record attributed to the wrong source path.
+
+## The defect
+
+`orchestrate-cycle-postflight.sh`'s stall and missing-handoff path cannot tell a context-exhausted dispatch from one that ended its turn on an unresolved background wait. It emits the same `HANDOFF_STALE_OR_ABSENT` defect class, the same attributed source path, and the same abandoned-wrap-up remedy text for both.
+
+MEASURED, two occurrences, different causes:
+
+1. A planner dispatch wrote its early `.return-meta.json` (status `in_progress`) and then went quiet -- no file under its task directory touched for twelve minutes, no plan artifact, no handoff. `dispatch-return-meta-probe.sh` returned `not_terminal`. Postflight recorded `RECOVERY_DECLINED` against `agents/planner-agent.md`.
+
+2. An implementation dispatch ran roughly four and a half hours, closed seven of eight plan phases with their own phase commits and progress files, and then returned with `failureReason: "Prompt is too long"` partway through the eighth. Postflight recovered 7/8 from the plan headings, recorded `HANDOFF_STALE_OR_ABSENT` against `skills/skill-orchestrate/SKILL.md`, and emitted the abandoned-wrap-up remedy: re-run verification in the FOREGROUND, derive the failure inventory from that re-run's own output, close every phase and write all three artifacts.
+
+The second occurrence is the problem. Context exhaustion is not the detach-then-await-a-notification antipattern that `bounded-build-waiter.md` symptom 2 describes, and `skill-orchestrate/SKILL.md` is not the source of it. The emitted remedy told a context-exhausted agent to re-run its whole verification regime -- the single most context-expensive thing available -- when what it needed was a narrowed resume naming the one open phase. The re-prompt succeeded anyway, which is luck, not design: the re-prompt was issued with hand-written scope narrowing that the contract's own remedy text does not ask for.
+
+WHAT ALREADY EXISTS, AND WHERE THE GAP ACTUALLY SITS. Context exhaustion is already a modeled, expected event on the AGENT side: `context/patterns/context-exhaustion-detection.md` carries four detection signals, handoff-trigger thresholds and a handoff-writing protocol, `context/patterns/checkpoint-before-overflow.md` states outright that exhaustion is an expected event rather than a failure, and `scripts/validate-return-meta.sh` already accepts a `context_exhaustion_handoff` partial-progress stage. None of that is missing and none of it should be rebuilt. The gap is that every one of those surfaces addresses the agent detecting its OWN approaching limit in time to write a checkpoint; `context-exhaustion-detection.md` mentions no lead-side or postflight-side behaviour at all. When an agent does not self-detect in time and simply dies mid-phase -- the measured case -- the lead is left with a non-terminal `.return-meta.json`, no handoff, and no way to distinguish that from an abandoned background wait.
+
+WHY THE EXISTING DISCRIMINATION DOES NOT COVER THIS. `infra-failure-discrimination.md` already separates a transport/API failure from work-budget exhaustion, and the idle-notice rule already carries a quota branch keyed on a `failureReason` naming a usage/rate/quota limit. Context-window exhaustion falls through both: it is not a transport failure, and "Prompt is too long" is not a quota limit. The signal needed to tell these apart is already in hand at the relay site -- `failureReason` is read there today for the quota branch -- so this is a narrow discrimination at an existing branch point, not a new detection mechanism.
+
+## What has to be decided, not just built
+
+1. Whether context exhaustion gets its own defect class, or is recorded as a non-defect outcome. A dispatch that commits seven of eight phases green and then runs out of context has not malfunctioned; the checkpoint-before-overflow design is what made that recoverable. A defect record against any source path may be the wrong shape entirely.
+2. What the context-exhaustion remedy text should say, given that the abandoned-wrap-up remedy's central instruction (re-run verification in the foreground) is actively counterproductive here. The resume needs to name the open phase and forbid redoing closed ones; state whether that narrowing is composed mechanically from the plan headings postflight already reads, or left to the lead.
+3. Whether the stall conjunction itself should still fire. In the measured case the conjunction's artifact-quiescence and commit-quiescence terms were both satisfied for innocent reasons (the dispatch had just committed, then died), and `stall_suspected` was correctly false while the missing-handoff path fired instead. State which path owns this case so a later reader does not look for it in the wrong one.
+
+NON-GOALS: do not weaken the existing stall conjunction, the abandoned-wrap-up remedy for genuine background-wait cases, or the quota branch. Do not add a re-prompt budget beyond the single sanctioned one. This is a discrimination and a remedy-text change, not a new recovery mechanism.
+
+LANDING TARGET: `agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh` and whichever of `skills/skill-orchestrate/SKILL.md`, `context/patterns/infra-failure-discrimination.md`, `context/patterns/context-exhaustion-detection.md` and `docs/architecture/orchestrate-state-machine.md` the chosen design touches, plus a test fixture covering the context-exhaustion branch alongside the existing stall and quota fixtures.
+
+DONE WHEN a context-exhausted dispatch and an abandoned-wrap-up dispatch produce distinguishable postflight output, the context-exhaustion remedy names the open phase rather than prescribing a full verification re-run, the attributed source path for each is defensible, and each of the three decisions above has a stated disposition with its reason.
+
+---
+
+### 837. Scratch write isolation relative path after cd
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrator
+- **Dependencies**: None
+
+**Description**: Diagnose and contain relative-path writes that reach the primary repository's root after a mid-script cd into a scratch directory
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
+
+ORIGIN: measured during an /orchestrate run in this repository, 2026-12-14, in the implement dispatch of the plan-revision-rebrief work. Recorded at the time via issue-record.sh, class "tooling bug or gap", severity costly.
+
+SEVERITY: costly. Committed repository content was silently destroyed and caught only by chance. The recipe that triggered it is in routine use whenever a dispatch demonstrates a mechanism end-to-end against a disjoint scratch repository.
+
+## The defect
+
+Relative-path writes issued after a mid-script `cd` into a scratch directory also land at the primary repository's root, in the same Bash call, with no error reported.
+
+MEASURED. One multi-line Bash call did `cd "$DEMO"` (a disjoint scratch git repository under the session scratchpad) and then wrote several relative paths intended for that repository: `specs/TODO.md`, `specs/777_demo/.return-meta.json`, `src/a.txt`. An `ls -la "$DEMO"` immediately afterward showed the correct nested structure -- the scratch repository genuinely received the right content. The identical content ALSO landed in the primary repository's own root at the same timestamp, truncating `specs/TODO.md` from 4350 lines to a one-line `# TODO` stub and leaving `specs/777_demo/`, `specs/state_fixture.json` and `src/` as untracked debris at the repository root. The truncated `specs/TODO.md` was committed into that dispatch's own phase commit before anyone noticed, then recovered by regenerating it via generate-todo.sh and landing a scoped follow-up commit; the three debris paths were removed after confirming they carried only that dispatch's own fixture content.
+
+WHY THIS IS NOT ONE AGENT'S MISTAKE. The explicit `cd` appeared to succeed, and the evidence that it succeeded was immediate and correct -- the scratch repository's own content was right. Nothing in the call's output indicated a second set of writes had occurred elsewhere. An agent following the scratch-repository recipe has no signal that this happened, and the damage lands on paths it never named.
+
+ROOT CAUSE NOT DIAGNOSED. A sandboxing or path-resolution interaction with a mid-script `cd` across a Bash tool call is suspected but unconfirmed. Establishing what actually happened is this task's first obligation; do not write a rule against a mechanism that has not been reproduced.
+
+## Scope
+
+1. Reproduce the behaviour deliberately, in a throwaway location, and state what actually resolves the relative path. If it cannot be reproduced, say so plainly and treat the rest of this task as blocked rather than guessing -- an unreproduced mechanism is not a basis for a guard.
+2. Choose among, and record the reason for choosing among: a documented recipe change (every write in a scratch-repository fixture uses an absolute, prefix-variable destination, never a bare relative path, even after a `cd`); a write-time guard hook that refuses a relative-path write in a Bash call that also contains a `cd`; or both. Weigh the hook's false-positive cost honestly -- `cd` followed by relative writes is an extremely common and usually correct shell idiom, so a guard needs a measured false-positive rate before it lands.
+3. Whatever lands, state where an agent constructing a disjoint scratch repository will MEET the rule at the moment it is about to write, not only where the rule is recorded.
+
+LANDING TARGET: a guard hook under agent-system/extensions/core/hooks/ with its own test under scripts/tests/, or a pattern file under agent-system/extensions/core/context/patterns/ referenced from the surfaces that instruct an agent to build a scratch repository, or both -- plus a record stating which of the three options in scope item 2 was chosen and why.
+
+NON-GOALS: do not forbid scratch repositories or end-to-end demonstration against a deployed tree. The demonstration this incident came from was correct and valuable and caught two real defects. Do not land a guard that fires on ordinary `cd`-then-write shell usage without a measured false-positive rate.
+
+DONE WHEN the mechanism is reproduced and named, or explicitly recorded as unreproducible with the evidence that was gathered; the chosen remedy is justified against the alternatives in scope item 2; and an agent about to construct a scratch repository meets the rule at its own point of use.
+
+---
 
 ### 836. Stalled dispatch detection fresh lock and research
 - **Status**: [COMPLETED]
