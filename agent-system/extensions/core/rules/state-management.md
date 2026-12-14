@@ -56,49 +56,28 @@ Any non-terminal -> [EXPANDED] (when divided into subtasks)
 [IMPLEMENTING] -> [PR READY] (implementation complete, awaiting PR submission)
 [PR READY] -> [IMPLEMENTING] (if issues found during PR review)
 [PR READY] -> [COMPLETED] (after /slice PR submission)
-[IMPLEMENTING] -> [COMPLETED] (a planless, never-dispatched task completed directly, via
-  `postflight implement --allow-planless-direct` -- self-checks both "no plan artifact" and
-  "no dispatch sequence was ever minted"; never a default, never a bypass of the ordinary
-  cooperative-signal gate every other postflight:implement write still requires)
+[IMPLEMENTING] -> [COMPLETED] (a planless, never-dispatched task, via
+  `--allow-planless-direct` -- see docs/architecture/task-status-model.md)
 
-Any non-terminal, unforced status -> [HOLD] (`preflight:hold`, human-initiated only; never a
-  dispatch outcome)
-[HOLD] -> prior_status (`preflight:unhold`, restoring the EXACT recorded prior_status; refuses
-  loudly rather than defaulting when that value is absent or off-enum)
-[HOLD] -> one admitted dispatch, status unchanged (an explicit forcing flag, OR the one-
-  acceptance AskUserQuestion admission path -- both admit exactly one dispatch and leave
-  `status` at "hold" afterward; see `docs/architecture/task-status-model.md`'s Hold
-  Liftability section)
+Any non-terminal, unforced status -> [HOLD] (human-initiated only, via `preflight:hold`)
+[HOLD] -> prior_status (`preflight:unhold`; refuses if absent/off-enum)
+[HOLD] -> one admitted dispatch, status unchanged (forcing flag, or the one-acceptance
+  AskUserQuestion path -- task-status-model.md)
 ```
 
 ### Restrictions
 - Cannot transition from terminal states (completed, abandoned, expanded)
 - Cannot mark COMPLETED without all phases done
-- `[HOLD]` is excluded from ordinary status-derived dispatch; only the two admission paths
-  above, or an explicit `unhold`, can move a task off it
+- `[HOLD]` excluded from ordinary dispatch; only the admission paths above, or `unhold`, move a
+  task off it
 
-### Structured `blocked_cause` (optional companion to `[BLOCKED]`)
+### Structured `blocked_cause` and Derived `[BLOCKED]`
 
-`status == "blocked"` may optionally carry a `blocked_cause` object (`{kind, detail}`, both
-required when the object is present at all), written by one of the four durable
-orchestration-failure charge sites rather than by a direct edit. The closed `kind` enum —
-`needs_human`, `offschema_failed_blocked`, `max_infra_failures`, `failed` — deliberately excludes
-the re-derivable dependency-edge cause, which is never written durably (it is recomputed fresh
-from the live dependency graph every cycle instead — see "Derived `[BLOCKED]`" immediately
-below). `scripts/validate-state.sh` refuses an orphaned cause (present while `status` is not
-`"blocked"`), an off-enum `kind`, or an empty `detail`. Full account:
-`docs/architecture/task-status-model.md`'s "A Durable Status for a Genuine Orchestration
-Failure" section.
-
-### Derived `[BLOCKED]` (never written to state.json)
-
-A task whose `dependencies[]` names a predecessor that has not reached a discharging disposition
-renders `[BLOCKED]` in TODO.md and in `/orchestrate`'s own output — a pure derivation, computed
-fresh every time from the live dependency graph via `scripts/lib/dependency-liveness-lib.sh`.
-`state.json`'s own `status` field is never written for this case, and there is no reconciler:
-the rendering clears itself automatically the instant the holding predecessor's own disposition
-changes. See `docs/architecture/task-status-model.md`'s "Dependency-Gated BLOCKED" section for
-the full mechanism.
+`"blocked"` may carry a `blocked_cause` object (`{kind, detail}`), written by a durable
+orchestration-failure charge site, never a direct edit. Separately, a non-discharged
+`dependencies[]` predecessor renders `[BLOCKED]` in TODO.md/`/orchestrate` as a pure derivation
+(`scripts/lib/dependency-liveness-lib.sh`) — never stored, clearing itself automatically. Full
+account: `docs/architecture/task-status-model.md`.
 
 ## State-First Update Pattern
 

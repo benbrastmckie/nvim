@@ -219,6 +219,7 @@ fi
 GEN_TODO="$(common_test_resolve_subject "generate-todo.sh" "source-store" \
   "$REPO_ROOT/.claude/scripts/generate-todo.sh" \
   "$REPO_ROOT/agent-system/extensions/core/scripts/generate-todo.sh")" || exit 2
+common_test_declare_subject "$GEN_TODO"
 
 common_test_info "generate-todo.sh render: a dependency-gated task renders [BLOCKED] while state.json keeps its own resting status"
 render_root="$WORKDIR/render"

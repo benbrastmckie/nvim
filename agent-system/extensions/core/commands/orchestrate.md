@@ -175,25 +175,14 @@ for task_num in "${TASK_NUMBERS[@]}"; do
       continue
       ;;
     hold)
-      # A THIRD category distinct from terminal above: non-terminal (so this task can still be
-      # admitted), yet non-dispatchable by DEFAULT (so ordinary status-derived routing must not
-      # reach it). ALWAYS included in validated_tasks -- never skipped here, with or without an
-      # explicit forcing flag -- because orchestrate-cycle-plan.sh's own hold) triage arm is what
-      # decides this task's fate every cycle: an explicit forcing flag (already parsed into
-      # $FORCE_PHASES_FLAG above STAGE 0's top) is the human lifting the hold for exactly this one
-      # dispatch, admitted via the SAME task_has_forced_phase()/effective_group machinery any
-      # other forced phase uses; with NO forcing flag, the engine's own hold arm instead pushes
-      # one batched AskUserQuestion entry (docs/architecture/task-status-model.md's Hold
-      # Liftability section) -- the one-acceptance admission path. Excluding this task from
-      # validated_tasks here, as an earlier revision of this file did, would make that path
-      # unreachable for the ordinary case (an operator invoking /orchestrate against a task they
-      # did not know was held): the task would never reach the engine at all. A loud, informational
-      # note is still surfaced so an operator can tell a pause from a true terminal skip at a
-      # glance, but it is never a reason to remove the task from the batch.
+      # Non-terminal but non-dispatchable by DEFAULT. ALWAYS admitted into validated_tasks --
+      # never skipped, with or without a forcing flag -- so orchestrate-cycle-plan.sh's own
+      # hold) triage arm can decide this task's fate every cycle (a forcing flag admits one
+      # dispatch directly; with none, the engine's own one-acceptance AskUserQuestion path takes
+      # over). Excluding it here would make that path unreachable for the ordinary case. See
+      # docs/architecture/task-status-model.md's Hold Liftability section.
       hold_reason=$(echo "$task_data" | jq -r '.hold_reason // "no reason recorded"')
-      if [ -z "${FORCE_PHASES_FLAG:-}" ]; then
-        echo "NOTE: task $task_num is held [$hold_reason] -- admitted to this invocation's batch anyway; the engine's own hold triage will surface a one-acceptance AskUserQuestion rather than dispatching it automatically." >&2
-      fi
+      [ -z "${FORCE_PHASES_FLAG:-}" ] && echo "NOTE: task $task_num is held [$hold_reason] -- admitted anyway; the engine's own hold triage decides its fate." >&2
       validated_tasks+=("$task_num")
       continue
       ;;
@@ -395,10 +384,6 @@ recommendation — never merged with "System Defects Detected" above. Template:
 - **MAX_INFRA_FAILURES Reached**: report a connectivity problem distinct from work-budget
   exhaustion (`cycle_count` unaffected), provide `/orchestrate {N}` resume once connectivity is
   confirmed
-- **A task completed directly, with no plan and no dispatch ever minted**: this is NOT a case
-  `/orchestrate` itself drives -- it has its own named, mechanically-gated transition
-  (`postflight implement --allow-planless-direct` on `update-task-status.sh`, self-checking both
-  "no plan artifact" and "no dispatch sequence was ever minted" before writing anything). See
-  `docs/architecture/task-status-model.md`'s "A Planless, Never-Dispatched Task's
-  Direct-Completion Transition" section for the full precondition set and why it cannot reopen
-  the mid-dispatch case the ordinary lead-call gate protects.
+- **A planless, never-dispatched task completed directly**: not driven by `/orchestrate` -- see
+  `docs/architecture/task-status-model.md`'s Direct-Completion Transition section
+  (`update-task-status.sh`'s `--allow-planless-direct`).

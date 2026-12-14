@@ -820,6 +820,7 @@ fi
 SOURCE_STORE_REQUIRED_BASENAMES=(
   "test-audit-task-proposals.sh"
   "test-check-working-tree-residue.sh"
+  "test-dependency-liveness-lib.sh"
   "test-deploy-root-guard.sh"
   "test-force-phases.sh"
   "test-gate-out-derived-staleness.sh"

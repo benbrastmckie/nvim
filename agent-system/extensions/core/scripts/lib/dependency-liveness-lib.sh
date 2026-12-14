@@ -97,8 +97,12 @@ dependency_liveness_check_task() {
     if dependency_liveness_classify_status "$_dlt_d_status"; then
       continue
     fi
+    # shellcheck disable=SC2034  # exported globals, per this file's own documented contract:
+    # consumed by every caller of dependency_liveness_check_task(), not used within this file.
     DEPENDENCY_LIVENESS_BLOCKED=true
+    # shellcheck disable=SC2034  # exported global, same contract as above.
     DEPENDENCY_LIVENESS_HOLDING_TASK="$_dlt_d"
+    # shellcheck disable=SC2034  # exported global, same contract as above.
     DEPENDENCY_LIVENESS_HOLDING_STATUS="$_dlt_d_status"
     return 0
   done <<< "$_dlt_deps"

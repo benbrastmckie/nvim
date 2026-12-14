@@ -37,16 +37,11 @@ Task management and agent orchestration for project development. For comprehensi
 - `[PR READY]` -> `[IMPLEMENTING]` - type=pr only: if PR review finds issues (re-dispatch)
 - `[ABANDONED]`, `[EXPANDED]` - Terminal states (no further transitions)
 - `[BLOCKED]`, `[PARTIAL]` - Exception states (non-terminal; any command can resume from these)
-- `[HOLD]` - Paused state (non-terminal, but NOT resumable by any ordinary command). Resuming it
-  costs at most one interactive acceptance: encountering a held task during `/orchestrate`
-  produces a batched question ("Admit for one dispatch" / "Keep held", recommended "Keep held");
-  answering "Admit" seeds exactly one forced dispatch at the phase derived from the task's own
-  recorded prior status, and the hold is preserved afterward with no further bookkeeping — never
-  a hand-run privileged script invocation. An operator may still lift the hold entirely via
-  `update-task-status.sh preflight ... unhold`, which restores the recorded prior status; a hold
-  carrying `hold_until_condition` is the one exception to needing any acceptance at all — it is
-  lifted automatically once its condition is met, with no human action. See
-  `docs/architecture/task-status-model.md`'s Hold Liftability section for the full mechanism.
+- `[HOLD]` - Paused state (non-terminal, NOT resumable by any ordinary command). Resuming it
+  costs at most one interactive acceptance via `/orchestrate`'s batched question ("Admit for one
+  dispatch" / "Keep held") -- never a hand-run script; the hold is preserved afterward. An
+  operator may still lift it via `update-task-status.sh preflight ... unhold`; `hold_until_condition`
+  is the one auto-lift exception. See `docs/architecture/task-status-model.md`.
 
 These are *resting* states. A status value passed to `update-task-status.sh` as a target argument
 is not always the value that persists — see `.claude/context/standards/status-markers.md`'s
