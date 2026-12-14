@@ -8961,18 +8961,18 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797271090_d28f90",
-    "recorded_at": "2026-12-14T19:18:37Z",
+    "session_id": "sess_1797281682_e118fa",
+    "recorded_at": "2026-12-14T21:01:42Z",
     "tasks": [
       {
-        "number": 812,
-        "title": "cross_task_warm_solving_queue",
-        "outcome": "completed",
-        "milestone": "M27"
+        "number": 586,
+        "title": "Stand up the suite and gate wall-clock cost consumer: delete, optimize, or demote every suite the probe indicts",
+        "outcome": "implementing",
+        "milestone": "M12"
       }
     ],
     "milestones": [
-      "M27"
+      "M12"
     ],
     "route_verdicts": [],
     "spawned_tasks": []
