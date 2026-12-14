@@ -466,6 +466,87 @@ fi
 # hermetic suite, which must not depend on git history (plan's Risks & Mitigations decision note).
 
 # =====================================================================
+# Fixture H: commands/task.md Step 5.5's candidate-extraction regex must match an absolute path
+# from its leading `/`, so an existing absolute path named in a description reaches the
+# mechanical audit pass. This is a producer-side fixture for the Step 5.5 regex itself (the
+# producer of the file_scope the audit above consumes), not a run_audit() fixture.
+#
+# commands/task.md is resolved source-store-first (mode "source-store", a CORRECTNESS
+# REQUIREMENT per common_test_resolve_subject's own mode vocabulary): the deployed
+# .claude/commands/task.md mirror still holds the pre-fix regex until this task's own redeploy
+# phase runs, so a deploy-tree-first read would test stale logic and pass vacuously.
+# =====================================================================
+common_test_info "=== Fixture H: absolute-path extraction in commands/task.md Step 5.5 ==="
+
+TASK_MD_PATH="$(common_test_resolve_subject "commands/task.md" "source-store" \
+  "$REPO_ROOT_RESOLVED/.claude/commands/task.md" \
+  "$SCRIPT_DIR/../../commands/task.md")" || exit 2
+
+# Read the regex literal OUT of commands/task.md -- single source of truth, never a duplicated
+# copy of the pattern (plan's own `## Decisions` requirement).
+TASK_MD_EXTRACT_LINE="$(grep -oE "grep -oE '[^']*'" "$TASK_MD_PATH" | head -1)"
+if [[ -z "$TASK_MD_EXTRACT_LINE" ]]; then
+  common_test_fail "Fixture H: could not locate the Step 5.5 'grep -oE' extraction line in $TASK_MD_PATH"
+else
+  common_test_pass "Fixture H: located the Step 5.5 extraction line in $TASK_MD_PATH"
+fi
+TASK_MD_EXTRACT_REGEX="$(sed -E "s/^grep -oE '(.*)'\$/\1/" <<< "$TASK_MD_EXTRACT_LINE")"
+
+# A frozen literal copy of the PRE-FIX pattern, kept here ONLY to prove the cases below actually
+# discriminate old-vs-new behavior (the plan's own sanctioned alternative to reverting the hunk
+# at test time) -- never read back into the live extraction assertions as a second regex of the
+# same shape confirming the new one (plan-format.md's verification-sweep-independence rule).
+TASK_MD_PRE_FIX_REGEX='`[^`]*/[^`]*`|[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+'
+
+FXH_ABS_TARGET="$WORKDIR/fixture-h-abs-target.typ"
+echo "synthetic fixture file" > "$FXH_ABS_TARGET"
+FXH_DESC_ABS="Fix the typo in $FXH_ABS_TARGET please"
+
+# (a) An absolute path named in a description yields a candidate retaining its leading slash.
+FXH_CAND_ABS_NEW="$(printf '%s' "$FXH_DESC_ABS" | grep -oE "$TASK_MD_EXTRACT_REGEX" | tr -d '`' | sort -u)"
+if [[ "$FXH_CAND_ABS_NEW" == "$FXH_ABS_TARGET" ]]; then
+  common_test_pass "Fixture H(a): absolute path extracted with its leading slash intact ($FXH_CAND_ABS_NEW)"
+else
+  common_test_fail "Fixture H(a): expected candidate '$FXH_ABS_TARGET', got '$FXH_CAND_ABS_NEW'"
+fi
+
+# Binding proof: the SAME description against the frozen pre-fix pattern must NOT yield the
+# leading-slash-intact candidate -- proving this case actually discriminates old vs. new.
+FXH_CAND_ABS_OLD="$(printf '%s' "$FXH_DESC_ABS" | grep -oE "$TASK_MD_PRE_FIX_REGEX" | tr -d '`' | sort -u)"
+if [[ "$FXH_CAND_ABS_OLD" != "$FXH_ABS_TARGET" ]]; then
+  common_test_pass "Fixture H(a) binding proof: the pre-fix regex does NOT extract '$FXH_ABS_TARGET' intact (got '$FXH_CAND_ABS_OLD') -- the new case is not vacuously true"
+else
+  common_test_fail "Fixture H(a) binding proof: the pre-fix regex ALSO extracted the absolute path intact -- this case does not actually discriminate old vs. new"
+fi
+
+# (b) That candidate survives the Step 5.5 `[[ -e "$cand" ]]` exists-on-disk filter against a
+# real file this fixture created.
+if [[ -e "$FXH_CAND_ABS_NEW" ]]; then
+  common_test_pass "Fixture H(b): the extracted absolute-path candidate survives the [[ -e ]] filter"
+else
+  common_test_fail "Fixture H(b): the extracted absolute-path candidate '$FXH_CAND_ABS_NEW' did not survive [[ -e ]]"
+fi
+
+# (c) No regression: a relative path and a backtick-quoted path still extract as before.
+FXH_REL_TARGET="relative/fixture/path.lua"
+FXH_DESC_REL="See relative/fixture/path.lua for the bug"
+FXH_CAND_REL="$(printf '%s' "$FXH_DESC_REL" | grep -oE "$TASK_MD_EXTRACT_REGEX" | tr -d '`' | sort -u)"
+if [[ "$FXH_CAND_REL" == "$FXH_REL_TARGET" ]]; then
+  common_test_pass "Fixture H(c): relative path still extracts unchanged ($FXH_CAND_REL)"
+else
+  common_test_fail "Fixture H(c): expected relative candidate '$FXH_REL_TARGET', got '$FXH_CAND_REL'"
+fi
+
+FXH_BACKTICK_TARGET="src/foo bar/baz.ext"
+FXH_DESC_BACKTICK='See `src/foo bar/baz.ext` for the bug'
+FXH_CAND_BACKTICK="$(printf '%s' "$FXH_DESC_BACKTICK" | grep -oE "$TASK_MD_EXTRACT_REGEX" | tr -d '`' | sort -u)"
+if [[ "$FXH_CAND_BACKTICK" == "$FXH_BACKTICK_TARGET" ]]; then
+  common_test_pass "Fixture H(c): backtick-quoted path (with an embedded space) still extracts unchanged ($FXH_CAND_BACKTICK)"
+else
+  common_test_fail "Fixture H(c): expected backtick-quoted candidate '$FXH_BACKTICK_TARGET', got '$FXH_CAND_BACKTICK'"
+fi
+
+# =====================================================================
 # Closed-record durable-anchor assertion: no verdict anywhere identifies a closed record by a
 # bare number alone -- every covered-by-closed / closed-side scope-blind verdict carries
 # project_name (and covered-by-closed also carries discharging_artifact).

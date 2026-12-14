@@ -185,7 +185,7 @@ When $ARGUMENTS contains a description (no flags).
    if [[ -z "${backlog_audit:-}" ]]; then
      derived_file_scope="[]"
      candidate_tokens=$(printf '%s' "$improved_desc" \
-       | grep -oE '`[^`]*/[^`]*`|[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+' | tr -d '`' | sort -u)
+       | grep -oE '`[^`]*/[^`]*`|/?[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+' | tr -d '`' | sort -u)
      existing_paths=()
      while IFS= read -r cand; do
        [[ -n "$cand" ]] && [[ -e "$cand" ]] && existing_paths+=("$cand")
