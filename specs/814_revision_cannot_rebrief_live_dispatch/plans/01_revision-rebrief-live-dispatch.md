@@ -1,7 +1,7 @@
 # Implementation Plan: Task #814
 
 - **Task**: 814 - Revision cannot re-brief a live dispatch
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/814_revision_cannot_rebrief_live_dispatch/reports/01_plan-revision-live-dispatch-gap.md

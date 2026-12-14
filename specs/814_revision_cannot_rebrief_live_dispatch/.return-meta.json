@@ -1,11 +1,116 @@
 {
-  "status": "in_progress",
-  "artifacts": [],
+  "status": "implemented",
+  "dispatch_seq": 15,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/814_revision_cannot_rebrief_live_dispatch/summaries/01_revision-rebrief-live-dispatch-summary.md",
+      "summary": "Mechanized a commit-time Plan Linkage Self-Check in git-commit-phase.sh, wired the two real implement call sites, tightened the per-sub-step reader grain, published the decision record in plan-revision-notification.md, redeployed, and demonstrated the mechanism end to end against the deployed tree."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added a commit-time Plan Linkage Self-Check (exit status 7) to git-commit-phase.sh, keyed on the existing revised_at >= dispatch_start_ts sentinel freshness rule, with full fixture coverage (Cases 50-56). Wired both real general-implementation-agent.md call sites with --dispatch-seq/--plan-path and a 7) case arm; lean-implementation-agent.md's own call site turned out not to use git-commit-phase.sh at all (a measured premise correction), so only its pre-write re-read grain was tightened. Published the three settled decisions, the corrected revision-path description, and the superseded-seq distinction in plan-revision-notification.md. Redeployed (RESULT=landed_verify_clean) and demonstrated exit 7/warning/issue-row/git-log-presence against the deployed tree in a disjoint scratch repo."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/agents/general-implementation-agent.md",
+    "agent-system/extensions/core/context/patterns/plan-revision-notification.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/git-commit-phase.sh",
+    "agent-system/extensions/core/scripts/tests/test-git-commit-phase.sh",
+    "agent-system/extensions/lean/agents/lean-implementation-agent.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When mirroring an existing Self-Check structurally (header documentation, fail-open posture, issue-record.sh call shape) inside the same script, re-grep the script's own exit-code sites and every real call site's `case \"$rc\"` block before allocating a new exit code, rather than trusting a plan's assertion of which codes are 'in use'. In this task, 0-6 were genuinely free of local use at every real call site, but the inner wrapped script's own passed-through codes (6 and 7) were already a documented, accepted ambiguity class -- the new code joined that same class rather than resolving it, and documenting that explicitly (rather than silently allocating) kept the hazard visible to the next reader.",
+      "category": "PATTERN",
+      "source_artifact": "specs/814_revision_cannot_rebrief_live_dispatch/summaries/01_revision-rebrief-live-dispatch-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "exit-code allocation",
+        "git-commit-phase.sh",
+        "self-check mirroring",
+        "fail-open",
+        "ambiguity class"
+      ]
+    },
+    {
+      "content": "A plan's premise that N call sites of a given script exist across M files should be re-verified by direct grep before wiring work begins, even when the plan's own Scope Hypothesis already names this as a risk -- in this task, two agent files were assumed to both call git-commit-phase.sh, but one of them (lean-implementation-agent.md) actually calls a different script (git-commit-scoped.sh) directly with no case \"$rc\" block at all. Scoping the deviation precisely (which exact sub-tasks apply, which do not, and why) kept the phase's own checklist honest rather than silently marking an inapplicable task as done.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/814_revision_cannot_rebrief_live_dispatch/summaries/01_revision-rebrief-live-dispatch-summary.md",
+      "confidence": 0.7,
+      "suggested_keywords": [
+        "premise correction",
+        "scope hypothesis",
+        "call-site re-grep",
+        "plan deviation"
+      ]
+    },
+    {
+      "content": "Constructing a disjoint scratch git repo (for an end-to-end fixture demonstration) via a single multi-line Bash call that does `cd \"$SCRATCH_DIR\"` and then writes several bare relative paths is risky: in one observed incident, the scratch repo's own content was genuinely correct (confirmed via `ls -la \"$SCRATCH_DIR\"`), yet identical content ALSO landed at the primary repo's own root at the same instant, corrupting a shared file (specs/TODO.md, regenerable but briefly committed in a broken state before being caught). Root cause unconfirmed (suspected sandboxing/path-resolution interaction with a mid-script cd), but the safe mitigation is to prefix every write with the scratch directory's absolute path explicitly, never relying on a mid-script cd alone, even when it appears to succeed.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/814_revision_cannot_rebrief_live_dispatch/summaries/01_revision-rebrief-live-dispatch-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "scratch repo isolation",
+        "mid-script cd",
+        "relative path write",
+        "sandboxing quirk",
+        "write-isolation"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "git-commit-phase.sh Plan Linkage Self-Check",
+      "predicate": "decision is",
+      "value": "A plan revision landing against a live implement dispatch is handled by proceed-and-invalidate, never refuse: the deliberate absence of mutual exclusion between a plan-revision aux row and a same-task implement row is preserved, and the new commit-time check only surfaces a non-blocking exit status (7) after the commit has already landed.",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/patterns/plan-revision-notification.md"
+    },
+    {
+      "subject": "git-commit-phase.sh exit-code allocation",
+      "predicate": "finding is",
+      "value": "Exit code 7 was confirmed free at every real call site's own case \"$rc\" block (0-6 were the only values any of the three asserted call sites handled), but git-commit-scoped.sh's own inner, passed-through exit codes 6 and 7 (its V9/V10 'commit landed with a drop' codes) already collide with this script's own locally-reserved 6 -- the new local 7 knowingly joins that same pre-existing, documented ambiguity class rather than resolving it.",
+      "ko_type": "finding",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-phase.sh"
+    },
+    {
+      "subject": "lean-implementation-agent.md commit mechanism",
+      "predicate": "correction is",
+      "value": "A task plan asserted lean-implementation-agent.md has a git-commit-phase.sh call site to wire a new flag onto. Measured false: that agent's Phase Checkpoint Protocol commits via git-commit-scoped.sh directly with a hand-typed pathspec and no case \"$rc\" block at all. It therefore has no mechanized Plan Linkage Self-Check of its own; its per-sub-step pre-write re-read is its ONLY guarantee against a mid-phase plan revision.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/lean/agents/lean-implementation-agent.md"
+    },
+    {
+      "subject": "plan-revision-notification.md revision-path asymmetry",
+      "predicate": "correction is",
+      "value": "The note previously claimed a plan revision 'can rewrite plans/*.md in place'. Measured: the /revise N path always writes a NEW plan path (next_artifact_number taken and incremented), while the aux-row plan-revision prompt supplies no artifact_number at all, leaving that path's numbering agent-derived and unspecified -- it may or may not change the path. This is why the commit-time check keys on the sentinel's revised_at freshness rather than on a plan-path comparison.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/patterns/plan-revision-notification.md"
+    },
+    {
+      "subject": "Scratch-repo fixture construction via mid-script cd",
+      "predicate": "constraint is",
+      "value": "A single Bash call that cd's into a disjoint scratch git repo and then writes bare relative paths can write identical content into the PRIMARY repository's own root at the same instant, even though the scratch repo's own content is independently confirmed correct via an absolute-path ls. Observed once, corrupting specs/TODO.md (regenerable, caught and fixed via a scoped follow-up commit) plus three untracked debris paths (removed after confirming their content was this dispatch's own). Root cause unconfirmed; the safe mitigation is to prefix every write with the scratch directory's absolute path, never relying on a mid-script cd alone.",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "specs/814_revision_cannot_rebrief_live_dispatch/issues.jsonl"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797216243_7bfc54",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 15
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
+  }
 }

@@ -13,9 +13,9 @@ next_project_number: 837
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,754,757,768,775,808,812,813,814,822,830,833,835 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,719,728,749,755,797,801,815,816,818,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,814,833 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,769,798,817,820 | 561,594,719,728,755,797,815,816 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,754,757,768,775,808,812,813,816,822,830,833,835 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,719,728,749,755,797,801,815,818,820,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,816,833 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,769,798,817 | 561,594,719,728,755,797,815 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
@@ -66,8 +66,7 @@ next_project_number: 837
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-814 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET:...
-  └─ 816 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
+816 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
   └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
@@ -608,12 +607,13 @@ DONE WHEN a local build refuses to start under the threshold rather than reporti
 ---
 
 ### 814. Revision cannot rebrief live dispatch
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 794
 - **Research**: [814_revision_cannot_rebrief_live_dispatch/reports/01_plan-revision-live-dispatch-gap.md]
 - **Plan**: [814_revision_cannot_rebrief_live_dispatch/plans/01_revision-rebrief-live-dispatch.md]
+- **Summary**: [814_revision_cannot_rebrief_live_dispatch/summaries/01_revision-rebrief-live-dispatch-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
