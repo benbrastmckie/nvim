@@ -742,7 +742,7 @@
         },
         "degradations_count": 46
       },
-      "roadmap_annotation": "waits on the per-phase overhead work and the build-guard replay hole, which sit in different milestones, so no batch is dependency-closed over it"
+      "roadmap_annotation": "its one open predecessor is now the build-guard replay hole in M7, so no batch here is dependency-closed over it"
     },
     {
       "project_number": 814,
@@ -887,7 +887,7 @@
           "kind": "serialization"
         }
       },
-      "roadmap_annotation": "same split predecessors as 815, and serialized behind it on lake-build-guard.sh and task-lock.md"
+      "roadmap_annotation": "waits on the same build-guard repair and is serialized behind 815 on lake-build-guard.sh and task-lock.md"
     },
     {
       "project_number": 812,
@@ -5369,6 +5369,7 @@
         717,
         789,
         809,
+        812,
         833
       ],
       "file_scope": [
@@ -5661,6 +5662,9 @@
           "kind": "serialization"
         },
         "833": {
+          "kind": "serialization"
+        },
+        "812": {
           "kind": "serialization"
         }
       }
@@ -7048,6 +7052,7 @@
       "topic": "orchestrator",
       "priority": "medium",
       "dependencies": [
+        566,
         797
       ],
       "file_scope": [
@@ -7063,6 +7068,9 @@
         "797": {
           "kind": "semantic",
           "consumes": "the batch-suggestion command, which is one of the two surfaces this record adds its advisory row to; it also serializes the shared edit of orchestrate-suggest-next-batch.sh"
+        },
+        "566": {
+          "kind": "serialization"
         }
       },
       "audit_verdict": {
@@ -7104,7 +7112,7 @@
         },
         "degradations_count": 45
       },
-      "roadmap_annotation": "follows 797 by edge; there is no batch surface to say a cross-repository prerequisite out loud until that command lands"
+      "roadmap_annotation": "follows 797 by edge and is now ordered behind the validate-state.sh writers in M18, so it waits on that whole batch"
     },
     {
       "task_type": "general",
@@ -8008,7 +8016,7 @@
     ],
     "conventions": [
       "`orchestrate-cycle-plan.sh --dry-run --state-file specs/state.json <tasks>` — space-separated. Admits what you expect; `md5sum specs/state.json` unchanged.",
-      "`validate-state.sh --deep` -- measure before your work too; baseline 0 failed, 8 warnings (2026-12-02).",
+      "`validate-state.sh --deep` -- measure before your work too; baseline 0 failed, 15 warnings (2026-12-14), the extra rows being unknown-entry-field and non-enum dependency_rationale kinds.",
       "`verify-deploy.sh --skip-slow` — before and after, and compare. **Never concurrently with the battery.** A standing red is not permission to ignore a new one.",
       "To tell a working dispatch from a stranded one, read artifact mtimes and live child processes. Absent `.orchestrator-handoff.json` is NOT a stall signal — research never writes one.",
       "Edges go through `update-task-status.sh preflight <N> edge_only $SID --depends-on-add=\"[M]\"` -- array form, and the `edge_only` arm resolves to `not_started`, so it fits exactly a `not_started` task. Confirm acyclicity after with `validate-state.sh --deep`. No edge-removal flag exists.",
@@ -8036,26 +8044,51 @@
   },
   "roadmap_milestones": [
     {
+      "id": "M31",
+      "title": "A write that escapes its scratch, and a dispatch death reported as the wrong one",
+      "aim": "Keep a run's account of its own effects true at two measured points: a relative-path write that reaches the repository root after a mid-script cd into a scratch directory, and a postflight that cannot tell a context-exhausted dispatch from one abandoned on a background wait.",
+      "gate": "A relative-path write issued after a mid-script cd lands in the scratch directory it names, with the rule stated where a writer meets it and a check that fires on the measured form; and postflight tells a context-exhausted dispatch from an abandoned background wait, attributing each to its own source path with the remedy that fits it.",
+      "progress": {
+        "status": "planned",
+        "note": "Both ready today, both measured in the run that just finished, and their landing surfaces are disjoint."
+      },
+      "review": {
+        "state": "none"
+      },
+      "batches": [
+        {
+          "task_ids": [
+            837,
+            838
+          ],
+          "description": "Two fresh defects from one run; the adjacent halt-classification work waits on 533 in M7",
+          "rationale": "Width two by availability, not by choice. 815 and 817 belong to this same concern -- a local build that halts the machine and the dispatch that restarts it -- but both carry an edge onto 533, which sits in M7's build-guard batch, so no dependency-closed batch here can hold them; fold them in once 533 lands. Neither 837 nor 838 declares a file_scope yet, so re-derive the overlap census before widening this batch."
+        }
+      ]
+    },
+    {
       "id": "M28",
       "title": "A value the system was handed, silently discarded",
       "aim": "Close two measured silent losses in core: a state write whose spilled binding reads as null and still exits 0, and a destructive-git guard that permits a stash form which discards working-tree content for the paths it names.",
       "gate": "A value spilled by state-write.sh is reachable by the template that consumes it, with the binding contract stated and covered by a test; and `git stash push --keep-index -- <pathspec>` carries a landed posture in both the guard and the rule text it is currently permitted by.",
       "progress": {
-        "status": "planned",
-        "note": "Both ready, both single measured incidents in core, and their declared file scopes do not overlap."
+        "status": "closed",
+        "closed": "2026-12-14",
+        "note": "Both silent losses landed: a spilled binding now reads through $ARGS.named, and a pathspec stash is blocked on a dirty tree."
       },
       "review": {
         "state": "prepared",
         "updated": "2026-12-13"
       },
-      "batches": [
+      "batches": [],
+      "gate_evidence": [
         {
-          "task_ids": [
-            819,
-            823
-          ],
-          "description": "Two silent losses in core: an unreadable spilled binding, an unguarded discarding stash",
-          "rationale": "Two members, both ready, dependency-closed, with one shared theme rather than a shared file: in each case something the system was handed is discarded with no signal and the mechanism exits 0 anyway. A spilled jq binding is absent from $ARGS.named, so a template reading it that way receives null and the write still succeeds; and a stash push --keep-index with a pathspec reverted a file's working-tree content mid-phase, recovered only because the agent happened to notice. Width 2 because exactly two live tasks carry that class: 824 was considered and left out, since reconciling a plan-size target against per-site edit lists is planning-document quality, a different subject at a lower cost of defect. Declared scopes are disjoint (state-write.sh, the meta-builder agent and its test, against the destructive-git guard and the git-workflow rule). Ranked above the extension house rules below because a write that records null is the top of the operator's own cost-of-defect ranking -- work the system records falsely."
+          "clause": "a spilled state-write binding is reachable through $ARGS.named, with a test covering it",
+          "check_command": "grep -q 'ARGS.named + ' agent-system/extensions/core/scripts/state-write.sh && grep -q 'ARGS.named.bigval' agent-system/extensions/core/scripts/test-state-write-large-payload.sh"
+        },
+        {
+          "clause": "a pathspec-bearing git stash push carries a landed posture in both the guard and the rule text",
+          "check_command": "grep -q 'stash_has_path_after_sep' agent-system/extensions/core/hooks/guard-destructive-git.sh && grep -A8 'Forbidden on a dirty tree' agent-system/extensions/core/rules/git-workflow.md | grep -q 'pathspec-scoped'"
         }
       ]
     },
@@ -8065,24 +8098,35 @@
       "aim": "Make /orchestrate's account of its own work true and cheap: a skip verdict that reaches the operator instead of three silent cycles, scaffolding paid once per task rather than once per phase, a revision that reaches a live dispatch, and a dependency-gated task that reads BLOCKED.",
       "gate": "A solo /orchestrate on a blocked task reports its own reason on the first cycle; fixed per-phase overhead is paid once per task, with phase counts driven by the ordering constraints actually present; a revision rebriefs a live dispatch rather than stranding it; return metadata carries a state claim a later reader can check for freshness; and a dependency-gated task reads BLOCKED.",
       "progress": {
-        "status": "planned",
-        "note": "809 leads and is ready; the chain is serialized on the planner and the postflight every member rewrites, so one dispatch carries it."
+        "status": "closed",
+        "closed": "2026-12-14",
+        "note": "All five landed: the skip verdict reaches the operator, per-phase overhead is paid once, and a dependency-gated task derives BLOCKED."
       },
       "review": {
         "state": "prepared",
         "updated": "2026-12-14"
       },
-      "batches": [
+      "batches": [],
+      "gate_evidence": [
         {
-          "task_ids": [
-            809,
-            794,
-            814,
-            816,
-            820
-          ],
-          "description": "One serialized chain: the dropped triage verdict, the per-phase cost, then the status-model redesign",
-          "rationale": "Five members, one serialized chain after two serialization edges authored this pass (816 after 814, 820 after 816). The chain is forced by territory, not by theme: 809 and 794 both declare orchestrate-cycle-plan.sh; 794, 814, 816 and 820 all declare skill-orchestrate/SKILL.md, and 814, 816 and 820 additionally declare orchestrate-cycle-postflight.sh. SKILL.md is a hub path and was deliberately NOT used as grounds for an edge -- only the specific-path collisions on orchestrate-cycle-postflight.sh were. 809 is the only ready member and the chain's head; it is also the predecessor of 655 in the commit-layer milestone, which is why this milestone sits above that one. 820 is far larger than its four siblings (a 14-file status-model redesign carrying a second co-equal goal about held-task resumption) and sits last on purpose: every earlier member's edit to the postflight and the planner should be in place before the model over them is redesigned. No --hard: no member is a formal-verification task_type and none is literature-based, the only two state-checkable criteria. 815 and 817 were considered for a second batch and left in no batch instead -- they depend on both 794 here and 533 in the Lean milestone below, so no batch over them is dependency-closed, and siting them here would read as a claim that this milestone waits on that one."
+          "clause": "a blocked task with no outstanding dependencies reports its own reason rather than being skipped",
+          "check_command": "bash agent-system/extensions/core/scripts/tests/test-orchestrate-triage-classify.sh >/dev/null 2>&1"
+        },
+        {
+          "clause": "a phase boundary requires a stated ordering or territory constraint, so phase counts follow the constraints present",
+          "check_command": "grep -q 'NOT sufficient grounds for a phase boundary' agent-system/extensions/core/agents/planner-agent.md && grep -q 'Ordering-vs-Thematic Worked Contrast' agent-system/extensions/core/context/workflows/task-breakdown.md"
+        },
+        {
+          "clause": "a phase commit checks its own plan linkage against the live dispatch sentinel",
+          "check_command": "grep -q 'Plan Linkage Self-Check' agent-system/extensions/core/scripts/git-commit-phase.sh && grep -q 'dispatch-seq' agent-system/extensions/core/scripts/git-commit-phase.sh"
+        },
+        {
+          "clause": "return metadata carries a state claim a later reader can check for freshness",
+          "check_command": "test -f agent-system/extensions/core/context/contracts/state-claim-freshness.md && grep -q 'state_claim_reads' agent-system/extensions/core/scripts/skill-base.sh"
+        },
+        {
+          "clause": "a dependency-gated task reads BLOCKED from one sourced liveness predicate",
+          "check_command": "bash agent-system/extensions/core/scripts/tests/test-dependency-liveness-lib.sh >/dev/null 2>&1"
         }
       ]
     },
@@ -8093,7 +8137,7 @@
       "gate": "The bounded-waiter hook admits its own contract prose; the lint covers the backgrounded-and-blocked shape as well as Rule 2; the detach form launch-side PID-fidelity condition, the load-sized bound and the diagnostic-preserving capture are recorded; and the amended contract bullets reach every carrying agent with the lint checks reconciled.",
       "progress": {
         "status": "active",
-        "note": "The hook repair and the propagation ruling landed; 542 leads and 454 follows 561, so the bounded-build-waiter.md writers run in sequence."
+        "note": "The hook repair and the detach-form ruling landed; 552 leads and 454 follows 561, so the bounded-build-waiter.md writers run in sequence."
       },
       "review": {
         "state": "none"
@@ -8101,15 +8145,13 @@
       "batches": [
         {
           "task_ids": [
-            542,
             552,
             561,
             454,
             641,
             642
           ],
-          "description": "The whole bounded-wait chain in one dispatch: the detach form, the lint, then the propagation",
-          "rationale": "Six members, dependency-closed, one ready head. The hook repair and the propagation ruling have landed and left the batch; what remains is the detach-form record, the lint extension past Rule 2, and the contract propagation. Most members write bounded-build-waiter.md with partial ordering, so co-batching turns that overlap into an in-batch ordering constraint the admission layer self-clears."
+          "description": "The bounded-wait chain in one dispatch: the lint, the load-sized bound, then the propagation"
         }
       ]
     },
@@ -8141,7 +8183,7 @@
       "gate": "The containment, parity, divergence and source-store chain through git-commit-scoped.sh closes at its refusal diagnostic; a phase closing without its commit is detected against a named expected ref; a dispatch's redeploy no longer invalidates completion; a phase commit disposes of a declared uncommittable path rather than failing; and generated paths are declared so a slice diff collapses them.",
       "progress": {
         "status": "active",
-        "note": "833 is ready and leads; 655 follows it on git-commit-phase.sh and still waits on the triage repair sited in the dispatch-truth milestone."
+        "note": "833 is ready and leads; 655 follows it on git-commit-phase.sh and now also behind the in-flight writer of orchestrate-cycle-plan.sh."
       },
       "review": {
         "state": "none"
@@ -8151,15 +8193,13 @@
           "task_ids": [
             833
           ],
-          "description": "A batch of one: the phase commit's own refusal on a declared uncommittable path, ready today",
-          "rationale": "Split from 655 after measuring the rendering: a single batch holding both printed `No command until 809 lands` and no /orchestrate line at all, because the renderer suppresses the command whenever ANY member carries an out-of-batch open predecessor -- so 833, which is ready with no predecessors, became undispatchable by its own co-membership. As a batch of one it renders a line an operator can run today. The edge 655 -> 833 authored this pass still holds and is what orders the two: both declare git-commit-phase.sh and nothing ordered them."
+          "description": "A batch of one: the phase commit's own refusal on a declared uncommittable path, ready today"
         },
         {
           "task_ids": [
             655
           ],
-          "description": "The generated-path declaration alone: it waits on 833 above and on the triage repair",
-          "rationale": "Width 1 by necessity, not by choice: 655's twelve predecessors include 833 in the batch above and 809 in the dispatch-truth milestone above that, so nothing admissible can share it. Kept as its own batch rather than left out of the roadmap because it is the last open clause of this milestone's gate."
+          "description": "The generated-path declaration alone: waits on 833 and the in-flight writer of cycle-plan.sh"
         }
       ]
     },
@@ -8170,7 +8210,7 @@
       "gate": "One run builds multiple targets on one warm machine with cost attributed per target; a warm machine serves solving requests across tasks within a cycle; and a plan phase declares its solving sites, enforced at plan time.",
       "progress": {
         "status": "active",
-        "note": "One warm machine now builds many targets; the cross-task warm queue and the plan-time solving-site declaration are what remain."
+        "note": "One warm machine builds many targets; the cross-task queue is in flight and the plan-time declaration follows it."
       },
       "review": {
         "state": "none"
@@ -8178,12 +8218,10 @@
       "batches": [
         {
           "task_ids": [
-            810,
             812,
             822
           ],
-          "description": "Economy as one ordered chain: a rental serves many targets, a plan says what it pays for",
-          "rationale": "Three members in a strict order already carried by the graph: 810 follows 827, 812 follows 810 and 827, 822 follows 810. 810 and 812 both declare solver-offload-run.sh and cloud-offload.md, which is precisely why they are co-batched rather than separated -- the edge between them turns that overlap into an in-batch ordering constraint wave dispatch serializes, instead of two batches writing the same files in the same wave. Not dependency-closed: its head waits on 827 in the safety milestone above, so lint findings (g) and (h) fire and the renderer prints no command until 827 lands. That is an ordering constraint, not grounds to move 827 down here or to pad this batch -- the same treatment the slice milestone's coherence record already carries. 808 is deliberately excluded: it is PARTIAL with its own premise refuted by its own research, and its Phase 1 takes 47-minute local Lean solves as measurements, so co-batching it with compute-heavy siblings starved it to between 0.2 and 3.4 GiB available and poisoned its own figures."
+          "description": "Warm queue then the plan-time solving-site declaration: the only two live members left"
         }
       ]
     },
