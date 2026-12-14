@@ -6,11 +6,11 @@
 
 **When to Use**: 4+ files, >60 min effort, complex dependencies, multi-step coordination
 
-**Process**: Scope → Phases → Small Tasks (1-2h) → Dependencies → Estimates
+**Process**: Scope → Phases (ordering/territory edges, not themes) → Small Tasks → Dependencies → Estimates
 
 **Template Sections**: Overview, Prerequisites, Tasks (by Phase), Testing Strategy, Total Estimate, Notes
 
-**Best Practices**: Keep tasks small (1-2h), make dependencies clear, include verification, be realistic with estimates
+**Best Practices**: Keep tasks small and independently verifiable, make dependencies clear, include verification, be realistic with estimates
 
 ---
 
@@ -34,13 +34,16 @@ Reference this when:
 - What are the constraints?
 
 ### 2. Identify Major Phases
-- What are the logical groupings?
-- What must happen first?
-- What can happen in parallel?
-- What depends on what?
+- A phase boundary requires a real ordering constraint (a later step genuinely cannot start or
+  be verified until an earlier one lands) or a real file-territory constraint (non-overlapping
+  ownership permitting concurrent dispatch within the same wave).
+- A thematic or feature-based grouping alone is NOT sufficient grounds for a phase boundary: if
+  two groupings share no ordering edge and no territory conflict, they belong in one phase, not
+  two.
+- What must happen first? What can happen in parallel? What depends on what?
 
-### 3. Break Into Small Tasks
-- Each task should be 1-2 hours max
+### 3. Break Into Tasks
+- Group tasks into a phase by the ordering/territory rule above, never by a time ceiling.
 - Clear, actionable items
 - Independently completable
 - Easy to verify completion
@@ -231,8 +234,8 @@ a shared, cross-flow surface this broad.
 ## Best Practices
 
 ### Keep Tasks Small
-- 1-2 hours maximum per task
-- If larger, break it down further
+- Size a task to what is independently completable and verifiable, not to a fixed duration
+- If a task is doing two unrelated things, break it down further
 - Each task should be completable in one sitting
 
 ### Make Dependencies Clear
@@ -252,9 +255,12 @@ a shared, cross-flow surface this broad.
 - Better to overestimate than underestimate
 
 ### Group Related Work
-- Organize by feature or component
-- Keep related tasks together
-- Make phases logical and cohesive
+- A shared feature or component is not itself grounds for a phase boundary — only a real
+  ordering or file-territory constraint is (see "Identify Major Phases" above)
+- Keep tasks that share no ordering edge and no territory conflict in the same phase, even when
+  they serve different features
+- Make phases logical and cohesive within the boundary the ordering/territory rule actually
+  draws
 
 ## Common Patterns
 
@@ -293,14 +299,41 @@ a shared, cross-flow surface this broad.
    own ledger requirement
 6. Repeat for the next tranche until the corpus is exhausted
 
+## Ordering-vs-Thematic Worked Contrast
+
+Same work, two ways to split it, to make the boundary rule concrete rather than abstract.
+
+**The work**: edit three independent config files (A, B, C — no shared territory, no edge
+between them), then regenerate one derived artifact that goes stale once any of A/B/C changes,
+then redeploy.
+
+**Thematic split (what the boundary rule forbids)**: a phase per file because each "feels like"
+its own unit — Phase 1 edits A, Phase 2 edits B, Phase 3 edits C, Phase 4 regenerates and
+redeploys. Four phases, three of them separated by no real constraint: nothing about editing B
+depends on A having landed, and nothing about territory forces them apart either. Each of those
+three phases pays the full per-phase scaffolding (heading transition, progress file, phase
+commit) for work that could have landed in one.
+
+**Ordering/territory split (what the rule requires)**: find the actual edge. Here there is
+exactly one — the derived artifact cannot be regenerated until the source edits exist. That
+yields two phases: Phase 1 edits A, B, and C together (no edge between them, so they share a
+phase regardless of how different their content is), Phase 2 regenerates and redeploys (blocked
+by Phase 1, the one real edge). Two phases instead of four, same work, same verification
+coverage — the files are still each verified on their own merits inside the shared phase.
+
+The lesson generalizes: count the real edges first (ordering, territory), then size phases to
+those edges. A high file count or multiple themes inside one phase is not itself a problem; an
+edge-free phase boundary is.
+
 ## Quick Reference
 
 **Good breakdown:**
-- Small, focused tasks (1-2 hours)
+- Small, focused tasks
+- Phase boundaries backed by a stated ordering or territory constraint, never a time ceiling or
+  a thematic grouping alone
 - Clear dependencies
 - Realistic estimates
 - Verification criteria
-- Logical phases
 
 **Breakdown checklist:**
 - [ ] All requirements captured

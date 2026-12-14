@@ -622,7 +622,18 @@ Only then proceed to Stage 4D-iii and the next phase (or Stage 5 if all phases a
 
 #### 4D-iii. Progressive Handoff Update
 
-At the end of each successfully completed phase, write or update a handoff artifact. This ensures a recovery point exists even if context exhaustion occurs mid-next-phase.
+**Conditional on the dispatch actually ending.** Write this handoff only when THIS dispatch is
+about to stop after closing phase {P} — the final phase, or an imminent Stage 4C
+context-pressure stop detected before starting the next phase. When this same dispatch continues
+directly into the next phase with no stop in between, SKIP this step entirely: there is no
+successor dispatch to read the file, and the phase heading marker, progress file, and phase
+commit already make the resume point discoverable on their own (see the per-phase recovery
+mechanisms this agent's contract already relies on). Writing a handoff that nothing will ever
+read is the exact per-phase scaffolding this task exists to cut; a crash mid-next-phase is
+already covered by Stage 4C's own handoff write, not by this one.
+
+At the end of a phase that IS the dispatch's last, write or update a handoff artifact. This
+ensures a recovery point exists even if context exhaustion occurs mid-next-phase.
 
 1. **Write a phase-end handoff** to `specs/{NNN}_{SLUG}/handoffs/phase-{P}-handoff-{TIMESTAMP}.md`:
    ```bash
@@ -1059,9 +1070,11 @@ For each phase in the implementation plan:
 4. **Update phase status** to `[COMPLETED]` (Stage 4D) — the mechanized task-lock and
    session-registry heartbeat fires automatically as a side effect of this same
    `update-phase-status.sh` call (see Stage 4D's note; no separate action needed) — then perform
-   post-phase self-review (Stage 4D-ii) and write a progressive handoff (Stage 4D-iii). Both of
-   these complete BEFORE step 5 below fires: step 5's pathspec is what carries them into history,
-   so anything written after step 5 commits is not covered by that commit.
+   post-phase self-review (Stage 4D-ii), and write a progressive handoff (Stage 4D-iii) ONLY when
+   this dispatch is actually ending after this phase (see 4D-iii's own conditional); skip it when
+   continuing straight into the next phase. Whichever of these fires completes BEFORE step 5
+   below, since step 5's pathspec is what carries it into history — anything written after step 5
+   commits is not covered by that commit.
 5. **Git commit** with message: `task {N} phase {P}: {phase_name}`, using targeted, work-scoped
    staging — never stage the entire working tree — via `.claude/scripts/git-commit-phase.sh`,
    the mechanized phase-commit wrapper. See `@.claude/context/standards/git-staging-scope.md` for

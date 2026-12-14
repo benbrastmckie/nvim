@@ -1,7 +1,7 @@
 # Implementation Plan: Task #794
 
 - **Task**: 794 - Reduce orchestrate per phase overhead
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: Task 795, Task 796, Task 809
 - **Research Inputs**: specs/794_reduce_orchestrate_per_phase_overhead/reports/01_phase-overhead-and-sizing.md
@@ -77,43 +77,54 @@ this plan is authored to the rule it installs.
 
 ---
 
-### Phase 1: Install the Ordering/Territory Boundary Rule and Narrow the Phase-End Handoff [NOT STARTED]
+### Phase 1: Install the Ordering/Territory Boundary Rule and Narrow the Phase-End Handoff [COMPLETED]
 
 **Goal**: all three source-store guidance files carry the new rules, and the one coupled
 generated surface the edits stale is reconciled in this same phase.
 
 **Tasks**:
-- [ ] In `planner-agent.md` Stage 4, replace step 2's `What are the logical groupings?` framing
+- [x] In `planner-agent.md` Stage 4, replace step 2's `What are the logical groupings?` framing
       and step 3's `1-2 hours max` ceiling with a requirement that each boundary name either a
       real ordering constraint (a later step genuinely cannot start or be verified until an
       earlier one lands) or a real file-territory constraint (non-overlapping ownership
       permitting concurrent dispatch in one wave). Include the explicit negative: a thematic or
-      feature-based grouping alone is not sufficient grounds.
+      feature-based grouping alone is not sufficient grounds. *(completed)*
 - [ ] Reconcile the same file's two other restatements of the old ceiling — the Stage 3
       complexity table's `Phase Count` column (1-2 / 2-4 / 4-6 phases by complexity) and MUST NOT
       item 2 (`Create phases longer than 2 hours`) — so neither continues prescribing a count or
       a duration cap contradicting Stage 4.
-- [ ] In `task-breakdown.md`, make the same change at its four sites: the `Identify Major Phases`
+- [x] In `task-breakdown.md`, make the same change at its four sites: the `Identify Major Phases`
       / `Break Into Small Tasks` block, the `1-2 hours maximum per task` bullet, the
       `Group Related Work` / `Organize by feature or component` guidance, and the
       `Small, focused tasks (1-2 hours)` bullet. Add a worked contrast showing one ordering edge
       yielding a small phase count against the same work split thematically.
-- [ ] In `general-implementation-agent.md` Stage 4D-iii, make the phase-end handoff conditional
+      *(completed: also edited a fifth, unenumerated occurrence in the top Quick Reference block
+      — see deviation 1.2 in phase-1-progress.json)*
+- [x] In `general-implementation-agent.md` Stage 4D-iii, make the phase-end handoff conditional
       on the dispatch actually ending (the final phase, or an imminent Stage 4C context-pressure
       stop) and state that it is skipped when the same dispatch continues directly into the next
       phase. Preserve verbatim the staged-into-the-phase-commit / no-separate-commit constraint
-      and the `handoff_count` non-increment rule.
-- [ ] Reconcile that file's Stage 4D step-4 restatement (`write a progressive handoff (Stage
+      and the `handoff_count` non-increment rule. *(completed)*
+- [x] Reconcile that file's Stage 4D step-4 restatement (`write a progressive handoff (Stage
       4D-iii)`, currently unconditional) so it does not contradict the narrowed 4D-iii.
-- [ ] Regenerate the coupled line count:
+      *(completed)*
+- [x] Regenerate the coupled line count:
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write --only agent-system/extensions/core/context/workflows/task-breakdown.md`
       (the full repo-root-relative path is required; the bare `entry.path` form exits 2).
-- [ ] Review that note's registration descriptions against its new content, with a stated
+      *(completed: source-store invocation refuses to run from the source-store scripts/ tree —
+      the deployed `.claude/scripts/generate-context-line-counts.sh` copy was run instead, which
+      correctly derives repo root and updates the same `index-entries.json`; line_count 312 -> 345,
+      matching `wc -l`)*
+- [x] Review that note's registration descriptions against its new content, with a stated
       conclusion for each: the `index-entries.json` `summary` field (currently `Task breakdown and
       decomposition workflow`) and the extension `README.md` row. The README row was confirmed
       ABSENT at authoring time (`grep -n task-breakdown agent-system/extensions/core/README.md`
       returns nothing) — record that absence rather than creating a row. Do not record "no
       registration change required" for `summary` without reading it against the new content.
+      *(completed: `summary` re-read against the new content — still accurate, since the new
+      ordering/territory rule and worked contrast are additions within the same "task breakdown
+      and decomposition" scope, not a scope change, so no summary edit; README row re-confirmed
+      absent, exit 1 on the same grep)*
 
 **Timing**: 2 hours
 

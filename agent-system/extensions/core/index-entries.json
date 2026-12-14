@@ -2394,7 +2394,7 @@
       "domain": "core",
       "subdomain": "workflows",
       "summary": "Task breakdown and decomposition workflow",
-      "line_count": 312,
+      "line_count": 345,
       "keywords": [
         "workflows",
         "task",

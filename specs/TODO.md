@@ -127,7 +127,7 @@ next_project_number: 837
 
 ### Uncategorized
 
-794 [PLANNED] — Reduce the fixed per-phase overhead /orchestrate pays on a...
+794 [IMPLEMENTING] — Reduce the fixed per-phase overhead /orchestrate pays on a...
   └─ 814 [NOT STARTED] — (orchestrator: SOURCE STORE IS THE EDIT TARGET:...) (see above)
   └─ 815 [NOT STARTED] — (orchestrator: SOURCE STORE IS THE EDIT TARGET:...) (see above)
 
@@ -798,7 +798,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 
 ### 794. Reduce orchestrate per phase overhead
 - **Effort**: 4-6 hours
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Dependencies**: Task 795, Task 796, Task 809
 - **Research**: [794_reduce_orchestrate_per_phase_overhead/reports/01_phase-overhead-and-sizing.md]

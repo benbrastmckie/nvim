@@ -190,6 +190,11 @@ Evaluate task to determine complexity:
 | Medium | 1-4 hours, 3-5 files, some dependencies | 2-4 phases |
 | Complex | >4 hours, 6+ files, many dependencies | 4-6 phases |
 
+**Phase Count is illustrative, not a target.** The actual phase count is set by Stage 4's
+ordering/territory boundary rule below, never by this table. A complex task with few genuine
+ordering or territory edges stays at a low phase count; this column is not a floor or a quota
+to fill.
+
 **Consider**:
 - Number of files to create/modify
 - Dependencies between components
@@ -206,12 +211,16 @@ Apply task-breakdown.md guidelines:
    - What are the constraints?
 
 2. **Identify Major Phases**
-   - What are the logical groupings?
-   - What must happen first?
-   - What depends on what?
+   - A phase boundary requires a real ordering constraint (a later step genuinely cannot start
+     or be verified until an earlier one lands) or a real file-territory constraint
+     (non-overlapping ownership permitting concurrent dispatch within the same wave).
+   - A thematic or feature-based grouping alone is NOT sufficient grounds for a phase boundary:
+     if two groupings share no ordering edge and no territory conflict, they belong in one
+     phase, not two.
+   - What must happen first? What depends on what?
 
-3. **Break Into Small Tasks**
-   - Each phase should be 1-2 hours max
+3. **Break Into Tasks**
+   - Group tasks into a phase by the ordering/territory rule above, never by a time ceiling.
    - Clear, actionable items
    - Independently completable
    - Easy to verify completion
@@ -820,7 +829,8 @@ See `rules/error-handling.md` for general error patterns. Agent-specific behavio
 
 **MUST NOT**:
 1. Return JSON to console
-2. Create phases longer than 2 hours
+2. Create a phase boundary for a thematic or feature-based grouping alone, without a stated
+   ordering or file-territory constraint backing it
 3. Fabricate information not from task description or research
 4. Copy phases from prior plan into new plan (prior plan is for learning, not templating)
 5. Use status value "completed" (triggers Claude stop behavior)
