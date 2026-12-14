@@ -52,14 +52,10 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-14T12:17:53Z -- session sess_1797216243_7bfc54
+Recorded 2026-12-14T17:21:47Z -- session sess_1797267363_ba040e
 
 ```
-794 completed       reduce_orchestrate_per_phase_overhead
-809 completed       Surface a blocked task's own reason on the first cycle instead of dropping it...
-814 completed       revision_cannot_rebrief_live_dispatch
-816 completed       return_metadata_state_claim_freshness
-820 completed       Redesign the task-status model and derive BLOCKED for dependency-gated tasks
+839 planned         Thread a target-repository argument through both halves of the /please grant ...
 ```
 
 ### Dispatch order
@@ -71,11 +67,11 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 686, 718, 730, 745, 747, 754, 757, 768, 775, 808, 812, 813, 822, 830, 833, 837, 838
-2. 561, 566, 576, 594, 605, 655, 672, 679, 719, 728, 749, 755, 797, 801, 815, 818, 824
-3. 454, 595, 720, 729, 769, 798, 817
-4. 596, 641, 721
-5. 642, 722
+1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 686, 718, 730, 745, 747, 757, 768, 775, 808, 812, 813, 822, 830, 833, 837, 838, 839
+2. 561, 566, 576, 594, 605, 655, 672, 679, 719, 728, 749, 797, 801, 815, 818, 824, 840
+3. 454, 595, 720, 729, 754, 798, 817
+4. 596, 641, 721, 755
+5. 642, 722, 769
 
 See also: [Rules, conventions and repo context](#roadmap-context)
 
@@ -281,11 +277,12 @@ Close what the first pushed series exposed: preparation offered instead of a ref
 
 **Batch 1** -- The merge the pushed series needs, and the budget the prohibition text it edits must fit
 
+No command until 840 lands -- blocked by an out-of-batch predecessor not in this batch.
+
 ```
-/orchestrate 754, 755, 769
+754 blocked:840     Extend the /please grant mechanism to authorize pull-request merges and four ...
 755 blocked:754     State merging explicitly in pr-prohibition.md instead of leaving it inferable...
 769 blocked:755     Bring the orchestrator eager-load budget back under baseline, trim before bump
-754 ready           Extend the /please grant mechanism to authorize pull-request merges and four ...
 ```
 
 **Batch 2** -- The coherence-criterion record alone: it waits on 747 in the milestone above
@@ -498,5 +495,7 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 817 blocked:533,815 halted_dispatch_is_resumable_not_terminal   <- waits on the same build-guard repair and is serialized behind 815 on lake-build-guard.sh and task-lock.md
 818 blocked:559     Evaluate and narrowly integrate the Jev decision model into the agent harness   <- shares 559's audit-task-proposals territory and follows it by edge; left out of that batch because a decision-model integration is not a self-description defect
 824 blocked:593     reconcile_light_tier_plan_size_target_with_per_site_edit_lists   <- waits on 593 and shares plan-format.md with the whole Challenge chain, a declared hub path, so nothing admissible can batch with it until that chain lands
+840 blocked:839     Replace /please's closed grant grammar with an open any-git-command class, ga...
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...   <- edit targets are the sf1-engine TUI and the dotfiles service defaults, outside this repository, so no batch here can carry it
+839 ready           Thread a target-repository argument through both halves of the /please grant ...
 ```
