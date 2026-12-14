@@ -618,6 +618,21 @@
           "type": "string",
           "description": "Required when status is completed; a 1-3 sentence summary of accomplishment. Schema-optional here since only completed entries carry it."
         },
+        "blocked_cause": {
+          "type": "object",
+          "description": "Documented-optional, never required for every blocked entry: present only when status is blocked AND the write came from one of the four durable orchestration-failure charge sites (orchestrate-triage-classify.sh's needs_human classification, an off-schema/failed/blocked dispatch verdict, the MAX_INFRA_FAILURES cap, or a generic failed verdict) rather than from an unrelated blocked-status writer. A closed kind enum plus a required non-empty free-text detail -- never bare prose alone. The re-derived-every-cycle dependency cause is deliberately EXCLUDED from this enum: it is recomputed fresh from the live dependency graph every cycle and must never produce a durable write (see docs/architecture/task-status-model.md's keep-or-collapse verdicts). validate-state.sh refuses an orphaned cause (present while status != blocked), an off-enum kind, or an empty detail.",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["needs_human", "offschema_failed_blocked", "max_infra_failures", "failed"]
+            },
+            "detail": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": ["kind", "detail"]
+        },
         "hold_reason": {
           "type": "string",
           "description": "Required when status is hold; why the task is paused. Schema-optional here since only held entries carry it."

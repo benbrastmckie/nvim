@@ -10452,6 +10452,12 @@ rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g56_sess.json"
 # covers its write contract).
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 common_test_info "Group 57: one-acceptance hold admission -- pending_ask_user push, dedup, forced bypass, consumption"
+# Group 55 (immediately above) stubbed update-task-status.sh to a bare "exit 0" no-op and never
+# restored it -- but this group's needs_human sub-case (below) needs the REAL script's own
+# postflight:blocked --blocked-cause-kind write path. Restore the real copy before anything else
+# in this group runs.
+cp "$CORE_DIR/update-task-status.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
+chmod +x "$WORKDIR/.claude/scripts/update-task-status.sh"
 
 g57_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g57_sess.json"
 rm -f "$g57_mt_state"
@@ -10506,6 +10512,72 @@ if [ "$g57_pending_len_2" = "1" ]; then
 else
   common_test_fail "Group 57: expected the entry count to stay 1 after a second cycle, got $g57_pending_len_2"
 fi
+
+# --- Durable charge-site write (docs/architecture/task-status-model.md): a needs_human
+# classification (a different candidate, via the REAL triage classifier, LIVE -- not dry-run,
+# since the durable write is gated on dry_run != true) additionally writes status=blocked + a
+# structured cause (kind=needs_human) to specs/state.json, not only into the ephemeral
+# failed_tasks[] array. update-task-status.sh is still the REAL, unstubbed copy at this point
+# in the file (restored ahead of Group 56, never re-stubbed before this point). ---
+g57d_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g57d_sess.json"
+rm -f "$g57d_mt_state"
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 5704, "project_name": "g57d_needs_human", "task_type": "general", "status": "blocked", "description": "solo-batch non-discharged blocked, empty dependencies[] -- routes to needs_human via the real classifier", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+run_sut --session g57d_sess -- 5704
+if [ "$(jqf '.blocked | map(select(.task == 5704)) | length')" = "1" ]; then
+  common_test_pass "Group 57: candidate #5704 (needs_human) surfaces in blocked[] on the live call"
+else
+  common_test_fail "Group 57: expected candidate #5704 in blocked[], got: $(jqf '.blocked')"
+fi
+if jq -e '.active_projects[] | select(.project_number == 5704) | .status == "blocked" and .blocked_cause.kind == "needs_human" and (.blocked_cause.detail | length > 0)' \
+    "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Group 57: the needs_human classification durably writes status=blocked with blocked_cause.kind=needs_human"
+else
+  common_test_fail "Group 57: expected a durable blocked_cause.kind=needs_human write, got: $(jq -c '.active_projects[] | select(.project_number == 5704)' "$STATE_FILE")"
+fi
+rm -f "$g57d_mt_state"
+jq '.active_projects |= map(select(.project_number != 5704))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# --- The re-derived-every-cycle "dependency" cause (a DIFFERENT, pre-existing failed_tasks
+# charge site -- Phase 6's own domain, not one of Phase 5's four durable causes) must NEVER
+# produce a durable blocked_cause write: it is recomputed fresh from the live dependency graph
+# every cycle and would otherwise go stale the instant the blocking predecessor completes. ---
+g57e_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g57e_sess.json"
+rm -f "$g57e_mt_state"
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 5705, "project_name": "g57e_pred", "task_type": "general", "status": "abandoned", "description": "a predecessor at a non-completed terminal status", "dependencies": [], "file_scope": []},
+    {"project_number": 5706, "project_name": "g57e_dependent", "task_type": "general", "status": "not_started", "description": "depends on a permanently-failed predecessor", "dependencies": [5705], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+run_sut --session g57e_sess -- 5706
+if jq -e '.failed_tasks | index(5706)' "$g57e_mt_state" >/dev/null 2>&1; then
+  common_test_pass "Group 57: the dependency cause still charges the ephemeral failed_tasks[] array as before"
+else
+  common_test_fail "Group 57: expected 5706 charged into the ephemeral failed_tasks[], got: $(jq -c '.failed_tasks' "$g57e_mt_state" 2>/dev/null)"
+fi
+if jq -e '.active_projects[] | select(.project_number == 5706) | has("blocked_cause") | not' "$STATE_FILE" >/dev/null 2>&1; then
+  common_test_pass "Group 57: the dependency cause writes NO durable blocked_cause (re-derived every cycle, never durable)"
+else
+  common_test_fail "Group 57: unexpected durable blocked_cause write for the dependency cause: $(jq -c '.active_projects[] | select(.project_number == 5706)' "$STATE_FILE")"
+fi
+rm -f "$g57e_mt_state"
+jq '.active_projects |= map(select(.project_number | IN(5705, 5706) | not))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+
+# --- A malformed cause is refused by the validator (test-validate-state.sh's own Check 16
+# fixtures cover the orphaned/off-enum-kind/empty-detail cases directly; this is a pointer, not
+# a duplicate -- validate-state.sh is a separate script with its own dedicated suite). ---
 
 # --- A forced task reaches no hold arm at all: no pending_ask_user entry is pushed for it. ---
 g57b_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g57b_sess.json"

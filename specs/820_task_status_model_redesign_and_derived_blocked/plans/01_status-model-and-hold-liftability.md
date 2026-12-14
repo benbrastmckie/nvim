@@ -460,33 +460,33 @@ more; no hand-run privileged script invocation, and the hold is preserved afterw
 
 ---
 
-### Phase 5: A Durable Status for a Genuine Orchestration Failure [NOT STARTED]
+### Phase 5: A Durable Status for a Genuine Orchestration Failure [COMPLETED]
 
 **Goal**: A genuine orchestration failure needing human intervention is recorded in the task's own
 `status` with a machine-branchable cause, instead of only in a session-ephemeral array that a fresh
 invocation cannot see.
 
 **Tasks**:
-- [ ] Enumerate, against live code, the four permanent-for-the-session `failed_tasks` charge causes
+- [x] Enumerate, against live code, the four permanent-for-the-session `failed_tasks` charge causes
       (`needs_human`; an off-schema/failed/blocked dispatch verdict; the `MAX_INFRA_FAILURES` cap;
       a generic `failed` verdict) and confirm the fifth, re-derivable `dependency` cause is
       excluded — it is recomputed every cycle from the live graph and must NOT produce a durable
-      write, since that is precisely the property the derived-BLOCKED design preserves.
-- [ ] Add a structured cause field to `state-schema.json`, shaped analogously to `hold_reason`:
+      write, since that is precisely the property the derived-BLOCKED design preserves. *(completed: needs_human lives in orchestrate-cycle-plan.sh's own `needs_human)` triage arm (not orchestrate-cycle-postflight.sh, correcting the plan's own file-set assumption); the other three live in orchestrate-cycle-postflight.sh's Move-3 bookkeeping region; `dependency` is confirmed excluded, both in code (tagged `failed_tasks_cause[t]="dependency"`, a pure function of live state) and by a new regression test)*
+- [x] Add a structured cause field to `state-schema.json`, shaped analogously to `hold_reason`:
       required when `status == "blocked"` is written by this path, with a closed `kind` enum over
-      the four causes above plus a free-text detail. Never bare prose alone.
-- [ ] At each of the four permanent charge sites, additionally and durably write
+      the four causes above plus a free-text detail. Never bare prose alone. *(completed: `blocked_cause` object field, `{kind, detail}`, both required when the object is present at all)*
+- [x] At each of the four permanent charge sites, additionally and durably write
       `status = "blocked"` with that cause, through the sanctioned writer rather than a direct
-      `state.json` edit.
-- [ ] Preserve the existing triage behaviour: a stored `blocked` row with an empty `dependencies[]`
+      `state.json` edit. *(completed: new `--blocked-cause-kind`/`--blocked-cause-detail` flags on `update-task-status.sh postflight <N> blocked`, wired into both the real-write and the status-no-op branches of `update_state_json()` -- the no-op branch turned out to be load-bearing, since the needs_human classification's own precondition is status=="blocked" already)*
+- [x] Preserve the existing triage behaviour: a stored `blocked` row with an empty `dependencies[]`
       still converges to `needs_human`, and the `skip)` logging arm still announces an unhandled
-      group rather than vanishing.
-- [ ] Add a `validate-state.sh` check for the new field, sibling to the existing dependency-rationale
-      check: no orphaned cause without `status == "blocked"`, no off-enum `kind`, no empty detail.
-- [ ] Add test cases to `test-validate-state.sh` and `test-orchestrate-cycle-postflight.sh`: each of
+      group rather than vanishing. *(completed: neither orchestrate-triage-classify.sh's own classification logic nor the `skip)` arm was touched by this phase)*
+- [x] Add a `validate-state.sh` check for the new field, sibling to the existing dependency-rationale
+      check: no orphaned cause without `status == "blocked"`, no off-enum `kind`, no empty detail. *(completed: Check 16)*
+- [x] Add test cases to `test-validate-state.sh` and `test-orchestrate-cycle-postflight.sh`: each of
       the four causes writes a durable `blocked` with its cause; the `dependency` cause writes
       nothing durable; a malformed cause is refused by the validator; a superseded no-op (Phase 2)
-      writes no status at all.
+      writes no status at all. *(completed: Check 16's 4 fixtures in test-validate-state.sh; durable-write assertions added to existing dispatch-verdict/MAX_INFRA_FAILURES/generic-failed fixtures and the META_SUPERSEDED fixture in test-orchestrate-cycle-postflight.sh; the needs_human and dependency-cause cases landed in test-orchestrate-cycle-plan.sh's own Group 57 instead, since that charge site lives there)*
 
 **Timing**: 2.5 hours
 

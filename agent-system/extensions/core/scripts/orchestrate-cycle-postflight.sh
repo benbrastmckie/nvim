@@ -2925,6 +2925,18 @@ if [ -z "$loop_guard_file" ]; then
             && { [ "$dispatch_status" = "failed" ] || [ "$dispatch_status" = "blocked" ]; }; }; then
       jq --argjson t "$task_number" '.failed_tasks = ((.failed_tasks // []) + [$t] | unique)' \
         "$mt_state_file" > "${mt_state_file}.tmp" && mv "${mt_state_file}.tmp" "$mt_state_file"
+      # Durable charge-site write (docs/architecture/task-status-model.md): an off-schema/
+      # failed/blocked dispatch verdict is now recorded durably in the task's own `status`
+      # (blocked + a structured cause), not only in this session-ephemeral failed_tasks[] array.
+      # Guarded on the task not already being persisted `blocked`, so a repeat charge within the
+      # same invocation never re-stamps it.
+      _bc_already_has_cause=$(jq -r --argjson num "$task_number" '.active_projects[] | select(.project_number == $num) | has("blocked_cause")' "$STATE_FILE" 2>/dev/null)
+      if is_live && [ "$_bc_already_has_cause" != "true" ]; then
+        _bc_detail="task #${task_number} (${phase}) charged failed_tasks: offschema_dispatch_status=${offschema_dispatch_status}, dispatch_status='${dispatch_status:-<empty>}', verdict='${verdict}'"
+        _bc_out=$(bash "${SCRIPT_DIR}/update-task-status.sh" postflight "$task_number" blocked "$session_id" \
+          --blocked-cause-kind=offschema_failed_blocked --blocked-cause-detail="$_bc_detail" 2>&1) || \
+          echo "${notice_prefix} WARNING: durable blocked_cause write FAILED for task #${task_number} (kind=offschema_failed_blocked): $_bc_out" >&2
+      fi
     fi
 
     # Accumulate modified_files into cycle_modified_files HERE (not re-read later) — the
@@ -3153,10 +3165,30 @@ if [ -z "$loop_guard_file" ]; then
       if [ "$mv3_task_infra" -ge "${max_infra_failures:-3}" ]; then
         jq --argjson tn "$task_number" '.failed_tasks = ((.failed_tasks // []) + [$tn] | unique)' \
           "$mt_state_file" > "${mt_state_file}.tmp" && mv "${mt_state_file}.tmp" "$mt_state_file"
+        # Durable charge-site write: the MAX_INFRA_FAILURES cap is now recorded durably in the
+        # task's own `status` (blocked + a structured cause).
+        _bc_already_has_cause=$(jq -r --argjson num "$task_number" '.active_projects[] | select(.project_number == $num) | has("blocked_cause")' "$STATE_FILE" 2>/dev/null)
+        if is_live && [ "$_bc_already_has_cause" != "true" ]; then
+          _bc_detail="task #${task_number} (${phase}) reached MAX_INFRA_FAILURES (${mv3_task_infra}/${max_infra_failures:-3} corroborated infrastructure failures)"
+          _bc_out=$(bash "${SCRIPT_DIR}/update-task-status.sh" postflight "$task_number" blocked "$session_id" \
+            --blocked-cause-kind=max_infra_failures --blocked-cause-detail="$_bc_detail" 2>&1) || \
+            echo "${notice_prefix} WARNING: durable blocked_cause write FAILED for task #${task_number} (kind=max_infra_failures): $_bc_out" >&2
+        fi
       fi
     elif [ "$verdict" = "failed" ] && [ "$offschema_dispatch_status" != "true" ]; then
       [ "$stall_suspected" = "true" ] && echo "${notice_prefix} #${task_number} STALL SUSPECTED (dispatch_seq=${expected_dispatch_seq})." >&2
       [ "$mv3_stranded_suspected" = "true" ] && echo "${notice_prefix} #${task_number} STRAND SUSPECTED (dispatch_seq=${expected_dispatch_seq})." >&2
+      # Mirrors the jq filter's own `reprompted`/signal predicate BEFORE the write below, so the
+      # durable charge below fires in exactly the same case the jq filter's `else` arm (the one
+      # that actually charges failed_tasks) does -- never when a stall/strand reprompt is queued
+      # instead.
+      mv3_already_reprompted=$(jq -r --argjson tn "$task_number" --argjson ds "${expected_dispatch_seq:-null}" \
+        '(.stall_reprompted // []) | any(.task == $tn and .dispatch_seq == $ds)' "$mt_state_file" 2>/dev/null) || mv3_already_reprompted=false
+      mv3_will_reprompt=false
+      if { [ "$stall_suspected" = "true" ] || [ "$mv3_stranded_suspected" = "true" ] || [ -n "${mv3_extra_signals:-}" ]; } \
+         && [ "$mv3_already_reprompted" != "true" ]; then
+        mv3_will_reprompt=true
+      fi
       jq --argjson tn "$task_number" --argjson ds "${expected_dispatch_seq:-null}" --arg ph "$phase" \
         --arg ag "$agent_name" --argjson c "${cycle_count:-0}" \
         --argjson susp "$stall_suspected" --argjson strand "$mv3_stranded_suspected" \
@@ -3168,6 +3200,16 @@ if [ -z "$loop_guard_file" ]; then
            | .pending_stall_reprompt += [$e] | .stall_ledger += [$e]
          else .failed_tasks = ((.failed_tasks // []) + [$tn] | unique) end' \
         "$mt_state_file" > "${mt_state_file}.tmp" && mv "${mt_state_file}.tmp" "$mt_state_file"
+      # Durable charge-site write: a generic failed verdict (not off-schema, not a queued
+      # stall/strand reprompt) is now recorded durably in the task's own `status` (blocked + a
+      # structured cause).
+      _bc_already_has_cause=$(jq -r --argjson num "$task_number" '.active_projects[] | select(.project_number == $num) | has("blocked_cause")' "$STATE_FILE" 2>/dev/null)
+      if is_live && [ "$mv3_will_reprompt" != "true" ] && [ "$_bc_already_has_cause" != "true" ]; then
+        _bc_detail="task #${task_number} (${phase}) dispatch reported verdict=failed (dispatch_seq=${expected_dispatch_seq:-<unknown>})"
+        _bc_out=$(bash "${SCRIPT_DIR}/update-task-status.sh" postflight "$task_number" blocked "$session_id" \
+          --blocked-cause-kind=failed --blocked-cause-detail="$_bc_detail" 2>&1) || \
+          echo "${notice_prefix} WARNING: durable blocked_cause write FAILED for task #${task_number} (kind=failed): $_bc_out" >&2
+      fi
     fi
   else
     echo "${notice_prefix} [dry-run] would fold the watchdog-alert/idle-notice signals, accumulate pending_ask_user, and charge/route the infra-failure and stall/strand signals for task ${task_number} -- no write performed." >&2

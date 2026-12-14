@@ -3216,6 +3216,15 @@ if jq -e '(.failed_tasks // []) | index(721)' "$ask_mt_721" >/dev/null 2>&1; the
 else
   common_test_fail "regression (ask_user charge): the exemption swallowed a real blocked failure: $(jq -c '.failed_tasks' "$ask_mt_721")"
 fi
+# Durable charge-site write (docs/architecture/task-status-model.md): an off-schema/failed/
+# blocked dispatch verdict additionally writes status=blocked + a structured cause
+# (kind=offschema_failed_blocked) to specs/state.json, through the sanctioned writer.
+if jq -e '.active_projects[] | select(.project_number == 721) | .status == "blocked" and .blocked_cause.kind == "offschema_failed_blocked" and (.blocked_cause.detail | length > 0)' \
+    "$WORKDIR/specs/state.json" >/dev/null 2>&1; then
+  common_test_pass "regression (ask_user charge): the blocked dispatch verdict durably writes status=blocked with blocked_cause.kind=offschema_failed_blocked"
+else
+  common_test_fail "regression (ask_user charge): expected a durable blocked_cause.kind=offschema_failed_blocked write, got: $(jq -c '.active_projects[] | select(.project_number == 721)' "$WORKDIR/specs/state.json")"
+fi
 
 # ─── (c) off-schema + user_decision -> must still be charged (halt is not suppressible) ──────
 setup_sandbox
@@ -6366,6 +6375,11 @@ if [ "$new_status_920" = "researching" ]; then
 else
   common_test_fail "fixture (META_SUPERSEDED): expected status to remain researching, got: $new_status_920"
 fi
+if jq -e --argjson n 920 '.active_projects[] | select(.project_number == $n) | has("blocked_cause") | not' "$WORKDIR/specs/state.json" >/dev/null 2>&1; then
+  common_test_pass "fixture (META_SUPERSEDED): no durable blocked_cause write either -- a correctly-aborted no-op writes no status at all"
+else
+  common_test_fail "fixture (META_SUPERSEDED): unexpected durable blocked_cause write for a correctly-aborted no-op: $(jq -c --argjson n 920 '.active_projects[] | select(.project_number == $n)' "$WORKDIR/specs/state.json")"
+fi
 if echo "$LAST_STDERR" | grep -q "correctly recognized its own supersession"; then
   common_test_pass "fixture (META_SUPERSEDED): stderr states the dispatch correctly recognized its own supersession, the opposite of the mismatch arm's attribution"
 else
@@ -6567,6 +6581,15 @@ if jq -e '.failed_tasks | index(1151)' "$mv3_mt_1151" >/dev/null 2>&1; then
 else
   common_test_fail "Move-3 bookkeeping (2): expected 1151 charged into failed_tasks at infra_failures==3, got: $(jq -c '.failed_tasks' "$mv3_mt_1151")"
 fi
+# Durable charge-site write (docs/architecture/task-status-model.md): the MAX_INFRA_FAILURES
+# cap additionally writes status=blocked + a structured cause to specs/state.json, through the
+# sanctioned writer -- not only into the session-ephemeral failed_tasks[] array above.
+if jq -e '.active_projects[] | select(.project_number == 1151) | .status == "blocked" and .blocked_cause.kind == "max_infra_failures" and (.blocked_cause.detail | length > 0)' \
+    "$WORKDIR/specs/state.json" >/dev/null 2>&1; then
+  common_test_pass "Move-3 bookkeeping (2): the MAX_INFRA_FAILURES cap durably writes status=blocked with blocked_cause.kind=max_infra_failures"
+else
+  common_test_fail "Move-3 bookkeeping (2): expected a durable blocked_cause.kind=max_infra_failures write, got: $(jq -c '.active_projects[] | select(.project_number == 1151)' "$WORKDIR/specs/state.json")"
+fi
 
 common_test_info "Move-3 bookkeeping (2b): below the threshold, the same arm does NOT charge failed_tasks"
 setup_sandbox
@@ -6593,6 +6616,12 @@ if jq -e '(.failed_tasks // []) | index(1152) | not' "$mv3_mt_1152" >/dev/null 2
   common_test_pass "Move-3 bookkeeping (2b): below the threshold (1 < 3), failed_tasks is NOT charged"
 else
   common_test_fail "Move-3 bookkeeping (2b): 1152 was charged into failed_tasks below the threshold: $(jq -c '.failed_tasks' "$mv3_mt_1152")"
+fi
+if jq -e '.active_projects[] | select(.project_number == 1152) | has("blocked_cause") | not' \
+    "$WORKDIR/specs/state.json" >/dev/null 2>&1; then
+  common_test_pass "Move-3 bookkeeping (2b): below the threshold, no durable blocked_cause write occurs either"
+else
+  common_test_fail "Move-3 bookkeeping (2b): unexpected durable blocked_cause write below the threshold: $(jq -c '.active_projects[] | select(.project_number == 1152)' "$WORKDIR/specs/state.json")"
 fi
 
 common_test_info "Move-3 bookkeeping (3): a fresh failed+stall signal queues a re-prompt and is NOT charged into failed_tasks"
@@ -6646,6 +6675,12 @@ if echo "$LAST_STDERR" | grep -q "STALL SUSPECTED (dispatch_seq=1)"; then
 else
   common_test_fail "Move-3 bookkeeping (3): expected STALL SUSPECTED stderr line, got: $LAST_STDERR"
 fi
+if jq -e '.active_projects[] | select(.project_number == 1153) | has("blocked_cause") | not' \
+    "$WORKDIR/specs/state.json" >/dev/null 2>&1; then
+  common_test_pass "Move-3 bookkeeping (3): a queued re-prompt also writes no durable blocked_cause (mirrors the ephemeral non-charge)"
+else
+  common_test_fail "Move-3 bookkeeping (3): unexpected durable blocked_cause write for a queued re-prompt: $(jq -c '.active_projects[] | select(.project_number == 1153)' "$WORKDIR/specs/state.json")"
+fi
 
 common_test_info "Move-3 bookkeeping (4): the SAME signal already spent at this dispatch_seq (stall_reprompted) charges failed_tasks instead"
 setup_sandbox
@@ -6682,6 +6717,15 @@ if jq -e '.pending_stall_reprompt | length == 0' "$mv3_mt_1154" >/dev/null 2>&1;
   common_test_pass "Move-3 bookkeeping (4): no new pending_stall_reprompt entry is queued for an already-spent re-prompt"
 else
   common_test_fail "Move-3 bookkeeping (4): unexpected pending_stall_reprompt entry: $(jq -c '.pending_stall_reprompt' "$mv3_mt_1154")"
+fi
+# Durable charge-site write: a generic failed verdict (not off-schema, no reprompt queued since
+# this signal was already spent) additionally writes status=blocked + a structured cause
+# (kind=failed) to specs/state.json.
+if jq -e '.active_projects[] | select(.project_number == 1154) | .status == "blocked" and .blocked_cause.kind == "failed" and (.blocked_cause.detail | length > 0)' \
+    "$WORKDIR/specs/state.json" >/dev/null 2>&1; then
+  common_test_pass "Move-3 bookkeeping (4): the generic failed-verdict charge durably writes status=blocked with blocked_cause.kind=failed"
+else
+  common_test_fail "Move-3 bookkeeping (4): expected a durable blocked_cause.kind=failed write, got: $(jq -c '.active_projects[] | select(.project_number == 1154)' "$WORKDIR/specs/state.json")"
 fi
 
 common_test_info "Move-3 bookkeeping (5): a watchdog-alert 'stranded' row folds into routing (signal='strand') without rewriting the JSON output's own stranded_suspected field"

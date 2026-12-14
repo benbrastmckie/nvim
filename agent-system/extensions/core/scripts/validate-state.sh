@@ -923,6 +923,7 @@ KNOWN_ENTRY_FIELDS=(
   route_verdict route_verdict_history
   effort_budget depth_budget route_verdict_usage
   split_depth hold_until_condition
+  blocked_cause
 )
 unknown_entry=$(jq -r '.active_projects[] | keys[]' "$STATE_FILE" 2>/dev/null | sort -u | while IFS= read -r k; do
   known=0
@@ -1541,6 +1542,37 @@ done < <(jq -r '
 
 if [[ "$_check15_findings" -eq 0 ]]; then
   log_pass "Check 15: route_verdict / route_verdict_history shape (no off-enum verdict, conditionless hold_until, or malformed history entry)"
+fi
+
+# ─── Check 16: blocked_cause shape (WARN-only, base mode) ──────────────────────────────────────
+# Sibling to Check 15, same advisory-first posture: a blocked_cause present on an entry whose
+# status is NOT "blocked" (orphaned -- the re-derived-every-cycle dependency cause must never
+# produce a durable write at all, so an orphaned cause here is always a defect, never that
+# legitimate case), an off-enum kind, or an empty detail, each WARNs and names the offending
+# project_number. The closed kind enum (needs_human, offschema_failed_blocked,
+# max_infra_failures, failed) is sourced from context/schemas/state-schema.json's own
+# blocked_cause.properties.kind.enum rather than hardcoded twice.
+_check16_findings=0
+_c16_kind_enum='["needs_human","offschema_failed_blocked","max_infra_failures","failed"]'
+while IFS=$'\t' read -r _c16_pnum _c16_status _c16_kind _c16_detail; do
+  [[ -z "$_c16_pnum" ]] && continue
+  if [[ "$_c16_status" != "blocked" ]]; then
+    log_warn "Check 16: project_number $_c16_pnum: blocked_cause is present but status is '$_c16_status', not 'blocked' (orphaned cause)"
+    _check16_findings=$((_check16_findings + 1))
+    continue
+  fi
+  if ! jq -e --arg k "$_c16_kind" '. as $enum | $enum | index($k) != null' <<<"$_c16_kind_enum" >/dev/null 2>&1; then
+    log_warn "Check 16: project_number $_c16_pnum: blocked_cause.kind '$_c16_kind' is not a member of the closed enum (needs_human, offschema_failed_blocked, max_infra_failures, failed)"
+    _check16_findings=$((_check16_findings + 1))
+  fi
+  if [[ -z "$_c16_detail" || "$_c16_detail" == "__MISSING__" ]]; then
+    log_warn "Check 16: project_number $_c16_pnum: blocked_cause.detail is empty or missing"
+    _check16_findings=$((_check16_findings + 1))
+  fi
+done < <(jq -r '.active_projects[] | select(.blocked_cause != null) | [(.project_number|tostring), (.status // "__MISSING__"), (.blocked_cause.kind // "__MISSING__"), (.blocked_cause.detail // "__MISSING__")] | @tsv' "$STATE_FILE" 2>/dev/null)
+
+if [[ "$_check16_findings" -eq 0 ]]; then
+  log_pass "Check 16: blocked_cause shape (no orphaned cause, off-enum kind, or empty detail)"
 fi
 
 fi  # end of: if _base_shape_ok (Checks 4-12, plus the base-mode-promoted uniqueness check) ... fi

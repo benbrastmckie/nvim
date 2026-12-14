@@ -1812,6 +1812,117 @@ JSON
     common_test_info "$out"
   fi
 
+  # --- Check 16 positive fixture: a well-formed blocked_cause on a blocked entry produces no
+  # Check 4 unknown-field finding and no Check 16 shape finding ---
+  cat > "$WORKDIR/widen-blocked-cause-positive-fixture.json" <<'JSON'
+{
+  "next_project_number": 2,
+  "active_projects": [
+    {
+      "project_number": 1,
+      "project_name": "blocked-cause-fixture",
+      "status": "blocked",
+      "task_type": "general",
+      "title": "Blocked cause fixture",
+      "created": "2026-01-01T00:00:00Z",
+      "last_updated": "2026-01-01T00:00:00Z",
+      "blocked_cause": {"kind": "needs_human", "detail": "task is needs_human"}
+    }
+  ]
+}
+JSON
+  out=$(bash "$WIDEN_VALIDATOR" "$WORKDIR/widen-blocked-cause-positive-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] \
+      && ! grep -q "Unknown entry field: blocked_cause" <<< "$out" \
+      && ! grep -q "WARN.*Check 16:" <<< "$out"; then
+    common_test_pass "blocked_cause positive fixture: no Check 4 unknown-field finding, no Check 16 shape finding, exit 0"
+  else
+    common_test_fail "blocked_cause positive fixture: expected exit 0 with no Check 4/16 finding (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  # --- Check 16: an orphaned blocked_cause (status is NOT blocked) WARNs ---
+  cat > "$WORKDIR/widen-blocked-cause-orphaned-fixture.json" <<'JSON'
+{
+  "next_project_number": 2,
+  "active_projects": [
+    {
+      "project_number": 1,
+      "project_name": "blocked-cause-orphaned",
+      "status": "implementing",
+      "task_type": "general",
+      "title": "Blocked cause orphaned fixture",
+      "created": "2026-01-01T00:00:00Z",
+      "last_updated": "2026-01-01T00:00:00Z",
+      "blocked_cause": {"kind": "failed", "detail": "x"}
+    }
+  ]
+}
+JSON
+  out=$(bash "$WIDEN_VALIDATOR" "$WORKDIR/widen-blocked-cause-orphaned-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] && grep -q "Check 16:.*blocked_cause is present but status is 'implementing', not 'blocked'" <<< "$out"; then
+    common_test_pass "blocked_cause orphaned fixture: Check 16 WARNs (never FAILs), exit still 0"
+  else
+    common_test_fail "blocked_cause orphaned fixture: expected exit 0 with a Check 16 WARN naming the orphan (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  # --- Check 16: an off-enum kind WARNs ---
+  cat > "$WORKDIR/widen-blocked-cause-bad-kind-fixture.json" <<'JSON'
+{
+  "next_project_number": 2,
+  "active_projects": [
+    {
+      "project_number": 1,
+      "project_name": "blocked-cause-bad-kind",
+      "status": "blocked",
+      "task_type": "general",
+      "title": "Blocked cause bad kind fixture",
+      "created": "2026-01-01T00:00:00Z",
+      "last_updated": "2026-01-01T00:00:00Z",
+      "blocked_cause": {"kind": "dependency", "detail": "x"}
+    }
+  ]
+}
+JSON
+  out=$(bash "$WIDEN_VALIDATOR" "$WORKDIR/widen-blocked-cause-bad-kind-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] && grep -q "Check 16:.*blocked_cause.kind 'dependency' is not a member of the closed enum" <<< "$out"; then
+    common_test_pass "blocked_cause off-enum-kind fixture: Check 16 WARNs (never FAILs), exit still 0 -- 'dependency' is deliberately excluded (re-derived every cycle, never durable)"
+  else
+    common_test_fail "blocked_cause off-enum-kind fixture: expected exit 0 with a Check 16 WARN naming the off-enum kind (rc=$rc)"
+    common_test_info "$out"
+  fi
+
+  # --- Check 16: an empty detail WARNs ---
+  cat > "$WORKDIR/widen-blocked-cause-empty-detail-fixture.json" <<'JSON'
+{
+  "next_project_number": 2,
+  "active_projects": [
+    {
+      "project_number": 1,
+      "project_name": "blocked-cause-empty-detail",
+      "status": "blocked",
+      "task_type": "general",
+      "title": "Blocked cause empty detail fixture",
+      "created": "2026-01-01T00:00:00Z",
+      "last_updated": "2026-01-01T00:00:00Z",
+      "blocked_cause": {"kind": "failed", "detail": ""}
+    }
+  ]
+}
+JSON
+  out=$(bash "$WIDEN_VALIDATOR" "$WORKDIR/widen-blocked-cause-empty-detail-fixture.json" 2>&1)
+  rc=$?
+  if [[ "$rc" -eq 0 ]] && grep -q "Check 16:.*blocked_cause.detail is empty or missing" <<< "$out"; then
+    common_test_pass "blocked_cause empty-detail fixture: Check 16 WARNs (never FAILs), exit still 0"
+  else
+    common_test_fail "blocked_cause empty-detail fixture: expected exit 0 with a Check 16 WARN (rc=$rc)"
+    common_test_info "$out"
+  fi
+
   # --- Negative fixture: the three retired top-level fields still produce an unknown-field WARN
   # (not silence, not FAIL) -- guards against re-admitting them as "known" ---
   cat > "$WORKDIR/widen-retired-fixture.json" <<'JSON'

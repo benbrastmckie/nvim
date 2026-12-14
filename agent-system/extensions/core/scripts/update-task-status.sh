@@ -433,6 +433,8 @@ DEPENDS_ON_ADD=""
 ROUTE_VERDICT=""
 DISPATCH_SEQ=""
 ALLOW_PLANLESS_DIRECT=false
+BLOCKED_CAUSE_KIND=""
+BLOCKED_CAUSE_DETAIL=""
 POSITIONAL_ARGS=()
 
 for arg in "$@"; do
@@ -447,6 +449,8 @@ for arg in "$@"; do
     --route-verdict=*) ROUTE_VERDICT="${arg#--route-verdict=}" ;;
     --dispatch-seq=*) DISPATCH_SEQ="${arg#--dispatch-seq=}" ;;
     --allow-planless-direct) ALLOW_PLANLESS_DIRECT=true ;;
+    --blocked-cause-kind=*) BLOCKED_CAUSE_KIND="${arg#--blocked-cause-kind=}" ;;
+    --blocked-cause-detail=*) BLOCKED_CAUSE_DETAIL="${arg#--blocked-cause-detail=}" ;;
     *) POSITIONAL_ARGS+=("$arg") ;;
   esac
 done
@@ -640,6 +644,35 @@ if [[ "$operation" == "preflight" && "$target_status" == "hold" && -z "$HOLD_REA
   echo "Error: --hold-reason=<string> is required when setting target_status=hold (a hold with no recorded reason is never acceptable)." >&2
   exit 1
 fi
+
+# --blocked-cause-kind / --blocked-cause-detail: RESTRICTED to operation==postflight &&
+# target_status==blocked, and ALWAYS required together (never one without the other) -- a
+# structured cause with no detail, or a detail with no kind, is never acceptable. Unlike
+# --hold-reason, this pair is NOT required on every postflight:blocked call: a blocked write with
+# neither flag set is a byte-for-byte no-op on this field, which is what keeps every PRE-EXISTING
+# blocked-status writer (none of which name a cause) unaffected by this addition. The closed kind
+# enum deliberately excludes "dependency" -- that cause is re-derived fresh from the live
+# dependency graph every cycle (docs/architecture/task-status-model.md) and must never be written
+# durably here.
+if [[ -n "$BLOCKED_CAUSE_KIND" || -n "$BLOCKED_CAUSE_DETAIL" ]]; then
+  if [[ "$operation" != "postflight" || "$target_status" != "blocked" ]]; then
+    echo "Error: --blocked-cause-kind/--blocked-cause-detail are only valid with operation=postflight and target_status=blocked (got operation='$operation', target_status='$target_status')." >&2
+    exit 1
+  fi
+  if [[ -z "$BLOCKED_CAUSE_KIND" || -z "$BLOCKED_CAUSE_DETAIL" ]]; then
+    echo "Error: --blocked-cause-kind and --blocked-cause-detail must be given together (got kind='${BLOCKED_CAUSE_KIND}' detail='${BLOCKED_CAUSE_DETAIL}')." >&2
+    exit 1
+  fi
+  case "$BLOCKED_CAUSE_KIND" in
+    needs_human|offschema_failed_blocked|max_infra_failures|failed) ;;
+    *)
+      echo "Error: --blocked-cause-kind='${BLOCKED_CAUSE_KIND}' is not one of the closed enum values: needs_human, offschema_failed_blocked, max_infra_failures, failed." >&2
+      exit 1
+      ;;
+  esac
+fi
+BLOCKED_CAUSE_SET=false
+[[ -n "$BLOCKED_CAUSE_KIND" ]] && BLOCKED_CAUSE_SET=true
 
 # --depends-on-add validation: same malformed-value-is-a-hard-error shape as the three siblings
 # above (a typo must never silently create a wrong edge). Unlike those three, this flag carries
@@ -1589,6 +1622,22 @@ update_state_json() {
         --regen-todo || {
         echo "Warning: state-write.sh failed during no-op hold-reason update (non-fatal)" >&2
       }
+    elif [[ "$BLOCKED_CAUSE_SET" == "true" ]]; then
+      # Reached when the task is ALREADY persisted `blocked` (the exact, expected shape for the
+      # needs_human charge site, whose own classification requires status=="blocked" with empty
+      # dependencies[] in the first place -- without this arm, the structured cause could never
+      # be written for that case at all, since the real-write branch above is unreachable on a
+      # status no-op). OVERWRITE (`= {...}`, not merge): a blocked_cause write always states the
+      # current cause in full, never accreting fields from a stale prior cause.
+      "$SCRIPT_DIR/state-write.sh" \
+        '(.active_projects[] | select(.project_number == ($num | tonumber)) | .blocked_cause) = {kind: $bc_kind, detail: $bc_detail}' \
+        --session-id "$session_id" \
+        --arg num "$task_number" \
+        --arg bc_kind "$BLOCKED_CAUSE_KIND" \
+        --arg bc_detail "$BLOCKED_CAUSE_DETAIL" \
+        --regen-todo || {
+        echo "Warning: state-write.sh failed during no-op blocked_cause update (non-fatal)" >&2
+      }
     elif [[ "$DEPENDS_ON_ADD_LEN" -gt 0 ]]; then
       # Mirrors the file_scope no-op branch's union-merge shape exactly (`unique`, not overwrite)
       # -- a repeated call with the same predecessor array is therefore a byte-for-byte no-op,
@@ -1722,6 +1771,22 @@ update_state_json() {
       prior_status: $prior_status
     }'
     jq_args+=(--arg hold_reason "$HOLD_REASON" --arg held_at "${ts:0:10}" --arg prior_status "$HOLD_PRIOR_STATUS")
+  fi
+
+  # postflight:blocked --blocked-cause-kind/--blocked-cause-detail -- sets the structured cause
+  # field in the SAME state-write.sh invocation as the status write (never a second write).
+  # Mutually exclusive with FILE_SCOPE_ADD/RESEARCH_QUESTIONS/HOLD_SET by the flags' own
+  # operation/target_status restrictions (postflight:blocked can never also be preflight:hold or
+  # carry --file-scope-add, which is restricted to postflight research/plan/implement or
+  # preflight:implement).
+  if [[ "$BLOCKED_CAUSE_SET" == "true" ]]; then
+    jq_filter='(.active_projects[] | select(.project_number == ($num | tonumber))) |= . + {
+      status: $status,
+      last_updated: $ts,
+      session_id: $sid,
+      blocked_cause: {kind: $bc_kind, detail: $bc_detail}
+    }'
+    jq_args+=(--arg bc_kind "$BLOCKED_CAUSE_KIND" --arg bc_detail "$BLOCKED_CAUSE_DETAIL")
   fi
 
   # preflight:unhold -- restores STATE_STATUS (resolved to the recorded prior_status above, ahead

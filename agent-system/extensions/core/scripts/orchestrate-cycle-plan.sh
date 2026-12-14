@@ -3268,6 +3268,23 @@ for t in "${eligible_tasks[@]}"; do
       fi
       mt_set --arg t "$t" '.failed_tasks = ((.failed_tasks + [($t|tonumber)]) | unique)'
       out_blocked_rows+=("$(jq -n -c --argjson t "$t" --arg r "${triage_reason[$t]:-handoff-triage needs_human}" '{task:$t, reason:$r}')")
+      # Durable charge-site write (docs/architecture/task-status-model.md): a genuine
+      # orchestration failure needing human intervention is now recorded in the task's own
+      # `status` (blocked + a structured cause), not only in this session-ephemeral
+      # failed_tasks[] array -- which a fresh invocation can never see. Guarded on NO
+      # blocked_cause already being durably recorded for this task -- never on bare status,
+      # since needs_human classification itself requires status=="blocked" already (empty
+      # dependencies[]), which would otherwise make this write unreachable on the very first
+      # cycle that needs it. A task that stays needs_human across many cycles within the same
+      # invocation is written durably exactly once, not re-stamped every cycle. Never fired
+      # under --dry-run (no state.json write of any kind happens on that path).
+      _bc_already_has_cause=$(jq -r --arg n "$t" '.active_projects[]? | select((.project_number|tostring) == $n) | has("blocked_cause")' "$STATE_FILE" 2>/dev/null)
+      if [ "$dry_run" != "true" ] && [ "$_bc_already_has_cause" != "true" ]; then
+        _bc_detail="${triage_reason[$t]:-task #$t is needs_human}"
+        _bc_out=$(bash "$SCRIPT_DIR/update-task-status.sh" postflight "$t" blocked "$session_id" \
+          --blocked-cause-kind=needs_human --blocked-cause-detail="$_bc_detail" 2>&1) || \
+          echo "[orchestrate] WARNING: durable blocked_cause write FAILED for task #$t (kind=needs_human): $_bc_out" >&2
+      fi
       continue
       ;;
     hold)
