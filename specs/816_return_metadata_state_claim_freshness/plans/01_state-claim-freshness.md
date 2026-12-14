@@ -199,18 +199,22 @@ depends on its return shape before editing.
 
 ---
 
-### Phase 3: Redeploy and Close [NOT STARTED]
+### Phase 3: Redeploy and Close [COMPLETED]
 
 **Goal**: The source-store edits reach the deployed `.claude/**` tree and the drift gates
 deferred by Phases 1 and 2 are discharged.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree, including
-      `.claude/CLAUDE.md` from the edited `merge-sources/claudemd.md`.
-- [ ] Confirm the lead-side sentence is present in the regenerated `.claude/CLAUDE.md` and that
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree, including
+      `.claude/CLAUDE.md` from the edited `merge-sources/claudemd.md`. *(completed:
+      RESULT=landed_verify_clean, 43 checks / 0 failures)*
+- [x] Confirm the lead-side sentence is present in the regenerated `.claude/CLAUDE.md` and that
       `.claude/context/contracts/state-claim-freshness.md` now exists in the deployed mirror.
-- [ ] Run the scoped touched-path check over every path this task touched.
-- [ ] Record issues/wins as they arise via `issue-record.sh`.
+      *(completed, confirmed by direct grep/ls against the deployed tree)*
+- [x] Run the scoped touched-path check over every path this task touched. *(completed:
+      verify-touched.sh 34/35 passing, the one failure a pre-existing, unrelated issue; gates 3,
+      5, 13 all PASS via verify-deploy.sh --skip-slow --only-gate 3,5,13)*
+- [x] Record issues/wins as they arise via `issue-record.sh`. *(completed)*
 
 **Timing**: 0.25 hours
 
@@ -230,11 +234,17 @@ deferred by Phases 1 and 2 are discharged.
 
 ## Testing & Validation
 
-- [ ] A return with no `state_claim_reads` produces no warning and no record.
-- [ ] A fresh entry produces no warning.
-- [ ] A stale `specs/state.json` entry produces the stderr warning and a `STATE_CLAIM_STALE`
-      record, and postflight still exits 0 with `SUBAGENT_STATUS` untouched.
-- [ ] An entry naming a path other than `specs/state.json` is carried through without comparison.
-- [ ] The regenerated `.claude/CLAUDE.md` carries the lead-side rule.
-- [ ] No task-number reference and no record-versioning language in any file landing under
-      `agent-system/**`.
+- [x] A return with no `state_claim_reads` produces no warning and no record. *(verified:
+      test-skill-base-lifecycle.sh Group 7, Case 1)*
+- [x] A fresh entry produces no warning. *(verified: Group 7, Case 2)*
+- [x] A stale `specs/state.json` entry produces the stderr warning and a `STATE_CLAIM_STALE`
+      record, and postflight still exits 0 with `SUBAGENT_STATUS` untouched. *(verified: Group 7,
+      Case 3, including a real round trip through system-defect-record.sh)*
+- [x] An entry naming a path other than `specs/state.json` is carried through without comparison.
+      *(verified: Group 7, Case 4)*
+- [x] The regenerated `.claude/CLAUDE.md` carries the lead-side rule. *(verified by direct grep
+      against the deployed tree after Phase 3's redeploy)*
+- [x] No task-number reference and no record-versioning language in any file landing under
+      `agent-system/**`. *(verified: check-task-references.sh and check-record-versioning.sh run
+      against every file this task touched under agent-system/**, 0 unexempted occurrences in
+      both)*
