@@ -351,7 +351,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Metadata file schema for subagent returns",
-      "line_count": 1166,
+      "line_count": 1199,
       "keywords": [
         "format",
         "metadata",
@@ -1145,7 +1145,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Discriminating an agent-system defect from ordinary task-work failure via a two-signal (schema violation + source-store attribution) predicate, plus the detection-point registry, recursion guard, dedup rule, the record-after-recovery principle, the Signal B call-site pairing requirement, and the live-cycle acceptance-criterion decision",
-      "line_count": 668,
+      "line_count": 670,
       "keywords": [
         "patterns",
         "orchestrate",
@@ -4463,6 +4463,32 @@
       ],
       "load_when": {
         "agents": [],
+        "task_types": []
+      },
+      "on_demand": true
+    },
+    {
+      "path": "contracts/state-claim-freshness.md",
+      "domain": "core",
+      "subdomain": "contracts",
+      "summary": "A dispatched agent's assertion about shared mutable file content (specs/state.json) is unverified until re-read; the state_claim_reads field makes that staleness visible via a non-blocking STATE_CLAIM_STALE comparator in skill_read_metadata, distinct from dispatch-identity freshness",
+      "line_count": 89,
+      "keywords": [
+        "state-claim-freshness",
+        "state_claim_reads",
+        "STATE_CLAIM_STALE",
+        "stale-claim",
+        "skill_read_metadata",
+        "specs/state.json"
+      ],
+      "topics": [
+        "contracts",
+        "orchestration",
+        "return-meta"
+      ],
+      "load_when": {
+        "agents": [],
+        "commands": [],
         "task_types": []
       },
       "on_demand": true

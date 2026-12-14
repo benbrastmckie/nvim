@@ -1,31 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/816_return_metadata_state_claim_freshness/plans/01_state-claim-freshness.md",
-      "summary": "Light-tier 3-phase plan: state_claim_reads field spec plus new state-claim-freshness contract and lead-side CLAUDE.md rule, then the non-blocking STATE_CLAIM_STALE comparator in skill_read_metadata, then redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research with every edit site confirmed on disk; no further research, revision, or division needed.",
-    "evidence": [
-      "all four named existing source-store edit sites confirmed present; the one new contract file confirmed absent as expected",
-      "suite_selection_select run once per non-final phase over its whole declared path set; validate-artifact.sh reports no under-verification warning",
-      "deployed-vs-source drift gates 3, 5, 13 identified from gate-registry.data and deferred by name to the redeploy phase"
-    ]
-  },
-  "next_steps": "Run /orchestrate 816 to execute the plan",
-  "phase_count": 3,
-  "estimated_hours": 2.5,
-  "dependency_waves": 3,
-  "memory_candidates": [],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1797216243_7bfc54_816",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1797216243_7bfc54",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 17
+  "dispatch_seq": 18
 }

@@ -874,6 +874,39 @@ should not mistake the field for a live, already-acted-on signal.
 `claim_invalidations` is producer-owned by the research agent that populates it, and MUST survive
 any later writer's read-modify-write update to this file untouched.
 
+### state_claim_reads (optional)
+
+**Type**: optional array of objects at the **top level** of `.return-meta.json` — a sibling of
+`proposed_file_scope` and `memory_candidates`, never nested under `completion_data`.
+
+**Include if**: this dispatch's own report or return text asserts something about the *content*
+of a shared mutable file (most concretely `specs/state.json`, but the shape is generic, not
+hardcoded to that one path). Absent otherwise — zero entries is the unremarkable default, and
+this is not a new per-turn discipline: an agent that never makes such a claim never populates
+this field.
+
+Each entry carries four keys:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `path` | string | Repo-relative path to the file the claim is about |
+| `read_mtime` | integer | Epoch mtime of `path` at the moment of the read the `claim` rests on, captured via the portable idiom `stat -c %Y "$path" 2>/dev/null \|\| stat -f %m "$path" 2>/dev/null \|\| echo 0` |
+| `read_at` | string | ISO8601 companion timestamp; human-readable only, not load-bearing for the comparison |
+| `claim` | string | The one-sentence assertion this read is evidence for, so a downstream warning can quote it directly — mirrors `claim_invalidations.claim`'s role |
+
+**Consumer**: `agent-system/extensions/core/scripts/skill-base.sh`'s `skill_read_metadata`,
+which compares every entry whose `path` resolves to `specs/state.json` against that file's live
+mtime and emits a non-blocking `STATE_CLAIM_STALE` warning plus defect record when the live file
+is newer than `read_mtime`. An entry naming any other `path` is carried through unexamined — the
+mechanical comparator is scoped to `specs/state.json` only; see
+`context/contracts/state-claim-freshness.md` for the full comparator contract and the
+complementary lead-side rule (a `state_claim_reads` entry, or its absence, is evidence of what
+the agent believed at read time, never a guarantee about current state).
+
+**Producer ownership**: consistent with the "Multiple Sequential Writers" section above,
+`state_claim_reads` is producer-owned by the dispatched agent that populates it, and MUST survive
+any later writer's read-modify-write update to this file untouched.
+
 ### user_decision (optional)
 
 **Type**: object at the **top level** of `.return-meta.json` — a sibling of `modified_files` and

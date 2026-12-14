@@ -1,7 +1,7 @@
 # Implementation Plan: Task #816
 
 - **Task**: 816 - Return metadata should carry state-claim freshness
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/816_return_metadata_state_claim_freshness/reports/01_state-claim-freshness.md
@@ -48,43 +48,50 @@ No `roadmap_path` was provided; no roadmap consultation performed.
 | 2 | 2 | 1 |
 | 3 | 3 | 2 |
 
-### Phase 1: Contract Surface and Lead-Side Rule [NOT STARTED]
+### Phase 1: Contract Surface and Lead-Side Rule [COMPLETED]
 
 **Goal**: The field spec, its full rationale, the new defect class, and the lead-side rule all
 exist in the source store, so the comparator in Phase 2 implements a written contract rather than
 inventing one.
 
 **Tasks**:
-- [ ] Add a `### state_claim_reads (optional)` section to
+- [x] Add a `### state_claim_reads (optional)` section to
       `context/formats/return-metadata-file.md`, modeled on the `claim_invalidations` section's
       subsection structure. Shape: array of `{path, read_mtime, read_at, claim}`; `read_mtime`
       captured via `stat -c %Y "$path" 2>/dev/null || stat -f %m "$path" 2>/dev/null || echo 0`.
       Include-if: the return text asserts something about a shared mutable file's content; absent
       otherwise, zero entries unremarkable. Optional, additive, producer-owned, surviving a later
       writer's read-modify-write untouched, per that file's "Multiple Sequential Writers" section.
-- [ ] Create `context/contracts/state-claim-freshness.md` using
+      *(completed)*
+- [x] Create `context/contracts/state-claim-freshness.md` using
       `dispatch-freshness-precheck.md`'s header convention (Audience/Purpose/Related): the field's
       rationale, the comparator's contract, the `STATE_CLAIM_STALE` pointer, and the lead-side
       rule's full prose. State explicitly that this is a different mechanism from
       dispatch-identity freshness, so a reader searching "freshness" is not misrouted.
-- [ ] Register `STATE_CLAIM_STALE` in `context/patterns/system-defect-discrimination.md`'s
+      *(completed)*
+- [x] Register `STATE_CLAIM_STALE` in `context/patterns/system-defect-discrimination.md`'s
       Signal A table and in its detection-point registry as Class (a), "loud but unactioned",
-      citing `scripts/skill-base.sh` (`skill_read_metadata`) as the detecting site.
-- [ ] Add the lead-side rule's operative sentence to `merge-sources/claudemd.md` near its State
+      citing `scripts/skill-base.sh` (`skill_read_metadata`) as the detecting site. *(completed)*
+- [x] Add the lead-side rule's operative sentence to `merge-sources/claudemd.md` near its State
       Synchronization section: a returning agent's assertion about `specs/state.json` content is
       unverified until re-read and must never be relayed to a user or operator as settled fact; a
       `state_claim_reads` entry is evidence of what the agent believed at read time, not a
       guarantee about current state; this holds whether or not the field is populated. Point it at
       `context/contracts/state-claim-freshness.md` by name rather than inlining the rationale.
-- [ ] Add an `index-entries.json` entry for the new contract file (contracts are indexed: 21
+      *(completed)*
+- [x] Add an `index-entries.json` entry for the new contract file (contracts are indexed: 21
       existing `contracts/` entries), then regenerate the derived `line_count` values for all
       three edited/created context files with
-      `bash .claude/scripts/generate-context-line-counts.sh --write`.
-- [ ] Read `index-entries.json`'s `summary` for both `formats/return-metadata-file.md` and
+      `bash .claude/scripts/generate-context-line-counts.sh --write`. *(completed:
+      generate-context-line-counts.sh --check now reports 619/619 exact)*
+- [x] Read `index-entries.json`'s `summary` for both `formats/return-metadata-file.md` and
       `patterns/system-defect-discrimination.md` against their new content and record a stated
       conclusion for each — update, or explicitly "no change required". `README.md` carries no
       per-context-file row, so `index-entries.json` is the only registration description in scope.
-- [ ] Record issues/wins as they arise via `issue-record.sh`.
+      *(completed: no change required to either summary — both are already generic enough to
+      cover the new content; see progress file objective 6)*
+- [x] Record issues/wins as they arise via `issue-record.sh`. *(completed: no issue/deviation
+      arose during this phase — recorded a `win` below)*
 
 **Timing**: 1.25 hours
 

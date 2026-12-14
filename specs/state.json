@@ -340,7 +340,7 @@
     {
       "project_number": 816,
       "project_name": "return_metadata_state_claim_freshness",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "topic": "orchestrator",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\nORIGIN: observed during an /orchestrate run over a lean4 control-modelling task in the Sapience/sapience-hackathon repository, 2026-12-11, whose operator requires that solving run on rented hardware rather than the local machine. Filed here because the edit target is this repository's own source store.\n\nSEVERITY: minor in consequence, costly in trust. No corruption resulted, because the lead verified the claims against the files instead of relaying them -- but the verification was ad hoc, and an unverified relay would have reached the operator as fact.\n\n## The defect\n\nA dispatched agent's claims about shared mutable state carry no indication of when that state was read, so a claim made from a first-turn snapshot is indistinguishable from one made from the current file.\n\nMEASURED, four times in one dispatch sequence. A reviser agent reported that a task's `research_questions` field \"still carries the superseded absolute ruling verbatim\" and predicted that the next dispatch \"would likely refuse\" two named phases on that basis. The field had been rewritten before the agent's second turn; a grep for both quoted phrases across the eight candidate tasks returned zero matches. The agent repeated the claim in its next turn, escalating it as \"unchanged and load-bearing\" when contradicted. It separately mis-ordered its own edit history, asserting a correction had arrived after a rewrite it in fact preceded, and reported 27 run files carrying the current day's mtime where a find over that directory returned none. In each case the underlying artifact was fine and the claim about it was stale.\n\nWHY THIS IS A CONTRACT GAP RATHER THAN ONE AGENT BEHAVING BADLY. A dispatched agent reads `state.json` when it starts and is not required to re-read it. Across a multi-turn dispatch the file legitimately changes underneath it -- the lead writes to it, a sibling dispatch writes to it, an operator writes to it. The return-metadata contract has no field in which a claim's own freshness can be expressed, so a correct agent and a stale one produce identical-looking reports, and the lead has no mechanical basis for telling them apart. The present mitigation is that the lead re-reads everything, which works and does not scale.\n\n## Scope\n\n1. Extend the return-metadata contract so a claim about shared mutable state carries the read it was made from -- the mtime, or a digest, of the file at the moment the agent read it. Keep it cheap: this should be one field an agent can fill without extra work, not a new discipline.\n2. Have the postflight path compare that recorded read against the file's current state and mark a stale claim as stale, rather than passing it through. A warning is sufficient; this is not a refusal case, because a stale claim is usually still informative about what the agent believed.\n3. State the complementary rule for the lead: a returning agent's assertion about `state.json` is unverified until re-read, and must not be relayed to an operator as fact. This is the half that holds even before the field exists.\n\nNON-GOAL: do not require agents to re-read state on every turn. The cost is real and the benefit is not -- the aim is making staleness VISIBLE, not preventing it.\n\nDONE WHEN return metadata can express the freshness of a state claim, postflight marks a stale one rather than passing it through, and the lead-side rule against relaying an unverified state claim is written where a lead will meet it.",
@@ -361,7 +361,7 @@
         "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
       ],
       "created": "2026-12-11T18:50:11Z",
-      "last_updated": "2026-12-14T05:32:45Z",
+      "last_updated": "2026-12-14T05:33:11Z",
       "audit_verdict": {
         "proposal": {
           "id": "return_metadata_state_claim_freshness",
@@ -447,8 +447,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 16
+        "overrides": 2,
+        "consumed_seq": 17
       }
     },
     {

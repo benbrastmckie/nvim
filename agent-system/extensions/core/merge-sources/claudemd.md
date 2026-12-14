@@ -136,6 +136,12 @@ injected eagerly here.
 
 See `.claude/rules/state-management.md` for the state.json schema, `default_task_type` precedence, completion workflow, and vault operation (task number reset) mechanics.
 
+A returning agent's assertion about `specs/state.json` content is unverified until re-read, and
+must never be relayed to a user or operator as settled fact — a `state_claim_reads` entry (or its
+absence) is evidence of what the agent believed at read time, not a guarantee about current
+state, whether or not the field is populated. See
+`.claude/context/contracts/state-claim-freshness.md` for the full mechanism and rationale.
+
 ## Git Commit Conventions
 
 Format: `task {N}: {action}` with session ID in body.
