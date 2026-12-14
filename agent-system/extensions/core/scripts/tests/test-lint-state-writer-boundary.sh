@@ -134,7 +134,8 @@ fi
 # =====================================================================
 common_test_info "=== verbose case: exempt lines are reported and tagged ==="
 
-if bash "$LINT_SCRIPT" --verbose "$RELOCATE_DIR" 2>&1 | grep -q "\[EXEMPT\]"; then
+relocate_verbose_out="$(bash "$LINT_SCRIPT" --verbose "$RELOCATE_DIR" 2>&1 || true)"
+if grep -q "\[EXEMPT\]" <<< "$relocate_verbose_out"; then
   common_test_pass "--verbose tags exempt candidate lines"
 else
   common_test_fail "--verbose did not report the exempt candidate line"
@@ -331,7 +332,8 @@ else
 $(cat "$WORKDIR/py-ro-nomode-out.txt")"
 fi
 
-if bash "$LINT_SCRIPT" --verbose "$PY_RO_NOMODE_DIR" 2>&1 | grep -q "read-only open()"; then
+py_ro_nomode_verbose_out="$(bash "$LINT_SCRIPT" --verbose "$PY_RO_NOMODE_DIR" 2>&1 || true)"
+if grep -q "read-only open()" <<< "$py_ro_nomode_verbose_out"; then
   common_test_pass "--verbose names the read-only-open EXEMPT reason for the no-mode case"
 else
   common_test_fail "--verbose did not name the read-only-open EXEMPT reason for the no-mode case"
@@ -357,7 +359,8 @@ else
 $(cat "$WORKDIR/py-ro-rmode-out.txt")"
 fi
 
-if bash "$LINT_SCRIPT" --verbose "$PY_RO_RMODE_DIR" 2>&1 | grep -q "read-only open()"; then
+py_ro_rmode_verbose_out="$(bash "$LINT_SCRIPT" --verbose "$PY_RO_RMODE_DIR" 2>&1 || true)"
+if grep -q "read-only open()" <<< "$py_ro_rmode_verbose_out"; then
   common_test_pass "--verbose names the read-only-open EXEMPT reason for the explicit 'r' case"
 else
   common_test_fail "--verbose did not name the read-only-open EXEMPT reason for the explicit 'r' case"
