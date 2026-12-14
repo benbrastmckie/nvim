@@ -70,6 +70,7 @@ test-consumer-freshness.sh	unit	-
 test-containment-predicate-lib.sh	unit	-
 test-context-reachability.sh	unit	-
 test-corroborate-phase-counts.sh	unit	-
+test-dependency-liveness-lib.sh	unit	-
 test-deploy-baseline-lib.sh	integration	invokes:verify-deploy.sh,run-all.sh
 test-deploy-freshness.sh	integration	invokes:deploy-headless.sh
 test-deploy-ledger-lib.sh	unit	-
@@ -171,6 +172,7 @@ test-milestone-review-handoff.sh	unit	-
 test-mint-dispatch-seq.sh	unit	-
 test-notification-matcher-parity.sh	unit	-
 test-option-render.sh	integration	references:deploy-headless.sh,verify-deploy.sh,run-all.sh (own classification comment naming all three, not a spawn)
+test-orchestrate-admit-held-task.sh	unit	-
 test-orchestrate-batch-admit.sh	unit	-
 test-orchestrate-batch-gate.sh	integration	invokes:verify-deploy.sh
 test-orchestrate-build-aux-dispatch.sh	unit	-
