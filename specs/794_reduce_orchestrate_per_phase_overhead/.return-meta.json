@@ -1,47 +1,11 @@
 {
-  "status": "researched",
-  "artifacts": [
-    {
-      "type": "report",
-      "path": "specs/794_reduce_orchestrate_per_phase_overhead/reports/01_phase-overhead-and-sizing.md",
-      "summary": "Confirms phase-sizing guidance (1-2hr ceiling, thematic grouping) is the root cause of phase over-fragmentation; confirms single-phase-per-dispatch is an emergent habit (phase-closure.md already permits multi-phase dispatch); identifies the unconditional phase-end handoff as the one template-driven (not crash-recovery-load-bearing) per-phase artifact; finds no current-core mandate for 'prediction record' or records/phaseN-logs/; treats cycle-level cost as derived rather than independently fixable."
-    }
-  ],
-  "next_steps": "Run /orchestrate 794 to create implementation plan",
+  "status": "in_progress",
+  "artifacts": [],
   "metadata": {
     "session_id": "sess_1797216243_7bfc54_794",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
   },
-  "dispatch_seq": 9,
-  "findings_count": 6,
-  "memory_candidates": [
-    {
-      "content": "agent-system/extensions/core/context/contracts/phase-closure.md's Stage 4 loop ('For each phase starting from resume point') explicitly has no cost-ordering and no stop condition other than 'all phases complete' or a genuine remaining-budget exhaustion -- multi-phase-per-dispatch is the designed-for path in standard mode, not prohibited. A single-phase-per-dispatch outcome observed in practice is evidence of per-phase overhead consuming the dispatch budget within one phase, not evidence of a contract restriction.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/794_reduce_orchestrate_per_phase_overhead/reports/01_phase-overhead-and-sizing.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["phase-closure", "multi-phase dispatch", "orchestrate", "per-phase overhead", "general-implementation-agent"]
-    },
-    {
-      "content": "general-implementation-agent.md's phase-end handoff (Stage 4D-iii) has zero production-script consumers (grep across agent-system/extensions/core/ for 'handoffs/phase-' finds only test files) -- it is read only by a successor agent's own judgment when a dispatch actually ends. Writing it unconditionally after every phase close, even when the same agent continues straight into the next phase, is pure overhead with no recovery benefit in that case.",
-      "category": "PATTERN",
-      "source_artifact": "specs/794_reduce_orchestrate_per_phase_overhead/reports/01_phase-overhead-and-sizing.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["phase-end handoff", "crash recovery", "load-bearing artifact", "general-implementation-agent", "progress file"]
-    },
-    {
-      "content": "agent-system/extensions/core/index-entries.json tracks only context/**.md documents (by registered 'path' entry), never agents/**.md files -- confirmed by grep finding zero index-entries.json rows for planner-agent.md or general-implementation-agent.md basenames. Editing an agents/*.md file never triggers the generate-context-line-counts.sh companion-surface obligation; only context/workflows/*.md, context/contracts/*.md etc. do.",
-      "category": "PATTERN",
-      "source_artifact": "specs/794_reduce_orchestrate_per_phase_overhead/reports/01_phase-overhead-and-sizing.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["index-entries.json", "generated surface", "line_count", "agents vs context", "companion surface"]
-    }
-  ],
-  "next": {
-    "verdict": "light_plan",
-    "rationale": "Three independent, non-overlapping file edits (task-breakdown.md, planner-agent.md, general-implementation-agent.md) with no real dependency order between them and one trailing line-count regen step -- enough structure to name edit sites and verification explicitly, but no genuine dependency waves warranting a phased plan.",
-    "evidence": ["3 files, each independently editable", "no ordering constraint between the sizing-guidance edit and the handoff-conditionality edit", "one coupled generated surface (index-entries.json line_count) resolved by a single trailing regen command, not a separate phase"]
-  }
+  "dispatch_seq": 10
 }
