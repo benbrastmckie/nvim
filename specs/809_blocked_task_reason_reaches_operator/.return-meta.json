@@ -1,40 +1,10 @@
 {
-  "status": "researched",
-  "artifacts": [
-    {
-      "type": "report",
-      "path": "specs/809_blocked_task_reason_reaches_operator/reports/01_blocked-reason-triage-fix.md",
-      "summary": "Localizes the fix to classifier line ~576 (converge the empty-dependencies blocked+mt row to needs_human, leave the outstanding-dependency row alone), the dispatch switch's silent skip|terminal|exit_partial catch-all (split skip into its own logging arm), and the two named test files (flip test-orchestrate-triage-classify.sh line 411, close the Group 13 coverage omission in test-orchestrate-cycle-plan.sh, add one end-to-end regression fixture)."
-    }
-  ],
-  "next_steps": "Run /orchestrate 809 to create implementation plan",
+  "status": "in_progress",
+  "dispatch_seq": 8,
   "metadata": {
-    "session_id": "sess_1797205600_935005_809",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 7
-  },
-  "memory_candidates": [
-    {
-      "content": "orchestrate-triage-classify.sh's blocked-status branch has TWO independent mt-vs-single-conditional ternaries (empty dependencies[], and dependency-still-outstanding), not one. Converging one does not imply converging the other: the outstanding-dependency row has a live, independent semantic justification (same-batch wait that can resolve without a human) and converging it would add a failed_tasks charge to a healthy in-progress wait every cycle. Treat these as two separately-decidable rows even though the file's header historically discussed them as one divergence.",
-      "category": "PATTERN",
-      "source_artifact": "specs/809_blocked_task_reason_reaches_operator/reports/01_blocked-reason-triage-fix.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["orchestrate-triage-classify", "blocked", "needs_human", "skip", "failed_tasks", "mt-engine"]
-    },
-    {
-      "content": "orchestrate-cycle-plan.sh's group-dispatch switch (case \"$g\" in) has a combined catch-all arm `skip|terminal|exit_partial|\"\")` that does a bare continue with zero observable output (no blocked[] row, no stderr log). terminal and exit_partial are deliberately inert, but skip can be reached by legitimate live-classifier rows (same-batch dependency wait, not-found entries, transitional/unknown status) that currently vanish with no trace. Splitting skip into its own arm with a stderr log line (task number, group, reason) adds observability with no JSON schema change and no risk to stdout-based test assertions.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/809_blocked_task_reason_reaches_operator/reports/01_blocked-reason-triage-fix.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["orchestrate-cycle-plan", "dispatch switch", "skip group", "silent fallthrough", "observability"]
-    }
-  ],
-  "next": {
-    "verdict": "light_plan",
-    "rationale": "Two one-line code changes plus mechanically localized test-file edits across four already-identified files; no open design question remains for a planner to resolve.",
-    "evidence": ["exact line numbers found for both defect sites", "exact test assertions to flip already located", "out-of-scope row explicitly distinguished and justified"]
-  },
-  "dispatch_seq": 1
+    "session_id": "sess_1797205600_935005",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

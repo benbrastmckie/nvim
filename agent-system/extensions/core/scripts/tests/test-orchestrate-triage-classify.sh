@@ -404,12 +404,12 @@ check_fixture "single" 125 "absent" "needs_human" \
 check_fixture "mt" 125 "absent" "needs_human" \
   "blocked, dependency abandoned -> needs_human cross-engine agreement"
 
-# --- (e) empty dependencies[] -- must never vacuously discharge; unchanged divergent shape:
-# skip (mt) / needs_human (single) ---
+# --- (e) empty dependencies[] -- must never vacuously discharge; converged, BOTH engines:
+# needs_human (mt) / needs_human (single) ---
 check_fixture "single" 127 "absent" "needs_human" \
   "blocked, empty dependencies[] -> needs_human (single, never vacuous discharge)"
-check_fixture "mt" 127 "absent" "skip" \
-  "blocked, empty dependencies[] -> skip (mt, never vacuous discharge)"
+check_fixture "mt" 127 "absent" "needs_human" \
+  "blocked, empty dependencies[] -> needs_human (mt, converged, never vacuous discharge)"
 
 # --- (f) discharged (dependency completed) but previous_status missing -- needs_human, BOTH
 # engines, never guesses the discharge target phase ---

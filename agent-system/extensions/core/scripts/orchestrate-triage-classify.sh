@@ -155,31 +155,37 @@
 # with no recorded `previous_status` never guesses — it stays `needs_human` with a reason naming
 # the gap.
 #
-# For the NON-discharged case (dependencies[] empty, a dependency still outstanding, a dependency
-# stuck non-completed-terminal, or handoff blockers present), the row STAYS the one that still
-# diverges, and this remains intentional: this is a DESIGN, not an undocumented assertion, because
-# both engines independently corroborate it in their own handlers rather than only in this shared
-# table — Stage 4's `#### State: blocked` handler contains no engine conditional at all (it always
-# escalates to a human), and Stage MT-4's table independently folds the non-discharged `blocked`
-# case into its generic `skip` group. Two handlers, written separately, already agree with the
-# classifier. Semantically: a solo invocation has no sibling task to make progress on, so
-# escalation is the only meaningful action for a block that has NOT resolved; a batch invocation
-# skips the still-blocked task so its siblings can proceed. Converging `single` to `skip` here
-# would introduce a new defect (a solo `/orchestrate` on a genuinely blocked task would do nothing
-# at all), not fix one. For the DISCHARGED case, by contrast, both engines converge on the SAME
-# `previous_status`-routed group: a solo invocation escalating a factually-resolved block to a
-# human is not a deliberate design, it is exactly the "bare assertion by one shared table" failure
-# mode named below, so `single` discriminates too rather than keeping its conservative default.
+# The empty-`dependencies[]` non-discharged row no longer diverges by engine: it returns
+# `needs_human` unconditionally now, agreeing with `orchestrate-cycle-plan.sh`'s degraded
+# fallback table (`blocked) triage_group[$t]="needs_human"`). The divergence this row used to
+# carry rested on a two-engine architecture in which a dedicated single-task engine's own Stage 4
+# `#### State: blocked` handler independently escalated every non-discharged blocked candidate to
+# a human, corroborating a `single`-needs_human / `mt`-skips split in this table rather than this
+# table asserting it alone. That engine is gone: `commands/orchestrate.md` records it as deleted,
+# and `skills/skill-orchestrate/SKILL.md` states one engine drives every invocation — "a single
+# task number is a batch of size one through the SAME four-move loop, no separate single-task
+# code path." The sole live caller of this script, `orchestrate-cycle-plan.sh`, always passes
+# `mt` (see its `triage_classify_args=(mt)`); the `engine:"single"` value this script still
+# accepts as an input parameter is exercised only by this file's own test fixtures, never by a
+# production code path with an independent handler of its own. With no second handler left to
+# corroborate it, the split this row used to assert was a bare assertion by one shared table, not
+# a design two independently-written handlers agreed on — so it is converged here, the same
+# resolution already applied to the discharged case above.
+#
+# The dependency-outstanding row (one or more deps still non-terminal, non-`"completed"`) keeps
+# its engine split, on semantic grounds independent of the retired dual-handler argument: a
+# same-batch dependency still in flight is not a dead end — a healthy chain resolves it as later
+# cycles complete those dependencies — so `mt` skips it, letting the batch keep making progress
+# without charging `failed_tasks` every cycle a dependency chain is still legitimately running.
+# `single` keeps `needs_human` for this row because, absent any live single-task caller to
+# exercise it at all, there is no basis for assuming it would ever see a later cycle in which the
+# dependency resolves — it stays the conservative value for schema stability, not because a
+# second handler still corroborates it.
+#
 # This narrows, but does not overturn, the archived `orchestrate_eligibility_not_status_gated`
 # report's Decision 3 ("blocked and unknown rows: leave unchanged") — `unknown` stays untouched;
-# `blocked` stays unconditional only for the non-discharged case. This is unlike the now-removed
-# `partial`-with-neither divergence, which was asserted only by this script and one prose
-# paragraph citing an untraceable historical decision — nothing else in the system independently
-# implemented it. The discriminator for any future audit of a table row: does the OTHER engine's
-# own handler implement the divergence in its own code, or does only this shared table assert it?
-# Independent implementation by both sides = design (keep it, documented, as here for the
-# non-discharged case); bare assertion by one shared table = defect (converge it, as was done for
-# `partial`, and as is now done for `blocked`'s discharged case).
+# `blocked` now diverges by engine only for the dependency-outstanding row, converged everywhere
+# else (both the discharged case and the empty-dependencies non-discharged case).
 #
 # Output: NDJSON on stdout, one compact JSON object per candidate, in input order (duplicates
 # preserved verbatim if given). Verdict schema (pinned as "orchestrate-triage-v1"; field order is
@@ -580,10 +586,9 @@ if verdicts=$(jq -n -c \
     ($dep_rows | map(select(.dep_status == "abandoned" or .dep_status == "expanded"))) as $dep_terminal_bad |
     ($dep_rows | map(select(.dep_status != "completed"))) as $dep_outstanding |
     if ($deps | length) == 0 then
-      ((if $engine == "mt" then "skip" else "needs_human" end)) as $grp |
-      {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:$grp,
+      {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:"needs_human",
        handoff_state:$hstate_out, blocker_count:$bc, handoff_age_min:$age,
-       reason:("task #" + ($c|tostring) + " is blocked with no tracked dependencies; likely externally or manually blocked (" + (if $engine == "mt" then "mt skips" else "single needs human" end) + ")")}
+       reason:("task #" + ($c|tostring) + " is blocked with no tracked dependencies; likely externally or manually blocked (needs human)")}
     elif ($dep_terminal_bad | length) > 0 then
       ($dep_terminal_bad | map((.dep|tostring) + " (" + .dep_status + ")") | join(", ")) as $bad_list |
       {"$schema":"orchestrate-triage-v1", task_number:$c, engine:$engine, status:$status, group:"needs_human",

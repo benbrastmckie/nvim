@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Wrote a two-phase light-tier implementation plan. Phase 1 converges orchestrate-triage-classify.sh's empty-dependencies blocked row (line 583) to an unconditional needs_human, rewrites the stale single/mt header justification against the single-engine facts in commands/orchestrate.md and skill-orchestrate/SKILL.md, and flips the line-411 fixture. Phase 2 (final, Verification Tier full) splits skip out of orchestrate-cycle-plan.sh's silent catch-all at line 3252 into its own logging arm and closes both test-orchestrate-cycle-plan.sh coverage gaps. Premise re-validation confirmed every carried figure, correcting the report's approximate row anchors from ~576/~587 to the live 583/594.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/809_blocked_task_reason_reaches_operator/plans/01_blocked-reason-triage-fix.md",
+      "summary": "Two-phase light-tier plan converging the blocked-row classification and adding the skip logging arm plus test coverage."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report whose line anchors were re-validated live; no further research, revision, or division needed.",
+    "evidence": [
+      "both defect sites confirmed at orchestrate-triage-classify.sh:583 and orchestrate-cycle-plan.sh:3252",
+      "both named test suites exist and copy their SUT from the source store, so no redeploy phase is needed",
+      "validate-artifact.sh PASSes the plan with one WARN-level size note"
+    ]
+  },
+  "dispatch_seq": 5
+}
