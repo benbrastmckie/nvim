@@ -4530,6 +4530,39 @@ else
   common_test_fail "stranded_suspected (T1b): expected stall_suspected=false, got '$(jqf ".stall_suspected")'"
 fi
 
+# Case T1-research (phase-aware suppression, negative): the EXACT SAME stranded lock/session/
+# quiescent-directory fixture shape as T1 above, but run with --phase research instead of
+# --phase implement. dispatch-strand-probe.sh now declines the stranded conjunction for
+# research/plan (both quiescence terms are structurally vacuous for those phases), so
+# stranded_suspected must stay false here even though every signal T1 relies on is identical --
+# proving the EARLY-capture probe call site threads --phase "$phase" through, not just the
+# probe script itself.
+common_test_info "=== stranded_suspected (T1-research): same stranded fixture, --phase research -> false ==="
+setup_sandbox
+write_state <<'EOF'
+{"active_projects":[{"project_number":712,"title":"strand probe research","status":"researching","task_type":"meta","next_artifact_number":1}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+commit_fixture
+mkdir -p "$WORKDIR/specs/712_strand_probe_research"
+write_lock_fixture "$WORKDIR/specs/712_strand_probe_research" 712 "sess_strand_t1r" 120
+write_session_registry_fixture "sess_strand_t1r" "$$" "[712]" 120
+echo "old, never touched since" > "$WORKDIR/specs/712_strand_probe_research/old.md"
+touch -d "$(minutes_ago_iso 120)" "$WORKDIR/specs/712_strand_probe_research/old.md"
+cat > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_0000000000_t1r.json" <<'EOF'
+{"detected_defects": [], "infra_failures": {}, "dispatch_seq": {"712": 1}, "dispatch_start_ts": {}}
+EOF
+t1r_ts="$(now_ts)"
+run_sut "specs/712_strand_probe_research" 712 --session sess_0000000000_t1r --phase research \
+  --task-type meta --agent general-research-agent --cycle-count 1 \
+  --transport-error false --force-invoked false --dispatch-start-ts "$t1r_ts" --dry-run
+t1r="$(jqf '.stranded_suspected')"
+if [ "$t1r" = "false" ]; then
+  common_test_pass "stranded_suspected (T1-research): same fixture that flags true under --phase implement stays false under --phase research"
+else
+  common_test_fail "stranded_suspected (T1-research): expected false, got '$t1r' (stderr: $LAST_STDERR)"
+fi
+
 # Case T2 (the false-positive regression, negative): identical stale-lock/session fixture, but
 # one artifact touched INSIDE the window -- must classify live, stranded_suspected=false. This
 # is the measured shape (two healthy tasks held-live at 32/41 minutes past a 30-minute
@@ -4913,11 +4946,12 @@ else
   common_test_pass "case (c): zero ADVISORY lines -- the implicit member resolved from the ARCHIVED --task-dir actually used, not an assumed active path"
 fi
 
-# task-ref-ok:begin category 6-adjacent: the "980"/"981" fixture numbers below, and the literal
-# "task 980"/"task 981" substrings asserted against stderr, are synthetic fixture data (candidate
-# numbers) exercising orchestrate-cycle-postflight.sh's own ERROR message shape, which literally
-# embeds "for task ${task_number}" -- never a citation of this repo's own ephemeral task tracker.
-# 980 and 981 are arbitrary and carry no relationship to any real specs/{NNN}_{SLUG}/ directory.
+# task-ref-ok:begin category 6-adjacent: the "980"/"981"/"982" fixture numbers below, and the
+# literal "task 980"/"task 981"/"task 982" substrings asserted against stderr, are synthetic
+# fixture data (candidate numbers) exercising orchestrate-cycle-postflight.sh's own ERROR message
+# shape, which literally embeds "for task ${task_number}" -- never a citation of this repo's own
+# ephemeral task tracker. 980, 981, and 982 are arbitrary and carry no relationship to any real
+# specs/{NNN}_{SLUG}/ directory.
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Case 980/981: WORK (i)'s new exit-code branch, verified with a STUBBED git-commit-scoped.sh so
 # every exit code is reachable deterministically rather than depending on a real git-add failure.

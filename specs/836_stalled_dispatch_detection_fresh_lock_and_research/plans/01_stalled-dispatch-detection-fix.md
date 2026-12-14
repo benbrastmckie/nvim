@@ -364,26 +364,26 @@ to `scripts/tests/run-all.sh` (declared below for exactly this contingency).
 
 ---
 
-### Phase 3: Thread --phase Through Postflight's Two Probe Call Sites [NOT STARTED]
+### Phase 3: Thread --phase Through Postflight's Two Probe Call Sites [COMPLETED]
 
 **Goal**: both of `orchestrate-cycle-postflight.sh`'s live-monitoring probe invocations pass the
 phase they already have in scope, so Phase 1's suppression actually takes effect where
 `stranded_suspected` is computed.
 
 **Tasks**:
-- [ ] Add `--phase "$phase"` to the early-capture probe call that computes `strand_probe_verdict`
-      before the lock is released.
-- [ ] Add `--phase "$phase"` to the `RECOVERY_DECLINED` corroboration probe call.
-- [ ] Leave `reconcile-task-status.sh`'s probe call UNCHANGED and pass it no `--phase` — a
+- [x] Add `--phase "$phase"` to the early-capture probe call that computes `strand_probe_verdict`
+      before the lock is released. *(completed)*
+- [x] Add `--phase "$phase"` to the `RECOVERY_DECLINED` corroboration probe call. *(completed)*
+- [x] Leave `reconcile-task-status.sh`'s probe call UNCHANGED and pass it no `--phase` — a
       session-start reconciliation context whose current behavior is already correct (research
       report, Findings and Decisions). Add a one-line comment at that call site recording that the
-      omission is deliberate, so a future reader does not "fix" it.
-- [ ] Update the two narrative comment blocks in `orchestrate-cycle-postflight.sh` that describe
+      omission is deliberate, so a future reader does not "fix" it. *(completed)*
+- [x] Update the two narrative comment blocks in `orchestrate-cycle-postflight.sh` that describe
       the probe's conjunction, so they name the phase-aware suppression rather than describing a
-      conjunction that no longer applies uniformly.
-- [ ] Add a case to `scripts/tests/test-orchestrate-cycle-postflight.sh` asserting that a research-
+      conjunction that no longer applies uniformly. *(completed)*
+- [x] Add a case to `scripts/tests/test-orchestrate-cycle-postflight.sh` asserting that a research-
       or plan-phase run does not set `stranded_suspected` on a fixture where an implement-phase run
-      of the same fixture does.
+      of the same fixture does. *(completed: case T1-research, mirrors T1's exact fixture)*
 
 **Timing**: 1.5 hours
 

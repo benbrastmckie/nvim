@@ -352,6 +352,10 @@ demote_stranded_status() {
           # Universal" subsection). Consult dispatch-strand-probe.sh's measured conjunction
           # (stale heartbeat AND artifact quiescence AND commit quiescence) rather than trusting
           # the lock line alone.
+          # DELIBERATELY no --phase here: this is a session-start reconciliation context, not
+          # the orchestrate lead's live-monitoring path, and its current (no-suppression)
+          # behavior is already correct for every phase here (see the stalled-dispatch-
+          # detection research report's Findings and Decisions) -- do not "fix" this omission.
           local probe_json probe_verdict
           probe_json=""
           if [[ -x "$SCRIPT_DIR/dispatch-strand-probe.sh" ]]; then

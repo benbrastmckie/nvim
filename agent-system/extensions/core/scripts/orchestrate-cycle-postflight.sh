@@ -257,10 +257,16 @@
 #     AND dispatch-strand-probe.sh's EARLY-captured verdict (captured before WORK (j) releases
 #     this task's lock, since the probe reads the SAME lock state the release call clears) is
 #     `stranded` -- the heartbeat-strand signature, never widened into stall_suspected's own
-#     trigger (separate field, separate name, by deliberate, on-the-record ruling). Phase-agnostic
-#     and NOT commit-gated, unlike stall_suspected: the measured total-loss instance this field
-#     exists for was a research dispatch with zero commits, which a commit-gated signal cannot
-#     see by construction. Pure advisory, same as stall_suspected/report_missing -- this exact
+#     trigger (separate field, separate name, by deliberate, on-the-record ruling). NOT
+#     commit-gated, unlike stall_suspected, but NO LONGER phase-agnostic: the probe call below
+#     passes `--phase "$phase"`, and for research/plan it declines the conjunction outright
+#     (returns `unknown`, never `stranded`) -- both quiescence terms are structurally vacuous for
+#     those two phases, so no threshold on the remaining heartbeat term could satisfy the
+#     conjunction principle. A research dispatch with zero commits (the measured total-loss
+#     instance that originally motivated a phase-agnostic heartbeat detector) is therefore no
+#     longer caught HERE; `orchestrate-dispatch-watchdog.sh`'s `outer_bound_reached` alert is the
+#     documented fallback signal for that case instead. Pure advisory, same as
+#     stall_suspected/report_missing -- this exact
 #     JSON field is never rewritten by the fold-in below. Consumer: this script's own WORK (o)
 #     block ORs a SEPARATE local copy of this field against the dispatch watchdog's own alert
 #     file (never this field itself) into the same re-prompt predicate stall_suspected already
@@ -1270,7 +1276,7 @@ else
             if [ "$have_outcome" != "true" ] && [ "$dispatch_start_ts" != "9999999999" ]; then
               if [ -x "${SCRIPT_DIR}/dispatch-strand-probe.sh" ]; then
                 rd_strand_probe_json=$(bash "${SCRIPT_DIR}/dispatch-strand-probe.sh" "$task_number" \
-                  --task-dir "$TASK_DIR" --repo-root "$PROJECT_ROOT" 2>/dev/null) || rd_strand_probe_json=""
+                  --phase "$phase" --task-dir "$TASK_DIR" --repo-root "$PROJECT_ROOT" 2>/dev/null) || rd_strand_probe_json=""
                 if [ -n "$rd_strand_probe_json" ]; then
                   rd_strand_verdict=$(echo "$rd_strand_probe_json" | jq -r '.verdict // "unknown"' 2>/dev/null) || rd_strand_verdict="unknown"
                 fi
@@ -2666,9 +2672,13 @@ if is_live && [ "$research_gate_failed" != "true" ]; then
   commit_attribution_note=""
   case "$commit_rc" in
     0) : ;; # clean commit; no output change
-    1)
-      # Benign: "nothing to commit" is indistinguishable from an ordinary no-op by design and
-      # MUST stay non-fatal — keep today's non-blocking wording verbatim, unchanged.
+    1) : ;; # benign "nothing to commit" no-op (git-commit-scoped.sh's exit 1 is reserved
+             # exclusively for this shape) — every phase-commit for this task already landed,
+             # so this is the ordinary, silent, fully-expected case. No output.
+    10)
+      # Genuine commit failure (git-commit-scoped.sh's exit 10): a refused or failed commit
+      # attempt, no commit created. Distinct from exit 1's benign no-op above — this is the
+      # shape that actually warrants a loud, non-blocking notice.
       echo "${notice_prefix} WARNING: commit failed for task ${task_number} (non-blocking) — proceeding to lock release." >&2
       ;;
     2|3|4|5|6)
@@ -2827,7 +2837,7 @@ fi
 strand_probe_verdict="unknown"
 if [ -x "${SCRIPT_DIR}/dispatch-strand-probe.sh" ]; then
   strand_probe_json=$(bash "${SCRIPT_DIR}/dispatch-strand-probe.sh" "$task_number" \
-    --task-dir "$TASK_DIR" --repo-root "$PROJECT_ROOT" 2>/dev/null) || strand_probe_json=""
+    --phase "$phase" --task-dir "$TASK_DIR" --repo-root "$PROJECT_ROOT" 2>/dev/null) || strand_probe_json=""
   if [ -n "$strand_probe_json" ]; then
     strand_probe_verdict=$(echo "$strand_probe_json" | jq -r '.verdict // "unknown"' 2>/dev/null) || strand_probe_verdict="unknown"
   fi
@@ -3043,13 +3053,21 @@ fi
 # quiescence) -- this block only gates that verdict on the same "no outcome" precondition
 # stall_suspected uses, never re-deriving staleness of its own.
 #
-# DELIBERATELY NOT stall_suspected's commit-gated trigger, and not restricted to plan/implement:
-# stall_suspected requires at least one commit inside the dispatch window, which is exactly the
-# signature of an abandoned wrap-up AFTER real work landed. The measured total-loss instance this
-# field exists for was a RESEARCH dispatch with ZERO commits -- its entire contribution was one
-# sentence of returned text, no report, no commit, nothing for a commit-gated signal to see. A
-# heartbeat-based detector has no such blind spot: the stale heartbeat itself is the signal, not
-# a side effect of work already landing. Phase-agnostic for the same reason.
+# DELIBERATELY NOT stall_suspected's commit-gated trigger: stall_suspected requires at least one
+# commit inside the dispatch window, which is exactly the signature of an abandoned wrap-up
+# AFTER real work landed. A heartbeat-based detector has no such blind spot: the stale heartbeat
+# itself is the signal, not a side effect of work already landing. HOWEVER, this is NO LONGER
+# phase-agnostic as originally designed: the EARLY-capture probe call above now passes
+# `--phase "$phase"`, and dispatch-strand-probe.sh declines the conjunction for research/plan
+# (returns `unknown`, never `stranded`) -- both quiescence terms are vacuous for those two
+# phases (neither writes an artifact or commits until it finishes), so a stale heartbeat alone
+# cannot discriminate a genuinely stranded dispatch from a healthy long round. The RESEARCH
+# dispatch with ZERO commits that originally motivated this field's phase-agnostic design (one
+# sentence of returned text, no report, no commit -- a true total loss, not the Gap-B false
+# alarm this suppression exists to prevent) is consequently no longer detectable through THIS
+# field for research/plan; `orchestrate-dispatch-watchdog.sh`'s `outer_bound_reached` alert
+# (itself now also resolving via `.return-meta.json` rather than the handoff-only read that
+# produced its own research-only false-alarm path) is the honest fallback for those two phases.
 #
 # DELIBERATE NON-WIDENING of stall_suspected: this is a SEPARATE field, never an added disjunct
 # to stall_suspected's own trigger expression (see that field's own comment for the prior,
