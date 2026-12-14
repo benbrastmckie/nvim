@@ -56,7 +56,7 @@
 # USAGE:
 #   orchestrate-dispatch-watchdog.sh --session SID --alert-file PATH \
 #       [--poll-interval SEC] [--outer-bound SEC] [--repo-root DIR] \
-#       TASK:DISPATCH_SEQ [TASK:DISPATCH_SEQ ...]
+#       TASK:DISPATCH_SEQ[:PHASE] [TASK:DISPATCH_SEQ[:PHASE] ...]
 #
 #   --session SID       Required. This cycle's orchestrator session id, recorded on every alert
 #                        row for traceability.
@@ -68,8 +68,15 @@
 #                        wall-clock, well above the probe's own quiescence thresholds).
 #   --repo-root DIR      Optional. Overrides repo-root resolution (mirrors every other
 #                        scripts/*.sh caller's convention).
-#   TASK:DISPATCH_SEQ    One or more bare task numbers, each paired with the dispatch_seq this
-#                        cycle minted for it (colon-separated, no spaces). At least one required.
+#   TASK:DISPATCH_SEQ[:PHASE]  One or more bare task numbers, each paired with the dispatch_seq
+#                        this cycle minted for it (colon-separated, no spaces). At least one
+#                        required. The optional third field is one of research|plan|implement|aux
+#                        (dispatch-strand-probe.sh's own phase vocabulary) -- when present, it is
+#                        passed to that probe as `--phase`, enabling the phase-aware suppression
+#                        of the `stranded` verdict for research/plan (both quiescence terms are
+#                        structurally vacuous for those two phases). A two-field pair (no phase)
+#                        remains valid and polls exactly as before this field was added -- no
+#                        flag day.
 #
 # BEHAVIOR: polls dispatch-strand-probe.sh for every task once per --poll-interval, until EITHER
 # a `stranded` verdict is observed for some task (acts on the FIRST one found: writes one alert
@@ -83,13 +90,25 @@
 #
 # THE OUTER BOUND NEVER ENDS THE WATCH SILENTLY: reaching --outer-bound with no stranded verdict
 # observed does NOT by itself mean every dispatch resolved safely -- it means this watchdog
-# stopped looking. For every task still UNRESOLVED at the bound (`dispatch_resolved` below finds
-# no `.orchestrator-handoff.json` carrying THIS cycle's own minted dispatch_seq) and not already
-# alerted, one `outer_bound_reached` alert row is written (verdict-discriminated from
-# `stranded`: it means "we stopped watching with the dispatch still open", not "we observed
-# stranding") and a loud operator-visible line is printed. A task whose dispatch IS resolved by
-# the bound (or already alerted) contributes no row and no line -- a long but healthy batch
-# never produces a false alert.
+# stopped looking. For every task still UNRESOLVED at the bound (`dispatch_resolved` below
+# resolves via dispatch-return-meta-probe.sh's own 5-value resolution against THIS cycle's own
+# minted dispatch_seq, not via `.orchestrator-handoff.json` alone -- see "RESOLUTION CARRIER"
+# below) and not already alerted, one `outer_bound_reached` alert row is written
+# (verdict-discriminated from `stranded`: it means "we stopped watching with the dispatch still
+# open", not "we observed stranding") and a loud operator-visible line is printed. A task whose
+# dispatch IS resolved by the bound (or already alerted) contributes no row and no line -- a long
+# but healthy batch never produces a false alert.
+#
+# RESOLUTION CARRIER (why not .orchestrator-handoff.json alone): a research dispatch never
+# writes that file at all (agents/general-research-agent.md forbids it outright), so a
+# handoff-only reader of `dispatch_resolved` can only ever report "absent" for a research
+# dispatch, indistinguishable from "never happened" -- this was a measured false-alarm path
+# (`outer_bound_reached` fired for every long-but-healthy research dispatch). `.return-meta.json`
+# is written by every agent at Stage 0 (`in_progress`) and rewritten at the terminal stage
+# immediately after the artifact, across research/plan/implement alike, so
+# `dispatch-return-meta-probe.sh`'s read of it is the universal resolution carrier.
+# `.orchestrator-handoff.json` is retained only as a SECONDARY, informational signal inside
+# `dispatch_resolved` (never the resolved/not-resolved decision itself) -- see that function.
 #
 # Exit codes:
 #   0 - outer bound reached with every task resolved or already alerted (no row written), or all
@@ -304,6 +323,11 @@ if [ ! -f "$PROBE" ]; then
   echo "error: required collaborator dispatch-strand-probe.sh not found alongside $0" >&2
   exit 2
 fi
+RETURN_META_PROBE="${SCRIPT_DIR}/dispatch-return-meta-probe.sh"
+if [ ! -f "$RETURN_META_PROBE" ]; then
+  echo "error: required collaborator dispatch-return-meta-probe.sh not found alongside $0" >&2
+  exit 2
+fi
 
 case "$ALERT_FILE" in
   /*) ;;
@@ -313,15 +337,24 @@ mkdir -p "$(dirname "$ALERT_FILE")" 2>/dev/null || true
 
 declare -a TASKS=()
 declare -A DISPATCH_SEQ_OF=()
+declare -A PHASE_OF=()
 for pair in "${TASK_PAIRS[@]}"; do
-  if [[ ! "$pair" =~ ^[0-9]+:[0-9]+$ ]]; then
-    echo "error: malformed TASK:DISPATCH_SEQ pair: $pair (expected e.g. 610:20)" >&2
+  if [[ ! "$pair" =~ ^[0-9]+:[0-9]+(:(research|plan|implement|aux))?$ ]]; then
+    echo "error: malformed TASK:DISPATCH_SEQ[:PHASE] pair: $pair (expected e.g. 610:20 or 610:20:implement; the optional third field must be one of research|plan|implement|aux)" >&2
     exit 2
   fi
   tnum="${pair%%:*}"
-  dseq="${pair##*:}"
+  rest="${pair#*:}"
+  if [[ "$rest" == *:* ]]; then
+    dseq="${rest%%:*}"
+    pfield="${rest#*:}"
+  else
+    dseq="$rest"
+    pfield=""
+  fi
   TASKS+=("$tnum")
   DISPATCH_SEQ_OF["$tnum"]="$dseq"
+  [ -n "$pfield" ] && PHASE_OF["$tnum"]="$pfield"
 done
 
 # Idempotency: a {task, dispatch_seq} pair already present in the alert file is never
@@ -352,37 +385,52 @@ write_alert() {
 }
 
 # ─── dispatch_resolved <task_number> <dispatch_seq> ────────────────────────────────────────────
-# Prints nothing and returns 0 when this task's dispatch is RESOLVED: its task directory resolves
-# via task_lookup_entry/task_lookup_dir (the archive-aware lookup -- never a hand-rolled
-# `jq '.active_projects[] | select(...)'`, which lint-task-lookup-adoption.sh refuses) AND that
-# directory's `.orchestrator-handoff.json` exists AND its `.dispatch_seq` equals the seq THIS
-# cycle minted for this task (meaning postflight already landed the result for THIS dispatch, not
-# a stale prior one). Otherwise prints exactly one reason token on stdout (`handoff_absent` or
-# `handoff_dispatch_seq_stale`) and returns 1. Fail-closed throughout: an unresolvable task
-# directory, a missing project_name, or a missing handoff file are all folded into
-# `handoff_absent` -- never silently treated as resolved.
+# Prints nothing and returns 0 when this task's dispatch is RESOLVED: dispatch-return-meta-probe.sh
+# (the universal `.return-meta.json`-based resolution carrier -- see this script's header
+# "RESOLUTION CARRIER" paragraph) reports `resolution == "resolved"` for this task at the
+# dispatch_seq THIS cycle minted for it. Otherwise prints one reason token on stdout --
+# `return_meta_<resolution>` (one of `return_meta_not_terminal`, `return_meta_seq_stale`,
+# `return_meta_absent`, `return_meta_unknown`), optionally suffixed with
+# `;handoff_dispatch_seq_stale=<seq>` when `.orchestrator-handoff.json` is ALSO present and names
+# a DIFFERENT dispatch_seq than expected -- a SECONDARY, purely informational enrichment (never
+# the resolved/not-resolved decision itself, and never consulted at all for a research dispatch,
+# which structurally never writes that file) -- and returns 1. Fail-closed throughout: an
+# unresolvable task directory, a missing/unparseable `.return-meta.json`, or any other ambiguity
+# all fold into a `return_meta_unknown`/`return_meta_absent` reason token -- never silently
+# treated as resolved.
 dispatch_resolved() {
   local tnum="$1" dseq="$2"
+  local rm_json rm_resolution reason
   local state_file task_entry project_name task_dir_rel task_dir handoff_file actual_seq
+  rm_json="$(bash "$RETURN_META_PROBE" "$tnum" --dispatch-seq "$dseq" --repo-root "$PROJECT_ROOT" 2>/dev/null)" || rm_json=""
+  rm_resolution="unknown"
+  if [ -n "$rm_json" ]; then
+    rm_resolution="$(jq -r '.resolution // "unknown"' <<<"$rm_json" 2>/dev/null)" || rm_resolution="unknown"
+  fi
+  if [ "$rm_resolution" = "resolved" ]; then
+    return 0
+  fi
+  reason="return_meta_${rm_resolution}"
+
+  # SECONDARY SIGNAL (enrichment only -- see this function's own header paragraph): a present
+  # handoff naming a dispatch_seq other than the one expected adds a detail the return-meta
+  # resolution token does not carry on its own. Never promotes a non-resolved verdict to
+  # resolved, and simply contributes nothing when no handoff exists (the research case).
   state_file="$PROJECT_ROOT/specs/state.json"
   task_entry="$(task_lookup_entry "$tnum" "$state_file" 2>/dev/null)"
   project_name="$(echo "${task_entry:-}" | jq -r '.project_name // empty' 2>/dev/null)"
-  if [ -z "$project_name" ]; then
-    echo "handoff_absent"
-    return 1
+  if [ -n "$project_name" ]; then
+    task_dir_rel="$(task_lookup_dir "$tnum" "$project_name" "$PROJECT_ROOT" 2>/dev/null)"
+    task_dir="$PROJECT_ROOT/$task_dir_rel"
+    handoff_file="$task_dir/.orchestrator-handoff.json"
+    if [ -f "$handoff_file" ]; then
+      actual_seq="$(jq -r '.dispatch_seq // empty' "$handoff_file" 2>/dev/null)"
+      if [ -n "$actual_seq" ] && [ "$actual_seq" != "$dseq" ]; then
+        reason="${reason};handoff_dispatch_seq_stale=${actual_seq}"
+      fi
+    fi
   fi
-  task_dir_rel="$(task_lookup_dir "$tnum" "$project_name" "$PROJECT_ROOT" 2>/dev/null)"
-  task_dir="$PROJECT_ROOT/$task_dir_rel"
-  handoff_file="$task_dir/.orchestrator-handoff.json"
-  if [ ! -f "$handoff_file" ]; then
-    echo "handoff_absent"
-    return 1
-  fi
-  actual_seq="$(jq -r '.dispatch_seq // empty' "$handoff_file" 2>/dev/null)"
-  if [ -n "$actual_seq" ] && [ "$actual_seq" = "$dseq" ]; then
-    return 0
-  fi
-  echo "handoff_dispatch_seq_stale"
+  echo "$reason"
   return 1
 }
 
@@ -399,7 +447,9 @@ if [ "${_WATCHDOG_INTERNAL_SWEEP_LOOP:-0}" = "1" ]; then
       if alert_already_present "$tnum" "$dseq"; then
         continue
       fi
-      probe_out="$(bash "$PROBE" "$tnum" --repo-root "$PROJECT_ROOT" 2>/dev/null)"
+      phase_flag=()
+      [ -n "${PHASE_OF[$tnum]:-}" ] && phase_flag=(--phase "${PHASE_OF[$tnum]}")
+      probe_out="$(bash "$PROBE" "$tnum" "${phase_flag[@]}" --repo-root "$PROJECT_ROOT" 2>/dev/null)"
       verdict="$(jq -r '.verdict // "unknown"' <<<"$probe_out" 2>/dev/null)"
       if [ "$verdict" = "stranded" ]; then
         heartbeat_age="$(jq -r '.heartbeat_age_min // ""' <<<"$probe_out" 2>/dev/null)"

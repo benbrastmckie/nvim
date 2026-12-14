@@ -417,7 +417,7 @@ phase they already have in scope, so Phase 1's suppression actually takes effect
 
 ---
 
-### Phase 4: Watchdog Phase Input and Return-Metadata Resolution [NOT STARTED]
+### Phase 4: Watchdog Phase Input and Return-Metadata Resolution [COMPLETED]
 
 **Goal**: `orchestrate-dispatch-watchdog.sh` learns each polled task's phase (so it can pass
 `--phase` to the probe) and resolves a dispatch via `.return-meta.json` rather than via
@@ -425,32 +425,38 @@ phase they already have in scope, so Phase 1's suppression actually takes effect
 path this plan names above.
 
 **Tasks**:
-- [ ] Widen the positional grammar from `TASK:DISPATCH_SEQ` to `TASK:DISPATCH_SEQ[:PHASE]`, keeping
+- [x] Widen the positional grammar from `TASK:DISPATCH_SEQ` to `TASK:DISPATCH_SEQ[:PHASE]`, keeping
       the two-field form VALID (no flag day). Extend the `^[0-9]+:[0-9]+$` validation regex to
       accept an optional third field drawn from the probe's own phase vocabulary, and reject any
-      other third-field value with the existing malformed-pair `exit 2`.
-- [ ] Record each task's phase in a `PHASE_OF[$tnum]` map beside the existing
+      other third-field value with the existing malformed-pair `exit 2`. *(completed)*
+- [x] Record each task's phase in a `PHASE_OF[$tnum]` map beside the existing
       `DISPATCH_SEQ_OF[$tnum]`, and pass `--phase "${PHASE_OF[$tnum]}"` to the probe in the internal
-      sweep loop when a phase is known; omit the flag entirely when it is not.
-- [ ] Re-exec the internal sweep loop with `"${TASK_PAIRS[@]}"` unchanged so the third field
-      survives the `timeout`-wrapped re-exec.
-- [ ] Rewrite `dispatch_resolved()` to consult `dispatch-return-meta-probe.sh` (invoked as a
+      sweep loop when a phase is known; omit the flag entirely when it is not. *(completed)*
+- [x] Re-exec the internal sweep loop with `"${TASK_PAIRS[@]}"` unchanged so the third field
+      survives the `timeout`-wrapped re-exec. *(completed: no code change needed -- TASK_PAIRS is
+      passed through verbatim already)*
+- [x] Rewrite `dispatch_resolved()` to consult `dispatch-return-meta-probe.sh` (invoked as a
       sibling collaborator, exactly as `$PROBE` already is, with the same missing-collaborator
       `exit 2` guard): `resolution == resolved` returns 0; otherwise print the probe's own
       resolution token as the reason and return 1. Retain the handoff read as a secondary signal
       only where it adds information, and ensure every failure mode still folds to a reason token
-      rather than being silently treated as resolved.
-- [ ] Update the reason-token vocabulary in the script header and in the `outer_bound_reached`
-      evidence array so an alert names which carrier reported unresolved.
-- [ ] Update `skills/skill-orchestrate/SKILL.md`'s watchdog-launch `pairs` builder to emit the
+      rather than being silently treated as resolved. *(completed)*
+- [x] Update the reason-token vocabulary in the script header and in the `outer_bound_reached`
+      evidence array so an alert names which carrier reported unresolved. *(completed)*
+- [x] Update `skills/skill-orchestrate/SKILL.md`'s watchdog-launch `pairs` builder to emit the
       third field: the `jq` expression currently producing `"\(.task):\($mt[0].dispatch_seq[...])"`
       gains the dispatch's own phase. Re-read `SKILL.md` immediately before this edit (sibling
-      territory overlap) and stage only this hunk.
-- [ ] Extend `scripts/tests/test-orchestrate-dispatch-watchdog.sh`: a three-field pair parses and
+      territory overlap) and stage only this hunk. *(completed: re-read immediately before
+      editing; confirmed `.dispatch[].phase` is always one of research/plan/implement by
+      construction per orchestrate-cycle-plan.sh's own Decision 2 comment, so the emitted third
+      field is always valid against the watchdog's new regex)*
+- [x] Extend `scripts/tests/test-orchestrate-dispatch-watchdog.sh`: a three-field pair parses and
       reaches the probe with `--phase`; a two-field pair still parses and reaches it without;
       a bad third field exits 2; `dispatch_resolved` returns 0 on a terminal `.return-meta.json` at
       the expected seq and 1 with the right reason token for each of `not_terminal`, `seq_stale`,
       and `absent` — including the research case where no `.orchestrator-handoff.json` exists at all.
+      *(completed: 26/26 passing, including new Cases 10 and 11 and extended usage-error checks;
+      dispatch-return-meta-probe.sh copied in as the real, un-stubbed collaborator)*
 
 **Timing**: 2 hours
 

@@ -97,6 +97,7 @@
         "agent-system/extensions/core/scripts/git-commit-scoped.sh",
         "agent-system/extensions/core/scripts/lib/redeploy-checkpoint-lib.sh",
         "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+        "agent-system/extensions/core/scripts/tests/run-all.sh",
         "agent-system/extensions/core/scripts/tests/suite-selection-map.data",
         "agent-system/extensions/core/scripts/tests/test-audit-task-proposals.sh",
         "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh",

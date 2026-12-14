@@ -39,7 +39,8 @@ SRC_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 PASSED=0
 FAILED=0
 
-for req in orchestrate-dispatch-watchdog.sh deploy-root-guard.sh lib/common.sh lib/task-lookup-lib.sh; do
+for req in orchestrate-dispatch-watchdog.sh deploy-root-guard.sh lib/common.sh lib/task-lookup-lib.sh \
+           dispatch-return-meta-probe.sh lib/return-meta-status-vocabulary.sh; do
   if [ ! -f "$SRC_DIR/$req" ]; then
     echo "ERROR: expected $req alongside this suite's sibling scripts dir ($SRC_DIR)" >&2
     exit 2
@@ -51,11 +52,17 @@ cleanup() { [ -n "${TMPROOT:-}" ] && [ -d "$TMPROOT" ] && rm -rf "$TMPROOT"; }
 trap cleanup EXIT
 
 mkdir -p "$TMPROOT/.claude/scripts/lib" "$TMPROOT/specs/.orchestration"
-for f in orchestrate-dispatch-watchdog.sh deploy-root-guard.sh lib/common.sh lib/task-lookup-lib.sh; do
+# dispatch-return-meta-probe.sh is copied as the REAL script, never stubbed: it is cheap, pure
+# jq/bash, with no process-liveness concerns of its own, and dispatch_resolved()'s actual
+# .return-meta.json-reading behavior is exactly what this suite's Case 11 below needs to
+# exercise. Only dispatch-strand-probe.sh (further below) is stubbed -- its own correctness is
+# already proven by test-dispatch-strand-probe.sh; this suite tests the WATCHDOG's own logic.
+for f in orchestrate-dispatch-watchdog.sh deploy-root-guard.sh lib/common.sh lib/task-lookup-lib.sh \
+         dispatch-return-meta-probe.sh lib/return-meta-status-vocabulary.sh; do
   mkdir -p "$TMPROOT/.claude/scripts/$(dirname "$f")"
   cp "$SRC_DIR/$f" "$TMPROOT/.claude/scripts/$f"
 done
-chmod +x "$TMPROOT/.claude/scripts/orchestrate-dispatch-watchdog.sh"
+chmod +x "$TMPROOT/.claude/scripts/orchestrate-dispatch-watchdog.sh" "$TMPROOT/.claude/scripts/dispatch-return-meta-probe.sh"
 
 # Minimal specs/state.json plus a per-fixture-task directory, so dispatch_resolved's
 # task_lookup_entry/task_lookup_dir calls resolve a real (if empty) task directory instead of
@@ -88,13 +95,35 @@ clear_handoff() {
   rm -f "$TMPROOT/specs/${tnum}_fixture${tnum}/.orchestrator-handoff.json"
 }
 
+# write_return_meta <task_number> <status> <dispatch_seq> -- gives that fixture task directory a
+# `.return-meta.json` carrying the given status/dispatch_seq, the PRIMARY signal
+# dispatch_resolved() now reads (via dispatch-return-meta-probe.sh, the real, un-stubbed
+# collaborator). `clear_return_meta` removes it (the "absent" case -- also the research-dispatch
+# shape, which never writes .orchestrator-handoff.json at all).
+write_return_meta() {
+  local tnum="$1" status="$2" dseq="$3"
+  jq -nc --arg status "$status" --argjson dseq "$dseq" '{status: $status, dispatch_seq: $dseq}' \
+    > "$TMPROOT/specs/${tnum}_fixture${tnum}/.return-meta.json"
+}
+clear_return_meta() {
+  local tnum="$1"
+  rm -f "$TMPROOT/specs/${tnum}_fixture${tnum}/.return-meta.json"
+}
+
 # Stub probe: emits a canned verdict for every task, controlled by $STUB_VERDICT (default
 # "live"). Mirrors dispatch-strand-probe.sh's own one-compact-JSON-line-per-call contract so the
-# watchdog's jq parsing is exercised against the real shape.
+# watchdog's jq parsing is exercised against the real shape. ALSO appends every argument it was
+# called with to $PROBE_CALL_LOG (when set) -- Case 10 below uses this to prove the watchdog's
+# internal sweep loop actually threads `--phase` through to this collaborator for a 3-field pair
+# and omits it entirely for a 2-field pair, rather than asserting on the (stubbed, and therefore
+# uninformative on its own) verdict value alone.
 cat > "$TMPROOT/.claude/scripts/dispatch-strand-probe.sh" <<'PROBE_EOF'
 #!/usr/bin/env bash
 tnum="${1:-0}"
 verdict="${STUB_VERDICT:-live}"
+if [ -n "${PROBE_CALL_LOG:-}" ]; then
+  printf '%s\n' "$*" >> "$PROBE_CALL_LOG"
+fi
 echo "{\"task\": ${tnum}, \"verdict\": \"${verdict}\", \"heartbeat_age_min\": 45, \"evidence\": [\"stub\"]}"
 exit 0
 PROBE_EOF
@@ -131,6 +160,7 @@ fi
 # verdict was ever observed).
 rm -f "$ALERT_FILE"
 clear_handoff 602
+clear_return_meta 602
 start_epoch="$(date -u +%s)"
 out="$(run_watchdog live 1 3 602:1 2>&1)"
 rc=$?
@@ -150,7 +180,7 @@ fi
 # --- Case 2b: live verdict, RESOLVED dispatch at the outer bound -> no row, clean exit 0 ---
 # (a long but healthy batch never produces a false alert).
 rm -f "$ALERT_FILE"
-write_resolved_handoff 602 1
+write_return_meta 602 implemented 1
 out="$(run_watchdog live 1 3 602:1 2>&1)"
 rc=$?
 if [ "$rc" -eq 0 ]; then
@@ -164,10 +194,12 @@ else
   common_test_fail "live verdict, resolved: unexpected alert row written" "$(cat "$ALERT_FILE")"
 fi
 clear_handoff 602
+clear_return_meta 602
 
 # --- Case 3: unknown verdict, UNRESOLVED dispatch -> outer_bound_reached row, exit 3 -------
 rm -f "$ALERT_FILE"
 clear_handoff 603
+clear_return_meta 603
 out="$(run_watchdog unknown 1 3 603:1 2>&1)"
 rc=$?
 if [ "$rc" -eq 3 ] && [ -f "$ALERT_FILE" ] && [ "$(jq -c 'select(.task == 603 and .dispatch_seq == 1 and .verdict == "outer_bound_reached")' "$ALERT_FILE" | wc -l)" -eq 1 ]; then
@@ -234,6 +266,120 @@ if bash "$WATCHDOG" --session s --alert-file "$ALERT_FILE" --repo-root "$TMPROOT
 else
   rc=$?
   [ "$rc" -eq 2 ] && common_test_pass "usage: malformed TASK:DISPATCH_SEQ exits 2" || common_test_fail "usage: malformed pair exited $rc, expected 2"
+fi
+# A valid two-field pair still parses (no flag day) -- exercised implicitly by every case above,
+# which all use the two-field form; this is a direct, explicit check tied to usage parsing.
+if bash "$WATCHDOG" --session s --alert-file "$ALERT_FILE" --repo-root "$TMPROOT" --outer-bound 1 --poll-interval 1 601:1 >/dev/null 2>&1; then
+  : # exit code depends on the stub's default verdict; parsing itself is what this case checks.
+fi
+rc=$?
+if [ "$rc" -ne 2 ]; then
+  common_test_pass "usage: a valid two-field pair still parses (no flag day)"
+else
+  common_test_fail "usage: a valid two-field pair was rejected as malformed (rc=2)"
+fi
+# A valid three-field pair (the new :PHASE form) parses without a usage error.
+rc=0
+bash "$WATCHDOG" --session s --alert-file "$ALERT_FILE" --repo-root "$TMPROOT" --outer-bound 1 --poll-interval 1 601:1:implement >/dev/null 2>&1 || rc=$?
+if [ "$rc" -ne 2 ]; then
+  common_test_pass "usage: a valid three-field TASK:DISPATCH_SEQ:PHASE pair parses"
+else
+  common_test_fail "usage: a valid three-field pair was rejected as malformed (rc=2)"
+fi
+# A bad third field is a usage error, exit 2 -- never a silent fallback.
+if bash "$WATCHDOG" --session s --alert-file "$ALERT_FILE" --repo-root "$TMPROOT" 601:1:bogus >/dev/null 2>&1; then
+  common_test_fail "usage: a bad third field (not research|plan|implement|aux) should exit nonzero"
+else
+  rc=$?
+  [ "$rc" -eq 2 ] && common_test_pass "usage: a bad third field exits 2" || common_test_fail "usage: bad third field exited $rc, expected 2"
+fi
+
+# --- Case 10: --phase pass-through -- a three-field pair reaches dispatch-strand-probe.sh with
+# --phase; a two-field pair reaches it with no --phase at all. Asserted against the stub's own
+# recorded call log, not against the (otherwise uninformative, since it is stubbed) verdict. ---
+rm -f "$ALERT_FILE"
+PROBE_LOG_3FIELD="$TMPROOT/probe-calls-3field.log"
+rm -f "$PROBE_LOG_3FIELD"
+export PROBE_CALL_LOG="$PROBE_LOG_3FIELD"
+run_watchdog live 1 2 601:1:implement >/dev/null 2>&1
+unset PROBE_CALL_LOG
+if grep -qE -- '--phase implement' "$PROBE_LOG_3FIELD" 2>/dev/null; then
+  common_test_pass "--phase pass-through: a three-field pair (601:1:implement) reaches the probe with --phase implement"
+else
+  common_test_fail "--phase pass-through: expected '--phase implement' in the probe's recorded call log" "$(cat "$PROBE_LOG_3FIELD" 2>/dev/null)"
+fi
+
+rm -f "$ALERT_FILE"
+PROBE_LOG_2FIELD="$TMPROOT/probe-calls-2field.log"
+rm -f "$PROBE_LOG_2FIELD"
+export PROBE_CALL_LOG="$PROBE_LOG_2FIELD"
+run_watchdog live 1 2 601:1 >/dev/null 2>&1
+unset PROBE_CALL_LOG
+if [ -f "$PROBE_LOG_2FIELD" ] && ! grep -qE -- '--phase' "$PROBE_LOG_2FIELD" 2>/dev/null; then
+  common_test_pass "--phase pass-through: a two-field pair (601:1, no phase) reaches the probe with no --phase flag at all"
+else
+  common_test_fail "--phase pass-through: expected no '--phase' in the probe's recorded call log for a two-field pair" "$(cat "$PROBE_LOG_2FIELD" 2>/dev/null)"
+fi
+
+# --- Case 11: dispatch_resolved()'s five reason-token outcomes, via the REAL (un-stubbed)
+# dispatch-return-meta-probe.sh reading real .return-meta.json fixtures -- the outer-bound path
+# is used as the observation point, since dispatch_resolved() is a private function with no
+# direct CLI surface of its own. ---------------------------------------------------------------
+common_test_info "=== Case 11: dispatch_resolved() reason-token coverage ==="
+
+# (a) resolved: a terminal status ("implemented") at the matching seq -> clean exit 0, no row.
+rm -f "$ALERT_FILE"
+write_return_meta 604 implemented 1
+clear_handoff 604
+out="$(run_watchdog live 1 2 604:1 2>&1)"
+rc=$?
+if [ "$rc" -eq 0 ] && { [ ! -f "$ALERT_FILE" ] || [ "$(wc -l < "$ALERT_FILE" 2>/dev/null || echo 0)" -eq 0 ]; }; then
+  common_test_pass "Case 11(a) resolved: terminal status at matching seq -> exit 0, no row"
+else
+  common_test_fail "Case 11(a) resolved: expected exit 0 and no row, got rc=$rc" "$out $(cat "$ALERT_FILE" 2>/dev/null)"
+fi
+clear_return_meta 604
+
+# (b) not_terminal: "in_progress" at the matching seq -> outer_bound_reached, evidence names
+# return_meta_not_terminal.
+rm -f "$ALERT_FILE"
+write_return_meta 604 in_progress 1
+out="$(run_watchdog live 1 2 604:1 2>&1)"
+if [ -f "$ALERT_FILE" ] && [ "$(jq -c 'select(.task == 604 and .verdict == "outer_bound_reached" and (.evidence | index("return_meta_not_terminal") != null))' "$ALERT_FILE" | wc -l)" -eq 1 ]; then
+  common_test_pass "Case 11(b) not_terminal: in_progress at matching seq -> outer_bound_reached, evidence names return_meta_not_terminal"
+else
+  common_test_fail "Case 11(b) not_terminal: expected outer_bound_reached with return_meta_not_terminal in evidence" "$(cat "$ALERT_FILE" 2>/dev/null)"
+fi
+clear_return_meta 604
+
+# (c) seq_stale: a terminal status, but a dispatch_seq that does not match what the watchdog
+# was told to expect -> outer_bound_reached, evidence names return_meta_seq_stale.
+rm -f "$ALERT_FILE"
+write_return_meta 604 implemented 99
+out="$(run_watchdog live 1 2 604:1 2>&1)"
+if [ -f "$ALERT_FILE" ] && [ "$(jq -c 'select(.task == 604 and .verdict == "outer_bound_reached" and (.evidence | index("return_meta_seq_stale") != null))' "$ALERT_FILE" | wc -l)" -eq 1 ]; then
+  common_test_pass "Case 11(c) seq_stale: dispatch_seq mismatch -> outer_bound_reached, evidence names return_meta_seq_stale"
+else
+  common_test_fail "Case 11(c) seq_stale: expected outer_bound_reached with return_meta_seq_stale in evidence" "$(cat "$ALERT_FILE" 2>/dev/null)"
+fi
+clear_return_meta 604
+
+# (d) absent -- the RESEARCH-DISPATCH SHAPE: no .return-meta.json AND no .orchestrator-
+# handoff.json either (a research dispatch never writes the latter at all). This is the exact
+# measured false-alarm path this task's plan closes: the OLD handoff-only dispatch_resolved()
+# would have reported handoff_absent here unconditionally and forever, regardless of whether the
+# dispatch was healthy. The new implementation reports return_meta_absent via the SAME carrier
+# every phase shares -- still unresolved at this bound (no .return-meta.json means the agent's
+# own Stage 0 write has not even landed from this fixture's point of view), but the distinction
+# is in the evidence array's own content, not in whether it fires.
+rm -f "$ALERT_FILE"
+clear_return_meta 604
+clear_handoff 604
+out="$(run_watchdog live 1 2 604:1 2>&1)"
+if [ -f "$ALERT_FILE" ] && [ "$(jq -c 'select(.task == 604 and .verdict == "outer_bound_reached" and (.evidence | index("return_meta_absent") != null))' "$ALERT_FILE" | wc -l)" -eq 1 ]; then
+  common_test_pass "Case 11(d) absent (research-dispatch shape, no handoff at all): outer_bound_reached, evidence names return_meta_absent"
+else
+  common_test_fail "Case 11(d) absent: expected outer_bound_reached with return_meta_absent in evidence" "$(cat "$ALERT_FILE" 2>/dev/null)"
 fi
 
 # --- Case 8: single-launch reap -- the fixed SKILL.md launch snippet (nohup setsid ...),
