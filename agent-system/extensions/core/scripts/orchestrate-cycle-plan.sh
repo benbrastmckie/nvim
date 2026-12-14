@@ -614,6 +614,59 @@ lookup_project() {
   task_lookup_entry "$1" "$STATE_FILE"
 }
 
+# build_sibling_cloud_targets <self_task> <sibling_task_number>...
+#
+# For every sibling task this SAME /orchestrate cycle dispatches to `implement` (excluding
+# $self_t; a sibling at any other phase is skipped, since a plan's "Cloud Offload Target" field
+# only exists on a plan that has already been written, and only an implement-phase dispatch
+# consumes a cloud-offload advisory), resolves that sibling's directory via task_lookup_dir,
+# picks its version-ordered latest plans/*.md, and invokes
+# scripts/plan-cloud-target-harvest.sh on it as a subprocess -- never re-implementing
+# extraction, and never itself Read/Grep-ing the plan file in this script's own turn (the
+# subprocess does the one sanctioned read; see context/project/solver/domain/
+# warm-queue-collection-decision.md's Context-Flatness-Constraint argument).
+#
+# Echoes a compact JSON array of {"task_number","repo","package","target"} objects (deduplicated,
+# sorted), or the empty string when the sibling list is empty, no sibling is an implement-phase
+# candidate, no sibling has a plan file yet, or no sibling plan harvests anything -- the same
+# empty-value-skips-flag convention build_sibling_territory above already uses, so the caller
+# skips the --sibling-cloud-targets flag entirely in every one of those cases.
+#
+# Deliberately separate from build_sibling_territory (Decision 5 of this task's plan): the
+# cloud-offload advisory travels on its own dispatch flag rather than inside the documented
+# --territory payload shape context/contracts/territory.md and its byte-identity regression
+# fixture guard, so neither that function nor that payload shape is touched here.
+build_sibling_cloud_targets() {
+  local self_t="$1"; shift
+  local -a siblings=("$@")
+  [ "${#siblings[@]}" -eq 0 ] && { printf ''; return 0; }
+
+  local harvester="${SCRIPT_DIR}/plan-cloud-target-harvest.sh"
+  [ -f "$harvester" ] || { printf ''; return 0; }
+
+  local -a rows=()
+  local s sib_project sib_dir sib_plan harvested entry
+  for s in "${siblings[@]}"; do
+    [ "$s" = "$self_t" ] && continue
+    [ "${effective_group[$s]:-}" != "implement" ] && continue
+    sib_project="${project_names[$s]:-}"
+    [ -z "$sib_project" ] && continue
+    sib_dir="${PROJECT_ROOT}/$(task_lookup_dir "$s" "$sib_project" "$PROJECT_ROOT")"
+    sib_plan=$(ls -1 "${sib_dir}/plans/"*.md 2>/dev/null | sort -V | tail -1) || sib_plan=""
+    [ -z "$sib_plan" ] && continue
+    harvested=$(bash "$harvester" "$sib_plan" 2>/dev/null) || harvested="[]"
+    [ -z "$harvested" ] && harvested="[]"
+    echo "$harvested" | jq -e 'type == "array" and length > 0' >/dev/null 2>&1 || continue
+    while IFS= read -r entry; do
+      [ -z "$entry" ] && continue
+      rows+=("$(jq -c --argjson t "$s" '. + {task_number: $t}' <<<"$entry" 2>/dev/null)")
+    done < <(echo "$harvested" | jq -c '.[]' 2>/dev/null)
+  done
+
+  [ "${#rows[@]}" -eq 0 ] && { printf ''; return 0; }
+  printf '%s' "[$(IFS=,; echo "${rows[*]}")]" | jq -c 'unique'
+}
+
 # serialization_edge_auto_status_pair($status): maps a task's CURRENT state.json status to the
 # "<operation> <target_status>" pair update-task-status.sh's --depends-on-add status-no-op
 # restriction requires (the call must resolve to the task's own CURRENT status -- see that
@@ -4229,6 +4282,19 @@ for t in "${probed_dispatch_post_h1[@]}"; do
     territory_arg="$sibling_territory_json"
   fi
   [ -n "$territory_arg" ] && build_args+=(--territory "$territory_arg")
+  # --sibling-cloud-targets: built from the SAME `_sibling_tasks` list the --territory block
+  # above already computed (every other task `probed_dispatch_post_h1` schedules this same
+  # cycle, excluding $t) -- reused rather than recomputed, since the sibling set does not change
+  # between the two flags. Scoped to this task's own `implement`-phase dispatch only: a plan's
+  # "Cloud Offload Target" field is read only by an implement-phase candidate's own
+  # <solver-cloud-context> consumer, and a research/plan-phase dispatch has no use for it.
+  # Empty-value-skips-flag, the same convention as --territory immediately above: no siblings, no
+  # implement-phase siblings, no sibling plan yet, or no sibling harvest all produce no flag at
+  # all, byte-identical to a build before this feature existed.
+  if [ "$g" = "implement" ]; then
+    sibling_cloud_targets_json=$(build_sibling_cloud_targets "$t" "${_sibling_tasks[@]}")
+    [ -n "$sibling_cloud_targets_json" ] && build_args+=(--sibling-cloud-targets "$sibling_cloud_targets_json")
+  fi
   # --focus wiring (Phase 1): compose the user's own --focus text (any phase, from
   # orchestrate-cycle-plan.sh's own --focus flag) with the task's research_questions
   # (research phase only, unchanged source field) via the shared compose_focus() helper --

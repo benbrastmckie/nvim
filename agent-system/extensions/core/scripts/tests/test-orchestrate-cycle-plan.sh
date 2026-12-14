@@ -52,6 +52,7 @@ for f in orchestrate-batch-admit.sh orchestrate-triage-classify.sh task-lock.sh 
          orchestrate-loop-guard-init.sh orchestrate-build-aux-dispatch.sh \
          deploy-root-guard.sh command-route-agent.sh skill-base.sh \
          orchestrate-recover-outcome.sh git-commit-scoped.sh issue-record.sh \
+         plan-cloud-target-harvest.sh \
          lib/common.sh lib/file-scope-overlap.sh lib/continuation-pointer-lib.sh \
          lib/manifest-routing-lib.sh lib/phase-heading-patterns.sh lib/deploy-baseline-lib.sh \
          lib/task-lookup-lib.sh lib/deploy-ledger-lib.sh lib/return-meta-status-vocabulary.sh \
@@ -73,7 +74,7 @@ mkdir -p "$WORKDIR/.claude/scripts/lib" "$WORKDIR/.claude/context/reference" "$W
 for f in orchestrate-cycle-plan.sh orchestrate-batch-admit.sh orchestrate-triage-classify.sh \
          task-lock.sh orchestrate-loop-guard-init.sh orchestrate-build-aux-dispatch.sh \
          deploy-root-guard.sh command-route-agent.sh skill-base.sh orchestrate-recover-outcome.sh \
-         issue-record.sh; do
+         issue-record.sh plan-cloud-target-harvest.sh; do
   cp "$CORE_DIR/$f" "$WORKDIR/.claude/scripts/$f"
 done
 for f in common.sh file-scope-overlap.sh continuation-pointer-lib.sh manifest-routing-lib.sh \
@@ -10237,6 +10238,125 @@ jq '.active_projects |= map(select(.project_number < 5401 or .project_number > 5
 cp "$CORE_DIR/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
 cp "$CORE_DIR/update-task-status.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
 chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/update-task-status.sh"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 55: --sibling-cloud-targets flag composition (build_sibling_cloud_targets helper).
+# Mirrors Group 25's own convention exactly: orchestrate-build-dispatch.sh is stubbed to echo its
+# argv, so assertions inspect the exact --sibling-cloud-targets JSON string the SUT builds and
+# passes, rather than a rendered dispatch file (that half -- the <solver-cloud-context> advisory
+# render -- is Group 31 of test-orchestrate-build-dispatch.sh's job, not this suite's).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 55: --sibling-cloud-targets flag composition (multi-task with a declaring sibling, single-task regression, sibling declaring none)"
+
+G55_ARGV_LOG="$WORKDIR/g55-build-dispatch-argv.log"
+: > "$G55_ARGV_LOG"
+cat > "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" <<EOF
+#!/usr/bin/env bash
+echo "\$*" >> "$G55_ARGV_LOG"
+proj_num="\$1"; phase="\$2"; shift 2
+seq=""
+while [ "\$#" -gt 0 ]; do
+  case "\$1" in
+    --seq) seq="\$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+dispatch_dir="$WORKDIR/fake-dispatch"
+mkdir -p "\$dispatch_dir"
+dispatch_file="\$dispatch_dir/\${proj_num}-\${phase}.md"
+{ echo "## Identity"; echo ""; echo "- dispatch_seq: \${seq}"; } > "\$dispatch_file"
+jq -n -c --arg f "\$dispatch_file" '{dispatch_file: \$f, model: ""}'
+EOF
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+cat > "$WORKDIR/.claude/scripts/update-task-status.sh" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+chmod +x "$WORKDIR/.claude/scripts/update-task-status.sh"
+
+# Case A: a multi-task cycle where #5502 declares a cloud offload target and #5501 declares
+# none. #5501 (the non-declaring task) must receive --sibling-cloud-targets naming #5502's own
+# target; #5502 (the declaring task) must NOT receive it back for its own declaration (the
+# helper excludes self -- it collects only OTHER tasks' declared targets).
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 5501, "project_name": "g55_no_declare", "task_type": "general", "status": "planned", "description": "declares no cloud offload target", "dependencies": [], "file_scope": ["fixture/g55-path-a.txt"]},
+    {"project_number": 5502, "project_name": "g55_declares", "task_type": "general", "status": "planned", "description": "declares a cloud offload target", "dependencies": [], "file_scope": ["fixture/g55-path-b.txt"]}
+  ]
+}
+EOF
+reset_lock_dirs
+mkdir -p "$WORKDIR/specs/5502_g55_declares/plans"
+cat > "$WORKDIR/specs/5502_g55_declares/plans/01_plan.md" <<'EOF'
+### Phase 1: Example [NOT STARTED]
+
+**Cloud Offload Target**:
+- `sapience-hackathon | LogosAgentSystems | ControlsReach`
+
+**Verification**:
+- ok
+EOF
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g55a.json"
+run_sut --session g55a -- 5501 5502
+g55a_5501_argv=$(grep '^5501 implement' "$G55_ARGV_LOG" || true)
+g55a_5502_argv=$(grep '^5502 implement' "$G55_ARGV_LOG" || true)
+if echo "$g55a_5501_argv" | grep -q -- "--sibling-cloud-targets" && \
+   echo "$g55a_5501_argv" | grep -q '"task_number":5502' && \
+   echo "$g55a_5501_argv" | grep -q '"repo":"sapience-hackathon"' && \
+   echo "$g55a_5501_argv" | grep -q '"target":"ControlsReach"'; then
+  common_test_pass "Group 55 Case A: #5501 (non-declaring) receives --sibling-cloud-targets naming #5502's declared target"
+else
+  common_test_fail "Group 55 Case A: #5501 missing or malformed --sibling-cloud-targets (argv: '$g55a_5501_argv')"
+fi
+if ! echo "$g55a_5502_argv" | grep -q -- "--sibling-cloud-targets"; then
+  common_test_pass "Group 55 Case A: #5502 (declaring task) does NOT receive --sibling-cloud-targets for its own declaration"
+else
+  common_test_fail "Group 55 Case A: #5502 unexpectedly received --sibling-cloud-targets (argv: '$g55a_5502_argv')"
+fi
+
+# Case B (regression guard): a single-task cycle (same state.json, but only #5502 named on the
+# command line) never receives --sibling-cloud-targets -- no siblings are scheduled this cycle,
+# regardless of what #5502's own plan declares.
+reset_lock_dirs
+: > "$G55_ARGV_LOG"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g55b.json"
+run_sut --session g55b -- 5502
+g55b_argv=$(grep '^5502 implement' "$G55_ARGV_LOG" || true)
+if [ -n "$g55b_argv" ] && ! echo "$g55b_argv" | grep -q -- "--sibling-cloud-targets"; then
+  common_test_pass "Group 55 Case B: a single-task cycle never receives --sibling-cloud-targets (no siblings scheduled)"
+else
+  common_test_fail "Group 55 Case B: expected no --sibling-cloud-targets in a single-task cycle (argv: '$g55b_argv')"
+fi
+
+# Case C: a multi-task cycle where NEITHER sibling declares a cloud offload target anywhere --
+# neither task receives the flag.
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 5501, "project_name": "g55_no_declare", "task_type": "general", "status": "planned", "description": "declares no cloud offload target", "dependencies": [], "file_scope": ["fixture/g55-path-a.txt"]},
+    {"project_number": 5503, "project_name": "g55_no_declare_2", "task_type": "general", "status": "planned", "description": "also declares no cloud offload target", "dependencies": [], "file_scope": ["fixture/g55-path-c.txt"]}
+  ]
+}
+EOF
+reset_lock_dirs
+: > "$G55_ARGV_LOG"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g55c.json"
+run_sut --session g55c -- 5501 5503
+g55c_5501_argv=$(grep '^5501 implement' "$G55_ARGV_LOG" || true)
+g55c_5503_argv=$(grep '^5503 implement' "$G55_ARGV_LOG" || true)
+if [ -n "$g55c_5501_argv" ] && [ -n "$g55c_5503_argv" ] && \
+   ! echo "$g55c_5501_argv" | grep -q -- "--sibling-cloud-targets" && \
+   ! echo "$g55c_5503_argv" | grep -q -- "--sibling-cloud-targets"; then
+  common_test_pass "Group 55 Case C: neither task receives --sibling-cloud-targets when no sibling declares one"
+else
+  common_test_fail "Group 55 Case C: expected no --sibling-cloud-targets for either task (5501: '$g55c_5501_argv', 5503: '$g55c_5503_argv')"
+fi
+
+jq '.active_projects |= map(select(.project_number < 5501 or .project_number > 5503))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+cp "$CORE_DIR/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""

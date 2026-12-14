@@ -21,10 +21,29 @@
 # Usage:
 #   orchestrate-build-dispatch.sh <task_number> <phase> --session SID --seq N
 #     [--clean] [--lit] [--compare] [--gate] [--hard] [--fast] [--model M] [--focus "..."]
-#     [--territory "..."] [--offload-ceiling N] [--solve-local] [--phase-number N]
+#     [--territory "..."] [--offload-ceiling N] [--solve-local]
+#     [--sibling-cloud-targets "..."] [--phase-number N]
 #     [--dispatch-start-ts TS]
 #     [--allow-terminal] [--spec-from-report] [--spec-from-description]
 #     [--plan-tier light|phased] [--probe-answer "..."]
+#
+# --sibling-cloud-targets <json>: a compact JSON array of {"task_number","repo","package",
+# "target"} objects, one per cloud offload target a SIBLING task (another task this same
+# /orchestrate cycle dispatches to `implement`) declared via its plan's `Cloud Offload Target`
+# field -- composed by orchestrate-cycle-plan.sh's own sibling-collection helper, which invokes
+# scripts/plan-cloud-target-harvest.sh as a subprocess against each sibling's own latest plan
+# file (never read by the lead itself; see context/project/solver/domain/
+# warm-queue-collection-decision.md's Context-Flatness-Constraint argument). Empty-value-skips-
+# flag: absent, `[]`, or an unparseable value all leave `solver_cloud_context` BYTE-IDENTICAL to
+# a pre-change build -- the same degrade-to-today guarantee the block's other three branches
+# already carry. When present and the dispatch's own `<solver-cloud-context>` block is otherwise
+# rendering (gated by the same `routing_lookup_flat "solver_cloud"` check as the rest of that
+# block), advisory lines are appended inside it, naming each sibling task, its declared
+# repository/package, and its target names, with emphasis on any repo+package shared by two or
+# more distinct sibling tasks (the one case that could actually share a single rented machine's
+# provision via solver-offload-run.sh's own repeated `--target` support). The advisory decides
+# nothing: see context/project/solver/domain/no-offload-command-decision.md's standing ruling
+# that the offload-vs-local choice is reached implicitly, by whichever agent runs the build.
 #
 # --offload-ceiling N: per-invocation override (no sticky state) of the solver extension's
 # standing cloud-offload authorization ceiling, read by the solver_cloud_context Stage 3.5
@@ -282,6 +301,7 @@ focus_prompt=""
 territory=""
 offload_ceiling_flag=""
 solve_local_flag="false"
+sibling_cloud_targets_flag=""
 dispatch_start_ts=""
 phase_number=""
 allow_terminal="false"
@@ -309,6 +329,7 @@ while [ "$#" -gt 0 ]; do
     --territory) territory="${2:-}"; shift 2 ;;
     --offload-ceiling) offload_ceiling_flag="${2:-}"; shift 2 ;;
     --solve-local) solve_local_flag="true"; shift ;;
+    --sibling-cloud-targets) sibling_cloud_targets_flag="${2:-}"; shift 2 ;;
     --dispatch-start-ts) dispatch_start_ts="${2:-}"; shift 2 ;;
     --allow-terminal) allow_terminal="true"; shift ;;
     --pending-gate-finding) pending_gate_finding="${2:-}"; shift 2 ;;
@@ -708,6 +729,71 @@ fi
 #      lib predating the reader) and the render is BYTE-IDENTICAL to a pre-change build. This is
 #      the degrade-to-today guarantee: an absent or malformed site field never silently mandates
 #      a rent, and Group 31 asserts the byte-identity rather than a substring match.
+#
+# _render_sibling_cloud_advisory_lines <json> -- echoes zero or more advisory lines (trailing
+# newline terminated) describing the sibling-declared cloud offload targets in <json> (the
+# --sibling-cloud-targets flag value: a compact array of {"task_number","repo","package",
+# "target"} objects, one per sibling-declared target), or the empty string when <json> is
+# empty, absent, `[]`, or fails to parse as a non-empty JSON array -- the same empty-value-
+# skips-flag / unparseable-value-degrades-to-nothing contract every other Stage 3.5 output
+# already holds (see this script's own --sibling-cloud-targets header comment above). Never
+# fails the build: a malformed value degrades silently to no advisory, never a dispatch-build
+# error. Groups entries by task, then by (repo, package) within each task, and names which
+# (repo, package) pair is shared by two or more DISTINCT sibling tasks -- the one case that can
+# actually share a single rented machine's provision via solver-offload-run.sh's own repeated
+# `--target` support.
+_render_sibling_cloud_advisory_lines() {
+  local json="$1"
+  [ -z "$json" ] && { printf ''; return 0; }
+  if ! echo "$json" | jq -e 'type == "array" and length > 0' >/dev/null 2>&1; then
+    printf ''
+    return 0
+  fi
+
+  local tasks_json
+  tasks_json="$(echo "$json" | jq -c '
+    group_by(.task_number) | map({
+      task_number: .[0].task_number,
+      groups: (group_by([.repo, .package]) | map({repo: .[0].repo, package: .[0].package,
+        targets: ([.[].target] | unique)}))
+    })
+  ' 2>/dev/null)" || { printf ''; return 0; }
+  [ -z "$tasks_json" ] && { printf ''; return 0; }
+
+  local shared_pairs_json
+  shared_pairs_json="$(echo "$json" | jq -c '
+    group_by([.repo, .package])
+    | map(select((map(.task_number) | unique | length) > 1) | [.[0].repo, .[0].package])
+  ' 2>/dev/null)" || shared_pairs_json="[]"
+
+  local out=""
+  out+="Another task scheduled this same /orchestrate cycle has declared a cloud-sited solve."$'\n'
+  out+="solver-offload-run.sh accepts several repeated --target flags, so one provision can carry several targets."$'\n'
+  out+="Neither task is obliged to offload -- the choice remains the implementing agent's own, per the standing implicit-decision ruling (context/project/solver/domain/no-offload-command-decision.md)."$'\n'
+  out+="Declared sibling cloud offload targets this cycle:"$'\n'
+
+  local task_row task_number groups_json group repo package targets_csv shared
+  while IFS= read -r task_row; do
+    [ -z "$task_row" ] && continue
+    task_number="$(echo "$task_row" | jq -r '.task_number')"
+    while IFS= read -r group; do
+      [ -z "$group" ] && continue
+      repo="$(echo "$group" | jq -r '.repo')"
+      package="$(echo "$group" | jq -r '.package')"
+      targets_csv="$(echo "$group" | jq -r '.targets | join(", ")')"
+      shared="$(echo "$shared_pairs_json" | jq --arg r "$repo" --arg p "$package" \
+        'map(select(.[0] == $r and .[1] == $p)) | length > 0' 2>/dev/null)"
+      if [ "$shared" = "true" ]; then
+        out+="- task ${task_number}: repo ${repo}, package ${package}, targets: ${targets_csv} -- same repo and package as another sibling task; these could share a single provision"$'\n'
+      else
+        out+="- task ${task_number}: repo ${repo}, package ${package}, targets: ${targets_csv}"$'\n'
+      fi
+    done < <(echo "$task_row" | jq -c '.groups[]')
+  done < <(echo "$tasks_json" | jq -c '.[]')
+
+  printf '%s' "$out"
+}
+
 solver_cloud_context=""
 # shellcheck disable=SC1091
 source "${SCRIPT_DIR}/lib/manifest-routing-lib.sh"
@@ -786,6 +872,10 @@ if [ -n "$_ROUTE_LAST_VALUE" ]; then
         fi
         solver_cloud_context+="Under this ceiling: offload (solver-offload-run.sh) and report what it cost in your own artifact/summary -- an ordinary agent decision, no user_decision needed."$'\n'
         solver_cloud_context+="Over this ceiling: do NOT offload. Record the candidate (solver-offload-ledger.sh record-candidate) and return a blocking user_decision naming the exact target and estimate -- it parks and surfaces at the next turn boundary. See context/project/solver/domain/offload-authorization.md for the full ladder."$'\n'
+      fi
+      _sibling_cloud_advisory="$(_render_sibling_cloud_advisory_lines "$sibling_cloud_targets_flag")"
+      if [ -n "$_sibling_cloud_advisory" ]; then
+        solver_cloud_context+="$_sibling_cloud_advisory"
       fi
       solver_cloud_context+="</solver-cloud-context>"
     fi

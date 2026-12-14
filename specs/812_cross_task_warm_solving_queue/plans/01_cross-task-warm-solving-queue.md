@@ -374,7 +374,7 @@ a sibling task). Confirm each with `jq`, a read of `run-all.sh`'s discovery bloc
 
 ---
 
-### Phase 4: Merge Across Siblings and Render the Advisory [NOT STARTED]
+### Phase 4: Merge Across Siblings and Render the Advisory [COMPLETED]
 
 **Goal**: Collect the harvested targets from every task the current cycle dispatches to
 `implement`, and deliver the merged set into each solver-typed dispatch's existing
@@ -383,42 +383,42 @@ applies.
 
 **Tasks**:
 
-- [ ] In `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh`, add a helper that, for
+- [x] In `agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh`, add a helper that, for
       the task currently being composed, walks the other tasks this same cycle dispatches to
       `implement`, resolves each one's directory via the existing `task_lookup_dir` helper, picks
       its version-ordered latest `plans/*.md`, and calls
       `plan-cloud-target-harvest.sh` on it — reusing the harvester as a subprocess, never
-      re-implementing extraction.
-- [ ] Emit the merged result as a new `--sibling-cloud-targets <json>` argument on the
+      re-implementing extraction. *(completed: build_sibling_cloud_targets)*
+- [x] Emit the merged result as a new `--sibling-cloud-targets <json>` argument on the
       `orchestrate-build-dispatch.sh` invocation, following the empty-value-skips-flag convention
       every other flag in that block already uses, so a single-task cycle and a cycle with no
-      declared cloud targets both pass no flag at all.
-- [ ] Deliberately leave `build_sibling_territory` in
+      declared cloud targets both pass no flag at all. *(completed)*
+- [x] Deliberately leave `build_sibling_territory` in
       `agent-system/extensions/core/scripts/lib/territory-contention-lib.sh` and the payload shape
       in `context/contracts/territory.md` untouched — per Decision 5, the advisory travels on its
-      own flag rather than inside a documented payload guarded by a byte-identity fixture.
-- [ ] In `agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh`, parse the new flag
+      own flag rather than inside a documented payload guarded by a byte-identity fixture. *(completed: confirmed via git diff --stat, zero changes)*
+- [x] In `agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh`, parse the new flag
       and append advisory lines to Stage 3.5 output 7 (`solver_cloud_context`) inside the existing
       `<solver-cloud-context>` element, naming each sibling task, its declared repository and root
       package, and its target names — with emphasis on the same-repo-and-package case, which is
-      the one that can actually share a machine.
-- [ ] Word the advisory so it decides nothing: it states that another task scheduled this same
+      the one that can actually share a machine. *(completed)*
+- [x] Word the advisory so it decides nothing: it states that another task scheduled this same
       cycle has declared a cloud-sited solve, notes that `solver-offload-run.sh` accepts several
       repeated `--target` flags so one provision can carry several targets, and says explicitly
       that neither task is obliged to offload and that the choice remains the implementing agent's
-      own, per the standing implicit-decision ruling.
-- [ ] Preserve the existing absent-safe posture exactly: no flag, an empty array, or an
+      own, per the standing implicit-decision ruling. *(completed)*
+- [x] Preserve the existing absent-safe posture exactly: no flag, an empty array, or an
       unparseable value all leave `solver_cloud_context` byte-identical to a pre-change build — the
-      same degrade-to-today guarantee the block's three existing branches already carry.
-- [ ] Extend `agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh` with
+      same degrade-to-today guarantee the block's three existing branches already carry. *(completed: Group 31 Case 6 byte-identity + new Case 12)*
+- [x] Extend `agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh` with
       cases for: the flag absent (byte-identity with the pre-change render, asserted the same way
       the existing unresolved-site group asserts it); the flag present with one sibling target; the
       flag present with several; a same-repo/same-package pair rendering the shared-machine
-      emphasis; and a different-repo pair rendering without it.
-- [ ] Extend `agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh` with a
+      emphasis; and a different-repo pair rendering without it. *(completed: Cases 9-12; full suite 381/381)*
+- [x] Extend `agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh` with a
       `--dry-run` case asserting the flag is composed for a multi-task cycle whose sibling plan
       declares a target, and is absent for a single-task cycle and for a sibling plan that declares
-      none.
+      none. *(completed: Group 55, Cases A/B/C, using the suite's own established stub+argv-inspection mechanism for a composed dispatch flag -- the same mechanism Group 25 uses for --territory, since --dry-run's own row builder never surfaces either flag; see progress file deviation note. Full suite 719/719)*
 
 **Timing**: 2 hours
 

@@ -2981,6 +2981,77 @@ else
   common_test_fail "Group 31 Case 7: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
 fi
 
+# ─── --sibling-cloud-targets advisory (Cases 9-12) ──────────────────────────────────────────────
+# The advisory is appended INSIDE the existing <solver-cloud-context> block, never outside it,
+# and is absent whenever the flag itself is absent/empty/unparseable (Case 6 above already pins
+# that the unresolved-site branch stays byte-identical with no flag given at all -- these cases
+# exercise the flag's OWN positive-content render, back on the declared-type + readable-policy
+# setup Case 1/4 used). Sibling identifiers below are fixture numbers for this suite only, never
+# a citation of a real orchestrator task -- labels say "sibling #N", matching this file's own
+# "candidate #N" convention, per rules/no-task-references-in-deliverables.md.
+install_solver_stub_policy_lib "5.00" "$STUB_SHAPE"
+
+# Case 9 (one sibling target): the advisory names the sibling, its repo/package, and its
+# target, and decides nothing.
+run_sut implement --seq 31 --sibling-cloud-targets '[{"task_number":808,"repo":"sapience-hackathon","package":"LogosAgentSystems","target":"ControlsReach"}]'
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content" "<solver-cloud-context>" "Case 9 (one sibling target): block present"
+  assert_contains "$content" "808:" "Case 9: names the sibling (fixture #808)"
+  assert_contains "$content" "sapience-hackathon" "Case 9: names the sibling's declared repo"
+  assert_contains "$content" "LogosAgentSystems" "Case 9: names the sibling's declared package"
+  assert_contains "$content" "ControlsReach" "Case 9: names the sibling's declared target"
+  assert_contains "$content" "Neither task is obliged to offload" "Case 9: the advisory decides nothing"
+  assert_contains "$content" "no-offload-command-decision.md" "Case 9: cites the standing implicit-decision ruling by filename"
+else
+  common_test_fail "Group 31 Case 9: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# Case 10 (several entries, no shared repo+package): each sibling is named, with neither
+# emphasized -- confirms the advisory does not spuriously claim a shared-machine opportunity
+# when none exists.
+run_sut implement --seq 31 --sibling-cloud-targets '[{"task_number":808,"repo":"repoA","package":"PackageA","target":"TargetA"},{"task_number":826,"repo":"repoB","package":"PackageB","target":"TargetB"}]'
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content" "808:" "Case 10 (different repos): names the first sibling (fixture #808)"
+  assert_contains "$content" "826:" "Case 10: names the second sibling (fixture #826)"
+  assert_not_contains "$content" "same repo and package" "Case 10: no shared-machine emphasis when repos/packages differ"
+else
+  common_test_fail "Group 31 Case 10: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# Case 11 (same-repo/same-package pair): two DISTINCT siblings declaring the SAME repo and
+# package get the shared-machine emphasis -- the one case that can actually share a single
+# rented machine's provision via solver-offload-run.sh's own repeated --target support.
+run_sut implement --seq 31 --sibling-cloud-targets '[{"task_number":808,"repo":"sapience-hackathon","package":"LogosAgentSystems","target":"ControlsReach"},{"task_number":826,"repo":"sapience-hackathon","package":"LogosAgentSystems","target":"OtherTarget"}]'
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content="$(cat "$LAST_DISPATCH_FILE")"
+  assert_contains "$content" "same repo and package" "Case 11 (shared repo+package): the shared-machine emphasis is rendered"
+  assert_contains "$content" "808:" "Case 11: names the first sibling (fixture #808)"
+  assert_contains "$content" "826:" "Case 11: names the second sibling (fixture #826)"
+  assert_contains "$content" "several repeated --target flags" "Case 11: names the multi-target mechanism that lets one provision carry both"
+else
+  common_test_fail "Group 31 Case 11: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+
+# Case 12 (absent-safe degrade): an empty array and an unparseable value both leave the block
+# WITHOUT the sibling-advisory section -- byte-identical to a build with no flag at all (Case
+# 1/4/9's identical ceiling+shape setup, minus the advisory).
+run_sut implement --seq 31 --sibling-cloud-targets '[]'
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content="$(cat "$LAST_DISPATCH_FILE")"
+  assert_not_contains "$content" "Declared sibling cloud offload targets" "Case 12a (empty array): no advisory section rendered"
+else
+  common_test_fail "Group 31 Case 12a: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR)"
+fi
+run_sut implement --seq 31 --sibling-cloud-targets 'not-json'
+if [ "$LAST_EXIT" -eq 0 ] && [ -f "$LAST_DISPATCH_FILE" ]; then
+  content="$(cat "$LAST_DISPATCH_FILE")"
+  assert_not_contains "$content" "Declared sibling cloud offload targets" "Case 12b (unparseable value): no advisory section rendered, and the build still exits 0"
+else
+  common_test_fail "Group 31 Case 12b: SUT did not exit 0 (exit=$LAST_EXIT stderr=$LAST_STDERR) -- an unparseable --sibling-cloud-targets value must never break the dispatch build"
+fi
+
 # Case 8 (--solve-local on an UNDECLARED task type): still nothing. This re-runs Case 2's gating
 # regression guard against the new branch -- the flag must not make the block appear for a task
 # type the manifest never declared solver_cloud for.
