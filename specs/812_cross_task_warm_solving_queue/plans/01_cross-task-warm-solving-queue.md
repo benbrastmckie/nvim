@@ -1,7 +1,7 @@
 # Implementation Plan: Task #812 - Cross task warm solving queue
 
 - **Task**: 812 - Cross task warm solving queue
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 8 hours
 - **Dependencies**: 810 (multi-target-per-run, completed), 827 (offload refuse-and-bound, completed)
 - **Research Inputs**: specs/812_cross_task_warm_solving_queue/reports/01_cross-task-warm-solving-queue.md
@@ -157,7 +157,7 @@ absolute clean pass.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Record the Collection-Site and Deferral Decisions [NOT STARTED]
+### Phase 1: Record the Collection-Site and Deferral Decisions [COMPLETED]
 
 **Goal**: Write the durable decision record that answers the task's central design question —
 where cross-task collection happens, why that does not violate the Context Flatness Constraint,
@@ -177,21 +177,21 @@ independently of whether the mechanism is later extended.
       dedicated-vCPU ceiling leaves no room for two full-size machines, so there is no fleet to
       schedule across); the warm-machine lifetime and disposal-owner specification from Decision 4
       above; and an "If This Decision Is Revisited" clause naming what observed evidence would
-      justify building the full attach/detach lease.
-- [ ] State in that record what is deliberately NOT answered now: a replay gate spanning several
-      runs, and cross-run failure accounting, both of which belong to the deferred lease.
-- [ ] Add the new file's registration entry to `agent-system/extensions/solver/index-entries.json`
+      justify building the full attach/detach lease. *(completed)*
+- [x] State in that record what is deliberately NOT answered now: a replay gate spanning several
+      runs, and cross-run failure accounting, both of which belong to the deferred lease. *(completed)*
+- [x] Add the new file's registration entry to `agent-system/extensions/solver/index-entries.json`
       (path, `line_count`, `summary`, and the `load_when`/`keywords` shape the neighbouring domain
-      entries use).
-- [ ] Add the corresponding row to `agent-system/extensions/solver/README.md`'s `## Context Tree`
+      entries use). *(completed)*
+- [x] Add the corresponding row to `agent-system/extensions/solver/README.md`'s `## Context Tree`
       table, matching the existing three-column `File | Registration description | Review
-      conclusion` shape.
-- [ ] Read `agent-system/extensions/solver/context/project/solver/README.md`'s own `domain/`
+      conclusion` shape. *(completed)*
+- [x] Read `agent-system/extensions/solver/context/project/solver/README.md`'s own `domain/`
       list against the new file and reach a stated conclusion in the commit body about whether a
       line is owed there — that index enumerates some but not all domain files today, so neither
-      "add it" nor "leave it" may be assumed.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile the source
-      store's own `line_count` fields for the files this phase touched.
+      "add it" nor "leave it" may be assumed. *(completed: conclusion is no line owed -- decision/policy records are not listed in that README's Key Files/domain list, matching the sibling no-offload-command-decision.md, offload-authorization.md, and offload-pricing.md, none of which are listed there either)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile the source
+      store's own `line_count` fields for the files this phase touched. *(completed: 0 changed across all extensions)*
 
 **Timing**: 1 hour
 

@@ -294,6 +294,34 @@
       ]
     },
     {
+      "path": "project/solver/domain/warm-queue-collection-decision.md",
+      "line_count": 101,
+      "load_when": {
+        "agents": [
+          "solver-research-agent",
+          "solver-implementation-agent"
+        ],
+        "task_types": [
+          "solver",
+          "z3"
+        ]
+      },
+      "domain": "project",
+      "subdomain": "solver",
+      "summary": "Decision record: cross-task collection of cloud-sited solving targets happens in a harvester script plus the dispatch composer, never the orchestrator lead's own turn loop, the merged value is advisory only per the standing implicit-decision ruling, the account's dedicated-vCPU ceiling makes this a serial queue on one machine, a warm machine's lifetime and EXIT-trap disposal owner are specified, and the live attach/detach warm lease is explicitly deferred and gated on an observed cross-task overlap",
+      "keywords": [
+        "cloud-offload",
+        "decision-record",
+        "cross-task",
+        "warm-queue",
+        "collection-site",
+        "advisory"
+      ],
+      "topics": [
+        "solver-cloud-offload"
+      ]
+    },
+    {
       "path": "project/solver/README.md",
       "line_count": 80,
       "load_when": {

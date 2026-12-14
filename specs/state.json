@@ -56,7 +56,7 @@
     {
       "project_number": 835,
       "project_name": "fix_orchestrate_and_task_creation_surface_defects",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "description": "Fix four small, independently measured defects in the core extension's orchestrate and task-creation surfaces.\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh with the bounded-wait idiom. No task-number references and no record-versioning language in any file landing under agent-system/**. Line numbers below were read from the source store on 2026-12-13 and move; re-derive each.\n\nORIGIN: observed during one /orchestrate run of three tasks in a consumer repository (session sess_1797163440_b70578), each reproduced or read directly in the source store afterwards.\n\n(1) skills/skill-orchestrate/SKILL.md carries literal `$1` and `$2+`, which the harness replaces with the skill invocation's own positional arguments when it renders the skill body. MEASURED: invoked with args beginning `task_numbers=[...] waves=[[228,229,230]] dependency_graph={...}`, the rendered Move 1 block read `timeout 540 bash -c 'while kill -0 \"waves=[[228,229,230]]\" 2>/dev/null; do sleep 10; done' _ \"$pid\"` (source line 93 has `\"$1\"`), and the Setup paragraph read \"free-form `dependency_graph={...}+` text\" (source line 32 has `$2+`). A lead that runs the rendered loop verbatim calls kill -0 on a non-pid, the loop exits at once, and the plan log is read before its writer finishes. OWED: neither token survives rendering as a substitution -- the wait loop takes its pid without a positional parameter (or otherwise in a form the renderer leaves alone) and the prose names the focus text without `$2+`; plus a check that no other skill or command body in the core extension carries a bare positional token inside an executable block.\n\n(2) The same Move 1 block writes `echo $! > \"$cycle_log.pid\"` with no guard on `cycle_log`. Shell variables do not persist across separate Bash tool calls, so a lead that splits the block writes `./.pid` in the repository root. OBSERVED (cause inferred, not reproduced): a 7-byte untracked `.pid` holding a dead pid at a consumer repository's root, with no tracked writer of that name anywhere in that repository. OWED: the block fails loudly on an unset `cycle_log` (`: \"${cycle_log:?}\"` or equivalent) before any redirect.\n\n(3) commands/task.md Step 5.5 extracts audit-only file_scope candidates with `[A-Za-z0-9_.-]+(/[A-Za-z0-9_.-]+)+` (source line 188), which cannot begin at a `/`. MEASURED: a description naming the absolute path /home/.../SapienceLogos.typ yielded the candidate `home/.../SapienceLogos.typ`, which does not exist relative to the repository root, so an existing named path never reached the mechanical audit pass. OWED: an absolute path named in a description is extracted with its leading slash and survives the exists-on-disk filter; a fixture covers it.\n\n(4) scripts/orchestrate-cycle-postflight.sh prints `WARNING: commit failed for task N (non-blocking)` (source line 2672), preceded by git-commit-scoped.sh's `NOTE: Nothing to commit or git commit failed` (line 1576), when the implementing agent has already committed every phase and nothing remains to stage. MEASURED: printed for all three completed tasks of the run above, each of which had landed its phase commits. OWED: nothing-to-commit and a failed commit are distinguished at the source, and the clean case prints no warning.\n\n(5) scripts/tests/test-lint-state-writer-boundary.sh sets `set -uo pipefail` (line 17) and asserts with `bash \"$LINT_SCRIPT\" --verbose ... 2>&1 | grep -q \"...\"` at three sites. grep -q exits at the first match, the writer takes SIGPIPE, and pipefail turns the pipeline's status non-zero. MEASURED: 1 failure in 3 consecutive runs at a one-minute load of about 16 (case \"--verbose did not name the read-only-open EXEMPT reason for the explicit 'r' case\"; 27 of 27 on the other two runs), and one failure inside a consumer repository's full-battery fallback run. OWED: each such assertion captures the lint output first and matches against the capture; a sweep of scripts/tests/ for the same pipefail-plus-`| grep -q` shape, with every hit fixed or named as safe.",
       "topic": "core-agent-system",
@@ -80,7 +80,7 @@
       ],
       "dependencies": [],
       "created": "2026-12-13T16:36:29Z",
-      "last_updated": "2026-12-14T00:12:39Z",
+      "last_updated": "2026-12-14T00:13:03Z",
       "audit_override": "Operator confirmed creation after reviewing the audit: matches are shared hot files (SKILL.md, cycle-postflight, git-commit-scoped), none of the matched records names any of the five defects, each of which was read in the source store on 2026-12-13",
       "session_id": "sess_1797205600_935005",
       "artifacts": [
@@ -113,7 +113,12 @@
           "timestamp": "2026-12-14T00:12:39Z",
           "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 9
+      }
     },
     {
       "title": "Create a logos extension on top of typst: house rules, conventions and lints for Logos manuals",
