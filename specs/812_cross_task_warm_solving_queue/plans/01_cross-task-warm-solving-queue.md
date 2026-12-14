@@ -457,7 +457,7 @@ follow the file's actual numbering.
 
 ---
 
-### Phase 5: Specify Warm-Machine Lifetime, Test It Without Renting, and Make Overlap Visible [NOT STARTED]
+### Phase 5: Specify Warm-Machine Lifetime, Test It Without Renting, and Make Overlap Visible [COMPLETED]
 
 **Goal**: Write down what bounds a warm machine's lifetime and who disposes of it, guard that
 specification with a test that rents nothing, and make an actual cross-task overlap observable so
@@ -465,36 +465,36 @@ the deferred lease mechanism is triggered by evidence.
 
 **Tasks**:
 
-- [ ] Add a section to
+- [x] Add a section to
       `agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md` stating the
       lifetime and disposal-owner specification: a machine's lifetime is the lifetime of the one
       run process that created it; that process's `EXIT` trap, via `dispose_owned_by_label`, is
       its disposal owner; no flag pauses the nine-step sequence before `destroy`; and any future
       escape hatch that lets a machine outlive its creating process must name a disposal owner
-      before it is added. Cross-reference the Phase 1 decision record by filename.
-- [ ] Note in `agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md`
+      before it is added. Cross-reference the Phase 1 decision record by filename. *(completed)*
+- [x] Note in `agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md`
       where the cross-task advisory sits in the existing ladder — informational input to the
       implementing agent's own decision, below the default-site resolution and above nothing; it
       never raises a ceiling, never mandates a rental, and never substitutes for the
-      over-ceiling park-and-ask step.
-- [ ] Extend `agent-system/extensions/solver/scripts/tests/test-solver-offload-dispose.sh` with a
+      over-ceiling park-and-ask step. *(completed)*
+- [x] Extend `agent-system/extensions/solver/scripts/tests/test-solver-offload-dispose.sh` with a
       no-rent invariant case asserting that no run-script option grants a no-destroy or keep-warm
       escape, and that `dispose_owned_by_label` remains the single disposal authority behind every
-      teardown site — a source-text assertion over the scripts, requiring no provider call.
-- [ ] Add an overlap report to `agent-system/extensions/solver/scripts/solver-offload-ledger.sh`'s
+      teardown site — a source-text assertion over the scripts, requiring no provider call. *(completed: S4, 7 new cases, 27/27 total pass)*
+- [x] Add an overlap report to `agent-system/extensions/solver/scripts/solver-offload-ledger.sh`'s
       `view` subcommand: when two or more OPEN records have overlapping `opened_at`/`closed_at`
       windows, print an explicit overlap section naming the run ids, owners, and windows. This is
       the observability that gates the deferred lease: an observed overlap is the trigger to build
-      it, and until one is seen the advisory is the whole mechanism.
-- [ ] Extend `agent-system/extensions/solver/scripts/tests/test-solver-offload-ledger.sh` with
+      it, and until one is seen the advisory is the whole mechanism. *(completed: _ledger_report_overlaps, unscoped-view only -- see deviation note)*
+- [x] Extend `agent-system/extensions/solver/scripts/tests/test-solver-offload-ledger.sh` with
       fixture-driven cases: no overlap (no section printed); two overlapping open records (section
       printed, both named); and a closed record whose window overlaps an open one (reported, since
-      the overlap is real, with each record's state stated).
-- [ ] Reconcile the registration surfaces for the two edited context files: review
+      the overlap is real, with each record's state stated). *(completed: 4 new cases plus a candidate-exclusion case, 30/30 total pass)*
+- [x] Reconcile the registration surfaces for the two edited context files: review
       `agent-system/extensions/solver/README.md`'s rows and the matching `index-entries.json`
       `summary` fields for `cloud-offload.md` and `offload-authorization.md` against the new
       content, reaching a stated conclusion about each, then run
-      `bash .claude/scripts/generate-context-line-counts.sh --write`.
+      `bash .claude/scripts/generate-context-line-counts.sh --write`. *(completed: both summaries and README rows amended; 2 line counts reconciled)*
 
 **Timing**: 1.5 hours
 

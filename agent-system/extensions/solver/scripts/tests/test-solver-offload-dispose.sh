@@ -369,6 +369,53 @@ else
 fi
 
 # =====================================================================
+# No-rent lifetime/disposal-owner invariant (S4) -- a pure source-text assertion over the three
+# run scripts plus this library itself, requiring no provider call: no run-script option grants
+# a no-destroy or keep-warm escape, and dispose_owned_by_label remains the single disposal
+# authority behind every teardown site. Guards
+# context/project/solver/domain/cloud-offload.md's Lifetime and Disposal-Owner Specification --
+# this case is meant to FAIL the moment a future escape hatch is added without a named disposal
+# owner alongside it.
+# =====================================================================
+NO_DESTROY_FLAG_RE='keep-warm|keep_warm|no-destroy|no_destroy|skip-destroy|skip_destroy'
+for f in "$RUN_SCRIPT" "$SNAPSHOT_SCRIPT" "$REAP_SCRIPT"; do
+  if ! grep -qiE -- "$NO_DESTROY_FLAG_RE" "$f"; then
+    common_test_pass "(S4) $(basename "$f") grants no keep-warm/no-destroy/skip-destroy escape of any kind"
+  else
+    common_test_fail "(S4) $(basename "$f") appears to grant a keep-warm/no-destroy/skip-destroy escape -- a disposal owner must be named before this is added" \
+      "$(grep -inE -- "$NO_DESTROY_FLAG_RE" "$f")"
+  fi
+done
+
+# Every one of the three teardown sites routes through dispose_owned_by_label, never a second,
+# independent destroy path of its own.
+if grep -qF 'dispose_owned_by_label' "$RUN_SCRIPT"; then
+  common_test_pass "(S4) solver-offload-run.sh's EXIT trap routes through dispose_owned_by_label"
+else
+  common_test_fail "(S4) solver-offload-run.sh does not call dispose_owned_by_label"
+fi
+if grep -qF 'dispose_owned_by_label' "$SNAPSHOT_SCRIPT"; then
+  common_test_pass "(S4) solver-offload-snapshot.sh's EXIT trap routes through dispose_owned_by_label"
+else
+  common_test_fail "(S4) solver-offload-snapshot.sh does not call dispose_owned_by_label"
+fi
+if grep -qF 'dispose_owned_by_label' "$REAP_SCRIPT"; then
+  common_test_pass "(S4) solver-offload-reap.sh's per-run loop routes through dispose_owned_by_label"
+else
+  common_test_fail "(S4) solver-offload-reap.sh does not call dispose_owned_by_label"
+fi
+
+# dispose_owned_by_label itself is defined exactly once, in the shared library -- never
+# redefined or shadowed in any of the three run scripts (which would silently create a second,
+# divergent disposal authority).
+DISPOSE_DEF_COUNT_IN_SCRIPTS="$(grep -lE '^dispose_owned_by_label\(\)' "$RUN_SCRIPT" "$SNAPSHOT_SCRIPT" "$REAP_SCRIPT" 2>/dev/null | wc -l)"
+if [ "$DISPOSE_DEF_COUNT_IN_SCRIPTS" -eq 0 ]; then
+  common_test_pass "(S4) dispose_owned_by_label is not redefined in any of the three run scripts -- the library definition is the sole authority"
+else
+  common_test_fail "(S4) dispose_owned_by_label is redefined in $DISPOSE_DEF_COUNT_IN_SCRIPTS run script(s) -- a second disposal authority would exist"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

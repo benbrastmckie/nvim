@@ -126,6 +126,19 @@ ask, the other a turn-boundary answer — and the third is an agent-side fallbac
 never a SILENT one: the named reason and the recorded candidate are what keep it distinguishable
 from the fallback the ruling forbids.
 
+### Where the Cross-Task Advisory Sits in This Ladder
+
+When `<solver-cloud-context>` also carries a cross-task advisory (another task scheduled the
+same `/orchestrate` cycle has declared a cloud-sited solve -- see
+`context/project/solver/domain/warm-queue-collection-decision.md`), that advisory is
+INFORMATIONAL INPUT to the implementing agent's own decision above, sitting below this ladder's
+default-site resolution and above nothing else: it never raises the authorized ceiling, never
+mandates a rental, and never substitutes for the over-ceiling park-and-ask step. Knowing that a
+sibling task declared the same repository and root package only means the agent may, if it
+already judges offload warranted on this ladder's own terms, name several `--target` flags in
+one `solver-offload-run.sh` invocation rather than two separate ones -- it never changes which
+of the two cases above applies, or what either case requires.
+
 ### The Cumulative Ceiling
 
 The two cases above bound ONE run. Nothing in them bounds how many under-ceiling runs an agent

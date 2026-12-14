@@ -326,6 +326,40 @@ provisions and N hourly minimums into one of each for the whole list -- a batch 
 pays the same one-hour minimum a single target does. A single `--target` is the 1-element case
 of the same array and behaves exactly as before.
 
+## Lifetime and Disposal-Owner Specification
+
+A warm machine's lifetime is the lifetime of the ONE run process that created it. That process's
+`EXIT` trap, routed through `dispose_owned_by_label` (the single disposal authority behind all
+three existing teardown sites -- see **Disposal** above), is its sole disposal owner. No flag
+pauses the run script's nine-step sequence before `destroy`: `--force-cold` skips the
+snapshot-preference check (see **The Warm Image** below), never the destroy step itself, and no
+run-script option grants a no-destroy or keep-warm escape of any kind.
+
+This is a specification of what already holds, not a new behavior: "every target is a server
+this same run creates and destroys within the hour" (see **Several targets, one machine**
+above) remains exactly true, and `--run-id` resumption (see **The replay gate** below) is crash
+recovery for an interrupted run, never a mechanism for stacking several independent runs onto
+one already-warm machine. See
+`context/project/solver/domain/warm-queue-collection-decision.md` for the decision record this
+specification is drawn from, including the premise re-check, the collection-site argument, and
+the serial-queue premise (the account's dedicated-vCPU ceiling leaves no room for two full-size
+machines at once).
+
+**Any future escape hatch that lets a machine outlive the process that created it MUST name a
+disposal owner before it is added.** No ownership or liveness concept exists today to repurpose
+for a live attach/detach lease, and a leaked dedicated instance bills hourly regardless of
+whether anyone is using it. `tests/test-solver-offload-dispose.sh`'s no-rent invariant case (see
+its own suite) guards this specification mechanically: it fails if a no-destroy escape is ever
+added without a named disposal owner alongside it.
+
+**Observability gating the lease, not building it speculatively**: `solver-offload-ledger.sh
+view` reports any two OPEN (or closed-but-overlapping) run records whose `opened_at`/`closed_at`
+windows overlap (see its own header for the exact report shape). No two runs on this machine
+have ever overlapped as of this writing, and no `solver`/`lean4` task is active. An actual
+observed overlap -- not a hypothetical one -- is the evidence that would justify building the
+heavier live lease; until one is seen, the cross-task advisory (see
+`context/project/solver/domain/warm-queue-collection-decision.md`) is the whole mechanism.
+
 ## The Warm Image
 
 Pays the cold dependency build once (measured: ~1000-1100 s, ~1329 Lake jobs, on a `ccx43`), and

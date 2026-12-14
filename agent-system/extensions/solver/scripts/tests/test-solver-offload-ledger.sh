@@ -377,6 +377,81 @@ else
 fi
 
 # =====================================================================
+# Overlap report (`view`'s observability section gating the deferred live attach/detach warm
+# lease -- see context/project/solver/domain/cloud-offload.md's Lifetime and Disposal-Owner
+# Specification). A separate state directory, so these cases see exactly the records this
+# section writes, never the overlapping fresh-run-1/stale-run-1 pair from the very first fixture
+# block above.
+# =====================================================================
+export XDG_STATE_HOME="${WORKDIR}/state-overlap"
+mkdir -p "$XDG_STATE_HOME"
+# shellcheck source=/dev/null
+source "$RUNSTATE_LIB"
+
+# ov_record <run_id> <owner|-> <jq-filter> -- opens a record on the fixture shape under <owner>
+# ("-" opens it with no owner at all), then applies <jq-filter> to it. Mirrors camp_record above.
+ov_record() {
+  local rid="$1" rowner="$2" filter="$3" ofile
+  if [ "$rowner" = "-" ]; then
+    ( unset SOLVER_OFFLOAD_OWNER CLAUDE_CODE_SESSION_ID; runstate_open "$rid" "lbl-$rid" "stubprov" "testx" "testloc1" "/tmp/x" "TargetOverlap" >/dev/null )
+  else
+    ( export SOLVER_OFFLOAD_OWNER="$rowner"; runstate_open "$rid" "lbl-$rid" "stubprov" "testx" "testloc1" "/tmp/x" "TargetOverlap" >/dev/null )
+  fi
+  ofile="$(_runstate_file "$rid")"
+  jq "$filter" "$ofile" > "${ofile}.new" && mv "${ofile}.new" "$ofile"
+}
+
+# Case 1 (no overlap): two closed records on disjoint windows -- no [OVERLAP] section printed.
+ov_record "ov-a1" "owner-a" '.opened_at = "2026-02-01T00:00:00Z" | .closed_at = "2026-02-01T01:00:00Z"'
+ov_record "ov-a2" "owner-a" '.opened_at = "2026-02-01T02:00:00Z" | .closed_at = "2026-02-01T03:00:00Z"'
+OV_VIEW_NONE="$(run_ledger view)"
+if ! grep -q '\[OVERLAP\]' <<<"$OV_VIEW_NONE"; then
+  common_test_pass "overlap report: two disjoint closed windows print no [OVERLAP] section"
+else
+  common_test_fail "overlap report: two disjoint closed windows unexpectedly printed an [OVERLAP] section" "$OV_VIEW_NONE"
+fi
+rm -rf "$(_runstate_dir ov-a1)" "$(_runstate_dir ov-a2)"
+
+# Case 2 (two overlapping OPEN records): both are still open (closed_at null), so both windows
+# extend to "now" and necessarily overlap -- section printed, both run ids named.
+ov_record "ov-b1" "owner-a" '.opened_at = "2020-01-01T00:00:00Z"'
+ov_record "ov-b2" "owner-b" '.opened_at = "2020-01-01T00:30:00Z"'
+OV_VIEW_OPEN="$(run_ledger view)"
+if grep -q '\[OVERLAP\]' <<<"$OV_VIEW_OPEN" && grep -q "ov-b1" <<<"$OV_VIEW_OPEN" && grep -q "ov-b2" <<<"$OV_VIEW_OPEN"; then
+  common_test_pass "overlap report: two overlapping OPEN records print an [OVERLAP] section naming both run ids"
+else
+  common_test_fail "overlap report: two overlapping OPEN records did not print the expected [OVERLAP] section" "$OV_VIEW_OPEN"
+fi
+rm -rf "$(_runstate_dir ov-b1)" "$(_runstate_dir ov-b2)"
+
+# Case 3 (a closed record whose window overlaps an open one): the overlap is real -- reported,
+# with each record's own state (closed window vs. open) stated.
+ov_record "ov-c1" "owner-a" '.opened_at = "2026-03-01T00:00:00Z" | .closed_at = "2026-03-01T02:00:00Z"'
+ov_record "ov-c2" "owner-b" '.opened_at = "2026-03-01T01:00:00Z"'
+OV_VIEW_MIXED="$(run_ledger view)"
+if grep -q '\[OVERLAP\]' <<<"$OV_VIEW_MIXED" && grep -q "ov-c1" <<<"$OV_VIEW_MIXED" && grep -q "ov-c2" <<<"$OV_VIEW_MIXED" && \
+   grep -q "2026-03-01T00:00:00Z -> 2026-03-01T02:00:00Z" <<<"$OV_VIEW_MIXED" && grep -q "(open)" <<<"$OV_VIEW_MIXED"; then
+  common_test_pass "overlap report: a closed record overlapping an open record is reported, naming each record's own window state"
+else
+  common_test_fail "overlap report: a closed/open overlapping pair was not reported as expected" "$OV_VIEW_MIXED"
+fi
+rm -rf "$(_runstate_dir ov-c1)" "$(_runstate_dir ov-c2)"
+
+# Case 4 (a candidate record never participates): a record-candidate row (opened_at null) sits
+# alongside a real overlapping pair -- the candidate itself is never named in the [OVERLAP]
+# section (it never ran).
+ov_record "ov-d1" "owner-a" '.opened_at = "2026-04-01T00:00:00Z"'
+ov_record "ov-d2" "owner-b" '.opened_at = "2026-04-01T00:05:00Z"'
+run_ledger record-candidate "TargetOverlapCandidate" 1.0 2.0 "not actually run" >/dev/null
+OV_VIEW_CANDIDATE="$(run_ledger view)"
+if grep -q '\[OVERLAP\]' <<<"$OV_VIEW_CANDIDATE" && grep -q "ov-d1" <<<"$OV_VIEW_CANDIDATE" && grep -q "ov-d2" <<<"$OV_VIEW_CANDIDATE"; then
+  common_test_pass "overlap report: a real overlapping pair is still reported alongside an unrelated candidate record"
+else
+  common_test_fail "overlap report: the real overlapping pair was not reported with a candidate record also present" "$OV_VIEW_CANDIDATE"
+fi
+rm -rf "$(_runstate_dir ov-d1)" "$(_runstate_dir ov-d2)"
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""

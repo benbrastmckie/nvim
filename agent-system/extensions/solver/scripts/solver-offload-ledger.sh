@@ -280,6 +280,76 @@ cmd_view() {
   if [ "$printed" -eq 0 ]; then
     echo "(no runs matched${target_filter:+ --target $target_filter})"
   fi
+
+  # Overlap is a whole-ledger, cross-cutting concern (which machines' rental windows actually
+  # overlapped), never scoped to one target's own rows -- only rendered on the full, unfiltered
+  # view, matching how --target already narrows every other section of this subcommand's output.
+  [ -z "$target_filter" ] && _ledger_report_overlaps "$root"
+  return 0
+}
+
+# _ledger_report_overlaps <root> -- the observability mechanism that gates the deferred
+# attach/detach warm lease (see context/project/solver/domain/cloud-offload.md's Lifetime and
+# Disposal-Owner Specification): when two or more non-candidate run records' opened_at/closed_at
+# windows overlap, print an explicit section naming the run ids, owners, and windows -- never
+# touching this subcommand's own exit code. An OPEN record's window end is "now" (it has not
+# closed yet, so any later-opened run necessarily overlaps it); a CLOSED record's window end is
+# its own closed_at. A candidate record (opened_at == null) never participates -- it describes a
+# run that never happened. This is reporting only: an observed overlap is the evidence that
+# would justify building the heavier live lease, not an action this function takes itself.
+_ledger_report_overlaps() {
+  local root="$1"
+  [ -d "$root" ] || return 0
+  local now_epoch
+  now_epoch="$(date -u +%s)"
+
+  local -a run_ids=() owners=() starts=() ends=() opens=() closes=()
+  local dir file run_id owner opened_at closed_at candidate start_epoch end_epoch
+  for dir in "$root"/*/; do
+    [ -d "$dir" ] || continue
+    file="${dir}run.json"
+    [ -f "$file" ] || continue
+    candidate="$(jq -r '.candidate // false' "$file" 2>/dev/null)"
+    [ "$candidate" = "true" ] && continue
+    opened_at="$(jq -r '.opened_at // empty' "$file" 2>/dev/null)"
+    [ -z "$opened_at" ] && continue
+    closed_at="$(jq -r '.closed_at // empty' "$file" 2>/dev/null)"
+    run_id="$(jq -r '.run_id // "?"' "$file" 2>/dev/null)"
+    owner="$(jq -r '.owner // "unstamped"' "$file" 2>/dev/null)"
+    start_epoch="$(date -u -d "$opened_at" +%s 2>/dev/null)" || continue
+    if [ -n "$closed_at" ] && [ "$closed_at" != "null" ]; then
+      end_epoch="$(date -u -d "$closed_at" +%s 2>/dev/null)" || end_epoch="$now_epoch"
+    else
+      end_epoch="$now_epoch"
+      closed_at="(open)"
+    fi
+    run_ids+=("$run_id"); owners+=("$owner"); opens+=("$opened_at"); closes+=("$closed_at")
+    starts+=("$start_epoch"); ends+=("$end_epoch")
+  done
+
+  local n="${#run_ids[@]}"
+  [ "$n" -lt 2 ] && return 0
+
+  local -a overlap_lines=()
+  local i j
+  for (( i = 0; i < n; i++ )); do
+    for (( j = i + 1; j < n; j++ )); do
+      if [ "${starts[$i]}" -lt "${ends[$j]}" ] && [ "${starts[$j]}" -lt "${ends[$i]}" ]; then
+        overlap_lines+=("  ${run_ids[$i]} (owner=${owners[$i]}, ${opens[$i]} -> ${closes[$i]}) OVERLAPS ${run_ids[$j]} (owner=${owners[$j]}, ${opens[$j]} -> ${closes[$j]})")
+      fi
+    done
+  done
+
+  [ "${#overlap_lines[@]}" -eq 0 ] && return 0
+
+  echo ""
+  echo "[OVERLAP] two or more run records' opened_at/closed_at windows overlap -- this is the"
+  echo "          evidence that would justify building the deferred live attach/detach warm"
+  echo "          lease (see context/project/solver/domain/warm-queue-collection-decision.md)."
+  local line
+  for line in "${overlap_lines[@]}"; do
+    echo "$line"
+  done
   return 0
 }
 
