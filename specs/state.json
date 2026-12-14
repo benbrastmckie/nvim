@@ -8461,20 +8461,46 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797180235_171884",
-    "recorded_at": "2026-12-13T17:37:47Z",
+    "session_id": "sess_1797216243_7bfc54",
+    "recorded_at": "2026-12-14T12:17:53Z",
     "tasks": [
       {
-        "number": 834,
-        "title": "Make a failed module non-fatal to an offload run",
+        "number": 794,
+        "title": "reduce_orchestrate_per_phase_overhead",
         "outcome": "completed",
-        "milestone": null
+        "milestone": "M30"
+      },
+      {
+        "number": 809,
+        "title": "Surface a blocked task's own reason on the first cycle instead of dropping its triage verdict",
+        "outcome": "completed",
+        "milestone": "M30"
+      },
+      {
+        "number": 814,
+        "title": "revision_cannot_rebrief_live_dispatch",
+        "outcome": "completed",
+        "milestone": "M30"
+      },
+      {
+        "number": 816,
+        "title": "return_metadata_state_claim_freshness",
+        "outcome": "completed",
+        "milestone": "M30"
+      },
+      {
+        "number": 820,
+        "title": "Redesign the task-status model and derive BLOCKED for dependency-gated tasks",
+        "outcome": "completed",
+        "milestone": "M30"
       }
     ],
-    "milestones": [],
+    "milestones": [
+      "M30"
+    ],
     "route_verdicts": [
       {
-        "task": 834,
+        "task": 794,
         "verdict": "light_plan",
         "phase": "research",
         "from_group": "plan",
@@ -8482,7 +8508,55 @@
         "disposition": "accepted"
       },
       {
-        "task": 834,
+        "task": 794,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 814,
+        "verdict": "phased_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 814,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 816,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 816,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      },
+      {
+        "task": 820,
+        "verdict": "phased_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 820,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
