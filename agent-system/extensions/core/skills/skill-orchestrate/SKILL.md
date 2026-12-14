@@ -73,7 +73,7 @@ focus_args=()
 [ -n "${focus_prompt:-}" ] && focus_args=(--focus "$focus_prompt")
 cycle_log="specs/.orchestration/.cycle-plan-${session_id}.log"
 mkdir -p "$(dirname "$cycle_log")"
-: "${cycle_log:?unset}"
+: "${cycle_log:?}"
 nohup bash .claude/scripts/orchestrate-cycle-plan.sh \
   --session "$session_id" --state-file specs/state.json \
   $( [ -n "${force_phases:-}" ] && echo --force-phases "$force_phases" ) \
