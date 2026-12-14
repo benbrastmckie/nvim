@@ -506,18 +506,24 @@ reported as a reading.
 
 ---
 
-### Phase 5: Campaign, Runs 4-5, and the Spread [IN PROGRESS]
+### Phase 5: Campaign Spread Across the Three Recorded Runs [IN PROGRESS]
 
-**Goal**: Complete the five-run campaign and compute the spread as a measurement, with its own
+**Goal**: Compute the spread as a measurement over the runs already in hand, with its own
 limits stated.
 
+**Operator scope decision, 2026-12-14**: the campaign closes at the three runs already recorded
+rather than renting two more. Runs 1, 2 and 3c returned solve-only figures of 2813, 3096 and
+3466 s at one held-fixed commit, a max/min ratio of 1.232 — close to the `~24%` same-shape
+hardware spread already on record and far below the `~2.7-2.8x` gap the task's framing implies,
+while Phase 1's local encoding-growth factor F measured 5.06-5.67x. The question of which figure
+was unrepresentative is therefore already answered by the three; two further rentals would
+tighten the spread estimate without changing the attribution. The reduced sample size is carried
+forward as a stated limit of this phase's own verdict, not as an unremarked gap.
+
 **Tasks**:
-- [ ] Runs 4 and 5, by Phase 4's own procedure, same commit, same shape, sequentially, with the
-      same expected exit 1 at `verify` and the same prohibition on re-running for it.
-- [ ] Append each run's line to the records file.
-- [ ] Compute, over all five runs: min, max, median, and the max/min ratio of the solve-only
+- [ ] Compute, over the three recorded runs: min, max, median, and the max/min ratio of the solve-only
       figure, plus the same for total wall. Report CPU identity per run and say plainly whether
-      the five runs landed on the same reported CPU model/flags/MHz or on different ones.
+      the three runs landed on the same reported CPU model/flags/MHz or on different ones.
 - [ ] Compare the measured ratio against the two figures already on record: the `~24%` same-shape
       hardware spread from the unrelated `--baseline` sweep, and the `~2.7-2.8x` gap the task's
       framing implies. State which of the two the campaign's own spread resembles.
@@ -525,8 +531,9 @@ limits stated.
       the encoding growth accounts for (Phase 1's F), how much the measured remote spread accounts
       for, and what residue, if any, remains unexplained. Where the three do not sum to the cited
       gap, say so rather than forcing an account.
-- [ ] State explicitly what five runs cannot settle: whether a single unusually slow host draw is
-      possible outside this sample, and what a larger campaign would be needed for.
+- [ ] State explicitly what three runs cannot settle: whether a single unusually slow host draw is
+      possible outside this sample, what a larger campaign would be needed for, and that the
+      sample was capped by operator decision rather than by exhaustion of the question.
 - [ ] Confirm disposal and record total campaign spend.
 
 **Timing**: 1.5 hours
@@ -539,18 +546,18 @@ limits stated.
 `__FULL_SWEEP__` alone, so the covering check is sub-case (a)'s diff read-through for a `specs/**`
 record file -- the same single unmapped path class as Phase 4, with no code or doc surface touched.
 
-**Scope Hypothesis**: This phase asserts five runs total is enough to state a spread with its
-limits named, and that the campaign's own spread will resemble the `~24%` figure rather than
-`~2.7-2.8x` (the research round's working hypothesis, explicitly not a measurement). Neither is
-confirmed until the five figures are in hand: if the spread ACROSS five same-commit runs itself
-approaches `2.7x`, the encoding-growth account is wrong and this phase must say so plainly rather
-than reconciling the data to the hypothesis.
+**Scope Hypothesis**: This phase asserts three runs is enough to state a spread whose limits are
+named, given that the measured ratio (1.232) and Phase 1's local factor F (5.06-5.67x) differ by
+more than a factor of four — a margin no plausible fourth or fifth draw inside the observed band
+would close. The assertion fails, and the phase must say so plainly, if the three figures do not
+in fact support that margin on recomputation from the records file rather than from this
+paragraph.
 
 **Files to modify**:
-- `specs/808_offload_remote_solve_slowdown_unaccounted/records/variance-campaign.jsonl` - two appended lines, one per remaining run
+- `specs/808_offload_remote_solve_slowdown_unaccounted/records/variance-campaign.jsonl` - no new run lines; read-only input to this phase's computation
 
 **Verification**:
-- Five runs recorded against one commit sha.
+- Three runs recorded against one commit sha.
 - min/max/median/ratio computed for solve-only and for total wall, from the recorded lines, not
   from memory.
 - The per-run CPU identities are compared and the same-or-different verdict stated.
@@ -577,7 +584,7 @@ changes under that honest range.
       bracket language where the campaign produced real readings off the build log, and keep the
       bracket language only for any run where the fallback was actually used.
 - [ ] Rewrite the **overhead a sweep pays per target** paragraph's figure as a range over the same
-      five runs, since it is derived by subtraction from the same two readings.
+      three runs, since it is derived by subtraction from the same two readings.
 - [ ] Add the CPU identity the campaign recorded for this shape, so two runs can be compared on
       more than the instance name -- the task's own work item (2), now a durable fact of the
       transport rather than a note.
