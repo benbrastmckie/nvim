@@ -11,7 +11,7 @@
   - **Maturity**: mature -- 1/1 milestones closed, 0/0 tasks done
 - **Rank work by what a defect costs**: Rank by what a defect costs. First: work the system stops recording, or records falsely. Then work lost unrecoverably by a dropped path. Then a gate or validator refusing conforming input. Then prevention of a recurrence nothing is currently hitting. Then the quality of what gets filed and chosen. Documents alone are last, and saying so plainly beats promoting them for being cheap. A bounded blast radius ranks below a lifecycle-wide one.
 - **Solve remotely, cache locally, and witness the proof here**: Heavy solving runs on rented hardware, the built artifacts come home, and the local toolchain accepts them without re-solving. A proof counts as checked only when the local replay gate passes -- never because the remote machine reported that it checked. Rentals are bounded, disposed and honestly billed, because this aim is paid for in real money and every figure that ranks it comes from a run that was already billed.
-  - **Maturity**: 3/4 milestones closed, 0/2 tasks done
+  - **Maturity**: 3/4 milestones closed, 1/2 tasks done
   - **Gate**: Remote solving is bounded, disposed and honestly billed; a transported solve replays on a real local control so the proof is witnessed here rather than reported; and one warm machine serves many targets, with a plan declaring the solving sites it pays for.
 
 | Milestone | Status | Tasks done | Review |
@@ -22,7 +22,7 @@
 | [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 0/5 | none |
 | [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 0/3 | none |
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 0/2 | none |
-| [M27: One warm machine solves many targets, and a plan declares what it pays for](#milestone-m27) | active | 0/2 | none |
+| [M27: One warm machine solves many targets, and a plan declares what it pays for](#milestone-m27) | active | 1/2 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 0/2 | none |
 | [M7: Lean plan contracts, compliance checks and the build-guard replay hole](#milestone-m7) | active | 0/10 | none |
 | [M18: What the system says about its own backlog and its own docs is true](#milestone-m18) | planned | 0/6 | none |
@@ -52,10 +52,10 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-14T17:21:47Z -- session sess_1797267363_ba040e
+Recorded 2026-12-14T19:18:37Z -- session sess_1797271090_d28f90
 
 ```
-839 planned         Thread a target-repository argument through both halves of the /please grant ...
+812 completed       cross_task_warm_solving_queue
 ```
 
 ### Dispatch order
@@ -67,7 +67,7 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 686, 718, 730, 745, 747, 757, 768, 775, 808, 812, 813, 822, 830, 833, 837, 838, 839
+1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 686, 718, 730, 745, 747, 757, 768, 775, 808, 813, 822, 830, 833, 837, 838, 839
 2. 561, 566, 576, 594, 605, 655, 672, 679, 719, 728, 749, 797, 801, 815, 818, 824, 840
 3. 454, 595, 720, 729, 754, 798, 817
 4. 596, 641, 721, 755
@@ -158,10 +158,10 @@ Settle which paths a phase commit may drop and from which root, detect a phase t
 
 **Batch 2** -- The generated-path declaration alone: waits on 833 and the in-flight writer of cycle-plan.sh
 
-No command until 812, 833 land -- blocked by out-of-batch predecessors not in this batch.
+No command until 833 lands -- blocked by an out-of-batch predecessor not in this batch.
 
 ```
-655 blocked:812,833 Declare generated paths so they collapse in review
+655 blocked:833     Declare generated paths so they collapse in review
 ```
 
 <a id="milestone-m27"></a>
@@ -169,16 +169,16 @@ No command until 812, 833 land -- blocked by out-of-batch predecessors not in th
 
 Make remote solving economical rather than one rental per target: one warm machine builds many targets in a run, a warm queue serves solving across a cycle, and a plan phase declares the solving sites it will pay for.
 
-- **Progress**: active -- 0/1 batches, 0/2 tasks done -- One warm machine builds many targets; the cross-task queue is in flight and the plan-time declaration follows it.
+- **Progress**: active -- 0/1 batches, 1/2 tasks done -- One warm machine builds many targets; the cross-task queue is in flight and the plan-time declaration follows it.
 - **Review**: none
 - **Gate**: One run builds multiple targets on one warm machine with cost attributed per target; a warm machine serves solving requests across tasks within a cycle; and a plan phase declares its solving sites, enforced at plan time.
 
-**Batch 1** -- Warm queue then the plan-time solving-site declaration: the only two live members left
+**Batch 1** -- Warm queue then the plan-time solving-site declaration: the only two live members left (1/2 done)
 
 ```
-/orchestrate 812, 822
-812 IN FLIGHT       cross_task_warm_solving_queue
+/orchestrate 822
 822 ready           plan_phase_solving_site_declaration_enforcement
+812 done            cross_task_warm_solving_queue
 ```
 
 <a id="milestone-m2"></a>
