@@ -481,6 +481,7 @@ common_test_info "=== Fixture H: absolute-path extraction in commands/task.md St
 TASK_MD_PATH="$(common_test_resolve_subject "commands/task.md" "source-store" \
   "$REPO_ROOT_RESOLVED/.claude/commands/task.md" \
   "$SCRIPT_DIR/../../commands/task.md")" || exit 2
+common_test_declare_subject "$TASK_MD_PATH"
 
 # Read the regex literal OUT of commands/task.md -- single source of truth, never a duplicated
 # copy of the pattern (plan's own `## Decisions` requirement).
