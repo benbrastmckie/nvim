@@ -119,6 +119,10 @@ build_fixture_repo() {
   done
   cp "$SOURCE_STORE_SCRIPTS/lib/status-vocabulary.sh" "$root/.claude/scripts/lib/status-vocabulary.sh"
   cp "$SOURCE_STORE_SCRIPTS/lib/route-verdict-vocabulary.sh" "$root/.claude/scripts/lib/route-verdict-vocabulary.sh"
+  # dependency-liveness-lib.sh: generate-todo.sh now sources this one (the derived-BLOCKED
+  # work) -- the deploy-tree lib/*.sh copy above predates its existence, so override from the
+  # source store, same as the two vocab libs immediately above.
+  cp "$SOURCE_STORE_SCRIPTS/lib/dependency-liveness-lib.sh" "$root/.claude/scripts/lib/dependency-liveness-lib.sh"
   cat > "$root/specs/state.json" << 'EOF'
 {
   "next_project_number": 2,
@@ -155,6 +159,10 @@ build_multi_task_fixture_repo() {
   done
   cp "$SOURCE_STORE_SCRIPTS/lib/status-vocabulary.sh" "$root/.claude/scripts/lib/status-vocabulary.sh"
   cp "$SOURCE_STORE_SCRIPTS/lib/route-verdict-vocabulary.sh" "$root/.claude/scripts/lib/route-verdict-vocabulary.sh"
+  # dependency-liveness-lib.sh: generate-todo.sh now sources this one (the derived-BLOCKED
+  # work) -- the deploy-tree lib/*.sh copy above predates its existence, so override from the
+  # source store, same as the two vocab libs immediately above.
+  cp "$SOURCE_STORE_SCRIPTS/lib/dependency-liveness-lib.sh" "$root/.claude/scripts/lib/dependency-liveness-lib.sh"
   # project_number 1 carries dependencies=[4] (not []) so Case 18's cycle-refusal sub-case has a
   # real pre-existing reverse edge to close against without disturbing entries 2/3's shape --
   # entry 1 depending on entry 4 is otherwise inert for every pre-existing Case 17 sub-case,

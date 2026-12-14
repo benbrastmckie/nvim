@@ -54,7 +54,8 @@ for f in common.sh file-scope-overlap.sh continuation-pointer-lib.sh manifest-ro
          phase-heading-patterns.sh status-vocabulary.sh task-lookup-lib.sh deploy-freshness-lib.sh \
          derived-artifact-probe-lib.sh engine-written-state-paths-lib.sh \
          containment-predicate-lib.sh \
-         return-meta-status-vocabulary.sh return-meta-artifacts-lib.sh specs-ignore-lib.sh; do
+         return-meta-status-vocabulary.sh return-meta-artifacts-lib.sh specs-ignore-lib.sh \
+         dependency-liveness-lib.sh; do
   require_file "$CORE_DIR/lib/$f"
 done
 
@@ -108,7 +109,7 @@ setup_sandbox() {
            containment-predicate-lib.sh \
            return-meta-status-vocabulary.sh runtime-file-patterns.sh return-meta-artifacts-lib.sh \
            project-number-inuse.sh specs-ignore-lib.sh batch-admission-lib.sh \
-           commit-attribution-lib.sh route-verdict-vocabulary.sh; do
+           commit-attribution-lib.sh route-verdict-vocabulary.sh dependency-liveness-lib.sh; do
     cp "$CORE_DIR/lib/$f" "$WORKDIR/.claude/scripts/lib/$f"
   done
   cp "$CORE_DIR/../context/reference/orchestrator-critical-paths.json" \
