@@ -37,8 +37,28 @@
 #   Status axis — reads the task's persisted status from specs/state.json
 #   (`active_projects[] | select(.project_number == <task_number>) | .status`), evaluated
 #   independently of the counter axis:
-#     status in {completed, abandoned, expanded, hold} -> SUPERSEDED
-#     any other status (including absent/unreadable)   -> fresh by this axis
+#     status in {completed, abandoned, expanded}        -> SUPERSEDED (genuinely terminal; this
+#                                                           arm is unconditional on `forced` and is
+#                                                           never widened to admit any dispatch)
+#     status == hold                                     -> FRESH only when the same `counter_json`
+#                                                           already fetched above (never re-read)
+#                                                           carries `.pending_dispatch.seq ==
+#                                                           own_dispatch_seq` AND
+#                                                           `.pending_dispatch.forced == true` --
+#                                                           i.e. this exact dispatch was minted as a
+#                                                           deliberate, one-time admission of the
+#                                                           hold. Every other hold shape (absent
+#                                                           pending_dispatch, a seq mismatch, or
+#                                                           forced != true) fails CLOSED to
+#                                                           SUPERSEDED, naming which condition
+#                                                           failed. A force-admitted hold additionally
+#                                                           emits a loud stderr NOTE, so an admitted
+#                                                           hold is never silent. `hold` is NOT a
+#                                                           genuinely terminal status (see
+#                                                           CLAUDE.md's status-marker section) --
+#                                                           this is what makes the narrowing correct
+#                                                           rather than a tuning choice.
+#     any other status (including absent/unreadable)     -> fresh by this axis
 #
 # Combined verdict (exactly one line on stdout):
 #   SUPERSEDED: <reason>     — either axis found supersession. Author no artifact, write no
@@ -167,9 +187,34 @@ fi
 status_axis="FRESH"
 status_reason=""
 case "$persisted_status" in
-  completed|abandoned|expanded|hold)
+  completed|abandoned|expanded)
     status_axis="SUPERSEDED"
     status_reason="persisted status is '$persisted_status'"
+    ;;
+  hold)
+    # `hold` is non-terminal (CLAUDE.md status-marker section): a force-admitted dispatch against
+    # a held task must survive this axis for exactly one dispatch, then the hold resumes. Gate on
+    # the SAME counter_json already fetched above -- never re-read -- so the admission signal is
+    # per-dispatch_seq and orchestrator-written, never inferred.
+    hold_pending_seq=""
+    hold_pending_forced=""
+    if [ -n "$counter_json" ] && echo "$counter_json" | jq empty >/dev/null 2>&1; then
+      hold_pending_seq="$(echo "$counter_json" | jq -r '.pending_dispatch.seq // empty' 2>/dev/null)"
+      hold_pending_forced="$(echo "$counter_json" | jq -r '.pending_dispatch.forced // empty' 2>/dev/null)"
+    fi
+    if [ -n "$hold_pending_seq" ] && [ "$hold_pending_seq" = "$own_dispatch_seq" ] && [ "$hold_pending_forced" = "true" ]; then
+      status_axis="FRESH"
+      echo "NOTE: orchestrate-check-dispatch-fresh.sh: force-admitting dispatch_seq=$own_dispatch_seq against held task $task_number for exactly this one dispatch -- the hold is preserved afterward." >&2
+    else
+      status_axis="SUPERSEDED"
+      if [ -z "$hold_pending_seq" ]; then
+        status_reason="persisted status is 'hold' and no pending_dispatch is recorded for dispatch_seq=$own_dispatch_seq"
+      elif [ "$hold_pending_seq" != "$own_dispatch_seq" ]; then
+        status_reason="persisted status is 'hold' and pending_dispatch.seq=$hold_pending_seq does not match own_dispatch_seq=$own_dispatch_seq"
+      else
+        status_reason="persisted status is 'hold' and pending_dispatch.forced is not true"
+      fi
+    fi
     ;;
 esac
 

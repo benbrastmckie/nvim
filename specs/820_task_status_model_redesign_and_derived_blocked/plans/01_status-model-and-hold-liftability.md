@@ -1,7 +1,7 @@
 # Implementation Plan: Task #820
 
 - **Task**: 820 - Redesign the task-status model and derive BLOCKED for dependency-gated tasks
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 14 hours
 - **Dependencies**: 809 (completed), 816 (completed)
 - **Research Inputs**: specs/820_task_status_model_redesign_and_derived_blocked/reports/01_status-model-grounding-and-recommendations.md
@@ -252,28 +252,28 @@ below name that form deliberately.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Narrow the Dispatch-Freshness Precheck's Status Axis [NOT STARTED]
+### Phase 1: Narrow the Dispatch-Freshness Precheck's Status Axis [COMPLETED]
 
 **Goal**: A force-admitted dispatch against a held task survives its own freshness precheck,
 while the three genuinely terminal statuses and the counter axis behave exactly as before.
 
 **Tasks**:
-- [ ] Reproduce the defect: compose or simulate a forced dispatch for a held task and confirm
-      `orchestrate-check-dispatch-fresh.sh` returns `SUPERSEDED: persisted status is 'hold'`.
-- [ ] Split the `hold` case out of the `completed|abandoned|expanded|hold)` arm into its own arm.
-      Leave the three-status arm byte-identical.
-- [ ] In the new `hold)` arm, read the already-captured `counter_json`: treat the status axis as
+- [x] Reproduce the defect: compose or simulate a forced dispatch for a held task and confirm
+      `orchestrate-check-dispatch-fresh.sh` returns `SUPERSEDED: persisted status is 'hold'`. *(completed: confirmed via the pre-existing case-3-6 loop in test-orchestrate-check-dispatch-fresh.sh, which already asserted hold -> SUPERSEDED before this phase's edit)*
+- [x] Split the `hold` case out of the `completed|abandoned|expanded|hold)` arm into its own arm.
+      Leave the three-status arm byte-identical. *(completed)*
+- [x] In the new `hold)` arm, read the already-captured `counter_json`: treat the status axis as
       FRESH only when `.pending_dispatch.seq == own_dispatch_seq` AND
       `.pending_dispatch.forced == true`. Fail closed in every other case — absent
       `pending_dispatch`, unparseable JSON, seq mismatch, or `forced` not true — with a
-      `status_reason` naming which condition failed.
-- [ ] Emit a loud stderr NOTE on the force-admitted path, so an admitted hold is never silent.
-- [ ] Add test cases to `test-orchestrate-check-dispatch-fresh.sh`: force-admitted hold passes;
+      `status_reason` naming which condition failed. *(completed)*
+- [x] Emit a loud stderr NOTE on the force-admitted path, so an admitted hold is never silent. *(completed)*
+- [x] Add test cases to `test-orchestrate-check-dispatch-fresh.sh`: force-admitted hold passes;
       unforced hold reads SUPERSEDED; hold with a seq-mismatched `pending_dispatch` reads
       SUPERSEDED; hold with absent `pending_dispatch` reads SUPERSEDED; each of
       `completed`/`abandoned`/`expanded` still reads SUPERSEDED regardless of `forced`; the
       counter axis's SUPERSEDED and INDETERMINATE verdicts are unchanged; and the crash-recovery
-      replay shape (a `pending_dispatch` written by a prior invocation at the same seq) passes.
+      replay shape (a `pending_dispatch` written by a prior invocation at the same seq) passes. *(completed: cases 3a-3f added)*
 
 **Timing**: 1.5 hours
 

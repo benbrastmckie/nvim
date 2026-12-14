@@ -1,32 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/820_task_status_model_redesign_and_derived_blocked/plans/01_status-model-and-hold-liftability.md",
-      "summary": "Eight-phase plan in five waves covering all five questions, with the hold-liftability work phased first per the operator's priority."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research, with every load-bearing mechanical claim re-measured live at plan time; no further research, revision, or division needed.",
-    "evidence": [
-      "pending_dispatch.forced confirmed live on this task's own .orchestrator-loop-guard file, already fetched by the precheck as counter_json",
-      "Gates 3,4,5,13 measured PASS at starting commit df1838662",
-      "suite_selection_select run once per phase over each phase's whole declared path set; validate-artifact.sh passes with 0 warnings",
-      "plan-file-scope-harvest.sh harvests all 31 declared paths with no refusal and the __WHOLE_TREE__ sentinel preserved"
-    ]
-  },
-  "next_steps": "Run /orchestrate 820 to execute the plan",
-  "phase_count": 8,
-  "estimated_hours": 14,
-  "dependency_waves": [[1, 2, 3], [4, 5], [6], [7], [8]],
-  "memory_candidates": [],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1797216243_7bfc54_820",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1797216243_7bfc54",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 20
+  "dispatch_seq": 21
 }

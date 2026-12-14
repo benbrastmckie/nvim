@@ -63,6 +63,13 @@ write_guard_counter() {
     > "$1/.orchestrator-loop-guard"
 }
 
+write_guard_counter_with_pending() {
+  # $1=task_dir $2=counter $3=pending_seq $4=pending_forced (true/false)
+  jq -n --argjson c "$2" --argjson ps "$3" --argjson pf "$4" \
+    '{dispatch_seq_counter: $c, pending_dispatch: {seq: $ps, forced: $pf}, last_updated: "2026-01-01T00:00:00Z"}' \
+    > "$1/.orchestrator-loop-guard"
+}
+
 run_sut() {
   # $1=repo_root $2=task_dir $3=own_seq $4=task_number
   REPO_ROOT="$1" bash "$SUT" "$2" "$3" "$4"
@@ -110,6 +117,98 @@ for term_status in completed abandoned expanded hold; do
   fi
   case_n=$((case_n + 1))
 done
+
+# ── Case 3a: force-admitted hold (own_dispatch_seq matches pending_dispatch.seq, forced=true) ──
+# -> FRESH, with a loud NOTE naming the admission.
+repo=$(new_repo_root)
+task_dir="$repo/specs/task3a"
+mkdir -p "$task_dir"
+write_guard_counter_with_pending "$task_dir" 9 9 true
+write_state "$repo" 103 "hold"
+out=$(run_sut "$repo" "$task_dir" 9 103 2>/tmp/case3a.stderr)
+note_seen=$(grep -c "NOTE: orchestrate-check-dispatch-fresh.sh" /tmp/case3a.stderr || true)
+if [ "$?" -eq 0 ] && [ "$out" = "FRESH" ] && [ "$note_seen" -ge 1 ]; then
+  common_test_pass "case 3a: force-admitted hold (matching seq, forced=true) yields FRESH with a NOTE"
+else
+  common_test_fail "case 3a: expected FRESH with NOTE, got '$out' note_seen=$note_seen"
+fi
+
+# ── Case 3b: hold with pending_dispatch present but forced=false -> SUPERSEDED (unforced hold) ──
+repo=$(new_repo_root)
+task_dir="$repo/specs/task3b"
+mkdir -p "$task_dir"
+write_guard_counter_with_pending "$task_dir" 9 9 false
+write_state "$repo" 104 "hold"
+out=$(run_sut "$repo" "$task_dir" 9 104 2>/tmp/case3b.stderr)
+if [ "$?" -eq 0 ] && [[ "$out" == SUPERSEDED:* ]]; then
+  common_test_pass "case 3b: unforced hold (pending_dispatch.forced=false) yields SUPERSEDED"
+else
+  common_test_fail "case 3b: expected SUPERSEDED:*, got '$out'"
+fi
+
+# ── Case 3c: hold with a seq-mismatched pending_dispatch -> SUPERSEDED, fail closed ─────────────
+repo=$(new_repo_root)
+task_dir="$repo/specs/task3c"
+mkdir -p "$task_dir"
+write_guard_counter_with_pending "$task_dir" 9 9 true
+write_state "$repo" 105 "hold"
+out=$(run_sut "$repo" "$task_dir" 11 105 2>/tmp/case3c.stderr)
+if [ "$?" -eq 0 ] && [[ "$out" == SUPERSEDED:* ]]; then
+  common_test_pass "case 3c: hold with a seq-mismatched pending_dispatch yields SUPERSEDED (fail closed)"
+else
+  common_test_fail "case 3c: expected SUPERSEDED:*, got '$out'"
+fi
+
+# ── Case 3d: hold with no pending_dispatch field at all -> SUPERSEDED, fail closed ──────────────
+# (the case-3-6 loop above already covers "hold" with a bare counter guard and no pending_dispatch
+# key; this case makes the absent-pending_dispatch condition an explicit, separately-named
+# assertion rather than relying on the loop's generic terminal-status framing.)
+repo=$(new_repo_root)
+task_dir="$repo/specs/task3d"
+mkdir -p "$task_dir"
+write_guard_counter "$task_dir" 9
+write_state "$repo" 106 "hold"
+out=$(run_sut "$repo" "$task_dir" 9 106 2>/tmp/case3d.stderr)
+if [ "$?" -eq 0 ] && [[ "$out" == SUPERSEDED:* ]]; then
+  common_test_pass "case 3d: hold with no pending_dispatch recorded at all yields SUPERSEDED (fail closed)"
+else
+  common_test_fail "case 3d: expected SUPERSEDED:*, got '$out'"
+fi
+
+# ── Case 3e: completed/abandoned/expanded still SUPERSEDED even with a matching forced
+# pending_dispatch -- the hold-only admission narrowing must never widen the genuinely terminal
+# arm.
+case_n=107
+for term_status in completed abandoned expanded; do
+  repo=$(new_repo_root)
+  task_dir="$repo/specs/task_e${case_n}"
+  mkdir -p "$task_dir"
+  write_guard_counter_with_pending "$task_dir" 9 9 true
+  write_state "$repo" "$case_n" "$term_status"
+  out=$(run_sut "$repo" "$task_dir" 9 "$case_n" 2>/tmp/case_e${case_n}.stderr)
+  if [ "$?" -eq 0 ] && [[ "$out" == SUPERSEDED:* ]]; then
+    common_test_pass "case 3e ($term_status): a matching forced pending_dispatch does not admit a genuinely terminal status"
+  else
+    common_test_fail "case 3e ($term_status): expected SUPERSEDED:*, got '$out'"
+  fi
+  case_n=$((case_n + 1))
+done
+
+# ── Case 3f: crash-recovery replay shape -- a pending_dispatch written by a PRIOR invocation at
+# the SAME seq (the replay branch reuses the seq verbatim, never minting a new one) still passes.
+# Mechanically identical match to case 3a; recorded as its own case because the replay shape is a
+# named risk in the plan, not merely a restatement of the ordinary admission path.
+repo=$(new_repo_root)
+task_dir="$repo/specs/task3f"
+mkdir -p "$task_dir"
+write_guard_counter_with_pending "$task_dir" 12 12 true
+write_state "$repo" 108 "hold"
+out=$(run_sut "$repo" "$task_dir" 12 108 2>/tmp/case3f.stderr)
+if [ "$?" -eq 0 ] && [ "$out" = "FRESH" ]; then
+  common_test_pass "case 3f: crash-recovery replay (same-seq pending_dispatch from a prior invocation) yields FRESH"
+else
+  common_test_fail "case 3f: expected FRESH, got '$out'"
+fi
 
 # ── Case 7: own > counter (flush/ordering anomaly) -> INDETERMINATE, with a WARN ────────────────
 repo=$(new_repo_root)
