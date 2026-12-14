@@ -234,7 +234,7 @@ way; the solver extension's `provides.context` is the directory `project/solver`
 
 ---
 
-### Phase 2: Define the Per-Phase Cloud Offload Target Field [NOT STARTED]
+### Phase 2: Define the Per-Phase Cloud Offload Target Field [COMPLETED]
 
 **Goal**: Give `plan-format.md` a structured per-phase field a plan uses to declare the
 cloud-sited solve it intends, specified precisely enough that a harvester and a plan author read
@@ -242,30 +242,30 @@ the same grammar.
 
 **Tasks**:
 
-- [ ] Add a `**Cloud Offload Target:**` per-phase field to
+- [x] Add a `**Cloud Offload Target:**` per-phase field to
       `agent-system/extensions/core/context/formats/plan-format.md`'s
       `## Implementation Phases (format)` field list, marked optional (a phase that declares no
-      cloud-sited solve omits it entirely, which must stay the overwhelming common case).
-- [ ] Specify its grammar in the same style the `Files to modify` field uses: a block header in
+      cloud-sited solve omits it entirely, which must stay the overwhelming common case). *(completed)*
+- [x] Specify its grammar in the same style the `Files to modify` field uses: a block header in
       either punctuation form, optionally list-marker-prefixed, with one entry per line of the
       form `` - `<repo-dir> | <root-package> | <target-name>` `` — a single backtick-delimited
       token holding three pipe-separated components, so the harvester can reuse the existing
-      backtick-entry extraction shape rather than inventing a second grammar.
-- [ ] State explicitly that an entry in this field is NOT a file path and never contributes to
+      backtick-entry extraction shape rather than inventing a second grammar. *(completed)*
+- [x] State explicitly that an entry in this field is NOT a file path and never contributes to
       `file_scope`: the two fields are keyed on different headers and read by different
-      harvesters, and `plan-file-scope-harvest.sh` gains no new parsing.
-- [ ] State that the field is a DECLARATION of intent, not a decision: whether the build is
+      harvesters, and `plan-file-scope-harvest.sh` gains no new parsing. *(completed)*
+- [x] State that the field is a DECLARATION of intent, not a decision: whether the build is
       actually offloaded stays an implementation-time call by the agent running it, per the
-      standing implicit-decision ruling — cite that record by filename.
-- [ ] Add a short "Consumers of this field" note naming the harvester created in Phase 3 and the
+      standing implicit-decision ruling — cite that record by filename. *(completed)*
+- [x] Add a short "Consumers of this field" note naming the harvester created in Phase 3 and the
       dispatch composer wired in Phase 4, mirroring how the `Files to modify` field documents its
-      own consumers.
-- [ ] Read `agent-system/extensions/core/README.md`'s row for `context/formats/plan-format.md` and
+      own consumers. *(completed)*
+- [x] Read `agent-system/extensions/core/README.md`'s row for `context/formats/plan-format.md` and
       that file's `index-entries.json` `summary` against the new content, and reach a stated
       conclusion about each — "no registration change required" is a conclusion to be reached
-      after reading both, never assumed.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile the source
-      store's `line_count` for `plan-format.md`.
+      after reading both, never assumed. *(completed: core/README.md has no per-file Context Tree table and no row naming plan-format.md specifically -- no edit owed; index-entries.json's generic summary remains accurate)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile the source
+      store's `line_count` for `plan-format.md`. *(completed: 1673 -> 1696)*
 
 **Timing**: 1 hour
 

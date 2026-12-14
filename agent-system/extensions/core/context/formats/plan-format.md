@@ -227,6 +227,29 @@ role as a durable, non-reverting checkpoint.
     are then indented one level (e.g. `  - \`path\``) rather than sitting at column 0. The
     harvester tolerates an optional single leading list-marker on both the header line and each
     entry line; do not treat the indented form as invalid.
+  - **Cloud Offload Target:** (optional) declares a cloud-sited solve the phase intends, in the
+    same block style `Files to modify` uses: a header line in either punctuation form
+    (`**Cloud Offload Target:**` or `**Cloud Offload Target**:`), optionally list-marker-prefixed,
+    followed by one entry per line of the form `` - `<repo-dir> | <root-package> | <target-name>` ``
+    — a single backtick-delimited token holding three pipe-separated components. A phase that
+    declares no cloud-sited solve omits this field entirely, which stays the overwhelming common
+    case; absence is read identically to an empty declaration, never as an error. An entry here is
+    **not** a file path and **never contributes to `file_scope`**: the two fields are keyed on
+    different headers, read by different harvesters (`scripts/plan-file-scope-harvest.sh` gains no
+    new parsing for this field), and a plan declaring both fields harvests each independently with
+    no cross-contamination in either direction. This field is a **declaration of intent, not a
+    decision**: whether the build it names is actually offloaded remains an implementation-time
+    call made by the agent running it, per the standing implicit-decision ruling recorded in
+    `context/project/solver/domain/no-offload-command-decision.md` — a plan-time entry here can
+    never guarantee that either the declaring task or any sibling task will actually offload.
+
+    **Consumers of this field**: `scripts/plan-cloud-target-harvest.sh` reads one plan file and
+    emits this field's declared entries as compact JSON (list-item shape dependency, mirroring
+    `Files to modify`'s own harvester); `scripts/orchestrate-cycle-plan.sh` invokes that harvester
+    once per sibling task dispatched to `implement` in the same cycle and composes the merged
+    result into the `--sibling-cloud-targets` flag consumed by
+    `scripts/orchestrate-build-dispatch.sh`, which renders it as an advisory inside the
+    `<solver-cloud-context>` block (heading-name stability only for the dispatch composer).
   - **Owner:** (optional)
   - **Started/Completed/Blocked/Abandoned:** timestamp lines when status changes (ISO8601). Do not leave null placeholders.
 
