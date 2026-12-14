@@ -1663,24 +1663,48 @@ dispatched agent, arriving while that task's `.orchestrator-handoff.json` still 
 `handoff-schema.md`'s `dispatch_seq` section already rules that a stale seq is used for
 rejection/recovery attribution only, never as a re-prompt trigger by itself):
 1. An idle notification arrives for a dispatched agent.
-2. That task's handoff `dispatch_seq` is stale (does not match the seq minted for this
-   dispatch) or absent.
-3. `dispatch-strand-probe.sh` confirms the dispatch non-live for that task.
+2. That task's `.return-meta.json` does not report a terminal status (per
+   `return-meta-status-vocabulary.sh`'s registry) at the `dispatch_seq` minted for this
+   dispatch.
+3. One bounded re-check of that same file, after `ORCHESTRATE_IDLE_RECHECK_MIN` (default 4)
+   minutes, still reports non-terminal.
 
-**The confirmation step is the probe, never a literal child-process check.** "Confirm no child
-process of the run is live" resolves to `dispatch-strand-probe.sh`'s own measured conjunction
-(stale heartbeat AND artifact quiescence AND commit quiescence) — a descendant walk cannot
-attribute processes to one dispatch (the recorded holder pid is commonly a shared ancestor), and
-`ps | grep`/`pgrep -f` are forbidden outright by `bounded-build-waiter.md` Rule 2. This is the
-SAME probe `stranded_suspected` above already uses, applied at a different call site.
+**Why the probe cannot serve here (and why this is still a conjunction, never bare staleness).**
+An earlier design used `dispatch-strand-probe.sh`'s own measured conjunction (stale heartbeat AND
+artifact quiescence AND commit quiescence) as term 3. That probe's heartbeat term is false for as
+long as the task lock is fresh — which it always is for the whole window an idle notification can
+arrive inside, by construction (the dispatch just went idle; nothing has had time to go stale
+yet). Reaching for the probe at this call site could therefore never fire: term 2's own
+staleness was already a necessary precondition, so gating on a signal that is guaranteed false
+inside that same window silently drops every occurrence. The replacement keeps the measured-
+conjunction principle unchanged — it substitutes a signal the dispatch ACTUALLY emits (its own
+`.return-meta.json` terminal-status transition) for one that structurally cannot fire here, it
+does not loosen term 2 into a bare staleness check. The two signals this mechanism has always
+rejected outright stay rejected: a process-descendant walk (the recorded holder pid is commonly a
+shared ancestor, so descendants cannot be attributed to one dispatch) and `ps | grep`/`pgrep -f`
+(forbidden outright by `bounded-build-waiter.md` Rule 2). `dispatch-strand-probe.sh` remains in
+use elsewhere (`stranded_suspected` above, now itself phase-aware — see the note at the end of
+this subsection) — only THIS call site stops reaching for it.
 
 **Recorded, not acted on in place.** Move 2 forbids interleaving an Agent call with dispatch and
 the Postflight Boundary forbids one in Move 3, so the lead never messages the idle agent and
 never awaits a further notice. It instead writes the observation to `mt_state_file`'s
 `idle_notice_observed` map (`{task_num: dispatch_seq}`, the same null-safe `jq ... > tmp && mv`
-shape the file already uses elsewhere) and proceeds to Move 3 for that task — the SAME Move
-3/Move 4 machinery already described above does the actual work, once that task's own dispatch
-eventually reaches Move 3's per-task loop.
+shape the file already uses elsewhere) — unchanged — and ADDITIONALLY writes
+`idle_notice_recheck_due[t] = {dispatch_seq, due_epoch}` (same null-safe `jq ... > tmp && mv`
+shape, `due_epoch` = now + `ORCHESTRATE_IDLE_RECHECK_MIN` minutes), then proceeds to Move 3 for
+that task exactly as before.
+
+**Move 4 drains the bounded re-check — the trigger that gets a never-returning dispatch's task
+into a postflight run at all.** For each `idle_notice_recheck_due[]` entry past its own
+`due_epoch` whose `.return-meta.json` is still non-terminal at the recorded `dispatch_seq`
+(checked via `dispatch-return-meta-probe.sh`, the same universal `.return-meta.json`-reading
+carrier `orchestrate-dispatch-watchdog.sh`'s `dispatch_resolved()` also uses), the lead stops
+that dispatch and runs `orchestrate-cycle-postflight.sh` for that task directly.
+`orchestrate-cycle-postflight.sh`'s own `idle_notice` fold-in (described below) already works
+correctly once a postflight run for that task happens; this bounded re-check is specifically
+what GETS a never-returning dispatch's task into such a run at all. The recognition logic the
+fold-in feeds is unchanged.
 
 **Exactly one re-prompt is owed, through the unchanged relay.**
 `orchestrate-cycle-postflight.sh` reads `idle_notice_observed[$t]` for the task it is currently
@@ -1690,7 +1714,18 @@ identical `pending_stall_reprompt[]`/`stall_ledger[]` relay `stall_suspected` an
 `stranded_suspected` already share, keyed on the SAME unchanged `stall_reprompted[]` `{task,
 dispatch_seq}` idempotency key. No existing field's trigger expression is widened by this:
 `extra_signals` is an additive OR term in the relay predicate, never folded into
-`stall_suspected` or `stranded_suspected` themselves.
+`stall_suspected` or `stranded_suspected` themselves. The bounded re-check's own forced
+postflight run above is what gets a never-returning dispatch's task INTO this read at all; the
+idempotency key then bounds it, exactly as it already bounds every other signal, to one
+re-prompt per `dispatch_seq` regardless of how many signals fired.
+
+**`stranded_suspected` is now phase-aware.** `dispatch-strand-probe.sh` declines to assert
+`stranded` for `research`/`plan` (returns `unknown` instead) — both of its quiescence terms are
+structurally vacuous for those two phases (neither writes an artifact or commits until it
+finishes). A reader of the `stranded_suspected` passages above should expect this field to never
+fire for a research or plan dispatch; `orchestrate-dispatch-watchdog.sh`'s `outer_bound_reached`
+alert (itself resolved via `.return-meta.json`, not `.orchestrator-handoff.json` alone) is the
+documented fallback signal for those two phases instead.
 
 **The Quota Branch: a pre-trigger discrimination, not a fourth relay input.** A usage-limit
 failure legitimately produces the identical idle-notification shape the three-term trigger
@@ -2051,6 +2086,14 @@ decide whether to append `idle_notice` to that task's `extra_signals`. Distinct 
 relay fields above — the sentence introducing them names exactly three on purpose, and this
 field is not a fourth member of that count; it is the observation log the idle-notice rule
 itself owns, upstream of the relay those three fields back.
+
+`idle_notice_recheck_due: {}` — map task_num (string) -> `{dispatch_seq, due_epoch}`, written
+beside `idle_notice_observed` at the SAME Move-2 call site (same null-safe `jq ... > tmp && mv`
+shape) and DRAINED by Move 4: for each entry past its own `due_epoch` whose `.return-meta.json`
+still reports non-terminal at the recorded `dispatch_seq`, the lead stops that dispatch and runs
+`orchestrate-cycle-postflight.sh` for that task directly (see the Idle-Notice Variant subsection
+above). This is the mechanism that actually gets a never-returning dispatch's task into a
+postflight run at all; `idle_notice_observed`'s own fold-in logic inside that run is unchanged.
 
 `quota_halt: null` — `{reset_hint, model, alternatives}` | `null`, written by
 `orchestrate-cycle-postflight.sh`'s QUOTA_EXHAUSTED classification arm (never by SKILL.md

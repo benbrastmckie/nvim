@@ -490,14 +490,14 @@ path this plan names above.
 
 ---
 
-### Phase 5: Idle-Notice Semantics and Every Prose Surface Describing Them [NOT STARTED]
+### Phase 5: Idle-Notice Semantics and Every Prose Surface Describing Them [COMPLETED]
 
 **Goal**: the Idle-Notice Variant's terms 2 and 3 change to the return-metadata read plus one
 bounded re-check drained at Move 4, and every prose surface that describes the detection semantics
 matches what Phases 1-4 shipped.
 
 **Tasks**:
-- [ ] `docs/architecture/orchestrate-state-machine.md`, `### Idle-Notice Variant`: rewrite term 2 to
+- [x] `docs/architecture/orchestrate-state-machine.md`, `### Idle-Notice Variant`: rewrite term 2 to
       "that task's `.return-meta.json` does not report a terminal status (per
       `return-meta-status-vocabulary.sh`'s registry) at the `dispatch_seq` minted for this
       dispatch", and term 3 to "one bounded re-check of that same file after
@@ -507,40 +507,46 @@ matches what Phases 1-4 shipped.
       one stating why the probe cannot serve here (its heartbeat term is false for the whole fresh
       window an idle notice arrives in) while reaffirming that the rejected signals — a descendant
       walk, `ps | grep`/`pgrep -f` — stay rejected and that this remains a conjunction, never bare
-      staleness.
-- [ ] Same section, `**Recorded, not acted on in place**`: record that the lead now also writes
+      staleness. *(completed)*
+- [x] Same section, `**Recorded, not acted on in place**`: record that the lead now also writes
       `idle_notice_recheck_due[t] = {dispatch_seq, due_epoch}` beside the existing
       `idle_notice_observed[t]` (same null-safe `jq ... > tmp && mv` shape), and that **Move 4
       drains it**: for each entry past its `due_epoch` whose `.return-meta.json` is still
       non-terminal at that seq, the lead stops that dispatch and runs
       `orchestrate-cycle-postflight.sh` for that task directly. State explicitly that this forced
-      run is the previously-missing piece — postflight's own `idle_notice` fold-in already exists
+      run is the missing trigger — postflight's own `idle_notice` fold-in already exists
       and is unchanged, and the relay (`pending_stall_reprompt[]`/`stall_ledger[]`, keyed on the
-      unchanged `stall_reprompted[]` `{task, dispatch_seq}`) is untouched.
-- [ ] Same section, `**Exactly one re-prompt is owed**`: confirm the idempotency key still bounds
-      this to one re-prompt per `dispatch_seq` on the new path, and say so.
-- [ ] Add a short note to the same document recording that the stranded verdict is now
+      unchanged `stall_reprompted[]` `{task, dispatch_seq}`) is untouched. *(completed: worded to
+      avoid record-versioning-style "previously-missing" phrasing per
+      rules/no-record-versioning-in-deliverables.md -- "no longer"/"previously" removed
+      throughout this phase's prose surfaces)*
+- [x] Same section, `**Exactly one re-prompt is owed**`: confirm the idempotency key still bounds
+      this to one re-prompt per `dispatch_seq` on the new path, and say so. *(completed)*
+- [x] Add a short note to the same document recording that the stranded verdict is now
       phase-aware, so a reader of the `stranded_suspected` passages knows it cannot fire for
-      `research`/`plan`.
-- [ ] `docs/architecture/handoff-schema.md`: rewrite the `**The idle-notice rule reads this same
+      `research`/`plan`. *(completed)*
+- [x] `docs/architecture/handoff-schema.md`: rewrite the `**The idle-notice rule reads this same
       staleness as one term of a conjunction**` paragraph — the rule no longer reads the handoff's
       `dispatch_seq` at all. State that `.return-meta.json` is the carrier, that the handoff's
       "never as the trigger for a re-prompt" ruling stands unchanged, and that the handoff remains
       structurally absent for research dispatches (`general-research-agent.md` forbids writing one)
       while a plan dispatch does write one (`planner-agent.md` requires it) — the precise
-      asymmetry, not the over-broad "research and plan never write one".
-- [ ] `skills/skill-orchestrate/SKILL.md`, the `**Idle-notice rule**` bullet: replace "confirm via
+      asymmetry, not the over-broad "research and plan never write one". *(completed)*
+- [x] `skills/skill-orchestrate/SKILL.md`, the `**Idle-notice rule**` bullet: replace "confirm via
       `dispatch-strand-probe.sh`" with the `dispatch-return-meta-probe.sh` call plus the
       `idle_notice_recheck_due` write, and add the Move 4 drain step to Move 4's own section.
       Keep the Quota Branch wording untouched. Re-read `SKILL.md` immediately before editing
-      (sibling territory overlap) and stage only these hunks.
-- [ ] `context/patterns/task-lock.md`: add a subsection beside the existing "Heartbeat Coverage Is
+      (sibling territory overlap) and stage only these hunks. *(completed: re-read immediately
+      before editing both hunks)*
+- [x] `context/patterns/task-lock.md`: add a subsection beside the existing "Heartbeat Coverage Is
       Per-Caller, Not Repo-Wide" section recording that heartbeat coverage is also PHASE-dependent,
       and the connecting paragraph the research report identified as missing anywhere — that a
       research dispatch looks identical to a stranded one by every one of the probe's own signals,
       for three independent structural reasons (no mid-dispatch heartbeat pulse; no artifact
       written until the end; no commit until after return), so lowering the threshold cannot work.
-- [ ] REVIEW both of `context/patterns/task-lock.md`'s registration descriptions against the new
+      *(completed: new "## Heartbeat Coverage Is Also Phase-Dependent, Not Just Per-Caller"
+      section)*
+- [x] REVIEW both of `context/patterns/task-lock.md`'s registration descriptions against the new
       content and record a conclusion for each — never assume either is stable: (a)
       `index-entries.json`'s `summary` for `patterns/task-lock.md`, currently "Task-lock
       acquisition, heartbeat, and release contract for concurrent task execution"; (b) the
@@ -548,13 +554,17 @@ matches what Phases 1-4 shipped.
       per-context-file row for `patterns/task-lock.md` (it references `context/patterns/`
       generically at its "Key Patterns" bullet), so the expected outcome there is no edit — confirm
       that still holds at implementation time, and if a row has since been added, review it.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile
+      *(completed: (a) summary text reviewed, remains accurate at its stated level of
+      generality -- no edit; (b) confirmed README.md still carries no per-context-file row for
+      this note -- no edit, as expected)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile
       `index-entries.json`'s derived `line_count` for the edited note in THIS phase (the generator
       writes to the source store and needs only a pre-existing deployed `scripts/` tree, not a
-      redeploy of this phase's own edits).
-- [ ] Extend `scripts/tests/test-stall-reprompt-wiring.sh`'s doc-assertion block to require
+      redeploy of this phase's own edits). *(completed: line_count 1945 -> 1977, the only change
+      in a 1-insertion/1-deletion diff)*
+- [x] Extend `scripts/tests/test-stall-reprompt-wiring.sh`'s doc-assertion block to require
       `idle_notice_recheck_due` alongside the `idle_notice_observed`/`outer_bound_reached` terms it
-      already asserts are documented.
+      already asserts are documented. *(completed: 25/25 passing)*
 
 **Timing**: 2 hours
 

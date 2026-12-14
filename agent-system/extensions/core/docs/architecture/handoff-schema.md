@@ -210,12 +210,22 @@ modes, one engine) compares this value against the value minted for the current 
 Not in the schema's `required` set for exactly this reason — see
 `context/schemas/orchestrator-handoff-schema.json`.
 
-**The idle-notice rule reads this same staleness as one term of a conjunction, never a trigger
-on its own.** `orchestrate-state-machine.md`'s Idle-Notice Variant subsection (sibling to the
-Abandoned Wrap-Up mechanism above) requires a stale-or-absent `dispatch_seq` AND an idle
-notification AND `dispatch-strand-probe.sh`'s own confirmation before it fires. The "never as
-the trigger for a re-prompt" ruling above stands unchanged: the probe's confirmation is what
-actually triggers the re-prompt, not the stale seq by itself.
+**The idle-notice rule does not read THIS field's staleness at all.**
+`orchestrate-state-machine.md`'s Idle-Notice Variant subsection (sibling to the Abandoned
+Wrap-Up mechanism above) now requires an idle notification AND `.return-meta.json`'s own
+terminal-status/`dispatch_seq` state being non-terminal at the expected seq AND one bounded
+re-check of that same file still reporting non-terminal — `.return-meta.json`, not this field,
+is the carrier for that mechanism. The "never as the trigger for a re-prompt" ruling above
+stands unchanged (this field is still never read as a re-prompt trigger by itself; it simply is
+not read by this particular mechanism anymore). The reason: `.return-meta.json` is written by
+every agent at Stage 0 (`in_progress`) and rewritten at the terminal stage immediately after the
+artifact, across research/plan/implement alike, while this handoff field is structurally absent
+for a research dispatch (`agents/general-research-agent.md` forbids writing one outright) and
+present for a plan dispatch (`agents/planner-agent.md` requires one on every
+`orchestrator_mode: true` dispatch) — the precise asymmetry, not the over-broad "research and
+plan never write one." A handoff-only reader of the idle-notice rule could therefore only ever
+see "absent" for research, indistinguishable from "never happened"; `.return-meta.json` has no
+such gap.
 
 ### `next` (optional)
 Optional mirror of `.return-meta.json`'s own `next` key. **`.return-meta.json` is the

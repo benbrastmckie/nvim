@@ -582,6 +582,38 @@ entry from the inventory array in the same commit as the migration -- a stale in
 surviving its own migration would mask a future regression in that specific file behind a WARN
 instead of a FAIL.
 
+## Heartbeat Coverage Is Also Phase-Dependent, Not Just Per-Caller
+
+The gap documented above (heartbeat coverage varying by WHICH agent is dispatched) has a sibling
+axis: coverage also varies by WHICH PHASE is dispatched, independent of the calling agent.
+`phase_heartbeat_pulse` fires at exactly three sites -- `orchestrate-build-dispatch.sh`
+(`dispatch-start`, once, pre-`Agent`-call), `orchestrate-cycle-postflight.sh` (`dispatch-end`,
+once, post-return), and `update-phase-status.sh` (implementation-phase transitions only, and
+only for the one agent that calls it per the adoption inventory above). A research or plan
+dispatch therefore receives the two dispatch-boundary pulses and NOTHING in between: there is no
+mid-dispatch heartbeat pulse for either phase, by construction, regardless of which agent is
+dispatched or how well that agent adopts `update-phase-status.sh` (a mechanism a research or
+plan dispatch never calls in the first place, since neither phase owns a phase-heading).
+
+**The connecting paragraph a prior pass of this document did not state.** A research dispatch
+looks IDENTICAL to a genuinely stranded one by every signal `dispatch-strand-probe.sh` measures,
+for three independent structural reasons, all holding simultaneously: (1) no mid-dispatch
+heartbeat pulse exists for research/plan, as just stated, so the heartbeat term is stale for the
+whole body of a long but healthy round, not only near its end; (2) no artifact is written until
+the dispatch finishes (a report, for research; a plan file, for plan), so the artifact-
+quiescence term is trivially satisfied throughout; (3) no commit lands until after the dispatch
+returns, so the commit-quiescence term is trivially satisfied throughout too. All three of the
+probe's own conjunction terms are therefore vacuous for these two phases simultaneously -- not
+merely weak, but structurally incapable of discriminating a healthy round from a truly stranded
+one. This is why `dispatch-strand-probe.sh`'s own `--phase research|plan` suppression declines
+the conjunction outright (returns `unknown`, never `stranded`) rather than attempting to lower
+or re-tune any one term's threshold: no threshold on a structurally vacuous term can ever close
+this gap, because the healthy and stranded cases are indistinguishable by construction, not
+merely difficult to separate numerically. `orchestrate-dispatch-watchdog.sh`'s
+`outer_bound_reached` alert (resolved via `.return-meta.json`, written at every agent's Stage 0
+and rewritten at its terminal stage regardless of phase) is the documented fallback signal for
+these two phases instead.
+
 ## Reap Contract
 
 A SEVENTH task-number-lock-family subcommand (alongside `acquire`/`heartbeat`/`release`/`check`/
