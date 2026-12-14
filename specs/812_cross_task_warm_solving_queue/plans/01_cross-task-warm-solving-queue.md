@@ -302,7 +302,7 @@ and record the conclusion about each description against the new section.
 
 ---
 
-### Phase 3: Build the Cloud Target Harvester [NOT STARTED]
+### Phase 3: Build the Cloud Target Harvester [COMPLETED]
 
 **Goal**: A standalone script that reads one plan file and emits that plan's declared cloud
 offload targets as compact JSON, with the same absent-safe, never-fatal posture
@@ -310,34 +310,34 @@ offload targets as compact JSON, with the same absent-safe, never-fatal posture
 
 **Tasks**:
 
-- [ ] Create `agent-system/extensions/core/scripts/plan-cloud-target-harvest.sh`: takes one plan
+- [x] Create `agent-system/extensions/core/scripts/plan-cloud-target-harvest.sh`: takes one plan
       file path, emits a compact JSON array of `{"repo","package","target"}` objects on stdout,
       deduplicated and sorted; emits `[]` (exit 0) when the plan declares no cloud offload target,
       which is the normal case and never an error; reserves non-zero exit for genuine usage errors
-      (missing argument, unreadable file) only.
-- [ ] Mirror `plan-file-scope-harvest.sh`'s header-and-grammar documentation block so the two
+      (missing argument, unreadable file) only. *(completed)*
+- [x] Mirror `plan-file-scope-harvest.sh`'s header-and-grammar documentation block so the two
       harvesters are readable side by side, and cross-reference the `plan-format.md` field
-      definition from Phase 2 by name so the grammar has one owner.
-- [ ] Accept both punctuation forms of the block header and the optional single leading list
-      marker on both the header and each entry line, exactly as the existing harvester does.
-- [ ] Drop, with a loud non-fatal `>&2` warning, any entry that does not split into exactly three
+      definition from Phase 2 by name so the grammar has one owner. *(completed)*
+- [x] Accept both punctuation forms of the block header and the optional single leading list
+      marker on both the header and each entry line, exactly as the existing harvester does. *(completed)*
+- [x] Drop, with a loud non-fatal `>&2` warning, any entry that does not split into exactly three
       non-empty pipe-separated components — malformed declarations must be visible, never silently
-      half-parsed.
-- [ ] Create `agent-system/extensions/core/scripts/tests/test-plan-cloud-target-harvest.sh`
+      half-parsed. *(completed)*
+- [x] Create `agent-system/extensions/core/scripts/tests/test-plan-cloud-target-harvest.sh`
       covering: no field at all (`[]`, exit 0); one entry; several entries across several phases
       with deduplication; both header punctuation forms; the list-marker-wrapped form; a malformed
       entry (warned and dropped, exit still 0); a missing file (non-zero exit); and the
       independence property — a plan declaring both `Files to modify` and `Cloud Offload Target`
       harvests each field with the correct harvester and no cross-contamination in either
-      direction.
-- [ ] Before editing `agent-system/extensions/core/manifest.json`, run
+      direction. *(completed: 12/12 cases pass)*
+- [x] Before editing `agent-system/extensions/core/manifest.json`, run
       `git diff --stat agent-system/extensions/core/manifest.json`. If foreign uncommitted hunks
       are present, add the two new entries in the working tree so the deploy in Phase 6 still
       picks them up, record the collision via `issue-record.sh`, and report in the handoff that
-      the manifest commit was deferred rather than staging another task's hunks.
-- [ ] Register `plan-cloud-target-harvest.sh` and `tests/test-plan-cloud-target-harvest.sh` in
+      the manifest commit was deferred rather than staging another task's hunks. *(completed: foreign hunk present (test-validate-load-generator.sh), recorded via issue-record.sh, not staged/committed by this task)*
+- [x] Register `plan-cloud-target-harvest.sh` and `tests/test-plan-cloud-target-harvest.sh` in
       `agent-system/extensions/core/manifest.json`'s `provides.scripts` array, in the existing
-      alphabetical positions.
+      alphabetical positions. *(completed)*
 
 **Timing**: 1.5 hours
 
