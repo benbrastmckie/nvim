@@ -448,6 +448,14 @@ BATCH_GATE_MARKER_LIB="$(common_test_resolve_subject "lib/batch-gate-marker-lib.
   "$DEPLOY_SCRIPTS_SRC/lib/batch-gate-marker-lib.sh" "$SOURCE_STORE_SCRIPTS/lib/batch-gate-marker-lib.sh")" || exit 2
 common_test_declare_subject "$BATCH_GATE_MARKER_LIB"
 cp "$BATCH_GATE_MARKER_LIB" "$WORKDIR/.claude/scripts/lib/batch-gate-marker-lib.sh"
+# dependency-liveness-lib.sh: orchestrate-cycle-plan.sh now also sources this one (the derived-
+# BLOCKED work), needing the same source-store-first inversion as the libs immediately above,
+# for the same reason -- its own existence postdates this fixture's original deploy-tree lib/*.sh
+# copy.
+DEPENDENCY_LIVENESS_LIB="$(common_test_resolve_subject "lib/dependency-liveness-lib.sh" "source-store" \
+  "$DEPLOY_SCRIPTS_SRC/lib/dependency-liveness-lib.sh" "$SOURCE_STORE_SCRIPTS/lib/dependency-liveness-lib.sh")" || exit 2
+common_test_declare_subject "$DEPENDENCY_LIVENESS_LIB"
+cp "$DEPENDENCY_LIVENESS_LIB" "$WORKDIR/.claude/scripts/lib/dependency-liveness-lib.sh"
 # batch-admission-lib.sh: orchestrate-cycle-plan.sh hard-sources this one too (orchestration
 # admission), so it gets the same source-store-first inversion as the four libs above -- a
 # deploy tree that does not carry the file yet would otherwise leave the fixture without it.
