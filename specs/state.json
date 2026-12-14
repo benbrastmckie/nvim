@@ -7918,7 +7918,7 @@
       "project_number": 839,
       "project_name": "please_grant_cross_repository_scope",
       "title": "Thread a target-repository argument through both halves of the /please grant mechanism, so a grant can authorize an action in a repository other than the one it was minted from",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "priority": "high",
       "topic": "git",
@@ -7932,11 +7932,36 @@
         "agent-system/extensions/core/hooks/guard-git-push.sh"
       ],
       "created": "2026-12-14T16:35:12Z",
-      "last_updated": "2026-12-14T16:35:12Z",
-      "session_id": "sess_1797231400_meta01",
-      "artifacts": [],
-      "next_artifact_number": 1,
-      "audit_override": "Backlog audit WAS run upstream by skill-meta (audit-task-proposals.sh, then backlog-prompt-filter.sh) and reviewed by the user at the confirmation gate; the delegation context carried the verdict as a prose summary rather than the machine-emitted NDJSON document, so --audit-verdict could not be satisfied without this writer fabricating verdict objects. Recorded verbatim instead: \"Both proposals audited via audit-task-proposals.sh against the full backlog, then filtered through backlog-prompt-filter.sh. Open overlaps: #754 please_grant_merge_and_remote_write_operations (overlaps-open, 3 shared paths, for BOTH proposals) and #671 two_root_contract_in_hooks (overlaps-open, 1 shared path, guard-destructive-git.sh, second proposal only). Every other verdict was covered-by-closed against CLOSED tasks at semantic scores 0.012-0.089 (nearest: #700 bind_push_grant_to_pushed_ref at 0.089, which bound a grant to its pushed REF -- the adjacent axis, not the repository axis; and #224 please_grant_integrity_and_git_guards at 0.073). Counts: proposal 0 corroborated=19 uncorroborated=49; proposal 1 corroborated=27 uncorroborated=49. The user reviewed this at the confirmation gate and resolved every covered-by-closed verdict as non-blocking.\" Open-overlap disposition the user chose: #754 is sequenced AFTER this batch via a dependencies[] edge added at creation time; #671 is on hold and left untouched, its single shared path (guard-destructive-git.sh) deferred to the research phase."
+      "last_updated": "2026-12-14T17:02:21Z",
+      "session_id": "sess_1797267363_ba040e",
+      "artifacts": [
+        {
+          "path": "specs/839_please_grant_cross_repository_scope/reports/01_please-grant-cross-repository-scope.md",
+          "type": "report",
+          "summary": "Confirms and sharpens the single-repository pinning mechanism in please-grant.sh/git-push-granted.sh/push-grant-lib.sh, recommends a --repo-dir argument plus a bound TARGET_REPO grant field, a parent-repo-sited store, and an explicit nested-repo boundary on the never-list's 'outside this repository' reading."
+        }
+      ],
+      "next_artifact_number": 2,
+      "audit_override": "Backlog audit WAS run upstream by skill-meta (audit-task-proposals.sh, then backlog-prompt-filter.sh) and reviewed by the user at the confirmation gate; the delegation context carried the verdict as a prose summary rather than the machine-emitted NDJSON document, so --audit-verdict could not be satisfied without this writer fabricating verdict objects. Recorded verbatim instead: \"Both proposals audited via audit-task-proposals.sh against the full backlog, then filtered through backlog-prompt-filter.sh. Open overlaps: #754 please_grant_merge_and_remote_write_operations (overlaps-open, 3 shared paths, for BOTH proposals) and #671 two_root_contract_in_hooks (overlaps-open, 1 shared path, guard-destructive-git.sh, second proposal only). Every other verdict was covered-by-closed against CLOSED tasks at semantic scores 0.012-0.089 (nearest: #700 bind_push_grant_to_pushed_ref at 0.089, which bound a grant to its pushed REF -- the adjacent axis, not the repository axis; and #224 please_grant_integrity_and_git_guards at 0.073). Counts: proposal 0 corroborated=19 uncorroborated=49; proposal 1 corroborated=27 uncorroborated=49. The user reviewed this at the confirmation gate and resolved every covered-by-closed verdict as non-blocking.\" Open-overlap disposition the user chose: #754 is sequenced AFTER this batch via a dependencies[] edge added at creation time; #671 is on hold and left untouched, its single shared path (guard-destructive-git.sh) deferred to the research phase.",
+      "route_verdict": {
+        "verdict": "phased_plan",
+        "rationale": "The change spans four files across two extensions (please-grant.sh and please.md in git; push-grant-lib.sh and git-push-granted.sh in core) with a clear dependency order -- the push-grant-lib.sh schema extension (new TARGET_REPO field) must land before please-grant.sh's mint-side and git-push-granted.sh's consume-side changes can use it -- plus new two-repository test fixtures and manual doc updates (push-consent-relay.md, git-safety.md) that follow once the mechanism itself is settled.",
+        "evidence": [
+          "4 files across 2 extensions with a schema-before-consumers dependency order",
+          "new two-fixture-repo test shape needed (no existing precedent to copy)",
+          "no premise claims in the description were found stale -- both measured facts (CWD-relative library, no -C flag on the wrapper) checked out, confirmed and sharpened rather than refuted",
+          "store-siting and never-list boundary decisions are now recommended with reasoning, closing the two open unknowns a planner would otherwise need"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "phased_plan",
+          "phase": "research",
+          "dispatch_seq": 1,
+          "timestamp": "2026-12-14T17:02:21Z",
+          "disposition": "accepted"
+        }
+      ]
     },
     {
       "project_number": 840,
