@@ -7985,8 +7985,8 @@
       ],
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 1
+        "overrides": 2,
+        "consumed_seq": 2
       }
     },
     {
@@ -8833,62 +8833,20 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797216243_7bfc54",
-    "recorded_at": "2026-12-14T12:17:53Z",
+    "session_id": "sess_1797267363_ba040e",
+    "recorded_at": "2026-12-14T17:21:47Z",
     "tasks": [
       {
-        "number": 794,
-        "title": "reduce_orchestrate_per_phase_overhead",
-        "outcome": "completed",
-        "milestone": "M30"
-      },
-      {
-        "number": 809,
-        "title": "Surface a blocked task's own reason on the first cycle instead of dropping its triage verdict",
-        "outcome": "completed",
-        "milestone": "M30"
-      },
-      {
-        "number": 814,
-        "title": "revision_cannot_rebrief_live_dispatch",
-        "outcome": "completed",
-        "milestone": "M30"
-      },
-      {
-        "number": 816,
-        "title": "return_metadata_state_claim_freshness",
-        "outcome": "completed",
-        "milestone": "M30"
-      },
-      {
-        "number": 820,
-        "title": "Redesign the task-status model and derive BLOCKED for dependency-gated tasks",
-        "outcome": "completed",
-        "milestone": "M30"
+        "number": 839,
+        "title": "Thread a target-repository argument through both halves of the /please grant mechanism, so a grant can authorize an action in a repository other than the one it was minted from",
+        "outcome": "planned",
+        "milestone": null
       }
     ],
-    "milestones": [
-      "M30"
-    ],
+    "milestones": [],
     "route_verdicts": [
       {
-        "task": 794,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 794,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 814,
+        "task": 839,
         "verdict": "phased_plan",
         "phase": "research",
         "from_group": "plan",
@@ -8896,39 +8854,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 814,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 816,
-        "verdict": "light_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 816,
-        "verdict": "implement",
-        "phase": "plan",
-        "from_group": "implement",
-        "to_group": "implement",
-        "disposition": "accepted"
-      },
-      {
-        "task": 820,
-        "verdict": "phased_plan",
-        "phase": "research",
-        "from_group": "plan",
-        "to_group": "plan",
-        "disposition": "accepted"
-      },
-      {
-        "task": 820,
+        "task": 839,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
