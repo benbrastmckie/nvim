@@ -472,7 +472,7 @@
     {
       "project_number": 814,
       "project_name": "revision_cannot_rebrief_live_dispatch",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "topic": "orchestrator",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\nORIGIN: observed during an /orchestrate run over a lean4 control-modelling task in the Sapience/sapience-hackathon repository, 2026-12-11, whose operator requires that solving run on rented hardware rather than the local machine. Filed here because the edit target is this repository's own source store.\n\nSEVERITY: costly. A dispatch continued to execute, and to relaunch a build, from a plan the system had already replaced and no longer linked.\n\n## The defect\n\nA plan revision swaps the plan `state.json` links while a dispatch already in flight keeps working from the superseded plan held in its own transcript. Nothing stops it and nothing re-briefs it.\n\nMEASURED. A lean4 implementation dispatch was in flight at `dispatch_seq` 17 against plan `01`. The plan was revised twice under it; `state.json` moved to `planned` with plan `02` linked, and `02` explicitly WITHDREW the instruction `01`'s phase 6 carried. The dispatch went on executing `01`'s phase 6 third task -- a local control sweep -- because that is what its transcript held. It also carried `01`'s premise that the generated variants could not be offloaded at all, which `02` had corrected.\n\nWHY THE EXISTING GUARD DOES NOT COVER THIS. The completed `invalidate_superseded_inflight_dispatch` work made a dispatch whose `dispatch_seq` has been SUPERSEDED undeliverable, keyed on the seq counter having moved past it. A plan revision does not mint a new dispatch and does not advance `dispatch_seq`: the seq stayed 17 throughout. So the seq-keyed check cannot fire on this case, by construction. The two defects are siblings, not duplicates -- one is a stale seq, this one is a stale PLAN under a current seq.\n\nA SENTINEL EXISTS AND IS INSUFFICIENT. The reviser writes a revised-plan marker carrying a `revised_at` timestamp and rewrites it on every revision. It cannot help a dispatch that began BEFORE the first revision, because the marker was absent when that dispatch read its inputs, and a dispatch does not re-read `state.json` or re-stat the marker mid-run. A marker only a polling reader would see is not a mechanism for an agent that never polls.\n\n## What has to be decided, not just built\n\n1. Whether a revision should REFUSE while a dispatch is live against the plan it replaces, or should proceed and invalidate that dispatch. Both are defensible; the refusal is simpler and the invalidation is more useful. Pick one and record why.\n2. If invalidation: what makes it effective, given that the dispatch is not polling. The candidates are advancing `dispatch_seq` on revision so the existing superseded-seq guard fires, or having the dispatch's own commit and postflight path verify the plan it worked from is still the linked one before its work is accepted. The second catches the work at the gate rather than stopping it mid-run, which may be enough and is cheaper.\n3. What happens to work the superseded dispatch already landed. In the observed case nothing had landed, so this was free; a revision landing mid-phase will not be.\n\nDONE WHEN a revision against a task with a live dispatch has a defined, tested outcome; the chosen mechanism is effective against a dispatch that does not poll, demonstrated rather than asserted; and the relationship to the existing superseded-seq guard is stated so a later reader does not mistake the two for one.",
@@ -495,7 +495,7 @@
         "specs/814_revision_cannot_rebrief_live_dispatch/issues.jsonl"
       ],
       "created": "2026-12-11T18:49:11Z",
-      "last_updated": "2026-12-14T04:37:47Z",
+      "last_updated": "2026-12-14T04:38:14Z",
       "audit_verdict": {
         "proposal": {
           "id": "revision_cannot_rebrief_live_dispatch",
@@ -576,8 +576,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 13
+        "overrides": 2,
+        "consumed_seq": 14
       }
     },
     {

@@ -1,31 +1,11 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/814_revision_cannot_rebrief_live_dispatch/plans/01_revision-rebrief-live-dispatch.md",
-      "summary": "Three-phase plan mechanizing a commit-time plan-revision freshness check in git-commit-phase.sh, wiring its three call sites and tightening the per-sub-step reader grain, then redeploying and demonstrating it end to end."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research, with both contradicted premises re-measured at the starting commit and the design rekeyed accordingly; no further research, revision, or division needed.",
-    "evidence": [
-      "validate-artifact.sh passes with 0 warnings",
-      "Tier Justification suite lists measured via suite_selection_select over each phase's whole declared path set",
-      "test-git-commit-phase.sh and verify-deploy --only-gate 3,4 both measured green at 1734b16a6"
-    ]
-  },
-  "next_steps": "Run /orchestrate 814 to execute the plan",
-  "memory_candidates": [],
+  "status": "in_progress",
+  "artifacts": [],
   "metadata": {
-    "session_id": "sess_1797216243_7bfc54_814",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 5,
-    "dependency_waves": 3
+    "session_id": "sess_1797216243_7bfc54",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 14
+  "dispatch_seq": 15
 }

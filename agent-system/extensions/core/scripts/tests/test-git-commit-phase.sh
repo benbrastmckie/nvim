@@ -136,6 +136,33 @@ run_phase_commit() {
   (cd "$repo" && bash "$repo/.claude/scripts/git-commit-phase.sh" "$@")
 }
 
+# --- write_dispatch_file <repo> <seq> <start_ts> -- writes a minimal .dispatch/<seq>.md carrying
+# a `## Identity` block with the given `dispatch_start_ts`, the exact shape the Plan Linkage
+# Self-Check's primary signal reads. ---
+write_dispatch_file() {
+  local repo="$1" seq="$2" start_ts="$3"
+  mkdir -p "$repo/specs/999_probe/.dispatch"
+  cat > "$repo/specs/999_probe/.dispatch/${seq}.md" <<EOF
+# Dispatch Context: Task 999, phase=implement
+
+## Identity
+
+- task_number: 999
+- phase: implement
+- dispatch_seq: ${seq}
+- dispatch_start_ts: ${start_ts}
+EOF
+}
+
+# --- write_sentinel <repo> <revised_at> <plan_path> <summary> -- writes the
+# .plan-revised.json sentinel plan-revision-notification.md defines. ---
+write_sentinel() {
+  local repo="$1" revised_at="$2" plan_path="$3" summary="$4"
+  cat > "$repo/specs/999_probe/.plan-revised.json" <<EOF
+{"revised_at": ${revised_at}, "dispatch_seq": 3, "reason": "blocker", "plan_path": "${plan_path}", "summary": "${summary}"}
+EOF
+}
+
 # =====================================================================
 # Case 1 (acceptance fixture): a phase declaring 2 files_touched paths, whose commit reaches only
 # 1 of them (the second reverted inside the temporary partial index by a planted pre-commit hook,
@@ -2155,6 +2182,202 @@ run_case49_shape "malformed" '{"active_projects":[{"project_number":999,"project
 # itself declares a trailing-slash entry), so no duplicate trailing-slash fixture is added here;
 # see this task's own plan Phase 2 Scope Hypothesis for the fold-instead-of-duplicate instruction
 # this follows.
+
+# =====================================================================
+# Case 50 (Plan Linkage Self-Check, primary signal, no fire): no .plan-revised.json sentinel
+# present at all -- the overwhelmingly common normal case. Must not fire, must not warn, and the
+# ordinary passthrough exit code (0, from the marker-only change landing against the fixed scope)
+# is unaffected.
+# =====================================================================
+common_test_info "=== Case 50: no sentinel present -- no fire, exit unchanged ==="
+
+repo50="$(build_repo)"
+write_dispatch_file "$repo50" 5 1000
+echo "updated marker" > "$repo50/specs/999_probe/marker.txt"
+
+out50="$(run_phase_commit "$repo50" --task 999 --project probe --phase 1 --message "case50" --session sess_50 --dispatch-seq 5 2>&1)"
+rc50=$?
+
+if [ "$rc50" -eq 0 ] && ! echo "$out50" | grep -qi "plan linkage"; then
+  common_test_pass "Case 50: no sentinel -- no plan-linkage warning, rc=0 unchanged"
+else
+  common_test_fail "Case 50: expected rc=0 and no plan-linkage warning; got rc=$rc50 out=$out50"
+fi
+
+# =====================================================================
+# Case 51 (primary signal, no fire): a STALE sentinel (revised_at < dispatch_start_ts) -- the
+# revision predates this dispatch's own start, so it is inert by construction and must not fire.
+# =====================================================================
+common_test_info "=== Case 51: a stale sentinel (revised_at < dispatch_start_ts) does not fire ==="
+
+repo51="$(build_repo)"
+write_dispatch_file "$repo51" 5 2000
+write_sentinel "$repo51" 1000 "specs/999_probe/plans/01_old.md" "an earlier, now-irrelevant revision"
+echo "updated marker" > "$repo51/specs/999_probe/marker.txt"
+
+out51="$(run_phase_commit "$repo51" --task 999 --project probe --phase 1 --message "case51" --session sess_51 --dispatch-seq 5 2>&1)"
+rc51=$?
+
+if [ "$rc51" -eq 0 ] && ! echo "$out51" | grep -qi "plan linkage"; then
+  common_test_pass "Case 51: a stale sentinel (revised_at < dispatch_start_ts) does not fire, rc=0"
+else
+  common_test_fail "Case 51: expected rc=0 and no plan-linkage warning; got rc=$rc51 out=$out51"
+fi
+
+# =====================================================================
+# Case 52 (primary signal, acceptance fixture): a FRESH sentinel (revised_at >= dispatch_start_ts,
+# boundary tested at equality) fires, returns exit 7, records a "stale plan" issue row naming the
+# sentinel's own fields, and -- the "commit lands" half of Decision 3 -- the commit the fired
+# case produced is actually present in git log, not merely implied by the exit code.
+# =====================================================================
+common_test_info "=== Case 52: a fresh sentinel fires -- exit 7, issue row, and the commit lands in git log ==="
+
+repo52="$(build_repo)"
+write_dispatch_file "$repo52" 5 1000
+write_sentinel "$repo52" 1000 "specs/999_probe/plans/02_new.md" "withdrew phase 6's local sweep instruction"
+echo "updated marker" > "$repo52/specs/999_probe/marker.txt"
+
+before52=$(git -C "$repo52" rev-list --count HEAD)
+out52="$(run_phase_commit "$repo52" --task 999 --project probe --phase 1 --message "case52" --session sess_52 --dispatch-seq 5 2>&1)"
+rc52=$?
+after52=$(git -C "$repo52" rev-list --count HEAD)
+log52="$(git -C "$repo52" log --oneline -1)"
+
+if [ "$rc52" -eq 7 ]; then
+  common_test_pass "Case 52: exit code is 7"
+else
+  common_test_fail "Case 52: expected exit 7, got $rc52. Output:
+$out52"
+fi
+
+if echo "$out52" | grep -qi "plan linkage" && echo "$out52" | grep -qF "revised_at=1000" \
+  && echo "$out52" | grep -qF "specs/999_probe/plans/02_new.md" \
+  && echo "$out52" | grep -qF "withdrew phase 6's local sweep instruction"; then
+  common_test_pass "Case 52: the warning names the sentinel's revised_at, plan_path, and summary fields"
+else
+  common_test_fail "Case 52: warning missing expected sentinel fields; got $out52"
+fi
+
+if [ "$after52" -eq $((before52 + 1)) ] && echo "$log52" | grep -qF "case52"; then
+  common_test_pass "Case 52: the commit lands -- HEAD advanced by 1 and git log carries the commit message"
+else
+  common_test_fail "Case 52: expected HEAD+1 with the commit present in git log; before=$before52 after=$after52 log='$log52'"
+fi
+
+if [ -f "$repo52/specs/999_probe/issues.jsonl" ] && grep -q '"class":"stale plan"' "$repo52/specs/999_probe/issues.jsonl"; then
+  common_test_pass "Case 52: a 'stale plan' issue row was recorded"
+else
+  common_test_fail "Case 52: expected a 'stale plan' issue record; got $(cat "$repo52/specs/999_probe/issues.jsonl" 2>/dev/null)"
+fi
+
+# =====================================================================
+# Case 53 (the omission path): --dispatch-seq omitted entirely, even though a fresh sentinel is
+# present -- the primary signal must be skipped silently, exactly as before --dispatch-seq
+# existed. This pins that omission remains fully backward-compatible.
+# =====================================================================
+common_test_info "=== Case 53: --dispatch-seq omitted entirely with a fresh sentinel present -- no fire ==="
+
+repo53="$(build_repo)"
+write_sentinel "$repo53" 9999999999 "specs/999_probe/plans/02_new.md" "would fire if --dispatch-seq were passed"
+echo "updated marker" > "$repo53/specs/999_probe/marker.txt"
+
+out53="$(run_phase_commit "$repo53" --task 999 --project probe --phase 1 --message "case53" --session sess_53 2>&1)"
+rc53=$?
+
+if [ "$rc53" -eq 0 ] && ! echo "$out53" | grep -qi "plan linkage"; then
+  common_test_pass "Case 53: omitting --dispatch-seq skips the primary signal entirely, rc=0"
+else
+  common_test_fail "Case 53: expected rc=0 and no plan-linkage warning; got rc=$rc53 out=$out53"
+fi
+
+# =====================================================================
+# Case 54 (fail-open): a malformed sentinel (invalid JSON) must fail open -- no fire, no warning,
+# no refusal, ordinary passthrough exit code.
+# =====================================================================
+common_test_info "=== Case 54: a malformed sentinel fails open -- no fire, no refusal ==="
+
+repo54="$(build_repo)"
+write_dispatch_file "$repo54" 5 1000
+echo "{not valid json" > "$repo54/specs/999_probe/.plan-revised.json"
+echo "updated marker" > "$repo54/specs/999_probe/marker.txt"
+
+out54="$(run_phase_commit "$repo54" --task 999 --project probe --phase 1 --message "case54" --session sess_54 --dispatch-seq 5 2>&1)"
+rc54=$?
+
+if [ "$rc54" -eq 0 ] && ! echo "$out54" | grep -qi "plan linkage"; then
+  common_test_pass "Case 54: a malformed sentinel fails open -- no fire, rc=0"
+else
+  common_test_fail "Case 54: expected rc=0 and no plan-linkage warning; got rc=$rc54 out=$out54"
+fi
+
+# =====================================================================
+# Case 55 (secondary signal): --plan-path disagrees with specs/state.json's currently linked
+# `type: "plan"` artifact path for this task -- fires via the secondary signal even with no
+# sentinel and no --dispatch-seq at all.
+# =====================================================================
+common_test_info "=== Case 55: --plan-path disagreeing with state.json's linked plan fires via the secondary signal ==="
+
+repo55="$(build_repo)"
+cat > "$repo55/specs/state.json" <<'STATE_EOF'
+{"active_projects":[{"project_number":999,"project_name":"probe","file_scope":["src/a.txt","src/b.txt","src/c.txt"],"artifacts":[{"type":"plan","path":"specs/999_probe/plans/01_old.md"}]}]}
+STATE_EOF
+echo "updated marker" > "$repo55/specs/999_probe/marker.txt"
+
+out55="$(run_phase_commit "$repo55" --task 999 --project probe --phase 1 --message "case55" --session sess_55 --plan-path "specs/999_probe/plans/02_new.md" 2>&1)"
+rc55=$?
+
+if [ "$rc55" -eq 7 ] && echo "$out55" | grep -qi "plan linkage" \
+  && echo "$out55" | grep -qF "specs/999_probe/plans/01_old.md" \
+  && echo "$out55" | grep -qF "specs/999_probe/plans/02_new.md"; then
+  common_test_pass "Case 55: a disagreeing --plan-path fires the secondary signal, exit 7, naming both paths"
+else
+  common_test_fail "Case 55: expected rc=7 naming both plan paths; got rc=$rc55 out=$out55"
+fi
+
+if [ -f "$repo55/specs/999_probe/issues.jsonl" ] && grep -q '"class":"stale plan"' "$repo55/specs/999_probe/issues.jsonl"; then
+  common_test_pass "Case 55: a 'stale plan' issue row was recorded for the secondary signal"
+else
+  common_test_fail "Case 55: expected a 'stale plan' issue record; got $(cat "$repo55/specs/999_probe/issues.jsonl" 2>/dev/null)"
+fi
+
+# =====================================================================
+# Case 56 (precedence, acceptance fixture): the Plan Linkage Self-Check fires (a fresh sentinel)
+# alongside a GENUINELY FAILING commit (a refusing pre-commit hook, mirroring
+# test-git-commit-scoped.sh's own EE1 fixture) -- the commit's own failure code (10) must win;
+# exit 7 must never mask a real commit failure, and no commit may be created.
+# =====================================================================
+common_test_info "=== Case 56: a fired check alongside a genuinely failing commit -- the commit's own code wins, not 7 ==="
+
+repo56="$(build_repo)"
+write_dispatch_file "$repo56" 5 1000
+write_sentinel "$repo56" 1000 "specs/999_probe/plans/02_new.md" "would otherwise fire as exit 7"
+mkdir -p "$repo56/.git/hooks"
+cat > "$repo56/.git/hooks/pre-commit" <<'HOOK_EOF'
+#!/usr/bin/env bash
+echo "refusing-hook: case56 fixture refuses every commit here" >&2
+exit 1
+HOOK_EOF
+chmod +x "$repo56/.git/hooks/pre-commit"
+echo "updated marker" > "$repo56/specs/999_probe/marker.txt"
+
+before56=$(git -C "$repo56" rev-list --count HEAD)
+out56="$(run_phase_commit "$repo56" --task 999 --project probe --phase 1 --message "case56" --session sess_56 --dispatch-seq 5 2>&1)"
+rc56=$?
+after56=$(git -C "$repo56" rev-list --count HEAD 2>/dev/null || echo "$before56")
+
+if [ "$rc56" -eq 10 ] && [ "$after56" -eq "$before56" ]; then
+  common_test_pass "Case 56: the genuine commit failure (10) wins over the fired check's own exit 7, and no commit was created"
+else
+  common_test_fail "Case 56: expected rc=10 and no new commit; got rc=$rc56 before=$before56 after=$after56 output=$out56"
+fi
+
+if echo "$out56" | grep -qi "plan linkage"; then
+  common_test_pass "Case 56: the fire is still detected and warned about even though the commit itself failed"
+else
+  common_test_fail "Case 56: expected the plan-linkage warning to still fire ahead of the failing commit attempt; got $out56"
+fi
+
+rm -f "$repo56/.git/hooks/pre-commit"
 
 # task-ref-ok:end
 

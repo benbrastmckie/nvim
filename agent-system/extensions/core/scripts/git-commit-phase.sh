@@ -34,7 +34,7 @@
 # -------------------
 # Usage:
 #   git-commit-phase.sh --task N --project SLUG --phase P --message MSG --session SID \
-#       [--objective ID] [--plan-path PATH]
+#       [--objective ID] [--plan-path PATH] [--dispatch-seq N]
 #
 #   --task N        Task number (unpadded). Required. Forwarded to git-commit-scoped.sh's own
 #                   --task flag (V5 contended-path lease) and used to resolve the task directory
@@ -52,7 +52,13 @@
 #   --plan-path PATH
 #                   Optional. The plan file path, staged alongside the task directory exactly as
 #                   the `implement` scope in context/standards/git-staging-scope.md already
-#                   specifies.
+#                   specifies. Also the secondary signal for the Plan Linkage Self-Check below,
+#                   when supplied.
+#   --dispatch-seq N
+#                   Optional. This committing dispatch's own `dispatch_seq`, used by the Plan
+#                   Linkage Self-Check below to locate `{task_dir}/.dispatch/<N>.md` and read its
+#                   own `dispatch_start_ts`. Absent means the primary signal is skipped entirely
+#                   (fail-open) -- the pre-change behaviour exactly.
 #
 # DERIVATION
 # ----------
@@ -97,6 +103,66 @@
 # failure mode warns non-fatally and never touches the commit's exit code. See
 # context/formats/return-metadata-file.md's `proposed_file_scope` field specification for the
 # full producer/consumer contract on the implement path.
+#
+# PLAN LINKAGE SELF-CHECK (structurally mirrors the Containment Self-Check above)
+# -----------------------------------------------------------------------------
+# THE GAP THIS CLOSES: a plan revision can rewrite the plan a dispatch is reading WHILE that
+# dispatch keeps working, because a `plan-revision` aux row and the same task's `implement` row
+# are deliberately not mutually exclusive (see context/patterns/plan-revision-notification.md).
+# The reviser's own sentinel is write-after-the-fact and the per-sub-step pre-write re-read is
+# prose -- neither reaches a dispatch that began before the first revision and never re-reads
+# mid-run. This check is the mechanized backstop: every phase and sub-step commit this script
+# lands is the one place that work would otherwise go unchecked, so the check runs here rather
+# than only at postflight (which runs once, long after every sub-step already landed in git).
+#
+# PRIMARY SIGNAL (sentinel freshness): read `{task_dir}/.dispatch/<dispatch_seq>.md` (the
+# `--dispatch-seq` value) and extract its own `## Identity` block's `dispatch_start_ts`; read
+# `{task_dir}/.plan-revised.json` (the sentinel `plan-revision-notification.md` already defines)
+# and extract its `revised_at`. The check fires when `revised_at >= dispatch_start_ts` -- the
+# identical freshness rule that pattern doc already specifies for the prose reader obligation,
+# mechanized here rather than reinvented.
+#
+# SECONDARY SIGNAL (plan-path identity, only when `--plan-path` was supplied): compare it
+# against `specs/state.json`'s current `type: "plan"` artifact path for this task. A mismatch
+# fires the same outcome. This signal is demoted to secondary (never the primary key) because it
+# was measured, at this check's own design time, to be unreliable on the one path that matters
+# most: the aux-row `plan-revision` prompt supplies no `artifact_number`, so a revision on that
+# path is not guaranteed to change the plan path at all, and `--plan-path` itself is passed at
+# only one of this script's three real call sites. A caller that omits `--plan-path` simply
+# skips this signal silently; the primary signal is unaffected either way.
+#
+# FAIL-OPEN: both signals fail open on every one of -- the relevant flag absent, the dispatch
+# file absent or unparseable, the sentinel absent or malformed, either timestamp non-numeric, a
+# missing/malformed/absent-plan-artifact state.json, or any internal error. Fail-open means
+# proceed exactly as if the check were not present -- never warn and never refuse on an absent
+# sentinel, since that is the overwhelmingly common normal case. This is the identical,
+# already-accepted fail-open posture the Containment Self-Check above carries, not a new policy.
+#
+# ON A FIRE: `warn()` names the sentinel's own `revised_at`, `plan_path`, and `summary` fields
+# (or the disagreeing state-linked plan path, for the secondary signal) and this dispatch's own
+# `dispatch_start_ts`; a non-fatal `issue-record.sh --kind issue --class "stale plan"` row is
+# recorded (the same direct-call shape the Repository Classification block below already uses
+# for its own single-fire notices, not the batched Containment-Self-Check emitter, since this
+# check fires at most once per signal per commit rather than once per dropped path); and the
+# commit proceeds to completion completely unchanged -- this check never refuses a commit, for
+# the identical reason the Containment Self-Check never does (Decision 3: the work is green by
+# construction, and `git-workflow.md` bars a HEAD-moving reset or bare `--amend` while another
+# writer may be live, so there is no safe way to retract it even if refusal were desired).
+#
+# EXIT STATUS 7: returned when either signal fired AND the underlying commit attempt did not
+# genuinely fail (`commit_exit` from git-commit-scoped.sh is not its own documented genuine
+# commit failure code, 10) AND this script's own post-commit completeness check (exit 6) did not
+# also fire. Never masks a real failure: the completeness-check's own 6 and git-commit-scoped.sh's
+# genuine-failure 10 both take precedence over 7. See "EXIT-CODE MAPPING" below.
+#
+# ACCEPTED LIMITATION: identical in kind to the Containment Self-Check's own -- a dispatch that
+# never passes `--dispatch-seq` (or whose dispatch file/sentinel is missing or malformed) gets no
+# coverage from the primary signal at all, silently. This is deliberate: an absent sentinel is
+# the normal case for the overwhelming majority of commits, and refusing or warning on absence
+# would be loud noise with no signal behind it. The per-sub-step pre-write re-read obligation
+# remains the correctness guarantee for the race window before any sentinel could exist; this
+# mechanized check is the awareness/latency layer on top of it, not a replacement -- see
+# `plan-revision-notification.md`'s "Which remedy carries which guarantee" section.
 #
 # DEPLOYED-TREE REFUSAL
 # ----------------------
@@ -220,6 +286,15 @@
 #        inner "nothing to commit" as benign would otherwise miss exactly the incident this
 #        script closes.
 #   2    Usage/argument error, before any commit is attempted.
+#   7    The Plan Linkage Self-Check fired (either signal) AND the commit itself did not
+#        genuinely fail (`commit_exit` is not git-commit-scoped.sh's own 10) AND this script's
+#        own completeness check (6, above) did not also fire. Non-blocking, in the same sense 4
+#        already is: the commit has already landed by the time 7 is returned; the caller's own
+#        obligation is to re-brief from the now-linked plan before taking another sub-step, not
+#        to retract anything. Allocated as the next free status in this script's own 0-6 range at
+#        the time this code was added (re-grepped and confirmed unused by every `case "$rc"` call
+#        site before allocation) -- see the PRE-EXISTING, UNFIXED AMBIGUITY note below for the
+#        one collision this allocation knowingly joins rather than resolves.
 #
 # 8/9 PASSTHROUGH (git-commit-scoped.sh's V13 gate): inner codes 8 (all-ignored, nothing
 # committed) and 9 (partial-ignore, commit landed alongside a dropped gitignored path) are ALSO
@@ -242,7 +317,17 @@
 # completeness check failed" without re-deriving which case actually applied. This is a
 # pre-existing hazard a reader of this header should know about; fixing it would widen this
 # change's surface into territory a separate, concurrently-scoped working-tree-residue
-# disposition policy effort also edits, so it is named here rather than fixed.
+# disposition policy effort also edits, so it is named here rather than fixed. The Plan Linkage
+# Self-Check's new local 7 (above) knowingly JOINS this same ambiguity class rather than
+# resolving it: git-commit-scoped.sh's own inner 7 (V10) can reach this script's final `exit
+# "$commit_exit"` line completely unmodified whenever neither override below fires, so a bare
+# exit code of 7 from this script cannot, by itself, distinguish "the Plan Linkage Self-Check
+# fired" from "git-commit-scoped.sh's own V10 passed through." This was weighed against inventing
+# a disjoint, never-colliding code instead, and accepted as-is: the Phase 1 Scope Hypothesis
+# required re-grepping only THIS script's own exit sites and the three real call sites' `case
+# "$rc"` arms (0-6 observed, 7 unused by any of them) before allocating 7, and by that measured
+# bar 7 was genuinely free -- the inner-passthrough collision is the identical, already-accepted
+# shape the 6/6 and 7/6 collisions above already carry, not a new kind of hazard.
 #
 # Recovery from exit 6 is a follow-up commit of the named paths, never a widened pathspec --
 # matching the Containment Self-Check's own existing recovery guidance.
@@ -322,7 +407,7 @@ source "${SCRIPT_DIR}/lib/source-store-path-lib.sh" 2>/dev/null || true
 source "${SCRIPT_DIR}/lib/scope-excursion-record-lib.sh" 2>/dev/null || true
 
 usage() {
-  echo "Usage: $0 --task N --project SLUG --phase P --message MSG --session SID [--objective ID] [--plan-path PATH]" >&2
+  echo "Usage: $0 --task N --project SLUG --phase P --message MSG --session SID [--objective ID] [--plan-path PATH] [--dispatch-seq N]" >&2
   exit 2
 }
 
@@ -333,6 +418,7 @@ message=""
 session_id=""
 objective_id=""
 plan_path=""
+dispatch_seq=""
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -369,6 +455,11 @@ while [ "$#" -gt 0 ]; do
     --plan-path)
       [ "$#" -ge 2 ] || usage
       plan_path="$2"
+      shift 2
+      ;;
+    --dispatch-seq)
+      [ "$#" -ge 2 ] || usage
+      dispatch_seq="$2"
       shift 2
       ;;
     *)
@@ -471,6 +562,61 @@ propose_file_scope_addition() {
 padded_num=$(printf "%03d" "$task_number")
 task_dir="specs/${padded_num}_${project_name}"
 progress_file="${task_dir}/progress/phase-${phase_number}-progress.json"
+
+# --- Plan Linkage Self-Check (see header "PLAN LINKAGE SELF-CHECK" subsection). Computed here,
+# before any staging or the commit itself, because both signals are read-only and independent of
+# what gets staged; the result (plan_linkage_fired) is only consumed later, after commit_exit is
+# known, to decide whether to override the final exit code with 7. Never affects stage_paths,
+# never refuses the commit. ---
+plan_linkage_fired=false
+
+# Primary signal: sentinel freshness (--dispatch-seq). Fails open on --dispatch-seq absent, the
+# dispatch file absent/unparseable, the sentinel absent/malformed, or either timestamp
+# non-numeric -- proceed exactly as if the check were not present.
+if [ -n "$dispatch_seq" ]; then
+  plan_dispatch_file="${task_dir}/.dispatch/${dispatch_seq}.md"
+  plan_sentinel_file="${task_dir}/.plan-revised.json"
+  if [ -f "$plan_dispatch_file" ] && [ -f "$plan_sentinel_file" ] && jq empty "$plan_sentinel_file" >/dev/null 2>&1; then
+    plan_dispatch_start_ts="$(grep -m1 -E '^- dispatch_start_ts: ' "$plan_dispatch_file" 2>/dev/null | sed -E 's/^- dispatch_start_ts: *//')"
+    plan_sentinel_revised_at="$(jq -r '.revised_at // empty' "$plan_sentinel_file" 2>/dev/null)"
+    case "$plan_dispatch_start_ts" in
+      ''|*[!0-9]*) plan_dispatch_start_ts="" ;;
+    esac
+    case "$plan_sentinel_revised_at" in
+      ''|*[!0-9]*) plan_sentinel_revised_at="" ;;
+    esac
+    if [ -n "$plan_dispatch_start_ts" ] && [ -n "$plan_sentinel_revised_at" ] \
+       && [ "$plan_sentinel_revised_at" -ge "$plan_dispatch_start_ts" ]; then
+      plan_sentinel_plan_path="$(jq -r '.plan_path // "(unknown)"' "$plan_sentinel_file" 2>/dev/null)"
+      plan_sentinel_summary="$(jq -r '.summary // "(no summary recorded)"' "$plan_sentinel_file" 2>/dev/null)"
+      warn "plan linkage: a plan revision landed at revised_at=${plan_sentinel_revised_at} (plan_path='${plan_sentinel_plan_path}', summary: ${plan_sentinel_summary}), at or after this dispatch's own dispatch_start_ts=${plan_dispatch_start_ts} -- this commit's own work may be against a superseded plan excerpt. The commit still lands; re-read the now-linked plan before taking another sub-step."
+      bash "${SCRIPT_DIR}/issue-record.sh" --task "$task_number" --kind issue \
+        --class "stale plan" --severity costly \
+        --what-happened "git-commit-phase.sh detected a plan revision (revised_at=${plan_sentinel_revised_at}, plan_path='${plan_sentinel_plan_path}', summary: ${plan_sentinel_summary}) at or after this dispatch's own dispatch_start_ts=${plan_dispatch_start_ts}; the commit proceeded, exit 7 signals re-brief." \
+        --phase implement --dispatch-seq "$dispatch_seq" \
+        >/dev/null 2>&1 || warn "issue-record.sh call failed (non-fatal)"
+      plan_linkage_fired=true
+    fi
+  fi
+fi
+
+# Secondary signal: plan-path identity, only when --plan-path was supplied. Fails open on a
+# missing, malformed, or absent-plan-artifact state.json, and is skipped entirely when
+# --plan-path was not passed.
+if [ -n "$plan_path" ]; then
+  plan_state_linked_path="$(jq -r --argjson n "$task_number" \
+    '.active_projects[]? | select(.project_number == $n) | .artifacts[]? | select(.type == "plan") | .path' \
+    specs/state.json 2>/dev/null | tail -1)"
+  if [ -n "$plan_state_linked_path" ] && [ "$plan_state_linked_path" != "$plan_path" ]; then
+    warn "plan linkage: --plan-path '${plan_path}' disagrees with specs/state.json's currently linked plan artifact '${plan_state_linked_path}' -- this commit's own work may be against a superseded plan path. The commit still lands; re-read the now-linked plan before taking another sub-step."
+    bash "${SCRIPT_DIR}/issue-record.sh" --task "$task_number" --kind issue \
+      --class "stale plan" --severity costly \
+      --what-happened "git-commit-phase.sh detected --plan-path '${plan_path}' disagreeing with specs/state.json's linked plan artifact '${plan_state_linked_path}'; the commit proceeded, exit 7 signals re-brief." \
+      --phase implement \
+      >/dev/null 2>&1 || warn "issue-record.sh call failed (non-fatal)"
+    plan_linkage_fired=true
+  fi
+fi
 
 # --- Fixed scope: always staged, never tested by the Containment Self-Check below. This is a
 # DIFFERENT construct from that check's own file_scope_arr engine-written-state splice further
@@ -956,6 +1102,16 @@ if $run_completeness_check; then
     done
     exit 6
   fi
+fi
+
+# --- Plan Linkage Self-Check exit-code override (see header "PLAN LINKAGE SELF-CHECK"
+# subsection and the "EXIT-CODE MAPPING" entry for 7). Reached only when the completeness check
+# above did not already exit 6 -- that exit always wins, never masked. commit_exit == 10 is
+# git-commit-scoped.sh's own documented genuine-failure code; that also always wins, never
+# masked. Otherwise, if either Plan Linkage signal fired, override the ordinary passthrough with
+# 7; the commit itself is untouched either way -- this is observability only. ---
+if $plan_linkage_fired && [ "$commit_exit" -ne 10 ]; then
+  exit 7
 fi
 
 exit "$commit_exit"

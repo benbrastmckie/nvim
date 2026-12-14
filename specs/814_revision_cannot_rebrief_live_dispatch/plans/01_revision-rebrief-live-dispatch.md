@@ -1,7 +1,7 @@
 # Implementation Plan: Task #814
 
 - **Task**: 814 - Revision cannot re-brief a live dispatch
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/814_revision_cannot_rebrief_live_dispatch/reports/01_plan-revision-live-dispatch-gap.md
@@ -144,7 +144,7 @@ recorded rather than silently inherited.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Mechanize the Plan Linkage Self-Check in git-commit-phase.sh [NOT STARTED]
+### Phase 1: Mechanize the Plan Linkage Self-Check in git-commit-phase.sh [COMPLETED]
 
 **Goal**: `git-commit-phase.sh` detects, at every phase and sub-step commit, that a plan revision
 landed after the committing dispatch began, and reports it through a distinct non-blocking exit
@@ -152,44 +152,44 @@ status — without refusing the commit and without requiring the caller to pass 
 
 **Tasks**:
 
-- [ ] Add one new optional argument, `--dispatch-seq N`, to the argument parser alongside the
+- [x] Add one new optional argument, `--dispatch-seq N`, to the argument parser alongside the
       existing `--plan-path`. It is optional for the same reason `--plan-path` is: a caller that
-      omits it gets the pre-change behaviour exactly, with the new check skipped.
-- [ ] Add a "Plan Linkage Self-Check" section, structurally mirroring the existing Phase-Commit
+      omits it gets the pre-change behaviour exactly, with the new check skipped. *(completed)*
+- [x] Add a "Plan Linkage Self-Check" section, structurally mirroring the existing Phase-Commit
       Containment Self-Check: read `{task_dir}/.dispatch/<dispatch_seq>.md` and extract
       `dispatch_start_ts` from its `## Identity` block; read `{task_dir}/.plan-revised.json` and
       extract `revised_at`; the check fires when `revised_at >= dispatch_start_ts`. `task_dir` is
-      the value the script already computes for its fixed stage-path scope — do not recompute it.
-- [ ] Make the check fail OPEN on every one of: `--dispatch-seq` absent, dispatch file absent or
+      the value the script already computes for its fixed stage-path scope — do not recompute it. *(completed)*
+- [x] Make the check fail OPEN on every one of: `--dispatch-seq` absent, dispatch file absent or
       unparseable, sentinel absent, sentinel malformed, either timestamp non-numeric, or any
       internal error. Fail-open means proceed exactly as if the check were not present — never
       refuse and never warn on absence, since an absent sentinel is the overwhelmingly common
-      normal case.
-- [ ] On a fire: `warn()` with a message naming the sentinel's own `revised_at`, `plan_path`, and
+      normal case. *(completed)*
+- [x] On a fire: `warn()` with a message naming the sentinel's own `revised_at`, `plan_path`, and
       `summary` fields and the dispatch's `dispatch_start_ts`; record a non-fatal
       `issue-record.sh --kind issue --class "stale plan"` row through the same call shape the
       Containment Self-Check's drop path already uses; and let the commit proceed to completion
-      unchanged.
-- [ ] Add a secondary, independent plan-path identity comparison that runs only when `--plan-path`
+      unchanged. *(completed)*
+- [x] Add a secondary, independent plan-path identity comparison that runs only when `--plan-path`
       was supplied: compare it against `specs/state.json`'s current `type: "plan"` artifact path
       for this task. A mismatch fires the same warn/record path. Fail open on a missing, malformed,
-      or absent-plan-artifact state file, and skip silently when `--plan-path` was not passed.
-- [ ] Make the script return exit status `7` when either signal fired AND the commit itself
+      or absent-plan-artifact state file, and skip silently when `--plan-path` was not passed. *(completed)*
+- [x] Make the script return exit status `7` when either signal fired AND the commit itself
       succeeded. Exit 7 is the next free code (0-6 are in use) and is a non-blocking notice in the
       same sense exit 4 already is. When the commit itself failed, the commit's own failure code
-      wins — never mask a real commit failure with 7.
-- [ ] Document the check in the script header in the same register as the Containment Self-Check's
-      own header block, including the fail-open posture and the stated accepted limitation.
-- [ ] Extend `tests/test-git-commit-phase.sh` with fixtures covering, at minimum: no sentinel
+      wins — never mask a real commit failure with 7. *(completed)*
+- [x] Document the check in the script header in the same register as the Containment Self-Check's
+      own header block, including the fail-open posture and the stated accepted limitation. *(completed)*
+- [x] Extend `tests/test-git-commit-phase.sh` with fixtures covering, at minimum: no sentinel
       present (no fire, exit unchanged); a stale sentinel with `revised_at < dispatch_start_ts`
       (no fire); a fresh sentinel with `revised_at >= dispatch_start_ts` (fires, exit 7, commit
       present in history); `--dispatch-seq` omitted entirely with a fresh sentinel present (no
       fire — the omission path); a malformed sentinel (fail open, no fire, no refusal); a
       `--plan-path` disagreeing with `state.json`'s linked plan (fires via the secondary signal);
-      and a fired check alongside a genuinely failing commit (the commit's own code wins, not 7).
-- [ ] Assert in a fixture that the commit the fired case produced is actually in `git log` — the
+      and a fired check alongside a genuinely failing commit (the commit's own code wins, not 7). *(completed: Cases 50-56, all passing)*
+- [x] Assert in a fixture that the commit the fired case produced is actually in `git log` — the
       "commit lands" half of Decision 3 is a behavioural claim and must be tested, not assumed from
-      the exit code alone.
+      the exit code alone. *(completed: Case 52)*
 
 **Timing**: 2.5 hours
 
