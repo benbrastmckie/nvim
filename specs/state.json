@@ -124,6 +124,11 @@
           "path": "specs/835_fix_orchestrate_and_task_creation_surface_defects/plans/01_fix-orchestrate-task-surface-defects.md",
           "type": "plan",
           "summary": "Six-phase plan fixing five measured orchestrate/task-creation surface defects in the core extension source store, plus the defect-1 class sweep remedy, closed by one whole-tree redeploy."
+        },
+        {
+          "path": "specs/835_fix_orchestrate_and_task_creation_surface_defects/summaries/01_fix-orchestrate-task-surface-defects-summary.md",
+          "type": "summary",
+          "summary": "All six plan phases completed: removed harness-rendered positional tokens across five skill bodies, fixed the absolute-path extraction regex in commands/task.md with fixture coverage, split git-commit-scoped.sh's exit-1/exit-10 commit-outcome contract across four call sites plus two updated test fixtures, fixed a SIGPIPE race in test-lint-state-writer-boundary.sh, and redeployed (three iterations as follow-on issues surfaced)."
         }
       ],
       "next_artifact_number": 2,
@@ -149,7 +154,8 @@
         "research_rounds": 0,
         "overrides": 1,
         "consumed_seq": 9
-      }
+      },
+      "completion_summary": "Fixed five measured orchestrate/task-creation surface defects plus the required defect-1 class sweep across five skill bodies and commands/task.md; split git-commit-scoped.sh's exit-1 (benign) from exit-10 (genuine failure) contract across four call sites and two existing test fixtures; fixed a SIGPIPE race in test-lint-state-writer-boundary.sh. All six plan phases committed; deployed tree regenerated and verified against the live source store."
     },
     {
       "title": "Create a logos extension on top of typst: house rules, conventions and lints for Logos manuals",

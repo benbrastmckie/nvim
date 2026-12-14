@@ -35,21 +35,39 @@
       "category": "PATTERN",
       "source_artifact": "specs/835_fix_orchestrate_and_task_creation_surface_defects/summaries/01_fix-orchestrate-task-surface-defects-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["skill-rendering", "positional-parameter", "harness-substitution", "$ARGUMENTS", "shell-quoting"]
+      "suggested_keywords": [
+        "skill-rendering",
+        "positional-parameter",
+        "harness-substitution",
+        "$ARGUMENTS",
+        "shell-quoting"
+      ]
     },
     {
       "content": "verify-deploy.sh's gate20 (orchestrator context budget lock) always measures the SOURCE STORE directly (agent-system/extensions/core/**), regardless of which copy invoked it, and runs in ORCHESTRATOR_BUDGET_GATE_MODE=hard by default in this repo -- so a small source-store edit to a near-ceiling file (e.g. skills/skill-orchestrate/SKILL.md at its 25,500 B ceiling) can FAIL the gate immediately, even before any redeploy. Check `wc -c` against the file's ceiling_bytes in orchestrator-context-budget.json before and after editing a near-ceiling file.",
       "category": "CONFIG",
       "source_artifact": "specs/835_fix_orchestrate_and_task_creation_surface_defects/summaries/01_fix-orchestrate-task-surface-defects-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["gate20", "orchestrator-context-budget", "per-file-ceiling", "hard-mode", "byte-budget"]
+      "suggested_keywords": [
+        "gate20",
+        "orchestrator-context-budget",
+        "per-file-ceiling",
+        "hard-mode",
+        "byte-budget"
+      ]
     },
     {
       "content": "common_test_resolve_subject's \"source-store\" mode is a three-part contract: (1) the resolve call itself, (2) a paired common_test_declare_subject call right after it (enforced by lint-subject-resolution-declaration.sh, which fails with a distinct VIOLATION message if omitted), and (3) a run-all.sh SOURCE_STORE_REQUIRED_BASENAMES roster entry naming the calling suite's own basename (enforced separately by lint-source-store-suite-roster.sh). Adding a new source-store-mode resolution call to an existing suite requires satisfying all three, not just the resolve call.",
       "category": "PATTERN",
       "source_artifact": "specs/835_fix_orchestrate_and_task_creation_surface_defects/summaries/01_fix-orchestrate-task-surface-defects-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["common_test_resolve_subject", "source-store-mode", "lint-subject-resolution-declaration", "lint-source-store-suite-roster", "test-fixture-contract"]
+      "suggested_keywords": [
+        "common_test_resolve_subject",
+        "source-store-mode",
+        "lint-subject-resolution-declaration",
+        "lint-source-store-suite-roster",
+        "test-fixture-contract"
+      ]
     }
   ],
   "sapience_notes": [
@@ -98,12 +116,18 @@
     "session_id": "sess_1797205600_935005",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   },
   "proposed_file_scope": [
     "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh",
     "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh"
-  ]
+  ],
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

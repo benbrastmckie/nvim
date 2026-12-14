@@ -166,6 +166,7 @@ RELATED OPEN RECORDS, NOT DUPLICATED HERE: same_turn_gate_runs_foreground, bound
 - **Dependencies**: None
 - **Research**: [835_fix_orchestrate_and_task_creation_surface_defects/reports/01_orchestrate-task-surface-defects.md]
 - **Plan**: [835_fix_orchestrate_and_task_creation_surface_defects/plans/01_fix-orchestrate-task-surface-defects.md]
+- **Summary**: [835_fix_orchestrate_and_task_creation_surface_defects/summaries/01_fix-orchestrate-task-surface-defects-summary.md]
 
 **Description**: Fix four small, independently measured defects in the core extension's orchestrate and task-creation surfaces.
 
