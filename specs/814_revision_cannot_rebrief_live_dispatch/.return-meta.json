@@ -1,51 +1,31 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/814_revision_cannot_rebrief_live_dispatch/reports/01_plan-revision-live-dispatch-gap.md",
-      "summary": "Explains why the existing sentinel+per-phase-reread and dispatch_seq superseded-seq guard do not cover a plan revision landing mid-phase, and recommends a new commit-time Plan Linkage Self-Check in git-commit-phase.sh (mirroring its existing Containment Self-Check) as the cheapest effective invalidation point."
+      "type": "plan",
+      "path": "specs/814_revision_cannot_rebrief_live_dispatch/plans/01_revision-rebrief-live-dispatch.md",
+      "summary": "Three-phase plan mechanizing a commit-time plan-revision freshness check in git-commit-phase.sh, wiring its three call sites and tightening the per-sub-step reader grain, then redeploying and demonstrating it end to end."
     }
   ],
-  "next_steps": "Run /orchestrate 814 to create an implementation plan",
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "The fix spans a new mechanized check in git-commit-phase.sh plus a tightened per-phase reread trigger in two implementation agents, a design decision (refuse vs. invalidate, recorded against the existing no-mutual-exclusion design in plan-revision-notification.md) that must be settled before the check is written, and test coverage -- a clear dependency order across several files, not a single-site edit.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research, with both contradicted premises re-measured at the starting commit and the design rekeyed accordingly; no further research, revision, or division needed.",
     "evidence": [
-      "candidate edit touches git-commit-phase.sh, reviser-agent.md/commands/revise.md (decision #1), general-implementation-agent.md and lean-implementation-agent.md (reread granularity), plus tests",
-      "an open design decision (refuse vs. invalidate) gates which of several files change, so phases have a real dependency order",
-      "state.json's file_scope already names 4 files across commands/, skills/, and scripts/"
+      "validate-artifact.sh passes with 0 warnings",
+      "Tier Justification suite lists measured via suite_selection_select over each phase's whole declared path set",
+      "test-git-commit-phase.sh and verify-deploy --only-gate 3,4 both measured green at 1734b16a6"
     ]
   },
+  "next_steps": "Run /orchestrate 814 to execute the plan",
+  "memory_candidates": [],
   "metadata": {
     "session_id": "sess_1797216243_7bfc54_814",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 7
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 3,
+    "estimated_hours": 5,
+    "dependency_waves": 3
   },
-  "memory_candidates": [
-    {
-      "content": "git-commit-phase.sh already runs a per-commit 'Phase-Commit Containment Self-Check' against specs/state.json's declared file_scope on every commit call site (both per-objective and per-phase-closing), fail-open on missing/malformed state, warn-and-record rather than hard-refuse. This is the established precedent/pattern for adding ANY new per-commit mechanized check (e.g. a plan-identity check) rather than relying on agent prose, which this codebase has already measured as unreliable without mechanization (16/16 vs. unreliable fire rate).",
-      "category": "PATTERN",
-      "source_artifact": "specs/814_revision_cannot_rebrief_live_dispatch/reports/01_plan-revision-live-dispatch-gap.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["git-commit-phase.sh", "containment-self-check", "mechanized-check", "plan-revision", "commit-time-gate"]
-    },
-    {
-      "content": "specs/state.json's plan artifact link is a single same-type-superseded pointer (artifacts[] | select(.type==\"plan\")), and both the /revise command path and the orchestrator's plan-revision aux-row path always create a NEW plan file with an incremented round number (never an in-place rewrite of the old path). This makes a plain string comparison between a dispatch's baked-in plan_path and state.json's current plan-artifact path a reliable, cheap staleness/identity check for 'has this task's plan been revised since this dispatch was built'.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/814_revision_cannot_rebrief_live_dispatch/reports/01_plan-revision-live-dispatch-gap.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["state.json", "plan-artifact-link", "artifact-numbering", "plan-revision", "staleness-check"]
-    },
-    {
-      "content": "The dispatch_seq superseded-seq guard (dispatch-freshness-precheck.md) only runs once, at a dispatch's own Stage 0, before it reads its own dispatch file -- an already-running dispatch never re-invokes it. Advancing dispatch_seq on a later event (e.g. a plan revision) cannot retroactively reach a dispatch that already passed Stage 0; this ruled out 'advance dispatch_seq on revision' as a viable invalidation mechanism for a live dispatch, leaving commit/postflight-time verification as the only real candidate.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/814_revision_cannot_rebrief_live_dispatch/reports/01_plan-revision-live-dispatch-gap.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["dispatch_seq", "freshness-precheck", "stage-0", "invalidation-mechanism"]
-    }
-  ],
-  "dispatch_seq": 13
+  "dispatch_seq": 14
 }

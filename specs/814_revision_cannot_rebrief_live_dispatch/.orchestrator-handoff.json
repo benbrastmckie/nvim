@@ -1,0 +1,27 @@
+{
+  "task_number": 814,
+  "phase": "plan",
+  "status": "planned",
+  "dispatch_seq": 14,
+  "session_id": "sess_1797216243_7bfc54_814",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a 3-phase plan settling all three decisions the task description posed: proceed-and-invalidate (not refuse), a commit-time Plan Linkage Self-Check inside git-commit-phase.sh keyed on the sentinel's existing revised_at >= dispatch_start_ts freshness rule, and commit-lands-but-dispatch-stops for already-landed work. Two of the research report's premises were re-measured and did not hold: --plan-path is passed at only one of three call sites (not all), and the aux-row revision path supplies no artifact_number so a plan-path change is not guaranteed; the design was rekeyed onto the sentinel for both reasons and both corrections were recorded to issues.jsonl. Baselines measured green at starting commit 1734b16a6 for test-git-commit-phase.sh and for verify-deploy gates 3 and 4, so phase criteria are absolute rather than baseline-relative.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/814_revision_cannot_rebrief_live_dispatch/plans/01_revision-rebrief-live-dispatch.md",
+      "summary": "Three-phase plan mechanizing a commit-time plan-revision freshness check in git-commit-phase.sh, wiring its three call sites and tightening the per-sub-step reader grain, then redeploying and demonstrating it end to end."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research, with both contradicted premises re-measured at the starting commit and the design rekeyed accordingly; no further research, revision, or division needed.",
+    "evidence": [
+      "validate-artifact.sh passes with 0 warnings",
+      "Tier Justification suite lists measured via suite_selection_select over each phase's whole declared path set",
+      "test-git-commit-phase.sh and verify-deploy --only-gate 3,4 both measured green at 1734b16a6"
+    ]
+  }
+}
