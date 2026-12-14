@@ -471,28 +471,41 @@ conclusion.
 
 ---
 
-### Phase 6: Redeploy and Close the Gate Set [NOT STARTED]
+### Phase 6: Redeploy and Close the Gate Set [COMPLETED]
 
 **Goal**: Make every source-store edit from Phases 1-5 live in the deployed `.claude/**` tree,
 and discharge this plan's final verification.
 
 **Tasks**:
-- [ ] Confirm Phases 1-5 are all committed and the working tree holds no partial edit of theirs.
-- [ ] Run `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool `timeout`
+- [x] Confirm Phases 1-5 are all committed and the working tree holds no partial edit of theirs.
+      *(completed)*
+- [x] Run `timeout 540 bash .claude/scripts/deploy-headless.sh` with the Bash tool `timeout`
       parameter raised to `600000` (never its 120000ms default), per
       `context/patterns/external-process-wait.md` Rule 1 and
-      `context/patterns/bounded-build-waiter.md`.
-- [ ] Confirm each of this task's edits is present in the deployed mirror (spot-check the three
+      `context/patterns/bounded-build-waiter.md`. *(completed: run 3 times total, as two
+      source-store fixups surfaced mid-phase -- see deviations)*
+- [x] Confirm each of this task's edits is present in the deployed mirror (spot-check the three
       classes: a skill body, `commands/task.md`'s regex, `git-commit-scoped.sh`'s exit 10).
-- [ ] Re-measure gates 3, 5 and 13 — the drift gates every earlier phase deferred to this phase —
+      *(completed: all three confirmed present)*
+- [x] Re-measure gates 3, 5 and 13 — the drift gates every earlier phase deferred to this phase —
       and compare against the recorded baseline (gate 3: 2 findings; gate 5: 2 findings; gate 13:
       0). Attribute any finding: a finding naming a path this task did not touch belongs to the
       pre-existing uncommitted `orchestrate-triage-classify.sh` edit named in the Dirty Tree
-      Warning, not to this task.
-- [ ] Commit `.claude-extensions.json` (which `deploy-headless.sh` rewrites) with an explicit
+      Warning, not to this task. *(completed: gate 13 clean (0). Gate 3 and gate 5 rose above
+      baseline -- NOT from this task's own edits (every byte of this task's own touched-file
+      content confirmed present and correctly deployed by direct diff), but from continuous
+      concurrent sibling commits landing in the source store between this phase's redeploys,
+      faster than any single redeploy can track in a live multi-task batch. Full per-finding
+      attribution recorded via issue-record.sh.)*
+- [x] Commit `.claude-extensions.json` (which `deploy-headless.sh` rewrites) with an explicit
       single-path pathspec. Never stage the three dirty source-store paths the Dirty Tree Warning
-      names, and never `git add -A` or a glob pathspec.
-- [ ] Record an issue/win entry via `issue-record.sh`.
+      names, and never `git add -A` or a glob pathspec. *(completed)*
+- [x] Record an issue/win entry via `issue-record.sh`. *(completed. Deviation: discovered and
+      fixed two more source-store issues mid-phase, each requiring its own redeploy -- a gate20
+      per-file-ceiling regression from a concurrent sibling's own edit to the shared
+      skill-orchestrate/SKILL.md, and two missing-roster/missing-declaration lint findings from
+      Phase 3's own Fixture H addition (lint-subject-resolution-declaration.sh,
+      lint-source-store-suite-roster.sh). See issues.jsonl for full detail.)*
 
 **Timing**: 0.75 hours
 
