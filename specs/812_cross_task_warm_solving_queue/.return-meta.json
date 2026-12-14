@@ -1,10 +1,105 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 10,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/812_cross_task_warm_solving_queue/summaries/01_cross-task-warm-solving-queue-summary.md",
+      "summary": "Full six-phase implementation summary: collection-site decision, plan-format field, harvester, cross-task merge/advisory, warm-machine lifetime/disposal spec with no-rent test, and the final redeploy/close with independent re-verification."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Closed Phase 6 (Redeploy and Close) after independently re-verifying its already-checked-off work from disk rather than trusting it on sight: confirmed deploy-headless.sh lands a semantically clean, 43/43-gate deploy; confirmed the end-to-end sibling-advisory demonstration and byte-identical degrade case via the relevant suites; and ran the full scoped touched-path verification to completion, resolving a 600s-contention TIMEOUT as a non-regression on isolated re-run and documenting one pre-existing, non-task-origin manifest-registration gap rather than papering over it. All six phases are now [COMPLETED] and the task is implemented."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/formats/plan-format.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/plan-cloud-target-harvest.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-plan-cloud-target-harvest.sh",
+    "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+    "agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md",
+    "agent-system/extensions/solver/context/project/solver/domain/warm-queue-collection-decision.md",
+    "agent-system/extensions/solver/index-entries.json",
+    "agent-system/extensions/solver/README.md",
+    "agent-system/extensions/solver/scripts/solver-offload-ledger.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-dispose.sh",
+    "agent-system/extensions/solver/scripts/tests/test-solver-offload-ledger.sh",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Git stages and commits at FILE granularity. When a shared registry file (e.g. agent-system/extensions/core/manifest.json) already carries a foreign uncommitted hunk from another in-flight task, a plan to 'add my own entries alongside it without staging/committing the foreign hunk' cannot actually hold under a scoped, path-level commit wrapper (git-commit-phase.sh / git-commit-scoped.sh) -- the whole file goes in, foreign content included. Only git add -p (line-level) would separate them, and that is not the sanctioned commit path here. Treat any 'foreign hunk present, added mine alongside it' note in a progress file as a near-certain future contamination, not a solved problem.",
+      "category": "PATTERN",
+      "source_artifact": "specs/812_cross_task_warm_solving_queue/summaries/01_cross-task-warm-solving-queue-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["git staging granularity", "foreign hunk", "manifest.json contamination", "scoped commit"]
+    },
+    {
+      "content": "context/patterns/deploy-orphan-detection.md's exclusion-class table explicitly names 'uncommitted source-store working-tree artifact' (a file that exists on disk but was never committed, e.g. another task's in-progress feature) as NOT a real orphan for verify-deploy.sh's whole-tree orphan detection gate. Removing a manifest.json provides.scripts declaration for such a file to satisfy a DIFFERENT, git-ls-files-based check (test-manifest-scripts-sync.sh, which is not part of the 43-check verify-deploy.sh battery) will instead regress orphan detection, because a prior successful deploy already copied the declared file into the deployed tree. Fixing one check this way breaks the other; the correct move is usually to leave both as documented, attributed, non-blocking gaps.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/812_cross_task_warm_solving_queue/summaries/01_cross-task-warm-solving-queue-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["deploy orphan detection", "exclusion class", "manifest.json", "verify-deploy.sh gate 13"]
+    },
+    {
+      "content": "verify-touched.sh, when given a wide touched-path set (e.g. ~18 files spanning 6 phases of one task), can resolve to a huge run-all.sh --only invocation (116 suites observed). Under --jobs auto parallel contention this produced a spurious 600s per-suite TIMEOUT on an otherwise-passing suite (test-orchestrate-cycle-plan.sh), which passed cleanly in 340s when re-run in isolation with --only naming just that one suite. Always re-isolate a TIMEOUT-flagged suite before treating it as a real regression under a wide scoped-verification run.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/812_cross_task_warm_solving_queue/summaries/01_cross-task-warm-solving-queue-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["verify-touched.sh", "run-all.sh contention", "spurious timeout", "suite isolation re-check"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "git-commit-phase.sh / git-commit-scoped.sh staging granularity",
+      "value": "Both wrappers stage whole files, never hunks. A prior agent's stated intent to commit 'only my own entries' in a shared file that also carries another task's uncommitted hunk cannot be honored by these wrappers -- the entire file's working-tree content lands in the commit, foreign hunk included. This is how a sibling task's in-progress manifest.json registration (test-validate-load-generator.sh / validate-load-generator.sh) ended up permanently committed by an unrelated task's phase-3 commit despite that commit's own progress note disclaiming it.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "specs/812_cross_task_warm_solving_queue/plans/01_cross-task-warm-solving-queue.md Phase 3"
+    },
+    {
+      "subject": "deploy-orphan-detection.md exclusion class vs. test-manifest-scripts-sync.sh",
+      "value": "Two independent checks can disagree about the same uncommitted-sibling-file situation: verify-deploy.sh's whole-tree orphan detector explicitly excludes an 'uncommitted source-store working-tree artifact' from being a real orphan (per its own documented exclusion-class table), while test-manifest-scripts-sync.sh (a separate suite outside the 43-check verify-deploy.sh battery, driven by git ls-files) flags the same file's manifest declaration as an unresolved 'absent' gap. Removing the declaration fixes the second check but regresses the first, because a prior deploy already copied the declared file into .claude/. The two checks are not jointly satisfiable without the sibling task actually committing its file.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/patterns/deploy-orphan-detection.md"
+    },
+    {
+      "subject": "Bash tool auto-backgrounding threshold",
+      "value": "A plain foreground Bash call (no run_in_background requested) that runs past the tool's default 120000ms timeout parameter is auto-backgrounded by the harness itself, handing back a background-task id and output file rather than blocking. An inner shell 'timeout 300 ...' wrapper does not prevent this -- it only bounds the child process's own runtime after the harness has already detached from it. The reliable fix is to not rely on an inner timeout for a command expected to run 2-5+ minutes; either accept the harness's auto-background and poll its PID/output file directly, or size expectations around the 120s default.",
+      "predicate": "decision and rationale is",
+      "ko_type": "decision",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Hetzner Cloud account dedicated-vCPU resource limit",
+      "value": "Reconfirmed via this task's own decision record: the account's dedicated-vCPU limit is treated as exactly 16 (the conservative lower bound of the measured [16, 31] interval), and one ccx43 instance is itself 16 cores -- so there is no parallel fleet to schedule a cloud-offload queue across; any warm-queue design for this account is a serial queue on one machine by premise, not by simplification choice.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/solver/context/project/solver/domain/warm-queue-collection-decision.md"
+    },
+    {
+      "subject": "verify-touched.sh suite-selection breadth under multi-phase touched-path sets",
+      "value": "A single task's full touched-path set across 6 phases (18 files, 2 extensions) resolved to a 116-suite run-all.sh --only invocation taking roughly 15-20 minutes under --jobs auto, plus a second OWED-fallback run for any path with no suite/class mapping. Scoped verification for a multi-phase redeploy-and-close task is not cheap in wall time even though it is narrower than a full sweep; plan dispatch time budgets accordingly rather than assuming 'scoped' implies 'fast'.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75
+    }
+  ],
   "metadata": {
-    "session_id": "sess_1797205600_935005",
+    "session_id": "sess_1797271090_d28f90",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 6,
+    "phases_total": 6
   }
 }
