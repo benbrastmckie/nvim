@@ -1,27 +1,18 @@
 {
   "task_number": 835,
-  "phase": "plan",
-  "status": "planned",
-  "session_id": "sess_1797205600_935005_835",
-  "dispatch_seq": 9,
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "session_id": "sess_1797205600_935005",
+  "dispatch_seq": 11,
+  "phases_completed": 6,
   "phases_total": 6,
-  "summary": "Authored a six-phase plan for the five measured orchestrate and task-creation surface defects, all re-derived against live source at plan time and all confirmed at their cited lines. Phases 1-5 are mutually independent source-store edits (skill-body positional tokens plus the cycle_log guard; the defect-1 class sweep remedy across four more skill bodies; the absolute-path extraction regex and its fixture; the commit exit-code split; the pipefail/grep -q race), and Phase 6 redeploys the whole tree. Gate baselines were measured at the starting commit: gates 3 and 5 are not green (2 findings each, attributable to a pre-existing dirty source-store path), so every pre-redeploy phase phrases them baseline-relative and defers them by name to Phase 6. Plan-time sweeps added two defect-4 call sites beyond the description and corrected one research-report line citation.",
+  "summary": "Completed all six plan phases: removed harness-rendered $1/$2+ positional tokens and guarded cycle_log in skill-orchestrate/SKILL.md, remedied the same positional-token class across skill-spawn/skill-roadmap/skill-zulip/skill-refresh, fixed commands/task.md's absolute-path extraction regex with new fixture coverage, split git-commit-scoped.sh's exit-1 (benign no-op) from exit-10 (genuine failure) contract across four call sites plus two updated test fixtures, fixed a SIGPIPE race in test-lint-state-writer-boundary.sh's three assertions, and redeployed the tree (three iterations as follow-on issues surfaced: a shared-file gate20 ceiling regression and two lint findings from the new test fixture). Gate 4 and gate 13 are clean; gates 3/5 rose above their recorded baseline during Phase 6, but every byte of this task's own edits was confirmed correctly deployed by direct diff -- the additional drift is entirely concurrent-sibling-authored content in a heavily multi-tasked batch, not this task's own regression.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/835_fix_orchestrate_and_task_creation_surface_defects/plans/01_fix-orchestrate-task-surface-defects.md",
-      "summary": "Six-phase plan fixing five measured orchestrate/task-creation surface defects in the core extension source store, plus the defect-1 class sweep remedy, closed by one whole-tree redeploy."
+      "type": "summary",
+      "path": "specs/835_fix_orchestrate_and_task_creation_surface_defects/summaries/01_fix-orchestrate-task-surface-defects-summary.md",
+      "summary": "All six plan phases completed: removed harness-rendered positional tokens across five skill bodies, fixed the absolute-path extraction regex in commands/task.md with fixture coverage, split git-commit-scoped.sh's exit-1/exit-10 commit-outcome contract across four call sites plus two updated test fixtures, fixed a SIGPIPE race in test-lint-state-writer-boundary.sh, and redeployed (three iterations as follow-on issues surfaced)."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a research report that confirmed every defect at its cited source line; all five fix directions are concrete, the one scope decision research deferred is resolved, and gate baselines are measured.",
-    "evidence": [
-      "All five defects re-derived at plan time against live source; every cited line confirmed unchanged",
-      "validate-artifact.sh passes with 0 warnings; plan-file-scope-harvest.sh harvests all 16 declared paths including the __WHOLE_TREE__ sentinel",
-      "Gate baselines measured at starting commit b446e614602a0ad22dc5e506fc969d596274f958: gate 3 FAIL/2 findings, gate 4 PASS, gate 5 FAIL/2 findings, gate 13 PASS"
-    ]
-  }
+  ]
 }

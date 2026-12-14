@@ -1,15 +1,106 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 11,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/835_fix_orchestrate_and_task_creation_surface_defects/summaries/01_fix-orchestrate-task-surface-defects-summary.md",
+      "summary": "All six plan phases completed: removed harness-rendered positional tokens across five skill bodies, fixed the absolute-path extraction regex in commands/task.md with fixture coverage, split git-commit-scoped.sh's exit-1/exit-10 commit-outcome contract across four call sites plus two updated test fixtures, fixed a SIGPIPE race in test-lint-state-writer-boundary.sh, and redeployed (three iterations as follow-on issues surfaced)."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Fixed five measured orchestrate/task-creation surface defects plus the required defect-1 class sweep across five skill bodies and commands/task.md; split git-commit-scoped.sh's exit-1 (benign) from exit-10 (genuine failure) contract across four call sites and two existing test fixtures; fixed a SIGPIPE race in test-lint-state-writer-boundary.sh. All six plan phases committed; deployed tree regenerated and verified against the live source store."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/core/commands/task.md",
+    "agent-system/extensions/core/scripts/git-commit-phase.sh",
+    "agent-system/extensions/core/scripts/git-commit-scoped.sh",
+    "agent-system/extensions/core/scripts/lib/redeploy-checkpoint-lib.sh",
+    "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/scripts/tests/run-all.sh",
+    "agent-system/extensions/core/scripts/tests/test-audit-task-proposals.sh",
+    "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh",
+    "agent-system/extensions/core/scripts/tests/test-lint-state-writer-boundary.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+    "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+    "agent-system/extensions/core/skills/skill-refresh/SKILL.md",
+    "agent-system/extensions/core/skills/skill-roadmap/SKILL.md",
+    "agent-system/extensions/core/skills/skill-spawn/SKILL.md",
+    "agent-system/extensions/core/skills/skill-zulip/SKILL.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "The Claude Code harness renders a skill body's literal $1/$2/$3/$*/$@ tokens by substituting the skill invocation's own positional arguments, even inside single-quoted shell strings meant for a different consumer (e.g. awk's own $1/$2 field variables) -- the renderer works on raw text before bash or awk ever parses quoting. A repo-wide sweep for this class should scan every fenced bash block in every skills/**/SKILL.md and commands/*.md for a bare positional token, not just the one reported instance.",
+      "category": "PATTERN",
+      "source_artifact": "specs/835_fix_orchestrate_and_task_creation_surface_defects/summaries/01_fix-orchestrate-task-surface-defects-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["skill-rendering", "positional-parameter", "harness-substitution", "$ARGUMENTS", "shell-quoting"]
+    },
+    {
+      "content": "verify-deploy.sh's gate20 (orchestrator context budget lock) always measures the SOURCE STORE directly (agent-system/extensions/core/**), regardless of which copy invoked it, and runs in ORCHESTRATOR_BUDGET_GATE_MODE=hard by default in this repo -- so a small source-store edit to a near-ceiling file (e.g. skills/skill-orchestrate/SKILL.md at its 25,500 B ceiling) can FAIL the gate immediately, even before any redeploy. Check `wc -c` against the file's ceiling_bytes in orchestrator-context-budget.json before and after editing a near-ceiling file.",
+      "category": "CONFIG",
+      "source_artifact": "specs/835_fix_orchestrate_and_task_creation_surface_defects/summaries/01_fix-orchestrate-task-surface-defects-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["gate20", "orchestrator-context-budget", "per-file-ceiling", "hard-mode", "byte-budget"]
+    },
+    {
+      "content": "common_test_resolve_subject's \"source-store\" mode is a three-part contract: (1) the resolve call itself, (2) a paired common_test_declare_subject call right after it (enforced by lint-subject-resolution-declaration.sh, which fails with a distinct VIOLATION message if omitted), and (3) a run-all.sh SOURCE_STORE_REQUIRED_BASENAMES roster entry naming the calling suite's own basename (enforced separately by lint-source-store-suite-roster.sh). Adding a new source-store-mode resolution call to an existing suite requires satisfying all three, not just the resolve call.",
+      "category": "PATTERN",
+      "source_artifact": "specs/835_fix_orchestrate_and_task_creation_surface_defects/summaries/01_fix-orchestrate-task-surface-defects-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["common_test_resolve_subject", "source-store-mode", "lint-subject-resolution-declaration", "lint-source-store-suite-roster", "test-fixture-contract"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "git-commit-scoped.sh commit granularity on a shared source-store file",
+      "value": "git-commit-scoped.sh stages and commits whole files via pathspec, never a hunk range. When two concurrently dispatched tasks both edit the same file in disjoint regions, whichever task's commit lands first captures BOTH tasks' current uncommitted hunks under its own commit message. Verified directly in this repo: task 835's fix to orchestrate-cycle-postflight.sh landed correctly and byte-identically inside a concurrent sibling task's own commit, confirmed via `git show <sha>:<path> | grep`. Content is preserved correctly; only commit attribution is affected. No data loss results from this, and no remedy (history rewrite) is warranted -- it is an accepted cost of file-level (not hunk-level) git staging on a genuinely shared path.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh"
+    },
+    {
+      "subject": "gate20 (orchestrator-context-budget) measurement scope",
+      "value": "verify-deploy.sh's gate20 always measures the SOURCE STORE (agent-system/extensions/core/**) directly, regardless of which copy (deployed .claude/** or the source store itself) invoked verify-deploy.sh or measure-eager-context.sh --check. A source-store edit is measured live even before any redeploy -- there is no grace period.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/verify-deploy.sh"
+    },
+    {
+      "subject": "common_test_resolve_subject source-store mode's enforcement contract",
+      "value": "A new common_test_resolve_subject call in literal \"source-store\" mode inside an existing test suite requires three separate, independently-enforced pieces: the resolve call, an immediately-following common_test_declare_subject call (lint-subject-resolution-declaration.sh), and a run-all.sh SOURCE_STORE_REQUIRED_BASENAMES roster entry for that suite's basename (lint-source-store-suite-roster.sh). Each omission produces a DIFFERENT lint's finding with no cross-reference between them, so both must be checked independently when adding this shape to an existing suite.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-audit-task-proposals.sh"
+    },
+    {
+      "subject": "Gate 3/5 (deployed-vs-source drift) baseline stability under a heavily concurrent multi-task /orchestrate batch",
+      "value": "A gate-3/gate-5 baseline measured at plan time can move substantially between a task's own phases purely from OTHER concurrently dispatched tasks' commits to shared source-store files, even when the measuring task's own edits are all correctly deployed. In this repo's batch (observed: gate 5 rose from a 2-finding baseline to 8 findings across roughly 20 minutes of Phase 6 work, entirely from sibling-authored content), the correct response is per-finding attribution via direct deployed-vs-source diff of each named path, not chasing the drift to zero via repeated redeploys -- the target keeps moving in a live batch.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "specs/835_fix_orchestrate_and_task_creation_surface_defects/issues.jsonl"
+    },
+    {
+      "subject": "SIGPIPE race fix shape for a pipefail-bearing test piping a live producer into grep -q",
+      "value": "The fix for `set -uo pipefail` plus `external_command | grep -q PATTERN` is to capture the command's output into a variable first (`out=$(external_command 2>&1 || true)`), then match against the capture with a herestring (`grep -q PATTERN <<< \"$out\"`). After applying this to the three known sites in test-lint-state-writer-boundary.sh, a repo-wide grep for the same shape (an executable invocation piped directly into `grep -q`) across every scripts/tests/*.sh file in this repo's core extension found zero remaining instances -- the fix generalizes cleanly and the class is now closed in this corpus.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-lint-state-writer-boundary.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797205600_935005",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "general-implementation-agent"
-    ]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 6,
+    "phases_total": 6
   },
   "proposed_file_scope": [
     "agent-system/extensions/core/scripts/tests/test-git-commit-scoped.sh",
