@@ -625,16 +625,22 @@ else
 fi
 
 # =====================================================================
-# STAGE 0 hold admission: an explicit forcing flag admits a held candidate through
-# commands/orchestrate.md's STAGE 0 validated_tasks loop; without one, the candidate is skipped
-# with a hold-specific reason distinct from the terminal-status skip. Extracted directly from the
-# source-store markdown command file (never the deployed copy, matching this suite's own
-# source-store-first inversion rationale at its header) and run in isolation against a synthetic
-# specs/state.json -- the command file is markdown with embedded bash, not a sourced script, so
-# this is the only way to exercise its STAGE 0 logic without invoking the full /orchestrate flow.
-# NOTE on fixture numbering (matching test-orchestrate-cycle-plan.sh's own convention): the
-# project_number below is synthetic fixture data for this suite only -- messages say "candidate
-# #N", never "task N".
+# STAGE 0 hold admission: a held candidate is ALWAYS admitted into
+# commands/orchestrate.md's STAGE 0 validated_tasks loop, with or without an explicit forcing
+# flag -- never skipped, and never excluded from the batch -- so orchestrate-cycle-plan.sh's own
+# hold) triage arm always gets a chance to decide this task's fate every cycle: an explicit
+# forcing flag is the human lifting the hold for exactly one dispatch; with no forcing flag, the
+# engine's own hold arm instead pushes the one-acceptance AskUserQuestion admission path
+# (docs/architecture/task-status-model.md's Hold Liftability section). Excluding a held task
+# here (an earlier revision of this fixture asserted exactly that) would make the one-acceptance
+# path unreachable for the ordinary case: the task would never reach the engine at all. Extracted
+# directly from the source-store markdown command file (never the deployed copy, matching this
+# suite's own source-store-first inversion rationale at its header) and run in isolation against
+# a synthetic specs/state.json -- the command file is markdown with embedded bash, not a sourced
+# script, so this is the only way to exercise its STAGE 0 logic without invoking the full
+# /orchestrate flow. NOTE on fixture numbering (matching test-orchestrate-cycle-plan.sh's own
+# convention): the project_number below is synthetic fixture data for this suite only --
+# messages say "candidate #N", never "task N".
 # =====================================================================
 common_test_info "=== STAGE 0 hold admission (commands/orchestrate.md) ==="
 ORCH_MD="$SOURCE_STORE_SCRIPTS/../commands/orchestrate.md"
@@ -678,10 +684,10 @@ run_stage0() {
 stage0_unforced_out="$(run_stage0 "")"
 stage0_unforced_validated=$(echo "$stage0_unforced_out" | grep '^validated_tasks=' | cut -d= -f2-)
 stage0_unforced_skipped=$(echo "$stage0_unforced_out" | grep '^skipped_tasks=' | cut -d= -f2-)
-if [[ -z "$stage0_unforced_validated" ]] && echo "$stage0_unforced_skipped" | grep -q "held \[waiting on vendor decision\]"; then
-  common_test_pass "STAGE 0, no forcing flag: held candidate #42 is skipped with a hold-specific reason, not validated"
+if [[ "$stage0_unforced_validated" == "42" ]] && [[ -z "$stage0_unforced_skipped" ]]; then
+  common_test_pass "STAGE 0, no forcing flag: held candidate #42 is ADMITTED into validated_tasks (never skipped) so the engine's own hold triage can reach it"
 else
-  common_test_fail "STAGE 0, no forcing flag: expected empty validated_tasks and a hold-specific skip reason, got validated='$stage0_unforced_validated' skipped='$stage0_unforced_skipped'"
+  common_test_fail "STAGE 0, no forcing flag: expected validated_tasks='42' and empty skipped_tasks, got validated='$stage0_unforced_validated' skipped='$stage0_unforced_skipped'"
 fi
 
 stage0_forced_out="$(run_stage0 "implement")"
