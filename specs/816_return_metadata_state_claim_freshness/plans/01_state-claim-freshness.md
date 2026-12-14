@@ -1,7 +1,7 @@
 # Implementation Plan: Task #816
 
 - **Task**: 816 - Return metadata should carry state-claim freshness
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/816_return_metadata_state_claim_freshness/reports/01_state-claim-freshness.md

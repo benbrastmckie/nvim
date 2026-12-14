@@ -13,8 +13,8 @@ next_project_number: 837
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,754,757,768,775,808,812,813,816,822,830,833,835 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,719,728,749,755,797,801,815,818,820,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,816,833 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,754,757,768,775,808,812,813,820,822,830,833,835 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,719,728,749,755,797,801,815,818,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,833 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,817 | 561,594,719,728,755,797,815 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -30,10 +30,10 @@ next_project_number: 837
 745 [RESEARCHED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
+820 [NOT STARTED] — Redesign the task-status model and derive BLOCKED for...
 835 [IMPLEMENTING] — Fix four small, independently measured defects in the core...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
-820 [NOT STARTED] — Redesign the task-status model and derive BLOCKED for...
 
 ### Extensions
 
@@ -66,7 +66,6 @@ next_project_number: 837
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-816 [IMPLEMENTING] — SOURCE STORE IS THE EDIT TARGET:...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
   └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
@@ -540,12 +539,13 @@ DONE WHEN the unreachability rule is stated where both a lead and a sibling agen
 ---
 
 ### 816. Return metadata state claim freshness
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 794, Task 814
 - **Research**: [816_return_metadata_state_claim_freshness/reports/01_state-claim-freshness.md]
 - **Plan**: [816_return_metadata_state_claim_freshness/plans/01_state-claim-freshness.md]
+- **Summary**: [816_return_metadata_state_claim_freshness/summaries/01_state-claim-freshness-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

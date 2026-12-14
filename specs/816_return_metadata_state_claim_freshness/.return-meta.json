@@ -27,21 +27,39 @@
       "category": "INSIGHT",
       "source_artifact": "specs/816_return_metadata_state_claim_freshness/summaries/01_state-claim-freshness-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["system-defect-record.sh", "defect-class enum", "Signal A", "hardcoded enum", "non-blocking recorder"]
+      "suggested_keywords": [
+        "system-defect-record.sh",
+        "defect-class enum",
+        "Signal A",
+        "hardcoded enum",
+        "non-blocking recorder"
+      ]
     },
     {
       "content": "common_test_resolve_subject's mode parameter, passed explicitly as \"source-store\" (not \"deploy-tree-first\" or omitted), forces every resolution to the source-store copy regardless of the CORE_TEST_SUBJECT_MODE env var -- the correct way to test an edit that lives only in agent-system/extensions/<ext>/** before its own redeploy. test-skill-base-lifecycle.sh already has this exact per-group override precedent (its skill_read_artifact_number group); reuse that pattern rather than relying on deploy-tree-first bias, which would silently exercise stale deployed code and report a misleading PASS.",
       "category": "PATTERN",
       "source_artifact": "specs/816_return_metadata_state_claim_freshness/summaries/01_state-claim-freshness-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["common_test_resolve_subject", "source-store-first", "test fixture", "pre-redeploy testing", "CORE_TEST_SUBJECT_MODE"]
+      "suggested_keywords": [
+        "common_test_resolve_subject",
+        "source-store-first",
+        "test fixture",
+        "pre-redeploy testing",
+        "CORE_TEST_SUBJECT_MODE"
+      ]
     },
     {
       "content": "deploy-root-guard.sh's structural check refuses based on the INVOKED SCRIPT'S OWN on-disk parent directory name (must be literally .claude or .opencode), not on the caller's cwd. A test fixture exercising a script that sources this guard (e.g. system-defect-record.sh, events-append.sh, events-query.sh) must physically place the copied script under <fixture-root>/.claude/scripts/, not merely cd into an arbitrary fixture directory -- cd alone does not satisfy the guard.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/816_return_metadata_state_claim_freshness/summaries/01_state-claim-freshness-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["deploy-root-guard.sh", "test fixture", "SCRIPT_DIR", "recursion guard", "fixture repo shape"]
+      "suggested_keywords": [
+        "deploy-root-guard.sh",
+        "test fixture",
+        "SCRIPT_DIR",
+        "recursion guard",
+        "fixture repo shape"
+      ]
     }
   ],
   "sapience_notes": [
@@ -96,7 +114,11 @@
     "session_id": "sess_1797216243_7bfc54",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 3,
     "phases_total": 3
   }
