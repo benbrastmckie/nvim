@@ -216,6 +216,63 @@ else
 fi
 
 # ═══════════════════════════════════════════════════════════════════════
+# Case 6: --phase research + stale heartbeat + both quiescence terms true (the Case-1 stranded
+# fixture, re-resolved with --phase research) => unknown, never stranded, with the named
+# evidence tag.
+# ═══════════════════════════════════════════════════════════════════════
+common_test_info "=== Case 6: --phase research on the stranded fixture -> verdict=unknown ==="
+out6=$("$PROBE" 901 --phase research --task-dir "$TASK_DIR_1" --repo-root "$TMPROOT" 2>&1); rc6=$?
+if [ "$rc6" -eq 0 ] && echo "$out6" | jq -e '.verdict == "unknown"' >/dev/null 2>&1; then
+  common_test_pass "(6a) --phase research on an otherwise-stranded fixture classifies unknown"
+else
+  common_test_fail "(6a) expected exit 0 and verdict=unknown, got rc=$rc6: $out6"
+fi
+if echo "$out6" | jq -e '.evidence | index("quiescence_vacuous_for_phase:research") != null' >/dev/null 2>&1; then
+  common_test_pass "(6b) evidence names quiescence_vacuous_for_phase:research"
+else
+  common_test_fail "(6b) expected quiescence_vacuous_for_phase:research in evidence, got: $out6"
+fi
+if echo "$out6" | jq -e '.evidence | index("heartbeat_stale") != null' >/dev/null 2>&1; then
+  common_test_pass "(6c) heartbeat_stale evidence tag preserved, not lost"
+else
+  common_test_fail "(6c) expected heartbeat_stale preserved in evidence, got: $out6"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════
+# Case 7: --phase implement on the SAME stranded fixture is unchanged -- still stranded.
+# ═══════════════════════════════════════════════════════════════════════
+common_test_info "=== Case 7: --phase implement on the stranded fixture -> verdict=stranded (unchanged) ==="
+out7=$("$PROBE" 901 --phase implement --task-dir "$TASK_DIR_1" --repo-root "$TMPROOT" 2>&1); rc7=$?
+if [ "$rc7" -eq 0 ] && echo "$out7" | jq -e '.verdict == "stranded"' >/dev/null 2>&1; then
+  common_test_pass "(7) --phase implement on the stranded fixture is unchanged (still stranded)"
+else
+  common_test_fail "(7) expected exit 0 and verdict=stranded, got rc=$rc7: $out7"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════
+# Case 8: no --phase on the SAME stranded fixture is byte-identical to Case 1's original output
+# (back-compatibility: omitting the flag changes nothing).
+# ═══════════════════════════════════════════════════════════════════════
+common_test_info "=== Case 8: no --phase on the stranded fixture -> byte-identical to Case 1 ==="
+out8=$("$PROBE" 901 --task-dir "$TASK_DIR_1" --repo-root "$TMPROOT" 2>&1); rc8=$?
+if [ "$rc8" -eq "$rc1" ] && [ "$out8" = "$out1" ]; then
+  common_test_pass "(8) no---phase invocation byte-identical to Case 1 (exit code and stdout)"
+else
+  common_test_fail "(8) expected byte-identical output to Case 1, got rc=$rc8: $out8 (Case 1 was rc=$rc1: $out1)"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════
+# Case 9: an unrecognized --phase value is a usage error (exit 2), never a silent fallback.
+# ═══════════════════════════════════════════════════════════════════════
+common_test_info "=== Case 9: unrecognized --phase value -> exit 2 ==="
+out9=$("$PROBE" 901 --phase bogus --task-dir "$TASK_DIR_1" --repo-root "$TMPROOT" 2>&1); rc9=$?
+if [ "$rc9" -eq 2 ]; then
+  common_test_pass "(9) unrecognized --phase value exits 2"
+else
+  common_test_fail "(9) expected exit 2 for an unrecognized --phase value, got rc=$rc9: $out9"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════
 echo ""
 echo "Results: ${PASSED} passed, ${FAILED} failed"
 [ "$FAILED" -eq 0 ] && exit 0 || exit 1

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #836
 
 - **Task**: 836 - Close two measured gaps in orchestrate's stalled-dispatch detection: an idle dispatch holding a fresh lock is never flagged, and a healthy long research dispatch is flagged as stranded.
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 8 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/836_stalled_dispatch_detection_fresh_lock_and_research/reports/01_stalled-dispatch-detection-semantics.md
@@ -213,31 +213,32 @@ on any of them.
 
 ---
 
-### Phase 1: Phase-Aware Suppression in dispatch-strand-probe.sh [NOT STARTED]
+### Phase 1: Phase-Aware Suppression in dispatch-strand-probe.sh [COMPLETED]
 
 **Goal**: `dispatch-strand-probe.sh` accepts an optional `--phase` and, for `research`/`plan`,
 returns `unknown` instead of `stranded` when the heartbeat-stale branch is reached — because its
 two quiescence terms carry zero discriminating power for those phases.
 
 **Tasks**:
-- [ ] Add `--phase <research|plan|implement|aux>` to the argument loop, beside the existing
+- [x] Add `--phase <research|plan|implement|aux>` to the argument loop, beside the existing
       `--task-dir`/`--repo-root`/`--json` cases. Reject an unrecognized value with the script's
-      existing usage-error shape (`exit 2`), never a silent fallback.
-- [ ] In the `held-live`/`held-stale` arm, when the resolved phase is `research` or `plan`, set
+      existing usage-error shape (`exit 2`), never a silent fallback. *(completed)*
+- [x] In the `held-live`/`held-stale` arm, when the resolved phase is `research` or `plan`, set
       `verdict="unknown"` and append an evidence tag naming the reason
       (`quiescence_vacuous_for_phase:<phase>`) INSTEAD of evaluating the two quiescence terms
       toward `stranded`. Preserve the existing `heartbeat_stale` evidence tag so the observation is
-      not lost.
-- [ ] Confirm the `unknown`-is-never-`stranded` invariant still holds on this new path (no consumer
+      not lost. *(completed)*
+- [x] Confirm the `unknown`-is-never-`stranded` invariant still holds on this new path (no consumer
       reads `unknown` as a strand) and that omitting `--phase` leaves every byte of output
-      unchanged for every existing input.
-- [ ] Update the script's own header: extend the `Usage:` line, and add a short paragraph to THE
+      unchanged for every existing input. *(completed: verified by test cases 7/8 -- byte-identical no-flag output, implement unchanged)*
+- [x] Update the script's own header: extend the `Usage:` line, and add a short paragraph to THE
       MEASURED CONJUNCTION block stating why the conjunction is declined for two phases rather than
-      re-thresholded.
-- [ ] Extend `scripts/tests/test-dispatch-strand-probe.sh` with cases for: `--phase research` +
+      re-thresholded. *(completed)*
+- [x] Extend `scripts/tests/test-dispatch-strand-probe.sh` with cases for: `--phase research` +
       stale heartbeat + both quiescence terms true => `unknown` with the named evidence tag;
       `--phase implement` + the same fixture => `stranded` (unchanged); no `--phase` + the same
       fixture => `stranded` (byte-identical to today); an unrecognized `--phase` value => exit 2.
+      *(completed: cases 6-9)*
 
 **Timing**: 1.5 hours
 

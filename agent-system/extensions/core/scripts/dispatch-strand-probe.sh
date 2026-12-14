@@ -45,12 +45,28 @@
 # (free/held-fresh/held-stale/held-live) plus its appended `heartbeat_age_min=`/`threshold_min=`
 # fields; it never recomputes TASK_LOCK_STALE_MIN or re-implements session_liveness().
 #
+# PHASE-AWARE SUPPRESSION, NOT A RE-THRESHOLDED CONJUNCTION: for `--phase research` or
+# `--phase plan`, both quiescence terms above carry zero discriminating power -- neither phase
+# writes an artifact or commits until it finishes, so both terms hold identically whether the
+# dispatch is healthy or truly gone. Reaching the heartbeat-stale arm for those two phases
+# therefore returns `unknown` (never `stranded`) with evidence naming the reason, rather than
+# evaluating a conjunction whose remaining discriminating term has already been shown vacuous.
+# This declines the measurement, it does not loosen the threshold: no number of minutes could
+# make a vacuous term meaningful. `--phase implement`/`--phase aux`, and the no-`--phase` case
+# (back-compatible, byte-identical output), are entirely unaffected.
+#
 # FAIL CLOSED: `check` exit 3 (resolution error), an unreadable/unresolvable task directory, a
 # missing `task-lock.sh` collaborator, or any other ambiguity yields `unknown`. `unknown` is
 # NEVER `stranded` -- no consumer may treat an ambiguous read as a strand.
 #
-# Usage: dispatch-strand-probe.sh <task_number> [--task-dir DIR] [--repo-root DIR] [--json]
+# Usage: dispatch-strand-probe.sh <task_number> [--phase research|plan|implement|aux]
+#                                  [--task-dir DIR] [--repo-root DIR] [--json]
 #   <task_number>   Required. Bare non-negative integer.
+#   --phase P       Optional. One of research|plan|implement|aux. For `research`/`plan`, the
+#                   heartbeat-stale arm returns `unknown` instead of evaluating the quiescence
+#                   terms toward `stranded` (see the phase-aware-suppression header paragraph
+#                   above). Omitted, or `implement`/`aux`: behavior is unchanged, byte-identical
+#                   to this flag never having existed. An unrecognized value is a usage error.
 #   --task-dir DIR  Use this task directory verbatim (absolute, or relative to the resolved
 #                   repo root) instead of resolving it from state.json. The caller already
 #                   holding TASK_DIR (orchestrate-cycle-postflight.sh) should always pass this.
@@ -87,24 +103,39 @@ source "${SCRIPT_DIR}/lib/task-lookup-lib.sh"
 
 usage() {
   cat <<'EOF'
-Usage: dispatch-strand-probe.sh <task_number> [--task-dir DIR] [--repo-root DIR] [--json]
+Usage: dispatch-strand-probe.sh <task_number> [--phase research|plan|implement|aux]
+                                 [--task-dir DIR] [--repo-root DIR] [--json]
 
 Read-only probe: classifies one task's dispatch as live/stranded/unknown by combining
 task-lock.sh check's heartbeat-staleness signal with artifact and commit quiescence over the
 task directory. Emits one compact JSON line on stdout, exit 0 for every verdict. Never mutates
-anything.
+anything. --phase research|plan suppresses the stranded verdict (returns unknown instead): both
+quiescence terms are vacuous for those two phases.
 EOF
 }
 
 task_number=""
 task_dir_arg=""
 repo_root_arg=""
+phase_arg=""
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --help|-h)
       usage
       exit 0
+      ;;
+    --phase)
+      phase_arg="${2:-}"
+      case "$phase_arg" in
+        research|plan|implement|aux) ;;
+        *)
+          echo "error: --phase must be one of research|plan|implement|aux, got: $phase_arg" >&2
+          usage >&2
+          exit 2
+          ;;
+      esac
+      shift 2
       ;;
     --task-dir)
       task_dir_arg="${2:-}"
@@ -251,7 +282,14 @@ else
   threshold_min="$(grep -oE 'threshold_min=[0-9]+' <<<"$lock_check_output" | head -n1 | cut -d= -f2)"
   evidence+=("heartbeat_stale")
 
-  if [ -z "$heartbeat_age_min" ] || [ -z "$threshold_min" ]; then
+  if [ "$phase_arg" = "research" ] || [ "$phase_arg" = "plan" ]; then
+    # Both quiescence terms are structurally vacuous for research/plan (neither writes an
+    # artifact or commits until it finishes) -- decline the conjunction rather than evaluate it.
+    # Never stranded for these two phases; the heartbeat_stale tag above is preserved so the
+    # observation is not lost.
+    verdict="unknown"
+    evidence+=("quiescence_vacuous_for_phase:${phase_arg}")
+  elif [ -z "$heartbeat_age_min" ] || [ -z "$threshold_min" ]; then
     # Could not parse the fields task-lock.sh is documented to always append on a stale line --
     # ambiguous. Fail closed.
     verdict="unknown"
