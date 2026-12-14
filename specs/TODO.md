@@ -1,5 +1,5 @@
 ---
-next_project_number: 841
+next_project_number: 842
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 841
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,757,768,775,808,813,822,830,833,837,838,839 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,757,768,775,808,813,822,830,833,837,838,839,841 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,719,728,749,797,801,815,818,824,840 | 480,530,533,552,559,586,593,670,718,730,745,747,833,839 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,754,798,817 | 561,566,594,719,728,797,815,840 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,755 | 454,595,720,754 | neovim, agent-system, agent-system-git-surface |
@@ -30,6 +30,7 @@ next_project_number: 841
 745 [RESEARCHED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
+841 [NOT STARTED] — Make update-task-status.sh's no-op branch report a failed...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 
@@ -128,6 +129,39 @@ next_project_number: 841
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 
 ## Tasks
+
+### 841. Update task status no op branch silent write failure
+- **Status**: [NOT STARTED]
+- **Task Type**: general
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: Make `update-task-status.sh`'s no-op branch report a failed state write as a failure instead of printing OK and exiting 0, and close the validator gap that let the malformed input through unreported.
+
+OBSERVED, 2026-12-14, in a consuming repository: `update-task-status.sh preflight <N> edge_only <sid> --depends-on-add=[<M>]` printed
+
+    Error: jq transform failed; .../specs/state.json left untouched.
+    jq: error (at .../specs/state.json:8196): Cannot check whether string has a string key
+    Warning: state-write.sh failed during no-op dependencies merge (non-fatal)
+    OK: task <N> state.json already at 'not_started' (no-op); plan/phase updates re-applied
+
+and exited 0. The requested edge was NOT added -- verified by reading `dependencies[]` afterwards. A caller that checks the exit status, or reads the last line, concludes the edge landed. The edge had to be applied through `state-write.sh` directly instead.
+
+DEFECT 1, the subject of this task: in the no-op branch, each conditional write is invoked as `"$SCRIPT_DIR/state-write.sh" ... || { echo "Warning: ... (non-fatal)" >&2 }` and the branch then falls through to an unconditional `return 0`. The write failing is therefore indistinguishable from the write succeeding, in both the exit status and the final stdout line. There are SIX such sites in the no-op branch alone -- file_scope merge, research_questions/route_verdict write, hold-reason update, blocked_cause update, the dependencies merge, and the bare TODO.md regen -- and they share one shape, so a fix at one site that is not applied to all six leaves the same hazard at the other five. Two further `non-fatal` sites outside this branch (the plan-file update and the deploy_pending marker clear) are a DIFFERENT class and are explicitly out of scope: those are genuinely advisory side effects, not the caller's requested mutation. The discriminator to implement is exactly that -- a swallowed failure is acceptable only where the failed thing is not what the caller asked for.
+
+Required behaviour: when a no-op-branch write that carries a caller-requested mutation fails, the script exits nonzero and its final line names the mutation that did not land. The existing `Warning:` line is kept or reworded, but it must not be followed by an `OK:` line or a zero exit. Preserve idempotence: a repeated call with an already-present value must stay a byte-for-byte no-op and keep exiting 0, which is what makes this primitive safe to replay.
+
+DEFECT 2, in scope because it is why the bad input was invisible: the jq error was provoked by an `active_projects[]` entry whose `dependency_rationale` was a STRING, where the schema is an object keyed by predecessor task number (`{"<pred>": {"kind": "semantic"|"serialization", ...}}`). The no-op merge filter does `($base | has($k))` against that value, and `has` on a string is the reported error. Three such string-valued entries were present, and `validate-state.sh`'s Check 14 ("dependency_rationale key consistency") nevertheless reported PASS on that same file -- its filter binds `($entry.dependency_rationale // {}) as $dr`, which admits a string unchanged because a string is not null. Check 14 must additionally report a `dependency_rationale` whose type is not object (and must keep passing on an absent or null one, which remains legitimate). Determine the actual mechanism by which the string survived the existing filter before changing it; do not assume the `// {}` binding is the whole story.
+
+ALSO REQUIRED: whatever writes `dependency_rationale` through this script should refuse a non-object value at argument-validation time, in the same malformed-value-is-a-hard-error shape the file already uses for `--depends-on-add`, `--file-scope-add`, `--research-questions` and `--route-verdict`. A hard error at the boundary is cheaper than a jq error from inside a transform, and it is the shape the surrounding code already establishes.
+
+VERIFICATION: a test that drives the no-op branch with a deliberately failing state write and asserts a nonzero exit plus no `OK:` line, for each of the six in-scope sites; a test that Check 14 reports a string-valued `dependency_rationale` and still passes on absent/null; and a replay test proving idempotence is unbroken. `scripts/test-state-write-concurrency.sh` is the established neighbour for suites of this kind.
+
+OUT OF SCOPE: `state-write.sh`'s own behaviour, which worked correctly throughout -- it refused the transform, said so, and left the file untouched. The fault is entirely in how the caller treats that refusal.
+
+WHY THIS TASK EXISTS: the operator's direction, 2026-12-14, after the bug cost a real edge write that silently did not happen. A lifecycle helper that prints OK after skipping the mutation it was asked to perform will be trusted by every future caller, including an orchestrator that has no way to notice.
+
+---
 
 ### 840. Replace /please's closed grant grammar with an open any-git-command class, gated by a verbatim-command echo and confirmation with the never-list enforced before mint
 - **Status**: [BLOCKED]

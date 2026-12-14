@@ -506,7 +506,7 @@ reported as a reading.
 
 ---
 
-### Phase 5: Campaign, Runs 4-5, and the Spread [NOT STARTED]
+### Phase 5: Campaign, Runs 4-5, and the Spread [IN PROGRESS]
 
 **Goal**: Complete the five-run campaign and compute the spread as a measurement, with its own
 limits stated.
