@@ -1,0 +1,27 @@
+{
+  "task_number": 839,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 7,
+  "summary": "Wrote a seven-phase plan threading one --repo-dir target-repository argument through both halves of the /please push-grant mechanism and binding TARGET_REPO into the HMAC-signed grant body and pg_grant_find_match's predicate. Re-verified every trigger-class premise claim live and sharpened three; resolved a direct contradiction between the research report's Recommendations 1 and 4 (cd $PROJECT_ROOT must stay unconditional so the parent-sited store resolves, with git -C reaching the target). Measured all gate and suite baselines at the starting commit, including the discovery that the mint hook has no pre-redeploy true-read mechanism, which set the phase ordering. Both required decisions -- store siting and the never-list's second reading -- are settled with reasoning in the plan.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/839_please_grant_cross_repository_scope/plans/01_please-grant-cross-repository-scope.md",
+      "summary": "Seven-phase plan for cross-repository /please grant scope across the git and core source stores, with measured baselines and a single final redeploy phase."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; every premise claim re-verified live, both open decisions settled with reasoning, and all gate/suite baselines measured at the starting commit.",
+    "evidence": [
+      "All 12 trigger-class premise claims re-verified against live source; three sharpened, none refuted",
+      "Research Recommendations 1 and 4 found mutually contradictory and resolved in the plan",
+      "Baselines measured; test-manifest-scripts-sync.sh RED at 2/37 from a pre-existing untracked file, phrased baseline-relative",
+      "validate-artifact.sh passes with 0 warnings; file-scope harvest yields 12 clean paths"
+    ]
+  },
+  "dispatch_seq": 2
+}

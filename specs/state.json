@@ -7918,39 +7918,53 @@
       "project_number": 839,
       "project_name": "please_grant_cross_repository_scope",
       "title": "Thread a target-repository argument through both halves of the /please grant mechanism, so a grant can authorize an action in a repository other than the one it was minted from",
-      "status": "researched",
+      "status": "planned",
       "task_type": "meta",
       "priority": "high",
       "topic": "git",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. The targets span TWO extensions -- git (agent-system/extensions/git) and core (agent-system/extensions/core) -- so do not assume a single source_dir; resolve each via .claude-extensions.json's source_dir. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED FAILURE THAT MOTIVATES THIS, not hypothetical. A /please-authorized push was confirmed by the user through the command's own mandatory AskUserQuestion gate and then refused by the sanctioned wrapper with: \"ERROR: no matching, fresh, verifying grant for push_branch origin veil-bmc-smt-goal-match (force=0). Run /please push origin veil-bmc-smt-goal-match first.\" The cause is not a malformed request and retyping /please cannot fix it. Two facts, each verified live: (a) scripts/lib/push-grant-lib.sh's pg_grant_dir() resolves the grant store directory CWD-relative, deliberately so per that file's own header comment near line 12; (b) scripts/git-push-granted.sh exposes no -C or --repo-dir flag at all -- its --help lists only --remote, --ref, --force-with-lease, --tag, --session, --revoke, --help. So grant lookup and push target are BOTH pinned to one working directory, and there is no argument by which they can differ.\n\nTHE CASE THAT BROKE IT. The branch needing the push (veil-bmc-smt-goal-match, commit c6f0e26, one commit ahead of the pinned cb291ad9, no force) lived in a vendored dependency checkout under .lake/packages/veil, whose own origin is a DIFFERENT GitHub repository from the parent project's. The grant was minted in the parent repository, where the user typed /please. Run the wrapper from the vendored checkout and it finds no grant store; run it from the parent repository root and the grant matches but the ref does not exist there to push. The mechanism is structurally single-repository and this push crossed two. No workaround was attempted and none should be: a bare git push is blocked unconditionally by guard-git-push.sh, correctly.\n\nSCOPE.\n\n1. Thread a target-repository argument through BOTH halves of the mechanism: the mint path (hooks/please-grant.sh, which parses the literal typed prompt and calls pg_grant_mint near line 259) and the consume path (scripts/git-push-granted.sh). One argument, both halves; a repository-aware consume path with a repository-blind mint path mints grants that cannot be consumed, which is the defect in reverse.\n\n2. The grant must BIND the repository it authorizes, not merely carry it. Today a grant binds (action_class, remote, ref, force, head_sha). A grant minted for a push in a vendored checkout MUST NOT be consumable against the parent repository's identically-named ref, and vice versa. Identically-named branches across a parent project and its vendored dependency are the normal case, not a corner case, so this binding is load-bearing in exactly the way the existing ref binding is.\n\n3. DECIDE AND RECORD, with the reasoning, where the grant store lives when the target repository differs from the invocation repository: the invocation repository's own store keyed by target repository, or the target repository's own store. Both are defensible and the choice has consequences -- a vendored checkout is frequently gitignored by its parent and may be wiped by a dependency update, which bears on durability; a parent-sited store keeps one audit trail but must then name a repository it does not contain. State which and why, not merely which.\n\n4. commands/please.md's STEP 2 state-computation block assumes the invocation CWD is the target repository throughout (it runs git fetch, git rev-parse, git merge-base and the tracking probe with no repository argument) and must take the same argument as the two halves above. The Please Summary it renders must name the target repository explicitly whenever it differs from the invocation repository, because a confirmation that does not say which repository it is about cannot discharge the command's own stated caveat that the grant is provenance rather than intent-verification.\n\nCONSTRAINTS, all hard.\n\n- commands/please.md's never-list stays intact and enforced before STEP 1: credential or secret access, deletion outside the repository, .git internals, and any write to hooks, hook settings, or the grant store or key path. Note that \"outside this repository\" acquires a second reading once a target-repository argument exists, and that reading must be settled explicitly rather than inherited.\n- The grant store and key path remain unreadable and unwritable to an agent. guard-git-push.sh's tamper guard and the PreToolUse hook that blocks any Bash command referencing the grant store directory or the key path both STAY IN FORCE. This task must not weaken, bypass, or carve an exception into either. A reference implementation must be testable without an agent ever reading the store: the PUSH_GRANT_DIR and PUSH_GRANT_KEY_PATH overrides exist for exactly that purpose, per push-grant-lib.sh near line 56.\n- rules/pr-prohibition.md's agent-side prohibition is untouched. Widening the repositories a USER may authorize a push in must not widen what an agent may do unasked, and the mint path must remain reachable only from a literal human prompt submission -- never from an expanded command body and never from an inter-agent message.\n- Name which file lands in which extension before editing: the mint path and commands/please.md are git-provided; push-grant-lib.sh, git-push-granted.sh and guard-git-push.sh are core-provided and the guard is always registered in every load state.\n\nDONE WHEN the cross-repository case is demonstrated end to end by a real push authorized from a parent repository into a vendored checkout, a grant minted for one repository is shown refused against another repository's identically-named ref, the store-siting decision is recorded with its reasoning, and the never-list plus both tamper guards are shown still in force.",
       "dependencies": [],
       "file_scope": [
-        "agent-system/extensions/git/hooks/please-grant.sh",
-        "agent-system/extensions/git/commands/please.md",
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/standards/git-safety.md",
+        "agent-system/extensions/core/context/standards/push-consent-relay.md",
+        "agent-system/extensions/core/hooks/guard-git-push.sh",
+        "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/core/scripts/git-push-granted.sh",
         "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
-        "agent-system/extensions/core/hooks/guard-git-push.sh"
+        "agent-system/extensions/core/scripts/tests/test-guard-destructive-git.sh",
+        "agent-system/extensions/core/scripts/tests/test-guard-git-push.sh",
+        "agent-system/extensions/git/commands/please.md",
+        "agent-system/extensions/git/hooks/please-grant.sh",
+        "agent-system/extensions/git/scripts/tests/test-please-grant.sh"
       ],
       "created": "2026-12-14T16:35:12Z",
-      "last_updated": "2026-12-14T17:02:21Z",
+      "last_updated": "2026-12-14T17:19:46Z",
       "session_id": "sess_1797267363_ba040e",
       "artifacts": [
         {
           "path": "specs/839_please_grant_cross_repository_scope/reports/01_please-grant-cross-repository-scope.md",
           "type": "report",
           "summary": "Confirms and sharpens the single-repository pinning mechanism in please-grant.sh/git-push-granted.sh/push-grant-lib.sh, recommends a --repo-dir argument plus a bound TARGET_REPO grant field, a parent-repo-sited store, and an explicit nested-repo boundary on the never-list's 'outside this repository' reading."
+        },
+        {
+          "path": "specs/839_please_grant_cross_repository_scope/plans/01_please-grant-cross-repository-scope.md",
+          "type": "plan",
+          "summary": "Seven-phase plan for cross-repository /please grant scope across the git and core source stores, with measured baselines and a single final redeploy phase."
         }
       ],
       "next_artifact_number": 2,
       "audit_override": "Backlog audit WAS run upstream by skill-meta (audit-task-proposals.sh, then backlog-prompt-filter.sh) and reviewed by the user at the confirmation gate; the delegation context carried the verdict as a prose summary rather than the machine-emitted NDJSON document, so --audit-verdict could not be satisfied without this writer fabricating verdict objects. Recorded verbatim instead: \"Both proposals audited via audit-task-proposals.sh against the full backlog, then filtered through backlog-prompt-filter.sh. Open overlaps: #754 please_grant_merge_and_remote_write_operations (overlaps-open, 3 shared paths, for BOTH proposals) and #671 two_root_contract_in_hooks (overlaps-open, 1 shared path, guard-destructive-git.sh, second proposal only). Every other verdict was covered-by-closed against CLOSED tasks at semantic scores 0.012-0.089 (nearest: #700 bind_push_grant_to_pushed_ref at 0.089, which bound a grant to its pushed REF -- the adjacent axis, not the repository axis; and #224 please_grant_integrity_and_git_guards at 0.073). Counts: proposal 0 corroborated=19 uncorroborated=49; proposal 1 corroborated=27 uncorroborated=49. The user reviewed this at the confirmation gate and resolved every covered-by-closed verdict as non-blocking.\" Open-overlap disposition the user chose: #754 is sequenced AFTER this batch via a dependencies[] edge added at creation time; #671 is on hold and left untouched, its single shared path (guard-destructive-git.sh) deferred to the research phase.",
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "The change spans four files across two extensions (please-grant.sh and please.md in git; push-grant-lib.sh and git-push-granted.sh in core) with a clear dependency order -- the push-grant-lib.sh schema extension (new TARGET_REPO field) must land before please-grant.sh's mint-side and git-push-granted.sh's consume-side changes can use it -- plus new two-repository test fixtures and manual doc updates (push-consent-relay.md, git-safety.md) that follow once the mechanism itself is settled.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research; every premise claim re-verified live, both open decisions (store siting, never-list boundary) settled with reasoning, and all gate/suite baselines measured at the starting commit.",
         "evidence": [
-          "4 files across 2 extensions with a schema-before-consumers dependency order",
-          "new two-fixture-repo test shape needed (no existing precedent to copy)",
-          "no premise claims in the description were found stale -- both measured facts (CWD-relative library, no -C flag on the wrapper) checked out, confirmed and sharpened rather than refuted",
-          "store-siting and never-list boundary decisions are now recommended with reasoning, closing the two open unknowns a planner would otherwise need"
+          "All 12 trigger-class premise claims in the dispatch description re-verified against live source; three sharpened, none refuted",
+          "Research Recommendations 1 and 4 found mutually contradictory and resolved in the plan (cd $PROJECT_ROOT stays unconditional; git -C reaches the target)",
+          "Baselines measured: deployed suites GREEN; the 13 Phase-2/3/5 suites GREEN; test-manifest-scripts-sync.sh RED at 2/37 from a pre-existing untracked file, phrased baseline-relative",
+          "Measured that the mint hook has no pre-redeploy true-read mechanism (CORE_TEST_SUBJECT_MODE=source-store fails 11/31 because the git extension source store has no scripts/lib/push-grant-lib.sh), which set the phase ordering",
+          "validate-artifact.sh passes with 0 warnings; plan-file-scope-harvest.sh yields 12 clean paths including __WHOLE_TREE__ and .claude-extensions.json"
         ]
       },
       "route_verdict_history": [
@@ -7960,8 +7974,20 @@
           "dispatch_seq": 1,
           "timestamp": "2026-12-14T17:02:21Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 2,
+          "timestamp": "2026-12-14T17:19:46Z",
+          "disposition": "accepted"
         }
-      ]
+      ],
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 1
+      }
     },
     {
       "project_number": 840,

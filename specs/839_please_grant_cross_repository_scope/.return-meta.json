@@ -1,44 +1,41 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/839_please_grant_cross_repository_scope/reports/01_please-grant-cross-repository-scope.md",
-      "summary": "Confirms and sharpens the single-repository pinning mechanism in please-grant.sh/git-push-granted.sh/push-grant-lib.sh, recommends a --repo-dir argument plus a bound TARGET_REPO grant field, a parent-repo-sited store, and an explicit nested-repo boundary on the never-list's 'outside this repository' reading."
-    }
-  ],
-  "next_steps": "Run /orchestrate 839 to create an implementation plan",
-  "metadata": {
-    "session_id": "sess_1797267363_ba040e_839",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  },
-  "dispatch_seq": 1,
-  "memory_candidates": [
-    {
-      "content": "common_repo_root(SCRIPT_DIR, levels) in scripts/lib/common.sh resolves PROJECT_ROOT from the deployed script's own on-disk location (SCRIPT_DIR), not from the caller's CWD at invocation time. A consumer script that then unconditionally `cd`s to that PROJECT_ROOT (as git-push-granted.sh does) is pinned to whichever repository owns the specific deployed copy that was invoked, regardless of any `cd` the caller performed beforehand -- this is a stronger and more specific pin than 'CWD-relative', and matters whenever a script needs to operate on a different repository than the one it is deployed into (e.g. a vendored dependency checkout with no .claude/ deploy of its own).",
-      "category": "INSIGHT",
-      "source_artifact": "specs/839_please_grant_cross_repository_scope/reports/01_please-grant-cross-repository-scope.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["common_repo_root", "SCRIPT_DIR", "PROJECT_ROOT", "deploy-root-guard", "cross-repository"]
-    },
-    {
-      "content": "This codebase has no existing --repo-dir/-C/--target-repo CLI-flag convention anywhere under agent-system/extensions/**/scripts -- a repo-wide search turned up zero real precedent. Any future script that needs to operate against a repository other than its own deploy root (e.g. a vendored dependency checkout, a submodule) must introduce the convention fresh rather than reuse one.",
-      "category": "PATTERN",
-      "source_artifact": "specs/839_please_grant_cross_repository_scope/reports/01_please-grant-cross-repository-scope.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["repo-dir", "cli-flag-convention", "cross-repository", "git -C"]
+      "type": "plan",
+      "path": "specs/839_please_grant_cross_repository_scope/plans/01_please-grant-cross-repository-scope.md",
+      "summary": "Seven-phase plan threading a --repo-dir target-repository argument through the /please mint hook, push-grant-lib.sh's grant schema, git-push-granted.sh and commands/please.md, binding TARGET_REPO into the HMAC-signed grant and the match predicate."
     }
   ],
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "The change spans four files across two extensions (please-grant.sh and please.md in git; push-grant-lib.sh and git-push-granted.sh in core) with a clear dependency order -- the push-grant-lib.sh schema extension (new TARGET_REPO field) must land before please-grant.sh's mint-side and git-push-granted.sh's consume-side changes can use it -- plus new two-repository test fixtures and manual doc updates (push-consent-relay.md, git-safety.md) that follow once the mechanism itself is settled.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; every premise claim re-verified live, both open decisions (store siting, never-list boundary) settled with reasoning, and all gate/suite baselines measured at the starting commit.",
     "evidence": [
-      "4 files across 2 extensions with a schema-before-consumers dependency order",
-      "new two-fixture-repo test shape needed (no existing precedent to copy)",
-      "no premise claims in the description were found stale -- both measured facts (CWD-relative library, no -C flag on the wrapper) checked out, confirmed and sharpened rather than refuted",
-      "store-siting and never-list boundary decisions are now recommended with reasoning, closing the two open unknowns a planner would otherwise need"
+      "All 12 trigger-class premise claims in the dispatch description re-verified against live source; three sharpened, none refuted",
+      "Research Recommendations 1 and 4 found mutually contradictory and resolved in the plan (cd $PROJECT_ROOT stays unconditional; git -C reaches the target)",
+      "Baselines measured: deployed suites GREEN; the 13 Phase-2/3/5 suites GREEN; test-manifest-scripts-sync.sh RED at 2/37 from a pre-existing untracked file, phrased baseline-relative",
+      "Measured that the mint hook has no pre-redeploy true-read mechanism (CORE_TEST_SUBJECT_MODE=source-store fails 11/31 because the git extension source store has no scripts/lib/push-grant-lib.sh), which set the phase ordering",
+      "validate-artifact.sh passes with 0 warnings; plan-file-scope-harvest.sh yields 12 clean paths including __WHOLE_TREE__ and .claude-extensions.json"
     ]
-  }
+  },
+  "phase_count": 7,
+  "estimated_hours": 12.5,
+  "dependency_waves": 5,
+  "memory_candidates": [
+    {
+      "content": "A source-store edit to a hook in extension A that sources a library from extension B has NO pre-redeploy true-read verification mechanism in this codebase. Two independent facts compose to produce it: (1) a test suite using common_test_resolve_subject with deploy-tree-first semantics resolves the DEPLOYED copy pre-redeploy, so it silently verifies stale code; (2) the CORE_TEST_SUBJECT_MODE=source-store escape hatch does not help when the hook's own lib path (e.g. ${HOOK_DIR}/../scripts/lib/foo.sh) only resolves in the FLATTENED deployed tree, because extensions keep separate source-store trees. The hook then degrades to its silent no-op path and the suite fails wholesale for a reason unrelated to the edit under test. A suite that resolves subjects SCRIPT_DIR-relative and copies them into its own fixture (test-guard-git-push.sh's shape) is immune and remains a true read. Planning consequence: order the redeploy phase BEFORE any phase whose evidence depends on a cross-extension hook, or defer that evidence to the redeploy phase by name.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/839_please_grant_cross_repository_scope/plans/01_please-grant-cross-repository-scope.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["true-read", "deploy-tree-first", "common_test_resolve_subject", "cross-extension", "source-store", "verification-ordering"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 839 to execute the plan",
+  "metadata": {
+    "session_id": "sess_1797267363_ba040e_839",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 2
 }
