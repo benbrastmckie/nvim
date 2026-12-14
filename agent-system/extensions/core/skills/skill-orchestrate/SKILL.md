@@ -198,10 +198,13 @@ fi
 
 **Never awaited** (Move 3 reads its alert file; Move 4 does a non-blocking reap).
 
-**Idle-notice rule**: a stale/absent `dispatch_seq` alone never triggers it -- confirm via
-`dispatch-strand-probe.sh`, write `idle_notice_observed[t]=dispatch_seq`, proceed (no Agent
-call, no awaiting). **Quota branch**: a `failureReason` naming a usage/rate/quota limit instead
-bypasses this relay entirely (no `idle_notice_observed`, no probe wait) and sets
+**Idle-notice rule**: a non-terminal `.return-meta.json` status alone never triggers it -- write
+`idle_notice_observed[t]=dispatch_seq` AND `idle_notice_recheck_due[t]={dispatch_seq, due_epoch}`
+(`due_epoch` = now + `ORCHESTRATE_IDLE_RECHECK_MIN` minutes, default 4; same null-safe
+`jq ... > tmp && mv` shape as the existing field), proceed (no Agent call, no awaiting) -- Move 4
+below drains the bounded re-check via `dispatch-return-meta-probe.sh`. **Quota branch**: a
+`failureReason` naming a usage/rate/quota limit instead bypasses this relay entirely (no
+`idle_notice_observed`, no re-check wait) and sets
 `task_quota_exhausted=true` plus the narrated `task_quota_reset_hint`/`task_quota_model`/
 `task_quota_alternatives` (any may stay empty). Full rule: `orchestrate-state-machine.md`'s
 Idle-Notice Variant.
@@ -317,6 +320,19 @@ retract any `[BLOCKED]` phase marker (orchestrate-state-machine.md's "What may b
 `failed_tasks`" section) -- non-zero exit reported, non-fatal. Clear `pending_ask_user` for that
 task. A non-blocking decision proceeds on the agent's own recommendation instead of asking, and
 is surfaced in the consolidated output.
+
+**Idle-notice bounded re-check drain** (same siting as the relays above; full mechanism:
+`orchestrate-state-machine.md`'s Idle-Notice Variant subsection): for each
+`idle_notice_recheck_due[]` entry whose own `due_epoch` has passed, call
+`bash .claude/scripts/dispatch-return-meta-probe.sh "$t" --dispatch-seq "$dseq"` (task directory
+resolved as usual). If `.resolution` is not `resolved`, stop that dispatch and run
+`orchestrate-cycle-postflight.sh` for that task directly -- the forced trigger this mechanism
+exists to supply; `idle_notice_observed`'s own fold-in INSIDE that postflight run is unchanged
+and was never the missing piece, only getting a never-returning dispatch's task INTO a
+postflight run at all was. That run's `idle_notice` fold-in then feeds the SAME
+`pending_stall_reprompt[]`/`stall_ledger[]` relay below, keyed on the same
+`stall_reprompted[]` idempotency -- no separate re-prompt path. Remove the drained entry from
+`idle_notice_recheck_due[]` regardless of outcome (checked once per `due_epoch`, never re-polled).
 
 **Batched stall re-prompt relay** (same siting as `AskUserQuestion` above; full instructions in
 orchestrate-state-machine.md's "Abandoned Wrap-Up"): one Agent call per
