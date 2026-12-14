@@ -13,8 +13,8 @@ next_project_number: 841
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,757,768,775,808,812,813,822,830,833,837,838,839 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,679,719,728,749,797,801,815,818,824,840 | 480,530,533,552,559,586,593,670,718,730,745,747,812,833,839 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,757,768,775,808,813,822,830,833,837,838,839 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,679,719,728,749,797,801,815,818,824,840 | 480,530,533,552,559,586,593,670,718,730,745,747,833,839 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,754,798,817 | 561,566,594,719,728,797,815,840 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,755 | 454,595,720,754 | neovim, agent-system, agent-system-git-surface |
 | 5 | 642,722,769 | 641,721,755 | core-agent-system, neovim, agent-system |
@@ -126,7 +126,6 @@ next_project_number: 841
 ### Cloud Offload
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
-812 [IMPLEMENTING] — Drain a whole batch's cloud-sited solving work through one...
 
 ## Tasks
 
@@ -861,12 +860,13 @@ The extension's content lints pass; every changed file is a source-store path, n
 ---
 
 ### 812. Cross task warm solving queue
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 810, Task 827
 - **Research**: [812_cross_task_warm_solving_queue/reports/01_cross-task-warm-solving-queue.md]
 - **Plan**: [812_cross_task_warm_solving_queue/plans/01_cross-task-warm-solving-queue.md]
+- **Summary**: [812_cross_task_warm_solving_queue/summaries/01_cross-task-warm-solving-queue-summary.md]
 
 **Description**: Drain a whole batch's cloud-sited solving work through one warm rented machine, in one continuous sequence, instead of one provision and teardown per phase -- so a large solver-intensive batch is economical rather than merely possible.
 
@@ -1883,7 +1883,7 @@ VERIFICATION CRITERIA THIS TASK OWNS (from the originating task's VERIFICATION b
 
 ### 655. Declare generated paths so they collapse in review
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #812 (implementing)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #833 (not_started)
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 513, Task 517, Task 553, Task 598, Task 654, Task 657, Task 688, Task 701, Task 717, Task 789, Task 809, Task 812, Task 833

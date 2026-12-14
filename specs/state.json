@@ -892,7 +892,7 @@
     {
       "project_number": 812,
       "project_name": "cross_task_warm_solving_queue",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "topic": "cloud-offload",
       "description": "Drain a whole batch's cloud-sited solving work through one warm rented machine, in one continuous sequence, instead of one provision and teardown per phase -- so a large solver-intensive batch is economical rather than merely possible.\n\nTHE AIM, STATED BY THE OPERATOR. Avoid occupying the local machine with computational work that belongs on rented hardware; run low-intensity, fast work locally; and stack the rest into a single continuous sequence of requests against a machine kept warm for the duration, rather than paying a provision, a teardown and an hourly minimum per target.\n\nWHAT ALREADY EXISTS, AND WHAT IT IS NOT. The \"warm image\" in context/project/solver/domain/cloud-offload.md is a DISK SNAPSHOT, not a live machine: scripts/solver-offload-snapshot.sh pays the cold dependency build once, snapshots it with a fingerprint stamped into the description, and destroys the machine; later runs provision FROM that snapshot and so skip the dependency build. That saves setup time, not provisioning. Every run remains one-shot: cloud-offload.md states \"every target is a server this same run created and destroys within the hour\", and --run-id resumption is crash recovery rather than stacking. So the economical-batch property the operator wants does not exist yet at either layer.\n\nTHE TWO LAYERS, AND WHY THIS IS THE SECOND. Multi-target-per-run is the transport-layer half and has its own task: one provision, several Lake targets, one teardown. THIS task is the orchestrator-layer half: collecting every cloud-sited solving target ACROSS the tasks of an orchestrate batch and dispatching them as one warm sequence. The two compose; this one is pointless without the first, which is why the dependency edge exists. It may also turn out that multi-target-per-run alone is sufficient for realistic batches, in which case the honest outcome of this task is to say so and close rather than to build a scheduler nobody needs -- establish that before building.\n\nWHAT HAS TO BE DECIDED, NOT JUST BUILT. (1) Where the collection happens: scripts/orchestrate-cycle-plan.sh already composes per-task dispatch and knows the batch membership, but a solving target is named inside a PLAN PHASE, which the orchestrator deliberately does not read (the Context Flatness Constraint in skills/skill-orchestrate/SKILL.md forbids the lead reading plans). So either phases must declare their cloud targets somewhere the orchestrator may read, or the collection must happen inside a dispatched agent rather than the lead. This is the central design question and it is a real constraint, not a detail. (2) How a warm machine's lifetime is bounded and who guarantees disposal when the sequence spans several dispatches -- the current disposal guarantee is per-run and trap-based, and a machine outliving one run has no such owner. A leaked dedicated instance bills by the hour. (3) How the replay gate works across a sequence: today verify runs per run, immediately after unstage. (4) What happens when one target in the sequence fails: does the machine stay warm for the rest, and does the batch's own failure accounting change.\n\nCONSTRAINT WORTH KNOWING UP FRONT. The account's dedicated-vCPU limit was recorded as 19 and one ccx43 is 16, so there is no parallel fleet to schedule across; this is a serial queue on one machine, which simplifies the design and should be stated as a premise rather than rediscovered.\n\nDONE WHEN the collection site is decided against the Context Flatness Constraint with the decision recorded, a warm machine's lifetime and disposal owner are specified and tested without renting, and either a batch of cloud-sited targets demonstrably runs through one machine or the task records why multi-target-per-run alone already suffices.\n\nDELIVERABLE RULE: files written outside specs/ must not cite task numbers and must not narrate their own draft history; cite file names, line anchors, section headings or verified facts.",
@@ -925,7 +925,7 @@
         "agent-system/extensions/solver/scripts/tests/test-solver-offload-ledger.sh"
       ],
       "created": "2026-12-11T17:28:00Z",
-      "last_updated": "2026-12-14T00:09:18Z",
+      "last_updated": "2026-12-14T19:17:33Z",
       "audit_verdict": {
         "proposal": {
           "id": "cross_task_warm_solving_queue",
@@ -1021,7 +1021,7 @@
           "kind": "serialization"
         }
       },
-      "session_id": "sess_1797205600_935005",
+      "session_id": "sess_1797271090_d28f90",
       "route_verdict": {
         "verdict": "implement",
         "rationale": "Plan is fully scoped against stable research; the central design question is resolved, the deferred lease is explicitly gated on observed evidence, and no further research, revision, or division is needed.",
@@ -1058,6 +1058,11 @@
           "path": "specs/812_cross_task_warm_solving_queue/plans/01_cross-task-warm-solving-queue.md",
           "type": "plan",
           "summary": "Six-phase plan: decision record, new optional per-phase plan-format field, harvester script, sibling merge into the existing solver-cloud-context dispatch block, warm-machine lifetime/disposal specification with a no-rent invariant test plus overlap observability, and a redeploy close."
+        },
+        {
+          "path": "specs/812_cross_task_warm_solving_queue/summaries/01_cross-task-warm-solving-queue-summary.md",
+          "type": "summary",
+          "summary": "Full six-phase implementation summary covering the decision record, plan-format field, harvester, cross-task merge/advisory, warm-machine lifetime/disposal spec, and the final redeploy/close with independent re-verification."
         }
       ],
       "next_artifact_number": 2,
@@ -1065,7 +1070,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 6
-      }
+      },
+      "completion_summary": "Closed Phase 6 (Redeploy and Close) after independently re-verifying its already-checked-off work from disk rather than trusting it on sight: confirmed deploy-headless.sh lands a semantically clean, 43/43-gate deploy; confirmed the end-to-end sibling-advisory demonstration and byte-identical degrade case via the relevant suites; and ran the full scoped touched-path verification to completion, resolving a 600s-contention TIMEOUT as a non-regression on isolated re-run and documenting one pre-existing, non-task-origin manifest-registration gap rather than papering over it. All six phases are now [COMPLETED] and the task is implemented."
     },
     {
       "project_number": 801,

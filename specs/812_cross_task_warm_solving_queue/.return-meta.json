@@ -37,21 +37,36 @@
       "category": "PATTERN",
       "source_artifact": "specs/812_cross_task_warm_solving_queue/summaries/01_cross-task-warm-solving-queue-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["git staging granularity", "foreign hunk", "manifest.json contamination", "scoped commit"]
+      "suggested_keywords": [
+        "git staging granularity",
+        "foreign hunk",
+        "manifest.json contamination",
+        "scoped commit"
+      ]
     },
     {
       "content": "context/patterns/deploy-orphan-detection.md's exclusion-class table explicitly names 'uncommitted source-store working-tree artifact' (a file that exists on disk but was never committed, e.g. another task's in-progress feature) as NOT a real orphan for verify-deploy.sh's whole-tree orphan detection gate. Removing a manifest.json provides.scripts declaration for such a file to satisfy a DIFFERENT, git-ls-files-based check (test-manifest-scripts-sync.sh, which is not part of the 43-check verify-deploy.sh battery) will instead regress orphan detection, because a prior successful deploy already copied the declared file into the deployed tree. Fixing one check this way breaks the other; the correct move is usually to leave both as documented, attributed, non-blocking gaps.",
       "category": "INSIGHT",
       "source_artifact": "specs/812_cross_task_warm_solving_queue/summaries/01_cross-task-warm-solving-queue-summary.md",
       "confidence": 0.9,
-      "suggested_keywords": ["deploy orphan detection", "exclusion class", "manifest.json", "verify-deploy.sh gate 13"]
+      "suggested_keywords": [
+        "deploy orphan detection",
+        "exclusion class",
+        "manifest.json",
+        "verify-deploy.sh gate 13"
+      ]
     },
     {
       "content": "verify-touched.sh, when given a wide touched-path set (e.g. ~18 files spanning 6 phases of one task), can resolve to a huge run-all.sh --only invocation (116 suites observed). Under --jobs auto parallel contention this produced a spurious 600s per-suite TIMEOUT on an otherwise-passing suite (test-orchestrate-cycle-plan.sh), which passed cleanly in 340s when re-run in isolation with --only naming just that one suite. Always re-isolate a TIMEOUT-flagged suite before treating it as a real regression under a wide scoped-verification run.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/812_cross_task_warm_solving_queue/summaries/01_cross-task-warm-solving-queue-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["verify-touched.sh", "run-all.sh contention", "spurious timeout", "suite isolation re-check"]
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "run-all.sh contention",
+        "spurious timeout",
+        "suite isolation re-check"
+      ]
     }
   ],
   "sapience_notes": [
@@ -98,7 +113,11 @@
     "session_id": "sess_1797271090_d28f90",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 6,
     "phases_total": 6
   }
