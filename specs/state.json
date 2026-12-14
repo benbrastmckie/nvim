@@ -357,6 +357,7 @@
         "agent-system/extensions/core/merge-sources/claudemd.md",
         "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
         "agent-system/extensions/core/scripts/skill-base.sh",
+        "agent-system/extensions/core/scripts/system-defect-record.sh",
         "agent-system/extensions/core/scripts/tests/test-skill-base-lifecycle.sh",
         "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
       ],

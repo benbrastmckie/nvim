@@ -132,27 +132,31 @@ for any `contracts/` file, is a plan-time read — re-confirm each at HEAD befor
 
 ---
 
-### Phase 2: Postflight Comparator in `skill_read_metadata` [NOT STARTED]
+### Phase 2: Postflight Comparator in `skill_read_metadata` [COMPLETED]
 
 **Goal**: Postflight emits a loud, non-blocking `STATE_CLAIM_STALE` warning and defect record when
 a returned `state_claim_reads` entry for `specs/state.json` predates the live file's mtime.
 
 **Tasks**:
-- [ ] In `scripts/skill-base.sh`'s `skill_read_metadata`, add a comparator block immediately after
+- [x] In `scripts/skill-base.sh`'s `skill_read_metadata`, add a comparator block immediately after
       the existing `ARTIFACTS_SHAPE_MISMATCH` block. For each `state_claim_reads[]` entry whose
       `path` resolves to `specs/state.json`, stat the live file with the same portable idiom and
-      compare against `read_mtime`.
-- [ ] On `current_mtime > read_mtime`, emit a `[skill-base] WARNING: STATE_CLAIM_STALE in
+      compare against `read_mtime`. *(completed)*
+- [x] On `current_mtime > read_mtime`, emit a `[skill-base] WARNING: STATE_CLAIM_STALE in
       <meta_file>: ...` stderr line quoting the entry's own `claim`, then call
       `system-defect-record.sh --defect-class STATE_CLAIM_STALE --detecting-site
       "scripts/skill-base.sh:skill_read_metadata" --task ... --message ... --dispatched-agent ...`
-      non-blockingly, mirroring the adjacent block's idiom exactly.
-- [ ] Never touch `SUBAGENT_STATUS` and never fail postflight on this check. A missing or empty
-      `state_claim_reads` is silent — no warning, no record.
-- [ ] Extend `scripts/tests/test-skill-base-lifecycle.sh` with cases for: absent field (silent),
+      non-blockingly, mirroring the adjacent block's idiom exactly. *(completed; also required
+      adding STATE_CLAIM_STALE to scripts/system-defect-record.sh's own hardcoded --defect-class
+      enum, out of this phase's originally declared file list -- see progress file deviation
+      2.extra)*
+- [x] Never touch `SUBAGENT_STATUS` and never fail postflight on this check. A missing or empty
+      `state_claim_reads` is silent — no warning, no record. *(completed)*
+- [x] Extend `scripts/tests/test-skill-base-lifecycle.sh` with cases for: absent field (silent),
       fresh entry (silent), stale entry (warning plus record, postflight still succeeds), and a
-      non-`state.json` `path` (recorded but not compared).
-- [ ] Record issues/wins as they arise via `issue-record.sh`.
+      non-`state.json` `path` (recorded but not compared). *(completed: new Group 7, 4 cases,
+      83/83 passing against the source-store copy)*
+- [x] Record issues/wins as they arise via `issue-record.sh`. *(completed)*
 
 **Timing**: 1 hour
 

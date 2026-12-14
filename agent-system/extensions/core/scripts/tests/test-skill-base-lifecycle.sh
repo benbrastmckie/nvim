@@ -1519,6 +1519,129 @@ else
 fi
 
 # =====================================================================
+# Group 7: skill_read_metadata's state-claim-staleness comparator (STATE_CLAIM_STALE)
+# =====================================================================
+# Resolved source-store-first, same rationale as the skill_read_artifact_number group above:
+# this comparator was added to the source-store copy and has not yet been redeployed, so a
+# deploy-tree-first resolution would silently exercise the OLD (pre-comparator) code and report
+# a misleading PASS. See context/contracts/state-claim-freshness.md for the full field/comparator
+# contract this group exercises.
+common_test_info "=== skill_read_metadata: state_claim_reads / STATE_CLAIM_STALE comparator ==="
+
+STATE_CLAIM_SKILL_BASE="$(common_test_resolve_subject "skill-base.sh (source-store-first, for the state_claim_reads group)" "source-store" \
+  "$REPO_ROOT/.claude/scripts/skill-base.sh" \
+  "$SCRIPT_DIR/../skill-base.sh")" || exit 2
+common_test_declare_subject "$STATE_CLAIM_SKILL_BASE"
+common_test_info "Group 7 exercises: $STATE_CLAIM_SKILL_BASE"
+
+# ─── fixture builder: build_fixture_repo's shape, plus system-defect-record.sh's own dependency
+# chain (events-append.sh, events-query.sh, the recursion-guard critical-paths data file, and a
+# minimal agent-system/extensions/core/agents/ tree so --dispatched-agent resolution succeeds)
+# copied in -- the "stale" case below exercises that chain for real, not a stub.
+#
+# system-defect-record.sh specifically is copied source-store-first (same rationale as
+# STATE_CLAIM_SKILL_BASE above): its own STATE_CLAIM_STALE enum entry was added to the
+# source-store copy and has not yet been redeployed, so copying the deployed (stale) copy here
+# would make every call below REFUSE with "invalid --defect-class" and silently report a
+# misleading PASS for the wrong reason. events-append.sh/events-query.sh are unmodified by this
+# task, so the deploy-tree copy is fine for those two. ───────────────────────────────────────
+build_state_claim_fixture() {
+  local root="$1"
+  build_fixture_repo "$root"
+  mkdir -p "$root/.claude/context/reference" "$root/agent-system/extensions/core/agents"
+  cp "$SCRIPT_DIR/../system-defect-record.sh" "$root/.claude/scripts/system-defect-record.sh"
+  chmod +x "$root/.claude/scripts/system-defect-record.sh"
+  for f in events-append.sh events-query.sh; do
+    cp "$DEPLOY_SCRIPTS_SRC/$f" "$root/.claude/scripts/$f"
+    chmod +x "$root/.claude/scripts/$f"
+  done
+  cp "$REPO_ROOT/.claude/context/reference/orchestrator-critical-paths.json" \
+     "$root/.claude/context/reference/orchestrator-critical-paths.json"
+  printf '# fixture agent stub\n' > "$root/agent-system/extensions/core/agents/general-implementation-agent.md"
+  mkdir -p "$root/specs/001_fixture_task"
+}
+
+# subshell helper: source STATE_CLAIM_SKILL_BASE fresh, cd into the fixture root so the bare
+# relative `specs/state.json` read (both the comparator's own live-mtime stat and
+# system-defect-record.sh's STATE_FILE) and the `.claude/scripts/system-defect-record.sh` call
+# resolve inside the fixture, never against the real repo. Echoes SUBAGENT_STATUS on stdout;
+# stderr is redirected to $2 for the caller to inspect separately. ──────────────────────────────
+run_state_claim_case() {
+  local fixture_root="$1" stderr_capture="$2"
+  (
+    cd "$fixture_root" || exit 2
+    # shellcheck disable=SC1090
+    . "$STATE_CLAIM_SKILL_BASE"
+    skill_read_metadata "001" "fixture_task" 2>"$stderr_capture"
+    printf '%s\n' "$SUBAGENT_STATUS"
+  )
+}
+
+# --- Case 1: absent state_claim_reads field -> silent (no warning, SUBAGENT_STATUS passes
+# through unchanged) ---
+SCR_ROOT_A="$WORKDIR/state-claim-fixture-a"
+build_state_claim_fixture "$SCR_ROOT_A"
+cat > "$SCR_ROOT_A/specs/001_fixture_task/.return-meta.json" << 'EOF'
+{"status":"implemented","artifacts":[{"type":"summary","path":"specs/001_fixture_task/summaries/01_x.md"}]}
+EOF
+SCR_A_STDERR="$WORKDIR/state-claim-a.stderr"
+SCR_A_STATUS="$(run_state_claim_case "$SCR_ROOT_A" "$SCR_A_STDERR")"
+if [[ "$SCR_A_STATUS" == "implemented" ]] && ! grep -q "STATE_CLAIM_STALE" "$SCR_A_STDERR"; then
+  common_test_pass "skill_read_metadata: absent state_claim_reads is silent (no STATE_CLAIM_STALE warning), SUBAGENT_STATUS passes through unchanged"
+else
+  common_test_fail "skill_read_metadata: absent state_claim_reads -- expected silent passthrough, got SUBAGENT_STATUS='$SCR_A_STATUS'" "$(cat "$SCR_A_STDERR")"
+fi
+
+# --- Case 2: a fresh entry (read_mtime == live mtime) -> silent ---
+SCR_ROOT_B="$WORKDIR/state-claim-fixture-b"
+build_state_claim_fixture "$SCR_ROOT_B"
+SCR_B_LIVE_MTIME=$(stat -c %Y "$SCR_ROOT_B/specs/state.json" 2>/dev/null || stat -f %m "$SCR_ROOT_B/specs/state.json" 2>/dev/null || echo 0)
+cat > "$SCR_ROOT_B/specs/001_fixture_task/.return-meta.json" <<EOF
+{"status":"implemented","artifacts":[{"type":"summary","path":"specs/001_fixture_task/summaries/01_x.md"}],"state_claim_reads":[{"path":"specs/state.json","read_mtime":$SCR_B_LIVE_MTIME,"read_at":"2026-01-01T00:00:00Z","claim":"the fixture project is still at status researching"}]}
+EOF
+SCR_B_STDERR="$WORKDIR/state-claim-b.stderr"
+SCR_B_STATUS="$(run_state_claim_case "$SCR_ROOT_B" "$SCR_B_STDERR")"
+if [[ "$SCR_B_STATUS" == "implemented" ]] && ! grep -q "STATE_CLAIM_STALE" "$SCR_B_STDERR"; then
+  common_test_pass "skill_read_metadata: a fresh state_claim_reads entry (read_mtime == live mtime) is silent"
+else
+  common_test_fail "skill_read_metadata: fresh entry -- expected silent, got SUBAGENT_STATUS='$SCR_B_STATUS'" "$(cat "$SCR_B_STDERR")"
+fi
+
+# --- Case 3: a stale entry (read_mtime predates live mtime) -> STATE_CLAIM_STALE warning plus a
+# durable defect record, while SUBAGENT_STATUS (what postflight reads) is left untouched ---
+SCR_ROOT_C="$WORKDIR/state-claim-fixture-c"
+build_state_claim_fixture "$SCR_ROOT_C"
+SCR_C_LIVE_MTIME=$(stat -c %Y "$SCR_ROOT_C/specs/state.json" 2>/dev/null || stat -f %m "$SCR_ROOT_C/specs/state.json" 2>/dev/null || echo 0)
+SCR_C_STALE_MTIME=$((SCR_C_LIVE_MTIME - 3600))
+cat > "$SCR_ROOT_C/specs/001_fixture_task/.return-meta.json" <<EOF
+{"status":"implemented","artifacts":[{"type":"summary","path":"specs/001_fixture_task/summaries/01_x.md"}],"metadata":{"agent_type":"general-implementation-agent"},"state_claim_reads":[{"path":"specs/state.json","read_mtime":$SCR_C_STALE_MTIME,"read_at":"2026-01-01T00:00:00Z","claim":"the fixture project is still at status researching"}]}
+EOF
+SCR_C_STDERR="$WORKDIR/state-claim-c.stderr"
+SCR_C_STATUS="$(run_state_claim_case "$SCR_ROOT_C" "$SCR_C_STDERR")"
+SCR_C_RECORDED="$(cd "$SCR_ROOT_C" && jq -c 'select(.event_type=="system_defect" and .detail.defect_class=="STATE_CLAIM_STALE")' specs/events.jsonl 2>/dev/null)"
+if [[ "$SCR_C_STATUS" == "implemented" ]] && grep -q "STATE_CLAIM_STALE" "$SCR_C_STDERR" && [[ -n "$SCR_C_RECORDED" ]]; then
+  common_test_pass "skill_read_metadata: a stale state_claim_reads entry for specs/state.json produces a STATE_CLAIM_STALE warning and a durable defect record, while SUBAGENT_STATUS is untouched"
+else
+  common_test_fail "skill_read_metadata: stale entry -- expected warning+record with SUBAGENT_STATUS untouched, got SUBAGENT_STATUS='$SCR_C_STATUS', recorded='$SCR_C_RECORDED'" "$(cat "$SCR_C_STDERR")"
+fi
+
+# --- Case 4: an entry naming a path other than specs/state.json is carried through unexamined
+# -- no warning, no record, regardless of how stale its read_mtime is ---
+SCR_ROOT_D="$WORKDIR/state-claim-fixture-d"
+build_state_claim_fixture "$SCR_ROOT_D"
+cat > "$SCR_ROOT_D/specs/001_fixture_task/.return-meta.json" << 'EOF'
+{"status":"implemented","artifacts":[{"type":"summary","path":"specs/001_fixture_task/summaries/01_x.md"}],"metadata":{"agent_type":"general-implementation-agent"},"state_claim_reads":[{"path":"specs/some-other-file.json","read_mtime":0,"read_at":"2020-01-01T00:00:00Z","claim":"an assertion about a different file"}]}
+EOF
+SCR_D_STDERR="$WORKDIR/state-claim-d.stderr"
+SCR_D_STATUS="$(run_state_claim_case "$SCR_ROOT_D" "$SCR_D_STDERR")"
+SCR_D_RECORDED="$(cd "$SCR_ROOT_D" && jq -c 'select(.event_type=="system_defect" and .detail.defect_class=="STATE_CLAIM_STALE")' specs/events.jsonl 2>/dev/null)"
+if [[ "$SCR_D_STATUS" == "implemented" ]] && ! grep -q "STATE_CLAIM_STALE" "$SCR_D_STDERR" && [[ -z "$SCR_D_RECORDED" ]]; then
+  common_test_pass "skill_read_metadata: a state_claim_reads entry naming a path other than specs/state.json is carried through unexamined -- no warning, no record"
+else
+  common_test_fail "skill_read_metadata: non-state.json path entry -- expected silent passthrough, got SUBAGENT_STATUS='$SCR_D_STATUS', recorded='$SCR_D_RECORDED'" "$(cat "$SCR_D_STDERR")"
+fi
+
+# =====================================================================
 # Real-tree contamination guard: this suite must never leave a NEW mark on the actual repo's
 # specs/ tree relative to the pre-suite baseline, no matter which group ran. Delta check, not an
 # absolute-emptiness check -- see the BASELINE_SPECS_STATUS comment above for why.
@@ -1543,7 +1666,7 @@ echo ""
 echo "Residual (uncovered by this suite, out of scope per this suite's own authoring plan):"
 echo "  _events_append_observable,"
 echo "  skill_validate_input, skill_create_postflight_marker, skill_context_injection,"
-echo "  skill_read_metadata, skill_validate_artifact,"
+echo "  skill_validate_artifact,"
 echo "  skill_corroborate_phase_counts (already covered by test-corroborate-phase-counts.sh)."
 echo "  skill_propagate_completion_summary is now covered by Group 3a above (write-when-"
 echo "  non-empty, meta suppression, and the empty/[] guard)."
@@ -1554,6 +1677,10 @@ echo "  (source-store-first resolver/hook-mechanism coverage against the real ob
 echo "  skill_read_artifact_number is now covered by Group 6 above (source-store-first"
 echo "  per-mode resolution matrix: absent field, empty task dir, counter-present pin, sequence"
 echo "  gap, behind-counter self-heal, and the archive-aware TASK_DIR scan root)."
+echo "  skill_read_metadata's state_claim_reads / STATE_CLAIM_STALE comparator is now covered by"
+echo "  Group 7 above (source-store-first: absent field, fresh entry, stale entry with a real"
+echo "  warning-plus-record round trip through system-defect-record.sh, and a non-state.json"
+echo "  path entry carried through unexamined)."
 
 if [[ "$FAILED" -gt 0 ]]; then
   exit 1

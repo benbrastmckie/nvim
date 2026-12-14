@@ -757,6 +757,49 @@ skill_read_metadata() {
       _artifacts_normalized="$_artifacts_raw"
     fi
 
+    # ─── Read-side state-claim-staleness comparator ────────────────────────────────────────
+    # Per context/contracts/state-claim-freshness.md: an agent that asserted something about
+    # specs/state.json's content may record the read that assertion rests on as a
+    # `state_claim_reads[]` entry (see context/formats/return-metadata-file.md's `###
+    # state_claim_reads (optional)` section). This block compares each entry naming
+    # specs/state.json against that file's LIVE mtime and warns, non-blockingly, when the live
+    # file is newer than the recorded read -- mirroring the ARTIFACTS_SHAPE_MISMATCH block
+    # above exactly: a loud stderr banner plus a non-blocking system-defect-record.sh call,
+    # never a SUBAGENT_STATUS change, never a postflight failure. An entry naming any other
+    # path is left untouched -- the comparator is deliberately scoped to specs/state.json only.
+    local _scr_reads_raw
+    _scr_reads_raw=$(jq -c '.state_claim_reads // []' "$meta_file" 2>/dev/null || echo '[]')
+    if echo "$_scr_reads_raw" | jq -e 'type == "array" and length > 0' >/dev/null 2>&1; then
+      local _scr_live_mtime
+      _scr_live_mtime=$(stat -c %Y "specs/state.json" 2>/dev/null || stat -f %m "specs/state.json" 2>/dev/null || echo 0)
+      local _scr_len _scr_i _scr_entry _scr_path _scr_read_mtime _scr_read_at _scr_claim
+      _scr_len=$(echo "$_scr_reads_raw" | jq 'length')
+      for ((_scr_i = 0; _scr_i < _scr_len; _scr_i++)); do
+        _scr_entry=$(echo "$_scr_reads_raw" | jq -c ".[$_scr_i]")
+        _scr_path=$(echo "$_scr_entry" | jq -r '.path // ""')
+        [ "$_scr_path" = "specs/state.json" ] || continue
+        _scr_read_mtime=$(echo "$_scr_entry" | jq -r '.read_mtime // 0')
+        _scr_read_at=$(echo "$_scr_entry" | jq -r '.read_at // "unknown"')
+        _scr_claim=$(echo "$_scr_entry" | jq -r '.claim // ""')
+        if [ "${_scr_live_mtime:-0}" -gt "${_scr_read_mtime:-0}" ]; then
+          echo "[skill-base] WARNING: STATE_CLAIM_STALE in ${meta_file}: claim \"${_scr_claim}\" rests on a specs/state.json read from ${_scr_read_at}, but the file has changed since" >&2
+
+          local _scr_agent_type _scr_task_number
+          _scr_agent_type=$(jq -r '.metadata.agent_type // ""' "$meta_file" 2>/dev/null)
+          _scr_task_number=$((10#$padded_num))
+          if [ -n "$_scr_agent_type" ]; then
+            bash .claude/scripts/system-defect-record.sh \
+              --defect-class STATE_CLAIM_STALE \
+              --detecting-site "scripts/skill-base.sh:skill_read_metadata" \
+              --task "$_scr_task_number" \
+              --message "state_claim_reads entry for specs/state.json is stale in ${meta_file}: claim \"${_scr_claim}\" rests on a read from ${_scr_read_at}" \
+              --dispatched-agent "$_scr_agent_type" \
+              >/dev/null 2>&1 || echo "Note: system-defect recording failed (non-fatal)" >&2
+          fi
+        fi
+      done
+    fi
+
     ARTIFACT_PATH=$(echo "$_artifacts_normalized" | jq -r '.[0].path // ""' 2>/dev/null)
     ARTIFACT_TYPE=$(echo "$_artifacts_normalized" | jq -r '.[0].type // ""' 2>/dev/null)
     ARTIFACT_SUMMARY=$(echo "$_artifacts_normalized" | jq -r '.[0].summary // ""' 2>/dev/null)
