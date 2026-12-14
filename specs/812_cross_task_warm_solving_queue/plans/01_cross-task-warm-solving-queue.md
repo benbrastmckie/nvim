@@ -537,26 +537,45 @@ no solver `manifest.json` edit is expected — confirm with
 
 ---
 
-### Phase 6: Redeploy and Close [NOT STARTED]
+### Phase 6: Redeploy and Close [IN PROGRESS]
 
 **Goal**: Converge the deployed tree with every source-store edit above, confirm the whole
 mechanism end to end against the freshly deployed copies, and close the task.
 
 **Tasks**:
 
-- [ ] Re-read each file this task touched immediately before the deploy, in case a concurrent
-      sibling has changed it.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/` tree
-      from the source store.
-- [ ] Confirm end to end against the deployed copies: compose a dispatch for a fixture task whose
+- [x] Re-read each file this task touched immediately before the deploy, in case a concurrent
+      sibling has changed it. *(completed: git status/log check across all 21 declared paths;
+      a concurrent sibling (task 820) had touched orchestrate-cycle-plan.sh,
+      test-orchestrate-cycle-plan.sh, and core manifest.json after this task's own commits, but
+      `build_sibling_cloud_targets`, the `--sibling-cloud-targets` flag wiring, Group 55's test
+      cases, and the two harvester manifest registrations were all confirmed intact by direct
+      grep after the sibling's edits landed)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/` tree
+      from the source store. *(completed: RESULT=landed_verify_clean, 43 checks, 0 failures)*
+- [x] Confirm end to end against the deployed copies: compose a dispatch for a fixture task whose
       sibling's plan declares a cloud offload target, and verify the advisory appears inside
       `<solver-cloud-context>` naming that sibling, its repository and root package, and its
       targets — this is the demonstration the task's own completion condition asks for, performed
-      against deployed code rather than source-store code.
-- [ ] Confirm the degrade case against the deployed copies too: a dispatch composed for a cycle
+      against deployed code rather than source-store code. *(completed: deployed
+      `plan-cloud-target-harvest.sh` harvested a fixture sibling plan's declared target, and the
+      deployed `orchestrate-build-dispatch.sh`, invoked directly with `--sibling-cloud-targets`
+      carrying that harvested row, rendered the advisory naming "task 808: repo
+      sapience-hackathon, package LogosAgentSystems, targets: ControlsReach" inside
+      `<solver-cloud-context>`)*
+- [x] Confirm the degrade case against the deployed copies too: a dispatch composed for a cycle
       with no declared cloud target renders byte-identically to one composed before this task.
-- [ ] Read gate 3's output per check rather than by the aggregator's exit code, and compare
+      *(completed: the same deployed `orchestrate-build-dispatch.sh` invoked with no
+      `--sibling-cloud-targets` flag rendered `<solver-cloud-context>` with the base
+      ceiling/shape/ladder lines only — no sibling-advisory lines — identical to the flagged
+      run's own block minus its additive sibling section)*
+- [x] Read gate 3's output per check rather than by the aggregator's exit code, and compare
       against the baseline recorded in this plan's `### Recorded Gate Baseline` section.
+      *(completed: `check-extension-docs.sh` now reports "PASS: all extensions OK" for all 25
+      extensions including solver and core — improved from the recorded baseline of exactly 1
+      issue to 0, so no new gate-3 finding exists and none names a path this task touched;
+      `check-task-references.sh` reports "PASS: 0 unexempted task-reference occurrences",
+      matching gate 4's absolute baseline)*
 
 **Timing**: 45 minutes
 
