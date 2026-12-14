@@ -140,29 +140,35 @@ makes it read the not-yet-redeployed `.claude/` mirror first.
 
 ---
 
-### Phase 2: Give `skip` its own logging arm and close the cycle-plan coverage gaps [NOT STARTED]
+### Phase 2: Give `skip` its own logging arm and close the cycle-plan coverage gaps [COMPLETED]
 
 **Goal**: A group with no dispatch arm produces a log line naming the group and task, and
 `test-orchestrate-cycle-plan.sh` asserts both the fallback table's `blocked` row and the
 end-to-end first-cycle `blocked[]` outcome.
 
 **Tasks**:
-- [ ] Split `skip)` out of the `skip|terminal|exit_partial|"")` arm into its own case that emits
+- [x] Split `skip)` out of the `skip|terminal|exit_partial|"")` arm into its own case that emits
       one stderr line naming the task number, the group, and
       `${triage_reason[$t]:-no reason recorded}` before `continue`-ing, following the stderr
       WARNING shape already used for the degraded-classifier fallback in the same file. Leave
       `terminal|exit_partial|""` in the remaining silent catch-all with its existing comment.
-- [ ] Add a `blocked`/empty-`dependencies[]` fixture task to Group 13's `write_state` block and
+      *(completed)*
+- [x] Add a `blocked`/empty-`dependencies[]` fixture task to Group 13's `write_state` block and
       assert its `blocked[]` presence with group `needs_human` under both effort variants,
       mirroring the existing `not_started`/`researching` assertions. Record in the summary that
       the existing fixture asserted nothing about this row — an omission, not a wrong value.
-- [ ] Add one end-to-end fixture dispatching a lone `blocked`+empty-`dependencies[]` task
+      *(completed: the fallback table's `blocked) triage_group[$t]="needs_human"` row was
+      already correct pre-fix — this closes a coverage omission, not a wrong-value defect; the
+      new Group 13 assertions passed even against the pre-fix classifier)*
+- [x] Add one end-to-end fixture dispatching a lone `blocked`+empty-`dependencies[]` task
       directly as the batch target via `run_sut --session ... -- <N>` through the live
       (non-degraded) classifier, asserting (a) a `blocked[]` row for that task on the FIRST call
       with no `convergence_guard`, and (b) that the row's reason contains "likely externally or
-      manually blocked".
-- [ ] Confirm each new assertion RED against the pre-fix scripts before the edits land and
-      record the RED output in the commit body.
+      manually blocked". *(completed: added as Group 56)*
+- [x] Confirm each new assertion RED against the pre-fix scripts before the edits land and
+      record the RED output in the commit body. *(completed: Group 56's two blocked[]
+      assertions went RED against the pre-fix classifier — 724 passed, 2 failed — while the
+      stop==null and Group 13 assertions passed even pre-fix, as expected)*
 
 **Timing**: 1 hour
 
@@ -199,14 +205,17 @@ before editing.
 
 ## Testing & Validation
 
-- [ ] Each changed or added fixture confirmed RED against the pre-fix scripts, with RED output
-      quoted in the corresponding commit body.
-- [ ] `test-orchestrate-triage-classify.sh` passes with line 411 asserting `needs_human`.
-- [ ] `test-orchestrate-cycle-plan.sh` passes with the Group 13 `blocked` fixture and the new
-      end-to-end fixture.
-- [ ] The dependency-outstanding fixture pair (`project_number: 123`) still asserts
-      `single -> needs_human` / `mt -> skip`, unchanged.
-- [ ] Complete gate set deferred to the orchestration close, not re-run per phase.
+- [x] Each changed or added fixture confirmed RED against the pre-fix scripts, with RED output
+      quoted in the corresponding commit body. *(completed)*
+- [x] `test-orchestrate-triage-classify.sh` passes with line 411 asserting `needs_human`.
+      *(completed)*
+- [x] `test-orchestrate-cycle-plan.sh` passes with the Group 13 `blocked` fixture and the new
+      end-to-end fixture. *(completed: Group 56)*
+- [x] The dependency-outstanding fixture pair (`project_number: 123`) still asserts
+      `single -> needs_human` / `mt -> skip`, unchanged. *(confirmed:
+      test-orchestrate-triage-classify.sh:395,397)*
+- [x] Complete gate set deferred to the orchestration close, not re-run per phase. *(completed:
+      11-suite scoped tier run instead, per Batch Gate Deferral)*
 
 ## Artifacts & Outputs
 

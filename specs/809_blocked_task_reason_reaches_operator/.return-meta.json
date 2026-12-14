@@ -1,10 +1,78 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 8,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/809_blocked_task_reason_reaches_operator/summaries/01_blocked-reason-triage-fix-summary.md",
+      "summary": "Converged the live classifier's empty-dependencies blocked row to needs_human for both engines, added a skip-group logging arm, and closed two test-coverage gaps; full 11-suite scoped tier green."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Converged orchestrate-triage-classify.sh's empty-dependencies[] blocked row to an unconditional needs_human (both engines), added a dedicated skip) logging arm to orchestrate-cycle-plan.sh's dispatch switch so a future no-arm group announces itself, flipped the stale test-orchestrate-triage-classify.sh fixture, and closed test-orchestrate-cycle-plan.sh's two coverage gaps (a Group 13 blocked fixture and a new end-to-end Group 56 first-cycle regression). Deployed via deploy-headless.sh --skip-verify; the 11-suite scoped tier passes 11/11."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/orchestrate-triage-classify.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-plan.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-triage-classify.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When resuming an implement dispatch that inherits a generic 'Dirty Tree Warning' listing several uncommitted tracked paths, don't treat the warning's blanket 'never stage them' language as absolute: cross-check each listed path against the task's own declared file_scope in state.json and diff its content against the plan's described edits. A path inside file_scope whose diff matches the plan's own task list is this task's own carried-forward work from an earlier interrupted dispatch, not foreign contamination, and should be committed normally; only paths outside file_scope are the genuine cross-task contamination the warning is meant to flag.",
+      "category": "PATTERN",
+      "source_artifact": "specs/809_blocked_task_reason_reaches_operator/summaries/01_blocked-reason-triage-fix-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["dirty-tree-warning", "file_scope", "resumed-dispatch", "interrupted-dispatch", "git-staging-scope"]
+    },
+    {
+      "content": "To get a RED/GREEN pair for a one-file bugfix in a bash script without touching git history or invoking a snapshot: back up the current (fixed) file content, overwrite the live file in place with `git show HEAD~1:path > path` (the pre-fix committed version), run the scoped test suite, then restore the backup. This is an ordinary file write, not a git operation, so it carries none of git-workflow.md's destructive-git restrictions, and it exercises the exact script the test suite's sandbox copies from, unlike a scratch-directory copy of the whole repo.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/809_blocked_task_reason_reaches_operator/summaries/01_blocked-reason-triage-fix-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["RED-GREEN", "shell-script-testing", "pre-fix-baseline", "git-show", "regression-confirmation"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "convergence_guard_evaluate's Class 1 PROGRESS condition",
+      "predicate": "finding is",
+      "value": "A lone candidate classified needs_human (producing a blocked[] row, not a dispatch row) still fails Class 1's test (out_dispatch_rows non-empty OR eligible_tasks empty) and falls through to Class 4 IDLE, incrementing the idle tally to 1. The first such call's own .stop still reports null only because CONVERGENCE_IDLE_LIMIT=3 -- first-cycle visibility (the blocked[] row appearing immediately) and idle-tally exemption (not counting toward the 3-cycle halt) are two different properties; the fix only guarantees the former.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh:3474 (convergence_guard_evaluate)"
+    },
+    {
+      "subject": "orchestrate-cycle-plan.sh's degraded-classifier fallback table, blocked row",
+      "predicate": "finding is",
+      "value": "The fallback table's `blocked) triage_group[$t]=\"needs_human\"` row was already correct before this fix -- only the LIVE classifier and the test suite's coverage were out of sync with it. The suite's own documented 'Group 13 parity fixture' had never asserted this specific row at all (a coverage omission), not asserted it with the wrong expected value; the new fixtures added for this row passed even when temporarily run against the pre-fix live classifier.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-cycle-plan.sh:2519"
+    },
+    {
+      "subject": "deploy-headless.sh under a multi-task /orchestrate batch with a Batch Gate Deferral directive",
+      "predicate": "decision is",
+      "value": "Ran deploy-headless.sh --skip-verify (not the bare default) to land source-store edits into the deployed .claude/ mirror, because the default inline verify-deploy.sh call would independently run a gate battery contending for specs/.gate-lock -- exactly the redundant full-sweep the batch's own deferral directive exists to prevent. --skip-verify still lands the deploy (RESULT=landed_verify_skipped, exit 4) and defers all verification to the batch's own once-per-invocation close.",
+      "ko_type": "decision",
+      "confidence": 0.8,
+      "source_loc": ".claude/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "orchestrate-triage-classify.sh single/mt engine divergence, pre-this-fix",
+      "predicate": "finding is",
+      "value": "The classifier's stale header justification for a single-escalates/mt-skips divergence on the non-discharged blocked+empty-deps row depended on a dedicated single-task orchestration engine whose own Stage 4 blocked-state handler independently corroborated the split. That engine was already deleted (commands/orchestrate.md records it as removed; skills/skill-orchestrate/SKILL.md states one engine drives every invocation), making the single engine value a parameter exercised only by this script's own test fixtures, never by a live second handler -- the audit discriminator the header itself proposed (does the OTHER engine's own handler implement the divergence, or does only this shared table assert it?) resolved to the latter.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-triage-classify.sh:155-182"
+    }
+  ],
   "metadata": {
-    "session_id": "sess_1797205600_935005",
+    "session_id": "sess_1797216243_7bfc54",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 2,
+    "phases_total": 2
   }
 }

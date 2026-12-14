@@ -2439,13 +2439,14 @@ write_state <<'EOF'
 {
   "active_projects": [
     {"project_number": 1301, "project_name": "g13_not_started", "task_type": "general", "status": "not_started", "description": "fresh task, degraded-fallback default-flip check", "dependencies": [], "file_scope": []},
-    {"project_number": 1302, "project_name": "g13_researching", "task_type": "general", "status": "researching", "description": "in-flight research, degraded-fallback researching row check", "dependencies": [], "file_scope": []}
+    {"project_number": 1302, "project_name": "g13_researching", "task_type": "general", "status": "researching", "description": "in-flight research, degraded-fallback researching row check", "dependencies": [], "file_scope": []},
+    {"project_number": 1303, "project_name": "g13_blocked_no_deps", "task_type": "general", "status": "blocked", "description": "non-discharged blocked, empty dependencies[], degraded-fallback blocked row check", "dependencies": [], "file_scope": []}
   ]
 }
 EOF
 reset_lock_dirs
 
-run_sut --session g13_sess --dry-run -- 1301 1302
+run_sut --session g13_sess --dry-run -- 1301 1302 1303
 
 if [ "$LAST_EXIT" -eq 0 ]; then
   common_test_pass "Group 13: SUT exits 0 despite the degraded classifier"
@@ -2471,10 +2472,18 @@ else
   common_test_fail "Group 13: expected researching candidate #1302 to route to research via the fallback table, got: $(jqf '.dispatch | map(select(.task == 1302))')"
 fi
 
+if [ "$(jqf '.blocked | map(select(.task == 1303)) | length')" = "1" ] && \
+   [ "$(jqf '.blocked | map(select(.task == 1303)) | .[0].reason')" = "fallback classification (triage-classify.sh degraded): status blocked" ]; then
+  common_test_pass "Group 13: fallback table routes a non-discharged blocked/empty-deps candidate to needs_human -> blocked[] (agrees with the live classifier's converged row)"
+else
+  common_test_fail "Group 13: expected blocked candidate #1303 to surface in blocked[] via the fallback table, got: $(jqf '.blocked | map(select(.task == 1303))')"
+fi
+
 # --fast variant: not_started reverts to plan (the pre-research-first escape hatch); researching
-# is NEVER skipped by --fast (only not_started reads effort).
+# is NEVER skipped by --fast (only not_started reads effort); blocked/empty-deps is unaffected by
+# effort either way.
 reset_lock_dirs
-run_sut --session g13_sess_fast --dry-run --fast -- 1301 1302
+run_sut --session g13_sess_fast --dry-run --fast -- 1301 1302 1303
 
 if [ "$LAST_EXIT" -eq 0 ]; then
   common_test_pass "Group 13 (--fast): SUT exits 0 despite the degraded classifier"
@@ -2492,6 +2501,13 @@ if [ "$(jqf '.dispatch | map(select(.task == 1302)) | .[0].phase')" = "research"
   common_test_pass "Group 13 (--fast): fallback table keeps researching -> research even under --fast (planner-requested research never skipped)"
 else
   common_test_fail "Group 13 (--fast): expected researching candidate #1302 to route to research via the fallback table, got: $(jqf '.dispatch | map(select(.task == 1302))')"
+fi
+
+if [ "$(jqf '.blocked | map(select(.task == 1303)) | length')" = "1" ] && \
+   [ "$(jqf '.blocked | map(select(.task == 1303)) | .[0].reason')" = "fallback classification (triage-classify.sh degraded): status blocked" ]; then
+  common_test_pass "Group 13 (--fast): fallback table keeps the blocked/empty-deps candidate in needs_human -> blocked[] under --fast too"
+else
+  common_test_fail "Group 13 (--fast): expected blocked candidate #1303 to surface in blocked[] via the fallback table, got: $(jqf '.blocked | map(select(.task == 1303))')"
 fi
 
 # Restore the real classifier for any test run after this point -- Group 20 below relies on the
@@ -10357,6 +10373,73 @@ jq '.active_projects |= map(select(.project_number < 5501 or .project_number > 5
   "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
 cp "$CORE_DIR/orchestrate-build-dispatch.sh" "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
 chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 56: a solo-batch (single-candidate) non-discharged `blocked` task with an empty
+# dependencies[] array must surface its own blocked reason in blocked[] on the FIRST cycle, and
+# must never reach a convergence_guard stop for this case -- the end-to-end regression for the
+# defect this suite's own originating fix converges (orchestrate-triage-classify.sh's
+# empty-dependencies row now returns needs_human unconditionally, so this candidate's own
+# `continue` lands in the `needs_human)` case arm, which pushes an out_blocked_rows entry, rather
+# than the `skip)` arm it used to land in under `mt`, which silently dropped it). Exercised
+# through the REAL (non-stubbed) orchestrate-triage-classify.sh, as a lone batch target so
+# out_dispatch_rows is empty and eligible_tasks is non-empty -- the exact PROGRESS-class-miss
+# shape convergence_guard_evaluate's Class 4 (IDLE) falls through to; what this fixture pins is
+# that the FIRST such call still reports .stop == null (the idle tally's first increment, 1 of
+# CONVERGENCE_IDLE_LIMIT=3, never trips the stop on cycle one) while the blocked[] row is already
+# visible -- never silence followed by three blind cycles and an unattributed convergence_guard
+# halt.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 56: solo blocked/empty-deps candidate surfaces blocked[] on the first cycle, never convergence_guard"
+
+cp "$CORE_DIR/orchestrate-triage-classify.sh" "$WORKDIR/.claude/scripts/orchestrate-triage-classify.sh"
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-triage-classify.sh"
+
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 5601, "project_name": "g56_blocked_no_deps", "task_type": "general", "status": "blocked", "description": "solo-batch non-discharged blocked, empty dependencies[], first-cycle regression", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g56_sess.json"
+run_sut --session g56_sess --dry-run -- 5601
+
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Group 56: SUT exits 0"
+else
+  common_test_fail "Group 56: SUT exited $LAST_EXIT ($LAST_STDERR)"
+fi
+
+if [ "$(jqf '.dispatch | length')" = "0" ]; then
+  common_test_pass "Group 56: nothing dispatched for the lone blocked candidate"
+else
+  common_test_fail "Group 56: expected empty dispatch[], got: $(jqf '.dispatch')"
+fi
+
+if [ "$(jqf '.blocked | map(select(.task == 5601)) | length')" = "1" ]; then
+  common_test_pass "Group 56: solo blocked/empty-deps candidate #5601 surfaces in blocked[] on the FIRST call (not after three silent cycles)"
+else
+  common_test_fail "Group 56: expected candidate #5601 in blocked[] on the first call, got: $(jqf '.blocked')"
+fi
+
+g56_reason=$(jqf '.blocked | map(select(.task == 5601)) | .[0].reason // ""')
+if [[ "$g56_reason" == *"likely externally or manually blocked"* ]]; then
+  common_test_pass "Group 56: blocked[] reason names 'likely externally or manually blocked' (the live classifier's own reason text, carried through unchanged)"
+else
+  common_test_fail "Group 56: blocked[] reason missing the expected text (got: '$g56_reason')"
+fi
+
+if [ "$(jqf '.stop')" = "null" ]; then
+  common_test_pass "Group 56: the first cycle's own verdict is NOT convergence_guard (stop is null)"
+else
+  common_test_fail "Group 56: expected stop == null on the first cycle, got: $(jqf '.stop')"
+fi
+
+jq '.active_projects |= map(select(.project_number != 5601))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g56_sess.json"
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""

@@ -3302,7 +3302,18 @@ for t in "${eligible_tasks[@]}"; do
         '{task: $t, reason: "forced round complete: every phase named by this run'"'"'s --research/--plan/--implement flag has been dispatched; this task is terminal for this run. Re-invoke /orchestrate to continue."}')")
       continue
       ;;
-    skip|terminal|exit_partial|"")
+    skip)
+      # A genuine, intentional no-op for this cycle (e.g. a same-batch dependency still
+      # outstanding -- see orchestrate-triage-classify.sh's own header for why that row stays
+      # `skip` rather than converging to `needs_human`). Logged, not silent: a future verdict
+      # routed to `skip` for a reason this script's author did not anticipate should announce
+      # itself on stderr rather than vanish with no row, no log, and no trace -- the exact failure
+      # mode that let a non-discharged `blocked`/empty-dependencies[] row disappear for three
+      # cycles before this arm existed.
+      echo "[orchestrate] skip: task #$t (group=skip) dropped with no dispatch/blocked/deferred row this cycle -- ${triage_reason[$t]:-no reason recorded}" >&2
+      continue
+      ;;
+    terminal|exit_partial|"")
       # exit_partial is a reserved verdict value orchestrate-triage-classify.sh defines but does
       # not currently emit from any row; excluded defensively here so an unexpected future emission
       # never falls through silently into a phase dispatch (the same defensive posture the retired
