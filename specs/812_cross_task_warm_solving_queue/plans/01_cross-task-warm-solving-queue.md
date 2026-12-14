@@ -537,7 +537,7 @@ no solver `manifest.json` edit is expected — confirm with
 
 ---
 
-### Phase 6: Redeploy and Close [IN PROGRESS]
+### Phase 6: Redeploy and Close [COMPLETED]
 
 **Goal**: Converge the deployed tree with every source-store edit above, confirm the whole
 mechanism end to end against the freshly deployed copies, and close the task.
