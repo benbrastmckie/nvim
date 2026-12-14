@@ -115,7 +115,7 @@ Required:
                            HOOK_REGEX_BOUNDARY_DEFECT|DEPLOY_ORPHAN_DRIFT|
                            AMBIENT_BINDING_MISMATCH|RECOVERY_DECLINED|
                            RETURN_META_SCHEMA_VIOLATION|HANDOFF_VALIDATION_FAILED|
-                           PHASE_COMMIT_BOUNDARY_ELIDED
+                           PHASE_COMMIT_BOUNDARY_ELIDED|STATE_CLAIM_STALE
   --detecting-site SITE   Free-text identifying the call site
   --message "..."         Short human-readable one-line summary
   --attributed-path PATH / --dispatched-agent NAME
@@ -195,9 +195,9 @@ case "$defect_class" in
   TASK_REFERENCE_IN_DELIVERABLE|ARTIFACT_FORMAT_VIOLATION|STATE_SYNC_DIVERGENCE|\
   SESSION_LOCK_CONTENTION|HOOK_REGEX_BOUNDARY_DEFECT|DEPLOY_ORPHAN_DRIFT|\
   AMBIENT_BINDING_MISMATCH|RECOVERY_DECLINED|RETURN_META_SCHEMA_VIOLATION|\
-  HANDOFF_VALIDATION_FAILED|PHASE_COMMIT_BOUNDARY_ELIDED) ;;
+  HANDOFF_VALIDATION_FAILED|PHASE_COMMIT_BOUNDARY_ELIDED|STATE_CLAIM_STALE) ;;
   *)
-    echo "error: invalid --defect-class '$defect_class' (must be one of the eighteen Signal A instances -- see context/patterns/system-defect-discrimination.md)" >&2
+    echo "error: invalid --defect-class '$defect_class' (must be one of the nineteen Signal A instances -- see context/patterns/system-defect-discrimination.md)" >&2
     exit 1
     ;;
 esac
