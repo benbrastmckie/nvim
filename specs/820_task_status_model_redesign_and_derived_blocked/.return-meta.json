@@ -1,10 +1,121 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 21,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/820_task_status_model_redesign_and_derived_blocked/summaries/01_status-model-and-hold-liftability-summary.md",
+      "summary": "Final implementation summary covering all 8 phases of the task-status model redesign and hold-liftability work, including this dispatch's own resumed-phase-8 re-verification and the two Phase 4/6 defects it found and fixed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Completed Phase 8 (redeploy + full acceptance-criteria demonstration) of the task-status model redesign, resuming after a prior dispatch exhausted its context mid-wrap-up. Independently re-verified every claim via fresh re-runs (three clean redeploys, gates 3/5/13, the dedicated test suites), and found and fixed two real Phase 4/6 defects the prior attempt had missed: a missing suite-classification.data row and an exec-bit regression on both new test suites, which had silently made run-all.sh skip them. Phase 8 closed [COMPLETED WITH EXCLUSIONS] for two confirmed pre-existing, out-of-scope test failures belonging to other concurrently in-flight tasks."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/commands/orchestrate.md",
+    "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
+    "agent-system/extensions/core/merge-sources/claudemd.md",
+    "agent-system/extensions/core/rules/state-management.md",
+    "agent-system/extensions/core/scripts/lib/dependency-liveness-lib.sh",
+    "agent-system/extensions/core/scripts/tests/run-all.sh",
+    "agent-system/extensions/core/scripts/tests/test-dependency-liveness-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-orchestrate-admit-held-task.sh",
+    "agent-system/extensions/core/scripts/tests/test-postflight-deploy-gate.sh",
+    "agent-system/extensions/core/scripts/tests/test-redeploy-checkpoint-promotion.sh",
+    "agent-system/extensions/core/scripts/tests/suite-classification.data",
+    "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md",
+    ".claude-extensions.json",
+    "specs/820_task_status_model_redesign_and_derived_blocked/plans/01_status-model-and-hold-liftability.md",
+    "specs/820_task_status_model_redesign_and_derived_blocked/summaries/01_status-model-and-hold-liftability-summary.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "run-all.sh's suite discovery silently SKIPs a test-*.sh file committed without the executable bit (mode 100644 instead of 100755), rather than erroring. This means a new test suite added in one phase of a multi-phase task can pass its own direct invocation (bash test-foo.sh) while being silently absent from every ordinary gate-8 run via run-all.sh -- check `git ls-files -s <new-suite>` against a sibling suite's mode (100755) whenever adding a new test-*.sh file to this repository's source store.",
+      "category": "PATTERN",
+      "source_artifact": "specs/820_task_status_model_redesign_and_derived_blocked/summaries/01_status-model-and-hold-liftability-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "run-all.sh",
+        "exec-bit",
+        "test suite discovery",
+        "silent skip",
+        "gate 8"
+      ]
+    },
+    {
+      "content": "verify-touched.sh's suite-selection narrowing can still select a very large suite set (95 suites measured here) when the touched paths include widely-referenced libraries (run-all.sh itself, a shared lib, a skill's own SKILL.md). This is expected narrowing behavior, not a 'no additional full sweep' violation, but it can run well past the Bash tool's default 120s timeout and the harness will auto-background it -- use the bounded-build-waiter idiom (background with &, capture PID, foreground kill -0 loop with an outer timeout) rather than relying on the tool's own inner timeout parameter alone.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/820_task_status_model_redesign_and_derived_blocked/summaries/01_status-model-and-hold-liftability-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "verify-touched.sh",
+        "bounded-build-waiter",
+        "suite selection",
+        "backgrounded command",
+        "timeout"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "dependency-liveness-lib.sh / derived BLOCKED",
+      "value": "A dependency-gated task's [BLOCKED] marker is a pure derivation computed fresh at render time from the live dependency graph (scripts/lib/dependency-liveness-lib.sh), never written to state.json and never reconciled -- the marker clears itself automatically the instant the holding predecessor's own disposition changes, with no second write and no stale-reconciler risk.",
+      "predicate": "design decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/dependency-liveness-lib.sh"
+    },
+    {
+      "subject": "hold liftability / one-acceptance admission",
+      "value": "Resuming a held task now costs at most one interactive AskUserQuestion acceptance via the existing batched /orchestrate relay (orchestrate-admit-held-task.sh), never a hand-run privileged script invocation; the hold's prior_status-based reversibility and the hold-sticky guard's protection against accidental resume are both preserved unchanged.",
+      "predicate": "design decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/orchestrate-admit-held-task.sh"
+    },
+    {
+      "subject": "run-all.sh test suite discovery",
+      "value": "A test-*.sh file committed without the executable bit (100644 instead of 100755) is silently SKIPPED by run-all.sh's own discovery, not errored -- a new suite can pass its own direct bash invocation while never actually running under gate 8 in production. Measured live: two suites task 820 added in earlier phases (test-dependency-liveness-lib.sh, test-orchestrate-admit-held-task.sh) were committed at 100644 and silently skipped until this dispatch's own re-verification caught and fixed it.",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/run-all.sh"
+    },
+    {
+      "subject": "suite-classification.data maintenance",
+      "value": "Every new test-*.sh suite added to agent-system/extensions/core/scripts/tests/ must get a row in suite-classification.data (unit or integration, plus a reason) or lint-unit-integration-boundary.sh fails the whole corpus check. This file is not auto-populated; it is a hand-maintained data file that drifts whenever a phase adds a suite without remembering this step.",
+      "predicate": "constraint is",
+      "ko_type": "constraint",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/suite-classification.data"
+    },
+    {
+      "subject": "test-gate-slow-bucket-split.sh deployed-mode assumption bug",
+      "value": "This suite's case(a) walks $SRC_DIR/../.. expecting the source-store per-extension directory layout (agent-system/extensions/<ext>/scripts/tests/). Under deployed-mode discovery (.claude/scripts/tests/, flat merged) this walk collapses to the repo root and yields 0 discovered suites, failing a union-equality assertion. Confirmed by direct re-run in source-store mode: 9/9 PASS. Pre-existing, unrelated to task 820, not fixed here (out of scope).",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-gate-slow-bucket-split.sh"
+    },
+    {
+      "subject": "resuming an interrupted implementation dispatch",
+      "value": "An interrupted dispatch's own prior-recorded completion claims (checkbox annotations, captured command output) in a plan file should be treated as an unverified lower bound, not trusted: this resumed dispatch's own fresh re-run of the exact same redeploy-and-verify sequence the prior attempt had claimed clean surfaced two additional, genuinely-owned defects (a missing classification row and an exec-bit regression) that the prior attempt's own claims did not mention.",
+      "predicate": "insight is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "specs/820_task_status_model_redesign_and_derived_blocked/plans/01_status-model-and-hold-liftability.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797216243_7bfc54",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 21
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 8,
+    "phases_total": 8
+  }
 }

@@ -1,27 +1,22 @@
 {
   "task_number": 820,
-  "phase": "plan",
-  "status": "planned",
-  "dispatch_seq": 20,
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "dispatch_seq": 21,
+  "phases_completed": 8,
   "phases_total": 8,
-  "summary": "Authored an 8-phase plan covering all five questions, with the hold-liftability work phased first per the operator's stated priority (Phase 1 narrows the freshness precheck's status axis; Phase 4 builds the one-acceptance admission on the existing batched AskUserQuestion relay). Plan-time measurement confirmed the fourth question's force signal is already durable and already fetched by the precheck, and corrected three research-report findings: the fifth question is half-fixed (the commit-message arm is still live because it switches on an unassigned dispatch_status), the supposedly-missing failed_tasks section is present as a bolded lead-in, and implement_direct is a real planless-implement path with 2 measured emissions that makes the third question's second precondition load-bearing. Gates 3/4/5/13 measured green at df1838662 and recorded as the baseline; the two declared known-failing suites are recorded for the phases whose selections contain them.",
+  "summary": "Completed Phase 8 (redeploy, then demonstrate every acceptance criterion) of the task-status model redesign and hold-liftability work, resuming after a prior dispatch at this same dispatch_seq exhausted its context mid-wrap-up. Independently re-verified every claim from fresh re-runs rather than trusting the interrupted context: three clean deploy-headless.sh passes (43/43 checks each), drift gates 3/5/13 clean, and the full set of dedicated Testing & Validation suites re-run and confirmed green. Found and fixed two real defects in this task's own Phase 4/6 deliverables that the prior attempt had missed (a missing suite-classification.data row and an exec-bit regression silently making run-all.sh skip both new test suites), and triaged two other NEW test failures as confirmed pre-existing and owned by unrelated, concurrently in-flight work. Phase 8 closed [COMPLETED WITH EXCLUSIONS] with a full Reasoned Exclusions record; all other 7 phases were already [COMPLETED] from prior dispatches and were not redone.",
   "blockers": [],
   "artifacts": [
     {
+      "type": "summary",
+      "path": "specs/820_task_status_model_redesign_and_derived_blocked/summaries/01_status-model-and-hold-liftability-summary.md",
+      "summary": "Final implementation summary for all 8 phases."
+    },
+    {
       "type": "plan",
       "path": "specs/820_task_status_model_redesign_and_derived_blocked/plans/01_status-model-and-hold-liftability.md",
-      "summary": "Eight-phase plan in five waves: precheck status-axis narrowing, superseded-dispatch accounting, planless direct completion, one-acceptance hold admission, durable status for a genuine orchestration failure, derived BLOCKED via a shared dependency-liveness predicate, the design record and doc reconciliation, then redeploy with every acceptance criterion demonstrated."
+      "summary": "Eight-phase plan, all phases now closed (7 COMPLETED, Phase 8 COMPLETED WITH EXCLUSIONS)."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research, with every load-bearing mechanical claim re-measured live at plan time; no further research, revision, or division needed.",
-    "evidence": [
-      "pending_dispatch.forced confirmed live on this task's own .orchestrator-loop-guard file, already fetched by the precheck as counter_json",
-      "Gates 3,4,5,13 measured PASS at starting commit df1838662",
-      "suite_selection_select run once per phase over each phase's whole declared path set; validate-artifact.sh passes with 0 warnings",
-      "plan-file-scope-harvest.sh harvests all 31 declared paths with no refusal and the __WHOLE_TREE__ sentinel preserved"
-    ]
-  }
+  ]
 }

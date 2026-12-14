@@ -13,7 +13,7 @@ next_project_number: 837
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,754,757,768,775,808,812,813,820,822,830,833 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,686,718,730,745,747,754,757,768,775,808,812,813,822,830,833 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,605,655,672,679,719,728,749,755,797,801,815,818,824 | 480,530,533,552,559,586,593,670,718,730,745,747,754,833 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,769,798,817 | 561,594,719,728,755,797,815 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721 | 454,595,720 | neovim, agent-system |
@@ -30,7 +30,6 @@ next_project_number: 837
 745 [RESEARCHED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
-820 [IMPLEMENTING] — Redesign the task-status model and derive BLOCKED for...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 
@@ -321,12 +320,13 @@ ACCEPTANCE: the chosen posture is recorded with its reason and the two rejected 
 ---
 
 ### 820. Redesign the task-status model and derive BLOCKED for dependency-gated tasks
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 809, Task 816
 - **Research**: [820_task_status_model_redesign_and_derived_blocked/reports/01_status-model-grounding-and-recommendations.md]
 - **Plan**: [820_task_status_model_redesign_and_derived_blocked/plans/01_status-model-and-hold-liftability.md]
+- **Summary**: [820_task_status_model_redesign_and_derived_blocked/summaries/01_status-model-and-hold-liftability-summary.md]
 
 **Description**: Redesign the agent system's task-status model so the states are orthogonal, minimal, and durably legible, and make a dependency-gated task read BLOCKED. SECOND CO-EQUAL GOAL, added at revision time: make a held task resumable through at most one interactive acceptance, with no hand-run privileged script invocation (see NEW OPERATOR INTENT and the FOURTH QUESTION below). SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). REDEPLOY AFTERWARDS via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000).
 

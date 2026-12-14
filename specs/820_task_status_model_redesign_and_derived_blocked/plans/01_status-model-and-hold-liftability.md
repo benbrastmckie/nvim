@@ -1,7 +1,7 @@
 # Implementation Plan: Task #820
 
 - **Task**: 820 - Redesign the task-status model and derive BLOCKED for dependency-gated tasks
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 14 hours
 - **Dependencies**: 809 (completed), 816 (completed)
 - **Research Inputs**: specs/820_task_status_model_redesign_and_derived_blocked/reports/01_status-model-grounding-and-recommendations.md
