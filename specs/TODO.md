@@ -13,9 +13,9 @@ next_project_number: 843
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,841,842 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,605,655,672,719,728,749,797,801,815,818,824,839 | 480,530,533,552,559,586,593,670,718,745,747,833,841 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,798,817,840 | 561,566,594,719,728,797,815,839 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,640,670,671,674,679,686,718,745,747,757,764,768,775,808,813,822,830,833,837,838,841,842 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,586,594,655,672,719,728,749,797,801,815,818,824,839 | 480,530,533,552,559,593,670,718,745,747,764,833,841 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,605,720,729,798,817,840 | 561,566,586,594,719,728,797,815,839 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,754 | 454,595,720,840 | neovim, agent-system, agent-system-git-surface |
 | 5 | 642,722,755 | 641,721,754 | neovim, agent-system, agent-system-git-surface |
 | 6 | 769 | 755 | core-agent-system |
@@ -26,14 +26,14 @@ next_project_number: 843
 
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
-586 [IMPLEMENTING] — Stand up the suite and gate wall-clock cost consumer: delete,...
-  └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 745 [RESEARCHED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
 841 [NOT STARTED] — Make update-task-status.sh's no-op branch report a failed...
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
+586 [IMPLEMENTING] — Stand up the suite and gate wall-clock cost consumer: delete,...
+  └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 
 ### Extensions
@@ -105,6 +105,7 @@ next_project_number: 843
 
 ### Agent System Git Surface
 
+764 [NOT STARTED] — Carve out the two unprovable-landing cases in...
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
 
@@ -1106,6 +1107,54 @@ VERIFY: REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/measure-eager
 - **Dependencies**: None
 
 **Description**: Port the test-suite git guard into the core extension's shared test library (agent-system/extensions/core/scripts/lib/common.sh) so no deployed test can write a fixture identity into a real repository. Root cause, verified 2026-12-05: fixtures build a scratch repo as repo="$(mktemp -d -p "$WORKDIR")" and then run git -C "$repo" config user.email / user.name with a fixture identity; when the scratch dir is missing (e.g. the documented WORKDIR="$(common_test_workdir_init)" misuse deletes it), repo is empty and git -C "" acts on the current directory's repository. This leaked the fixture identity 'Test Suite' into the local .git/config of both ~/.config/nvim (where a test also committed a stray 'base' commit, 505fbe03f, 2026-11-28 14:21) and the sf1-engine repository, authoring every later commit there. The narrow fix in agent-system/extensions/git/scripts/tests/test-slice-greenness.sh's make_repo covers one helper only. The fix already exists in sf1-engine's own tracked copy (/home/benjamin/Projects/Sapience/sf1-engine, commit 13521526: extensions/core/scripts/lib/common.sh plus extensions/core/scripts/tests/test-common-git-guard.sh): a _common_test_git_guard function installed as git() only when the top-level sourcing script is test-*.sh, refusing (return 97, FATAL on stderr) an empty -C path and a repo-local user.name/user.email write (including --unset/--replace-all/--add) whose target git dir is outside $TMPDIR (else /tmp); reads and every other command pass through, and production scripts sourcing common.sh keep the real git. Port that function, its activation case, and its 8-case regression suite (which isolates by pointing TMPDIR inside its own WORKDIR so a broken guard can only touch scratch repos) into the source store; prove red-then-green once against the pre-change common.sh; run every suite across agent-system/extensions/*/scripts/tests that sets a fixture identity (git config user.name/user.email) and confirm zero false refusals (note: test-git-commit-scoped.sh needs more than 300s); then redeploy so each deployed .claude/scripts/lib/common.sh carries the guard (sf1-engine's deployed copy runs 215 tests and has no guard today). Landing target: agent-system/extensions/core/scripts/lib/common.sh and the new agent-system/extensions/core/scripts/tests/test-common-git-guard.sh.
+
+---
+
+### 764. Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 attribution and V4 blob-equality predicates
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: Task 803
+- **Research**: [764_landing_verify_gitignored_specs_exemption/reports/01_gitignored-specs-exemption.md]
+
+**Description**: Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 attribution and V4 blob-equality predicates
+
+META TASK. ONE mechanism, TWO entry points.
+
+THE SHARED MECHANISM. task-landing-verify.sh can refuse forever for a task whose work is complete and correct, because the evidence it demands is not merely missing but unobtainable. Both predicates below fail that way, both want the same remedy shape -- a satisfied-by-exemption verdict reported distinctly from satisfied-by-commit, recorded on the landing proof itself -- and both edit the same predicate file. They are one record because splitting them would have two tasks editing the same script with two near-identical exemption mechanisms.
+
+DEFECT 1 -- V2 attribution, gitignored attributable work. V2 requires a non-merge commit on the integration branch whose subject starts "task {N}:" or "task {N} phase ". A task whose entire attributable deliverable in a given repository lives inside that repository's own gitignored specs/ tree can never satisfy it: there is nothing committable, so no qualifying commit can ever exist, and the check refuses with exit 11 forever.
+
+REPRODUCED, NOT INFERRED. Confirmed independently by two separate implement dispatches in a consumer repository whose .gitignore carries a whole-tree /specs/ entry, each running `task-landing-verify.sh <N> --check` directly and observing exit 11. The triggering shape is a pure task-creation task: its deliverable is state.json entries plus its own specs/ artifacts, and nothing else.
+
+DEFECT 2 -- V4 blob equality, delayed first landing under shared territory. V3 computes end_commit as ONE task-wide value: the last attributed commit touching any path outside the state territory (specs, .claude-extensions.json, .memory). V4 then diffs the branch tip against that single commit across the full path set every attributed commit touched. A task whose first landing is delayed while sibling tasks edit the same source-store files therefore refuses with exit 12 even when every line the task added survives verbatim at tip and there is no conflict to resolve -- the refusal's own named remedy ("reconcile the named commit(s) in a new commit under the task's subject convention") cannot be executed, because the files are already clean and git-commit-scoped.sh correctly reports nothing to commit. The idempotence short-circuit immediately above V4 is designed for exactly this case, but is gated on an already-recorded landing proof, which such a task could never earn.
+
+REPRODUCED, NOT INFERRED. Observed on the suite-and-gate wall-clock cost task: two source-store scripts (the core extension's tests/run-all.sh and verify-deploy.sh) differed between tip and that task's end commit 8f8ea7b0e, changed afterwards by roughly twenty commits from other tasks. All 49 lines the task added across both files were verified present verbatim at tip by extracting its own diff and grepping each added line -- nothing clobbered, nothing to reconcile. The specified reconcile commit returned exit 1, nothing to commit, with a clean working tree on both paths. `task-landing-verify.sh <N> --session <SID> --check` reproduces exit 12 with the identical offender list. RE-DERIVE this from the script and the history rather than trusting this note.
+
+PRECEDENT THE FIX SHOULD FOLLOW. git-commit-scoped.sh already treats the gitignored-pathspec condition as legitimate rather than erroneous, reporting a non-failure skip (exit 8/9) and naming it the repository's own configuration, not a staging failure. The landing predicate does not yet share that posture for either defect. Re-derive this claim from the script rather than trusting this note.
+
+EDIT TARGET, binding. Per rules/source-store-deploy-boundary.md a deployed .claude/ tree is a gitignored, disposable deploy artifact regenerated from a source store; a hand-authored file landing under .claude/** is silently wiped by the next regeneration -- the edit appears to succeed and has no lasting effect. The edit target is the core extension source store path mirroring the deployed .claude/scripts/task-landing-verify.sh. RE-DERIVE the store rather than trusting this note: source_dir lives PER-EXTENSION at .extensions.<name>.source_dir in <project-root>/.claude-extensions.json, never as a top-level key, so a top-level `jq -r '.source_dir'` returns null and must NOT be read as the key being absent. Re-derive with `jq -r '.extensions.core.source_dir' .claude-extensions.json`. The owning extension is core. REDEPLOY via deploy-headless.sh after the edit. No task-number references and no record-versioning language under agent-system/**.
+
+WHAT TO BUILD. Narrow carve-outs, not a weakening. Both predicates must still demand their evidence whenever that evidence could exist.
+
+For V2: only when every path that could carry this task's attributable work in this repository is matched by the repository's own ignore rules may the predicate report satisfied-by-exemption.
+
+For V4: only when the task's own added content is demonstrably present at tip -- so the divergence is attributable entirely to other tasks' non-conflicting edits, with nothing of this task's lost -- may the predicate report satisfied-by-exemption. A path where the task's own work was genuinely clobbered or conflicts must still refuse. Establishing "present at tip" mechanically, rather than by assertion, is the substance of this half and should be designed before it is coded; a per-path content check over the task's own diff is one candidate, not a mandate.
+
+Each exemption MUST ALSO be recorded in the landing proof itself (user ruling, taken at creation time over the narrower predicate-only alternative), carrying which predicate was exempted and why, so a later reader of a completed task can see what backs it. Without that record a completed task silently carries no attribution and a future reader cannot distinguish an exempt task from a defect. See context/patterns/ref-plumbing-landing.md's "The Landing Mechanism" section for how the proof is currently built and verified, and design the added field to fit that shape rather than beside it.
+
+CONSTRAINTS. Repo-agnostic: no literal branch name and no consumer-repo-specific path in any deliverable. Both carve-outs must be inert where they do not apply -- V2's in a repository that tracks specs/ normally, V4's for a task whose files genuinely diverged against it. git push and pull-request creation stay prohibited for agents (rules/pr-prohibition.md).
+
+DONE WHEN
+- V2 distinguishes satisfied-by-exemption from satisfied-by-commit, and reports which applied.
+- A task whose attributable work in a repository lies entirely under that repository's own gitignored paths passes V2 instead of exiting 11.
+- V4 distinguishes satisfied-by-exemption from satisfied-by-blob-equality, and reports which applied.
+- A task whose own added content is verifiably intact at tip, diverging only through other tasks' non-conflicting edits, passes V4 instead of exiting 12.
+- The landing proof records each exemption and its reason, naming the predicate exempted.
+- A task with committable work that simply has not committed it still exits 11, and a task whose own work was genuinely clobbered still exits 12 -- each proven by a negative control that is observed to bite, never by inspection.
+- The suite-and-gate wall-clock cost task, currently stuck at implementing with all five plan phases closed, reaches completed through an ordinary postflight run against the fixed predicate, recording a real landing proof -- never a hand-written status or a forged proof.
+- In a repository that tracks specs/ normally, and for a task with no divergence, behaviour is unchanged.
+- The change lands in the core extension source store and survives a redeploy.
 
 ---
 
@@ -2838,10 +2887,11 @@ not be carried across.
 ---
 
 ### 586. Stand up the suite and gate wall-clock cost consumer: delete, optimize, or demote every suite the probe indicts
-- **Status**: [IMPLEMENTING]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is IMPLEMENTING, held by task #764 (not_started)
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: Task 476, Task 776
+- **Dependencies**: Task 476, Task 764, Task 776
 - **Research**: [586_suite_gate_cost_standing_consumer/reports/02_suite-cost-verdict-table.md]
 - **Plan**: [586_suite_gate_cost_standing_consumer/plans/02_suite-cost-consumer-actions.md]
 - **Summary**: [586_suite_gate_cost_standing_consumer/summaries/02_suite-cost-consumer-actions-summary.md]
