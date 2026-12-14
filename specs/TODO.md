@@ -30,7 +30,7 @@ next_project_number: 837
 745 [RESEARCHED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
-835 [RESEARCHED] — Fix four small, independently measured defects in the core...
+835 [PLANNING] — Fix four small, independently measured defects in the core...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 820 [NOT STARTED] — Redesign the task-status model and derive BLOCKED for...
@@ -129,7 +129,7 @@ next_project_number: 837
 ### Cloud Offload
 
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
-812 [PLANNING] — Drain a whole batch's cloud-sited solving work through one...
+812 [PLANNED] — Drain a whole batch's cloud-sited solving work through one...
 
 ### Uncategorized
 
@@ -159,7 +159,7 @@ RELATED OPEN RECORDS, NOT DUPLICATED HERE: same_turn_gate_runs_foreground, bound
 ---
 
 ### 835. Fix orchestrate and task creation surface defects
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -694,11 +694,12 @@ The extension's content lints pass; every changed file is a source-store path, n
 ---
 
 ### 812. Cross task warm solving queue
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: cloud-offload
 - **Dependencies**: Task 810, Task 827
 - **Research**: [812_cross_task_warm_solving_queue/reports/01_cross-task-warm-solving-queue.md]
+- **Plan**: [812_cross_task_warm_solving_queue/plans/01_cross-task-warm-solving-queue.md]
 
 **Description**: Drain a whole batch's cloud-sited solving work through one warm rented machine, in one continuous sequence, instead of one provision and teardown per phase -- so a large solver-intensive batch is economical rather than merely possible.
 

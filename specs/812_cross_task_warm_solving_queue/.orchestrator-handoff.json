@@ -1,0 +1,28 @@
+{
+  "task_number": 812,
+  "phase": "plan",
+  "status": "planned",
+  "dispatch_seq": 6,
+  "session_id": "sess_1797205600_935005_812",
+  "phases_completed": 0,
+  "phases_total": 6,
+  "summary": "Wrote a six-phase implementation plan resolving the task's central design question: cross-task collection of cloud-sited solving targets happens in a harvester script plus the dispatch composer, never in the orchestrator lead's own turn loop, which respects the Context Flatness Constraint's actual boundary (the lead's loop, not every script it invokes). The merged value is advisory rather than a guarantee, because the standing implicit-decision ruling keeps the offload-vs-local choice at implementation time; the full attach/detach warm lease is explicitly deferred and gated on an overlap the plan adds observability for. Gate 3 and 4 baselines were measured at plan time against the starting commit and recorded in the plan, so the redeploy phase's criteria are phrased per-check and baseline-relative. The plan validates with zero warnings and all 21 declared paths harvest cleanly.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/812_cross_task_warm_solving_queue/plans/01_cross-task-warm-solving-queue.md",
+      "summary": "Six-phase plan: decision record, new optional per-phase plan-format field, harvester script, sibling merge into the existing solver-cloud-context dispatch block, warm-machine lifetime/disposal specification with a no-rent invariant test plus overlap observability, and a redeploy close."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; the central design question is resolved, the deferred lease is explicitly gated on observed evidence, and no further research, revision, or division is needed.",
+    "evidence": [
+      "validate-artifact.sh passes with 0 warnings",
+      "plan-file-scope-harvest.sh harvests all 21 declared paths cleanly, including __WHOLE_TREE__ and .claude-extensions.json",
+      "gate 3/4 baselines measured at plan time against starting commit 1fe6a49b98ea2224fd2253ef7df0d20ff6715e86 and recorded in the plan",
+      "suite_selection_select run once over each phase's whole declared Files to modify set"
+    ]
+  }
+}
