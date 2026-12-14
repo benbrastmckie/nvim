@@ -3285,6 +3285,37 @@ for t in "${eligible_tasks[@]}"; do
       # terminus, and widening it would let /todo archive held tasks and would let a held
       # dependency wrongly satisfy a dependent task's completion-discharge check in section (c).
       out_blocked_rows+=("$(jq -n -c --argjson t "$t" --arg r "${triage_reason[$t]:-task is held}" '{task: $t, reason: $r}')")
+      # One-acceptance hold admission (pushed ALONGSIDE the blocked[] row above, never instead of
+      # it -- see docs/architecture/task-status-model.md's hold-liftability section): a held,
+      # unforced task is a natural producer of exactly one pending_ask_user[] entry, drained by
+      # skill-orchestrate/SKILL.md's Move 4 batched AskUserQuestion relay. Duplicate-suppressed
+      # across cycles within the same invocation -- a task that stays held and unanswered must
+      # not accumulate a second entry every cycle it is re-triaged.
+      _hold_already_pending=$(mt_get --argjson t "$t" '[.pending_ask_user[]? // empty | select(.task == $t)] | length > 0')
+      if [ "$_hold_already_pending" != "true" ]; then
+        _hold_reason_text=$(jq -r --arg n "$t" '.active_projects[]? | select((.project_number|tostring) == $n) | .hold_reason // "no reason recorded"' "$STATE_FILE" 2>/dev/null)
+        _hold_prior_status=$(jq -r --arg n "$t" '.active_projects[]? | select((.project_number|tostring) == $n) | .prior_status // empty' "$STATE_FILE" 2>/dev/null)
+        # Mirrors orchestrate-triage-classify.sh's own blocked-discharge not_started/researched/
+        # planned-or-implementing/researching/planning mapping, and orchestrate-admit-held-task.sh's
+        # own (duplicated-by-necessity, since that script runs later and independently) copy of
+        # the same closed table -- an absent/unrecognized prior_status renders "unknown" here
+        # rather than refusing, since this site only RENDERS the question; the admit script itself
+        # is what refuses loudly if prior_status cannot be resolved at admission time.
+        case "$_hold_prior_status" in
+          not_started)          _hold_phase="research" ;;
+          researched)           _hold_phase="plan" ;;
+          planned|implementing) _hold_phase="implement" ;;
+          researching)          _hold_phase="research" ;;
+          planning)             _hold_phase="plan" ;;
+          *)                    _hold_phase="unknown" ;;
+        esac
+        _hold_question="Task #${t} is held (${_hold_reason_text}). Admit it for exactly one dispatch (phase: ${_hold_phase}), or keep it held?"
+        _hold_decision_json=$(jq -n -c --arg q "$_hold_question" --arg phase "$_hold_phase" \
+          '{question: $q, options: ["Admit for one dispatch", "Keep held"], recommended: "Keep held", phase: $phase}')
+        mt_set --arg t "$t" --argjson d "$_hold_decision_json" \
+          '.pending_ask_user = ((.pending_ask_user // []) + [{"task": ($t|tonumber), "decision": $d}])'
+        mt_save
+      fi
       continue
       ;;
     forced_round_complete)

@@ -320,6 +320,27 @@ retract any `[BLOCKED]` phase marker (orchestrate-state-machine.md's "What may b
 task. A non-blocking decision proceeds on the agent's own recommendation instead of asking, and
 is surfaced in the consolidated output.
 
+**Hold-admission entry (one more member of this SAME batched relay, not a second gate)**: an
+entry whose `.decision` carries a `phase` field (pushed by `orchestrate-cycle-plan.sh`'s own
+`hold)` triage arm — see `docs/architecture/task-status-model.md`'s hold-liftability section) is
+a held task awaiting exactly one interactive acceptance. On the "Admit for one dispatch" answer,
+after the ordinary `orchestrate-record-decision.sh` call above, additionally call
+`bash .claude/scripts/orchestrate-admit-held-task.sh --task "$t" --session "$session_id"` —
+non-zero exit reported loudly and non-fatally, exactly as the sibling
+`orchestrate-retract-blocked-phase.sh` call already is. On "Keep held", record the decision and
+take no further action; the task stays held and the SAME question is asked again on a future
+cycle or invocation unless it changes. Either way, `pending_ask_user` is cleared for that task
+by the existing clearing step above — no separate clear.
+
+**Resolving the "no confirmation gates" tension**: `/orchestrate` is documented as running "with
+no confirmation gates between lifecycle phases." The batched `AskUserQuestion` relay above is
+already a standing exception to that claim — evidence the tension is tractable, not fatal — and
+a hold-admission entry is one more member of the SAME exception, not a new one: it is asked once
+per held task per invocation, about whether to dispatch AT ALL, never inserted between two
+lifecycle phases of one already-admitted dispatch. A held task that is never admitted costs the
+operator nothing beyond the one batched question; an admitted task then runs its
+research/plan/implement phases exactly as any other dispatch does, with no further gate.
+
 **Idle-notice bounded re-check drain** (same siting as the relays above; full mechanism:
 `orchestrate-state-machine.md`'s Idle-Notice Variant subsection): for each
 `idle_notice_recheck_due[]` entry past its own `due_epoch`, call

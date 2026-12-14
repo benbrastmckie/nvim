@@ -10442,6 +10442,162 @@ jq '.active_projects |= map(select(.project_number != 5601))' \
 rm -f "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g56_sess.json"
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Group 57: one-acceptance hold admission -- the hold) triage arm pushes exactly one
+# pending_ask_user[] entry (alongside the existing blocked[] row, never instead of it), never a
+# duplicate on a second cycle; a forced task reaches no hold arm at all (so no entry is pushed
+# for it); and the next cycle's UNMODIFIED force_phases_remaining consumption logic pops a
+# phase seeded by an external writer exactly as it would a CLI-seeded one (the same consumption
+# path orchestrate-admit-held-task.sh's own write relies on, exercised here without that script
+# itself -- this suite is cycle-plan.sh's own consumption contract, that script's own suite
+# covers its write contract).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Group 57: one-acceptance hold admission -- pending_ask_user push, dedup, forced bypass, consumption"
+
+g57_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g57_sess.json"
+rm -f "$g57_mt_state"
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 5701, "project_name": "g57_held", "task_type": "general", "status": "hold", "hold_reason": "awaiting operator review", "held_at": "2026-01-01", "prior_status": "implementing", "description": "a held candidate for the one-acceptance admission path", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+reset_lock_dirs
+
+# --- Cycle 1 (LIVE, no --dry-run): the hold arm pushes exactly one pending_ask_user[] entry,
+# alongside the pre-existing blocked[] row. ---
+run_sut --session g57_sess -- 5701
+if [ "$LAST_EXIT" -eq 0 ]; then
+  common_test_pass "Group 57: cycle 1 SUT exits 0"
+else
+  common_test_fail "Group 57: cycle 1 SUT exited $LAST_EXIT ($LAST_STDERR)"
+fi
+if [ "$(jqf '.blocked | map(select(.task == 5701)) | length')" = "1" ]; then
+  common_test_pass "Group 57: the blocked[] row is still pushed alongside the ask entry, never replaced"
+else
+  common_test_fail "Group 57: expected candidate #5701 in blocked[], got: $(jqf '.blocked')"
+fi
+if [ -f "$g57_mt_state" ]; then
+  g57_pending_len=$(jq -r '[.pending_ask_user[]? | select(.task == 5701)] | length' "$g57_mt_state" 2>/dev/null)
+  if [ "$g57_pending_len" = "1" ]; then
+    common_test_pass "Group 57: exactly one pending_ask_user[] entry is pushed for candidate #5701"
+  else
+    common_test_fail "Group 57: expected exactly one pending_ask_user[] entry, got $g57_pending_len (file: $(cat "$g57_mt_state"))"
+  fi
+  g57_decision=$(jq -c '[.pending_ask_user[]? | select(.task == 5701)][0].decision // {}' "$g57_mt_state" 2>/dev/null)
+  if echo "$g57_decision" | grep -q "awaiting operator review" && \
+     [ "$(echo "$g57_decision" | jq -r '.options | length')" = "2" ] && \
+     [ "$(echo "$g57_decision" | jq -r '.recommended')" = "Keep held" ] && \
+     [ "$(echo "$g57_decision" | jq -r '.phase')" = "implement" ]; then
+    common_test_pass "Group 57: the decision names the hold_reason, carries two options, recommends 'Keep held', and derives phase 'implement' from prior_status='implementing'"
+  else
+    common_test_fail "Group 57: unexpected decision shape: $g57_decision"
+  fi
+else
+  common_test_fail "Group 57: multi-task state file was not created at $g57_mt_state"
+fi
+
+# --- Cycle 2 (LIVE, same session): the task is still held and unforced -- NO duplicate entry. ---
+reset_lock_dirs
+run_sut --session g57_sess -- 5701
+g57_pending_len_2=$(jq -r '[.pending_ask_user[]? | select(.task == 5701)] | length' "$g57_mt_state" 2>/dev/null)
+if [ "$g57_pending_len_2" = "1" ]; then
+  common_test_pass "Group 57: a second cycle does NOT push a duplicate pending_ask_user[] entry"
+else
+  common_test_fail "Group 57: expected the entry count to stay 1 after a second cycle, got $g57_pending_len_2"
+fi
+
+# --- A forced task reaches no hold arm at all: no pending_ask_user entry is pushed for it. ---
+g57b_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g57b_sess.json"
+rm -f "$g57b_mt_state"
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 5702, "project_name": "g57b_forced_held", "task_type": "general", "status": "hold", "hold_reason": "r", "held_at": "2026-01-01", "prior_status": "planned", "description": "held but forced this run", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+mkdir -p "$WORKDIR/specs/5702_g57b_forced_held/plans"
+echo "# plan" > "$WORKDIR/specs/5702_g57b_forced_held/plans/01_plan.md"
+reset_lock_dirs
+# --dry-run, matching Group 33b's identical precedent for "a forced held candidate dispatches" --
+# never reaches orchestrate-build-dispatch.sh/update-task-status.sh by construction, so no stub
+# is needed for this sub-case.
+run_sut --session g57b_sess --dry-run --force-phases implement -- 5702
+if [ "$(jqf '.dispatch | map(select(.task == 5702)) | length')" = "1" ]; then
+  common_test_pass "Group 57: a forced held candidate dispatches (bypasses the hold arm entirely)"
+else
+  common_test_fail "Group 57: expected candidate #5702 to dispatch under --force-phases, got: $LAST_STDOUT"
+fi
+if [ ! -f "$g57b_mt_state" ] || [ "$(jq -r '.pending_ask_user // [] | length' "$g57b_mt_state" 2>/dev/null)" = "0" ]; then
+  common_test_pass "Group 57: no pending_ask_user[] entry is pushed for a task forced this run"
+else
+  common_test_fail "Group 57: unexpected pending_ask_user[] entry for a forced task: $(cat "$g57b_mt_state" 2>/dev/null)"
+fi
+
+# --- Consumption: a force_phases_remaining queue seeded by an EXTERNAL writer (simulating
+# orchestrate-admit-held-task.sh's own write, exercised independently by that script's own
+# suite) is consumed by the SAME unmodified logic a CLI --force-phases seed would be. This is a
+# LIVE (non-dry-run) call -- Group 56 restored the REAL orchestrate-build-dispatch.sh ahead of
+# this group, so re-install the Group 4/5 fixture stub (dispatch succeeds without any real
+# compose-time side effect) before dispatch is actually reached here. ---
+g57c_argv_log="$WORKDIR/g57c-build-dispatch-argv.log"
+: > "$g57c_argv_log"
+cat > "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh" <<EOF
+#!/usr/bin/env bash
+echo "\$*" >> "$g57c_argv_log"
+proj_num="\$1"; phase="\$2"; shift 2
+seq=""
+while [ "\$#" -gt 0 ]; do
+  case "\$1" in
+    --seq) seq="\$2"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+dispatch_dir="$WORKDIR/fake-dispatch-g57c"
+mkdir -p "\$dispatch_dir"
+dispatch_file="\$dispatch_dir/\${proj_num}-\${phase}.md"
+{ echo "## Identity"; echo ""; echo "- dispatch_seq: \${seq}"; } > "\$dispatch_file"
+jq -n -c --arg f "\$dispatch_file" '{dispatch_file: \$f, model: ""}'
+EOF
+chmod +x "$WORKDIR/.claude/scripts/orchestrate-build-dispatch.sh"
+cat > "$WORKDIR/.claude/scripts/update-task-status.sh" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+chmod +x "$WORKDIR/.claude/scripts/update-task-status.sh"
+
+g57c_mt_state="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-g57c_sess.json"
+rm -f "$g57c_mt_state"
+jq -n '{force_phases_remaining: {"5703": ["implement"]}}' > "$g57c_mt_state"
+write_state <<'EOF'
+{
+  "active_projects": [
+    {"project_number": 5703, "project_name": "g57c_consumption", "task_type": "general", "status": "hold", "hold_reason": "r", "held_at": "2026-01-01", "prior_status": "implementing", "description": "externally admitted for one dispatch", "dependencies": [], "file_scope": []}
+  ]
+}
+EOF
+mkdir -p "$WORKDIR/specs/5703_g57c_consumption/plans"
+echo "# plan" > "$WORKDIR/specs/5703_g57c_consumption/plans/01_plan.md"
+reset_lock_dirs
+run_sut --session g57c_sess -- 5703
+if [ "$(jqf '.dispatch | map(select(.task == 5703)) | length')" = "1" ] && \
+   [ "$(jqf '.dispatch | map(select(.task == 5703)) | .[0].phase')" = "implement" ]; then
+  common_test_pass "Group 57: an externally-seeded force_phases_remaining entry is consumed exactly as a CLI-seeded one would be, dispatching to 'implement' despite status=='hold'"
+else
+  common_test_fail "Group 57: expected candidate #5703 to dispatch to implement from the externally-seeded queue, got: $LAST_STDOUT"
+fi
+if [ "$(jq -r '.force_phases_remaining["5703"] // [] | length' "$g57c_mt_state" 2>/dev/null)" = "0" ]; then
+  common_test_pass "Group 57: the consumed phase is popped from force_phases_remaining (queue now empty)"
+else
+  common_test_fail "Group 57: expected force_phases_remaining[5703] to be popped to empty, got: $(jq -c '.force_phases_remaining' "$g57c_mt_state")"
+fi
+
+jq '.active_projects |= map(select(.project_number | IN(5701, 5702, 5703) | not))' \
+  "$STATE_FILE" > "${STATE_FILE}.tmp" && mv "${STATE_FILE}.tmp" "$STATE_FILE"
+rm -f "$g57_mt_state" "$g57b_mt_state" "$g57c_mt_state"
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
 echo ""
 echo "Results: $PASSED passed, $FAILED failed"
 if [ "$FAILED" -eq 0 ]; then

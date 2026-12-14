@@ -395,44 +395,44 @@ with the mid-dispatch protection demonstrably unreachable from it.
 
 ---
 
-### Phase 4: One-Acceptance Hold Admission Through the Existing Batched Relay [NOT STARTED]
+### Phase 4: One-Acceptance Hold Admission Through the Existing Batched Relay [COMPLETED]
 
 **Goal**: Encountering a held task at admission costs the operator exactly one interactive
 acceptance — an `AskUserQuestion` answered through the relay that already exists — and nothing
 more; no hand-run privileged script invocation, and the hold is preserved afterward.
 
 **Tasks**:
-- [ ] Settle the forward-progress question first, by reading the loop condition and the
+- [x] Settle the forward-progress question first, by reading the loop condition and the
       exit-status resolution: does a cycle whose only outcome for a held task is a
       `pending_ask_user[]` entry still loop to a next cycle, so the seeded forced phase is
       actually dispatched within the same invocation? Record the answer as a decision. If it does
-      not, push the ask entry **alongside** the existing `blocked[]` row rather than instead of it.
-- [ ] In `orchestrate-cycle-plan.sh`'s `hold)` triage arm, when the task is held and was NOT
+      not, push the ask entry **alongside** the existing `blocked[]` row rather than instead of it. *(completed: YES, it loops within the same invocation. skill-orchestrate/SKILL.md's "Four-Move Loop" runs Move 1->2->3->4 as one cycle body, and Move 4 itself -- which contains BOTH the batched AskUserQuestion relay AND the loop-back-to-Move-1 branch decision -- fires every cycle, not once at invocation end. A solo held-task batch reaches orchestrate-cycle-plan.sh's convergence_guard_evaluate Class 4 (IDLE) on cycle 1, whose idle counter (1) is below CONVERGENCE_IDLE_LIMIT=3, so stop_json stays null; the loop condition ("stop_json null AND at least one task non-terminal") is true (hold is non-terminal), so it loops to cycle 2 -- where the seeded force_phases_remaining is consumed. The ask entry is pushed ALONGSIDE the existing blocked[] row regardless, since that row was already unconditional.)*
+- [x] In `orchestrate-cycle-plan.sh`'s `hold)` triage arm, when the task is held and was NOT
       forced this run and no matching entry is already pending, push one `pending_ask_user[]`
       entry: a question naming the task and its `hold_reason`, options "Admit for one dispatch" /
       "Keep held", recommended "Keep held", and the phase derived from the recorded
       `prior_status`. Keep the arm's existing ordering guarantees intact — the push and `continue`
       stay strictly before the lock probe, the dispatch_seq mint, `skill_preflight_update`, and
       dispatch composition, so no lock is touched, no dispatch file is written, no status write
-      happens, and no cycle charge accrues.
-- [ ] Add `scripts/orchestrate-admit-held-task.sh`: a single-purpose script, modelled structurally
+      happens, and no cycle charge accrues. *(completed)*
+- [x] Add `scripts/orchestrate-admit-held-task.sh`: a single-purpose script, modelled structurally
       on `orchestrate-retract-blocked-phase.sh`, that writes `.force_phases_remaining[<task>]` on
       the current invocation's multi-task state file and nothing else. It must NOT touch
       `forced_round_seeded`, must NOT write `status`, must NOT set `hold_until_condition`, and must
-      refuse a task that is not currently held. Support `--dry-run`.
-- [ ] Wire Move 4: on an "Admit for one dispatch" answer, call the new script after the existing
+      refuse a task that is not currently held. Support `--dry-run`. *(completed)*
+- [x] Wire Move 4: on an "Admit for one dispatch" answer, call the new script after the existing
       `orchestrate-record-decision.sh` call, with a non-zero exit reported loudly and non-fatally,
-      exactly as the sibling `orchestrate-retract-blocked-phase.sh` call already is.
-- [ ] Declare both new scripts in `manifest.json`'s `provides.scripts` (Rule Q).
-- [ ] Resolve the "no confirmation gates" tension in the dispatch's own terms, in Move 4's prose:
+      exactly as the sibling `orchestrate-retract-blocked-phase.sh` call already is. *(completed)*
+- [x] Declare both new scripts in `manifest.json`'s `provides.scripts` (Rule Q). *(completed)*
+- [x] Resolve the "no confirmation gates" tension in the dispatch's own terms, in Move 4's prose:
       the batched relay is already a standing exception; a hold-admission entry is one more member
       of it, asked once per held task per invocation, about whether to dispatch at all — never
-      inserted between two lifecycle phases of one dispatch.
-- [ ] Add `test-orchestrate-admit-held-task.sh` and extend `test-orchestrate-cycle-plan.sh`: the
+      inserted between two lifecycle phases of one dispatch. *(completed)*
+- [x] Add `test-orchestrate-admit-held-task.sh` and extend `test-orchestrate-cycle-plan.sh`: the
       hold arm pushes exactly one entry and no duplicate on a second cycle; a forced task reaches
       no hold arm at all; the admit script seeds only `force_phases_remaining` and refuses a
       non-held task; and the next cycle's unmodified force-phases consumption pops the seeded
-      phase.
+      phase. *(completed: test-orchestrate-admit-held-task.sh (23 cases) plus test-orchestrate-cycle-plan.sh's new Group 57 (9 cases))*
 
 **Timing**: 3.5 hours
 
