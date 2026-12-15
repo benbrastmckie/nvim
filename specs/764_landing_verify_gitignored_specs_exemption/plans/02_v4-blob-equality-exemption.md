@@ -1,7 +1,7 @@
 # Implementation Plan: Task #764
 
 - **Task**: 764 - Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 attribution and V4 blob-equality predicates
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3.25 hours
 - **Dependencies**: None (803 is landed; its ruling scopes this plan, it does not block it)
 - **Research Inputs**: specs/764_landing_verify_gitignored_specs_exemption/reports/02_v4-blob-equality-exemption-and-v2-scope-conflict.md; blocker-research findings delivered inline to this revision dispatch (no separate report file was written)

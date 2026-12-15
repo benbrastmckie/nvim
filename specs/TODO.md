@@ -13,9 +13,9 @@ next_project_number: 843
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,640,670,671,674,679,686,718,745,747,757,764,768,775,808,813,822,830,833,837,838,841,842 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,586,594,655,672,719,728,749,797,801,815,818,824,839 | 480,530,533,552,559,593,670,718,745,747,764,833,841 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,605,720,729,798,817,840 | 561,566,586,594,719,728,797,815,839 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,586,593,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,841,842 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,605,655,672,719,728,749,797,801,815,818,824,839 | 480,530,533,552,559,586,593,670,718,745,747,833,841 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,798,817,840 | 561,566,594,719,728,797,815,839 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,754 | 454,595,720,840 | neovim, agent-system, agent-system-git-surface |
 | 5 | 642,722,755 | 641,721,754 | neovim, agent-system, agent-system-git-surface |
 | 6 | 769 | 755 | core-agent-system |
@@ -26,14 +26,14 @@ next_project_number: 843
 
 480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
+586 [IMPLEMENTING] — Stand up the suite and gate wall-clock cost consumer: delete,...
+  └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 745 [RESEARCHED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
 841 [NOT STARTED] — Make update-task-status.sh's no-op branch report a failed...
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
-586 [IMPLEMENTING] — Stand up the suite and gate wall-clock cost consumer: delete,...
-  └─ 605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 
 ### Extensions
@@ -105,7 +105,6 @@ next_project_number: 843
 
 ### Agent System Git Surface
 
-764 [IMPLEMENTING] — Carve out the two unprovable-landing cases in...
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
 
@@ -1111,7 +1110,7 @@ VERIFY: REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/measure-eager
 ---
 
 ### 764. Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 attribution and V4 blob-equality predicates
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 803
@@ -2889,8 +2888,7 @@ not be carried across.
 ---
 
 ### 586. Stand up the suite and gate wall-clock cost consumer: delete, optimize, or demote every suite the probe indicts
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is IMPLEMENTING, held by task #764 (implementing)
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 476, Task 764, Task 776
