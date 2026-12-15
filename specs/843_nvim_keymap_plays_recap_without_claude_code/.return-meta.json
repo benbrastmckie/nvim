@@ -1,30 +1,32 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/843_nvim_keymap_plays_recap_without_claude_code/reports/01_recap-keymap-research.md",
-      "summary": "Chooses <M-r> terminal-mode keymap scoped to the claude terminal label; resolves repo via the terminal buffer's own term:// cwd; shells out to orchestrate-recap.sh with TTS_ENABLED=0 for text, speaking it through a new tts.lua text seam; specifies the missing-script vim.notify path; and identifies the now-false BINDING CONSTRAINT header (plus two sibling doc claims) to amend."
+      "type": "plan",
+      "path": "specs/843_nvim_keymap_plays_recap_without_claude_code/plans/01_recap-keymap-plan.md",
+      "summary": "Light-tier 3-phase plan: tts.lua arbitrary-text seam, claude-scoped <M-r> terminal keymap with term:// cwd resolution, then four source-store caller-claim amendments plus redeploy."
     }
   ],
-  "next_steps": "Run /orchestrate 843 to create an implementation plan from this research.",
   "next": {
-    "verdict": "light_plan",
-    "rationale": "All open design questions (key choice, scoping, text-source mechanism with alternatives costed, tts.lua seam shape, repo resolution, doc-edit scope) are resolved to concrete decisions; remaining work is direct execution of a small, additive Lua diff plus one bash-comment edit.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report whose every decision was adopted or deliberately departed from with stated grounds; no further research, revision, or division needed.",
     "evidence": [
-      "single small diff across 2 Lua files + 1 which-key entry (optional) + 1 script header comment",
-      "no unresolved alternative left open (both named alternatives costed and rejected)",
-      "no cross-task dependency",
-      "DONE WHEN criteria map 1:1 onto the Decisions section with no gap"
+      "route_verdict in specs/state.json was light_plan, so Plan Tier: light was selected per the stored verdict",
+      "validate-artifact.sh PASSes with one WARN (light-tier size target only)",
+      "plan-file-scope-harvest.sh resolves all 10 declared paths including the __WHOLE_TREE__ sentinel",
+      "every carried figure the dispatch flagged was re-checked at plan time and holds unchanged"
     ]
   },
+  "memory_candidates": [],
   "metadata": {
     "session_id": "sess_1797302259_dc9baf_843",
-    "agent_type": "neovim-research-agent",
-    "duration_seconds": 2400,
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "neovim-research-agent"],
-    "findings_count": 5
+    "delegation_path": ["orchestrator", "plan", "planner-agent"],
+    "phase_count": 3,
+    "estimated_hours": 3,
+    "dependency_waves": 3
   },
-  "dispatch_seq": 1
+  "next_steps": "Run /orchestrate 843 to execute the plan",
+  "dispatch_seq": 2
 }

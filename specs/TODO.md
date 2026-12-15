@@ -56,7 +56,7 @@ next_project_number: 845
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
         └─ 722 [NOT STARTED] — Port retained tests, verify, and retire the himalaya tree
   └─ 801 [NOT STARTED] — Consolidate the himalaya plugin docs tree so each document...
-843 [PLANNING] — Add a Neovim terminal-mode keymap that plays the latest...
+843 [PLANNED] — Add a Neovim terminal-mode keymap that plays the latest...
 
 ### Orchestrator
 
@@ -116,7 +116,7 @@ next_project_number: 845
 
 ### Git
 
-839 [PLANNED] — Thread a target-repository argument through both halves of...
+839 [IMPLEMENTING] — Thread a target-repository argument through both halves of...
   └─ 840 [NOT STARTED] — Replace /please's closed grant grammar with an open...
 
 ### Cloud Offload
@@ -141,11 +141,12 @@ next_project_number: 845
 ---
 
 ### 843. Nvim keymap plays recap without claude code
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: None
 - **Research**: [843_nvim_keymap_plays_recap_without_claude_code/reports/01_recap-keymap-research.md]
+- **Plan**: [843_nvim_keymap_plays_recap_without_claude_code/plans/01_recap-keymap-plan.md]
 
 **Description**: Add a Neovim terminal-mode keymap that plays the latest orchestration recap on demand, with no involvement from the Claude Code session it is pressed inside.
 
@@ -207,7 +208,7 @@ WHY THIS TASK EXISTS: the operator's direction, 2026-12-14, after the bug cost a
 
 ### 840. Replace /please's closed grant grammar with an open any-git-command class, gated by a verbatim-command echo and confirmation with the never-list enforced before mint
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #839 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #839 (implementing)
 - **Task Type**: meta
 - **Topic**: git
 - **Dependencies**: Task 839
@@ -244,7 +245,7 @@ DONE WHEN the open class mints and consumes an argv-bound grant for a git comman
 ---
 
 ### 839. Thread a target-repository argument through both halves of the /please grant mechanism, so a grant can authorize an action in a repository other than the one it was minted from
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: git
 - **Dependencies**: Task 841
