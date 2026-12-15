@@ -1392,6 +1392,51 @@ Result: no dispatch row, no dispatch file, no lock taken, no status write, no cy
         --plan/--force-phases plan is given.
 ```
 
+**Worked example** (forced `--implement`, `partial` outcome, natural route STAYS `implement` --
+the contrasting case the narrowing fix above exists for): a task whose forced round completes
+mid-run is excluded for the rest of that run ONLY when its natural route would otherwise have
+disagreed with the phase that was forced; when the forced phase and the natural route are the
+SAME phase, the task's participation in the rest of this run continues undisrupted.
+
+```
+Task #P: status=implementing (a live, active_projects task; already past research/plan)
+
+$ /orchestrate P --implement
+
+Cycle 1 (of this ONE run; same session_id throughout):
+Refresh: P=implementing
+task_has_forced_phase(P): TRUE (--implement supplied this invocation; force_phases_remaining[P]
+                           seeded to ["implement"], forced_round_seeded[P] set to true)
+Classify: effective_group[P] overridden to "implement" by the forced queue
+Dispatch: implement P -- writes .dispatch/{seq}.md; force_phases_remaining[P] popped to []
+After agent completes: the dispatched phase returns `status: "partial"` (e.g. context exhaustion
+                        mid-phase, a handoff written); postflight resolves P's status to
+                        "partial"
+
+Cycle 2 (SAME run -- the orchestrating loop's own next iteration against the SAME
+mt_state_file/session_id):
+Refresh: P=partial
+Classify: orchestrate-triage-classify.sh's status-derived mapping resolves "partial" to
+          triage_group[P]="implement" -- the SAME phase this run's --force-phases named
+Section (f) three-way branch: force_phases_remaining[P] is now [] (popped in cycle 1) AND
+                               forced_round_seeded[P] is true (seeded THIS run) --> the narrowed
+                               guard tests triage_group[P] ("implement") for membership in
+                               canonical_force_phases_json (["implement"]) -- a MATCH, so this
+                               branch falls through to ordinary routing instead of terminating:
+                               effective_group[P] = triage_group[P] = "implement"
+                               forced_this_cycle[P] = "false"
+                               (the forced_round_complete) bucketing arm is never reached for P;
+                               contrast task #M above, whose natural route ("plan") did NOT
+                               match its forced set (["research"]) and so WAS terminated)
+Dispatch: implement P again -- a second dispatch, in the SAME run, resuming from the handoff the
+          first dispatch wrote. No --force-phases flag names "implement" a second time; the
+          natural route alone is what continues driving P now.
+Result: P's participation in this run is decoupled from the forcing flag having already been
+        consumed once -- exactly the Deliverable 2 fix: forced admission no longer also
+        terminates the task's participation in the remainder of the run when the natural route
+        agrees with what was forced.
+```
+
 ### Commit Granularity
 
 One commit per task per phase transition, issued inside `orchestrate-cycle-postflight.sh`'s per-task postflight body (Move 3)

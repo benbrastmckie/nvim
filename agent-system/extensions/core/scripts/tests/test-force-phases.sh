@@ -624,6 +624,91 @@ else
   common_test_fail "unforced counter-case: cycle 3 expected phase=implement, got '$unforced_phase_3': $unforced_cycle3_out"
 fi
 
+# Narrowing-fix case: forced --implement, a `partial` outcome, natural route STAYS
+# "implement" -- the contrasting worked example docs/architecture/orchestrate-state-machine.md
+# now documents beside the pre-existing --research-only case above. Candidate #4, starting
+# "planned" so an ORDINARY (unforced) classification would say "implement" too, same as the
+# forced phase -- the forcing flag and the natural route agree from the start, which is exactly
+# the condition under which this task's participation must NOT be cut off when the forced queue
+# empties mid-run.
+"$WORKDIR/.claude/scripts/state-write.sh" \
+  '.active_projects += [{"project_number": 4, "project_name": "fixture_task_fphase_implement", "status": "planned", "task_type": "general", "dependencies": [], "file_scope": [], "next_artifact_number": 1}] | .next_project_number = 5' \
+  --audit-override "test fixture setup (audit-evidence gate)" \
+  --session-id "sess_test_fphase_implement_setup"
+mkdir -p "$WORKDIR/specs/004_fixture_task_fphase_implement/reports" "$WORKDIR/specs/004_fixture_task_fphase_implement/plans"
+# A real plan artifact is required here: section (f)'s Phase 5 "no plan artifact; run --plan
+# first" gate runs for ANY forced implement (forced_this_cycle[$t]==true), independent of this
+# task's own narrowing fix -- without it, cycle 1's forced dispatch itself would be blocked
+# before ever reaching the force_phases_remaining pop, so force_phases_remaining[4] would still
+# be non-empty in cycle 2 and this case would never exercise the elif branch under test at all.
+cat > "$WORKDIR/specs/004_fixture_task_fphase_implement/plans/01_plan.md" <<'EOF'
+# Plan
+
+### Phase 1: One [NOT STARTED]
+### Phase 2: Two [NOT STARTED]
+EOF
+FPHASE_IMPL_SESSION="sess_test_fphase_implement"
+FPHASE_IMPL_MT_STATE="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-${FPHASE_IMPL_SESSION}.json"
+rm -f "$FPHASE_IMPL_MT_STATE"
+
+# Cycle 1: forced implement dispatches candidate #4 (LIVE).
+fphase_impl_cycle1_out=$(run_cycle_plan --session "$FPHASE_IMPL_SESSION" --no-plan-cache --force-phases implement 4)
+fphase_impl_cycle1_exit=$?
+if [ "$fphase_impl_cycle1_exit" -eq 0 ] && \
+   [ "$(echo "$fphase_impl_cycle1_out" | jq -r '.dispatch | map(select(.task == 4 and .phase == "implement")) | length')" = "1" ]; then
+  common_test_pass "narrowing-fix: cycle 1 forced implement round dispatches candidate #4 (exit 0)"
+else
+  common_test_fail "narrowing-fix: cycle 1 expected a forced implement dispatch for candidate #4 (exit $fphase_impl_cycle1_exit): $fphase_impl_cycle1_out"
+fi
+
+# Simulate the dispatched phase returning `partial` (e.g. a context-exhaustion handoff) --
+# status-derived classification of "partial" maps to triage_group="implement" (the SAME phase
+# this run's --force-phases names), per orchestrate-cycle-plan.sh's own `planned|implementing|
+# partial) triage_group[$t]="implement"` arm.
+"$WORKDIR/.claude/scripts/state-write.sh" \
+  '(.active_projects[] | select(.project_number == 4) | .status) = "partial"' \
+  --session-id "sess_test_fphase_implement_postflight"
+
+# Also simulate the phase's own real progress: Phase 1 actually landed (closed [COMPLETED])
+# before the dispatch went partial on Phase 2. This is REQUIRED for this fixture, independent of
+# the narrowing fix under test: an ordinary (non-hard-mode) implement dispatch's composed body
+# carries no phase-progress content at all (see cycle_plan_dispatch_hash()'s own EXCEPTION
+# comment), so cycle 1 and cycle 2's dispatch files would otherwise hash BYTE-IDENTICAL and trip
+# the UNRELATED identical-dispatch convergence guard (Fix 2) at streak=2, halting candidate #4
+# before this fix's own elif branch ever gets a chance to matter. Marking real plan-file progress
+# here arms that guard's own documented freeze backstop (last_dispatch_phases_completed strictly
+# increasing between two hash-identical compositions), which is the realistic state a genuine
+# partial-after-forced-implement dispatch would actually leave behind.
+cat > "$WORKDIR/specs/004_fixture_task_fphase_implement/plans/01_plan.md" <<'EOF'
+# Plan
+
+### Phase 1: One [COMPLETED]
+### Phase 2: Two [NOT STARTED]
+EOF
+
+# Cycle 2: SAME run, --force-phases implement REPEATED (the realistic calling convention: the
+# orchestrating loop re-passes the same run-level flag on every internal cycle of one run,
+# unlike the deliberately flag-omitted case 2 above, which tests a different, diverging
+# scenario). force_phases_remaining[4] is already [] (popped in cycle 1) and
+# forced_round_seeded[4] is true -- under the OLD, unnarrowed code this would unconditionally
+# hit forced_round_complete and block candidate #4 a second time; under the fix, triage_group[4]
+# ("implement") IS a member of this cycle's canonical_force_phases_json (["implement"]), so the
+# effective_group assignment loop falls through to ordinary routing instead, and candidate #4
+# dispatches again.
+fphase_impl_cycle2_out=$(run_cycle_plan --session "$FPHASE_IMPL_SESSION" --no-plan-cache --force-phases implement 4)
+fphase_impl_cycle2_exit=$?
+if [ "$fphase_impl_cycle2_exit" -eq 0 ] && \
+   [ "$(echo "$fphase_impl_cycle2_out" | jq -r '.dispatch | map(select(.task == 4 and .phase == "implement")) | length')" = "1" ]; then
+  common_test_pass "narrowing-fix: cycle 2 (partial, natural route matches forced phase) dispatches candidate #4 again instead of terminating"
+else
+  common_test_fail "narrowing-fix: cycle 2 expected a SECOND implement dispatch for candidate #4 (exit $fphase_impl_cycle2_exit): $fphase_impl_cycle2_out"
+fi
+if [ "$(echo "$fphase_impl_cycle2_out" | jq -r '.blocked | map(select(.task == 4 and (.reason | contains("forced round complete")))) | length')" = "0" ]; then
+  common_test_pass "narrowing-fix: cycle 2 produces no forced_round_complete blocked[] row for candidate #4"
+else
+  common_test_fail "narrowing-fix: cycle 2 unexpectedly produced a forced_round_complete blocked[] row for candidate #4: $fphase_impl_cycle2_out"
+fi
+
 # =====================================================================
 # STAGE 0 hold admission: a held candidate is ALWAYS admitted into
 # commands/orchestrate.md's STAGE 0 validated_tasks loop, with or without an explicit forcing

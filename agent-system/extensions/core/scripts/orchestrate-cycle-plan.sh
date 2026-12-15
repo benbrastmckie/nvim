@@ -3065,11 +3065,28 @@ for t in "${eligible_tasks[@]}"; do
   elif [ "$seeded_this_run" = "true" ]; then
     # Queue empty AND this run itself seeded it (as opposed to a task that was simply never
     # forced this run) -- every phase this run's --research/--plan/--implement flag named has
-    # already been dispatched. This is THE fix: stop, do not fall through to triage_group[$t]'s
-    # ordinary status-derived routing. See the bucketing step below for the blocked[] row this
-    # verdict produces.
-    effective_group[$t]="forced_round_complete"
-    forced_this_cycle[$t]="false"
+    # already been dispatched. Narrowed fix: terminate for this run (forced_round_complete) ONLY
+    # when the task's natural route (triage_group[$t], e.g. "implementing"/"partial" status
+    # resolving to "implement") lands OUTSIDE the phase set THIS run's --force-phases named
+    # (canonical_force_phases_json) -- membership checked against that explicit set, never
+    # against the already-empty force_phases_remaining[$t] (checking the emptied queue would
+    # trivially never match and defeat this guard entirely). When the natural route still lands
+    # INSIDE the forced set (the motivating case: forced --implement produced a partial outcome,
+    # and the task's own ordinary status-derived routing is ALSO "implement"), fall through to
+    # ordinary routing instead of terminating, so the task's participation in the rest of this
+    # run is decoupled from the forcing flag having already been consumed. An empty or
+    # unrecognized triage_group[$t] (e.g. "needs_human", "skip", "hold") keeps today's
+    # unconditional termination -- fail toward the existing, narrower behavior when there is
+    # nothing concrete to test membership against.
+    _p3_natural_group="${triage_group[$t]:-}"
+    if [ -n "$_p3_natural_group" ] && echo "$canonical_force_phases_json" | jq -e --arg g "$_p3_natural_group" 'index($g) != null' >/dev/null 2>&1; then
+      effective_group[$t]="$_p3_natural_group"
+      forced_this_cycle[$t]="false"
+    else
+      effective_group[$t]="forced_round_complete"
+      forced_this_cycle[$t]="false"
+    fi
+    unset _p3_natural_group
   else
     # Never forced this run (no --force-phases flag was given, or this task was not named by
     # it) -- ordinary status-derived routing, byte-for-byte unchanged from before this fix.
@@ -3356,16 +3373,22 @@ for t in "${eligible_tasks[@]}"; do
       continue
       ;;
     forced_round_complete)
-      # Phase 3 (stop after the last forced phase): this run's --force-phases queue for this task
-      # was seeded THIS run and has since been emptied by dispatching every phase it named --
-      # never routed by status. Sits here in the bucketing step, strictly BEFORE the lock probe,
-      # dispatch_seq mint, skill_preflight_update, orchestrate-build-dispatch.sh and the cycle
-      # charge below -- so no lock, no dispatch file, no status write and no cycle charge happen
-      # for this task this cycle, by construction (this `continue` exits the loop before any of
-      # them run). Decision (D4): blocked[], not a new top-level excluded[] array -- blocked[]
-      # already carries no-defect-just-a-rule reasons (see MAX_CYCLES above) and needs no schema
-      # change in orchestrate-cycle-postflight.sh or SKILL.md Moves 2-4 (both already treat any
-      # blocked[] row as an inert, non-fatal per-task terminal-for-this-cycle outcome).
+      # Narrowed condition (see the effective_group assignment loop's `elif [ "$seeded_this_run"
+      # ...` branch above for the full guard): this run's --force-phases queue for this task was
+      # seeded THIS run and has since been emptied by dispatching every phase it named, AND the
+      # task's natural route (triage_group[$t]) lands OUTSIDE the phase set this run's
+      # --force-phases named -- never routed by status in that case. When the natural route
+      # still lands INSIDE the forced set, the effective_group assignment loop already fell
+      # through to ordinary routing for this task, so this arm is never reached for it; this arm
+      # fires only for the genuinely-terminal case. Sits here in the bucketing step, strictly
+      # BEFORE the lock probe, dispatch_seq mint, skill_preflight_update,
+      # orchestrate-build-dispatch.sh and the cycle charge below -- so no lock, no dispatch file,
+      # no status write and no cycle charge happen for this task this cycle, by construction
+      # (this `continue` exits the loop before any of them run). Decision (D4): blocked[], not a
+      # new top-level excluded[] array -- blocked[] already carries no-defect-just-a-rule reasons
+      # (see MAX_CYCLES above) and needs no schema change in orchestrate-cycle-postflight.sh or
+      # SKILL.md Moves 2-4 (both already treat any blocked[] row as an inert, non-fatal
+      # per-task terminal-for-this-cycle outcome).
       out_blocked_rows+=("$(jq -n -c --argjson t "$t" \
         '{task: $t, reason: "forced round complete: every phase named by this run'"'"'s --research/--plan/--implement flag has been dispatched; this task is terminal for this run. Re-invoke /orchestrate to continue."}')")
       continue

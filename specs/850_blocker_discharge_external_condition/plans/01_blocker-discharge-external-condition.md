@@ -187,25 +187,26 @@ that row rather than assuming, and recount if a sibling has already changed it.
 
 ---
 
-### Phase 3: Decouple Forced Admission from Run Termination [NOT STARTED]
+### Phase 3: Decouple Forced Admission from Run Termination [COMPLETED]
 
 **Goal**: `forced_round_complete` fires only when the task's natural route lands outside the
 phase set this run's `--force-phases` named.
 
 **Tasks**:
-- [ ] In `scripts/orchestrate-cycle-plan.sh` section (f), guard the
+- [x] In `scripts/orchestrate-cycle-plan.sh` section (f), guard the
       `elif [ "$seeded_this_run" = "true" ]` branch (~3071): if `triage_group[$t]` is a member of
       `canonical_force_phases_json` — that set explicitly, never the already-empty
       `force_phases_remaining[$t]` — fall through to ordinary routing
       (`effective_group[$t]="${triage_group[$t]:-skip}"`, `forced_this_cycle[$t]="false"`);
       otherwise keep today's assignment. Empty/unrecognized `triage_group[$t]` keeps today's behavior.
-- [ ] Update the `forced_round_complete)` bucketing-arm comment (line ~3358) to state the
-      narrowed condition.
-- [ ] Add a contrasting worked example to `docs/architecture/orchestrate-state-machine.md`
+      *(completed)*
+- [x] Update the `forced_round_complete)` bucketing-arm comment (line ~3358) to state the
+      narrowed condition. *(completed)*
+- [x] Add a contrasting worked example to `docs/architecture/orchestrate-state-machine.md`
       (forced `implement`, `partial` outcome, natural route stays `implement`, task continues in
-      the same run) beside the existing `--research`-only one.
-- [ ] Add a `test-force-phases.sh` case for that scenario; confirm the existing `--research`-only
-      case still blocks at the `plan` transition.
+      the same run) beside the existing `--research`-only one. *(completed)*
+- [x] Add a `test-force-phases.sh` case for that scenario; confirm the existing `--research`-only
+      case still blocks at the `plan` transition. *(completed)*
 
 **Timing**: 1.5 hours
 
