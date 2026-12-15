@@ -9054,20 +9054,35 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797281682_e118fa",
-    "recorded_at": "2026-12-14T21:01:42Z",
+    "session_id": "sess_1797292372_cc5551",
+    "recorded_at": "2026-12-15T01:17:27Z",
     "tasks": [
       {
-        "number": 586,
-        "title": "Stand up the suite and gate wall-clock cost consumer: delete, optimize, or demote every suite the probe indicts",
-        "outcome": "implementing",
-        "milestone": "M12"
+        "number": 764,
+        "title": "Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 attribution and V4 blob-equality predicates",
+        "outcome": "completed",
+        "milestone": null
       }
     ],
-    "milestones": [
-      "M12"
+    "milestones": [],
+    "route_verdicts": [
+      {
+        "task": 764,
+        "verdict": "light_plan",
+        "phase": "research",
+        "from_group": "plan",
+        "to_group": "plan",
+        "disposition": "accepted"
+      },
+      {
+        "task": 764,
+        "verdict": "implement",
+        "phase": "plan",
+        "from_group": "implement",
+        "to_group": "implement",
+        "disposition": "accepted"
+      }
     ],
-    "route_verdicts": [],
     "spawned_tasks": []
   }
 }
