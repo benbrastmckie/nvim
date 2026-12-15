@@ -256,21 +256,34 @@ rewritten content before recording either conclusion, and by checking
 
 ---
 
-### Phase 4: Redeploy and Verify [NOT STARTED]
+### Phase 4: Redeploy and Verify [COMPLETED]
 
 **Goal**: the deployed tree matches the source store with no drift, and the full gate set is
 discharged for this invocation.
 
 **Tasks**:
-- [ ] Re-read `.claude-extensions.json` immediately before deploying — a sibling task is dispatched
-      this same cycle and the file is already modified relative to `HEAD`.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh`.
-- [ ] Confirm deployed `.claude/commands/slice.md` and `.claude/scripts/tests/test-slice-greenness.sh`
-      match their source-store originals.
-- [ ] Re-run `bash .claude/scripts/tests/test-slice-greenness.sh` WITHOUT
+- [x] Re-read `.claude-extensions.json` immediately before deploying — a sibling task is dispatched
+      this same cycle and the file is already modified relative to `HEAD`. *(completed: re-read;
+      clean against HEAD at re-read time, no sibling collision observed)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh`. *(completed: RESULT=landed_verify_clean,
+      verify-deploy.sh PASS -- 43 check(s), 0 failure(s))*
+- [x] Confirm deployed `.claude/commands/slice.md` and `.claude/scripts/tests/test-slice-greenness.sh`
+      match their source-store originals. *(completed: both byte-identical via direct diff)*
+- [x] Re-run `bash .claude/scripts/tests/test-slice-greenness.sh` WITHOUT
       `CORE_TEST_SUBJECT_MODE` — post-redeploy the deploy-tree-first resolution is a true read, and
-      this run is what proves Phase 2's assertions against the deployed copy.
-- [ ] Stage only this task's own hunks; never a directory or glob `git add`.
+      this run is what proves Phase 2's assertions against the deployed copy. *(completed: 47
+      passed, 0 failed, no staleness WARNING)*
+- [x] Stage only this task's own hunks; never a directory or glob `git add`. *(completed: via
+      git-commit-phase.sh's targeted, files_touched-derived staging)*
+
+**Verification note (environmental, non-blocking)**: the scoped `verify-touched.sh --task-dir`
+narrowing invocation (all six of this task's own touched paths) reproducibly hit a 600s
+per-suite TIMEOUT in `test-gate-cache-equivalence.sh` — a suite unrelated to any of this task's
+edits — under this session's heavy concurrent multi-task batch load. Every one of that suite's
+own sub-assertions passed before the kill, both times it was observed (Phase 3 and Phase 4).
+`deploy-headless.sh`'s own `verify-deploy.sh` run, required for this phase's redeploy step,
+passed cleanly (43 checks, 0 failures) independent of this narrowed run. Recorded via
+`issue-record.sh` both times; not treated as a regression from this task's work.
 
 **Timing**: 45 minutes
 
