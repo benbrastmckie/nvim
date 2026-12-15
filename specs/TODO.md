@@ -1,5 +1,5 @@
 ---
-next_project_number: 845
+next_project_number: 846
 ---
 
 # TODO
@@ -15,7 +15,7 @@ next_project_number: 845
 |------|-------|------------|--------|
 | 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,839,842,843,844 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,655,672,719,728,749,797,801,815,818,824,840 | 480,530,533,552,559,593,670,718,745,747,833,839 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,754,798,817 | 561,566,594,719,728,797,815,840 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,754,798,817,845 | 561,566,594,719,728,797,815,840 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,755 | 454,595,720,754 | neovim, agent-system, agent-system-git-surface |
 | 5 | 642,722,769 | 641,721,755 | core-agent-system, neovim, agent-system |
 
@@ -118,6 +118,7 @@ next_project_number: 845
 
 839 [IMPLEMENTING] — Thread a target-repository argument through both halves of...
   └─ 840 [NOT STARTED] — Replace /please's closed grant grammar with an open...
+    └─ 845 [NOT STARTED] — Give /please a privileged-operation grant class so any...
 
 ### Cloud Offload
 
@@ -129,6 +130,58 @@ next_project_number: 845
 824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
 
 ## Tasks
+
+### 845. Give /please a privileged-operation grant class so any agent-system operation behind an agent-prohibited hatch or a doorless gate -- task-status writes first -- is reachable after one approval
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #840 (not_started)
+- **Task Type**: meta
+- **Topic**: git
+- **Dependencies**: Task 840
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. The targets span TWO extensions -- git and core -- so resolve each via .claude-extensions.json's source_dir, per-extension at .extensions.<name>.source_dir and never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+THE OWNER'S RULING, recorded as a decision rather than a premise to re-derive. Asked how wide a privileged-operation grant class should reach -- any privileged agent-system operation, task-status writes alone, or status writes plus the gates that block them -- the owner chose ANY PRIVILEGED AGENT-SYSTEM OPERATION. The owner's words: "I want, in general, you to be able to change the status of any task when I give official override. That is, you should just have to ask me to approve before continuing. I do not want any in-principle blocks that constrains the abilities of the agent system in this way. Though it is important to require approval for a great many number of actions. Git operations are another example which I want to use a consistent approval method." Read that as two obligations, not one: no capability is withheld from an agent IN PRINCIPLE, and approval is required for a great many actions. The second is not a concession to the first -- it is the mechanism by which the first is safe.
+
+THE MEASURED CASE, not hypothetical. In the consumer repository holding this machine's NixOS and Home Manager configuration, a task whose work landed in July and has run in production for four and a half months could not be recorded as completed. Its state: all 8 plan phases closed (the phase-check itself reports 8/8), its summary validating clean, its handoff carrying status=implemented, its deliverables measured live and working. update-task-status.sh refused the finalizing write at PHASE 0.6 -- task-landing-verify.sh exit 12, V4 blob equality -- because 16 unrelated later commits had legitimately edited all three of the task's paths. The gate's own named remedy ("reconcile the named commit(s) with the task's work in a new commit under the task's subject convention") is unexecutable: the files are already clean, nothing conflicts, and a commit under the task's subject touching only specs/ never becomes the end commit by that script's own design. No sanctioned route existed, the operator hatch does not reach PHASE 0.6, and the agent correctly stopped rather than forcing it. RE-DERIVE this from the scripts and the history rather than trusting this note.
+
+THE INVENTORY TO TAKE FIRST, grounded in what was measured while this record was created. update-task-status.sh carries three unconditional gates and they are NOT uniform in what they leave open:
+- PHASE 0.4, the lead-call gate on the finalizing postflight:implement write, exit 8. Has an operator escape hatch, UPDATE_TASK_STATUS_ALLOW_DIRECT=1, documented OPERATOR-ONLY with "an agent MUST NOT set it".
+- PHASE 0.5, the completion-deploy gate, exit 6. NO override of any kind.
+- PHASE 0.6, the landing gate, exit 7. NO override of any kind.
+A refusal with no door is a stronger block than an operator-only door, and the owner's ruling bears on both. Beyond this script, GUARD_ALLOW_HISTORY_REWRITE=1 in hooks/guard-destructive-git.sh is the same shape and is explicitly cited by update-task-status.sh as the precedent its own hatch follows. ENUMERATE every such point across the source store before designing: each gate or guard an agent cannot pass, whether it has a door, who that door is restricted to, and what the refusal costs when the work behind it is correct. Report per point what the gate protects, so the design can grant the capability without discarding the protection -- a finding that a particular gate should NOT become grantable is an acceptable and useful outcome and must be reported with its reason rather than worked around.
+
+WHAT THE TWO CLOSED SIBLING RECORDS ALREADY SETTLED, so this task builds on them instead of reopening them. The record named task_status_model_redesign_and_derived_blocked asked this exact question for one slice and closed it: a planless, never-dispatched task reaching completed is served by --allow-planless-direct, a narrowly-scoped self-checking flag, chosen deliberately over weakening the cooperative lead-call gate. That flag is valid only with operation=postflight and target_status=implement and verifies its own preconditions; it does NOT reach a task that has a plan and was dispatched, which is the measured case above. The record named landing_verify_gitignored_specs_exemption rebuilt V4 to report satisfied-by-exemption when the task's own added content is verified intact at the tip -- precisely the measured case's shape. Read both records' artifacts and build on their rulings. In particular, establish whether the measured case is already answered by the V4 exemption once deployed, because if it is, the scope here narrows to the gates that exemption does not cover; say so if that is what the evidence shows.
+
+A SEPARATE FINDING, recorded here because it was measured while this record was created and belongs to no open record: the consumer repository's deployed .claude/ tree is STALE against the source store. Its task-landing-verify.sh contains zero occurrences of the exemption the closed record above added (the source store's copy has three), and its update-task-status.sh has no --allow-planless-direct at all. The deployed tree is a disposable artifact regenerated from source, so this is a redeploy, not a defect in either script -- but it means the measured case above may be a stale-deploy symptom layered on top of a real design gap, and the two must be separated before either is treated as evidence. Establish which of the measured refusal's causes survive a redeploy BEFORE designing against them.
+
+SCOPE.
+
+1. A privileged-operation grant class in hooks/please-grant.sh, minted single-use and HMAC-signed exactly as the existing grants are, bound to the specific operation it authorizes. For a status write the binding is at least (task number, target status, and the gate or gates the grant answers); for any other operation it is whatever identifies that operation uniquely. Binding is what keeps "any privileged operation" from meaning "unbounded": a grant minted for one operation must not be consumable by another, including a near neighbour differing in one field. State the binding per operation class rather than assuming one shape fits all.
+
+2. A sanctioned consume path that the gates themselves consult. DECIDE AND RECORD, with the reasoning, whether each gate learns of a grant by (a) a prefix assignment the gate reads, (b) an argument threaded through update-task-status.sh, or (c) a library call the gate makes into the grant store. Option (a) is how the existing cooperative signal works and is the cheapest; it is also the one an agent can forge by assignment, which is the defect the lead-call gate exists to prevent -- so if (a) is chosen, say what makes the grant unforgeable where the bare cooperative signal is not. This is the central mechanical question of the task and must be answered before anything is coded.
+
+3. The mandatory verbatim echo plus confirmation, in the shape the owner already ruled for the open git grammar: the user sees the exact operation that will execute -- task number, current status, target status, which gate is being answered and why it refused -- not a paraphrase or a reconstruction. Where the echoed text comes from must be proven to be the same value the execution path acts on.
+
+4. The never-list enforced BEFORE mint, as it is for the git grants: credential or secret access, deletion outside the repository, .git internals, and any write to hooks, hook settings, or the grant store or key path. Settle explicitly whether a status write of a task in ANOTHER repository is inside or outside this list, since the measured case crossed exactly that boundary -- an agent working in one repository recording a status in the repository it was invoked from.
+
+5. WRITE DOWN the resulting authorizable-operation list as a list a reader can check against: which privileged operations the owner can authorize after this change and which remain refused, with the refusal reason for each in the second group. A design whose reach cannot be stated is a design whose reach cannot be reviewed.
+
+6. SETTLE, rather than inherit, what happens to the two existing operator-only hatches once a grant class exists. Candidates, none of them presupposed: both stay as a non-agent operator convenience; both are retired in favour of the grant; or UPDATE_TASK_STATUS_ALLOW_DIRECT stays and GUARD_ALLOW_HISTORY_REWRITE does not, on the ground that the latter protects ANOTHER live writer's work rather than the user's own and a user grant does not obviously speak for it. Decide per hatch with the reason recorded.
+
+CONSTRAINTS, all hard.
+
+- The protection each gate provides survives. PHASE 0.4's cooperative gate exists against a measured failure -- an implementer widening file_scope mid-dispatch flipped its own task to completed with 4 of 20 phases still open, and a later implementer of the same task repeated the call, leaving the lead's postflight to find the task already complete and its landing verification a silent no-op. A grant class that readmits that failure is worse than the friction it removes. Show the mid-dispatch protection still in force afterward against its own measured case, never by assertion.
+- A grant authorizes ONE operation ONCE. Nothing here creates a mode, a session-wide permission, or a standing capability.
+- Both tamper guards stay in force, unweakened and without exception: guard-git-push.sh's tamper guard, and the PreToolUse hook blocking any Bash command referencing the grant store directory or the key path. Testable without an agent ever reading the store, via the PUSH_GRANT_DIR and PUSH_GRANT_KEY_PATH overrides.
+- rules/pr-prohibition.md is untouched. Widening what a USER may authorize must not widen what an agent may do unasked. The mint path stays reachable only from a literal, human-typed prompt submission -- never an expanded command body, never an inter-agent message.
+- No new prompt prefix. The capability is a grant form INSIDE /please. please-grant.sh's header states it recognises exactly three literal prompt prefixes; if that count changes, change it honestly, but do not add a fourth prefix.
+- The raw-text evasion surface is known and verified: the PreToolUse guard for pushes matches on the RAW TEXT of the Bash tool's command string, not on resolved state, which produces false negatives on aliases and variable indirection AND false positives on prose describing a command. Anything built here the same way inherits both directions. Design against it rather than around it.
+
+SCOPE BOUNDARY against an open sibling, decided at creation time: the record named please_open_git_command_grammar owns the GIT half -- an open any-git-command class under the same owner ruling. This task does not absorb, rename or re-decide it; it owns the NON-GIT half and the shared mint, echo, confirm and never-list machinery both rest on. The two overlap on four files (the mint path, the command document, push-grant-lib.sh and guard-destructive-git.sh), which is why this task is sequenced after it by a dependencies[] edge rather than run beside it.
+
+DONE WHEN the hatch inventory is recorded with each gate's protection named; the stale-deploy and design-gap causes of the measured refusal are separated with evidence; a grant mints and is consumed for a task-status write that no previous route could reach, including a planned, dispatched task refused by the landing gate; the verbatim echo is shown to be the same value the execution path acts on; the authorizable-operation list is written down with refusal reasons; the disposition of both existing operator-only hatches is recorded with reasons; the PHASE 0.4 mid-dispatch protection is demonstrated still in force against its own measured case; and the never-list plus both tamper guards are shown unweakened.
+
+---
 
 ### 844. Non lake offload target and solver cloud gate
 - **Status**: [NOT STARTED]
@@ -241,6 +294,8 @@ CONSTRAINTS, all hard.
 - A known evasion surface, recorded in this repository's own knowledge and verified: the PreToolUse guard for pushes matches on the RAW TEXT of the Bash tool's command string, not on resolved git state. Anything built here the same way inherits the same surface -- aliases, variable indirection, and spellings that never contain the matched token. An open class widens what that matcher must cover; design against it rather than around it.
 
 DONE WHEN the open class mints and consumes an argv-bound grant for a git command no previous form could reach, the verbatim echo is shown to be the same argv that executes, the authorizable-command list is written down with refusal reasons, the guard-destructive-git.sh interaction is settled form by form, and the never-list plus both tamper guards are shown still in force.
+
+SCOPE BOUNDARY against an open sibling, added after creation: the record named please_grant_privileged_agent_system_operations owns the NON-GIT half of the same owner ruling -- a privileged-operation grant class covering any agent-system operation sitting behind an agent-prohibited hatch or a doorless gate, task-status writes first among them. That record is sequenced AFTER this one by a dependencies[] edge, because this record builds the shared mint, verbatim-echo, confirm and never-list machinery both rest on and the two overlap on four files (hooks/please-grant.sh, commands/please.md, scripts/lib/push-grant-lib.sh, hooks/guard-destructive-git.sh). This record stays git-scoped: the owner chose to keep it as written and add the sibling rather than widen it, on the ground that its six scope items and its guard-destructive-git.sh and push-wrapper-argv constraints are git-specific and do not generalize. Build the mint, echo and confirm machinery here so it is GENERAL ENOUGH for the sibling to extend without rewriting it, but do not implement the sibling's operation classes here.
 
 ---
 
