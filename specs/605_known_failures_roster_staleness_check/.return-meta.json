@@ -1,31 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/605_known_failures_roster_staleness_check/plans/01_roster-staleness-check.md",
-      "summary": "Light-tier 4-phase plan adding two advisory known-failures roster staleness checks (now-passing row, dangling specs/ citation) to run-all.sh, with regression cases, a doc subsection, and a redeploy phase."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; both open design decisions are now ruled on explicitly, and no further research, revision, or division is needed.",
-    "evidence": [
-      "both edit sites located concretely by research and carried into Phase 1 as hypotheses to confirm at HEAD",
-      "the two open rulings the dispatch deferred (advisory posture, Gate 8 visibility) are decided in the plan's Decisions section",
-      "validate-artifact.sh passes with one advisory size WARN and no errors"
-    ]
-  },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 605 to execute the plan",
-  "phase_count": 4,
-  "estimated_hours": 3,
-  "dependency_waves": 3,
+  "status": "in_progress",
+  "dispatch_seq": 42,
   "metadata": {
-    "session_id": "sess_1797355291_160d2b_605",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 35
+    "session_id": "sess_1797355291_160d2b",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

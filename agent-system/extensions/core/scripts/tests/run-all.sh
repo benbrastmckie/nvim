@@ -551,6 +551,11 @@ PASS_COUNT=0
 FAIL_COUNT=0
 SKIP_COUNT=0
 FAILED_SUITE_NAMES=()
+# Parallel to FAILED_SUITE_NAMES, appended ONLY at the two PASS branches below (never derived
+# by subtracting failures from the discovered set, never touched at a SKIP branch) -- this is
+# what makes the roster-staleness check below correctly silent for a suite that was narrowed out
+# via --only or SKIPped (it structurally never reaches this array).
+PASSED_SUITE_NAMES=()
 
 # Known-failing baseline manifest: advisory, optional, basename-keyed -- see
 # tests/known-failures.txt's own header for the full format contract and
@@ -560,12 +565,18 @@ FAILED_SUITE_NAMES=()
 KNOWN_FAILURES_FILE="$SCRIPT_DIR/known-failures.txt"
 MANIFEST_PRESENT=false
 declare -A KNOWN_FAILURE_CATEGORY=()
+# Captured alongside KNOWN_FAILURE_CATEGORY for the dangling-citation check below. REASON-FIELD
+# SCOPE ONLY, by design: an `owner`-only path citation is deliberately out of scope (the owner
+# field is a durable anchor, not necessarily a triage-document citation, and extending the check
+# there was explicitly declined for this task).
+declare -A KNOWN_FAILURE_REASON=()
 if [ -f "$KNOWN_FAILURES_FILE" ]; then
   MANIFEST_PRESENT=true
-  while IFS='|' read -r kf_base kf_category _kf_reason _kf_owner; do
+  while IFS='|' read -r kf_base kf_category kf_reason _kf_owner; do
     [ -n "$kf_base" ] || continue
     case "$kf_base" in \#*) continue ;; esac
     KNOWN_FAILURE_CATEGORY["$kf_base"]="$kf_category"
+    KNOWN_FAILURE_REASON["$kf_base"]="$kf_reason"
   done < "$KNOWN_FAILURES_FILE"
 fi
 
@@ -899,6 +910,7 @@ if [ "$JOBS" -le 1 ]; then
     if ( timeout -k 5 "$RUN_ALL_SUITE_TIMEOUT_S" bash "$suite" >"$SUITE_OUT" 2>&1 ); then
       _suite_result="PASS"
       PASS_COUNT=$((PASS_COUNT + 1))
+      PASSED_SUITE_NAMES+=("$suite_name")
       say "[run-all] [PASS] $suite_name"
     else
       _suite_rc=$?
@@ -1137,6 +1149,7 @@ else
       PASS)
         say "[run-all] [RUN]  $suite"
         PASS_COUNT=$((PASS_COUNT + 1))
+        PASSED_SUITE_NAMES+=("$suite")
         say "[run-all] [PASS] $suite"
         ;;
       FAIL)
@@ -1209,6 +1222,76 @@ fi
 
 if [ -n "$TIMINGS_FILE" ]; then
   echo "TOTAL,$((SUITE_RUN_END_MS - SUITE_RUN_START_MS)),${PASS_COUNT}/${FAIL_COUNT}/${SKIP_COUNT}/${TOTAL_DISCOVERED}" >> "$TIMINGS_FILE"
+fi
+
+# ── Advisory roster-staleness checks ──────────────────────────────────────────────────────────
+# The inverse of the EXPECTED/NEW classification above: that loop asks "is this FAILING suite in
+# the roster"; these two checks ask "is this ROSTER ROW stale". Both are strictly advisory --
+# unconditional report, zero exit-status impact, and NEVER emit the bracketed FAIL marker this
+# file's header reserves for a genuine suite failure -- a stale or dangling row must stay a
+# report, never a new failure mode (known-failures.txt's own header already states the roster's
+# advisory-only design). CRITICAL: do not add that marker to either message below; a future
+# editor extending these lines must preserve that.
+#
+# Dimension 1 -- "the named suite now passes": a row whose basename is in KNOWN_FAILURE_CATEGORY
+# but whose suite PASSED_SUITE_NAMES (not merely absent from FAILED_SUITE_NAMES -- PASSED is the
+# load-bearing predicate). PASSED-vs-NOT-RUN is satisfied by construction: PASSED_SUITE_NAMES is
+# appended only at the two real PASS branches above, so a suite narrowed out via --only or
+# SKIPped structurally never appears here and this check stays silent for it -- never a
+# false-positive generator on a narrowed run.
+#
+# Dimension 2 -- "a cited path no longer resolves": a `specs/`-rooted path-shaped token in the
+# row's `reason` field (never the `owner` field, a URL, or non-path-shaped prose -- deliberately
+# narrow scope) that does not exist on disk. When an archived sibling exists at
+# `specs/archive/<same-basename>/...`, the finding names it so the fix is obvious. No automatic
+# repair -- a stale citation may have causes other than archival. The PASSED-vs-NOT-RUN ruling
+# applies here too, but its predicate is RAN (passed or failed), not PASSED-only: a citation's
+# staleness is a property of the manifest text, independent of this invocation's pass/fail
+# outcome for that suite -- only a suite narrowed out via --only or SKIPped (never reaching
+# either FAILED_SUITE_NAMES or PASSED_SUITE_NAMES) must stay silent, on the same narrowed-run
+# false-positive grounds as dimension 1.
+if [ "$MANIFEST_PRESENT" = "true" ]; then
+  declare -A _KF_PASSED_BASENAMES=()
+  declare -A _KF_RAN_BASENAMES=()
+  for _kf_passed_name in "${PASSED_SUITE_NAMES[@]}"; do
+    _KF_PASSED_BASENAMES["$(basename "$_kf_passed_name")"]=1
+    _KF_RAN_BASENAMES["$(basename "$_kf_passed_name")"]=1
+  done
+  for _kf_failed_name in "${FAILED_SUITE_NAMES[@]}"; do
+    _KF_RAN_BASENAMES["$(basename "$_kf_failed_name")"]=1
+  done
+  for _kf_roster_base in "${!KNOWN_FAILURE_CATEGORY[@]}"; do
+    if [ -n "${_KF_PASSED_BASENAMES[$_kf_roster_base]:-}" ]; then
+      echo "[run-all] STALE ROSTER ROW: $_kf_roster_base is listed in known-failures.txt but PASSED in this run -- consider removing or re-triaging its row (advisory only; does not affect exit status)."
+    fi
+
+    [ -n "${_KF_RAN_BASENAMES[$_kf_roster_base]:-}" ] || continue
+    _kf_reason_text="${KNOWN_FAILURE_REASON[$_kf_roster_base]:-}"
+    [ -n "$_kf_reason_text" ] || continue
+    while read -r _kf_token; do
+      [ -n "$_kf_token" ] || continue
+      # Trim trailing sentence/clause punctuation the fixed char class below still matched
+      # (e.g. a trailing "." before a space, or a ")"/"," immediately after the path) -- a path
+      # does not legitimately end in one of these.
+      while [[ "$_kf_token" =~ [.,\)]$ ]]; do
+        _kf_token="${_kf_token%?}"
+      done
+      [ -n "$_kf_token" ] || continue
+      _kf_candidate="$_kf_token"
+      [ -n "${RUN_ALL_REPO_ROOT:-}" ] && _kf_candidate="$RUN_ALL_REPO_ROOT/$_kf_token"
+      if [ ! -e "$_kf_candidate" ]; then
+        _kf_archive_token="specs/archive/${_kf_token#specs/}"
+        _kf_archive_candidate="$_kf_archive_token"
+        [ -n "${RUN_ALL_REPO_ROOT:-}" ] && _kf_archive_candidate="$RUN_ALL_REPO_ROOT/$_kf_archive_token"
+        if [ -e "$_kf_archive_candidate" ]; then
+          echo "[run-all] DANGLING ROSTER CITATION: $_kf_roster_base's reason cites '$_kf_token', which does not resolve -- an archived sibling exists at '$_kf_archive_token' (advisory only; does not affect exit status)."
+        else
+          echo "[run-all] DANGLING ROSTER CITATION: $_kf_roster_base's reason cites '$_kf_token', which does not resolve (advisory only; does not affect exit status)."
+        fi
+      fi
+    done < <(printf '%s' "$_kf_reason_text" | grep -oE 'specs/[A-Za-z0-9_./-]+' || true)
+  done
+  unset _KF_PASSED_BASENAMES _KF_RAN_BASENAMES
 fi
 
 # --fail-on-new: exit nonzero only when at least one failure is NEW. Default (no flag) exit-code

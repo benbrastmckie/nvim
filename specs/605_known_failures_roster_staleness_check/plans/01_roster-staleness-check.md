@@ -1,7 +1,7 @@
 # Implementation Plan: Task #605
 
 - **Task**: 605 - Flag an advisory known-failures roster row whose named suite now passes
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: 476, 523, 586, 604
 - **Research Inputs**: specs/605_known_failures_roster_staleness_check/reports/01_known-failures-staleness-check.md
@@ -94,27 +94,32 @@ reach them), and surfaced the hard constraint that no new advisory line may cont
 
 Phases within the same wave can execute in parallel. Phases 2 and 3 share no file territory.
 
-### Phase 1: Add both staleness checks to run-all.sh [NOT STARTED]
+### Phase 1: Add both staleness checks to run-all.sh [COMPLETED]
 
 **Goal**: Both checks exist in the source-store run-all.sh and are advisory-only.
 
 **Tasks**:
-- [ ] Re-read the roster parse loop, both PASS branches, and the EXPECTED/NEW classification loop
+- [x] Re-read the roster parse loop, both PASS branches, and the EXPECTED/NEW classification loop
       at HEAD, plus the live `known-failures.txt`; record actual line numbers, not cited ones.
-- [ ] Add `PASSED_SUITE_NAMES` parallel to `FAILED_SUITE_NAMES`, appended at the sequential and
+      *(completed: parse loop at 560-569, sequential PASS ~899-902, parallel PASS ~1137-1140,
+      classification loop ~1172-1184 -- all three line-number sets cited anywhere upstream
+      (dispatch, research) were already stale; roster carries 2 live rows, not 3 or 4)*
+- [x] Add `PASSED_SUITE_NAMES` parallel to `FAILED_SUITE_NAMES`, appended at the sequential and
       parallel PASS branches ONLY -- never at a SKIP branch, never derived by subtracting failures
-      from the discovered set.
-- [ ] Capture the roster `reason` field into a `KNOWN_FAILURE_REASON` map in the existing parse
-      loop (drop the leading underscore on the now-used loop variable).
-- [ ] After the existing EXPECTED/NEW loop, iterate `"${!KNOWN_FAILURE_CATEGORY[@]}"` and report
-      any key whose basename appears in `PASSED_SUITE_NAMES`.
-- [ ] In the same block, extract `specs/[A-Za-z0-9_./-]+` tokens from each captured reason, test
+      from the discovered set. *(completed)*
+- [x] Capture the roster `reason` field into a `KNOWN_FAILURE_REASON` map in the existing parse
+      loop (drop the leading underscore on the now-used loop variable). *(completed)*
+- [x] After the existing EXPECTED/NEW loop, iterate `"${!KNOWN_FAILURE_CATEGORY[@]}"` and report
+      any key whose basename appears in `PASSED_SUITE_NAMES`. *(completed)*
+- [x] In the same block, extract `specs/[A-Za-z0-9_./-]+` tokens from each captured reason, test
       each for existence, and for a non-resolving token probe a `specs/archive/`-prefixed sibling,
-      naming it in the finding when it resolves.
-- [ ] Comment the two boundaries: `reason`-field-only scope (an `owner`-only citation is out of
-      scope by design), and the `[FAIL]`-token prohibition.
-- [ ] Read the emitted strings to confirm no `[FAIL]` token and no reachable `exit`/status
-      assignment on either new path.
+      naming it in the finding when it resolves. *(completed: gated on RAN == PASSED union
+      FAILED basenames, not PASSED-only -- see this phase's own deviation note)*
+- [x] Comment the two boundaries: `reason`-field-only scope (an `owner`-only citation is out of
+      scope by design), and the `[FAIL]`-token prohibition. *(completed)*
+- [x] Read the emitted strings to confirm no `[FAIL]` token and no reachable `exit`/status
+      assignment on either new path. *(completed: confirmed via grep over the diff hunk and
+      manual trace; shellcheck and bash -n both clean)*
 
 **Timing**: 1.5 hours
 
