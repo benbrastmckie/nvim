@@ -2,7 +2,7 @@
 
 - **Task**: 843 - Add a Neovim terminal-mode keymap that plays the latest orchestration recap on
   demand, with no involvement from the Claude Code session it is pressed inside.
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/843_nvim_keymap_plays_recap_without_claude_code/reports/01_recap-keymap-research.md
@@ -76,19 +76,20 @@ Every carried figure the dispatch flagged was re-checked at plan time and holds 
 | 2 | 2 | 1 |
 | 3 | 3 | 2 |
 
-### Phase 1: Arbitrary-Text Seam on tts.lua [NOT STARTED]
+### Phase 1: Arbitrary-Text Seam on tts.lua [COMPLETED]
 
 **Goal**: `tts.lua` speaks caller-supplied text through the existing single pipeline, with the
 buffer-read path unchanged and routed through the same code.
 
 **Tasks**:
-- [ ] Re-run the Scope Hypothesis grep below at HEAD before editing.
-- [ ] Widen `M.start` to `M.start(opts)`: `opts = opts or {}`, then
+- [x] Re-run the Scope Hypothesis grep below at HEAD before editing. *(confirmed: exactly one
+      caller, `which-key.lua:909`, zero-argument `toggle()`)*
+- [x] Widen `M.start` to `M.start(opts)`: `opts = opts or {}`, then
       `local text = opts.text or get_text()` where `get_text()` is called today. Leave the
       dependency checks, the empty-text WARN, the job spawn, `chansend` and `chanclose` untouched.
-- [ ] Widen `M.toggle` to `M.toggle(opts)`, forwarding `opts` to `M.start`. Leave `M.is_playing`,
+- [x] Widen `M.toggle` to `M.toggle(opts)`, forwarding `opts` to `M.start`. Leave `M.is_playing`,
       `M.stop`, `M.health` and the `VimLeavePre` cleanup untouched.
-- [ ] Add an LDoc `@param opts {text: string|nil}|nil` comment stating that an omitted or nil
+- [x] Add an LDoc `@param opts {text: string|nil}|nil` comment stating that an omitted or nil
       `opts.text` preserves today's buffer-read behaviour.
 
 **Timing**: 0.5 hours

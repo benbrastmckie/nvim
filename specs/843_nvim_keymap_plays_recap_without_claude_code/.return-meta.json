@@ -1,32 +1,15 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/843_nvim_keymap_plays_recap_without_claude_code/plans/01_recap-keymap-plan.md",
-      "summary": "Light-tier 3-phase plan: tts.lua arbitrary-text seam, claude-scoped <M-r> terminal keymap with term:// cwd resolution, then four source-store caller-claim amendments plus redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a stable research report whose every decision was adopted or deliberately departed from with stated grounds; no further research, revision, or division needed.",
-    "evidence": [
-      "route_verdict in specs/state.json was light_plan, so Plan Tier: light was selected per the stored verdict",
-      "validate-artifact.sh PASSes with one WARN (light-tier size target only)",
-      "plan-file-scope-harvest.sh resolves all 10 declared paths including the __WHOLE_TREE__ sentinel",
-      "every carried figure the dispatch flagged was re-checked at plan time and holds unchanged"
-    ]
+  "status": "in_progress",
+  "started_at": "2026-12-14T00:00:00Z",
+  "artifacts": [],
+  "partial_progress": {
+    "stage": "initializing",
+    "details": "Agent started, beginning work"
   },
-  "memory_candidates": [],
   "metadata": {
-    "session_id": "sess_1797302259_dc9baf_843",
-    "agent_type": "planner-agent",
+    "session_id": "sess_1797302259_dc9baf",
+    "agent_type": "neovim-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 3,
-    "dependency_waves": 3
-  },
-  "next_steps": "Run /orchestrate 843 to execute the plan",
-  "dispatch_seq": 2
+    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"]
+  }
 }

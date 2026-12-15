@@ -165,13 +165,19 @@ local function ensure_cleanup()
   cleanup_registered = true
 end
 
---- Start reading the buffer aloud from the cursor position through end-of-buffer.
+--- Start reading supplied text, or the buffer, aloud.
 ---
 --- No-op (idempotent) if playback is already active. Spawns the `piper | play` pipeline as a
 --- single shell job so `M.stop()` can tear down the whole pipeline with one `jobstop`. Text is
 --- fed to piper's stdin via `chansend`, then `chanclose(stdin)` signals EOF (piper hangs
 --- waiting for input without it).
-function M.start()
+---
+--- @param opts {text: string|nil}|nil opts.text, when given, is spoken instead of reading the
+--- current buffer from the cursor; an omitted or nil opts.text preserves today's buffer-read
+--- behavior.
+function M.start(opts)
+  opts = opts or {}
+
   if M.is_playing() then
     return
   end
@@ -197,7 +203,7 @@ function M.start()
     return
   end
 
-  local text = get_text()
+  local text = opts.text or get_text()
   if text:match("^%s*$") then
     notify("Nothing to read", vim.log.levels.WARN)
     return
@@ -240,12 +246,15 @@ function M.stop()
   notify("Stopped", vim.log.levels.INFO)
 end
 
---- Toggle TTS playback: start reading from the cursor if idle, stop if playing.
-function M.toggle()
+--- Toggle TTS playback: start reading supplied text (or the cursor-forward buffer, when
+--- opts.text is omitted) if idle, stop if playing.
+---
+--- @param opts {text: string|nil}|nil Forwarded to M.start(); see its doc comment.
+function M.toggle(opts)
   if M.is_playing() then
     M.stop()
   else
-    M.start()
+    M.start(opts)
   end
 end
 
