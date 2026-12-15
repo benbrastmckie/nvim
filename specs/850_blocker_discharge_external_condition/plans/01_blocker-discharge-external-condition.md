@@ -237,17 +237,23 @@ single script, carried from the research report and re-confirmed at plan time (l
 
 ---
 
-### Phase 4: Redeploy and Close [NOT STARTED]
+### Phase 4: Redeploy and Close [COMPLETED]
 
 **Goal**: The deployed `.claude/**` tree carries both deliverables and the full gate set is
 satisfied for the invocation.
 
 **Tasks**:
-- [ ] Re-read `git log` first: a sibling task also declares `__WHOLE_TREE__` this cycle.
-- [ ] Run `bash agent-system/extensions/core/scripts/deploy-headless.sh`.
-- [ ] Confirm the deployed `discharge-blocker.sh`, `lib/transient-blocker-lib.sh`, and
-      `orchestrate-cycle-plan.sh` match their source-store copies.
-- [ ] Run the scoped touched-path check over every path this task touched; record the result.
+- [x] Re-read `git log` first: a sibling task also declares `__WHOLE_TREE__` this cycle.
+      *(completed: task 853's own redeploy had already run earlier this cycle, before this
+      task's own phase 1-3 commits landed, so a fresh redeploy here was required)*
+- [x] Run `bash agent-system/extensions/core/scripts/deploy-headless.sh`. *(completed:
+      RESULT=landed_verify_clean, 43 checks/0 failures)*
+- [x] Confirm the deployed `discharge-blocker.sh`, `lib/transient-blocker-lib.sh`, and
+      `orchestrate-cycle-plan.sh` match their source-store copies. *(completed: byte-identical)*
+- [x] Run the scoped touched-path check over every path this task touched; record the result.
+      *(completed: 97 suites selected, 96 passed, 1 EXPECTED/0 NEW failure
+      (test-gate-cache-equivalence.sh, a pre-registered flaky suite unrelated to this task), 0
+      owed)*
 
 **Timing**: 0.5 hours
 
