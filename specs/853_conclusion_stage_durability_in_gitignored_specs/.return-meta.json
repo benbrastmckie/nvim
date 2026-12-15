@@ -1,10 +1,102 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 11,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/853_conclusion_stage_durability_in_gitignored_specs/summaries/01_conclusion-stage-durability-honesty-summary.md",
+      "summary": "Corrected the durability overclaim in conclusion-stage.md Steps 4b/4c and three format files to state the posture-conditional truth, repaired the coupled index-entries.json line_count values, and redeployed clean."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Corrected the durability overclaim at all four source-store document sites (conclusion-stage.md Steps 4b/4c plus the Overview/Approval-Ledger durable phrasing, and the never-gitignored sentence/heading in issue-log.md, events-format.md, dispatch-metrics.md) to state the posture-conditional truth, repaired the coupled index-entries.json line_count values for the four edited entries, and redeployed the .claude/** tree with a clean 43/43 verify-deploy pass."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/context/contracts/conclusion-stage.md",
+    "agent-system/extensions/core/context/formats/issue-log.md",
+    "agent-system/extensions/core/context/formats/events-format.md",
+    "agent-system/extensions/core/context/formats/dispatch-metrics.md",
+    "agent-system/extensions/core/index-entries.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "generate-context-line-counts.sh (and likely other scripts with the same deployed-tree-only guard) refuses to run from the agent-system source-store scripts/ tree by design, because its own '../..' relative-path resolution would land on a bogus repo root there. There is no narrower-than-deploy way to invoke it against freshly-edited source-store content: the only path to a working copy of the tool is running deploy-headless.sh (which itself runs a full-corpus --write pass) and then invoking the deployed .claude/scripts/ copy. A plan step that calls for the narrowed '--write --only PATH[,...]' form on a source-store repository should expect this escalation and treat it as a deviation worth recording, verified safe by git-diffing the regenerated index-entries.json afterward to confirm no unrelated entry (e.g. a concurrent sibling task's own extension index) was swept in by the full-corpus pass.",
+      "category": "PATTERN",
+      "source_artifact": "specs/853_conclusion_stage_durability_in_gitignored_specs/summaries/01_conclusion-stage-durability-honesty-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "generate-context-line-counts",
+        "deploy-headless",
+        "source-store-guard",
+        "line_count-repair",
+        "full-corpus-write"
+      ]
+    },
+    {
+      "content": "On a shared working tree with declared concurrent-sibling territory, a doc-lint 'deployed script content drift' failure naming a path NOT in your own task's file_scope is not automatically a stray/foreign anomaly to halt on: cross-check specs/state.json's active_projects[].file_scope for the sibling task named in your dispatch's concurrent_siblings list first. A sibling's full declared file_scope (from its own plan) can be wider than the narrower per-phase territory snapshot your own dispatch file was composed with, so a path showing as dirty-but-unexplained in your snapshot may still be fully accounted for by the sibling's own broader scope -- confirm via git log (no commits of your own touching it) plus that state.json lookup before reporting it as an anomaly.",
+      "category": "PATTERN",
+      "source_artifact": "specs/853_conclusion_stage_durability_in_gitignored_specs/summaries/01_conclusion-stage-durability-honesty-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "concurrent-siblings",
+        "territory-snapshot",
+        "file_scope",
+        "doc-lint-drift",
+        "foreign-modification-check"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "conclusion-stage.md Steps 4b/4c durability guarantee",
+      "value": "Under the whole-tree specs/ gitignore opt-in, the git-commit-scoped.sh call in Steps 4b/4c of the orchestration conclusion stage reliably exits 8 or 9 (a correctly-classified no-op), and the actual persistence in that posture is the immediately-preceding, unconditional events-append.sh disk write -- discoverable by /telemetry --meta from the same working copy, but not git-preserved and not surviving loss of that working copy.",
+      "predicate": "decision is",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/contracts/conclusion-stage.md"
+    },
+    {
+      "subject": "never-gitignored claims in issue-log.md/events-format.md/dispatch-metrics.md",
+      "value": "The 'it is a normal tracked file and is never gitignored' claim in all three per-task/global JSONL format docs was unconditionally true in prose but actually false under the whole-tree specs/ gitignore opt-in, because a parent-directory .gitignore exclusion at the repo root cannot be re-included by a narrower nested rule inside specs/. Corrected to be posture-conditional and the shared heading renamed from '## Lazy Creation and Never-Gitignored' to '## Lazy Creation and Gitignore Posture' in all three documents consistently.",
+      "predicate": "correction is",
+      "ko_type": "correction",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/context/formats/issue-log.md"
+    },
+    {
+      "subject": "generate-context-line-counts.sh source-store guard",
+      "value": "generate-context-line-counts.sh refuses to run from agent-system/extensions/<ext>/scripts/ (the source store) with a hard error, because its own relative-path resolution assumes a deployed scripts/ tree (.claude/scripts/ or .opencode/scripts/) and would otherwise resolve ../.. to a bogus repo root. The narrowed '--write --only PATH[,...]' form therefore cannot be invoked directly against source-store edits without first redeploying.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/generate-context-line-counts.sh"
+    },
+    {
+      "subject": "deploy-headless.sh full-corpus line_count write is safe when isolated edits are in flight",
+      "value": "Measured directly on a shared working tree carrying a concurrent sibling task's own uncommitted edits (task 850's transient-blocker-lib.sh/validate-handoff.sh, scripts not context docs): running deploy-headless.sh's full-corpus generate-context-line-counts.sh --write pass changed exactly the four index-entries.json entries corresponding to this task's own edited context documents, with zero unrelated entries touched -- confirmed via git diff immediately after. A full-corpus line_count write is not inherently unsafe under concurrency when the sibling's in-flight edits are to scripts rather than context/*.md documents, since only the latter feed index-entries.json's line_count field.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8,
+      "source_loc": "agent-system/extensions/core/index-entries.json"
+    },
+    {
+      "subject": "concurrent sibling territory snapshot can be narrower than the sibling's own full file_scope",
+      "value": "A dispatch's own Territory block lists each concurrent sibling's file_scope as captured at that sibling's own dispatch-composition time (often just its current phase's declared scope), which can be a strict subset of that sibling task's full, plan-declared file_scope recorded in specs/state.json. A path showing deployed-vs-source drift from a sibling's in-flight edit may legitimately fall outside the Territory snapshot's listed scope while still being fully explained by the sibling's broader state.json file_scope -- cross-check state.json before treating an unexplained dirty path as a foreign/stray anomaly.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797321344_ddafec",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
-  },
-  "dispatch_seq": 11
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 2,
+    "phases_total": 2
+  }
 }

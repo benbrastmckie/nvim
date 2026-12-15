@@ -13,7 +13,7 @@ next_project_number: 861
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846,847,849,850,851,852,853,854,855,858,860 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846,847,849,850,851,852,854,855,858,860 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845,848,856,859 | 480,530,533,552,559,593,670,718,745,747,833,840,854,855,858 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,755,798,817,857 | 561,566,594,719,728,754,797,815,856 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | core-agent-system, neovim, agent-system |
@@ -32,7 +32,6 @@ next_project_number: 861
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
 852 [PLANNED] — Normalise issue-log class values so the conclusion stage's...
-853 [IMPLEMENTING] — State what durability the conclusion stage offers where specs...
 854 [PLANNED] — Stop verify-touched.sh passing silently when it selects no suites
   └─ 848 [NOT STARTED] — Add a verify-touched.sh suite mapping for .nix paths so a Nix...
 860 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
@@ -413,12 +412,13 @@ BATCH WITH THE NIX SUITE-MAPPING TASK, DO NOT RUN ALONE. That task and this one 
 ---
 
 ### 853. State what durability the conclusion stage offers where specs is gitignored
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 - **Research**: [853_conclusion_stage_durability_in_gitignored_specs/reports/01_conclusion-stage-gitignored-durability.md]
 - **Plan**: [853_conclusion_stage_durability_in_gitignored_specs/plans/01_conclusion-stage-durability-honesty.md]
+- **Summary**: [853_conclusion_stage_durability_in_gitignored_specs/summaries/01_conclusion-stage-durability-honesty-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 

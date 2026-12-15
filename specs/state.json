@@ -9070,7 +9070,7 @@
     {
       "project_number": 853,
       "project_name": "conclusion_stage_durability_in_gitignored_specs",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "title": "State what durability the conclusion stage offers where specs is gitignored",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.\n\nEvery git-commit-scoped.sh call in conclusion-stage Steps 4b and 4c is a reported no-op in a repository that gitignores its specs tree (\"not committing -- every positive pathspec was gitignored\", Verified Finding V13).\n\nNothing is broken and the scripts report the condition honestly, but the durable evidence trail the stage exists to produce -- events.jsonl, .decisions.json, state.json -- is never committed in such a repository, while the contract reads as though the commit steps persist something and names /telemetry --meta as the later consumer of exactly that trail.\n\nDELIVERABLE: this is a contract-honesty change, NOT a behaviour change. State what the conclusion stage actually guarantees in a configuration where specs is gitignored.",
@@ -9094,10 +9094,15 @@
           "path": "specs/853_conclusion_stage_durability_in_gitignored_specs/plans/01_conclusion-stage-durability-honesty.md",
           "type": "plan",
           "summary": "Light-tier two-phase plan: correct the durability overclaims in conclusion-stage.md Steps 4b/4c plus three format files and repair the coupled index-entries.json line_count, then redeploy and close."
+        },
+        {
+          "path": "specs/853_conclusion_stage_durability_in_gitignored_specs/summaries/01_conclusion-stage-durability-honesty-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering both phases, the one plan deviation (full-corpus line_count write instead of the narrowed form), and full verification detail."
         }
       ],
       "created": "2026-12-15T06:26:11Z",
-      "last_updated": "2026-12-15T08:20:08Z",
+      "last_updated": "2026-12-15T08:49:14Z",
       "session_id": "sess_1797321344_ddafec",
       "audit_verdict": {
         "proposal": {
@@ -9146,7 +9151,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 8
-      }
+      },
+      "completion_summary": "Corrected the durability overclaim at all four source-store document sites (conclusion-stage.md Steps 4b/4c plus the Overview/Approval-Ledger durable phrasing, and the never-gitignored sentence/heading in issue-log.md, events-format.md, dispatch-metrics.md) to state the posture-conditional truth, repaired the coupled index-entries.json line_count values for the four edited entries, and redeployed the .claude/** tree with a clean 43/43 verify-deploy pass."
     },
     {
       "project_number": 854,
