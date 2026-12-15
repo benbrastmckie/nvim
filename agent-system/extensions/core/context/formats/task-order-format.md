@@ -135,6 +135,32 @@ Topic values should be lowercase kebab-case strings (e.g., `lsp-integration`, `a
 
 **Note**: Topic assignment is the responsibility of the project's task-creation commands (e.g., `/task`, `/meta`, `/fix-it`). No heuristic is provided in `generate-task-order.sh` itself; heuristics are project-specific and should be implemented in the project's tool integration layer.
 
+#### Roster Agreement and the One-Topic-Per-Concept Rule
+
+`active_topics` is the project's canonical roster, not a second enumeration to be copied into a
+cross-project template — a hardcoded list here would go stale within days as tasks are created,
+folded, and archived. The invariant: every topic value a live task entry carries appears in
+`active_topics`, and every value in `active_topics` is carried by at least one live task entry.
+Both directions matter — a value present in one and absent from the other is a reconciliation
+defect, not a rendering nuance.
+
+Two candidate topic strings naming what looks like one body of work are one topic unless a
+mechanical rule can tell them apart — a path-heuristic row (see the Mode C table in
+`topic-assignment-pattern.md`), a per-task-type routing split, or an equivalent discriminator a
+task-creation command can actually apply. Absent such a rule, introducing a second string for
+the same concept produces an undocumented, unenforceable split: every subsequent assignment
+becomes a guess, and the two topics' task records tend to converge in shape over time rather than
+diverge.
+
+**Worked example**: this repository carried both `agent-system` and `core-agent-system`, two
+strings naming closely related orchestration-layer work, with no file under the deployed context
+tree stating what distinguished them and no per-task-type routing split, Mode C row, or other
+mechanical rule that could. The two topics' task records were visibly near-identical in shape —
+single-fix validator, gate, and waiter-contract items appeared under both — and `core-agent-system`
+tracked no distinction any discriminator reproduced. The ruling: the split was stale, so
+`core-agent-system` folded into `agent-system`, and `active_topics` was reconciled against the
+live-entry set until both directions of the invariant held exactly.
+
 ---
 
 ## Dependency Waves Section

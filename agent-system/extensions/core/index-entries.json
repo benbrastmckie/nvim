@@ -479,7 +479,7 @@
       "domain": "core",
       "subdomain": "formats",
       "summary": "Task ordering and dependency format",
-      "line_count": 441,
+      "line_count": 467,
       "keywords": [
         "format",
         "task",
@@ -3369,7 +3369,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Topic assignment pattern for classifying and grouping tasks by subject area",
-      "line_count": 305,
+      "line_count": 312,
       "keywords": [
         "topic",
         "classification",

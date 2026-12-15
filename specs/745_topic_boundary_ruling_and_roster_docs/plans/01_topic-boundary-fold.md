@@ -116,17 +116,17 @@ with no schema or code change; the selector was run once over both declared path
 
 ---
 
-### Phase 2: Record the flat-roster rule in the source store [NOT STARTED]
+### Phase 2: Record the flat-roster rule in the source store [COMPLETED]
 
 **Goal**: Both doc targets state the rule, so a grep for either topic name under
 `agent-system/**` resolves to a stated rule rather than zero hits.
 
 **Tasks**:
-- [ ] In `task-order-format.md`'s `### Topic Taxonomy` section (confirmed present at plan time, line 121), add a subsection stating: `active_topics` is the project's canonical roster and must agree exactly with the topics task entries carry; and two candidate topic strings for what looks like one body of work are one topic unless a mechanical rule (a Mode C heuristic row, a per-task-type routing split, or equivalent) can tell them apart. Cite this repository's `agent-system` / `core-agent-system` case as the worked example with its grounds, and leave the existing no-global-taxonomy prose unmodified.
-- [ ] In `topic-assignment-pattern.md`, add a short note under `### Path heuristic table` recording that the heuristic is deliberately path-only, assigns by path with no topic-boundary judgment, and emits exactly one topic for agent-system-layer work by design — consistent with a flat roster, requiring no output change.
-- [ ] Authoring constraints for both edits: no task numbers (`rules/no-task-references-in-deliverables.md`) and no record-versioning phrasing — no "formerly", "no longer", "previously", "supersedes", "was folded from". State the rule and grounds as current design.
-- [ ] Review both files' registration descriptions against the new content and state a conclusion for each: the two `index-entries.json` `summary` fields, and the extension `README.md` row — confirmed at plan time that `agent-system/extensions/core/README.md` carries no row for either file, so there is none to update; record that conclusion rather than assuming it.
-- [ ] Regenerate the coupled `line_count` fields: `bash .claude/scripts/generate-context-line-counts.sh --write` (writes the source `index-entries.json`, never the deployed index).
+- [x] In `task-order-format.md`'s `### Topic Taxonomy` section (confirmed present at plan time, line 121), add a subsection stating: `active_topics` is the project's canonical roster and must agree exactly with the topics task entries carry; and two candidate topic strings for what looks like one body of work are one topic unless a mechanical rule (a Mode C heuristic row, a per-task-type routing split, or equivalent) can tell them apart. Cite this repository's `agent-system` / `core-agent-system` case as the worked example with its grounds, and leave the existing no-global-taxonomy prose unmodified. *(completed: new "Roster Agreement and the One-Topic-Per-Concept Rule" subsection added)*
+- [x] In `topic-assignment-pattern.md`, add a short note under `### Path heuristic table` recording that the heuristic is deliberately path-only, assigns by path with no topic-boundary judgment, and emits exactly one topic for agent-system-layer work by design — consistent with a flat roster, requiring no output change. *(completed)*
+- [x] Authoring constraints for both edits: no task numbers (`rules/no-task-references-in-deliverables.md`) and no record-versioning phrasing — no "formerly", "no longer", "previously", "supersedes", "was folded from". State the rule and grounds as current design. *(completed: check-task-references.sh clean; added-lines grep for the forbidden phrases returned nothing)*
+- [x] Review both files' registration descriptions against the new content and state a conclusion for each: the two `index-entries.json` `summary` fields, and the extension `README.md` row — confirmed at plan time that `agent-system/extensions/core/README.md` carries no row for either file, so there is none to update; record that conclusion rather than assuming it. *(completed: both summary fields remain accurate as-is; README.md confirmed to carry no row for either file at implementation time)*
+- [x] Regenerate the coupled `line_count` fields: `bash .claude/scripts/generate-context-line-counts.sh --write` (writes the source `index-entries.json`, never the deployed index). *(completed: core 191/191 exact, 0 changed on final pass)*
 
 **Timing**: 60 minutes
 

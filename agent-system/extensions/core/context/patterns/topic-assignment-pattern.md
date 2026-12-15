@@ -224,6 +224,13 @@ variant as the universal fallback instead of silently assigning `topic=""`.**
 | `home/` or `modules/` (nix) | `nix-config` |
 | other | *(routes to Mode A universal fallback — see below)* |
 
+**Deliberately path-only, by design**: this table makes no topic-boundary judgment and resolves
+`.claude/`/`specs/` paths to the single string `agent-system` — it has no row, and is not meant
+to grow one, for a second topic naming the same orchestration-layer concept. A flat roster (one
+topic per concept, documented in `task-order-format.md`'s Topic Taxonomy section) requires no
+change here: the heuristic already emits exactly one topic for agent-system-layer work, which is
+the behavior a flat roster needs.
+
 ### Canonical bash
 
 ```bash
