@@ -23,12 +23,12 @@ next_project_number: 861
 
 ### Core Agent System
 
-480 [NOT STARTED] — Advisory detector for research tasks stranded at RESEARCHED...
+480 [RESEARCHING] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
-605 [NOT STARTED] — Flag an advisory known-failures roster row whose named suite...
-745 [RESEARCHED] — Rule on the agent-system / core-agent-system topic boundary...
-757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
-768 [NOT STARTED] — Port the test-suite git guard into core common.sh
+605 [RESEARCHING] — Flag an advisory known-failures roster row whose named suite...
+745 [PLANNING] — Rule on the agent-system / core-agent-system topic boundary...
+757 [RESEARCHED] — Fix backlog-prompt-filter.sh passing its proposals document...
+768 [RESEARCHING] — Port the test-suite git guard into core common.sh
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
 860 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
@@ -71,8 +71,8 @@ next_project_number: 861
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-837 [NOT STARTED] — Diagnose and contain relative-path writes that reach the...
-838 [NOT STARTED] — Discriminate a context-exhausted dispatch from an abandoned...
+837 [RESEARCHING] — Diagnose and contain relative-path writes that reach the...
+838 [RESEARCHING] — Discriminate a context-exhausted dispatch from an abandoned...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
   └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
@@ -822,7 +822,7 @@ DONE WHEN the cross-repository case is demonstrated end to end by a real push au
 ---
 
 ### 838. Discriminate context exhaustion from abandoned wait
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
@@ -866,7 +866,7 @@ DONE WHEN a context-exhausted dispatch and an abandoned-wrap-up dispatch produce
 ---
 
 ### 837. Scratch write isolation relative path after cd
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
@@ -1574,7 +1574,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 
 ### 797. A command that answers which batch to run next, scoped to a goal and ranked by priority
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #745 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #745 (planning)
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 745, Task 789
@@ -1673,7 +1673,7 @@ VERIFY: REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/measure-eager
 ---
 
 ### 768. Port the test-suite git guard into core common.sh
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -1735,10 +1735,11 @@ DONE WHEN
 ---
 
 ### 757. Fix backlog prompt filter arg strlen
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
+- **Research**: [757_fix_backlog_prompt_filter_arg_strlen/reports/01_arg-strlen-fail-closed-fix.md]
 
 **Description**: Fix backlog-prompt-filter.sh passing its proposals document as a command-line argument, which exceeds MAX_ARG_STRLEN and fails the filter closed on any mature backlog
 
@@ -1950,7 +1951,7 @@ Three closed records in this repository, cited by slug:
 ---
 
 ### 745. Rule on the agent-system / core-agent-system topic boundary and document it or fold the split
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -2847,7 +2848,7 @@ TERRITORY CONTENTION: none. No open record in this repository declares
 ---
 
 ### 605. Flag an advisory known-failures roster row whose named suite now passes
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 476, Task 523, Task 586, Task 604
@@ -3681,7 +3682,7 @@ a blanket flag instruction. (5) No condition duplicates existing Condition 1 or 
 
 ### 566. Document that the validate-state.sh cycle check requires --deep at every call site that specifies it
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #480 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #480 (researching)
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 452, Task 480
@@ -4933,7 +4934,7 @@ Whichever is chosen, preserve: the exact-key (not fuzzy) dedup semantics for the
 
 ### 480. Advisory detector for research tasks stranded at RESEARCHED with artifacts but no named landing target
 - **Effort**: low
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 479

@@ -1,0 +1,46 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/757_fix_backlog_prompt_filter_arg_strlen/reports/01_arg-strlen-fail-closed-fix.md",
+      "summary": "Confirms and live-reproduces the MAX_ARG_STRLEN defect in backlog-prompt-filter.sh, verifies the slurpfile fix resolves it, audits sibling scripts, and identifies the existing test suite to extend."
+    }
+  ],
+  "next_steps": "Run /orchestrate 757 to create implementation plan",
+  "landing_target": {
+    "resolved": true,
+    "kind": "library-module",
+    "target": "agent-system/extensions/core/scripts/backlog-prompt-filter.sh",
+    "obstruction": null
+  },
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Single confirmed two-line fix in one script, live-reproduced and live-verified; remaining work is a small regression test addition and an optional low-risk sibling fix, with no architectural ambiguity left to resolve.",
+    "evidence": [
+      "root cause confirmed by direct code read (backlog-prompt-filter.sh:294-300)",
+      "failure reproduced live against the unmodified script with a synthetic oversized document",
+      "suggested fix verified live against a patched copy: exit 0, well-formed output",
+      "sibling audit completed across every --argjson/--arg call site in the scripts directory",
+      "existing regression-test suite (test-backlog-prompt-filter.sh) identified as the extension point, no new test infra needed"
+    ]
+  },
+  "dispatch_seq": 29,
+  "metadata": {
+    "session_id": "sess_1797355291_160d2b_757",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 4
+  },
+  "memory_candidates": [
+    {
+      "content": "A jq invocation that mixes --argjson for a whole corpus-scaled document with --slurpfile <(process substitution) for sibling documents in the SAME invocation is a latent MAX_ARG_STRLEN hazard: --argjson places the full JSON text on argv (bounded by the fixed, non-configurable 32*PAGE_SIZE = 131072-byte Linux per-argument cap), while --slurpfile with process substitution passes only a short /dev/fd path with no size ceiling. The fix is always to match the already-present --slurpfile sibling pattern: `--slurpfile x_arr <(printf '%s' \"$X_DOC\")` plus `$x_arr[0][]` in the jq program, never raising ulimit (ARG_MAX is a different, much larger limit and is never the actual constraint here).",
+      "category": "PATTERN",
+      "source_artifact": "specs/757_fix_backlog_prompt_filter_arg_strlen/reports/01_arg-strlen-fail-closed-fix.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["jq", "MAX_ARG_STRLEN", "argjson", "slurpfile", "argument list too long", "fail-closed"]
+    }
+  ],
+  "modified_files": []
+}
