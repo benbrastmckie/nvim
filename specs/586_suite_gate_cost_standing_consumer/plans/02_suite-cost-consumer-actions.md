@@ -1,7 +1,7 @@
 # Implementation Plan: Task #586
 
 - **Task**: 586 - Suite/gate wall-clock cost standing consumer
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 7 hours
 - **Dependencies**: None blocking. Two concurrent siblings (604, 624) share this cycle's working
   tree; their declared `file_scope` sets are disjoint from this plan's — see Territory below.
