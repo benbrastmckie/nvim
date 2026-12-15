@@ -43,7 +43,7 @@ TERMINAL MODE KEYBINDINGS                      | DESCRIPTION
                                                 | output half a page, wherever the input
                                                 | cursor is
 <M-h>, <M-l>, <M-Left>, <M-Right>              | Resize terminal window horizontally
-<M-r>                                          | Claude Code terminals only: play the latest
+<C-q>                                          | Claude Code terminals only: play the latest
                                                 | orchestration recap (press again to stop)
 
 ----------------------------------------------------------------------------------
@@ -316,11 +316,22 @@ function M.setup()
     -- Recap playback: scoped to the `claude` label only (not global like <C-t>/<M-*> above),
     -- since the feature's whole point is "inside a Claude Code terminal" -- a global map would
     -- also fire inside opencode/sf1/sf1_dev/aerc terminals, none of which relate to the recap
-    -- feature and some of which reserve Alt-letter combinations for their own app (e.g. sf1's
-    -- readline emacs keymap). A separate `if` here, rather than folding into the <C-hjkl> label
-    -- chain above, keeps that chain's one concern (window-nav vs. app passthrough) undisturbed.
+    -- feature and some of which reserve keys for their own app (e.g. sf1's readline emacs
+    -- keymap, where <C-q> is not bound but neighbouring control keys carry real bindings).
+    -- A separate `if` here, rather than folding into the <C-hjkl> label chain above, keeps that
+    -- chain's one concern (window-nav vs. app passthrough) undisturbed.
+    --
+    -- <C-q> is the ONLY Ctrl-letter free on both sides. Claude Code's Chat context binds
+    -- essentially every other one (a b c d e g j k l n o p r s t u v w y z, the <C-x> chord
+    -- prefix, and the reserved c d m [ i h); <C-f> is free in Chat but bound in Claude Code's
+    -- agent view, so taking it here would swallow that. <C-q> is unbound by Claude Code and
+    -- unused in terminal mode anywhere in this config. Its one theoretical risk is XON/XOFF
+    -- flow control, which does not apply: Neovim's own tty is in raw mode (IXON cleared), and
+    -- this buffer-local map consumes the key before it reaches the terminal's line discipline.
+    -- If a future terminal/protocol setup does swallow it, <M-u> is the vetted fallback --
+    -- right-hand, and free in both this config and Claude Code's Chat context.
     if label == "claude" then
-      buf_map(0, "t", "<M-r>", "<Cmd>lua require('neotex.config.keymaps')._play_recap()<CR>",
+      buf_map(0, "t", "<C-q>", "<Cmd>lua require('neotex.config.keymaps')._play_recap()<CR>",
         "Play latest orchestration recap")
     end
   end

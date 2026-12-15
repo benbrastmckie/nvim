@@ -7,7 +7,7 @@
 #
 # BINDING CONSTRAINT: this script is invoked by (a) the conclusion stage's `--write` call
 # (non-fatal: a failure there warns on stderr and the stage proceeds unchanged), (b) the
-# user-only `/recap` command's default speak-mode call, and (c) the Neovim `<M-r>` terminal-mode
+# user-only `/recap` command's default speak-mode call, and (c) the Neovim `<C-q>` terminal-mode
 # keymap scoped to Claude Code terminals (lua/neotex/config/keymaps.lua), which invokes this
 # script's default mode with `TTS_ENABLED=0` -- text-only, audio suppressed -- so the resolved
 # recap text can be spoken through Neovim's own tts.lua pipeline instead. Nothing on the

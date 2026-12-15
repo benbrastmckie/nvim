@@ -203,7 +203,7 @@ utterance. The cooldown is keyed by `WEZTERM_PANE`, so concurrent panes never su
 other, and every file operation degrades to "cooldown never engages" on failure (announcing is
 the fail-open direction, never silence).
 
-### The Arbitrary-Text Speaking Path (/recap and the `<M-r>` keymap)
+### The Arbitrary-Text Speaking Path (/recap and the `<C-q>` keymap)
 
 Alongside `tts-notify.sh`'s fixed-vocabulary lifecycle/Stop/interactive utterances above, a
 second, arbitrary-text speaking path exists: `orchestrate-recap.sh`, which reads free-form prose
@@ -212,13 +212,13 @@ backs two direct callers: the user-only `/recap` command, which runs the script 
 speak mode and lets it speak the text itself through its own piper invocation (reusing the same
 documented invocation shape and the same `TTS_ENABLED`/`PIPER_VOICE` environment-variable
 conventions as `tts-notify.sh` above, subject to the same no-second-engine rule); and the Neovim
-`<M-r>` terminal-mode keymap, scoped to Claude Code terminals (`lua/neotex/config/keymaps.lua`),
+`<C-q>` terminal-mode keymap, scoped to Claude Code terminals (`lua/neotex/config/keymaps.lua`),
 which instead runs the script with `TTS_ENABLED=0` so it only prints the resolved text and never
 reaches piper itself, then speaks that captured text through Neovim's own `tts.lua` pipeline
 (the same `piper | play`/`pw-play` job `<leader>vl` uses) — one pipeline, the script's own
 resolution ladder untouched either way. Unlike `tts-notify.sh`, neither caller is ever invoked by
 the orchestration itself: an orchestration only ever writes a recap file and recommends `/recap`
-by name; speaking only happens when a person runs `/recap` or presses `<M-r>` inside a Claude
+by name; speaking only happens when a person runs `/recap` or presses `<C-q>` inside a Claude
 Code terminal.
 
 ### Troubleshooting

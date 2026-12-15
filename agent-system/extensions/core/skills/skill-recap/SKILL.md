@@ -15,7 +15,7 @@ it.
 An orchestration never plays audio by itself. `/orchestrate`'s conclusion stage only writes a
 recap file and recommends this command by name; nothing on the orchestration path ever invokes
 piper, paplay, or any other audio sink. Speaking is always a separate, directly-invoked step —
-this skill's own user-invoked speak-mode call, or the Neovim `<M-r>` terminal-mode keymap
+this skill's own user-invoked speak-mode call, or the Neovim `<C-q>` terminal-mode keymap
 (scoped to Claude Code terminals; see `lua/neotex/config/keymaps.lua`), which shells out to
 `orchestrate-recap.sh` with `TTS_ENABLED=0` and speaks the captured text through Neovim's own
 `tts.lua` pipeline instead of piper/paplay directly — never anything the orchestration itself
