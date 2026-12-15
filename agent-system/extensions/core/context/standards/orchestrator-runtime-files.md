@@ -321,6 +321,7 @@ was written.
 | `shared_paths` | array of strings | the members of `paths` that a commit outside the task also touched between the task's first attributed commit and its end commit. A non-empty value means the task's work in those files cannot be separated from another writer's by path |
 | `phases` | array of objects | `{phase, name}` for each completed phase heading of the task's plan, `phase` a string |
 | `source_store_commits` | array of objects | `{repository, commit}` for each commit the dispatch reported in a second repository; recorded, never verified here |
+| `v4` | object | `{disposition, reason}`. `disposition` is `blob_equality` when every path of `paths` is blob-identical between the tip and `end_commit` (including vacuously, for an empty `paths`), or `exemption` when at least one path diverged but every net-added line of the task's own diff over each diverged path survives verbatim at the tip -- the divergence is then attributable entirely to other tasks' non-conflicting edits. `reason` is a human-readable account of which applied and, for an exemption, which paths and offending commits it covers. Always populated, on both dispositions |
 
 A re-run for a task whose recorded `end_commit` is still its end commit appends nothing. The
 reviewable unit of a task is its `commits` list, not a range: the integration branch interleaves

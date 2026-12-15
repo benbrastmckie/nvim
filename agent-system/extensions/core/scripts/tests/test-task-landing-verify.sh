@@ -328,6 +328,36 @@ expect_rc "the sibling whose paths are untouched still lands" 0
 
 # =====================================================================
 echo ""
+echo "--- positive V4: a foreign commit appends to a task's path after its end commit ---"
+d="$(mkrepo)"; seed "$d"
+echo appended >> "$d/src/a.txt"
+commit "$d" "core: append a line" src/a.txt
+foreign="$(git -C "$d" rev-parse --short HEAD)"
+weaken "$d" V4
+verify "$d" 1 --check
+expect_rc "OBSERVED-FAILING: with V4 disabled the appended path is not refused" 0
+restore "$d"
+verify "$d" 1
+expect_rc "a path whose own added content survives verbatim at the tip passes by exemption" 0
+expect_out "the pass line names the exemption, not plain blob equality" "LANDING-EXEMPT"
+expect_out "the exemption names the path" "src/a.txt"
+expect_out "the exemption names the offending (non-conflicting) commit" "$foreign core: append a line"
+p1="$(jq -c '.landing_proofs[] | select(.task_number == 1)' "$(record_of "$d")")"
+[ "$(jq -r '.v4.disposition' <<<"$p1")" = "exemption" ] \
+  && common_test_pass "the proof records the V4 exemption disposition" \
+  || common_test_fail "the proof records the V4 exemption disposition" "  got $(jq -c '.v4' <<<"$p1")"
+[ -n "$(jq -r '.v4.reason' <<<"$p1")" ] \
+  && common_test_pass "the proof's v4 object carries a non-empty reason" \
+  || common_test_fail "the proof's v4 object carries a non-empty reason"
+verify "$d" 2
+expect_rc "the sibling whose paths are untouched still lands via plain blob equality" 0
+p2="$(jq -c '.landing_proofs[] | select(.task_number == 2)' "$(record_of "$d")")"
+[ "$(jq -r '.v4.disposition' <<<"$p2")" = "blob_equality" ] \
+  && common_test_pass "an undiverged task's proof still records plain blob_equality" \
+  || common_test_fail "an undiverged task's proof still records plain blob_equality" "  got $(jq -c '.v4' <<<"$p2")"
+
+# =====================================================================
+echo ""
 echo "--- negative V1: commits stranded on a detached HEAD ---"
 d="$(mkrepo)"
 echo 1a > "$d/src/a.txt"; commit "$d" "task 1 phase 1: a" src/a.txt

@@ -45,7 +45,11 @@
 #                    (BATCH_ADMISSION_STATE_TERRITORY in lib/batch-admission-lib.sh).
 #   V4  blob equality  For every path of the set, the blob at the branch tip equals the blob at
 #                    the task's end commit. A mismatch refuses and names the commits that
-#                    touched the path after the end commit.
+#                    touched the path after the end commit UNLESS every net-added line of the
+#                    task's own diff over that path survives verbatim at the tip, in which case
+#                    V4 grants an EXEMPTION instead of refusing -- the divergence is attributable
+#                    entirely to other tasks' non-conflicting edits. The proof's `v4` field
+#                    records which disposition (`blob_equality` or `exemption`) applied and why.
 #   V5  nothing left behind  No path of the set, and no reported modified path inside the
 #                    repository and outside the state territory, differs between the working
 #                    tree and the tip (untracked reported files included). Reported paths can
@@ -141,6 +145,10 @@ SPECS_DIR="${PROJECT_ROOT}/specs"
 STATE_FILE="${SPECS_DIR}/state.json"
 
 g() { git -c core.quotePath=false --literal-pathspecs "$@"; }
+
+# The canonical empty-tree object: used as the "parent" of a root commit when computing a
+# path's net-added-line set for the V4 exemption below.
+EMPTY_TREE="4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
 # in_territory <path> -- 0 when <path> is a state-territory member or lies under one.
 in_territory() {
@@ -261,6 +269,7 @@ fi
 
 # --- V3: path set, and the end commit --------------------------------------------------------
 declare -A path_seen=()
+declare -A path_first_commit=()
 paths=()
 end_commit=""
 for sha in "${own[@]}"; do
@@ -271,6 +280,7 @@ for sha in "${own[@]}"; do
     touched_outside="true"
     if [ -z "${path_seen[$p]:-}" ]; then
       path_seen[$p]=1
+      path_first_commit[$p]="$sha"
       paths+=("$p")
     fi
   done < <(git diff-tree --root --no-commit-id --name-only -r -z "$sha" 2>/dev/null)
@@ -298,6 +308,34 @@ if [ -n "$existing" ]; then
 fi
 
 # --- V4: blob equality between the tip and the end commit ------------------------------------
+v4_disposition="blob_equality"
+if [ "${#paths[@]}" -eq 0 ]; then
+  v4_reason="the task's path set is empty, so V4 holds vacuously."
+else
+  v4_reason="every path of the task's set is blob-identical between the tip of '${integration_branch}' and the task's end commit ${end_commit:0:12}."
+fi
+# v4_path_intact <path> -- 0 when every net-added line of the task's own diff over <path>, from
+# the parent of the task's first commit touching it through $end_commit, is present verbatim in
+# the blob at $tip (grep -qxF: full-line match only). An empty net-added-line set is vacuously
+# intact -- the task contributed nothing there to lose.
+v4_path_intact() {
+  local p="$1" first_sha parent_sha line added tip_blob
+  first_sha="${path_first_commit[$p]:-}"
+  [ -n "$first_sha" ] || return 1
+  parent_sha="$(g rev-parse -q --verify "${first_sha}^" 2>/dev/null || true)"
+  [ -n "$parent_sha" ] || parent_sha="$EMPTY_TREE"
+  tip_blob="$(g show "${tip}:${p}" 2>/dev/null || true)"
+  while IFS= read -r line; do
+    case "$line" in
+      '+++'*) continue ;;
+      '+'*) added="${line#+}" ;;
+      *) continue ;;
+    esac
+    [ -n "$added" ] || continue
+    grep -qxF -- "$added" <<<"$tip_blob" || return 1
+  done < <(g diff --no-renames "$parent_sha" "$end_commit" -- "$p" 2>/dev/null)
+  return 0
+}
 if [ "${#paths[@]}" -gt 0 ]; then
   mismatched=()
   while IFS= read -r -d '' p; do
@@ -305,10 +343,18 @@ if [ "${#paths[@]}" -gt 0 ]; then
   done < <(g diff --no-renames --name-only -z "$end_commit" "$tip" -- "${paths[@]}" 2>/dev/null)
   if [ "${#mismatched[@]}" -gt 0 ]; then
     detail=""
+    intact="true"
     for p in "${mismatched[@]}"; do
       offenders="$(g log --format='%h %s' "${end_commit}..${tip}" -- "$p" 2>/dev/null | paste -sd';' - | sed 's/;/; /g')"
       detail="${detail:+${detail} | }${p} <- ${offenders:-no commit found}"
+      v4_path_intact "$p" || intact="false"
     done
+    if [ "$intact" = "true" ]; then
+      v4_disposition="exemption"
+      v4_reason="${#mismatched[@]} path(s) differ from the task's end commit ${end_commit:0:12}, but every net-added line of the task's own diff over each is present verbatim at the tip of '${integration_branch}', so the divergence is attributable entirely to other tasks' non-conflicting edits: ${detail}"
+      echo "LANDING-EXEMPT task ${task_number} [V4 blob equality]: ${#mismatched[@]} path(s) of the task differ between the tip of '${integration_branch}' and the task's end commit ${end_commit:0:12}, but the task's own added content was verified intact at the tip for each: ${detail}." >&2
+    fi
+    [ "$intact" = "true" ] ||
     refuse 12 "V4 blob equality" "${#mismatched[@]} path(s) of the task differ between the tip of '${integration_branch}' and the task's end commit ${end_commit:0:12}, changed afterwards by: ${detail}. No ref was changed. Remedy: reconcile the named commit(s) with the task's work in a new commit under the task's subject convention, then re-run."
   fi
 fi
@@ -401,9 +447,11 @@ proof="$(jq -n -c \
   --argjson commits "$(json_array "${own[@]}")" --arg end "$end_commit" --arg tip "$tip" \
   --argjson paths "$(json_array "${paths[@]}")" --argjson shared "$(json_array "${shared[@]}")" \
   --argjson phases "$phases" --argjson ssc "$source_store_commits" \
+  --arg v4d "$v4_disposition" --arg v4r "$v4_reason" \
   '{task_number: $task, session_id: $session, landed_at: $landed, integration_branch: $branch,
     commits: $commits, end_commit: $end, tip_at_verification: $tip, paths: $paths,
-    shared_paths: $shared, phases: $phases, source_store_commits: $ssc}' 2>/dev/null || true)"
+    shared_paths: $shared, phases: $phases, source_store_commits: $ssc,
+    v4: {disposition: $v4d, reason: $v4r}}' 2>/dev/null || true)"
 
 appended=""
 [ -n "$proof" ] && appended="$(batch_admission_append_landing_proof "$record" "$proof")"

@@ -5,7 +5,7 @@
     {
       "project_number": 764,
       "project_name": "landing_verify_gitignored_specs_exemption",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "topic": "agent-system-git-surface",
       "title": "Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 attribution and V4 blob-equality predicates",
@@ -23,7 +23,7 @@
         "specs/state.json"
       ],
       "created": "2026-12-05T03:22:26-08:00",
-      "last_updated": "2026-12-15T00:18:10Z",
+      "last_updated": "2026-12-15T00:18:38Z",
       "session_id": "sess_1797292372_cc5551",
       "artifacts": [
         {
@@ -79,8 +79,8 @@
       },
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 2,
-        "consumed_seq": 36
+        "overrides": 3,
+        "consumed_seq": 37
       },
       "abandoned": "2026-12-10T23:17:28Z"
     },

@@ -1,7 +1,7 @@
 # Implementation Plan: Task #764
 
 - **Task**: 764 - Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 attribution and V4 blob-equality predicates
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: None (803 is landed; its ruling scopes this plan, it does not block it)
 - **Research Inputs**: specs/764_landing_verify_gitignored_specs_exemption/reports/02_v4-blob-equality-exemption-and-v2-scope-conflict.md
@@ -88,40 +88,49 @@ proof reader; `git push` and PR creation (`rules/pr-prohibition.md`).
 | 2 | 2 | 1 |
 | 3 | 3 | 2 |
 
-### Phase 1: V4 Content-Presence Exemption, Proof Disposition, and Controls [NOT STARTED]
+### Phase 1: V4 Content-Presence Exemption, Proof Disposition, and Controls [COMPLETED]
 
 **Goal**: The predicate grants a V4 exemption exactly when every mismatched path's own net-added
 lines are intact at tip, records the disposition on the proof, and still refuses 12 for a
 genuinely clobbered path.
 
 **Tasks**:
-- [ ] Re-derive the defect at HEAD before editing: run
+- [x] Re-derive the defect at HEAD before editing: run
       `bash .claude/scripts/task-landing-verify.sh 586 --session "$SESSION_ID" --check` (the
       pre-change deployed copy, read deliberately as the baseline) and record the observed exit
-      code and mismatched-path list. The report's figures are carried, not given.
-- [ ] In the V4 block, before `refuse 12`: for each path in `mismatched`, compute that path's net
+      code and mismatched-path list. The report's figures are carried, not given. *(completed:
+      re-run confirmed exit 12 with the identical 2 paths -- run-all.sh and verify-deploy.sh --
+      the report's carried figures still match live state)*
+- [x] In the V4 block, before `refuse 12`: for each path in `mismatched`, compute that path's net
       added-line set — one two-dot `git diff` from the parent of the task's first owned commit
       touching the path through `$end_commit`, restricted to that path, keeping only `+`-prefixed
       lines (never `+++`) that are non-blank once the prefix is stripped — and require each line
-      to be present as a full line in `git show "$tip:$p"` via `grep -qxF`.
-- [ ] Grant the exemption only when every path in `mismatched` passes; a single failing path falls
+      to be present as a full line in `git show "$tip:$p"` via `grep -qxF`. *(completed:
+      `v4_path_intact` helper added, using `path_first_commit` tracked during V3)*
+- [x] Grant the exemption only when every path in `mismatched` passes; a single failing path falls
       through to today's `refuse 12` with its message unchanged. Keep that call at its current
-      4-space indent and `refuse 12 ` prefix so the `weaken` seam still matches.
-- [ ] Set a disposition/reason pair in both outcomes (`blob_equality` on a clean equality pass,
+      4-space indent and `refuse 12 ` prefix so the `weaken` seam still matches. *(completed:
+      verified via `grep -nE '^    refuse 12 '` match and the weaken-seam test still passing)*
+- [x] Set a disposition/reason pair in both outcomes (`blob_equality` on a clean equality pass,
       `exemption` on the carve-out) and emit a distinctly-worded stderr line on the exemption path
       naming the exempted predicate, the paths, and that the task's own content was verified intact.
-- [ ] Add `v4: {disposition, reason}` to the `jq -n` proof object, populated on every run.
-- [ ] Add a positive fixture to `tests/test-task-landing-verify.sh` beside the existing negative V4
+      *(completed: `LANDING-EXEMPT` stderr line added)*
+- [x] Add `v4: {disposition, reason}` to the `jq -n` proof object, populated on every run.
+      *(completed)*
+- [x] Add a positive fixture to `tests/test-task-landing-verify.sh` beside the existing negative V4
       fixture, built the same way but *appending* a line to `src/a.txt` in a foreign, non-task
       commit instead of overwriting it: assert exit 0, the proof's exemption disposition, and the
-      distinct stderr line.
-- [ ] Re-run the existing negative V4 fixture (full overwrite to `clobber`) unchanged and observe
-      it still refuse 12 — the control must be seen to bite, not inspected.
-- [ ] Add the `v4` row to the landing-proof field table in
+      distinct stderr line. *(completed)*
+- [x] Re-run the existing negative V4 fixture (full overwrite to `clobber`) unchanged and observe
+      it still refuse 12 — the control must be seen to bite, not inspected. *(completed: observed
+      passing, unchanged, in the full suite run)*
+- [x] Add the `v4` row to the landing-proof field table in
       `context/standards/orchestrator-runtime-files.md` and update that file's `line_count` in
       `index-entries.json`. Read that entry's `summary` against the new content and state the
       conclusion (expected unchanged — it names the file's subject, not its field inventory); the
-      extension `README.md` carries no row for this file.
+      extension `README.md` carries no row for this file. *(completed: line_count 873->874;
+      summary "Runtime file inventory and cleanup contract for orchestrator-managed processes"
+      confirmed unchanged -- it names the file's subject, not its field inventory)*
 
 **Timing**: 2 hours
 
