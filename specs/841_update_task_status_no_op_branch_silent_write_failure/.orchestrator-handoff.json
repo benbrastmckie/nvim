@@ -1,26 +1,16 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "phases_completed": 3,
   "phases_total": 3,
-  "summary": "Wrote a light-tier, 3-phase plan for task 841. Phase 1 (update-task-status.sh + its suite) propagates failure at all six no-op-branch write sites via a named Error line and a direct exit 2, adds a recurrence-guard comment, and hard-refuses a pre-existing non-object dependency_rationale at argument-validation time; Phase 2 (validate-state.sh + its suite) adds Check 14's type guard plus a call-site jq exit-status check; Phase 3 redeploys and discharges the scoped touched-path check, deferring the complete gate set to the orchestration close. Phases 1 and 2 own disjoint files and may run concurrently. Premise re-validation confirmed the six sites and the Check 14 binding live, but found the dispatch's 'three string-valued entries' figure not reproducible here (live state.json now holds zero), so the plan requires synthetic fixtures.",
+  "dispatch_seq": 5,
+  "summary": "Implemented all three plan phases. update-task-status.sh's six no-op-branch state-write.sh failure sites now exit 2 with a named Error line instead of falling through to OK/exit 0, and --depends-on-add hard-refuses a pre-existing non-object dependency_rationale at argument-validation time. validate-state.sh's Check 14 gained a type guard (named WARN instead of a jq crash) and the call site checks jq's own exit status so a crash can no longer read as PASS. Redeployed cleanly (deploy-headless.sh RESULT=landed_verify_clean, 43/0) and the scoped touched-path check (34 suites) passed. Unit suites: 157/157 (test-update-task-status.sh) and 126/126 (test-validate-state.sh).",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/841_update_task_status_no_op_branch_silent_write_failure/plans/01_no-op-branch-failure-propagation.md",
-      "summary": "Light-tier 3-phase plan: six no-op-branch failure-propagation sites plus a dependency_rationale boundary refusal, a Check 14 type guard and call-site exit-status check, then redeploy and final gate."
+      "type": "summary",
+      "path": "specs/841_update_task_status_no_op_branch_silent_write_failure/summaries/01_no-op-branch-failure-propagation-summary.md",
+      "summary": "Implementation summary covering all three phases: failure propagation, boundary refusal, Check 14 hardening, redeploy, and scoped verification."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a stable research report whose two premise claims were re-confirmed at plan time; no further research, revision, or division needed.",
-    "evidence": [
-      "six in-scope no-op-branch sites confirmed live at update-task-status.sh:1573,1606,1623,1639,1669,1673",
-      "Check 14's dependency_rationale binding confirmed live at validate-state.sh:1472",
-      "selector output measured once per non-final phase over its whole declared path set (26 and 11 suites)",
-      "every edit site has a directly-analogous precedent in the same file, named in the plan"
-    ]
-  },
-  "dispatch_seq": 4
+  ]
 }

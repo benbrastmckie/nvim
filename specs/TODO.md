@@ -176,6 +176,7 @@ DONE WHEN: pressing the chosen key inside a Claude Code terminal buffer in nvim 
 - **Dependencies**: None
 - **Research**: [841_update_task_status_no_op_branch_silent_write_failure/reports/01_no-op-branch-silent-write-failure.md]
 - **Plan**: [841_update_task_status_no_op_branch_silent_write_failure/plans/01_no-op-branch-failure-propagation.md]
+- **Summary**: [841_update_task_status_no_op_branch_silent_write_failure/summaries/01_no-op-branch-failure-propagation-summary.md]
 
 **Description**: Make `update-task-status.sh`'s no-op branch report a failed state write as a failure instead of printing OK and exiting 0, and close the validator gap that let the malformed input through unreported.
 

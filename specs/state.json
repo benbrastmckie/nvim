@@ -8396,6 +8396,11 @@
           "path": "specs/841_update_task_status_no_op_branch_silent_write_failure/plans/01_no-op-branch-failure-propagation.md",
           "type": "plan",
           "summary": "Light-tier 3-phase plan: six no-op-branch failure-propagation sites plus a dependency_rationale boundary refusal, a Check 14 type guard and call-site exit-status check, then redeploy and final gate."
+        },
+        {
+          "path": "specs/841_update_task_status_no_op_branch_silent_write_failure/summaries/01_no-op-branch-failure-propagation-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering all three phases: failure propagation, boundary refusal, Check 14 hardening, redeploy, and scoped verification."
         }
       ],
       "next_artifact_number": 2,

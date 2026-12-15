@@ -1,33 +1,120 @@
 {
-  "status": "planned",
+  "status": "implemented",
+  "dispatch_seq": 5,
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/841_update_task_status_no_op_branch_silent_write_failure/plans/01_no-op-branch-failure-propagation.md",
-      "summary": "Light-tier 3-phase plan: six no-op-branch failure-propagation sites plus a dependency_rationale boundary refusal in update-task-status.sh, a Check 14 type guard and call-site exit-status check in validate-state.sh, then redeploy and final gate."
+      "type": "summary",
+      "path": "specs/841_update_task_status_no_op_branch_silent_write_failure/summaries/01_no-op-branch-failure-propagation-summary.md",
+      "summary": "All six no-op-branch state-write.sh failure sites now exit 2 with a named Error line; --depends-on-add hard-refuses a pre-existing non-object dependency_rationale at validation time; Check 14 gains a type guard and its call site checks jq's own exit status. 157/157 and 126/126 unit tests pass; both phases' scoped suites and Phase 3's scoped touched-path check (34 suites) all green."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a stable research report whose two premise claims were re-confirmed at plan time; no further research, revision, or division needed.",
-    "evidence": [
-      "six in-scope no-op-branch sites confirmed live at update-task-status.sh:1573,1606,1623,1639,1669,1673",
-      "Check 14's dependency_rationale binding confirmed live at validate-state.sh:1472",
-      "selector output measured once per non-final phase over its whole declared path set (26 and 11 suites)",
-      "every edit site has a directly-analogous precedent in the same file, named in the plan"
-    ]
+  "completion_data": {
+    "completion_summary": "Fixed update-task-status.sh's six no-op-branch sites to exit 2 with a named Error line on a state-write.sh failure instead of printing OK and exiting 0; added a dependency_rationale object-type boundary refusal to --depends-on-add; and hardened validate-state.sh's Check 14 with a type guard plus a call-site jq exit-status check so a crashed jq program can no longer read as a clean PASS. Redeployed and verified via 157/157 and 126/126 unit tests, both phases' scoped suite tiers, and a 34-suite scoped touched-path check, all green."
   },
-  "user_decision": null,
-  "next_steps": "Run /orchestrate 841 to execute the plan",
-  "memory_candidates": [],
+  "modified_files": [
+    "agent-system/extensions/core/scripts/update-task-status.sh",
+    "agent-system/extensions/core/scripts/tests/test-update-task-status.sh",
+    "agent-system/extensions/core/scripts/validate-state.sh",
+    "agent-system/extensions/core/scripts/tests/test-validate-state.sh",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "In this repository's jq-driven validators/mutators, a call site that captures a program's stdout with `2>/dev/null` and treats empty stdout as `[[ -z ]]` => PASS/no-op is vulnerable to reading ANY jq crash (not just the no-findings case) as success. The fix pattern: bind the risky value to a named variable BEFORE the operation that could crash on it (e.g. `keys`/`has()` on a non-object), branch on its actual `type` first, and separately capture the jq program's own exit status at the call site so a crash WARNs/fails loudly instead of silently passing.",
+      "category": "PATTERN",
+      "source_artifact": "specs/841_update_task_status_no_op_branch_silent_write_failure/summaries/01_no-op-branch-failure-propagation-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "jq",
+        "validate-state.sh",
+        "crash-reads-as-pass",
+        "exit-status-check",
+        "WARN-tier"
+      ]
+    },
+    {
+      "content": "When propagating a failure out of a bash function that must terminate the whole script (not just return to its caller), `exit N` from inside a nested conditional branch works correctly even when the function itself is called plainly (not inside command substitution) -- it bypasses the rest of the function AND any caller-side `if ! fn; then ...` handling that would otherwise produce a different, more generic error message. Prefer a direct `exit N` with a named message over `return 1` when the generic fallback message at the caller site would lose which specific sub-operation failed.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/841_update_task_status_no_op_branch_silent_write_failure/summaries/01_no-op-branch-failure-propagation-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "bash",
+        "exit-propagation",
+        "error-handling",
+        "update-task-status.sh"
+      ]
+    },
+    {
+      "content": "Discriminator for deciding whether a 'Warning: ... (non-fatal)' swallow is acceptable at a given call site: it is acceptable ONLY where the failed thing is not what the caller asked for (an advisory side effect like a plan-file status mirror or a marker clear). Any call site that carries a caller-requested mutation must propagate failure loudly (named error + nonzero exit), never swallow it, even if every neighboring call site in the same function uses the swallow shape.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/841_update_task_status_no_op_branch_silent_write_failure/summaries/01_no-op-branch-failure-propagation-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": [
+        "error-swallowing",
+        "caller-requested-mutation",
+        "advisory-vs-mandatory",
+        "discriminator"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "jq has() on a string value",
+      "predicate": "finding is",
+      "value": "`echo '\"x\"' | jq 'has(\"k\")'` errors with 'Cannot check whether string has a string key' (exit 5); `jq 'keys'` on a string errors with 'string (...) has no keys' (exit 5). Both are the exact mechanism by which a non-object dependency_rationale crashed update-task-status.sh's no-op merge filter and validate-state.sh's Check 14 jq program respectively, measured directly rather than assumed.",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/validate-state.sh:1445 (Check 14)"
+    },
+    {
+      "subject": "jq's // operator and non-null fallback",
+      "predicate": "finding is",
+      "value": "jq's `EXPR // DEFAULT` only substitutes DEFAULT when EXPR produces null or false (or no output) -- it does NOT coerce or validate a non-null, non-false value of the wrong type. `($x // {})` on a string `$x` yields the string unchanged, not `{}`; this is why a pre-existing `(.dependency_rationale // {}) as $dr` binding in update-task-status.sh's no-op merge filter did not defang a string-valued dependency_rationale before this task's fix.",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "dependency_rationale malformation in this repository's live state.json",
+      "predicate": "finding is",
+      "value": "At plan time (2026-12-14), this repository's own specs/state.json held zero non-object dependency_rationale entries -- the task dispatch's claim of three string-valued entries was attributed to a different, consuming repository and was not reproducible here. Every test fixture covering this defect class had to be synthetic (injected directly via jq), never drawn from live state.",
+      "ko_type": "correction",
+      "confidence": 0.9
+    },
+    {
+      "subject": "deploy-headless.sh's built-in verification",
+      "predicate": "finding is",
+      "value": "Running agent-system/extensions/core's deploy-headless.sh already performs a full verify-deploy pass internally as part of its own deploy flow (observed: 43 checks, 0 failures, RESULT=landed_verify_clean) -- a plan phase that defers 'the drift gates' to its own redeploy step is discharging that obligation via this built-in check, not by independently invoking verify-deploy.sh a second time.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "update-task-status.sh no-op branch failure propagation",
+      "predicate": "decision is",
+      "value": "Fixed all six state-write.sh call sites inside update_state_json()'s state_is_noop branch to print a named 'Error: task $task_number: <mutation> did not land (state-write.sh failed)' line and exit 2 directly on failure, rather than falling through to the branch's unconditional return 0. A new boundary-validation block refuses a pre-existing non-object dependency_rationale at --depends-on-add argument-validation time (exit 1), before map_status()/the no-op merge filter/the dry-run preview ever run.",
+      "ko_type": "decision",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/update-task-status.sh"
+    },
+    {
+      "subject": "validate-state.sh Check 14 hardening",
+      "predicate": "decision is",
+      "value": "Check 14's jq program now binds dependency_rationale as $raw before the keys-based comprehension and emits a named WARN for any non-null, non-object value instead of crashing; the call site separately captures jq's own exit status so a future crash on this program (from an unrelated edit) WARNs rather than silently reading as PASS via empty stdout plus [[ -z ]]. Kept at WARN tier deliberately -- promoting to FAIL was an explicit non-goal.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/validate-state.sh:1445-1520"
+    }
+  ],
   "metadata": {
-    "session_id": "sess_1797299369_3ca411_841",
-    "agent_type": "planner-agent",
+    "session_id": "sess_1797299369_3ca411",
+    "agent_type": "general-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"],
-    "phase_count": 3,
-    "estimated_hours": 4,
-    "dependency_waves": [[1, 2], [3]]
-  },
-  "dispatch_seq": 4
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
+    "phases_total": 3
+  }
 }
