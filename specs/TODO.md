@@ -26,7 +26,7 @@ next_project_number: 861
 480 [RESEARCHING] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 605 [PLANNING] — Flag an advisory known-failures roster row whose named suite...
-745 [PLANNING] — Rule on the agent-system / core-agent-system topic boundary...
+745 [PLANNED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [PLANNING] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [PLANNING] — Port the test-suite git guard into core common.sh
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
@@ -71,8 +71,8 @@ next_project_number: 861
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-837 [RESEARCHED] — Diagnose and contain relative-path writes that reach the...
-838 [RESEARCHED] — Discriminate a context-exhausted dispatch from an abandoned...
+837 [PLANNING] — Diagnose and contain relative-path writes that reach the...
+838 [PLANNING] — Discriminate a context-exhausted dispatch from an abandoned...
 655 [NOT STARTED] — Declare generated paths so they collapse in review
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
   └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
@@ -822,7 +822,7 @@ DONE WHEN the cross-repository case is demonstrated end to end by a real push au
 ---
 
 ### 838. Discriminate context exhaustion from abandoned wait
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
@@ -867,7 +867,7 @@ DONE WHEN a context-exhausted dispatch and an abandoned-wrap-up dispatch produce
 ---
 
 ### 837. Scratch write isolation relative path after cd
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: None
@@ -1576,7 +1576,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 
 ### 797. A command that answers which batch to run next, scoped to a goal and ranked by priority
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #745 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #745 (planned)
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 745, Task 789
@@ -1954,11 +1954,12 @@ Three closed records in this repository, cited by slug:
 ---
 
 ### 745. Rule on the agent-system / core-agent-system topic boundary and document it or fold the split
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 - **Research**: [745_topic_boundary_ruling_and_roster_docs/reports/01_topic-boundary-ruling.md]
+- **Plan**: [745_topic_boundary_ruling_and_roster_docs/plans/01_topic-boundary-fold.md]
 
 **Description**: Rule on the agent-system / core-agent-system topic boundary and document it or fold the split
 

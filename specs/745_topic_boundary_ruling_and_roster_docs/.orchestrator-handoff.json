@@ -1,0 +1,26 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Authored a light-tier 3-phase plan executing the research report's disposition (b) ruling: fold core-agent-system into agent-system across specs/state.json, reconcile the rest of active_topics against live task topics, record the flat-roster rule and its grounds in task-order-format.md's Topic Taxonomy section plus a path-only note in topic-assignment-pattern.md, then redeploy. Re-measured the carried premise at HEAD: the grep still returns zero hits, but the live core-agent-system count has moved from the report's 11 to 20, and plan-time measurement surfaced further roster drift (3 orphaned active_topics values, 2 off-roster live entries) now scoped explicitly into Phase 1. Suite selector was run once per non-final phase over its whole declared path set; no manage-topics.sh behaviour change is required.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/745_topic_boundary_ruling_and_roster_docs/plans/01_topic-boundary-fold.md",
+      "summary": "Light-tier 3-phase plan: fold the topic and reconcile the roster; record the rule in two source-store docs; redeploy and close."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Ruling is settled by the research report and re-confirmed at plan time; every step is mechanical with no remaining design ambiguity.",
+    "evidence": [
+      "grep for core-agent-system under agent-system/ and .claude/context/ still returns zero hits",
+      "manage-topics.sh set/add/remove suffice for the fold with no script change",
+      "both doc landing targets confirmed present at plan time",
+      "suite selector run once per non-final phase over its whole declared path set"
+    ]
+  },
+  "dispatch_seq": 26
+}
