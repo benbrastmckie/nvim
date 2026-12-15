@@ -1,7 +1,7 @@
 ---
 description: Propose, build, and track a stack of reviewable slices cut from the current work ref against a chosen target (user-only)
-allowed-tools: Bash(git:*), Bash(gh:*), Bash(glab:*), Bash(.claude/scripts/slice-series.sh:*), Bash(.claude/scripts/slice-gate-forecast.sh:*), Bash(.claude/scripts/state-write.sh:*), Bash(.claude/scripts/manage-topics.sh:*), Bash(.claude/scripts/audit-task-proposals.sh:*), Bash(.claude/scripts/git-commit-scoped.sh:*), AskUserQuestion, Read, Write, Edit, Glob
-argument-hint: "[--plan] [--skip-review] [free-text description of what to slice]"
+allowed-tools: Bash(git:*), Bash(gh:*), Bash(glab:*), Bash(.claude/scripts/slice-series.sh:*), Bash(.claude/scripts/slice-gate-forecast.sh:*), Bash(.claude/scripts/slice-greenness.sh:*), Bash(.claude/scripts/state-write.sh:*), Bash(.claude/scripts/manage-topics.sh:*), Bash(.claude/scripts/audit-task-proposals.sh:*), Bash(.claude/scripts/git-commit-scoped.sh:*), AskUserQuestion, Read, Write, Edit, Glob
+argument-hint: "[--plan] [--skip-review] [--local-greenness] [free-text description of what to slice]"
 model: sonnet
 ---
 
@@ -68,8 +68,10 @@ actually perform each step.
 token as its own word, this is a `--plan` invocation; strip that token from the argument text.
 If the invocation's argument text also contains a `--skip-review` token as its own word, this is
 a `--skip-review` invocation; strip that token too, by the same mechanics, in the same place.
-Whatever free text remains after both strips, if any, is still the optional description that
-steers STEP 2's prompt 1, exactly as without `--plan`.
+If the invocation's argument text also contains a `--local-greenness` token as its own word,
+this is a `--local-greenness` invocation; strip that token too, by the same mechanics, in the
+same place. Whatever free text remains after all three strips, if any, is still the optional
+description that steers STEP 2's prompt 1, exactly as without `--plan`.
 
 ### STEP 1: Resolution (printed, no question)
 
@@ -399,11 +401,20 @@ predicted gate:
              STEP 4 predicts per slice against the <N> declared project_gates below
   ```
 - **`closing_gate` present** (`greenness_closing_gate` non-empty):
-  ```
-  greenness  verification_scope.closing_gate declared -- post-build confirmation WILL run at
-             STEP 5/STEP 6 (today's behavior, unchanged); STEP 4 additionally predicts per slice
-             against any declared project_gates
-  ```
+  - **`--local-greenness` present**:
+    ```
+    greenness  verification_scope.closing_gate declared -- post-build confirmation WILL run at
+               STEP 5/STEP 6 (today's behavior, unchanged); STEP 4 additionally predicts per
+               slice against any declared project_gates
+    ```
+  - **`--local-greenness` absent**:
+    ```
+    greenness  verification_scope.closing_gate declared, but NO local verdict will be taken this
+               invocation -- STEP 5/STEP 6 will not run the post-build confirmation; CI is the
+               sole authority for this slice's greenness. Pass --local-greenness to reproduce
+               today's behavior. STEP 4 still predicts per slice against any declared
+               project_gates
+    ```
 
 **IMMEDIATELY CONTINUE** to STEP 4.
 
@@ -640,9 +651,13 @@ not run:
   proves slice `b` builds or passes without slice `c`. This repository declares no
   `verification_scope.closing_gate`, so no post-build whole-tree confirmation will run either --
   see the per-slice predicted-gate-status report below instead."
-- **`closing_gate` present**: "No per-slice check ran; nothing here proves slice `b` builds or
-  passes without slice `c`. STEP 5 runs `slice-greenness.sh` after each build to answer that for
-  the slice just built."
+- **`closing_gate` present, `--local-greenness` present**: "No per-slice check ran; nothing here
+  proves slice `b` builds or passes without slice `c`. STEP 5 runs `slice-greenness.sh` after
+  each build to answer that for the slice just built."
+- **`closing_gate` present, `--local-greenness` absent**: "No per-slice check ran; nothing here
+  proves slice `b` builds or passes without slice `c`. STEP 5 will NOT run `slice-greenness.sh`
+  this invocation -- no local verdict will be taken; CI is the sole authority. Pass
+  `--local-greenness` to reproduce today's behavior."
 **Nothing is written before approve.**
 
 **Trigger (B): a succeeding `check` whose `defect` count is nonzero.** `defect` is exactly the
@@ -923,24 +938,33 @@ handling reached "approve"):
    every difference path is assigned to exactly one slice, and the overlay primitive `build`
    uses is the same one the script's own suite statically proves preserves that assignment.
 4. **On the `declared=yes` path**, immediately after the `build --only` success and before the
-   always-printed `/please push` line (item 5 below): run
-   ```bash
-   bash .claude/scripts/slice-greenness.sh check --only <id> specs/.orchestration/slices/<series_id>.json
-   ```
-   and print its per-slice line verbatim. Three printed outcomes, each named:
-   - **A clean verdict** (exit `0`): print the line as-is.
-   - **A new-regression or undeclared-dependency verdict** (exit `30` or `31`): print the
-     line(s) as-is, which already name the finding class (`[UNDECLARED-DEPENDENCY: ...]` for the
-     latter).
-   - **A skipped-no-command report** (exit `20`, no `verification_scope.closing_gate` declared
-     in this repository): print the report verbatim and state explicitly that **no greenness
-     claim was made** for this slice — never let the absence of a verdict read as green.
-   This call performs no push, no forge call, and no write outside its own cache directory under
-   `specs/.orchestration/slices/<series_id>/greenness/` — it is read-only with respect to the
-   series document and the working tree, so it introduces no new mutation surface to this step.
-   The verdict is **printed, never gating**: the `/please push` line in item 5 below is still
-   printed on every outcome, including a red one — the operator decides whether to push a slice
-   with a known new regression, now knowing rather than not knowing.
+   always-printed `/please push` line (item 5 below), branch on `--local-greenness`:
+   - **`--local-greenness` present**: run
+     ```bash
+     bash .claude/scripts/slice-greenness.sh check --only <id> specs/.orchestration/slices/<series_id>.json
+     ```
+     and print its per-slice line verbatim. Three printed outcomes, each named:
+     - **A clean verdict** (exit `0`): print the line as-is.
+     - **A new-regression or undeclared-dependency verdict** (exit `30` or `31`): print the
+       line(s) as-is, which already name the finding class (`[UNDECLARED-DEPENDENCY: ...]` for
+       the latter).
+     - **A skipped-no-command report** (exit `20`, no `verification_scope.closing_gate` declared
+       in this repository): print the report verbatim and state explicitly that **no greenness
+       claim was made** for this slice — never let the absence of a verdict read as green.
+     This call performs no push, no forge call, and no write outside its own cache directory
+     under `specs/.orchestration/slices/<series_id>/greenness/` — it is read-only with respect
+     to the series document and the working tree, so it introduces no new mutation surface to
+     this step.
+     The verdict is **printed, never gating**: the `/please push` line in item 5 below is still
+     printed on every outcome, including a red one — the operator decides whether to push a
+     slice with a known new regression, now knowing rather than not knowing.
+   - **`--local-greenness` absent**: run no capture. Print one explicit not-measured line:
+     ```
+     greenness  not measured for <id> this invocation (no --local-greenness) -- CI is the sole
+                authority for this slice's greenness
+     ```
+     and continue to item 5, whose `/please push` line is unchanged and still prints on every
+     outcome.
 5. On the `declared=yes` path, print exactly one line, from `build --only`'s own output,
    followed by the always-printed closing line:
    ```
@@ -1118,17 +1142,25 @@ series exists and resolution found it unambiguous):
      on the work ref — and `status`'s `own_path_drift` field names which; the remedy is the same
      `build --only <id>` re-derive either way.
    - **Per-slice greenness** (only when at least one slice in this series has a current, built
-     `commit` — omit this bullet entirely otherwise): run ONE
-     `bash .claude/scripts/slice-greenness.sh check specs/.orchestration/slices/<series_id>.json`
-     over the whole series — a single invocation, memoized per distinct commit internally, never
-     one invocation per slice, which would re-pay every shared base's capture — and print each
-     returned per-slice line. A skipped-no-command report (no declared
-     `verification_scope.closing_gate` in this repository) prints verbatim with the same
-     explicit "no greenness claim was made" statement STEP 5 uses, once for the whole series
-     rather than once per slice. An undeclared-cross-slice-dependency verdict (a slice's
-     non-baseline findings are reclassified `[UNDECLARED-DEPENDENCY]`) prints as its own named
-     line, distinct from a plain red: the operator action it calls for is to amend the series
-     document's `depends_on` and re-run `/slice` — `/slice` never makes that amendment itself.
+     `commit` — omit this bullet entirely otherwise; this readiness guard is independent of, and
+     both must hold alongside, the `--local-greenness` branch below):
+     - **`--local-greenness` present**: run ONE
+       `bash .claude/scripts/slice-greenness.sh check specs/.orchestration/slices/<series_id>.json`
+       over the whole series — a single invocation, memoized per distinct commit internally,
+       never one invocation per slice, which would re-pay every shared base's capture — and
+       print each returned per-slice line. A skipped-no-command report (no declared
+       `verification_scope.closing_gate` in this repository) prints verbatim with the same
+       explicit "no greenness claim was made" statement STEP 5 uses, once for the whole series
+       rather than once per slice. An undeclared-cross-slice-dependency verdict (a slice's
+       non-baseline findings are reclassified `[UNDECLARED-DEPENDENCY]`) prints as its own named
+       line, distinct from a plain red: the operator action it calls for is to amend the series
+       document's `depends_on` and re-run `/slice` — `/slice` never makes that amendment itself.
+     - **`--local-greenness` absent**: run no capture. Print one explicit not-measured line,
+       once for the whole series:
+       ```
+       greenness  not measured for this series this invocation (no --local-greenness) -- CI is
+                  the sole authority for these slices' greenness
+       ```
    - **A base retarget due**: for each slice that has a `request_url` and whose `status` line's
      `base_slice` differs from its own recorded `base_slice` in the series document (its
      dependency has since merged, so the derived base is now the target), print the old and new

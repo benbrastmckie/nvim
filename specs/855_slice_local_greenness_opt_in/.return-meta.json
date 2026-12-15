@@ -1,32 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/855_slice_local_greenness_opt_in/plans/01_slice-local-greenness-opt-in.md",
-      "summary": "Light-tier 4-phase plan demoting /slice's local greenness verdict behind a --local-greenness opt-in flag: one command-file phase covering six edit sites, a test-suite phase, a contract-doc/registration-review phase, and a redeploy-and-verify phase."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a stable research report whose every line citation re-verified at plan time; no further research, revision, or division needed.",
-    "evidence": [
-      "all research line citations re-verified exact at a3b2674d8 with zero drift",
-      "a third stale greenness promise the report missed (commands/slice.md:619-621) was found and scoped in with an explicit in/out ruling against the protected STEP 4 forecast block",
-      "validate-artifact.sh passes with one advisory light-tier size warning",
-      "plan-file-scope-harvest.sh harvests all six real paths plus the __WHOLE_TREE__ sentinel cleanly"
-    ]
-  },
-  "next_steps": "Run /orchestrate 855 to execute the plan",
-  "phase_count": 4,
-  "estimated_hours": 4,
-  "dependency_waves": [[1], [2, 3], [4]],
-  "memory_candidates": [],
+  "status": "in_progress",
+  "dispatch_seq": 24,
   "metadata": {
-    "session_id": "sess_1797321344_ddafec_855",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 9
+    "session_id": "sess_1797321344_ddafec",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }

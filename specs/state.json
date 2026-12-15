@@ -9353,7 +9353,7 @@
     {
       "project_number": 855,
       "project_name": "slice_local_greenness_opt_in",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Demote /slice's local greenness check from default to opt-in",
       "topic": "agent-system-git-surface",
@@ -9384,7 +9384,7 @@
         }
       ],
       "created": "2026-12-15T06:31:21Z",
-      "last_updated": "2026-12-15T08:21:10Z",
+      "last_updated": "2026-12-15T12:45:01Z",
       "session_id": "sess_1797321344_ddafec",
       "audit_verdict": {
         "proposal": {

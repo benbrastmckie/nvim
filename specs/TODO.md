@@ -110,7 +110,7 @@ next_project_number: 861
 ### Agent System Git Surface
 
 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
-855 [PLANNED] — Demote /slice's local greenness check from default to opt-in
+855 [IMPLEMENTING] — Demote /slice's local greenness check from default to opt-in
   └─ 856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
     └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
@@ -298,7 +298,7 @@ DONE WHEN
 
 ### 856. Record a CI tracker when a slice opens and reconcile its conclusion at the continue step
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #855 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #855 (implementing)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 855
@@ -340,7 +340,7 @@ DONE WHEN
 ---
 
 ### 855. Demote /slice's local greenness check from default to opt-in
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 847, Task 852

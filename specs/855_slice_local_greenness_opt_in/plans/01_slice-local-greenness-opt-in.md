@@ -1,7 +1,7 @@
 # Implementation Plan: Task #855
 
 - **Task**: 855 - slice_local_greenness_opt_in
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/855_slice_local_greenness_opt_in/reports/01_slice-local-greenness-opt-in.md
@@ -81,32 +81,36 @@ Phases 2 and 3 own disjoint file territory and may run concurrently in wave 2.
 
 ---
 
-### Phase 1: Gate Both Call Sites Behind `--local-greenness` [NOT STARTED]
+### Phase 1: Gate Both Call Sites Behind `--local-greenness` [COMPLETED]
 
 **Goal**: `commands/slice.md` names the flag, parses it by the existing convention, and both call
 sites plus all three stale-promise sites respect it.
 
 **Tasks**:
-- [ ] Frontmatter line 3: append `Bash(.claude/scripts/slice-greenness.sh:*)` to `allowed-tools`.
-- [ ] Frontmatter line 4: `argument-hint` becomes
-      `"[--plan] [--skip-review] [--local-greenness] [free-text description of what to slice]"`.
-- [ ] Argument-parsing paragraph (67-72): one more strip step, same "as its own word" mechanics,
-      after `--skip-review`'s strip and before the "whatever free text remains" sentence.
-- [ ] STEP 3 third branch (401-405) ONLY: fork the printed text on the flag. Present -> today's
+- [x] Frontmatter line 3: append `Bash(.claude/scripts/slice-greenness.sh:*)` to `allowed-tools`. *(completed)*
+- [x] Frontmatter line 4: `argument-hint` becomes
+      `"[--plan] [--skip-review] [--local-greenness] [free-text description of what to slice]"`. *(completed)*
+- [x] Argument-parsing paragraph (67-72): one more strip step, same "as its own word" mechanics,
+      after `--skip-review`'s strip and before the "whatever free text remains" sentence. *(completed)*
+- [x] STEP 3 third branch (401-405) ONLY: fork the printed text on the flag. Present -> today's
       text verbatim. Absent -> text stating plainly that NO local verdict will be taken this
-      invocation and CI is the authority. Leave branches 1-2 (385-400) byte-identical.
-- [ ] STEP 4 dependency-honesty third branch (619-621) ONLY: same fork, same two renderings. Do
-      not touch 583-605.
-- [ ] STEP 5 item 4 (901-919): wrap the `check --only <id>` call and its three-outcome printing in
+      invocation and CI is the authority. Leave branches 1-2 (385-400) byte-identical. *(completed:
+      line numbers had shifted to ~401-406 due to an intervening sibling-task commit on this same
+      file; re-read before editing per the plan's own Scope Hypothesis instruction, byte-identity
+      of branches 1-2 and the STEP 4 forecast block confirmed by direct text diff)*
+- [x] STEP 4 dependency-honesty third branch (619-621) ONLY: same fork, same two renderings. Do
+      not touch 583-605. *(completed: shifted to ~643-645; forecast block confirmed byte-identical)*
+- [x] STEP 5 item 4 (901-919): wrap the `check --only <id>` call and its three-outcome printing in
       a condition on the flag. Absent -> print one explicit not-measured line (no capture ran; CI
       authoritative for this slice) and continue to item 5, whose `/please push` line is untouched
-      and still prints on every outcome.
-- [ ] STEP 6 bullet (1096-1107): same gating, scoped to "this series". Keep the existing "only
+      and still prints on every outcome. *(completed: shifted to ~925-943)*
+- [x] STEP 6 bullet (1096-1107): same gating, scoped to "this series". Keep the existing "only
       when at least one slice has a current, built `commit`" readiness guard as an INDEPENDENT
       precondition — both must hold for the call to run, and a flag-absent invocation with built
-      slices still prints the not-measured line rather than omitting the bullet.
-- [ ] Preserve the exit-20 text and its "no greenness claim was made" statement unchanged on the
-      flag-present path in both STEP 5 and STEP 6.
+      slices still prints the not-measured line rather than omitting the bullet. *(completed:
+      shifted to ~1120-1131)*
+- [x] Preserve the exit-20 text and its "no greenness claim was made" statement unchanged on the
+      flag-present path in both STEP 5 and STEP 6. *(completed)*
 
 **Timing**: 1.5 hours
 
