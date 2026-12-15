@@ -1,5 +1,5 @@
 ---
-next_project_number: 860
+next_project_number: 861
 ---
 
 # TODO
@@ -13,8 +13,8 @@ next_project_number: 860
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846,847,848,849,850,851,852,853,854,855,858 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845,856,859 | 480,530,533,552,559,593,670,718,745,747,833,840,855,858 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846,847,849,850,851,852,853,854,855,858,860 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845,848,856,859 | 480,530,533,552,559,593,670,718,745,747,833,840,854,855,858 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,755,798,817,857 | 561,566,594,719,728,754,797,815,856 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | core-agent-system, neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -30,11 +30,12 @@ next_project_number: 860
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
-848 [NOT STARTED] — Add a verify-touched.sh suite mapping for .nix paths so a Nix...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
 852 [NOT STARTED] — Normalise issue-log class values so the conclusion stage's...
 853 [NOT STARTED] — State what durability the conclusion stage offers where specs...
 854 [NOT STARTED] — Stop verify-touched.sh passing silently when it selects no suites
+  └─ 848 [NOT STARTED] — Add a verify-touched.sh suite mapping for .nix paths so a Nix...
+860 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
@@ -148,6 +149,56 @@ next_project_number: 860
 824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
 
 ## Tasks
+
+### 860. Offload first batch spend gate
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/solver/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.solver.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+Make the confirm-before-paying gate on a rented solve mechanical, so it fires whether or not a plan's prose remembers to ask for it.
+
+## The measurement this rests on
+
+Two rented runs of the same control suite, on the same machine shape, four hours apart, in ~/Projects/Sapience/sapience-hackathon.
+
+The FIRST ran under a pinned dependency carrying a defect that broke every satisfiable trace: the prover's tactic sequence ended with veil_smt inside a `try`, and a satisfiable query reports its model BY THROWING, so `try` swallowed exactly the error that carries the result. Every variant printed its satisfying trace and then failed with `unsolved goals`. Twelve of twelve variants failed. The run was stopped at batch 12 of 31, having spent $1.3293 across 3 billed hours plus $0.4431 for a warm image, with NOTHING staged. The defect was discoverable from the first batch's own build log; it was found roughly two hours in.
+
+The SECOND ran under the repaired pin WITH a confirm gate the plan's own phase text named: read the first batch's verify step over ssh and confirm that at least one variant AND one refutation build with no error line before paying for the remaining batches. It fired at 25 minutes, confirmed the repair, and the suite then completed clean -- 112 modules, no error line, no OOM.
+
+So the gate is not speculative: it is measured as working, once, in the one dispatch whose plan prose happened to carry it.
+
+## The defect
+
+The gate lives in a plan's phase task list, as prose. It therefore fires only when a plan author thought to write it AND the dispatched agent read and honoured it. Nothing in the transport enforces it. The run that lacked it spent an hour of billed time and most of a rental discovering what its own first batch had already printed.
+
+Compare the gates in this system that always fire: git-commit-scoped.sh's file_scope check, solver-offload-preflight.sh's own campaign-ceiling admission, check-pins.sh's pin comparison. Each is mechanical, each refuses rather than advises, and none depends on a plan remembering it. A spend gate on a paid external resource belongs in that class, not in prose.
+
+## Scope
+
+1. Give solver-offload-run.sh a declared success predicate evaluated after the first batch (or first N, declared) and before further billed hours are provisioned. The predicate is DECLARED BY THE CALLER, never inferred by the transport: the transport cannot know what a given target's success looks like, and a transport that guesses is worse than one that does not check. A run that declares no predicate must behave exactly as it does today -- no new refusal, no silent new default.
+
+2. Decide and record what the refusal does with the machine already running. Destroying it loses a paid hour that is already bought; holding it idle spends more. State which, and why, with the billing model named.
+
+3. Decide where the predicate is declared. offload-policy.json, a run-invocation argument, and a per-target field are all plausible; weigh them on their own merits and record the choice with its reason. Note that offload-authorization.md already carries a standing-policy-plus-per-invocation-override shape for the cost ceiling, which is a precedent worth reading before inventing a second shape.
+
+4. State the limit honestly in cloud-offload.md. This gate catches a target that is uniformly broken in a way the first batch reveals. It does NOT catch a target that fails only late, nor one whose first batch is unrepresentative, and it must not be documented as though it bounds the cost of every failure mode.
+
+## What is explicitly NOT in scope
+
+Do not widen into batch partitioning, machine-shape selection, or concurrent batch execution. Those are the consuming repository's own calibration concern and are filed there.
+
+DONE WHEN: a run declaring a predicate stops before provisioning further billed hours when that predicate is unmet on the first batch, with the stop recorded in the ledger as a distinct outcome from both a completed run and a transport failure; a run declaring none is byte-identical in behaviour to today; the disposition of the already-running machine is implemented as recorded in scope item 2; and cloud-offload.md states both what the gate catches and what it does not.
+
+## Read the completed non-fatal-module work before planning
+
+A completed task in this repository's own backlog already changed solver-offload-run.sh so that a failed module is NON-FATAL to a run: the run stages what built and names what did not (its scope was the same solver-offload-run.sh, cloud-offload.md, README.md, index-entries.json and the dry-run test). Find it by project_name `offload_failed_module_non_fatal_stage_what_built` in specs/state.json or under specs/archive/.
+
+That behaviour and this gate meet, and the meeting point must be decided rather than discovered. A first-batch refusal stops the run EARLY, by design, while that work's whole purpose is that an incomplete run still brings its built artifacts home. So state explicitly: does a predicate-refused run stage what batch 1 built before stopping, or does it stage nothing? Both are defensible -- staging preserves a paid hour's output, staging nothing avoids importing artifacts from a target just judged broken -- and the run observed in the measurement above staged NOTHING when stopped at batch 12, which is evidence about what happens today, not a ruling about what should.
+
+---
 
 ### 859. Promote command for goals milestones and tasks
 - **Status**: [BLOCKED]
@@ -454,10 +505,11 @@ Evidence: iss_1797223906791_QXzeEu (dependency-defect, blocking).
 ---
 
 ### 848. Verify touched nix suite mapping
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #854 (not_started)
 - **Task Type**: meta
 - **Topic**: core-agent-system
-- **Dependencies**: None
+- **Dependencies**: Task 854
 
 **Description**: Add a verify-touched.sh suite mapping for .nix paths so a Nix edit resolves a scoped suite set instead of falling through to the __FULL_SWEEP__ sentinel. Measured on two separate consuming repositories: every Nix-only phase (three home-manager module files in one case, flake.nix plus three hosts/ files in another) returned __FULL_SWEEP__ because no entry in the suite map matches a .nix path, firing a 90-suite battery to verify three module files. Each sweep then surfaces the same pre-existing unrelated failure, so the signal is noise and phases fall back to a hand-named covering check (verify-deploy.sh --only-gate 4) instead. Landing target: suite-map entries covering .nix paths in the verify-touched.sh suite-selection source, plus a stated rule for what a Nix-only edit should actually verify.
 
