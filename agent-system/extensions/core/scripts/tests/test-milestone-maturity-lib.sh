@@ -385,6 +385,72 @@ else
   fail "member_file_scope: expected empty output and exit 0 for a missing state file, got '$out9f' (rc=$rc9f)"
 fi
 
+# ─── Case group 9g: rename-following via the two optional trailing commit arguments, using a ──
+# real throwaway git repository -- new to this suite: every fixture above passes no repository
+# at all, so a stray `R###` path can only be exercised against real git rename detection.
+info "=== Case group 9g: rename-following (real git repo) ==="
+
+RENAME_REPO="$(mktemp -d -p "$TOP_WORKDIR")"
+git -C "$RENAME_REPO" init -q
+git -C "$RENAME_REPO" config user.email "test@example.com"
+git -C "$RENAME_REPO" config user.name "test"
+mkdir -p "$RENAME_REPO/old"
+echo x > "$RENAME_REPO/old/renamed.sh"
+echo y > "$RENAME_REPO/old/other.sh"
+git -C "$RENAME_REPO" add old/renamed.sh old/other.sh
+git -C "$RENAME_REPO" commit -q -m target
+TARGET_SHA="$(git -C "$RENAME_REPO" rev-parse HEAD)"
+
+git -C "$RENAME_REPO" mv old/renamed.sh old/moved.sh
+echo z >> "$RENAME_REPO/old/other.sh"
+git -C "$RENAME_REPO" add -u
+git -C "$RENAME_REPO" commit -q -m work
+WORK_SHA="$(git -C "$RENAME_REPO" rev-parse HEAD)"
+
+STATE_9G='{
+  "active_projects": [
+    {"project_number": 70, "status": "completed", "file_scope": ["old/renamed.sh", "old/other.sh"]}
+  ],
+  "roadmap_milestones": [
+    {"id": "M9G", "progress": {"status": "active"}, "batches": [{"task_ids": [70]}]}
+  ]
+}'
+read -r S9G A9G < <(write_fixture case9g "$STATE_9G")
+
+# Three-argument call (trailing commits omitted) still emits the pre-rename OLD path -- the
+# derivation is not consulted about renames at all unless both trailing arguments are given.
+out9g_three="$(cd "$RENAME_REPO" && milestone_maturity_member_file_scope "$S9G" "$A9G" "M9G" | tr '\n' ' ')"
+if [ "$out9g_three" = "old/other.sh old/renamed.sh " ]; then
+  pass "member_file_scope: three-argument call emits the pre-rename OLD path unchanged"
+else
+  fail "member_file_scope: expected 'old/other.sh old/renamed.sh ', got '$out9g_three'"
+fi
+
+# Five-argument call resolves the declared pre-rename path through the live target->work_ref
+# rename map to its current location.
+out9g_five="$(cd "$RENAME_REPO" && milestone_maturity_member_file_scope "$S9G" "$A9G" "M9G" "$TARGET_SHA" "$WORK_SHA" | tr '\n' ' ')"
+if [ "$out9g_five" = "old/moved.sh old/other.sh " ]; then
+  pass "member_file_scope: five-argument call resolves a stale pre-rename declaration to its post-rename path"
+else
+  fail "member_file_scope: expected 'old/moved.sh old/other.sh ', got '$out9g_five'"
+fi
+
+# Negative case: an unresolvable commit argument degrades to the three-argument output.
+out9g_bad_commit="$(cd "$RENAME_REPO" && milestone_maturity_member_file_scope "$S9G" "$A9G" "M9G" "deadbeef0000" "$WORK_SHA" | tr '\n' ' ')"
+if [ "$out9g_bad_commit" = "$out9g_three" ]; then
+  pass "member_file_scope: an unresolvable commit argument degrades to the three-argument output"
+else
+  fail "member_file_scope: expected degrade to '$out9g_three', got '$out9g_bad_commit'"
+fi
+
+# Negative case: a non-repository working directory degrades to the three-argument output.
+out9g_non_repo="$(cd "$TOP_WORKDIR" && milestone_maturity_member_file_scope "$S9G" "$A9G" "M9G" "$TARGET_SHA" "$WORK_SHA" | tr '\n' ' ')"
+if [ "$out9g_non_repo" = "$out9g_three" ]; then
+  pass "member_file_scope: a non-repository working directory degrades to the three-argument output"
+else
+  fail "member_file_scope: expected degrade to '$out9g_three', got '$out9g_non_repo'"
+fi
+
 # ─── Case group 10: milestone_maturity_member_report -- the reporting-only sibling ────────────
 info "=== Case group 10: milestone_maturity_member_report ==="
 

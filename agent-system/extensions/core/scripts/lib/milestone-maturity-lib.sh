@@ -79,7 +79,7 @@
 #       nothing all resolve to a named `refuse` clause, never a non-zero function return and
 #       never a terminated caller.
 #
-#   milestone_maturity_member_file_scope <state_file> <archive_file> <milestone_id>
+#   milestone_maturity_member_file_scope <state_file> <archive_file> <milestone_id> [<target_commit> <work_ref_commit>]
 #       Prints the deduplicated, sorted union of `file_scope` over every task id in the named
 #       milestone's flattened `batches[].task_ids`, one path per line. Looks each member up in
 #       both `active_projects` and the flattened archive (reusing `milestone_maturity_done_open`'s
@@ -88,6 +88,20 @@
 #       lives only in a task's own `.return-meta.json`, which is deleted along with the task
 #       directory at archival, so it would silently go empty for any archived member. This is a
 #       declarative union lookup over declared `task_ids`, not an inference heuristic.
+#       OPTIONAL TRAILING ARGUMENTS: when both `target_commit` and `work_ref_commit` are given
+#       and non-empty, each declared path is first resolved through the live
+#       `target_commit`->`work_ref_commit` rename map (the `R###` lines of
+#       `git diff --find-renames --name-status`, run in the caller's CWD) before the union/dedup
+#       step above, so a declaration authored at a path's pre-rename location emits its current
+#       location instead of a dead path nothing matches. Omitting either argument (or both)
+#       reproduces today's output byte for byte -- the substitution step is skipped entirely, not
+#       merely a no-op pass-through. A renamed-and-heavily-edited file that git's similarity
+#       heuristic reports as a delete+add pair rather than an `R###` line is NOT substituted:
+#       this is a graceful degrade, not a silent miss, since the companion validation seam in
+#       `slice-series.sh` (`ss_check_no_unclaimed_deletions`) independently catches the `D` side
+#       of such a pair. The rename-map lookup itself degrades to leaving every path unchanged,
+#       with no error and no abort, on: a caller CWD that is not a git repository, either commit
+#       argument failing to resolve, or the diff invocation itself returning non-zero.
 #       Degrades to empty output with a zero return -- never a non-zero function return and never
 #       an abort of the calling shell -- on: a missing/unparseable state file, a missing/
 #       unparseable archive file, an id matching no milestone, a milestone with no declared
@@ -148,12 +162,16 @@
 #       missing/unparseable state file, archive file, or an id matching nothing all resolve to a
 #       named `refuse` clause, never a non-zero function return and never a terminated caller.
 #
-#   goal_maturity_member_groups <state_file> <archive_file> <goal_id>
+#   goal_maturity_member_groups <state_file> <archive_file> <goal_id> [<target_commit> <work_ref_commit>]
 #       A reporting-only sibling, mirroring `milestone_maturity_member_file_scope`'s own
 #       precedent: sets no verdict variable, is never consulted by `goal_maturity_evaluate` or
 #       `goal_maturity_candidate` above, and degrades to empty output. Resolves the goal's
 #       `milestone_ids` in DECLARED array order, calls `milestone_maturity_member_file_scope` per
-#       resolved member, and groups members whose file_scope path sets intersect into one group
+#       resolved member -- threading the same two optional trailing commit arguments straight
+#       through to that call, unexamined, so a caller passing them gets rename-following for
+#       every member's scope and a caller omitting them gets today's output byte for byte, with
+#       no second rule derived here -- and groups members whose file_scope path sets intersect
+#       into one group
 #       each -- the goal-level `file_scope` union ruling in
 #       context/standards/repo-level-declarations.md's union/overlap subsection: MERGE, never
 #       order, because `ss_check_assignment_and_globs`'s `path_in_two_slices` refusal
@@ -312,10 +330,55 @@ milestone_maturity_evaluate() {
   return 0
 }
 
-# milestone_maturity_member_file_scope <state_file> <archive_file> <milestone_id>
+# _mml_resolve_renames <target_commit> <work_ref_commit> <newline-separated paths on stdin>
+# Substitutes each input path through the old-path->new-path rename map derived from the
+# `R###` lines of `git diff --find-renames --name-status <target_commit> <work_ref_commit>`,
+# run in the caller's CWD (this lib takes no repo-directory argument). Prints one path per
+# line, substituted where a rename matched and unchanged otherwise. Degrades to printing the
+# input unchanged -- never a non-zero return, never an abort of the calling shell -- when the
+# CWD is not a git repository, either commit argument fails `git rev-parse --verify`, or the
+# diff invocation itself returns non-zero. A renamed-and-heavily-edited path that git's
+# similarity heuristic reports as a delete+add pair (no `R###` line) is left unchanged: a
+# graceful degrade, not a silent miss, since `ss_check_no_unclaimed_deletions` in
+# `slice-series.sh` independently catches the `D` side of such a pair.
+_mml_resolve_renames() {
+  local target_commit="$1" work_ref_commit="$2" paths rename_lines p status old new
+  declare -A _mml_rn_map=()
+
+  paths="$(cat)"
+
+  if ! git rev-parse --git-dir >/dev/null 2>&1 || \
+     ! git rev-parse --verify "${target_commit}^{commit}" >/dev/null 2>&1 || \
+     ! git rev-parse --verify "${work_ref_commit}^{commit}" >/dev/null 2>&1; then
+    printf '%s\n' "$paths"
+    return 0
+  fi
+
+  rename_lines="$(git diff --find-renames --name-status "$target_commit" "$work_ref_commit" 2>/dev/null)"
+  if [ $? -ne 0 ]; then
+    printf '%s\n' "$paths"
+    return 0
+  fi
+
+  while IFS=$'\t' read -r status old new; do
+    [ -n "$status" ] || continue
+    case "$status" in
+      R*) [ -n "$old" ] && [ -n "$new" ] && _mml_rn_map["$old"]="$new" ;;
+    esac
+  done <<< "$rename_lines"
+
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    printf '%s\n' "${_mml_rn_map[$p]:-$p}"
+  done <<< "$paths"
+  return 0
+}
+
+# milestone_maturity_member_file_scope <state_file> <archive_file> <milestone_id> [<target_commit> <work_ref_commit>]
 milestone_maturity_member_file_scope() {
   local state_file="${1:-}" archive_file="${2:-}" milestone_id="${3:-}"
-  local arch_arg
+  local target_commit="${4:-}" work_ref_commit="${5:-}"
+  local arch_arg raw_paths
 
   [ -n "$state_file" ] && [ -f "$state_file" ] || return 0
   jq -e 'type == "object"' "$state_file" >/dev/null 2>&1 || return 0
@@ -326,7 +389,7 @@ milestone_maturity_member_file_scope() {
     arch_arg="$archive_file"
   fi
 
-  jq -r --arg id "$milestone_id" --slurpfile arch "$arch_arg" \
+  raw_paths="$(jq -r --arg id "$milestone_id" --slurpfile arch "$arch_arg" \
     "${MILESTONE_MATURITY_JQ_DEFS}"'
     ($arch[0] // {}) as $a
     | (.active_projects // []) as $ap
@@ -338,9 +401,15 @@ milestone_maturity_member_file_scope() {
         | ( [ $mids[] as $mid
               | ( ($ap[] | select(.project_number == $mid) | (.file_scope // [])[]),
                   ($archived[] | select(.project_number == $mid) | (.file_scope // [])[]) )
-            ] | unique | sort | .[] )
+            ] | .[] )
       end
-  ' "$state_file" 2>/dev/null
+  ' "$state_file" 2>/dev/null)"
+
+  if [ -n "$target_commit" ] && [ -n "$work_ref_commit" ]; then
+    raw_paths="$(printf '%s\n' "$raw_paths" | _mml_resolve_renames "$target_commit" "$work_ref_commit")"
+  fi
+
+  printf '%s\n' "$raw_paths" | sed '/^$/d' | sort -u
   return 0
 }
 
@@ -513,9 +582,10 @@ _mml_gmg_union() {
   return 0
 }
 
-# goal_maturity_member_groups <state_file> <archive_file> <goal_id>
+# goal_maturity_member_groups <state_file> <archive_file> <goal_id> [<target_commit> <work_ref_commit>]
 goal_maturity_member_groups() {
   local state_file="${1:-}" archive_file="${2:-}" goal_id="${3:-}"
+  local target_commit="${4:-}" work_ref_commit="${5:-}"
   local g_json mid i j mi mj root
   local -a mids=() group_roots=() group_members=() group_paths=()
   declare -A paths_of
@@ -541,7 +611,7 @@ goal_maturity_member_groups() {
 
   # Fetch each member's file_scope paths exactly once.
   for mid in "${mids[@]}"; do
-    paths_of["$mid"]="$(milestone_maturity_member_file_scope "$state_file" "$archive_file" "$mid")"
+    paths_of["$mid"]="$(milestone_maturity_member_file_scope "$state_file" "$archive_file" "$mid" "$target_commit" "$work_ref_commit")"
   done
 
   # Union every pair of members whose path sets intersect.

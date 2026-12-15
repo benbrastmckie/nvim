@@ -1,7 +1,7 @@
 # Implementation Plan: Capture deletions and rename pairs when a milestone's member file_scope is derived and validated
 
 - **Task**: 847 - Capture deletions and rename pairs when a milestone's member file_scope is derived and validated
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 5.25 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/847_fix_file_scope_deletion_rename_derivation/reports/01_deletion-rename-derivation.md
@@ -194,7 +194,7 @@ Phase 2 — that shared territory is resolved by the ordering edge, not by an ex
 depends on Phase 3 and therefore transitively on every other phase, which is what makes it the
 final phase.
 
-### Phase 1: Rename-Following in the Member File-Scope Derivation [NOT STARTED]
+### Phase 1: Rename-Following in the Member File-Scope Derivation [COMPLETED]
 
 **Goal**: `milestone_maturity_member_file_scope` resolves each declared path through the live
 target->work_ref rename map, so a declaration authored at a path's pre-rename location emits its
@@ -202,32 +202,35 @@ current location; `goal_maturity_member_groups` inherits the behavior rather tha
 second rule.
 
 **Tasks**:
-- [ ] Extend the signature to
+- [x] Extend the signature to
       `milestone_maturity_member_file_scope <state_file> <archive_file> <milestone_id> [<target_commit> <work_ref_commit>]`.
       When both trailing arguments are non-empty, build an old-path -> new-path map from the `R###`
       lines of `git diff --find-renames --name-status <target_commit> <work_ref_commit>` and
       substitute each declared entry's path through that map before the existing `unique | sort`
-      union step (`milestone-maturity-lib.sh:316-345`).
-- [ ] Guard every new git invocation so the function keeps its stated degrade-to-empty-never-abort
+      union step (`milestone-maturity-lib.sh:316-345`). *(completed: added the `_mml_resolve_renames`
+      helper and restructured the function to substitute before the final `sort -u`)*
+- [x] Guard every new git invocation so the function keeps its stated degrade-to-empty-never-abort
       contract: skip substitution silently when `git rev-parse --git-dir` fails, when either
       argument does not resolve under `git rev-parse --verify`, or when the diff invocation returns
-      non-zero. Omitting the two arguments must reproduce today's output byte for byte.
-- [ ] Thread the same two optional trailing arguments through
+      non-zero. Omitting the two arguments must reproduce today's output byte for byte. *(completed:
+      verified byte-for-byte via before/after diff over Case group 9's fixtures)*
+- [x] Thread the same two optional trailing arguments through
       `goal_maturity_member_groups <state_file> <archive_file> <goal_id> [<target_commit> <work_ref_commit>]`
-      to its single internal call (`milestone-maturity-lib.sh:544`).
-- [ ] Extend the top-of-file doc-comment block entry for `milestone_maturity_member_file_scope`
+      to its single internal call (`milestone-maturity-lib.sh:544`). *(completed)*
+- [x] Extend the top-of-file doc-comment block entry for `milestone_maturity_member_file_scope`
       (`milestone-maturity-lib.sh:82-94`) with: the optional-arguments paragraph, the
       rename-substitution behavior, the explicit heuristic-degrade statement (a
       renamed-and-heavily-edited file detected as delete+add substitutes nothing, identical to
       today), and the byte-for-byte-when-omitted guarantee. Add the matching sentence to
       `goal_maturity_member_groups`'s own header entry. The file is deliberately self-documenting
-      via this block, so no separate standards page is created.
-- [ ] Add a `test-milestone-maturity-lib.sh` case to Case group 9 using a real throwaway git
+      via this block, so no separate standards page is created. *(completed)*
+- [x] Add a `test-milestone-maturity-lib.sh` case to Case group 9 using a real throwaway git
       repository (new to this suite — group 9's existing fixtures pass no repository at all): a
       work branch that renames a path a member declares; assert the three-argument call still emits
-      the OLD path and the five-argument call emits the NEW path.
-- [ ] Add the negative cases: a five-argument call with unresolvable commit arguments, and one made
+      the OLD path and the five-argument call emits the NEW path. *(completed: Case group 9g)*
+- [x] Add the negative cases: a five-argument call with unresolvable commit arguments, and one made
       from a non-repository working directory, each emitting exactly the three-argument output.
+      *(completed)*
 
 **Timing**: 1.5 hours
 

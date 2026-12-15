@@ -1,33 +1,12 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/847_fix_file_scope_deletion_rename_derivation/plans/01_deletion-rename-derivation.md",
-      "summary": "Four-phase plan fixing member file_scope derivation (rename-following) and validation (new exit code 36 for an unclaimed deletion or rename), plus the commands/slice.md STEP 4 reconciliation and a redeploy phase."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research, with both seams specified at exact call sites, baselines measured green at the starting commit, and the declared-scope gap closed via Phase 3's Files to modify; no further research, revision, or division needed.",
-    "evidence": [
-      "validate-artifact.sh PASS, 0 warnings",
-      "plan-file-scope-harvest.sh emits all five real paths plus __WHOLE_TREE__, including the previously-undeclared commands/slice.md",
-      "all ten selector-named suites green at eb462f1ec (10 passed, 0 failed)",
-      "drift gates 3/5/13 measured PASS at eb462f1ec and deferred by name to Phase 4",
-      "exit code 36 independently confirmed as the next free code in slice-series.sh's own table"
-    ]
-  },
-  "next_steps": "Run /orchestrate 847 to execute the plan",
-  "phase_count": 4,
-  "estimated_hours": 5.25,
-  "dependency_waves": 3,
-  "memory_candidates": [],
+  "status": "in_progress",
+  "dispatch_seq": 21,
   "metadata": {
-    "session_id": "sess_1797321344_ddafec_847",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 13
+    "session_id": "sess_1797321344_ddafec",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 4
+  }
 }
