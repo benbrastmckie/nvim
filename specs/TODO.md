@@ -353,6 +353,8 @@ DELIVERABLE: either a declared per-project gate map, or make a zero-suite select
 
 Evidence: iss_1797170088160_WEoMN3 (gate-coverage), iss_1797023351757_BDJ3eO (concurrency).
 
+BATCH WITH THE NIX SUITE-MAPPING TASK, DO NOT RUN ALONE. That task and this one are the SAME defect in verify-touched.sh from opposite directions: there a .nix path matches no suite-map entry and falls through to the __FULL_SWEEP__ sentinel (90 suites to verify three files, so the signal is noise and operators hand-name a covering check instead); here a project's own gate scripts match no entry and the selection comes back EMPTY, which reads as a pass. One root cause -- the suite map does not cover these path classes -- and one shared edit target, scripts/verify-touched.sh, so the two contend if dispatched separately. Fixing either alone also risks a map change that masks the other's symptom rather than resolving it. Per context/patterns/batch-orchestration-guardrails.md's "Batching Is the Default", shared file territory is a reason to batch and never to separate.
+
 ---
 
 ### 853. State what durability the conclusion stage offers where specs is gitignored
