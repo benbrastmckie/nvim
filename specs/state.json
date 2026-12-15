@@ -1,16 +1,56 @@
 {
   "version": "1.1.0",
-  "next_project_number": 844,
+  "next_project_number": 845,
   "active_projects": [
+    {
+      "project_number": 844,
+      "project_name": "non_lake_offload_target_and_solver_cloud_gate",
+      "status": "not_started",
+      "task_type": "meta",
+      "description": "Add a non-Lake offload target shape to the solver transport and widen the solver_cloud delivery gate, so computationally heavy work that is not a Lean build can run on the rented machine instead of the laptop. GROUND (measured 2026-12-14): offload-policy.json carries default_solve_site \"cloud\", ceiling_usd 5.00, campaign_ceiling_usd 10.00 and shape hetzner/ccx43/hel1, and the 2026-12-10 ruling names cloud the default solving site. Neither reaches a general-typed dispatch. Two independent gaps. DELIVERY: agent-system/extensions/solver/manifest.json declares solver_cloud as exactly {\"solver\": [\"enabled\"]}, so orchestrate-build-dispatch.sh Stage 3.5 resolves routing_lookup_flat \"solver_cloud\" for any other task_type to a miss and renders solver_cloud_context as the empty string; a task_type general implement dispatch is therefore byte-identical, in the text the agent receives, to one in a repository with no policy file at all, and the agent sites its work locally because nothing told it a choice existed. Observed live: a general-typed diagnostics battery ran a node and bash suite plus its negative control on this laptop at load average 14.3 for over an hour. CAPABILITY: agent-system/extensions/solver/scripts/solver-offload-run.sh requires --repo DIR --package ROOTPKG --target TARGET, assembles elan run $(cat lean-toolchain) lake build --package P on the remote, and gates replay on lake build --no-build inside the unstage lock, so every joint of the transport is Lake-shaped and a node, bash, pytest or tsc workload has no target to pass it. ORDERING IS LOAD-BEARING: widening delivery before capability exists is worse than silence, because it would tell a general-typed agent that solving belongs on a rented machine the transport cannot carry its work to; capability lands first and the manifest widening is the final step. LANDING TARGETS: a non-Lake target shape or sibling adapter at agent-system/extensions/solver/scripts/solver-offload-run.sh behind the adapter seam its own header documents, including a replay or result-return gate that plays the role lake build --no-build plays today and fails a run whose outputs did not come home; the solver_cloud block in agent-system/extensions/solver/manifest.json widened to the task types that carry heavy work; the adapter seam and the covered task types documented in agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md and agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md; and tests under agent-system/extensions/solver/scripts/tests/ covering both the new target shape and the widened gate. OUT OF SCOPE: raising either ceiling, changing default_shape, and any host-side nix work, which the dotfiles repository own records already carry.",
+      "topic": "cloud-offload",
+      "created": "2026-12-15T02:48:25Z",
+      "last_updated": "2026-12-15T02:48:25Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "non_lake_offload_target_and_solver_cloud_gate",
+          "project_number": null,
+          "title": "Add a non-Lake offload target shape to the solver transport and widen the solver_cloud delivery gate, so computationally heavy work that is not a Lean build can run on the rented machine instead of the laptop. GROUND (measured 2026-12-14): offload-policy.json carries default_solve_site \"cloud\", ceiling_usd 5.00, campaign_ceiling_usd 10.00 and shape hetzner/ccx43/hel1, and the 2026-12-10 ruling names cloud the default solving site. Neither reaches a general-typed dispatch. Two independent gaps. DELIVERY: agent-system/extensions/solver/manifest.json declares solver_cloud as exactly {\"solver\": [\"enabled\"]}, so orchestrate-build-dispatch.sh Stage 3.5 resolves routing_lookup_flat \"solver_cloud\" for any other task_type to a miss and renders solver_cloud_context as the empty string; a task_type general implement dispatch is therefore byte-identical, in the text the agent receives, to one in a repository with no policy file at all, and the agent sites its work locally because nothing told it a choice existed. Observed live: a general-typed diagnostics battery ran a node and bash suite plus its negative control on this laptop at load average 14.3 for over an hour. CAPABILITY: agent-system/extensions/solver/scripts/solver-offload-run.sh requires --repo DIR --package ROOTPKG --target TARGET, assembles elan run $(cat lean-toolchain) lake build --package P on the remote, and gates replay on lake build --no-build inside the unstage lock, so every joint of the transport is Lake-shaped and a node, bash, pytest or tsc workload has no target to pass it. ORDERING IS LOAD-BEARING: widening delivery before capability exists is worse than silence, because it would tell a general-typed agent that solving belongs on a rented machine the transport cannot carry its work to; capability lands first and the manifest widening is the final step. LANDING TARGETS: a non-Lake target shape or sibling adapter at agent-system/extensions/solver/scripts/solver-offload-run.sh behind the adapter seam its own header documents, including a replay or result-return gate that plays the role lake build --no-build plays today and fails a run whose outputs did not come home; the solver_cloud block in agent-system/extensions/solver/manifest.json widened to the task types that carry heavy work; the adapter seam and the covered task types documented in agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md and agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md; and tests under agent-system/extensions/solver/scripts/tests/ covering both the new target shape and the widened gate. OUT OF SCOPE: raising either ceiling, changing default_shape, and any host-side nix work, which the dotfiles repository own records already carry."
+        },
+        "verdict_counts": {
+          "covered-by-closed": 23,
+          "overlaps-open": 1,
+          "scope-blind": 50
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 808,
+            "project_name": "offload_remote_solve_slowdown_unaccounted",
+            "shared_paths": [
+              "agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md",
+              "agent-system/extensions/solver/scripts/tests/test-solver-offload-run-dryrun.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.08381461004304969
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 50
+      }
+    },
     {
       "project_number": 843,
       "project_name": "nvim_keymap_plays_recap_without_claude_code",
-      "status": "researched",
+      "status": "planning",
       "task_type": "neovim",
       "description": "Add a Neovim terminal-mode keymap that plays the latest orchestration recap on demand, with no involvement from the Claude Code session it is pressed inside.\n\nGROUND (measured 2026-12-14 in this repository): the spoken recap already exists and works -- `agent-system/extensions/core/commands/recap.md`, `skills/skill-recap/SKILL.md` and `scripts/orchestrate-recap.sh` (11,065 B) -- but it is user-only and reachable ONLY by typing `/recap` at a Claude Code prompt, so the recap is playable only through the session itself, and never while that session is mid-dispatch. The script's default speak mode already resolves the newest recap through a three-branch ladder (newest `specs/.orchestration/.recap-*.json` by mtime, else newest `.return-meta-multi-*.json`, else one fixed generic sentence), always prints the resolved text to stdout FIRST, and exits 0 on every branch including every fallback. Verified live: `TTS_ENABLED=0 bash .claude/scripts/orchestrate-recap.sh` printed the current recap text and exited 0 with no audio, so the script is already usable as a pure text source with playback suppressed. The precedent the operator names is real and is the model to follow: `lua/neotex/config/keymaps.lua:352-353` maps `<C-t>` in BOTH `n` and `t` modes to `<cmd>ToggleTerm<CR>`, and the `t`-mode half is exactly what makes it fire inside a Claude Code terminal buffer -- nvim consumes the key and Claude Code never sees it. The config already carries the hook point for a Claude-scoped variant: `keymaps.lua:114-143`'s `M.classify_terminal()` returns `\"claude\"` for a buffer whose name matches `claude`/`ClaudeCode`, and `set_terminal_keymaps` (keymaps.lua:~180-258) already branches per label issuing `buf_map(0, \"t\", ...)` calls. The playback stack also already exists nvim-side: `lua/neotex/util/tts.lua` (252 lines) runs a `piper | play`/`pw-play` pipeline as ONE shell job, feeds text via `chansend` then `chanclose`, and carries `is_playing()`/`stop()`/`toggle()`/`health()` plus idempotent `VimLeavePre` cleanup -- but it derives its text from the CURRENT BUFFER at the cursor and has exactly one caller, `<leader>vl` at `lua/neotex/plugins/editor/which-key.lua:909`. Note one divergence research must not leave unremarked: `tts.lua` resolves `play` (sox) then `pw-play`, while `orchestrate-recap.sh` uses `paplay`.\n\nWORK. (1) A Neovim keymap, in terminal mode (`t`) at minimum, that plays the latest recap. Research must CHOOSE the key from the config's own live terminal-mode mapping population rather than accept one asserted here, and must state which keys Claude Code itself binds that the choice would shadow; `<C-t>` is taken by ToggleTerm, and `<C-h>`/`<C-j>`/`<C-k>`/`<C-l>`, `<C-u>`/`<C-d>`, `<C-g>`, `<C-CR>` and the `<M-Left>`/`<M-Right>`/`<M-h>`/`<M-l>` resize pairs are already bound per label. Research must also settle whether the mapping is global across every terminal (as `<C-t>` is) or scoped to the `claude` label inside `set_terminal_keymaps` -- the stated need is \"inside Claude Code\", which the existing label branch already expresses -- and whether a matching `n`-mode and/or `<leader>` form is added alongside it. (2) TEXT SOURCE: shell out once to the resolved repository's deployed `.claude/scripts/orchestrate-recap.sh` with `TTS_ENABLED=0` and read its stdout, then speak that text through `tts.lua`. This keeps the three-branch resolution ladder single-sourced in the script, where it already lives, while keeping playback under nvim's own job control so `stop()`, the toggle and the `VimLeavePre` cleanup all apply. Research must cost the two alternatives this displaces and state why each loses: invoking the script in its ordinary speaking form (no nvim-side stop, no cleanup, a second player stack), and resolving the recap JSON in Lua (a duplicate ladder that will drift from the script's). (3) `tts.lua` needs an arbitrary-text entry point: it derives its text internally today, so expose a text seam that the existing buffer path also routes through, leaving one pipeline rather than two. (4) REPOSITORY RESOLUTION: the recap lives under the Claude Code session's own repository (`specs/.orchestration/`), which is not necessarily nvim's cwd. Research must settle how the keymap picks that repository -- the terminal buffer's own cwd, nvim's cwd, or the git root -- and what happens when the resolved directory holds no `.claude/scripts/orchestrate-recap.sh`: a named `vim.notify`, never silence. (5) `orchestrate-recap.sh`'s header carries a BINDING CONSTRAINT naming exactly two callers (the conclusion stage's `--write` call and the user-only `/recap` command's speak-mode call) and asserting that nothing on the orchestration path reaches the speak branch. A third, non-Claude-Code caller makes the first half of that header false while the orchestration-path clause stays true; amend it accordingly in the source store.\n\nCONSTRAINTS. Strictly additive: no change to the script's resolution ladder, its exit codes or its `--write` mode; no change to `/recap`'s behaviour; `<leader>vl` keeps reading the buffer aloud unchanged. Nothing may require the Claude Code session to be running, idle or cooperative -- the whole point is that the key works while an orchestration is mid-flight, or with no session attached at all. No new TTS engine and no second player-resolution ladder. Register any leader form in `lua/neotex/plugins/editor/which-key.lua` and extend `lua/neotex/config/keymaps_spec.lua` rather than adding a new harness. Source-store boundary: the script header edit lands in `agent-system/extensions/core/scripts/orchestrate-recap.sh`, never the `.claude/scripts/` deploy mirror; the `lua/` edits are ordinary repository deliverables.\n\nDONE WHEN: pressing the chosen key inside a Claude Code terminal buffer in nvim speaks the current recap with no Claude Code involvement, demonstrated while a Claude Code session is busy; pressing it again stops playback; a repository holding no recap file speaks the script's own generic fallback rather than failing; a directory holding no deployed script produces a named notify; `<leader>vl` still reads the buffer aloud; and the script header no longer names its callers exhaustively in a way the new caller falsifies.",
       "topic": "neovim",
       "created": "2026-12-15T02:25:24Z",
-      "last_updated": "2026-12-15T02:47:01Z",
+      "last_updated": "2026-12-15T02:47:30Z",
       "audit_verdict": {
         "proposal": {
           "id": "nvim_keymap_plays_recap_without_claude_code",
@@ -40,7 +80,7 @@
         },
         "degradations_count": 49
       },
-      "session_id": "sess_1797302259_dc9baf",
+      "session_id": "sess_1797302259_dc9baf_843",
       "route_verdict": {
         "verdict": "light_plan",
         "rationale": "All open design questions (key choice, scoping, text-source mechanism with alternatives costed, tts.lua seam shape, repo resolution, doc-edit scope) are resolved to concrete decisions; remaining work is direct execution of a small, additive Lua diff plus one bash-comment edit.",
@@ -67,7 +107,12 @@
           "summary": "Chooses <M-r> terminal-mode keymap scoped to the claude terminal label; resolves repo via the terminal buffer's own term:// cwd; shells out to orchestrate-recap.sh with TTS_ENABLED=0 for text, speaking it through a new tts.lua text seam; specifies the missing-script vim.notify path; and identifies the now-false BINDING CONSTRAINT header (plus two sibling doc claims) to amend."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 1
+      }
     },
     {
       "project_number": 764,
@@ -8246,7 +8291,7 @@
     {
       "project_number": 841,
       "project_name": "update_task_status_no_op_branch_silent_write_failure",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "general",
       "topic": "core-agent-system",
       "description": "Make `update-task-status.sh`'s no-op branch report a failed state write as a failure instead of printing OK and exiting 0, and close the validator gap that let the malformed input through unreported.\n\nOBSERVED, 2026-12-14, in a consuming repository: `update-task-status.sh preflight <N> edge_only <sid> --depends-on-add=[<M>]` printed\n\n    Error: jq transform failed; .../specs/state.json left untouched.\n    jq: error (at .../specs/state.json:8196): Cannot check whether string has a string key\n    Warning: state-write.sh failed during no-op dependencies merge (non-fatal)\n    OK: task <N> state.json already at 'not_started' (no-op); plan/phase updates re-applied\n\nand exited 0. The requested edge was NOT added -- verified by reading `dependencies[]` afterwards. A caller that checks the exit status, or reads the last line, concludes the edge landed. The edge had to be applied through `state-write.sh` directly instead.\n\nDEFECT 1, the subject of this task: in the no-op branch, each conditional write is invoked as `\"$SCRIPT_DIR/state-write.sh\" ... || { echo \"Warning: ... (non-fatal)\" >&2 }` and the branch then falls through to an unconditional `return 0`. The write failing is therefore indistinguishable from the write succeeding, in both the exit status and the final stdout line. There are SIX such sites in the no-op branch alone -- file_scope merge, research_questions/route_verdict write, hold-reason update, blocked_cause update, the dependencies merge, and the bare TODO.md regen -- and they share one shape, so a fix at one site that is not applied to all six leaves the same hazard at the other five. Two further `non-fatal` sites outside this branch (the plan-file update and the deploy_pending marker clear) are a DIFFERENT class and are explicitly out of scope: those are genuinely advisory side effects, not the caller's requested mutation. The discriminator to implement is exactly that -- a swallowed failure is acceptable only where the failed thing is not what the caller asked for.\n\nRequired behaviour: when a no-op-branch write that carries a caller-requested mutation fails, the script exits nonzero and its final line names the mutation that did not land. The existing `Warning:` line is kept or reworded, but it must not be followed by an `OK:` line or a zero exit. Preserve idempotence: a repeated call with an already-present value must stay a byte-for-byte no-op and keep exiting 0, which is what makes this primitive safe to replay.\n\nDEFECT 2, in scope because it is why the bad input was invisible: the jq error was provoked by an `active_projects[]` entry whose `dependency_rationale` was a STRING, where the schema is an object keyed by predecessor task number (`{\"<pred>\": {\"kind\": \"semantic\"|\"serialization\", ...}}`). The no-op merge filter does `($base | has($k))` against that value, and `has` on a string is the reported error. Three such string-valued entries were present, and `validate-state.sh`'s Check 14 (\"dependency_rationale key consistency\") nevertheless reported PASS on that same file -- its filter binds `($entry.dependency_rationale // {}) as $dr`, which admits a string unchanged because a string is not null. Check 14 must additionally report a `dependency_rationale` whose type is not object (and must keep passing on an absent or null one, which remains legitimate). Determine the actual mechanism by which the string survived the existing filter before changing it; do not assume the `// {}` binding is the whole story.\n\nALSO REQUIRED: whatever writes `dependency_rationale` through this script should refuse a non-object value at argument-validation time, in the same malformed-value-is-a-hard-error shape the file already uses for `--depends-on-add`, `--file-scope-add`, `--research-questions` and `--route-verdict`. A hard error at the boundary is cheaper than a jq error from inside a transform, and it is the shape the surrounding code already establishes.\n\nVERIFICATION: a test that drives the no-op branch with a deliberately failing state write and asserts a nonzero exit plus no `OK:` line, for each of the six in-scope sites; a test that Check 14 reports a string-valued `dependency_rationale` and still passes on absent/null; and a replay test proving idempotence is unbroken. `scripts/test-state-write-concurrency.sh` is the established neighbour for suites of this kind.\n\nOUT OF SCOPE: `state-write.sh`'s own behaviour, which worked correctly throughout -- it refused the transform, said so, and left the file untouched. The fault is entirely in how the caller treats that refusal.\n\nWHY THIS TASK EXISTS: the operator's direction, 2026-12-14, after the bug cost a real edge write that silently did not happen. A lifecycle helper that prints OK after skipping the mutation it was asked to perform will be trusted by every future caller, including an orchestrator that has no way to notice.",
@@ -8262,7 +8307,7 @@
         "agent-system/extensions/core/scripts/validate-state.sh"
       ],
       "created": "2026-12-14T19:42:17Z",
-      "last_updated": "2026-12-15T02:06:57Z",
+      "last_updated": "2026-12-15T02:48:15Z",
       "audit_verdict": {
         "proposal": {
           "id": "update_task_status_no_op_branch_silent_write_failure",
@@ -8358,7 +8403,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 4
-      }
+      },
+      "completion_summary": "Fixed update-task-status.sh's six no-op-branch sites to exit 2 with a named Error line on a state-write.sh failure instead of printing OK and exiting 0; added a dependency_rationale object-type boundary refusal to --depends-on-add; and hardened validate-state.sh's Check 14 with a type guard plus a call-site jq exit-status check so a crashed jq program can no longer read as a clean PASS. Redeployed and verified via 157/157 and 126/126 unit tests, both phases' scoped suite tiers, and a 34-suite scoped touched-path check, all green."
     }
   ],
   "completed_projects": [],
@@ -8386,7 +8432,8 @@
     "solver-extension",
     "orchestrate-triage",
     "nix extension",
-    "git"
+    "git",
+    "cloud-offload"
   ],
   "vault_count": 1,
   "vault_history": [

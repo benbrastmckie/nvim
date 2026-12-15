@@ -1,5 +1,5 @@
 ---
-next_project_number: 844
+next_project_number: 845
 ---
 
 # TODO
@@ -13,12 +13,11 @@ next_project_number: 844
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,841,842,843 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,655,672,719,728,749,797,801,815,818,824,839 | 480,530,533,552,559,593,670,718,745,747,833,841 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,798,817,840 | 561,566,594,719,728,797,815,839 | core-agent-system, extensions, neovim, ... |
-| 4 | 596,641,721,754 | 454,595,720,840 | neovim, agent-system, agent-system-git-surface |
-| 5 | 642,722,755 | 641,721,754 | neovim, agent-system, agent-system-git-surface |
-| 6 | 769 | 755 | core-agent-system |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,839,842,843,844 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,655,672,719,728,749,797,801,815,818,824,840 | 480,530,533,552,559,593,670,718,745,747,833,839 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,754,798,817 | 561,566,594,719,728,797,815,840 | core-agent-system, extensions, neovim, ... |
+| 4 | 596,641,721,755 | 454,595,720,754 | neovim, agent-system, agent-system-git-surface |
+| 5 | 642,722,769 | 641,721,755 | core-agent-system, neovim, agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -30,7 +29,6 @@ next_project_number: 844
 745 [RESEARCHED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
-841 [IMPLEMENTING] — Make update-task-status.sh's no-op branch report a failed...
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
@@ -58,7 +56,7 @@ next_project_number: 844
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
         └─ 722 [NOT STARTED] — Port retained tests, verify, and retire the himalaya tree
   └─ 801 [NOT STARTED] — Consolidate the himalaya plugin docs tree so each document...
-843 [RESEARCHED] — Add a Neovim terminal-mode keymap that plays the latest...
+843 [PLANNING] — Add a Neovim terminal-mode keymap that plays the latest...
 
 ### Orchestrator
 
@@ -121,18 +119,29 @@ next_project_number: 844
 839 [PLANNED] — Thread a target-repository argument through both halves of...
   └─ 840 [NOT STARTED] — Replace /please's closed grant grammar with an open...
 
+### Cloud Offload
+
+808 [PARTIAL] — Account for the rented machine solving one control nearly...
+844 [NOT STARTED] — Add a non-Lake offload target shape to the solver transport...
+
 ### Agent System Quality
 
 824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
 
-### Cloud Offload
-
-808 [PARTIAL] — Account for the rented machine solving one control nearly...
-
 ## Tasks
 
+### 844. Non lake offload target and solver cloud gate
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: cloud-offload
+- **Dependencies**: None
+
+**Description**: Add a non-Lake offload target shape to the solver transport and widen the solver_cloud delivery gate, so computationally heavy work that is not a Lean build can run on the rented machine instead of the laptop. GROUND (measured 2026-12-14): offload-policy.json carries default_solve_site "cloud", ceiling_usd 5.00, campaign_ceiling_usd 10.00 and shape hetzner/ccx43/hel1, and the 2026-12-10 ruling names cloud the default solving site. Neither reaches a general-typed dispatch. Two independent gaps. DELIVERY: agent-system/extensions/solver/manifest.json declares solver_cloud as exactly {"solver": ["enabled"]}, so orchestrate-build-dispatch.sh Stage 3.5 resolves routing_lookup_flat "solver_cloud" for any other task_type to a miss and renders solver_cloud_context as the empty string; a task_type general implement dispatch is therefore byte-identical, in the text the agent receives, to one in a repository with no policy file at all, and the agent sites its work locally because nothing told it a choice existed. Observed live: a general-typed diagnostics battery ran a node and bash suite plus its negative control on this laptop at load average 14.3 for over an hour. CAPABILITY: agent-system/extensions/solver/scripts/solver-offload-run.sh requires --repo DIR --package ROOTPKG --target TARGET, assembles elan run $(cat lean-toolchain) lake build --package P on the remote, and gates replay on lake build --no-build inside the unstage lock, so every joint of the transport is Lake-shaped and a node, bash, pytest or tsc workload has no target to pass it. ORDERING IS LOAD-BEARING: widening delivery before capability exists is worse than silence, because it would tell a general-typed agent that solving belongs on a rented machine the transport cannot carry its work to; capability lands first and the manifest widening is the final step. LANDING TARGETS: a non-Lake target shape or sibling adapter at agent-system/extensions/solver/scripts/solver-offload-run.sh behind the adapter seam its own header documents, including a replay or result-return gate that plays the role lake build --no-build plays today and fails a run whose outputs did not come home; the solver_cloud block in agent-system/extensions/solver/manifest.json widened to the task types that carry heavy work; the adapter seam and the covered task types documented in agent-system/extensions/solver/context/project/solver/domain/cloud-offload.md and agent-system/extensions/solver/context/project/solver/domain/offload-authorization.md; and tests under agent-system/extensions/solver/scripts/tests/ covering both the new target shape and the widened gate. OUT OF SCOPE: raising either ceiling, changing default_shape, and any host-side nix work, which the dotfiles repository own records already carry.
+
+---
+
 ### 843. Nvim keymap plays recap without claude code
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: None
@@ -161,7 +170,7 @@ DONE WHEN: pressing the chosen key inside a Claude Code terminal buffer in nvim 
 ---
 
 ### 841. Update task status no op branch silent write failure
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: general
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -234,8 +243,7 @@ DONE WHEN the open class mints and consumes an argv-bound grant for a git comman
 ---
 
 ### 839. Thread a target-repository argument through both halves of the /please grant mechanism, so a grant can authorize an action in a repository other than the one it was minted from
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is PLANNED, held by task #841 (implementing)
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: git
 - **Dependencies**: Task 841
