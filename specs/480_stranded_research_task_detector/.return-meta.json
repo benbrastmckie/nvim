@@ -1,57 +1,40 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/480_stranded_research_task_detector/reports/01_stranded-research-task-detector.md",
-      "summary": "Confirms the landing-target definition (task_landing_target_requirement, completed) already names this detector as its retrospective consumer; rules the wiring site as scripts/assess-repo-health.sh over scripts/validate-state.sh (the latter's --strict flag has no per-check exemption from exit-blocking promotion, which cannot coexist with the dispatch's hard never-change-exit-code constraint); finds validate-state.sh needs no edit at all under this ruling; finds this repository's specs/archive/ is NOT gitignored (contradicting the dispatch description's literal framing, matching task 479's own Decision 4); and finds both currently-RESEARCHED backlog tasks (679, 640) would be flagged today because no research-agent definition yet emits the landing_target field."
+      "type": "plan",
+      "path": "specs/480_stranded_research_task_detector/plans/01_stranded-research-task-detector.md",
+      "summary": "Light-tier 3-phase plan for an advisory-only stranded-research detector: build the detector plus fixture test, wire it to assess-repo-health.sh alone with two new repository_health sub-fields and the ruling recorded at the landing-target definition site, then redeploy and run against the real backlog."
     }
   ],
-  "landing_target": {
-    "resolved": true,
-    "kind": "library-module",
-    "target": "agent-system/extensions/core/scripts/check-stranded-research.sh (new detector script), wired into agent-system/extensions/core/scripts/assess-repo-health.sh; its relationship to the landing-target definition recorded as a document section in agent-system/extensions/core/context/standards/task-creation-standard.md",
-    "obstruction": null
-  },
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Self-contained single concern (one new standalone script, one wiring edit, a schema/doc pointer pair, a fixture test) with no cross-phase dependency waves; task-level effort already recorded as low at creation; the dispatch's own open design question (wiring-site ruling) is now resolved by this report rather than left for a multi-phase plan to adjudicate.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable, re-verified research; the definition dependency has landed and no further research, revision, or division is needed.",
     "evidence": [
-      "new script + one wiring call site + schema/doc pointers, no multi-component build",
-      "task.effort field already 'low' at creation",
-      "wiring-site and detection-source decisions resolved in this research round, not deferred",
-      "dependency (479) is terminal/completed, no further research-content dependency remains"
+      "Dependency 479 (task_landing_target_requirement) is completed and archived, confirmed at plan time",
+      "Every structural claim the research report makes was re-verified against the source store (validate-state.sh:1937-1940 strict promotion, line 879 known-top-level-field check, repository_health additionalProperties:false, assess-repo-health.sh exit-code invariant)",
+      "The one question research left open for the planner (located obstruction) is resolved as R1 against task-creation-standard.md:100-101",
+      "plan-file-scope-harvest.sh resolves all 9 declared paths including the __WHOLE_TREE__ sentinel"
     ]
   },
+  "next_steps": "Run /orchestrate 480 to execute the plan",
+  "phase_count": 3,
+  "estimated_hours": 3,
+  "dependency_waves": 3,
   "memory_candidates": [
     {
-      "content": "validate-state.sh's --strict flag folds its entire WARNINGS counter into the exit-blocking total with no per-check exemption mechanism. Any new WARN-only check added via the log_warn idiom is therefore NOT safe for a caller requiring the check's exit code be permanently unaffected by findings (e.g. an advisory-only detector) -- a future --strict invocation would promote it. assess-repo-health.sh (and check-deploy-freshness.sh) instead guarantee exit-code invariance structurally: their exit code is never a function of content findings, only of usage/environment errors. Prefer that shape for any new advisory-only, never-blocking check in this codebase.",
+      "content": "When choosing which existing surface should host a check that must be GUARANTEED advisory (never changing an exit code any caller consumes), the disqualifying property is a global strictness flag that promotes an entire warnings counter into the exit-blocking total with no per-check carve-out. Such a surface (scripts/validate-state.sh, via --strict folding WARNINGS into total_issues) makes the guarantee hold only by the convention that no caller passes the flag -- a latent trap for the first adopter. Prefer a surface whose exit code is structurally never a function of content findings (scripts/assess-repo-health.sh, scripts/check-deploy-freshness.sh), where the guarantee holds by construction for every present and future caller. Applies to any advisory probe, repo-health metric, or backlog-hygiene signal.",
       "category": "PATTERN",
-      "source_artifact": "specs/480_stranded_research_task_detector/reports/01_stranded-research-task-detector.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["validate-state.sh", "--strict", "exit-code-invariance", "advisory-only", "assess-repo-health.sh"]
-    },
-    {
-      "content": "This repository's .gitignore does not exclude specs/archive/, so /todo's archival mv does not remove files from version control here (confirmed via git ls-files on an already-archived task directory). Any deliverable text claiming archival 'removes files from version control' must phrase this conditionally and check it live, per task_landing_target_requirement's own Decision 4 and context/patterns/task-abandon-mode.md's repository-conditional framing -- never assert it unconditionally for this repository.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/480_stranded_research_task_detector/reports/01_stranded-research-task-detector.md",
-      "confidence": 0.9,
-      "suggested_keywords": ["specs/archive", ".gitignore", "archival-loss", "landing-target", "version-control"]
-    },
-    {
-      "content": "task-creation-standard.md's landing_target.resolved:false (a located obstruction) is explicitly stated to be 'a complete outcome, not a failure and not a stranding' -- a future stranded-task or similar detector reading .return-meta.json's landing_target field should treat an absent field as the flag condition, not a well-formed resolved:false obstruction object, even though both literally 'name no landing target' in a loose reading.",
-      "category": "INSIGHT",
-      "source_artifact": "specs/480_stranded_research_task_detector/reports/01_stranded-research-task-detector.md",
+      "source_artifact": "specs/480_stranded_research_task_detector/plans/01_stranded-research-task-detector.md",
       "confidence": 0.75,
-      "suggested_keywords": ["landing_target", "located-obstruction", "stranded", "task-creation-standard"]
+      "suggested_keywords": ["advisory-check", "exit-code-invariant", "strict-mode-promotion", "wiring-surface-selection", "repo-health"]
     }
   ],
   "metadata": {
     "session_id": "sess_1797355291_160d2b_480",
-    "agent_type": "general-research-agent",
+    "agent_type": "planner-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
   },
-  "dispatch_seq": 31,
-  "next_steps": "Run /orchestrate 480 to create implementation plan"
+  "dispatch_seq": 39
 }

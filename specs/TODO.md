@@ -66,7 +66,7 @@ next_project_number: 861
 
 ### Agent System
 
-480 [PLANNING] — Advisory detector for research tasks stranded at RESEARCHED...
+480 [PLANNED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
@@ -3685,7 +3685,7 @@ a blanket flag instruction. (5) No condition duplicates existing Condition 1 or 
 
 ### 566. Document that the validate-state.sh cycle check requires --deep at every call site that specifies it
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #480 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #480 (planned)
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 452, Task 480
@@ -4937,11 +4937,12 @@ Whichever is chosen, preserve: the exact-key (not fuzzy) dedup semantics for the
 
 ### 480. Advisory detector for research tasks stranded at RESEARCHED with artifacts but no named landing target
 - **Effort**: low
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 479
 - **Research**: [480_stranded_research_task_detector/reports/01_stranded-research-task-detector.md]
+- **Plan**: [480_stranded_research_task_detector/plans/01_stranded-research-task-detector.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. REDEPLOY AFTERWARDS via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000). The originating repo's .claude/ currently reports STALE against its source store, so do NOT read a deployed file as authoritative -- re-derive every line number and every quoted clause from the source store before citing it. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

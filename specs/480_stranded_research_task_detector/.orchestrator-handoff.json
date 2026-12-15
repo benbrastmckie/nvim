@@ -1,0 +1,26 @@
+{
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Authored a light-tier 3-phase plan for the advisory stranded-research detector. Adopted the research report's wiring ruling (assess-repo-health.sh, not validate-state.sh) after re-verifying every structural claim against the source store, and resolved the one question research left open for the planner: a complete located obstruction is NOT flagged, per task-creation-standard.md's own 'not a stranding' language. Plan-time source-store reading surfaced one coupling the report did not name -- check-extension-docs.sh Rule R (verify-deploy Gate 3) FAILS on index-entries.json line_count drift -- which forced two candidate phases to merge on shared territory and added index-entries.json to the declared scope. File scope was narrowed (validate-state.sh dropped, needs no edit) and widened (assess-repo-health.sh, state-schema.json, state-management-schema.md, two test files, index-entries.json), both with cause.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/480_stranded_research_task_detector/plans/01_stranded-research-task-detector.md",
+      "summary": "Light-tier 3-phase plan: build detector plus fixture test; wire to assess-repo-health.sh alone with two new repository_health sub-fields and the ruling recorded at the definition site; redeploy and run against the real backlog."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable, re-verified research; the definition dependency has landed and no further research, revision, or division is needed.",
+    "evidence": [
+      "Dependency 479 (task_landing_target_requirement) is completed and archived, confirmed at plan time",
+      "Every structural claim the research report makes was re-verified against the source store",
+      "The one question research left open for the planner (located obstruction) is resolved as R1",
+      "plan-file-scope-harvest.sh resolves all 9 declared paths including the __WHOLE_TREE__ sentinel"
+    ]
+  },
+  "dispatch_seq": 39
+}
