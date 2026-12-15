@@ -31,8 +31,8 @@ next_project_number: 861
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
-852 [PLANNING] — Normalise issue-log class values so the conclusion stage's...
-853 [PLANNED] — State what durability the conclusion stage offers where specs...
+852 [PLANNED] — Normalise issue-log class values so the conclusion stage's...
+853 [IMPLEMENTING] — State what durability the conclusion stage offers where specs...
 854 [RESEARCHED] — Stop verify-touched.sh passing silently when it selects no suites
   └─ 848 [NOT STARTED] — Add a verify-touched.sh suite mapping for .nix paths so a Nix...
 860 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
@@ -411,7 +411,7 @@ BATCH WITH THE NIX SUITE-MAPPING TASK, DO NOT RUN ALONE. That task and this one 
 ---
 
 ### 853. State what durability the conclusion stage offers where specs is gitignored
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -431,11 +431,12 @@ DELIVERABLE: this is a contract-honesty change, NOT a behaviour change. State wh
 ---
 
 ### 852. Normalise issue-log class values so the conclusion stage's cross-task grouping is not split by spelling
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 - **Research**: [852_issue_class_normalisation_for_grouping/reports/01_issue-class-normalisation-grouping.md]
+- **Plan**: [852_issue_class_normalisation_for_grouping/plans/01_record-normalisation-site-decision.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
@@ -605,7 +606,7 @@ amend it explicitly; do not contradict it silently.
 
 ### 846. Create a /fix command and skill that fixes what a run left open and files a task for what needs research
 - **Effort**: 3 hours
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None
