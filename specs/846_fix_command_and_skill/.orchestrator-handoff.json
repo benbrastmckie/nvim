@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 3,
+  "summary": "Wrote a three-phase light-tier plan for the /fix command and skill-fix skill: Phase 1 authors commands/fix.md and skills/skill-fix/SKILL.md plus the /fix-it back-pointer; Phase 2 registers them in manifest.json, the extension README.md, merge-sources/claudemd.md and three index-entries.json load_when.commands arrays; Phase 3 redeploys and verifies. All five description premises were re-checked against live source-store state and found unchanged. Plan-time gate reading caught an omission in the research report: check-extension-docs.sh fails on a manifest command absent from the EXTENSION README.md, which the research had not named as a target.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/846_fix_command_and_skill/plans/01_fix-command-and-skill.md",
+      "summary": "Three-phase light-tier plan covering authoring, registration, and redeploy/verification."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research, every premise re-validated against live state, and the one research omission is corrected in the plan itself; no further research, revision, or division needed.",
+    "evidence": [
+      "validate-artifact.sh PASSes (one light-tier size WARN only)",
+      "plan-file-scope-harvest.sh resolves all 8 declared entries including the __WHOLE_TREE__ sentinel",
+      "suite_selection_select run once per non-final phase over its whole Files-to-modify set; both returned real suite basenames, not sentinel-only"
+    ]
+  },
+  "dispatch_seq": 12
+}
