@@ -8873,7 +8873,7 @@
     {
       "project_number": 853,
       "project_name": "conclusion_stage_durability_in_gitignored_specs",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "title": "State what durability the conclusion stage offers where specs is gitignored",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.\n\nEvery git-commit-scoped.sh call in conclusion-stage Steps 4b and 4c is a reported no-op in a repository that gitignores its specs tree (\"not committing -- every positive pathspec was gitignored\", Verified Finding V13).\n\nNothing is broken and the scripts report the condition honestly, but the durable evidence trail the stage exists to produce -- events.jsonl, .decisions.json, state.json -- is never committed in such a repository, while the contract reads as though the commit steps persist something and names /telemetry --meta as the later consumer of exactly that trail.\n\nDELIVERABLE: this is a contract-honesty change, NOT a behaviour change. State what the conclusion stage actually guarantees in a configuration where specs is gitignored.",
@@ -8882,10 +8882,16 @@
       "file_scope": [
         "agent-system/extensions/core/context/contracts/conclusion-stage.md"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/853_conclusion_stage_durability_in_gitignored_specs/reports/01_conclusion-stage-gitignored-durability.md",
+          "type": "report",
+          "summary": "Confirms conclusion-stage.md Steps 4b/4c commit calls are a correctly-classified, benign V13 no-op under the whole-tree gitignored-specs opt-in, and that the real durability guarantee is the preceding unconditional events-append.sh disk write; recommends a documentation-only fix to conclusion-stage.md plus a related 'never gitignored' overclaim fix in issue-log.md/events-format.md."
+        }
+      ],
       "created": "2026-12-15T06:26:11Z",
-      "last_updated": "2026-12-15T07:57:11Z",
-      "session_id": "sess_1797321344_ddafec_853",
+      "last_updated": "2026-12-15T08:06:40Z",
+      "session_id": "sess_1797321344_ddafec",
       "audit_verdict": {
         "proposal": {
           "id": "conclusion_stage_durability_in_gitignored_specs",
@@ -8902,7 +8908,26 @@
           "semantic": true
         },
         "degradations_count": 50
-      }
+      },
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Self-contained, documentation-only fix to three already-identified markdown files with no behavior change and no code premise left to verify.",
+        "evidence": [
+          "three named edit sites with exact text to change",
+          "no script/test changes needed",
+          "no shared territory with concurrent sibling tasks' file_scope"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 4,
+          "timestamp": "2026-12-15T08:06:40Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 854,
