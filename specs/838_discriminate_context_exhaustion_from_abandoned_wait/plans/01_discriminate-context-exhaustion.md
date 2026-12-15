@@ -142,35 +142,40 @@ blocks first, since their helper names are the ones to reuse.
 
 ---
 
-### Phase 2: Context-Exhaustion Arm and Relay Plumbing [NOT STARTED]
+### Phase 2: Context-Exhaustion Arm and Relay Plumbing [COMPLETED]
 
 **Goal**: A `--context-exhausted true` dispatch bypasses both defect classes, folds
 `context_exhaustion` into the existing extra-signals channel, and carries its phase counts on the
 re-prompt entry; behavior is byte-identical when the flag is absent.
 
 **Tasks**:
-- [ ] Parse `--context-exhausted true|false` (default `false`) at the argument loop, mirroring
+- [x] Parse `--context-exhausted true|false` (default `false`) at the argument loop, mirroring
       `--quota-exhausted`; update the script's own usage block and header output contract.
-- [ ] Add the arm inside `if [ ! -f "$handoff_file" ]` as a sibling checked ahead of the
+      *(completed)*
+- [x] Add the arm inside `if [ ! -f "$handoff_file" ]` as a sibling checked ahead of the
       `case "$decline_reason"` switch, with an explicit precedence rule when both flags are true:
-      quota wins, because a usage limit binds account-wide and halts the run.
-- [ ] Mirror the quota arm's MUST NOT list verbatim: no `system-defect-record.sh`, no
+      quota wins, because a usage limit binds account-wide and halts the run. *(completed)*
+- [x] Mirror the quota arm's MUST NOT list verbatim: no `system-defect-record.sh`, no
       `skill_orchestrate_append_detected_defect`, no "orchestration defect" `issue-record.sh`, no
-      artifact-round advancement, no `rd_*` stall/strand corroboration read or write.
-- [ ] Diverge from quota, with the reason in the code comment: no pre-dispatch status restore
+      artifact-round advancement, no `rd_*` stall/strand corroboration read or write. *(completed)*
+- [x] Diverge from quota, with the reason in the code comment: no pre-dispatch status restore
       (the committed work is real), no `quota_halt`, no run halt (this is per-dispatch and
-      recoverable this run). Emit a distinct stderr notice.
-- [ ] Decide and implement whether the cycle is infra-exempt or charged as genuine work, stating
+      recoverable this run). Emit a distinct stderr notice. *(completed)*
+- [x] Decide and implement whether the cycle is infra-exempt or charged as genuine work, stating
       the disposition in the comment; the `[ "$quota_exhausted" != "true" ]` guard at the
       infra-discrimination block is the precedent to extend or deliberately not extend.
-- [ ] Set `mv3_extra_signals` to include `context_exhaustion` as a fourth value alongside
+      *(completed: charged as genuine work, never infra-exempt, mirroring stall_suspected's own
+      precedent; the guard was extended to also exclude context_exhausted, for a cleaner log
+      only — transport_error is already false for this arm by construction)*
+- [x] Set `mv3_extra_signals` to include `context_exhaustion` as a fourth value alongside
       `outer_bound`/`idle_notice`, changing neither `stall_suspected`'s nor
-      `stranded_suspected`'s own trigger expression.
-- [ ] Add `phases_completed`/`phases_total` to the `pending_stall_reprompt[]`/`stall_ledger[]`
-      entry shape alongside `signal`.
-- [ ] Add the CONTEXT_EXHAUSTED fixture pair mirroring the quota pair: flag-true (no defect
+      `stranded_suspected`'s own trigger expression. *(completed)*
+- [x] Add `phases_completed`/`phases_total` to the `pending_stall_reprompt[]`/`stall_ledger[]`
+      entry shape alongside `signal`. *(completed; sourced from the already-computed
+      recovered_completed/recovered_total plan-heading grep)*
+- [x] Add the CONTEXT_EXHAUSTED fixture pair mirroring the quota pair: flag-true (no defect
       record, no status restore, no halt, `context_exhaustion` in `signal`, phase counts on the
-      entry) and flag-omitted (behavior unchanged).
+      entry) and flag-omitted (behavior unchanged). *(completed: candidates #1160/#1161)*
 
 **Timing**: 1.5 hours
 

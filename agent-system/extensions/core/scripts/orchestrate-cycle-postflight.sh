@@ -37,6 +37,16 @@
 #       the full rationale. A present-but-stale/mismatched handoff always records
 #       HANDOFF_STALE_OR_ABSENT unconditionally, before this branch is ever reached, regardless of
 #       expectation.
+#       CONTEXT_EXHAUSTED bypass: a sibling arm, structurally ahead of (d)'s own discrimination
+#       and modeled on the QUOTA_EXHAUSTED arm below, fires instead of (d) whenever
+#       `--context-exhausted true` is passed (handoff_expected=true precondition unchanged) —
+#       neither HANDOFF_STALE_OR_ABSENT nor RECOVERY_DECLINED is ever recorded for that cycle. A
+#       dispatch that runs out of context mid-phase after committing most of its work has not
+#       malfunctioned (context/patterns/checkpoint-before-overflow.md: exhaustion is an expected
+#       event, not a failure); see that arm's own comment, below, for the full
+#       bypass/divergence/disposition contract and
+#       context/patterns/infra-failure-discrimination.md's new "Context-Exhaustion Class" section
+#       for the discrimination this extends.
 #   (e) user_decision relay: verdict=ask_user, payload relayed verbatim, status left as-is. This
 #       script NEVER asks and NEVER writes .decisions.json.
 #   (f) Status transition via skill_postflight_update, with the monotonic-max clamp for forced
@@ -198,7 +208,7 @@
 #     --task-dir DIR --task-type TYPE --agent NAME \
 #     [--plan-path PATH] [--cycle-count N] [--transport-error true|false] \
 #     [--quota-exhausted true|false] [--quota-reset-hint TEXT] [--quota-model TEXT] \
-#     [--quota-alternatives TEXT] \
+#     [--quota-alternatives TEXT] [--context-exhausted true|false] \
 #     [--force-invoked true|false] [--loop-guard-file PATH] [--dispatch-seq N] \
 #     [--dispatch-start-ts N] [--command-suffix SUFFIX] [--handoff-expected true|false] \
 #     [--alert-file PATH] [--max-infra-failures N] \
@@ -390,6 +400,7 @@ quota_exhausted="false"
 quota_reset_hint=""
 quota_model=""
 quota_alternatives=""
+context_exhausted="false"
 force_invoked="false"
 loop_guard_file=""
 dispatch_seq_flag=""
@@ -416,6 +427,7 @@ while [ "$#" -gt 0 ]; do
     --quota-reset-hint) quota_reset_hint="${2:-}"; shift 2 ;;
     --quota-model) quota_model="${2:-}"; shift 2 ;;
     --quota-alternatives) quota_alternatives="${2:-}"; shift 2 ;;
+    --context-exhausted) context_exhausted="${2:-false}"; shift 2 ;;
     --force-invoked) force_invoked="${2:-false}"; shift 2 ;;
     --loop-guard-file) loop_guard_file="${2:-}"; shift 2 ;;
     --dispatch-seq) dispatch_seq_flag="${2:-}"; shift 2 ;;
@@ -1199,6 +1211,60 @@ else
         if is_live && [ -z "$loop_guard_file" ] && [ -f "$mt_state_file" ]; then
           jq --argjson qh "$quota_halt_json" '.quota_halt = $qh' "$mt_state_file" > "${mt_state_file}.tmp" && mv "${mt_state_file}.tmp" "$mt_state_file"
         fi
+      elif [ "$handoff_expected" = "true" ] && [ "$context_exhausted" = "true" ]; then
+        # ─── CONTEXT_EXHAUSTED: a SEPARATE case arm from the `case "$decline_reason"` switch
+        # below -- modeled structurally on the QUOTA_EXHAUSTED arm immediately above (same
+        # position: a sibling checked AHEAD of, and instead of, that switch, never folded into
+        # RECOVERY_DECLINED or the `*` catch-all's HANDOFF_STALE_OR_ABSENT). PRECEDENCE: this
+        # `elif` is reached only when the quota arm's own `if` above did not match, so when BOTH
+        # flags are true, quota wins -- a usage limit binds account-wide and halts the whole run,
+        # which dominates a per-dispatch, this-run-recoverable context exhaustion.
+        #
+        # A context-exhausted dispatch legitimately has subagent-authored evidence (the Stage-0
+        # .return-meta.json write, and very often several phase commits beyond it -- the measured
+        # occurrence closed seven of eight phases with their own commits before dying), so this
+        # is the same "no defect to attribute" posture the quota arm already established, applied
+        # to a different cause: the agent did not malfunction, it ran out of context mid-phase.
+        # See context/patterns/checkpoint-before-overflow.md ("exhaustion is an expected event,
+        # not a failure") and context/patterns/infra-failure-discrimination.md's new
+        # "Context-Exhaustion Class" section for the full classification this extends.
+        #
+        # MUST NOT in this arm (mirrors QUOTA_EXHAUSTED's own list verbatim): no
+        # system-defect-record.sh call, no skill_orchestrate_append_detected_defect call, no
+        # issue-record.sh "orchestration defect" call, no artifact-round advancement, and no
+        # read/write of any rd_* stall/strand corroboration variable. This is a pure, loud,
+        # benign notice -- never a defect record.
+        #
+        # DIVERGES from quota, each with its own reason: no pre-dispatch status restore (the
+        # committed work is real and the task should stay in-flight at its current status, not
+        # revert to a pre-dispatch snapshot that would discard the phases already landed); no
+        # `quota_halt` (nothing for Move 3/4 to relay -- there is no reset hint, model, or
+        # alternatives to narrate for a per-dispatch context limit); no run halt (a usage-limit
+        # wall binds the whole account for the rest of the session, but running out of context on
+        # ONE dispatch is per-dispatch and trivially recoverable by a fresh dispatch THIS run, via
+        # the existing one-re-prompt relay below -- halting the run would be strictly worse than
+        # just re-prompting).
+        echo "${notice_prefix} NOTE: dispatch ${expected_dispatch_seq:-<unknown>} (phase=${phase}) ran out of context mid-phase -- classified a NON-DEFECT, expected event (checkpoint-before-overflow.md), not a stranded or failed dispatch. No RECOVERY_DECLINED/HANDOFF_STALE_OR_ABSENT defect; routed into the existing stall/strand re-prompt relay instead via the context_exhaustion signal (see mv3_extra_signals below), so the resume names the open phase rather than prescribing a full verification re-run." >&2
+        # DISPOSITION (stated explicitly, per this phase's own task list): charged as a genuine
+        # work cycle, NOT infra-exempt -- infra_exempt_cycle is deliberately left at its default
+        # `false` here. Rationale: unlike a transport death (nothing ran) or a quota wall
+        # (account-wide, uncontrollable), a context-exhausted dispatch did real, committed work
+        # and consumed a real dispatch; it is the identical "resume-and-finish" shape
+        # `stall_suspected` already charges as an ordinary work cycle while still granting one
+        # free re-prompt (fixture 1000 in test-orchestrate-cycle-postflight.sh pins that this
+        # never becomes infra-exempt). Treating it as infra-exempt instead would let an agent that
+        # ran out of context on every dispatch escape the cycle budget entirely, which is not the
+        # failure mode this classification exists to excuse.
+        #
+        # GUARD EXTENSION DECISION: the infra-failure-discrimination block below extends its own
+        # `[ "$quota_exhausted" != "true" ]` guard to also exclude `context_exhausted = true` (see
+        # that block's own comment). This is extended, not left alone, purely for a cleaner log:
+        # `dispatch_was_transport_error` is already `false` for a context-exhausted dispatch by
+        # construction (subagent-authored text/commits exist -- the negative indicator
+        # infra-failure-discrimination.md already states), so that block's own condition would
+        # already be false here regardless; excluding it only suppresses a redundant "charged as a
+        # genuine work cycle" echo this arm's own notice above already said, never changes which
+        # branch is taken.
       elif [ "$handoff_expected" = "true" ]; then
         case "$decline_reason" in
           META_SUPERSEDED_NOOP)
@@ -1409,7 +1475,15 @@ else
     # increment and infra_exempt_cycle=true are independent and already applied) -- otherwise
     # this block's else-branch would print a contradictory "charged as a genuine work cycle"
     # notice over a cycle the quota arm already exempted.
-    if [ "$quota_exhausted" != "true" ]; then
+    #
+    # ALSO skipped when the CONTEXT_EXHAUSTED arm above already ran -- extended deliberately, not
+    # left alone (see that arm's own "GUARD EXTENSION DECISION" comment): `transport_error` is
+    # already `false` for a context-exhausted dispatch by construction (subagent-authored
+    # evidence exists, the negative indicator infra-failure-discrimination.md already states), so
+    # this block's own condition would already evaluate false either way; excluding it here only
+    # suppresses a redundant echo of a disposition the context-exhausted arm's own notice already
+    # stated, never changes which branch is taken.
+    if [ "$quota_exhausted" != "true" ] && [ "$context_exhausted" != "true" ]; then
     if [ "${transport_error:-false}" = "true" ] \
        && { [ "$meta_touched" = "false" ] || [ "$rd_transport_recoverable" = "true" ]; }; then
       if is_live; then
@@ -3134,12 +3208,22 @@ fi
 if [ -z "$loop_guard_file" ]; then
   if is_live; then
     mv3_stranded_suspected="$stranded_suspected"
+    # mv3_extra_signals: a fourth value, `context_exhaustion`, joins the existing
+    # `outer_bound`/`idle_notice` vocabulary -- set FIRST (before the other two, which already
+    # use the additive `${mv3_extra_signals:+${mv3_extra_signals}+}` join) so it combines with
+    # either or both of them exactly as outer_bound/idle_notice already combine with each other.
+    # Reads the top-level `$context_exhausted` flag directly (set by `--context-exhausted`,
+    # parsed at the argument loop) -- this is the SAME flag the CONTEXT_EXHAUSTED arm above
+    # tested, never re-derived. Neither `stall_suspected` nor `stranded_suspected`'s own trigger
+    # expression is widened by this: `mv3_extra_signals` is an additive OR term in the relay
+    # predicate below, never folded into either canonical field.
     mv3_extra_signals=""
+    [ "${context_exhausted:-false}" = "true" ] && mv3_extra_signals="context_exhaustion"
     if [ -n "${alert_file:-}" ] && [ -f "$alert_file" ]; then
       mv3_watchdog_verdict=$(jq -r --argjson tn "$task_number" --argjson ds "${expected_dispatch_seq:-null}" \
         'select(.task==$tn and .dispatch_seq==$ds)|.verdict' "$alert_file" 2>/dev/null | head -n1)
       [ "$mv3_watchdog_verdict" = "stranded" ] && mv3_stranded_suspected="true"
-      [ "$mv3_watchdog_verdict" = "outer_bound_reached" ] && mv3_extra_signals="outer_bound"
+      [ "$mv3_watchdog_verdict" = "outer_bound_reached" ] && mv3_extra_signals="${mv3_extra_signals:+${mv3_extra_signals}+}outer_bound"
     fi
     mv3_idle_hit=$(jq -r --arg t "$task_number" --argjson ds "${expected_dispatch_seq:-null}" \
       '.idle_notice_observed[$t]//empty|select(.==$ds)' "$mt_state_file" 2>/dev/null)
@@ -3189,14 +3273,24 @@ if [ -z "$loop_guard_file" ]; then
          && [ "$mv3_already_reprompted" != "true" ]; then
         mv3_will_reprompt=true
       fi
+      # phases_completed/phases_total on the entry: sourced from `recovered_completed`/
+      # `recovered_total` (the "Phase-marker recovery grep" block above, which greps this task's
+      # plan headings whenever recovery was declined -- the SAME corroboration every no-outcome
+      # path above already computes, not a fresh read). Defensive `${...:-0}` defaults: that
+      # block only assigns them when a plan file exists and is readable, which is not guaranteed
+      # this early in a task's lifecycle (e.g. a research or first-ever plan-phase dispatch).
+      # This is what lets Move 4's remedy composition name the open phase mechanically, per this
+      # task's own decision #2, rather than leaving the narrowing to the lead's own judgment.
       jq --argjson tn "$task_number" --argjson ds "${expected_dispatch_seq:-null}" --arg ph "$phase" \
         --arg ag "$agent_name" --argjson c "${cycle_count:-0}" \
         --argjson susp "$stall_suspected" --argjson strand "$mv3_stranded_suspected" \
         --arg extra_signals "${mv3_extra_signals:-}" \
+        --argjson pc "${recovered_completed:-0}" --argjson pt "${recovered_total:-0}" \
         'def reprompted: .stall_reprompted // [] | any(.task == $tn and .dispatch_seq == $ds);
          def signal_label: [(if $susp then "stall" else empty end),(if $strand then "strand" else empty end),($extra_signals|select(.!=""))]|join("+")|select(.!="")//null;
          if ($susp or $strand or ($extra_signals != "")) and (reprompted | not) then
-           {task: $tn, dispatch_seq: $ds, phase: $ph, agent: $ag, cycle: $c, signal: signal_label} as $e
+           {task: $tn, dispatch_seq: $ds, phase: $ph, agent: $ag, cycle: $c, signal: signal_label,
+            phases_completed: $pc, phases_total: $pt} as $e
            | .pending_stall_reprompt += [$e] | .stall_ledger += [$e]
          else .failed_tasks = ((.failed_tasks // []) + [$tn] | unique) end' \
         "$mt_state_file" > "${mt_state_file}.tmp" && mv "${mt_state_file}.tmp" "$mt_state_file"

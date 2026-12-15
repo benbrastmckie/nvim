@@ -6875,6 +6875,125 @@ else
   common_test_fail "Move-3 bookkeeping (7): expected a pending_stall_reprompt entry with signal=idle_notice, got: $(jq -c '.pending_stall_reprompt' "$mv3_mt_1157")"
 fi
 
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Fixture (CONTEXT_EXHAUSTED), candidate #1160: --context-exhausted true -- no RECOVERY_DECLINED/
+# HANDOFF_STALE_OR_ABSENT defect (structural bypass, modeled on the QUOTA_EXHAUSTED arm's own
+# sibling-position precedent), no pre-dispatch status restore, no quota_halt, no run halt
+# (infra_exempt_cycle stays false -- charged as a genuine work cycle, per this task's own
+# disposition decision), `context_exhaustion` folded into the queued pending_stall_reprompt[]
+# entry's `signal`, and that entry additionally carries phases_completed/phases_total corroborated
+# from the plan's own phase headings (2 of 3 closed) -- this is what lets Move 4 compose a remedy
+# naming the open phase mechanically instead of leaving the narrowing to the lead's judgment.
+# No handoff, no .return-meta.json, no commit (isolates this signal from stall_suspected, which
+# is already pinned by fixture 1153/1200 above).
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Fixture (CONTEXT_EXHAUSTED): context-exhausted dispatch -- no defect, not infra-exempt, signal+phase-counts queued"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1160_candidate/plans"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 1160, "project_name": "candidate", "task_type": "meta", "status": "implementing", "description": "candidate #1160 -- context-exhausted dispatch", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+cat > "$WORKDIR/specs/1160_candidate/plans/01_p.md" <<'EOF'
+# Plan
+### Phase 1: First [COMPLETED]
+### Phase 2: Second [COMPLETED]
+### Phase 3: Third [NOT STARTED]
+EOF
+commit_fixture
+cat > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1160.json" <<'EOF'
+{"detected_defects": [], "infra_failures": {}, "pending_stall_reprompt": [], "stall_ledger": [], "failed_tasks": [], "stall_reprompted": [], "dispatch_start_ts": {}}
+EOF
+window_start_1160="$(now_ts)"
+run_sut "specs/1160_candidate" 1160 --session sess_1160 --phase implement \
+  --task-type meta --agent general-implementation-agent --cycle-count 1 \
+  --dispatch-seq 1 --dispatch-start-ts "$window_start_1160" --context-exhausted true
+
+if [ "$(jqf '.verdict')" = "failed" ] && [ "$(jqf '.infra_exempt_cycle')" = "false" ]; then
+  common_test_pass "fixture (CONTEXT_EXHAUSTED): verdict=failed, infra_exempt_cycle=false (charged as a genuine work cycle, never infra-exempt)"
+else
+  common_test_fail "fixture (CONTEXT_EXHAUSTED): expected verdict=failed infra_exempt_cycle=false, got: $LAST_STDOUT ($LAST_STDERR)"
+fi
+if jq -e '.quota_halt == null' <<<"$LAST_STDOUT" >/dev/null 2>&1; then
+  common_test_pass "fixture (CONTEXT_EXHAUSTED): quota_halt stays null (no run halt)"
+else
+  common_test_fail "fixture (CONTEXT_EXHAUSTED): expected quota_halt=null, got: $LAST_STDOUT"
+fi
+mv3_mt_1160="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1160.json"
+ce_defect_count=$(jq '.detected_defects | length' "$mv3_mt_1160" 2>/dev/null)
+if [ "$ce_defect_count" = "0" ]; then
+  common_test_pass "fixture (CONTEXT_EXHAUSTED): zero detected_defects rows recorded (no RECOVERY_DECLINED, no HANDOFF_STALE_OR_ABSENT)"
+else
+  common_test_fail "fixture (CONTEXT_EXHAUSTED): expected 0 detected_defects, got $ce_defect_count: $(jq -c '.detected_defects' "$mv3_mt_1160")"
+fi
+new_status_1160=$(jq -r --argjson n 1160 '.active_projects[] | select(.project_number == $n) | .status' "$WORKDIR/specs/state.json")
+if [ "$new_status_1160" = "implementing" ]; then
+  common_test_pass "fixture (CONTEXT_EXHAUSTED): status NOT restored -- stays at its pre-dispatch value (the committed work is real)"
+else
+  common_test_fail "fixture (CONTEXT_EXHAUSTED): expected status to remain implementing (no restore), got: $new_status_1160"
+fi
+if jq -e '.pending_stall_reprompt | any(.task == 1160 and .dispatch_seq == 1 and (.signal | contains("context_exhaustion")) and .phases_completed == 2 and .phases_total == 3)' "$mv3_mt_1160" >/dev/null 2>&1; then
+  common_test_pass "fixture (CONTEXT_EXHAUSTED): a pending_stall_reprompt entry carries signal~context_exhaustion and phases_completed=2 phases_total=3 (corroborated from plan headings)"
+else
+  common_test_fail "fixture (CONTEXT_EXHAUSTED): expected a matching pending_stall_reprompt entry, got: $(jq -c '.pending_stall_reprompt' "$mv3_mt_1160")"
+fi
+if jq -e '(.failed_tasks // []) | index(1160) | not' "$mv3_mt_1160" >/dev/null 2>&1; then
+  common_test_pass "fixture (CONTEXT_EXHAUSTED): not charged into failed_tasks (the re-prompt relay owns it instead)"
+else
+  common_test_fail "fixture (CONTEXT_EXHAUSTED): 1160 was charged into failed_tasks despite a fresh re-promptable signal: $(jq -c '.failed_tasks' "$mv3_mt_1160")"
+fi
+if echo "$LAST_STDERR" | grep -q "ran out of context mid-phase"; then
+  common_test_pass "fixture (CONTEXT_EXHAUSTED): stderr carries the context-exhaustion classification notice"
+else
+  common_test_fail "fixture (CONTEXT_EXHAUSTED): expected a context-exhaustion notice on stderr, got: $LAST_STDERR"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Fixture (CONTEXT_EXHAUSTED default-false), candidate #1161: byte-identical setup to #1160 except
+# --context-exhausted is OMITTED (defaults false) -- today's HANDOFF_STALE_OR_ABSENT behaviour
+# must stay unchanged: the new arm is additive, never a widened bypass of the existing `*`
+# catch-all, and no context_exhaustion signal is ever folded in without the flag.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+common_test_info "Fixture (CONTEXT_EXHAUSTED default-false): omitting --context-exhausted leaves HANDOFF_STALE_OR_ABSENT behaviour unchanged"
+setup_sandbox
+mkdir -p "$WORKDIR/specs/1161_candidate/plans"
+write_state <<'EOF'
+{"next_project_number": 2, "active_projects": [{"project_number": 1161, "project_name": "candidate", "task_type": "meta", "status": "implementing", "description": "candidate #1161 -- default-false regression pin", "dependencies": [], "file_scope": []}]}
+EOF
+echo "## Tasks" > "$WORKDIR/specs/TODO.md"
+cat > "$WORKDIR/specs/1161_candidate/plans/01_p.md" <<'EOF'
+# Plan
+### Phase 1: First [COMPLETED]
+### Phase 2: Second [COMPLETED]
+### Phase 3: Third [NOT STARTED]
+EOF
+commit_fixture
+cat > "$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1161.json" <<'EOF'
+{"detected_defects": [], "infra_failures": {}, "pending_stall_reprompt": [], "stall_ledger": [], "failed_tasks": [], "stall_reprompted": [], "dispatch_start_ts": {}}
+EOF
+window_start_1161="$(now_ts)"
+run_sut "specs/1161_candidate" 1161 --session sess_1161 --phase implement \
+  --task-type meta --agent general-implementation-agent --cycle-count 1 \
+  --dispatch-seq 1 --dispatch-start-ts "$window_start_1161"
+
+mv3_mt_1161="$WORKDIR/specs/.orchestration/.orchestrator-multi-state-sess_1161.json"
+drf_ce_defect_count=$(jq -r '.detected_defects | map(select(.defect_class == "HANDOFF_STALE_OR_ABSENT")) | length' "$mv3_mt_1161" 2>/dev/null)
+if [ "$drf_ce_defect_count" = "1" ]; then
+  common_test_pass "fixture (CONTEXT_EXHAUSTED default-false): unchanged HANDOFF_STALE_OR_ABSENT behaviour -- exactly one row recorded"
+else
+  common_test_fail "fixture (CONTEXT_EXHAUSTED default-false): expected exactly one HANDOFF_STALE_OR_ABSENT row, got $drf_ce_defect_count"
+fi
+if jq -e '.pending_stall_reprompt | any(.signal | contains("context_exhaustion")) | not' "$mv3_mt_1161" >/dev/null 2>&1; then
+  common_test_pass "fixture (CONTEXT_EXHAUSTED default-false): no context_exhaustion signal is folded in without the flag"
+else
+  common_test_fail "fixture (CONTEXT_EXHAUSTED default-false): unexpected context_exhaustion signal, got: $(jq -c '.pending_stall_reprompt' "$mv3_mt_1161")"
+fi
+if jq -e '.failed_tasks | index(1161)' "$mv3_mt_1161" >/dev/null 2>&1; then
+  common_test_pass "fixture (CONTEXT_EXHAUSTED default-false): with no signal fired at all, 1161 is charged into failed_tasks as before (non-vacuous: no pending_stall_reprompt entry exists either)"
+else
+  common_test_fail "fixture (CONTEXT_EXHAUSTED default-false): expected 1161 charged into failed_tasks, got: $(jq -c '.failed_tasks' "$mv3_mt_1161")"
+fi
+
 # ─── Source-store invariants: unconditional, never skipped -- the whole point of each check is
 # that it must run every time, so a check that could silently no-op would provide no guarantee.
 # ────────────────────────────────────────────────────────────────────────────────────────────────
