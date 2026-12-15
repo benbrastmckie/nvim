@@ -8236,7 +8236,7 @@
       "project_number": 839,
       "project_name": "please_grant_cross_repository_scope",
       "title": "Thread a target-repository argument through both halves of the /please grant mechanism, so a grant can authorize an action in a repository other than the one it was minted from",
-      "status": "partial",
+      "status": "completed",
       "task_type": "meta",
       "priority": "high",
       "topic": "git",
@@ -8260,7 +8260,7 @@
         "agent-system/extensions/git/scripts/tests/test-please-grant.sh"
       ],
       "created": "2026-12-14T16:35:12Z",
-      "last_updated": "2026-12-15T03:37:59Z",
+      "last_updated": "2026-12-15T03:49:33Z",
       "session_id": "sess_1797299369_3ca411",
       "artifacts": [
         {
@@ -8276,7 +8276,7 @@
         {
           "path": "specs/839_please_grant_cross_repository_scope/summaries/01_please-grant-cross-repository-scope-summary.md",
           "type": "summary",
-          "summary": "Full implementation summary: all 7 phases, the store-siting and containment-predicate decisions with their reasoning, measured verification results, and the one outstanding user-performed demonstration."
+          "summary": "Full implementation summary: all 7 phases closed (1-6 COMPLETED, 7 COMPLETED WITH EXCLUSIONS), the store-siting and containment-predicate decisions with their reasoning, measured verification results, and the operator's decision closing the task without the live demonstration."
         }
       ],
       "next_artifact_number": 2,
@@ -8317,7 +8317,8 @@
         "841": {
           "kind": "serialization"
         }
-      }
+      },
+      "completion_summary": "Threaded a --repo-dir target-repository argument through both halves of the /please push-grant mechanism and bound a new TARGET_REPO field into the HMAC-signed grant and its match predicate, across push-grant-lib.sh, please-grant.sh, git-push-granted.sh, and commands/please.md. Added 15+ fixture-driven cross-repository test cases (several performing real pushes through the actual wrapper), documented the store-siting decision with its reasoning in push-consent-relay.md, and redeployed clean. Phase 7's sole remaining item -- a real, human-performed cross-repository push -- was closed [COMPLETED WITH EXCLUSIONS] per the operator's own recorded decision accepting the fixture-driven coverage as sufficient evidence; the task is now fully complete."
     },
     {
       "project_number": 840,

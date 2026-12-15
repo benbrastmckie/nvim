@@ -1,39 +1,16 @@
 {
-  "status": "partial",
+  "status": "implemented",
   "phase": "implement",
-  "dispatch_seq": 6,
-  "summary": "All 7 plan phases implemented, tested, and deployed: a --repo-dir target-repository argument now threads through both halves of the /please push-grant mechanism, with a new TARGET_REPO field binding each grant to its target repository. Every agent-performable verification step (15+ new cross-repository test cases, both tamper guards and pr-prohibition.md confirmed byte-unchanged, Gates 3/4/5 green post-redeploy) is complete. The sole outstanding item is a real, user-performed live push demonstration, which no agent may perform.",
-  "blockers": [
-    {
-      "phase": "implement",
-      "target": "Live end-to-end cross-repository push demonstration (user-performed `/please push origin <branch> --repo-dir <vendored-checkout>`; this repository has no vendored checkout of its own)",
-      "verbatim_goal": "DONE WHEN the cross-repository case is demonstrated end to end by a real push authorized from a parent repository into a vendored checkout",
-      "what_was_tried": "Every agent-performable implementation, test, and verification step across all 7 plan phases is complete and green, including 15+ fixture-driven mechanical cross-repository test cases",
-      "why_it_failed": "The task's own acceptance criterion requires a REAL human-performed push; /please's mint path fires only on a literal human prompt submission and rules/pr-prohibition.md forbids an agent push unconditionally"
-    }
-  ],
+  "dispatch_seq": 9,
+  "summary": "All 7 plan phases are closed: a --repo-dir target-repository argument now threads through both halves of the /please push-grant mechanism, with a new TARGET_REPO field binding each grant to its target repository. Phase 7's sole remaining item -- a real, human-performed cross-repository push demonstration -- was excluded by the operator's own recorded decision (cycle 4): the 15+ fixture-driven cross-repository test cases, several of which perform real pushes through the actual wrapper, are accepted as sufficient evidence. Phase 7 is closed [COMPLETED WITH EXCLUSIONS] with a full Reasoned Exclusions record; the task is complete.",
+  "blockers": [],
   "artifacts": [
     {
       "type": "summary",
       "path": "specs/839_please_grant_cross_repository_scope/summaries/01_please-grant-cross-repository-scope-summary.md",
-      "summary": "Full implementation summary: all 7 phases, the store-siting and containment-predicate decisions with their reasoning, measured verification results, and the one outstanding user-performed demonstration."
-    },
-    {
-      "type": "handoff",
-      "path": "specs/839_please_grant_cross_repository_scope/handoffs/phase-7-handoff-20261215T033439Z.md",
-      "summary": "Phase 7 handoff naming the single pending action and confirming no further implementation work is needed."
+      "summary": "Full implementation summary: all 7 phases closed (1-6 COMPLETED, 7 COMPLETED WITH EXCLUSIONS), the store-siting and containment-predicate decisions with their reasoning, measured verification results, and the operator's decision closing the task without the live demonstration."
     }
   ],
-  "phases_completed": 6,
-  "phases_total": 7,
-  "continuation_path": "specs/839_please_grant_cross_repository_scope/handoffs/phase-7-handoff-20261215T033439Z.md",
-  "user_decision": {
-    "question": "This task's remaining acceptance criterion is a real cross-repository push, authorized from a parent repository into a vendored dependency checkout, performed by you. The mechanism is fully implemented, tested (15+ fixture-driven cases), and deployed. This repository (the Neovim config) has no vendored checkout of its own -- please perform this in whichever repository actually has one (the motivating incident's own case was a Lean project with a `.lake/packages/veil` checkout). May I ask you to run this demonstration and report the result?",
-    "options": [
-      "Yes -- I will type `/please push origin <branch> --repo-dir <path-to-vendored-checkout>` in the relevant repository, confirm through its AskUserQuestion gate, and report the wrapper's output",
-      "Not now -- leave the task at its current state; the implementation is complete and verified, only the live demonstration is pending"
-    ],
-    "recommended": "Yes -- I will type `/please push origin <branch> --repo-dir <path-to-vendored-checkout>` in the relevant repository, confirm through its AskUserQuestion gate, and report the wrapper's output",
-    "blocking": true
-  }
+  "phases_completed": 7,
+  "phases_total": 7
 }

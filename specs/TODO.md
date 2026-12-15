@@ -13,11 +13,11 @@ next_project_number: 846
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,839,842,843,844 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,655,672,719,728,749,797,801,815,818,824,840 | 480,530,533,552,559,593,670,718,745,747,833,839 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,754,798,817,845 | 561,566,594,719,728,797,815,840 | core-agent-system, extensions, neovim, ... |
-| 4 | 596,641,721,755 | 454,595,720,754 | neovim, agent-system, agent-system-git-surface |
-| 5 | 642,722,769 | 641,721,755 | core-agent-system, neovim, agent-system |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,843,844 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845 | 480,530,533,552,559,593,670,718,745,747,833,840 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,755,798,817 | 561,566,594,719,728,754,797,815 | core-agent-system, extensions, neovim, ... |
+| 4 | 596,641,721,769 | 454,595,720,755 | core-agent-system, neovim, agent-system |
+| 5 | 642,722 | 641,721 | neovim, agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
 
@@ -116,9 +116,8 @@ next_project_number: 846
 
 ### Git
 
-839 [PARTIAL] — Thread a target-repository argument through both halves of...
-  └─ 840 [NOT STARTED] — Replace /please's closed grant grammar with an open...
-    └─ 845 [NOT STARTED] — Give /please a privileged-operation grant class so any...
+840 [NOT STARTED] — Replace /please's closed grant grammar with an open...
+  └─ 845 [NOT STARTED] — Give /please a privileged-operation grant class so any...
 
 ### Cloud Offload
 
@@ -260,8 +259,7 @@ WHY THIS TASK EXISTS: the operator's direction, 2026-12-14, after the bug cost a
 ---
 
 ### 840. Replace /please's closed grant grammar with an open any-git-command class, gated by a verbatim-command echo and confirmation with the never-list enforced before mint
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #839 (partial)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: git
 - **Dependencies**: Task 839
@@ -300,7 +298,7 @@ SCOPE BOUNDARY against an open sibling, added after creation: the record named p
 ---
 
 ### 839. Thread a target-repository argument through both halves of the /please grant mechanism, so a grant can authorize an action in a repository other than the one it was minted from
-- **Status**: [PARTIAL]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: git
 - **Dependencies**: Task 841

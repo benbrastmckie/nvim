@@ -1,59 +1,19 @@
 {
-  "status": "partial",
-  "dispatch_seq": 6,
-  "partial_progress": {
-    "stage": "phase_7_pending_user_action",
-    "details": "All 7 plan phases implemented, tested, and deployed. Phases 1-6 [COMPLETED]; Phase 7 [PARTIAL] -- every agent-performable task done and verified green (deploy-headless.sh RESULT=landed_verify_clean; all previously-deferred suites and gates now green post-redeploy; both tamper guards and pr-prohibition.md confirmed byte-unchanged; never-list's four categories confirmed intact). The sole outstanding item is the plan's own DONE WHEN criterion: a real cross-repository push performed and reported by the user -- no agent may perform this (rules/pr-prohibition.md; /please is user-only).",
-    "handoff_path": "specs/839_please_grant_cross_repository_scope/handoffs/phase-7-handoff-20261215T033439Z.md",
-    "phases_completed": 6,
-    "phases_total": 7
-  },
-  "continuation_path": "specs/839_please_grant_cross_repository_scope/handoffs/phase-7-handoff-20261215T033439Z.md",
-  "blockers": [
-    {
-      "phase": "implement",
-      "target": "Live end-to-end cross-repository push demonstration (user-performed `/please push origin <branch> --repo-dir <vendored-checkout>` in a repository with an actual vendored dependency checkout; this repository has none)",
-      "verbatim_goal": "DONE WHEN the cross-repository case is demonstrated end to end by a real push authorized from a parent repository into a vendored checkout",
-      "what_was_tried": "Every agent-performable implementation, test, and verification step across all 7 plan phases is complete and green, including 15+ fixture-driven mechanical cross-repository test cases",
-      "why_it_failed": "The task's own acceptance criterion requires a REAL human-performed push, not a further test fixture; /please's mint path fires only on a literal human prompt submission and rules/pr-prohibition.md forbids an agent push unconditionally"
-    }
-  ],
-  "user_decision": {
-    "question": "This task's remaining acceptance criterion is a real cross-repository push, authorized from a parent repository into a vendored dependency checkout, performed by you. The mechanism is fully implemented, tested (15+ fixture-driven cases), and deployed. This repository (the Neovim config) has no vendored checkout of its own -- please perform this in whichever repository actually has one (the motivating incident's own case was a Lean project with a `.lake/packages/veil` checkout). May I ask you to run this demonstration and report the result?",
-    "options": [
-      "Yes -- I will type `/please push origin <branch> --repo-dir <path-to-vendored-checkout>` in the relevant repository, confirm through its AskUserQuestion gate, and report the wrapper's output",
-      "Not now -- leave the task at its current state; the implementation is complete and verified, only the live demonstration is pending"
-    ],
-    "recommended": "Yes -- I will type `/please push origin <branch> --repo-dir <path-to-vendored-checkout>` in the relevant repository, confirm through its AskUserQuestion gate, and report the wrapper's output",
-    "blocking": true
-  },
+  "status": "implemented",
+  "dispatch_seq": 9,
   "artifacts": [
     {
       "type": "summary",
       "path": "specs/839_please_grant_cross_repository_scope/summaries/01_please-grant-cross-repository-scope-summary.md",
-      "summary": "Full implementation summary: all 7 phases, the store-siting and containment-predicate decisions with their reasoning, measured verification results, and the one outstanding user-performed demonstration."
-    },
-    {
-      "type": "handoff",
-      "path": "specs/839_please_grant_cross_repository_scope/handoffs/phase-7-handoff-20261215T033439Z.md",
-      "summary": "Phase 7 handoff naming the single pending action (the user-performed live demonstration) and confirming no further implementation work is needed."
+      "summary": "Full implementation summary: all 7 phases closed (1-6 COMPLETED, 7 COMPLETED WITH EXCLUSIONS), the store-siting and containment-predicate decisions with their reasoning, measured verification results, and the operator's decision closing the task without the live cross-repository demonstration."
     }
   ],
   "completion_data": {
-    "completion_summary": "Threaded a --repo-dir target-repository argument through both halves of the /please push-grant mechanism and bound a new TARGET_REPO field into the HMAC-signed grant and its match predicate, across push-grant-lib.sh, please-grant.sh, git-push-granted.sh, and commands/please.md. Added 15+ fixture-driven cross-repository test cases, documented the store-siting decision with its reasoning in push-consent-relay.md, and redeployed clean. The only remaining item is a user-performed live push demonstration, raised as a blocking decision."
+    "completion_summary": "Threaded a --repo-dir target-repository argument through both halves of the /please push-grant mechanism and bound a new TARGET_REPO field into the HMAC-signed grant and its match predicate, across push-grant-lib.sh, please-grant.sh, git-push-granted.sh, and commands/please.md. Added 15+ fixture-driven cross-repository test cases (several performing real pushes through the actual wrapper), documented the store-siting decision with its reasoning in push-consent-relay.md, and redeployed clean. Phase 7's sole remaining item -- a real, human-performed cross-repository push -- was closed [COMPLETED WITH EXCLUSIONS] per the operator's own recorded decision accepting the fixture-driven coverage as sufficient evidence; the task is now fully complete."
   },
   "modified_files": [
-    ".claude-extensions.json",
-    "agent-system/extensions/core/context/standards/git-safety.md",
-    "agent-system/extensions/core/context/standards/push-consent-relay.md",
-    "agent-system/extensions/core/index-entries.json",
-    "agent-system/extensions/core/scripts/git-push-granted.sh",
-    "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
-    "agent-system/extensions/core/scripts/tests/test-guard-destructive-git.sh",
-    "agent-system/extensions/core/scripts/tests/test-guard-git-push.sh",
-    "agent-system/extensions/git/commands/please.md",
-    "agent-system/extensions/git/hooks/please-grant.sh",
-    "agent-system/extensions/git/scripts/tests/test-please-grant.sh"
+    "specs/839_please_grant_cross_repository_scope/summaries/01_please-grant-cross-repository-scope-summary.md",
+    "specs/839_please_grant_cross_repository_scope/progress/phase-7-progress.json"
   ],
   "memory_candidates": [
     {
@@ -148,6 +108,8 @@
       "orchestrator",
       "implement",
       "general-implementation-agent"
-    ]
+    ],
+    "phases_completed": 7,
+    "phases_total": 7
   }
 }

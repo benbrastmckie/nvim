@@ -1,9 +1,9 @@
 # Implementation Summary: Task #839
 
 - **Task**: 839 - /please grant cross-repository scope
-- **Status**: [IN PROGRESS]
+- **Status**: [COMPLETED]
 - **Started**: 2026-12-15T00:00:00Z
-- **Completed**: (pending the user-performed live demonstration -- see Follow-ups)
+- **Completed**: 2026-12-15T03:46:56Z
 - **Effort**: ~6 hours
 - **Dependencies**: None
 - **Artifacts**: plans/01_please-grant-cross-repository-scope.md
@@ -14,13 +14,16 @@
 Threaded one `--repo-dir <path>` target-repository argument through both halves of the `/please`
 push-grant mechanism (the mint hook and the consume wrapper), and made the grant *bind* that
 repository — via a new `TARGET_REPO` field in the HMAC-signed grant body and a required-equality
-term in the match predicate — rather than merely carry it. All six phases that are mechanically
-verifiable from this repository (1-6) are complete and green; Phase 7's redeploy, full
-verification, and every agent-performable check are also complete and green. The ONE remaining
-item is the task's own `DONE WHEN` criterion: a real push authorized from a parent repository
-into a vendored dependency checkout, which only the user can perform (`/please` is user-only;
-`rules/pr-prohibition.md` forbids an agent push regardless of what any task description asks).
-That step is raised as a blocking `user_decision` on this return.
+term in the match predicate — rather than merely carry it. All seven phases are now closed:
+phases 1-6 `[COMPLETED]`, and Phase 7 `[COMPLETED WITH EXCLUSIONS]` — every agent-performable
+redeploy and verification step is complete and green, and the one remaining item, a real
+cross-repository push performed and reported by the user, was excluded by the operator's own
+decision (recorded in `.decisions.json`, cycle 4): the 15+ fixture-driven cross-repository test
+cases — several of which perform real pushes through the actual wrapper against a local inner
+repository — are accepted as sufficient evidence in place of a live human-performed
+demonstration. The full Reasoned Exclusions record, including what remains genuinely unverified
+by this exclusion (a network remote, the command-body confirmation prose, and the "literal human
+prompt" property itself), lives in the plan's Phase 7 section.
 
 ## What Changed
 
@@ -124,10 +127,14 @@ That step is raised as a blocking `user_decision` on this return.
   findings in the new test code on the first redeploy attempt (3 unused-variable warnings from a
   discarded `read -r` field, 1 `cd` missing `|| exit`). Fixed, re-verified clean, then redeployed
   successfully.
-- **Phase 7, final task**: the live end-to-end demonstration is deferred to the user — see
-  Follow-ups. This repository (the Neovim config) has no vendored dependency checkout of its own
-  to demonstrate against; the motivating incident's own vendored checkout (`.lake/packages/veil`)
-  lives in a different, Lean-based repository.
+- **Phase 7, final task**: the live end-to-end demonstration was raised as a blocking
+  `user_decision` (this repository has no vendored dependency checkout of its own; the
+  motivating incident's own checkout, `.lake/packages/veil`, lives in a different, Lean-based
+  repository). The operator answered in cycle 4 (2026-12-15T03:40:10Z, recorded in
+  `.decisions.json`): mark the task done without the live demo, accepting the fixture-driven
+  coverage as sufficient evidence. Phase 7 is accordingly closed `[COMPLETED WITH EXCLUSIONS]`
+  with a full `#### Reasoned Exclusions` record rather than performed — see Follow-ups for the
+  cheapest future closure, recorded as a note rather than a pending task.
 
 ## Verification
 
@@ -173,17 +180,14 @@ That step is raised as a blocking `user_decision` on this return.
 
 ## Follow-ups
 
-- **User-performed step, raised as a blocking decision on this return** (see this dispatch's
-  `user_decision` / the orchestrator's relayed question): type
-  `/please push origin <branch> --repo-dir <path-to-a-vendored-checkout>` in whichever repository
-  actually has a vendored dependency checkout crossing two repositories (the motivating
-  incident's own case was a Lean project with `.lake/packages/veil`, a different repository from
-  this one), confirm through the command's own `AskUserQuestion` gate, and report the wrapper's
-  output back. Once performed, record in this summary (or a follow-up note) the outcome
-  specifically: the parent-sited grant, the target repository named in the Please Summary, and
-  the push landing in the vendored checkout's own remote — the plan's `DONE WHEN` criterion is
-  not satisfied until this is observed, even though every agent-performable part of the
-  mechanism is now implemented, tested, and deployed.
+- **Live demonstration excluded by operator decision, not performed.** The task's own `DONE
+  WHEN` wording named a real, human-performed cross-repository push as part of the acceptance
+  criterion; the operator decided (cycle 4, `.decisions.json`) to accept the fixture-driven
+  coverage in its place and close the task now. Cheapest future closure, if ever wanted: the
+  next time a real cross-repository push is genuinely needed in a project with a vendored
+  checkout, type `/please push origin <branch> --repo-dir <path-to-vendored-checkout>`, confirm
+  through the command's own `AskUserQuestion` gate, and note the wrapper's output wherever that
+  work is tracked — an opportunistic report, not a pending obligation of this task.
 
 ## References
 
