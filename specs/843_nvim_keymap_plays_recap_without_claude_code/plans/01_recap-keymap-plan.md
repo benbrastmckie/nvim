@@ -2,7 +2,7 @@
 
 - **Task**: 843 - Add a Neovim terminal-mode keymap that plays the latest orchestration recap on
   demand, with no involvement from the Claude Code session it is pressed inside.
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/843_nvim_keymap_plays_recap_without_claude_code/reports/01_recap-keymap-research.md

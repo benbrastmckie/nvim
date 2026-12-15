@@ -13,7 +13,7 @@ next_project_number: 846
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,843,844 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845 | 480,530,533,552,559,593,670,718,745,747,833,840 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,755,798,817 | 561,566,594,719,728,754,797,815 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | core-agent-system, neovim, agent-system |
@@ -56,7 +56,6 @@ next_project_number: 846
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
         └─ 722 [NOT STARTED] — Port retained tests, verify, and retire the himalaya tree
   └─ 801 [NOT STARTED] — Consolidate the himalaya plugin docs tree so each document...
-843 [PLANNED] — Add a Neovim terminal-mode keymap that plays the latest...
 
 ### Orchestrator
 
@@ -193,12 +192,13 @@ DONE WHEN the hatch inventory is recorded with each gate's protection named; the
 ---
 
 ### 843. Nvim keymap plays recap without claude code
-- **Status**: [PLANNED]
+- **Status**: [COMPLETED]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: None
 - **Research**: [843_nvim_keymap_plays_recap_without_claude_code/reports/01_recap-keymap-research.md]
 - **Plan**: [843_nvim_keymap_plays_recap_without_claude_code/plans/01_recap-keymap-plan.md]
+- **Summary**: [lua/neotex/util/tts.lua]
 
 **Description**: Add a Neovim terminal-mode keymap that plays the latest orchestration recap on demand, with no involvement from the Claude Code session it is pressed inside.
 
