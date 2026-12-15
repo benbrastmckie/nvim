@@ -1,16 +1,80 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 44,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/757_fix_backlog_prompt_filter_arg_strlen/summaries/01_arg-strlen-fail-closed-fix-summary.md",
+      "summary": "Both direct-jq call sites now pass their proposals document via --slurpfile/process-substitution instead of --argjson, closing the MAX_ARG_STRLEN ceiling; one non-vacuous oversized-document regression case added; redeployed and verified."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Fixed the MAX_ARG_STRLEN argv-ceiling defect in backlog-prompt-filter.sh and its sibling audit-task-proposals.sh by swapping --argjson for --slurpfile-with-process-substitution at both direct-jq call sites, added a non-vacuous 300934-byte oversized-document regression case to test-backlog-prompt-filter.sh (red against the pre-fix copy, green against the fix), and redeployed so the fix reaches the tree task creation runs against."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/backlog-prompt-filter.sh",
+    "agent-system/extensions/core/scripts/audit-task-proposals.sh",
+    "agent-system/extensions/core/scripts/tests/test-backlog-prompt-filter.sh",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a test suite's own fixture-generation step needs an oversized JSON document (e.g. to exercise a MAX_ARG_STRLEN regression), build it via jq --slurpfile/a temp file, never via jq --argjson with the large value inline -- the setup step itself will independently trip the exact argv ceiling the fixture exists to exercise inside the script under test, well before the test even runs.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/757_fix_backlog_prompt_filter_arg_strlen/summaries/01_arg-strlen-fail-closed-fix-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["jq", "argjson", "slurpfile", "MAX_ARG_STRLEN", "test-fixture"]
+    },
+    {
+      "content": "common.sh's common_test_resolve_subject supports a CORE_TEST_SUBJECT_MODE=source-store environment override to force a test suite's subject resolution to the source-store copy instead of its default deploy-tree-first preference -- useful for running a suite's own assertions against an edited-but-not-yet-redeployed source file in the same invocation as its sibling run-all.sh batch, without waiting for a redeploy.",
+      "category": "PATTERN",
+      "source_artifact": "specs/757_fix_backlog_prompt_filter_arg_strlen/summaries/01_arg-strlen-fail-closed-fix-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["CORE_TEST_SUBJECT_MODE", "source-store", "deploy-tree-first", "common_test_resolve_subject", "test-subject-resolution"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "MAX_ARG_STRLEN vs ARG_MAX",
+      "value": "On this Linux machine MAX_ARG_STRLEN (the per-argument cap, 32*PAGE_SIZE) measured 131072 bytes while ARG_MAX measured 2097152 bytes -- sixteen times larger and never the binding constraint for a single oversized argv value. A caller diagnosing 'Argument list too long' from a single large --argjson/--arg value should check MAX_ARG_STRLEN, not raise ulimit (which governs ARG_MAX and cannot fix a per-argument overflow).",
+      "predicate": "measured fact is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "specs/757_fix_backlog_prompt_filter_arg_strlen/reports/01_arg-strlen-fail-closed-fix.md"
+    },
+    {
+      "subject": "jq --argjson argv-ceiling defect class",
+      "value": "Any jq invocation passing a whole JSON document by value via --argjson or --arg (rather than --slurpfile with process substitution, which crosses a /dev/fd path instead of argv) is latently bound by MAX_ARG_STRLEN regardless of how small the document happens to be today -- the defect is invisible until the document grows past ~128KiB, which scales with backlog/corpus size and is eventually reached by every long-lived repository.",
+      "predicate": "constraint is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/backlog-prompt-filter.sh:295"
+    },
+    {
+      "subject": "git-commit-phase.sh Containment Self-Check and git-commit-scoped.sh V5 contention",
+      "value": "A path dropped by git-commit-phase.sh's Containment Self-Check (out of declared file_scope) and then widened via update-task-status.sh preflight --file-scope-add can still be refused by a subsequent scoped follow-up commit if git-commit-scoped.sh's own V5 contended-path check finds a stale/unreleased claim on that same path from an already-completed sibling task in the same batch session -- the claim's staleness timeout (stale_sec, here 1800s) had not yet elapsed even though the claiming task's own matching commit had already landed. The sanctioned remedy is to defer and never force/widen the pathspec.",
+      "predicate": "constraint is",
+      "ko_type": "finding",
+      "confidence": 0.75,
+      "source_loc": "specs/757_fix_backlog_prompt_filter_arg_strlen/issues.jsonl"
+    },
+    {
+      "subject": "backlog-prompt-filter.sh fail-closed posture",
+      "value": "The decision to keep backlog-prompt-filter.sh's fail-closed caller contract unchanged (rather than distinguishing 'could not run' from 'ran and found everything prompt-worthy') was made deliberately: removing the MAX_ARG_STRLEN ceiling eliminates the only observed instance of that ambiguity, and the new oversized-document regression test makes any future recurrence loud rather than silent. Distinguishing the two failure modes in the caller-facing contract was deferred to a future, genuinely different internal jq error, not folded into this fix.",
+      "predicate": "decision and rationale is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "specs/757_fix_backlog_prompt_filter_arg_strlen/plans/01_arg-strlen-fail-closed-fix.md"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797355291_160d2b",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": [
-      "orchestrator",
-      "implement",
-      "general-implementation-agent"
-    ]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 2,
+    "phases_total": 2
   },
-  "dispatch_seq": 44,
   "proposed_file_scope": [
     ".claude-extensions.json"
   ]

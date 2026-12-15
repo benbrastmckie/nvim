@@ -1,26 +1,16 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
-  "phases_total": 2,
-  "summary": "Wrote a light-tier, 2-phase implementation plan for the MAX_ARG_STRLEN argv-ceiling defect. Phase 1 swaps --argjson proposals for --slurpfile with process substitution in both backlog-prompt-filter.sh (the live defect) and audit-task-proposals.sh (the textually identical latent instance), and adds one oversized-document regression case to the existing filter suite; Phase 2 redeploys and defers the complete gate set to the orchestration close. backfill-file-scope.sh is excluded on a newly measured ground: it forwards its --argjson to state-write.sh, which already spills any value over 100000 bytes to a --slurpfile.",
-  "blockers": [],
+  "status": "implemented",
+  "dispatch_seq": 44,
+  "phase": "implement",
+  "summary": "Fixed the MAX_ARG_STRLEN argv-ceiling defect in backlog-prompt-filter.sh and audit-task-proposals.sh by swapping --argjson for --slurpfile-with-process-substitution at both direct-jq call sites. Added a non-vacuous 300934-byte oversized-document regression case to test-backlog-prompt-filter.sh (confirmed red against the pre-fix copy, green against the fix). Both phases completed, redeployed, and verified against the deployed tree via verify-touched.sh.",
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/757_fix_backlog_prompt_filter_arg_strlen/plans/01_arg-strlen-fail-closed-fix.md",
-      "summary": "Light-tier, 2-phase plan: --slurpfile swap at both direct-jq call sites plus an oversized-document regression case, then redeploy."
+      "type": "summary",
+      "path": "specs/757_fix_backlog_prompt_filter_arg_strlen/summaries/01_arg-strlen-fail-closed-fix-summary.md",
+      "summary": "Both direct-jq call sites now pass their proposals document via --slurpfile/process-substitution instead of --argjson, closing the MAX_ARG_STRLEN ceiling; one non-vacuous oversized-document regression case added; redeployed and verified."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a research report whose fix was already live-verified; both carried premises re-confirmed at plan time and no open question remains.",
-    "evidence": [
-      "getconf PAGE_SIZE 4096 / ARG_MAX 2097152 re-measured: MAX_ARG_STRLEN 131072 confirmed binding, ARG_MAX not",
-      "backlog-prompt-filter.sh:290,295 and audit-task-proposals.sh:497,502 confirmed unchanged at the cited lines",
-      "suite_selection_select over phase 1's declared path set returned test-audit-task-proposals.sh, test-backlog-prompt-filter.sh, test-slice-series.sh",
-      "validate-artifact.sh PASS with 0 warnings"
-    ]
-  },
-  "dispatch_seq": 33
+  "phases_completed": 2,
+  "phases_total": 2,
+  "blockers": []
 }
