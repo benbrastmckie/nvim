@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 850,
+  "next_project_number": 855,
   "active_projects": [
     {
       "project_number": 849,
@@ -8599,6 +8599,235 @@
         "consumed_seq": 4
       },
       "completion_summary": "Fixed update-task-status.sh's six no-op-branch sites to exit 2 with a named Error line on a state-write.sh failure instead of printing OK and exiting 0; added a dependency_rationale object-type boundary refusal to --depends-on-add; and hardened validate-state.sh's Check 14 with a type guard plus a call-site jq exit-status check so a crashed jq program can no longer read as a clean PASS. Redeployed and verified via 157/157 and 126/126 unit tests, both phases' scoped suite tiers, and a 34-suite scoped touched-path check, all green."
+    },
+    {
+      "project_number": 850,
+      "project_name": "blocker_discharge_external_condition",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Give a human-discharged blocker a route back to dispatch that is not a forcing flag",
+      "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.\n\nscripts/lib/transient-blocker-lib.sh's clears_when vocabulary is exactly two predicate kinds (task_status_is, path_absent), neither of which can state an external-world condition such as \"a remote ref now points at sha X\".\n\nMEASURED: after the owner pushed a dependency fix to a fork, orchestrate-triage-classify.sh still read the handoff's non-empty blockers[] as needs_human; one whole cycle produced only an aux blocker-research row for a blocker that was already discharged. The only route through was --force-phases implement, which carries a second, separable defect: it also terminates the task for the rest of the run (\"forced round complete\"), so the next phase could not follow in the same invocation.\n\nTWO DELIVERABLES, to be treated as separable:\n1. A third clears_when predicate kind capable of stating an external-world condition -- or, as an alternative to be weighed against it, a sanctioned blocker-discharge writer by which a human records a blocker as discharged.\n2. Decoupling forced admission from run-termination, so that --force-phases admits a phase for dispatch without also ending that task's participation in the remainder of the run.\n\nEvidence: iss_1797223906791_QXzeEu (dependency-defect, blocking).",
+      "topic": "orchestrate-triage",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/lib/transient-blocker-lib.sh",
+        "agent-system/extensions/core/scripts/orchestrate-triage-classify.sh",
+        "agent-system/extensions/core/docs/architecture/handoff-schema.md"
+      ],
+      "artifacts": [],
+      "created": "2026-12-15T06:26:09Z",
+      "last_updated": "2026-12-15T06:26:09Z",
+      "session_id": "sess_1797268398_482e41_meta",
+      "audit_verdict": {
+        "proposal": {
+          "id": "blocker_discharge_external_condition",
+          "project_number": null,
+          "title": "Give a human-discharged blocker a route back to dispatch that is not a forcing flag"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 54,
+          "scope-blind": 50
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 50
+      }
+    },
+    {
+      "project_number": 851,
+      "project_name": "please_grant_root_and_nested_repo_push",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Resolve the push-grant store from one root and let the wrapper target a nested package repo",
+      "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ and agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each per-extension via .claude-extensions.json's .extensions.git.source_dir and .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.\n\nTWO MECHANICAL DEFECTS, both verified by reading the scripts.\n\n(a) ROOT RESOLUTION. hooks/please-grant.sh resolves the grant store from the CURRENT WORKING DIRECTORY, while scripts/git-push-granted.sh resolves PROJECT_ROOT from SCRIPT_DIR. With cwd inside .lake/packages/veil, the grant was minted into .lake/packages/veil/specs/.push-grant while the wrapper read the main repo's store, so the wrapper failed closed with \"no matching, fresh, verifying grant\".\n\n(b) PUSH TARGETING. Even with a matching grant, the wrapper runs `cd \"$PROJECT_ROOT\"` before git push, so it can only ever push main-repo refs; the branch that needed pushing existed only in .lake/packages/veil.\n\nNET EFFECT: the sanctioned path could not perform the push at all, and the owner ran git push by hand.\n\nSCOPE BOUNDARIES. This is NOT a duplicate of the open grant-scope task, which concerns how wide a privileged-operation grant class should reach; this one is about root resolution and push targeting. It is related but distinct from the open worktree/batch-branch two-root task -- cross-reference that task, do not fold this into it.\n\nALSO RECORD, as a documentation line rather than as its own deliverable: Lake clones packages over HTTPS while an SSH-configured account pushes, so a package-repo push hits an askpass dialog. The remedy is a push-only SSH URL (`git remote set-url --push`), never a change to the lakefile's declared URL, which a rented build machine fetches anonymously.\n\nEvidence: iss_1797007569283_iLgXGg (operator intervention, costly).",
+      "topic": "agent-system-git-surface",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/git/hooks/please-grant.sh",
+        "agent-system/extensions/git/commands/please.md",
+        "agent-system/extensions/core/scripts/git-push-granted.sh",
+        "agent-system/extensions/core/scripts/lib/push-grant-lib.sh"
+      ],
+      "artifacts": [],
+      "created": "2026-12-15T06:26:10Z",
+      "last_updated": "2026-12-15T06:26:10Z",
+      "session_id": "sess_1797268398_482e41_meta",
+      "audit_verdict": {
+        "proposal": {
+          "id": "please_grant_root_and_nested_repo_push",
+          "project_number": null,
+          "title": "Resolve the push-grant store from one root and let the wrapper target a nested package repo"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 18,
+          "overlaps-open": 2,
+          "scope-blind": 50,
+          "subset-of-open": 1
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 845,
+            "project_name": "please_grant_privileged_agent_system_operations",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
+              "agent-system/extensions/git/commands/please.md",
+              "agent-system/extensions/git/hooks/please-grant.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.03278718603973893
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 754,
+            "project_name": "please_grant_merge_and_remote_write_operations",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/git-push-granted.sh",
+              "agent-system/extensions/git/commands/please.md",
+              "agent-system/extensions/git/hooks/please-grant.sh"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.04659743533669789
+          },
+          {
+            "verdict": "subset-of-open",
+            "project_number": 840,
+            "project_name": "please_open_git_command_grammar",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/git-push-granted.sh",
+              "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
+              "agent-system/extensions/git/commands/please.md",
+              "agent-system/extensions/git/hooks/please-grant.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.04753578478516703
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 50
+      }
+    },
+    {
+      "project_number": 852,
+      "project_name": "issue_class_normalisation_for_grouping",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Normalise issue-log class values so the conclusion stage's cross-task grouping is not split by spelling",
+      "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.\n\norchestrate-conclusion-aggregate.sh groups by class, so separator and case variants of one concept split a recurring class into two proposals and silently defeat the Cross-Task Grouping Rule, which conclusion-stage.md names as the central reason the derivation step is worth doing.\n\nMEASURED in ONE task's issue log: 34 classes outside the 18-class seed enum, including \"plan deviation\"/\"plan-deviation\" (12 occurrences) and \"scope drift\"/\"scope-drift\" (3).\n\nDELIVERABLE: decide and record whether normalisation belongs at write time in issue-record.sh, at group time in the aggregator, or both.\n\nCONSTRAINT: the class field is deliberately open per issue-log.md's Extensibility Rule, so normalisation must not become a closed enum by the back door.",
+      "topic": "core-agent-system",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/issue-record.sh",
+        "agent-system/extensions/core/scripts/orchestrate-conclusion-aggregate.sh",
+        "agent-system/extensions/core/context/formats/issue-log.md"
+      ],
+      "artifacts": [],
+      "created": "2026-12-15T06:26:10Z",
+      "last_updated": "2026-12-15T06:26:10Z",
+      "session_id": "sess_1797268398_482e41_meta",
+      "audit_verdict": {
+        "proposal": {
+          "id": "issue_class_normalisation_for_grouping",
+          "project_number": null,
+          "title": "Normalise issue-log class values so the conclusion stage's cross-task grouping is not split by spelling"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 19,
+          "scope-blind": 50
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 50
+      }
+    },
+    {
+      "project_number": 853,
+      "project_name": "conclusion_stage_durability_in_gitignored_specs",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "State what durability the conclusion stage offers where specs is gitignored",
+      "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.\n\nEvery git-commit-scoped.sh call in conclusion-stage Steps 4b and 4c is a reported no-op in a repository that gitignores its specs tree (\"not committing -- every positive pathspec was gitignored\", Verified Finding V13).\n\nNothing is broken and the scripts report the condition honestly, but the durable evidence trail the stage exists to produce -- events.jsonl, .decisions.json, state.json -- is never committed in such a repository, while the contract reads as though the commit steps persist something and names /telemetry --meta as the later consumer of exactly that trail.\n\nDELIVERABLE: this is a contract-honesty change, NOT a behaviour change. State what the conclusion stage actually guarantees in a configuration where specs is gitignored.",
+      "topic": "core-agent-system",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/core/context/contracts/conclusion-stage.md"
+      ],
+      "artifacts": [],
+      "created": "2026-12-15T06:26:11Z",
+      "last_updated": "2026-12-15T06:26:11Z",
+      "session_id": "sess_1797268398_482e41_meta",
+      "audit_verdict": {
+        "proposal": {
+          "id": "conclusion_stage_durability_in_gitignored_specs",
+          "project_number": null,
+          "title": "State what durability the conclusion stage offers where specs is gitignored"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 37,
+          "scope-blind": 50
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 50
+      }
+    },
+    {
+      "project_number": 854,
+      "project_name": "verify_touched_zero_suite_gate_map",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Stop verify-touched.sh passing silently when it selects no suites",
+      "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.\n\nMEASURED: one dispatch had verify-touched.sh select 0 suites and record all 5 touched paths as OWED-NOT-PAID (no map row, no class row), because the covering checks were that project's own gate scripts, which no suite map references. A zero-suite selection therefore reads as a pass.\n\nA separate entry records its OWED fallback set returning an unstable failing set across repeated runs over the same paths.\n\nDELIVERABLE: either a declared per-project gate map, or make a zero-suite selection a loud refusal rather than a silent pass.\n\nEvidence: iss_1797170088160_WEoMN3 (gate-coverage), iss_1797023351757_BDJ3eO (concurrency).",
+      "topic": "core-agent-system",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/verify-touched.sh"
+      ],
+      "artifacts": [],
+      "created": "2026-12-15T06:26:11Z",
+      "last_updated": "2026-12-15T06:26:11Z",
+      "session_id": "sess_1797268398_482e41_meta",
+      "audit_verdict": {
+        "proposal": {
+          "id": "verify_touched_zero_suite_gate_map",
+          "project_number": null,
+          "title": "Stop verify-touched.sh passing silently when it selects no suites"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 6,
+          "scope-blind": 50,
+          "subset-of-open": 1
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "subset-of-open",
+            "project_number": 670,
+            "project_name": "two_root_contract_dispatch_and_commit_scripts",
+            "shared_paths": [
+              "agent-system/extensions/core/scripts/verify-touched.sh"
+            ],
+            "mechanical_class": "subset",
+            "semantic_score": 0.03571139638365932
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 50
+      }
     }
   ],
   "completed_projects": [],

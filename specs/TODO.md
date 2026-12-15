@@ -1,5 +1,5 @@
 ---
-next_project_number: 850
+next_project_number: 855
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 850
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846,847,848,849 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846,847,848,849,850,851,852,853,854 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845 | 480,530,533,552,559,593,670,718,745,747,833,840 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,755,798,817 | 561,566,594,719,728,754,797,815 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | core-agent-system, neovim, agent-system |
@@ -32,6 +32,9 @@ next_project_number: 850
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 848 [NOT STARTED] — Add a verify-touched.sh suite mapping for .nix paths so a Nix...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
+852 [NOT STARTED] — Normalise issue-log class values so the conclusion stage's...
+853 [NOT STARTED] — State what durability the conclusion stage offers where specs...
+854 [NOT STARTED] — Stop verify-touched.sh passing silently when it selects no suites
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
 
@@ -106,12 +109,17 @@ next_project_number: 850
 ### Agent System Git Surface
 
 847 [NOT STARTED] — Capture deletions and rename pairs when a milestone's member...
+851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
 
 ### Solver Extension
 
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
+
+### Orchestrate Triage
+
+850 [NOT STARTED] — Give a human-discharged blocker a route back to dispatch that...
 
 ### Nix Extension
 
@@ -132,6 +140,112 @@ next_project_number: 850
 824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
 
 ## Tasks
+
+### 854. Stop verify-touched.sh passing silently when it selects no suites
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+MEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.
+
+MEASURED: one dispatch had verify-touched.sh select 0 suites and record all 5 touched paths as OWED-NOT-PAID (no map row, no class row), because the covering checks were that project's own gate scripts, which no suite map references. A zero-suite selection therefore reads as a pass.
+
+A separate entry records its OWED fallback set returning an unstable failing set across repeated runs over the same paths.
+
+DELIVERABLE: either a declared per-project gate map, or make a zero-suite selection a loud refusal rather than a silent pass.
+
+Evidence: iss_1797170088160_WEoMN3 (gate-coverage), iss_1797023351757_BDJ3eO (concurrency).
+
+---
+
+### 853. State what durability the conclusion stage offers where specs is gitignored
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+MEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.
+
+Every git-commit-scoped.sh call in conclusion-stage Steps 4b and 4c is a reported no-op in a repository that gitignores its specs tree ("not committing -- every positive pathspec was gitignored", Verified Finding V13).
+
+Nothing is broken and the scripts report the condition honestly, but the durable evidence trail the stage exists to produce -- events.jsonl, .decisions.json, state.json -- is never committed in such a repository, while the contract reads as though the commit steps persist something and names /telemetry --meta as the later consumer of exactly that trail.
+
+DELIVERABLE: this is a contract-honesty change, NOT a behaviour change. State what the conclusion stage actually guarantees in a configuration where specs is gitignored.
+
+---
+
+### 852. Normalise issue-log class values so the conclusion stage's cross-task grouping is not split by spelling
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+MEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.
+
+orchestrate-conclusion-aggregate.sh groups by class, so separator and case variants of one concept split a recurring class into two proposals and silently defeat the Cross-Task Grouping Rule, which conclusion-stage.md names as the central reason the derivation step is worth doing.
+
+MEASURED in ONE task's issue log: 34 classes outside the 18-class seed enum, including "plan deviation"/"plan-deviation" (12 occurrences) and "scope drift"/"scope-drift" (3).
+
+DELIVERABLE: decide and record whether normalisation belongs at write time in issue-record.sh, at group time in the aggregator, or both.
+
+CONSTRAINT: the class field is deliberately open per issue-log.md's Extensibility Rule, so normalisation must not become a closed enum by the back door.
+
+---
+
+### 851. Resolve the push-grant store from one root and let the wrapper target a nested package repo
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ and agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve each per-extension via .claude-extensions.json's .extensions.git.source_dir and .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+MEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.
+
+TWO MECHANICAL DEFECTS, both verified by reading the scripts.
+
+(a) ROOT RESOLUTION. hooks/please-grant.sh resolves the grant store from the CURRENT WORKING DIRECTORY, while scripts/git-push-granted.sh resolves PROJECT_ROOT from SCRIPT_DIR. With cwd inside .lake/packages/veil, the grant was minted into .lake/packages/veil/specs/.push-grant while the wrapper read the main repo's store, so the wrapper failed closed with "no matching, fresh, verifying grant".
+
+(b) PUSH TARGETING. Even with a matching grant, the wrapper runs `cd "$PROJECT_ROOT"` before git push, so it can only ever push main-repo refs; the branch that needed pushing existed only in .lake/packages/veil.
+
+NET EFFECT: the sanctioned path could not perform the push at all, and the owner ran git push by hand.
+
+SCOPE BOUNDARIES. This is NOT a duplicate of the open grant-scope task, which concerns how wide a privileged-operation grant class should reach; this one is about root resolution and push targeting. It is related but distinct from the open worktree/batch-branch two-root task -- cross-reference that task, do not fold this into it.
+
+ALSO RECORD, as a documentation line rather than as its own deliverable: Lake clones packages over HTTPS while an SSH-configured account pushes, so a package-repo push hits an askpass dialog. The remedy is a push-only SSH URL (`git remote set-url --push`), never a change to the lakefile's declared URL, which a rented build machine fetches anonymously.
+
+Evidence: iss_1797007569283_iLgXGg (operator intervention, costly).
+
+---
+
+### 850. Give a human-discharged blocker a route back to dispatch that is not a forcing flag
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: orchestrate-triage
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+MEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.
+
+scripts/lib/transient-blocker-lib.sh's clears_when vocabulary is exactly two predicate kinds (task_status_is, path_absent), neither of which can state an external-world condition such as "a remote ref now points at sha X".
+
+MEASURED: after the owner pushed a dependency fix to a fork, orchestrate-triage-classify.sh still read the handoff's non-empty blockers[] as needs_human; one whole cycle produced only an aux blocker-research row for a blocker that was already discharged. The only route through was --force-phases implement, which carries a second, separable defect: it also terminates the task for the rest of the run ("forced round complete"), so the next phase could not follow in the same invocation.
+
+TWO DELIVERABLES, to be treated as separable:
+1. A third clears_when predicate kind capable of stating an external-world condition -- or, as an alternative to be weighed against it, a sanctioned blocker-discharge writer by which a human records a blocker as discharged.
+2. Decoupling forced admission from run-termination, so that --force-phases admits a phase for dispatch without also ending that task's participation in the remainder of the run.
+
+Evidence: iss_1797223906791_QXzeEu (dependency-defect, blocking).
+
+---
 
 ### 849. Prune orphaned deployed commands
 - **Status**: [NOT STARTED]
