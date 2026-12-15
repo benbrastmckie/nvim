@@ -1,0 +1,28 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "task_number": 797,
+  "session_id": "sess_1797355291_160d2b_797",
+  "dispatch_seq": 45,
+  "phases_completed": 0,
+  "phases_total": 5,
+  "summary": "Authored a five-phase plan for the /next command, --goal scoping and priority ranking. Every trigger-class premise in the dispatch description was re-derived at HEAD: the suggester size, the fifteen-command count, and the zero priority consumers all confirmed; the priority distribution (now 14 high / 12 medium / 44 unset of 70 non-terminal) and the unsettled-topic-taxonomy ordering caveat are both superseded, the latter discharged by task 745's completed flat active_topics roster. All gate baselines measured green at starting commit b2e41cf27, so every phase criterion is phrased absolutely; the plan validates with zero warnings and harvests all 14 declared paths.",
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/797_next_batch_command_and_priority_ranking/plans/01_next-batch-command-ranking.md",
+      "summary": "Five-phase plan: readiness-library rank, suggester goal scoping and within-group ordering, the command and skill, registration plus the stale-claim correction, then redeploy."
+    }
+  ],
+  "blockers": [],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research whose every premise re-derived true at HEAD; command name, goal-matching rosters and priority rank order are all decided, and all gate baselines are measured green at the starting commit.",
+    "evidence": [
+      "validate-artifact.sh: PASS, 0 warnings",
+      "plan-file-scope-harvest.sh harvests all 14 declared paths including __WHOLE_TREE__ and .claude-extensions.json",
+      "verify-deploy.sh --only-gate 3,4 PASS at b2e41cf27; both target suites 2 passed 0 failed in deployed AND source-store mode",
+      "no research questions remain: the topic-taxonomy ordering caveat is discharged by task 745's completed flat active_topics roster"
+    ]
+  }
+}
