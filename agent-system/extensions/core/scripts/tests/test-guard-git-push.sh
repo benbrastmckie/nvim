@@ -808,7 +808,7 @@ else
 fi
 
 # (e) --repo-dir naming a path OUTSIDE the outer repository's working tree is refused.
-read -r case_e_outer case_e_inner < <(make_nested_fixture | tr '\n' ' ')
+read -r case_e_outer _ < <(make_nested_fixture | tr '\n' ' ')
 deployify "$case_e_outer"
 case_e_sibling="$(mktemp -d -p "$WORKDIR")"
 git init -q "$case_e_sibling"
@@ -821,7 +821,7 @@ rm -rf "$case_e_outer" "$case_e_sibling"
   || common_test_fail "cross-repo (e): expected exit 2, got $case_e_code"
 
 # (f) --repo-dir naming a non-repository is refused.
-read -r case_f_outer case_f_inner < <(make_nested_fixture | tr '\n' ' ')
+read -r case_f_outer _ < <(make_nested_fixture | tr '\n' ' ')
 deployify "$case_f_outer"
 mint_grant_in "$case_f_outer" push_branch origin feature-x 0 "x" please
 case_f_code="$( ( cd "$case_f_outer" && bash .claude/scripts/git-push-granted.sh --remote origin --ref feature-x --repo-dir "${case_f_outer}/nonexistent-path-xyz" ) >/dev/null 2>&1; echo $? )"
@@ -831,7 +831,7 @@ rm -rf "$case_f_outer"
 
 # (g) the no-flag path is unchanged in the nested-fixture context: a sentinel grant still
 # authorizes a push against the outer repository itself with no --repo-dir involved at all.
-read -r case_g_outer case_g_inner < <(make_nested_fixture | tr '\n' ' ')
+read -r case_g_outer _ < <(make_nested_fixture | tr '\n' ' ')
 deployify "$case_g_outer"
 mint_grant_in "$case_g_outer" push_branch origin feature-x 0 "x" please
 case_g_out="$( cd "$case_g_outer" && bash .claude/scripts/git-push-granted.sh --remote origin --ref feature-x 2>&1 )"
@@ -873,7 +873,7 @@ rm -rf "$repo"
 # =====================================================================
 pg_contained_probe_repo="$(make_push_fixture)"
 (
-  cd "$pg_contained_probe_repo"
+  cd "$pg_contained_probe_repo" || exit 1
   # shellcheck source=../lib/push-grant-lib.sh
   source "$LIB"
   pg_repo_contained "/a/b" "/a/b"; echo "equality:$?"
