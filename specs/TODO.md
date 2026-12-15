@@ -1,5 +1,5 @@
 ---
-next_project_number: 855
+next_project_number: 858
 ---
 
 # TODO
@@ -13,9 +13,9 @@ next_project_number: 855
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846,847,848,849,850,851,852,853,854 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845 | 480,530,533,552,559,593,670,718,745,747,833,840 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,755,798,817 | 561,566,594,719,728,754,797,815 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846,847,848,849,850,851,852,853,854,855 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845,856 | 480,530,533,552,559,593,670,718,745,747,833,840,855 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,755,798,817,857 | 561,566,594,719,728,754,797,815,856 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | core-agent-system, neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
@@ -110,6 +110,9 @@ next_project_number: 855
 
 847 [NOT STARTED] — Capture deletions and rename pairs when a milestone's member...
 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
+855 [NOT STARTED] — Demote /slice's local greenness check from default to opt-in
+  └─ 856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
+    └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
 
@@ -140,6 +143,135 @@ next_project_number: 855
 824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
 
 ## Tasks
+
+### 857. Add the pr-repair task type and propose one from a red CI tracker
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #856 (not_started)
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: Task 856
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+WHY NOW
+Once /slice reconciles an opened slice's CI conclusion and can report it red, the workflow needs somewhere for that red verdict to go. A red conclusion names real work -- repairing a pull request that is already open -- and that work needs a routable task type of its own so it dispatches to research, plan and implement rather than sitting as a printed line nobody acts on.
+
+SCOPE
+  1. REGISTER THE TASK TYPE. Make `pr-repair` a routable task type in manifest.json. This converts the git extension from a pure capability extension into a HYBRID. Today that manifest carries routing_exempt: true and has no task_type, no routing_agents and no keyword_overrides keys at all. The solver extension is the precedent to follow: task_type set, a routing_agents block with research/plan/implement sub-keys, and keyword_overrides. Decide AT PLAN TIME whether the existing core agents (general-research-agent, planner-agent, general-implementation-agent) suffice or whether a dedicated implementation agent is warranted, and STATE THE REASON either way; do not leave the choice implicit.
+
+  2. ADD THE CREATION ARM. Add a task-creation arm to commands/slice.md's continue step (STEP 6), offered ONLY when the CI reconciliation reports a RED tracker. A green, still-running or stale tracker must not offer it. The arm files ONE task carrying the red CI evidence verbatim:
+       - the failing check name(s),
+       - the run URL,
+       - the slice id,
+       - the series id,
+       - the pull-request URL,
+       - the head sha the verdict was read against.
+     A reader of the created task must be able to act on it without re-running /slice.
+
+  3. FOLLOW THE EXISTING ARM STRUCTURALLY. commands/slice.md's STEP 4b already implements a "create prep task" arm. Reuse its shape; do not invent a second one:
+       - scripts/audit-task-proposals.sh runs FIRST, with --id set to the slug the write will use;
+       - its output is passed to scripts/state-write.sh --allocate-into as --audit-verdict;
+       - the topic is resolved per context/patterns/topic-assignment-pattern.md, with the Mode A picker as the fallback;
+       - scripts/manage-topics.sh set is called AFTER the write -- it exits 4 against a task not yet present in active_projects.
+
+  4. NEVER DISPATCH. The arm creates the task and stops. It does not dispatch it, and it does not run any lifecycle phase on it.
+
+  5. ONE QUESTION ONLY. The arm is offered as one more entry on the continue step's EXISTING question, never as a separate AskUserQuestion call. Writing nothing must always remain available as a choice.
+
+  6. DOCUMENT IT. Document the new task type in EXTENSION.md and README.md. This extension has no merge-sources/ directory -- its CLAUDE.md section content lives in those two files, so that is where the documentation goes.
+
+READ-ONLY AGAINST THE FORGE
+Per rules/pr-prohibition.md, no agent may push or open a pull request. Reading a CI conclusion and filing a local task are both permitted; nothing in this arm writes to the forge.
+
+DONE WHEN
+  - A task carrying task_type pr-repair routes to a research agent, a plan agent and an implementation agent, with the agent choice justified in the plan.
+  - A red tracker offers the creation arm; a green, still-running or stale tracker does not.
+  - The created task carries every evidence field listed above, and is readable without re-running /slice.
+  - Nothing is dispatched by the arm.
+  - EXTENSION.md and README.md both document the new task type.
+  - verify-deploy.sh passes after the redeploy.
+
+---
+
+### 856. Record a CI tracker when a slice opens and reconcile its conclusion at the continue step
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #855 (not_started)
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: Task 855
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+WHY NOW
+Once /slice stops taking a local greenness verdict by default, nothing in the slice workflow learns whether an opened slice actually passed CI. The settled shape is RECORD NOW, RECONCILE LATER: /slice records what it opened and reads the conclusion back on a LATER invocation. There is no blocking wait anywhere in this design. `gh event listen --resource <pr-url> --event ...` exists as a blocking waiter and is explicitly NOT wanted.
+
+The authority gap this closes was measured in the consumer repository /home/benjamin/Projects/Sapience/sf1-engine: its verification_scope.closing_gate is `bash integration/tools/close-battery.sh`, which does not run sf1-v2/diagnose.sh, so scripts/slice-greenness.sh reported slice k4 clean (baseline=0 new=0 undeclared=0) while that slice's pull request #88 was red on the `diagnose` GitHub Actions check. The forge is the authority; this task is how the workflow reads it.
+
+SCOPE
+  1. NEW SCRIPT, not a subcommand. Build scripts/slice-ci-tracker.sh as a repo-agnostic sibling of scripts/slice-series.sh and scripts/slice-greenness.sh. It must NOT become a subcommand of either: slice-series.sh's own header reserves exactly five subcommands and scripts/tests/test-slice-series.sh asserts its unknown-subcommand refusal.
+
+  2. RECORD. When STEP 7's open action succeeds for a slice, record a tracker carrying that slice's id, its request_url, and the EXACT head sha that was opened. The head sha is load-bearing: a tracker whose recorded sha no longer matches the slice's current built commit is STALE, and must be reported as stale rather than as a verdict about the current commit.
+
+  3. RECONCILE. STEP 6's continue step reads each tracker's current CI conclusion read-only via the forge CLI (`gh pr checks <n>`, and `gh run view <id> --log-failed` for the failing detail) and prints ONE line per tracked slice, in one of four dispositions: green, red (naming the failing check(s)), still running, or stale.
+
+  4. PLATFORM DETECTION. Detect the platform exactly as STEP 2's candidate-set step already does: remote URL host, falling back to `gh auth status` / `glab auth status`. Do not invent a second detection path.
+
+  5. NO WAITING. No blocking wait, no polling loop, no background process, no `gh event listen`. The operator's next /slice invocation is the ONLY reconciliation trigger.
+
+  6. FAIL OPEN, ABSOLUTELY. A forge CLI that is absent, unauthenticated, rate-limited, or returns unparseable output degrades to ONE named line, never blocks the continue step, and never reports a conclusion it did not actually read. An unread conclusion is reported as unread, never as green.
+
+  7. READ-ONLY AGAINST THE FORGE. No push, no pull-request write, no review submission, per rules/pr-prohibition.md. Only the operator's own user-typed /slice invocation reaches STEP 7's forge calls.
+
+  8. SITING. Store the tracker under the existing gitignored specs/.orchestration/slices/<series_id>/ runtime tree, following the greenness cache's own siting precedent. Do not add a new runtime-file-pattern class.
+
+  9. MANIFEST. Add the new script to manifest.json's provides.scripts (which today lists slice-series.sh, slice-greenness.sh, slice-gate-forecast.sh and four tests/ entries) and the new contract to provides.context (which today lists only contracts/slice-greenness-check.md). A file absent from these arrays is not deployed.
+
+DONE WHEN
+  - Opening a slice records a tracker carrying slice id, request_url and head sha.
+  - A later /slice invocation reports that slice's real CI conclusion, read from the forge.
+  - A tracker whose recorded sha no longer matches the current built commit is reported as stale, not as a verdict.
+  - Every forge-unavailable path (absent CLI, unauthenticated, rate-limited, unparseable) degrades to one named line and does not block the continue step.
+  - scripts/tests/test-slice-ci-tracker.sh asserts the no-blocking-wait and read-only properties STATICALLY, not only behaviourally.
+  - verify-deploy.sh passes after the redeploy.
+
+---
+
+### 855. Demote /slice's local greenness check from default to opt-in
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+WHY NOW
+/slice currently pays for a local greenness verdict on every invocation, and that verdict is both slow and not authoritative for what the forge actually gates on.
+
+  Slow: scripts/slice-greenness.sh materializes each distinct commit via `git worktree add --detach` and runs the repository-declared verification_scope.closing_gate command inside it, bounded by SLICE_GREENNESS_CAPTURE_TIMEOUT_SEC (default 900s). A multi-slice series pays that capture once per distinct commit.
+
+  Not authoritative: in the consumer repository /home/benjamin/Projects/Sapience/sf1-engine, closing_gate is `bash integration/tools/close-battery.sh`, which does not run sf1-v2/diagnose.sh. slice-greenness.sh reported slice k4 clean (baseline=0 new=0 undeclared=0) while that slice's pull request #88 was red on the `diagnose` GitHub Actions check. A clean local verdict therefore does not mean the forge will accept the slice.
+
+The resolution settled with the operator is DEMOTION, not removal: greenness should be discovered from CI rather than required locally, and the local facility stays available behind an explicit opt-in for anyone who wants it.
+
+SCOPE
+  1. Remove scripts/slice-greenness.sh from /slice's DEFAULT path at both call sites in commands/slice.md:
+       - STEP 5 item 4, which runs `bash .claude/scripts/slice-greenness.sh check --only <id> ...` after each `build --only` and before the `/please push` line;
+       - STEP 6's per-slice greenness bullet, which runs one `slice-greenness.sh check` over the whole series.
+     Put both behind one explicit opt-in flag. A default invocation must never pay a worktree capture.
+  2. The flag must compose with the existing --plan and --skip-review flags and follow the argument-parsing convention already stated in commands/slice.md's "Argument parsing (before STEP 1)" section. Do not introduce a second parsing shape.
+  3. STEP 3's greenness-verifiability line must keep telling the truth under the new default. With the check not run, that line must state explicitly that NO local verdict was taken and that CI is the authority. Silence must never read as green. The existing exit-20 skipped-no-command reporting must stay equally honest: a repository that declares no closing_gate command still reports that fact rather than passing.
+  4. STEP 4's predicted-gate forecast block (scripts/slice-gate-forecast.sh) stays EXACTLY as it is. It is cheap, it runs no worktree capture, and it is not part of this demotion.
+
+ADJACENT RECORD TO READ FIRST
+The completed record archived at specs/archive/756_slice_greenness_anticipated_at_proposal/ added STEP 3's greenness-verifiability line and STEP 4's per-slice predicted-gate forecast block. It did NOT demote the post-build check and did NOT touch CI. Read it before editing either STEP 3 or STEP 4, and do not break the forecast it added.
+
+DONE WHEN
+  - A default /slice run performs no `git worktree add` originating from the greenness facility, and prints an explicit not-measured statement rather than nothing.
+  - The opt-in flag reproduces today's behaviour exactly, including exit-20 skipped-no-command reporting.
+  - scripts/tests/test-slice-greenness.sh asserts both: the default path takes no capture, and the opt-in path behaves as before.
+  - verify-deploy.sh passes after the redeploy.
+
+---
 
 ### 854. Stop verify-touched.sh passing silently when it selects no suites
 - **Status**: [NOT STARTED]
