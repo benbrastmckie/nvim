@@ -114,7 +114,7 @@ next_project_number: 861
 
 ### Agent System Git Surface
 
-847 [PLANNING] — Capture deletions and rename pairs when a milestone's member...
+847 [PLANNED] — Capture deletions and rename pairs when a milestone's member...
 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
 855 [PLANNED] — Demote /slice's local greenness check from default to opt-in
   └─ 856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
@@ -128,7 +128,7 @@ next_project_number: 861
 
 ### Orchestrate Triage
 
-850 [PLANNED] — Give a human-discharged blocker a route back to dispatch that...
+850 [IMPLEMENTING] — Give a human-discharged blocker a route back to dispatch that...
 
 ### Nix Extension
 
@@ -481,7 +481,7 @@ Evidence: iss_1797007569283_iLgXGg (operator intervention, costly).
 ---
 
 ### 850. Give a human-discharged blocker a route back to dispatch that is not a forcing flag
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: orchestrate-triage
 - **Dependencies**: None
@@ -527,11 +527,12 @@ Evidence: iss_1797223906791_QXzeEu (dependency-defect, blocking).
 
 ### 847. Capture deletions and rename pairs when a milestone's member file_scope is derived and validated
 - **Effort**: 3 hours
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
 - **Research**: [847_fix_file_scope_deletion_rename_derivation/reports/01_deletion-rename-derivation.md]
+- **Plan**: [847_fix_file_scope_deletion_rename_derivation/plans/01_deletion-rename-derivation.md]
 
 **Description**: Fix how a milestone's member file_scope is derived and validated so that deletions and rename
 pairs are captured, instead of repairing the resulting stale declarations instance by instance.
