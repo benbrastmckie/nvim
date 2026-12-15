@@ -208,34 +208,34 @@ record the deviation.
 
 ---
 
-### Phase 2: Cover the new Gate 8 behavior and pin the preserved fail-safe [NOT STARTED]
+### Phase 2: Cover the new Gate 8 behavior and pin the preserved fail-safe [COMPLETED]
 
 **Goal**: Test coverage for the project-gate suppression path, the gate's non-zero exit folding
 into Gate 8's verdict, and an explicit assertion that the uncovered-path fail-safe is unchanged.
 
 **Tasks**:
 
-- [ ] Add a case to `agent-system/extensions/core/scripts/tests/test-gate8-suite-selection.sh`
+- [x] Add a case to `agent-system/extensions/core/scripts/tests/test-gate8-suite-selection.sh`
       whose fixture writes a `.claude-extensions.json` declaring one
       `verification_scope.project_gates` entry whose `input_corpus` covers the otherwise-unmapped
       touched path, asserting: the run narrows rather than falling back, the new Note line names
       the covering gate, the stub receives the mapped path's `--only` set (never full discovery),
-      and the declared gate's command actually ran.
-- [ ] Add a companion case asserting that a declared gate exiting non-zero fails Gate 8 rather
-      than being swallowed.
-- [ ] Add a case covering the mixed remainder: one project-gate-covered unmapped path AND one
+      and the declared gate's command actually ran. *(completed: Case H)*
+- [x] Add a companion case asserting that a declared gate exiting non-zero fails Gate 8 rather
+      than being swallowed. *(completed: Case I)*
+- [x] Add a case covering the mixed remainder: one project-gate-covered unmapped path AND one
       uncovered unmapped path in the same touched set must still fall back to the full,
       unnarrowed battery — the suppression is all-or-nothing on the sentinel-contributing
-      remainder.
-- [ ] Re-run Cases D and G unmodified and confirm both still pass. If either needs an edit to
+      remainder. *(completed: Case J)*
+- [x] Re-run Cases D and G unmodified and confirm both still pass. If either needs an edit to
       stay green, Phase 1's design is not additive and the deviation is recorded rather than the
-      test rewritten to match.
-- [ ] Extend `agent-system/extensions/core/scripts/tests/test-verification-scope-lib.sh` with
+      test rewritten to match. *(completed: both pass unmodified, confirming Phase 1's design is additive)*
+- [x] Extend `agent-system/extensions/core/scripts/tests/test-verification-scope-lib.sh` with
       direct coverage of the new helper: a covering prefix, a non-covering path, declaration-order
-      precedence when two gates both match, and the absent-`verification_scope` default.
-- [ ] Re-run `test-verify-touched.sh` and confirm its existing Case M (declared gate covers an
+      precedence when two gates both match, and the absent-`verification_scope` default. *(completed)*
+- [x] Re-run `test-verify-touched.sh` and confirm its existing Case M (declared gate covers an
       otherwise-unmapped path) and Case O (non-covering declared gate leaves `OWED` and the
-      zero-coverage refusal intact) still pass after Phase 1's refactor, unmodified.
+      zero-coverage refusal intact) still pass after Phase 1's refactor, unmodified. *(completed: all 35 cases pass, including M, N, O, P)*
 
 **Timing**: 1 hour
 

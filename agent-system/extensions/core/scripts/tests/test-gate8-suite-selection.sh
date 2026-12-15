@@ -30,6 +30,7 @@ EXT_ROOT="$(common_test_ext_root "$REPO_ROOT")" || EXT_ROOT="$REPO_ROOT/agent-sy
 CORE_DIR="$EXT_ROOT/core/scripts"
 VERIFY_DEPLOY="$CORE_DIR/verify-deploy.sh"
 SUITE_SELECTION_LIB_SRC="$CORE_DIR/lib/suite-selection-lib.sh"
+VERIFICATION_SCOPE_LIB_SRC="$CORE_DIR/lib/verification-scope-lib.sh"
 
 if [ ! -f "$VERIFY_DEPLOY" ]; then
   echo "ERROR: expected $VERIFY_DEPLOY" >&2
@@ -37,6 +38,10 @@ if [ ! -f "$VERIFY_DEPLOY" ]; then
 fi
 if [ ! -f "$SUITE_SELECTION_LIB_SRC" ]; then
   echo "ERROR: expected $SUITE_SELECTION_LIB_SRC" >&2
+  exit 2
+fi
+if [ ! -f "$VERIFICATION_SCOPE_LIB_SRC" ]; then
+  echo "ERROR: expected $VERIFICATION_SCOPE_LIB_SRC" >&2
   exit 2
 fi
 
@@ -63,6 +68,7 @@ build_fixture() {
   mkdir -p "$fx/agent-system/extensions/core/scripts/lib"
   echo '{}' > "$fx/agent-system/extensions/core/manifest.json"
   cp "$SUITE_SELECTION_LIB_SRC" "$fx/agent-system/extensions/core/scripts/lib/suite-selection-lib.sh"
+  cp "$VERIFICATION_SCOPE_LIB_SRC" "$fx/agent-system/extensions/core/scripts/lib/verification-scope-lib.sh"
   cp "$VERIFY_DEPLOY" "$fx/agent-system/extensions/core/scripts/verify-deploy.sh"
   cat > "$fx/agent-system/extensions/core/scripts/tests/run-all.sh" << 'STUBEOF'
 #!/usr/bin/env bash
@@ -91,6 +97,7 @@ STUBEOF
     .claude \
     agent-system/extensions/core/manifest.json \
     agent-system/extensions/core/scripts/lib/suite-selection-lib.sh \
+    agent-system/extensions/core/scripts/lib/verification-scope-lib.sh \
     agent-system/extensions/core/scripts/verify-deploy.sh \
     agent-system/extensions/core/scripts/tests/run-all.sh
   git -C "$fx" -c user.email="test@test.local" -c user.name="gate8-suite-selection-test" \
@@ -127,6 +134,31 @@ stub_args() {
 # the stub's recorded argv, or nothing if --only was not passed.
 stub_only_value() {
   stub_args "$1" | awk '/^--only$/ { getline; print; exit }'
+}
+
+# declare_project_gate <fixture_dir> <name> <command> <input_corpus_csv> [accepts_paths]
+# Writes a <fixture_dir>/.claude-extensions.json declaring exactly one
+# verification_scope.project_gates entry -- the same declaration point
+# verification-scope-lib.sh's own header documents, consulted via this script's own
+# verification_scope_classify_by_project_gates / verification_scope_project_gates.
+declare_project_gate() {
+  local fx="$1" name="$2" cmd="$3" corpus_csv="$4" accepts_paths="${5:-false}"
+  local corpus_json
+  corpus_json="$(printf '%s' "$corpus_csv" | awk -F, '{for (i=1;i<=NF;i++) printf "%s\"%s\"", (i>1?",":""), $i}')"
+  cat > "$fx/.claude-extensions.json" << EOF
+{
+  "verification_scope": {
+    "project_gates": [
+      {
+        "name": "${name}",
+        "command": "${cmd}",
+        "input_corpus": [${corpus_json}],
+        "accepts_paths": ${accepts_paths}
+      }
+    ]
+  }
+}
+EOF
 }
 
 run_gate8() {
@@ -379,6 +411,109 @@ if [ "$case_g_only" = "test-bystander.sh,test-foo.sh" ] || [ "$case_g_only" = "t
   common_test_pass "case G (mixed mapped+unmapped path): --only (when Gate 8's own slow-exclusion filter builds one) carries BOTH discovered suites, not just the mapped path's own -- proving full discovery was used, never the narrowed GATE8_SUITES"
 else
   common_test_fail "case G (mixed mapped+unmapped path): expected --only to carry the full discovered set (test-foo.sh AND test-bystander.sh), not a subset" "stub argv: $(stub_args "$FX_G")"
+fi
+
+# =====================================================================
+# Case H (project-gate suppression): a mapped path (foo.sh -> test-foo.sh) plus an otherwise-
+# unmappable path (nix/flake.nix) whose declared verification_scope.project_gates entry covers
+# it via input_corpus. Gate 8 must suppress the full-sweep sentinel (never falling back), narrow
+# to the mapped suite alone, emit a Note naming the covering gate, and actually invoke the gate
+# command -- the project-gate-awareness landing target this phase pins.
+# =====================================================================
+FX_H="$WORKDIR/case-h"
+build_fixture "$FX_H"
+touch "$(fixture_tests_dir "$FX_H")/test-foo.sh"
+declare_project_gate "$FX_H" "nix-check" "touch nix-gate-ran.marker" "nix/"
+
+case_h_out="$(run_gate8 "$FX_H" --gate8-touched foo.sh,nix/flake.nix)"
+case_h_rc=$?
+if [ "$case_h_rc" -eq 0 ]; then
+  common_test_pass "case H (project-gate suppression): exit 0"
+else
+  common_test_fail "case H (project-gate suppression): expected exit 0, got $case_h_rc" "$case_h_out"
+fi
+if printf '%s\n' "$case_h_out" | grep -qF -- '--gate8-touched full-sweep sentinel suppressed'; then
+  common_test_pass "case H (project-gate suppression): emits the suppression Note, distinct from the sentinel-fallback Note"
+else
+  common_test_fail "case H (project-gate suppression): expected a project-gate suppression Note" "$case_h_out"
+fi
+if printf '%s\n' "$case_h_out" | grep -qF 'nix-check'; then
+  common_test_pass "case H (project-gate suppression): Note names the covering gate (nix-check)"
+else
+  common_test_fail "case H (project-gate suppression): expected the covering gate's name in the output" "$case_h_out"
+fi
+if printf '%s\n' "$case_h_out" | grep -qF '[PASS] run-all.sh: 1 selected suite(s) passed (narrowed by --gate8-touched -- NOT a full-battery pass)'; then
+  common_test_pass "case H (project-gate suppression): narrows to exactly the mapped suite (never falls back)"
+else
+  common_test_fail "case H (project-gate suppression): expected a 1-suite narrowed pass message" "$case_h_out"
+fi
+if [ "$(stub_only_value "$FX_H")" = "test-foo.sh" ]; then
+  common_test_pass "case H (project-gate suppression): stub's --only carries exactly the mapped path's own suite (test-foo.sh), never full discovery"
+else
+  common_test_fail "case H (project-gate suppression): expected --only test-foo.sh" "stub argv: $(stub_args "$FX_H")"
+fi
+if [ -f "$FX_H/nix-gate-ran.marker" ]; then
+  common_test_pass "case H (project-gate suppression): the declared gate command actually ran"
+else
+  common_test_fail "case H (project-gate suppression): expected the declared gate command's marker file" "(not found: $FX_H/nix-gate-ran.marker)"
+fi
+
+# =====================================================================
+# Case I (project-gate failure folds into Gate 8): identical to Case H's coverage shape, but the
+# declared gate's command exits non-zero. Gate 8 must fail (non-zero exit), never silently
+# discard the gate's own failure.
+# =====================================================================
+FX_I="$WORKDIR/case-i"
+build_fixture "$FX_I"
+touch "$(fixture_tests_dir "$FX_I")/test-foo.sh"
+declare_project_gate "$FX_I" "nix-check" "false" "nix/"
+
+case_i_out="$(run_gate8 "$FX_I" --gate8-touched foo.sh,nix/flake.nix)"
+case_i_rc=$?
+if [ "$case_i_rc" -ne 0 ]; then
+  common_test_pass "case I (project-gate failure): a failing declared gate fails Gate 8 (exit $case_i_rc, not 0)"
+else
+  common_test_fail "case I (project-gate failure): expected a non-zero exit when the declared gate fails" "$case_i_out"
+fi
+if printf '%s\n' "$case_i_out" | grep -qF '[FAIL]'; then
+  common_test_pass "case I (project-gate failure): emits a [FAIL] line"
+else
+  common_test_fail "case I (project-gate failure): expected a [FAIL] line" "$case_i_out"
+fi
+
+# =====================================================================
+# Case J (mixed remainder, all-or-nothing): a project-gate-covered unmapped path AND a genuinely
+# uncovered unmapped path in the same touched set. Suppression must NOT fire -- the sentinel
+# contribution is all-or-nothing on the whole unmapped remainder, mirroring Case G's own
+# mixed-mapped+unmapped fail-safe. The declared gate must never run in this case either, since
+# the remainder it would otherwise cover is not exclusively its own.
+# =====================================================================
+FX_J="$WORKDIR/case-j"
+build_fixture "$FX_J"
+touch "$(fixture_tests_dir "$FX_J")/test-bystander.sh"
+declare_project_gate "$FX_J" "nix-check" "touch nix-gate-ran.marker" "nix/"
+
+case_j_out="$(run_gate8 "$FX_J" --gate8-touched nix/flake.nix,this-path-has-no-covering-suite-xyz.sh)"
+case_j_rc=$?
+if [ "$case_j_rc" -eq 0 ]; then
+  common_test_pass "case J (mixed remainder, all-or-nothing): exit 0"
+else
+  common_test_fail "case J (mixed remainder, all-or-nothing): expected exit 0, got $case_j_rc" "$case_j_out"
+fi
+if printf '%s\n' "$case_j_out" | grep -q 'Note:.*full-sweep sentinel'; then
+  common_test_pass "case J (mixed remainder, all-or-nothing): falls back to the sentinel-fallback Note (never the project-gate suppression Note)"
+else
+  common_test_fail "case J (mixed remainder, all-or-nothing): expected the sentinel-fallback Note" "$case_j_out"
+fi
+if printf '%s\n' "$case_j_out" | grep -qF '[PASS] run-all.sh: all discovered suites passed'; then
+  common_test_pass "case J (mixed remainder, all-or-nothing): falls back to the full, unnarrowed battery"
+else
+  common_test_fail "case J (mixed remainder, all-or-nothing): expected the unnarrowed pass string" "$case_j_out"
+fi
+if [ -f "$FX_J/nix-gate-ran.marker" ]; then
+  common_test_fail "case J (mixed remainder, all-or-nothing): the declared gate must never run when the remainder is not exclusively its own" "(unexpectedly found: $FX_J/nix-gate-ran.marker)"
+else
+  common_test_pass "case J (mixed remainder, all-or-nothing): the declared gate did not run"
 fi
 
 echo ""

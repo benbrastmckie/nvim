@@ -250,6 +250,46 @@ root="$(plant_scope pg-not-an-array '{"verification_scope": {"project_gates": {"
 out="$(verification_scope_project_gates "$root")"; rc=$?
 assert_lines "project_gates: an object (not an array) value defaults to empty output" "" "$out" "$rc"
 
+# --- classify_by_project_gates ------------------------------------------------------------------
+
+root="$(plant_scope cbpg-no-file "")"
+out="$(verification_scope_classify_by_project_gates "$root" "any/path.sh")"; rc=$?
+assert_lines "classify_by_project_gates: absent file defaults to empty output (nothing covered)" "" "$out" "$rc"
+
+root="$(plant_scope cbpg-undeclared '{"verification_scope": {"tree_roots": ["."]}}')"
+out="$(verification_scope_classify_by_project_gates "$root" "any/path.sh")"; rc=$?
+assert_lines "classify_by_project_gates: no declared project_gates defaults to empty output" "" "$out" "$rc"
+
+root="$(plant_scope cbpg-covering '{"verification_scope": {"project_gates": [
+  {"name": "nix-check", "command": "nix flake check", "input_corpus": ["flake.nix", "hosts/"]}
+]}}')"
+out="$(verification_scope_classify_by_project_gates "$root" "hosts/foo/default.nix" "lua/other.lua")"; rc=$?
+assert_lines "classify_by_project_gates: a covering prefix matches; a non-covering path contributes no line" \
+  "hosts/foo/default.nix	0	nix-check" "$out" "$rc"
+
+root="$(plant_scope cbpg-noncovering '{"verification_scope": {"project_gates": [
+  {"name": "nix-check", "command": "nix flake check", "input_corpus": ["hosts/"]}
+]}}')"
+out="$(verification_scope_classify_by_project_gates "$root" "lua/other.lua")"; rc=$?
+assert_lines "classify_by_project_gates: a non-covering path alone yields empty output" "" "$out" "$rc"
+
+root="$(plant_scope cbpg-precedence '{"verification_scope": {"project_gates": [
+  {"name": "first-gate", "command": "cmd1", "input_corpus": ["shared/"]},
+  {"name": "second-gate", "command": "cmd2", "input_corpus": ["shared/"]}
+]}}')"
+out="$(verification_scope_classify_by_project_gates "$root" "shared/x.nix")"; rc=$?
+assert_lines "classify_by_project_gates: declaration-order precedence -- the first declared matching gate wins" \
+  "shared/x.nix	0	first-gate" "$out" "$rc"
+
+root="$(plant_scope cbpg-multi-path '{"verification_scope": {"project_gates": [
+  {"name": "gate-a", "command": "cmd-a", "input_corpus": ["a/"]},
+  {"name": "gate-b", "command": "cmd-b", "input_corpus": ["b/"]}
+]}}')"
+out="$(verification_scope_classify_by_project_gates "$root" "a/one.nix" "b/two.nix" "c/uncovered.nix")"; rc=$?
+assert_lines "classify_by_project_gates: each given path is classified independently against its own matching gate index" \
+  "a/one.nix	0	gate-a
+b/two.nix	1	gate-b" "$out" "$rc"
+
 # --- sourcing posture -------------------------------------------------------------------------
 # The header commits to setting NO shell options in the caller. A regression here silently
 # changes error handling for every consumer that sources the library.
