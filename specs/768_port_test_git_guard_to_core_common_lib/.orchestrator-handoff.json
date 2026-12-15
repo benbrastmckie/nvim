@@ -1,0 +1,29 @@
+{
+  "task_number": 768,
+  "phase": "plan",
+  "status": "planned",
+  "dispatch_seq": 34,
+  "session_id": "sess_1797355291_160d2b_768",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Authored a four-phase plan porting _common_test_git_guard and its 8-case regression suite from sf1-engine commit 13521526 into agent-system/extensions/core/scripts/lib/common.sh and scripts/tests/. Every carried figure in the dispatch description and research report was re-derived at the starting commit f47dbd10a and confirmed unchanged: 621-line common.sh ending at common_shared_corpus_files, byte-identical deploy mirror, 69/64/5 fixture-identity corpus split with the identical five-file non-sourcing list, and the 115-line reference suite. One research gap was found and closed in the plan: suite-classification.data additionally requires a row for every discovered suite, which the report did not name. Plan validates clean in both default and --strict mode.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/768_port_test_git_guard_to_core_common_lib/plans/01_port-test-git-guard.md",
+      "summary": "Four-phase plan: port the suite and prove RED; land the guard, prove GREEN and sweep the corpus; sync the manifest; redeploy."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a complete research report whose carried figures were all re-derived at plan time; no further research, revision, or division needed.",
+    "evidence": [
+      "Reference implementation confirmed live: sf1-engine commit 13521526 carries _common_test_git_guard at common.sh:649 and a 115-line test-common-git-guard.sh",
+      "Corpus counts re-derived at starting commit f47dbd10a: 69 fixture-identity suites, 64 sourcing common.sh, 5 not",
+      "Tier Justification selector run once per non-final phase over its whole declared path set",
+      "Plan-time baseline measured: test-common-lib.sh 74 passed / 0 failed, exit 0",
+      "validate-artifact.sh passes with 0 warnings in both default and --strict mode"
+    ]
+  }
+}

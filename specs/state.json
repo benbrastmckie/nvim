@@ -7735,7 +7735,7 @@
     {
       "project_number": 768,
       "project_name": "port_test_git_guard_to_core_common_lib",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Port the test-suite git guard into core common.sh",
       "description": "Port the test-suite git guard into the core extension's shared test library (agent-system/extensions/core/scripts/lib/common.sh) so no deployed test can write a fixture identity into a real repository. Root cause, verified 2026-12-05: fixtures build a scratch repo as repo=\"$(mktemp -d -p \"$WORKDIR\")\" and then run git -C \"$repo\" config user.email / user.name with a fixture identity; when the scratch dir is missing (e.g. the documented WORKDIR=\"$(common_test_workdir_init)\" misuse deletes it), repo is empty and git -C \"\" acts on the current directory's repository. This leaked the fixture identity 'Test Suite' into the local .git/config of both ~/.config/nvim (where a test also committed a stray 'base' commit, 505fbe03f, 2026-11-28 14:21) and the sf1-engine repository, authoring every later commit there. The narrow fix in agent-system/extensions/git/scripts/tests/test-slice-greenness.sh's make_repo covers one helper only. The fix already exists in sf1-engine's own tracked copy (/home/benjamin/Projects/Sapience/sf1-engine, commit 13521526: extensions/core/scripts/lib/common.sh plus extensions/core/scripts/tests/test-common-git-guard.sh): a _common_test_git_guard function installed as git() only when the top-level sourcing script is test-*.sh, refusing (return 97, FATAL on stderr) an empty -C path and a repo-local user.name/user.email write (including --unset/--replace-all/--add) whose target git dir is outside $TMPDIR (else /tmp); reads and every other command pass through, and production scripts sourcing common.sh keep the real git. Port that function, its activation case, and its 8-case regression suite (which isolates by pointing TMPDIR inside its own WORKDIR so a broken guard can only touch scratch repos) into the source store; prove red-then-green once against the pre-change common.sh; run every suite across agent-system/extensions/*/scripts/tests that sets a fixture identity (git config user.name/user.email) and confirm zero false refusals (note: test-git-commit-scoped.sh needs more than 300s); then redeploy so each deployed .claude/scripts/lib/common.sh carries the guard (sf1-engine's deployed copy runs 215 tests and has no guard today). Landing target: agent-system/extensions/core/scripts/lib/common.sh and the new agent-system/extensions/core/scripts/tests/test-common-git-guard.sh.",
@@ -7746,6 +7746,11 @@
           "path": "specs/768_port_test_git_guard_to_core_common_lib/reports/01_port-test-git-guard.md",
           "type": "report",
           "summary": "Research report: reference-fix analysis, port-adaptation plan, 69-suite fixture-identity audit (64 covered / 5 not), manifest/deploy mechanics, and risk list."
+        },
+        {
+          "path": "specs/768_port_test_git_guard_to_core_common_lib/plans/01_port-test-git-guard.md",
+          "type": "plan",
+          "summary": "Four-phase plan: port the suite and prove RED; land the guard, prove GREEN and sweep the corpus; sync the manifest; redeploy."
         }
       ],
       "audit_verdict": {
@@ -7777,16 +7782,18 @@
         },
         "degradations_count": 46
       },
-      "last_updated": "2026-12-15T17:30:34Z",
-      "session_id": "sess_1797355291_160d2b_768",
+      "last_updated": "2026-12-15T17:39:03Z",
+      "session_id": "sess_1797355291_160d2b",
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "The change has a strict dependency order (port the guard+test first, prove red-then-green, sweep ~64 existing suites for false refusals, register the manifest entry, redeploy last) and touches shared, widely-sourced infrastructure (common.sh) where getting the ordering wrong carries real regression risk, even though the direct edit itself is only two files.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against a complete research report whose carried figures were all re-derived at plan time; no further research, revision, or division needed.",
         "evidence": [
-          "clear dependency order: edit -> red/green proof -> regression sweep -> manifest sync -> redeploy",
-          "common.sh is sourced by 64+ test suites across multiple extensions -- high blast radius for a mistake",
-          "verification sweep includes a documented >300s suite (test-git-commit-scoped.sh), a real time cost needing explicit sequencing",
-          "no premise claims in the description were found stale -- the reference fix and root cause both checked out exactly as described"
+          "Reference implementation confirmed live: sf1-engine commit 13521526 carries _common_test_git_guard at common.sh:649 and a 115-line test-common-git-guard.sh",
+          "Corpus counts re-derived at starting commit f47dbd10a: 69 fixture-identity suites, 64 sourcing common.sh, 5 not, identical five-file list to the report",
+          "Append point re-derived: common.sh is 621 lines ending at common_shared_corpus_files; deploy mirror byte-identical",
+          "Tier Justification selector run once per non-final phase over its whole declared path set: Phase 1 mixed output (4 real suites), Phase 2 249 suites, Phase 3 47 suites",
+          "Plan-time baseline measured: test-common-lib.sh 74 passed / 0 failed, exit 0",
+          "validate-artifact.sh passes with 0 warnings in both default and --strict mode"
         ]
       },
       "route_verdict_history": [
@@ -7796,6 +7803,13 @@
           "dispatch_seq": 32,
           "timestamp": "2026-12-15T17:30:00Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 34,
+          "timestamp": "2026-12-15T17:39:03Z",
+          "disposition": "accepted"
         }
       ],
       "next_artifact_number": 2,
@@ -7803,7 +7817,15 @@
         "research_rounds": 0,
         "overrides": 1,
         "consumed_seq": 32
-      }
+      },
+      "file_scope": [
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/manifest.json",
+        "agent-system/extensions/core/scripts/lib/common.sh",
+        "agent-system/extensions/core/scripts/tests/suite-classification.data",
+        "agent-system/extensions/core/scripts/tests/test-common-git-guard.sh"
+      ]
     },
     {
       "project_name": "gate20_eager_load_budget_over_baseline",

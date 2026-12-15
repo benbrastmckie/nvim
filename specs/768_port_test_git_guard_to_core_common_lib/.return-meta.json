@@ -1,46 +1,45 @@
 {
-  "status": "researched",
-  "summary": "Researched the fixture-identity git guard already implemented in sf1-engine (commit 13521526) and the port needed into this repository's own agent-system/extensions/core/scripts/lib/common.sh. Found the port is additive (append-only at end of file, no collision with this repo's own prior divergence from sf1-engine's common.sh), identified a 5-suite coverage gap (suites that never source common.sh and so remain unguarded), and found the manifest.json registration step for the new test file should go through sync-manifest-scripts.sh --write rather than a hand-edit.",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/768_port_test_git_guard_to_core_common_lib/reports/01_port-test-git-guard.md",
-      "summary": "Research report: reference-fix analysis, port-adaptation plan, 69-suite fixture-identity audit (64 covered / 5 not), manifest/deploy mechanics, and risk list."
+      "type": "plan",
+      "path": "specs/768_port_test_git_guard_to_core_common_lib/plans/01_port-test-git-guard.md",
+      "summary": "Four-phase plan porting _common_test_git_guard and its 8-case regression suite from sf1-engine commit 13521526 into core's shared test library, with a red-then-green proof, a fixture-identity corpus sweep, and a redeploy."
     }
   ],
-  "findings_count": 7,
-  "memory_candidates": [
-    {
-      "content": "This codebase's test-suite git guard (ported from sf1-engine commit 13521526 into agent-system/extensions/core/scripts/lib/common.sh) activates only inside a shell whose top-level BASH_SOURCE basename matches test-*.sh AND that sources common.sh. A test suite that sets a fixture git identity without sourcing common.sh (5 found in this repo: approvals x2, books x1, lean x2) is structurally unprotected by the guard regardless of how it builds its scratch repo.",
-      "category": "PATTERN",
-      "source_artifact": "specs/768_port_test_git_guard_to_core_common_lib/reports/01_port-test-git-guard.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["git guard", "fixture identity", "common.sh", "test-*.sh", "coverage gap"]
-    },
-    {
-      "content": "A new agent-system/extensions/core/scripts/tests/test-*.sh file needs a hand-maintained entry in that extension's manifest.json provides.scripts array (checked by check-extension-docs.sh's undeclared-scripts rule, NOT by run-all.sh which glob-discovers suites). The sanctioned way to add it is `sync-manifest-scripts.sh --write`, which re-derives the whole array from disk -- never hand-edit the JSON array directly.",
-      "category": "WORKFLOW",
-      "source_artifact": "specs/768_port_test_git_guard_to_core_common_lib/reports/01_port-test-git-guard.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["manifest.json", "provides.scripts", "sync-manifest-scripts.sh", "deploy", "core extension"]
-    }
-  ],
-  "next_steps": "Run /orchestrate 768 to create implementation plan",
   "next": {
-    "verdict": "phased_plan",
-    "rationale": "The change has a strict dependency order (port the guard+test first, prove red-then-green, sweep ~64 existing suites for false refusals, register the manifest entry, redeploy last) and touches shared, widely-sourced infrastructure (common.sh) where getting the ordering wrong carries real regression risk, even though the direct edit itself is only two files.",
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a complete research report whose carried figures were all re-derived at plan time; no further research, revision, or division needed.",
     "evidence": [
-      "clear dependency order: edit -> red/green proof -> regression sweep -> manifest sync -> redeploy",
-      "common.sh is sourced by 64+ test suites across multiple extensions -- high blast radius for a mistake",
-      "verification sweep includes a documented >300s suite (test-git-commit-scoped.sh), a real time cost needing explicit sequencing",
-      "no premise claims in the description were found stale -- the reference fix and root cause both checked out exactly as described"
+      "Reference implementation confirmed live: sf1-engine commit 13521526 carries _common_test_git_guard at common.sh:649 and a 115-line test-common-git-guard.sh",
+      "Corpus counts re-derived at starting commit f47dbd10a: 69 fixture-identity suites, 64 sourcing common.sh, 5 not, identical five-file list to the report",
+      "Append point re-derived: common.sh is 621 lines ending at common_shared_corpus_files; deploy mirror byte-identical",
+      "Tier Justification selector run once per non-final phase over its whole declared path set: Phase 1 mixed output (4 real suites), Phase 2 249 suites, Phase 3 47 suites",
+      "Plan-time baseline measured: test-common-lib.sh 74 passed / 0 failed, exit 0",
+      "validate-artifact.sh passes with 0 warnings in both default and --strict mode"
     ]
   },
+  "research_inputs": [
+    "specs/768_port_test_git_guard_to_core_common_lib/reports/01_port-test-git-guard.md"
+  ],
+  "phase_count": 4,
+  "estimated_hours": 3,
+  "dependency_waves": [[1], [2, 3], [4]],
+  "memory_candidates": [
+    {
+      "content": "Adding a new scripts/tests/test-*.sh suite to an agent-system extension owes TWO mandatory registration surfaces, not one. (1) manifest.json's provides.scripts array, re-derived via `sync-manifest-scripts.sh --write` rather than hand-edited (check-extension-docs.sh's undeclared-scripts rule polices it). (2) A row in agent-system/extensions/core/scripts/tests/suite-classification.data, whose own header states lint-unit-integration-boundary.sh 'requires every discovered suite to have a row and fails loudly on an unclassified suite' -- that file is core-owned but corpus-wide, covering suites filed under every extension, because the deployed tree merges all extensions' tests/ flat. A third surface, suite-cost-hints.txt, is ADVISORY ONLY per its own header (mechanically regenerated by measure-gate-costs.sh --regen-hints) and is never owed. Omitting (2) surfaces two phases later as an unrelated-looking Gate 8 suite failure, not as a registration error.",
+      "category": "PATTERN",
+      "source_artifact": "specs/768_port_test_git_guard_to_core_common_lib/plans/01_port-test-git-guard.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["suite-classification.data", "sync-manifest-scripts", "test suite registration", "lint-unit-integration-boundary", "provides.scripts", "shell-script-testing"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 768 to execute the plan",
   "metadata": {
     "session_id": "sess_1797355291_160d2b_768",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 3,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
   },
-  "dispatch_seq": 32
+  "dispatch_seq": 34
 }
