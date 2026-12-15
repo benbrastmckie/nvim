@@ -1,0 +1,27 @@
+{
+  "task_number": 605,
+  "phase": "plan",
+  "status": "planned",
+  "dispatch_seq": 35,
+  "session_id": "sess_1797355291_160d2b_605",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Wrote a light-tier 4-phase plan for the two known-failures roster staleness checks. Phase 1 adds PASSED_SUITE_NAMES at the two PASS branches plus a KNOWN_FAILURE_REASON capture and both advisory checks in the source-store run-all.sh; Phase 2 extends test-run-all-failure-reporting.sh (including the narrowed-run false-positive guard); Phase 3 documents both checks in shell-script-testing.md and regenerates the coupled index-entries.json line_count; Phase 4 redeploys and declares __WHOLE_TREE__. The two rulings the dispatch deferred are decided: unconditional report with zero exit-status impact and no new flag, and no Gate 8 wiring.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/605_known_failures_roster_staleness_check/plans/01_roster-staleness-check.md",
+      "summary": "Light-tier 4-phase plan for the two roster staleness checks, with both deferred design decisions ruled on."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against stable research; both open design decisions are now ruled on explicitly, and no further research, revision, or division is needed.",
+    "evidence": [
+      "both edit sites located concretely by research and carried into Phase 1 as hypotheses to confirm at HEAD",
+      "the two open rulings the dispatch deferred (advisory posture, Gate 8 visibility) are decided in the plan's Decisions section",
+      "validate-artifact.sh passes with one advisory size WARN and no errors"
+    ]
+  }
+}
