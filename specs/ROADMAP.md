@@ -52,10 +52,17 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-15T04:40:09Z -- session sess_1797302259_dc9baf
+Recorded 2026-12-15T14:07:24Z -- session sess_1797321344_ddafec
 
 ```
-843 completed       nvim_keymap_plays_recap_without_claude_code
+846 completed       Create a /fix command and skill that fixes what a run left open and files a t...
+847 completed       Capture deletions and rename pairs when a milestone's member file_scope is de...
+848 completed       verify_touched_nix_suite_mapping
+850 completed       Give a human-discharged blocker a route back to dispatch that is not a forcin...
+852 completed       Normalise issue-log class values so the conclusion stage's cross-task groupin...
+853 completed       State what durability the conclusion stage offers where specs is gitignored
+854 completed       Stop verify-touched.sh passing silently when it selects no suites
+855 completed       Demote /slice's local greenness check from default to opt-in
 ```
 
 ### Dispatch order
@@ -67,8 +74,8 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 593, 605, 640, 670, 671, 674, 679, 686, 718, 745, 747, 757, 768, 775, 808, 813, 822, 830, 833, 837, 838, 840, 842, 844
-2. 561, 566, 576, 594, 655, 672, 719, 728, 749, 754, 797, 801, 815, 818, 824, 845
+1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 593, 605, 640, 670, 671, 674, 679, 686, 718, 745, 747, 757, 768, 775, 808, 813, 822, 830, 833, 837, 838, 840, 842, 844, 849, 851, 856, 858, 860
+2. 561, 566, 576, 594, 655, 672, 719, 728, 749, 754, 797, 801, 815, 818, 824, 845, 857, 859
 3. 454, 595, 720, 729, 755, 798, 817
 4. 596, 641, 721, 769
 5. 642, 722
@@ -496,8 +503,15 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 818 blocked:559     Evaluate and narrowly integrate the Jev decision model into the agent harness   <- shares 559's audit-task-proposals territory and follows it by edge; left out of that batch because a decision-model integration is not a self-description defect
 824 blocked:593     reconcile_light_tier_plan_size_target_with_per_site_edit_lists   <- waits on 593 and shares plan-format.md with the whole Challenge chain, a declared hub path, so nothing admissible can batch with it until that chain lands
 845 blocked:840     Give /please a privileged-operation grant class so any agent-system operation...
+857 blocked:856     Add the pr-repair task type and propose one from a red CI tracker
+859 blocked:858     promote_command_for_goals_milestones_and_tasks
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...   <- edit targets are the sf1-engine TUI and the dotfiles service defaults, outside this repository, so no batch here can carry it
 840 ready           Replace /please's closed grant grammar with an open any-git-command class, ga...
 842 ready           remeasure_cost_artifacts_confirmed_idle_host
 844 ready           non_lake_offload_target_and_solver_cloud_gate
+849 ready           prune_orphaned_deployed_commands
+851 ready           Resolve the push-grant store from one root and let the wrapper target a neste...
+856 ready           Record a CI tracker when a slice opens and reconcile its conclusion at the co...
+858 ready           optional_task_ordering_and_file_scope_lifecycle
+860 ready           offload_first_batch_spend_gate
 ```
