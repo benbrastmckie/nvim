@@ -213,11 +213,15 @@ different absence behavior).
   a decision, not an inconsistency.
 - `project_gates` (array of objects, optional) — the consumer repository's OWN declared
   project-specific gates (a Lean build, a typst sync check, a module-invariant lint -- anything
-  outside the deploy tree's own shell suites), resolved as a third narrowing form by the composed
-  `## Batch Gate Deferral` directive (`scripts/orchestrate-build-dispatch.sh`) alongside
-  `verify-touched.sh` and `verify-deploy.sh --only-gate`. Repository-specific gate names are
-  never hardcoded into this agent system; a repository that wants one declares it here. Each
-  entry:
+  outside the deploy tree's own shell suites). Two consumers read this field directly:
+  `scripts/verify-touched.sh` classifies a touched path falling under a declared entry's
+  `input_corpus` as covered by that gate — ahead of its own OWED-NOT-PAID classification — and
+  invokes the entry's `command` itself (once per matching gate, honoring `accepts_paths`); the
+  composed `## Batch Gate Deferral` directive (`scripts/orchestrate-build-dispatch.sh`) ALSO names
+  each well-formed entry as a third narrowing form in its own emitted prose, alongside
+  `verify-touched.sh` and `verify-deploy.sh --only-gate`, for a reader following the directive by
+  hand. Repository-specific gate names are never hardcoded into this agent system; a repository
+  that wants one declares it here. Each entry:
   - `name` (non-empty string, required) — a short identifier the directive names in its emitted
     prose.
   - `command` (non-empty string, required) — a single shell command invoked from the repository
@@ -238,8 +242,12 @@ different absence behavior).
   string this field once held), or an empty array: no third narrowing form at all -- the
   directive falls to its existing NO APPLICABLE NARROWING FORM clause (`verify-touched.sh`'s own
   OWED-NOT-PAID classification plus the once-per-batch close), never a dead form naming a command
-  nobody declared. Read by `verification_scope_project_gates`; see "Decisions Settled" below for
-  the field's resolution.
+  nobody declared. This absence, by itself, never blocks anything — but if the SAME
+  `verify-touched.sh` invocation separately resolves zero real suites and zero
+  `NO-SUITE-BY-CLASS` lints while at least one path is owed, that invocation refuses with a
+  non-zero exit and a `FINDING`-prefixed verdict rather than printing a pass; see
+  `verify-touched.sh`'s own `VERDICT STRINGS` header for the exact condition. Read by
+  `verification_scope_project_gates`; see "Decisions Settled" below for the field's resolution.
 
 **Why one key, not three.** `.claude-extensions.json`'s hand-authored-sibling-key surface already
 hosts `derived_artifact_probes` and `coupled_generated_surfaces` above; a third concern
@@ -247,6 +255,17 @@ hosts `derived_artifact_probes` and `coupled_generated_surfaces` above; a third 
 `closing_gate` both resolve on `verification_scope` itself, for the two adjacent records' own
 needs, rather than each adding its own sibling key — "not a second declaration surface" applies
 across records, not only within one.
+
+**Two entry points, diverging unmapped-path behavior.** `scripts/verify-touched.sh` and
+`scripts/verify-deploy.sh --gate8-touched` are parallel mechanisms over the same general problem
+(turning a touched-path set into a narrowed verification run), but they do not treat an unmapped
+path the same way: `verify-touched.sh` classifies it (`NO-SUITE-BY-CLASS` / `OWED-NOT-PAID` /
+`PROJECT-GATE`) ahead of a bounded fallback battery, and refuses loudly rather than passing when
+that classification leaves zero real coverage; `verify-deploy.sh --gate8-touched` falls through
+to its own `__FULL_SWEEP__` sentinel instead. A report describing an "unmapped path caused a
+full sweep" symptom is attributable to whichever of these two entry points actually produced the
+run — checking which one is in play is the first thing worth confirming, since the fix differs
+by entry point.
 
 **Fail-open-on-absence guarantee** (same shape as `derived_artifact_probes` and
 `coupled_generated_surfaces` above):
@@ -260,12 +279,17 @@ across records, not only within one.
 | `resolver.command` absent | no declared backend; default backend only |
 | `resolver.compose` absent or not `union`/`replace` | `"union"` |
 | `closing_gate` absent, empty, or not a string | no declared closing gate; the caller's own default (`verify-deploy.sh`) applies |
-| `project_gates` absent, not an array (including the legacy placeholder string), or an empty array | no third narrowing form; the directive's existing NO APPLICABLE NARROWING FORM clause applies |
+| `project_gates` absent, not an array (including the legacy placeholder string), or an empty array | no third narrowing form; the directive's existing NO APPLICABLE NARROWING FORM clause applies. A direct `scripts/verify-touched.sh` invocation is unaffected by this absence on its own — it only refuses (see below) if the SAME invocation separately resolves zero real suites and zero `NO-SUITE-BY-CLASS` lints while at least one path is owed |
 | A `project_gates` entry malformed (missing/empty `name`, `command`, or `input_corpus`; a non-string/empty `input_corpus` member) | that one entry is dropped; its well-formed siblings are still resolved |
+| A declared, well-formed `project_gates` entry's `input_corpus` covers a touched path | `scripts/verify-touched.sh` invokes that entry's `command` directly (once per matching gate, honoring `accepts_paths`) and the path is classified `PROJECT-GATE` rather than OWED — real mechanical coverage, not only the directive's composed prose |
+| A `scripts/verify-touched.sh` invocation resolves zero real covering suites, runs zero project gates, and still has at least one owed path | the invocation refuses with a non-zero exit and a `FINDING`-prefixed verdict rather than printing a pass; a repository declaring nothing still sees no behaviour change on any path that resolves to a real suite |
 
-A repository that declares nothing — this repository included — is byte-for-byte unaffected: the
-reader returns exactly today's one-tree, no-project-roots, default-backend-only behaviour, with
-no warning and no behaviour change.
+A repository that declares nothing — this repository included — is byte-for-byte unaffected on
+any path that resolves: the reader returns exactly today's one-tree, no-project-roots,
+default-backend-only behaviour, with no warning and no behaviour change. The one case where
+behaviour differs for such a repository is the zero-coverage refusal row above, which fires on
+the ABSENCE of real coverage for a given invocation, never on the mere absence of a
+`project_gates` declaration.
 
 ## Decisions Settled
 
@@ -306,23 +330,35 @@ actually needed it, rather than leaving the reservation's own eventual resolutio
   because the two callers' own absence-fallback semantics differ, not because either one is
   wrong.
 - **`project_gates`**: resolved, following the `closing_gate` precedent on the same object. The
-  project-sources narrowing record (this one) is this field's consumer: the composed
-  `## Batch Gate Deferral` directive (`scripts/orchestrate-build-dispatch.sh`) resolves it via
-  `verification_scope_project_gates` and names each well-formed entry as a third narrowing form,
-  alongside `verify-touched.sh` and `verify-deploy.sh --only-gate`, when the entry's
-  `input_corpus` reaches a phase's touched files. Declining-to-supersede was considered and
-  rejected: a bare "cannot express a narrowing for this criterion" statement would add words
-  without adding a check, since `verify-touched.sh`'s own OWED-NOT-PAID classification plus the
-  once-per-batch close already give an unreachable path a durable, never-forgiven debt record.
-  Hardcoding a set of well-known project-check names (always try `lake build`, always try a
-  typst checker) directly into the composer was also considered and rejected, because it
-  reintroduces the repository-specific-names-in-core problem this record exists to avoid. Unlike
-  `closing_gate`, **no** loud-failure exception applies here: an undeclared or unmatched
-  `project_gates` entry falls to the existing OWED-NOT-PAID-plus-once-per-batch-close path, which
-  is itself never-forgiven, so there is nothing for a synthetic finding to protect against that
-  the existing fallback does not already cover. See `scripts/lib/verification-scope-lib.sh`'s
-  `verification_scope_project_gates` function for the reader and
-  `context/contracts/batch-gate-stage.md`'s "Narrowing-invocation paths are resolved, not
+  project-sources narrowing record (this one) names two direct consumers of this field:
+  `scripts/verify-touched.sh` itself resolves `verification_scope_project_gates` as a
+  classification-and-invocation stage ahead of its own OWED-NOT-PAID fallback, so a declaring
+  repository gets real mechanical coverage under a plain `verify-touched.sh` invocation, not only
+  when a dispatch reads the composed directive's prose by hand; the composed `## Batch Gate
+  Deferral` directive (`scripts/orchestrate-build-dispatch.sh`) separately resolves the same field
+  and names each well-formed entry as a third narrowing form in its own emitted prose, alongside
+  `verify-touched.sh` and `verify-deploy.sh --only-gate`, when the entry's `input_corpus` reaches
+  a phase's touched files. Declining-to-supersede was considered and rejected: a bare "cannot
+  express a narrowing for this criterion" statement would add words without adding a check, since
+  `verify-touched.sh`'s own OWED-NOT-PAID classification plus the once-per-batch close already
+  give an unreachable path a durable, never-forgiven debt record. Hardcoding a set of well-known
+  project-check names (always try `lake build`, always try a typst checker) directly into the
+  composer was also considered and rejected, because it reintroduces the
+  repository-specific-names-in-core problem this record exists to avoid. Unlike `closing_gate`,
+  this field carries no declared-but-unusable-command failure mode of its own (an entry's
+  `command` is only ever invoked when its `input_corpus` actually matches, never invoked
+  speculatively just to probe conformance). A SEPARATE, narrower loud-failure path exists at the
+  `verify-touched.sh` level regardless of whether any `project_gates` entry is declared at all: a
+  direct invocation that resolves zero real covering suites, runs zero project gates, and still
+  has at least one owed path refuses with a non-zero exit and a `FINDING`-prefixed verdict rather
+  than printing a pass. This refusal is orthogonal to — and does not replace — the
+  once-per-batch close, which remains never-forgiven either way: an undeclared or unmatched
+  `project_gates` entry still falls to the OWED-NOT-PAID-plus-once-per-batch-close path for the
+  composed directive's own purposes; the refusal is what a DIRECT, non-composed invocation
+  additionally surfaces. See `scripts/lib/verification-scope-lib.sh`'s
+  `verification_scope_project_gates` function for the reader,
+  `scripts/verify-touched.sh`'s own `VERDICT STRINGS` header for the refusal's exact condition,
+  and `context/contracts/batch-gate-stage.md`'s "Narrowing-invocation paths are resolved, not
   hardcoded" section for the directive's own consumption.
 
 ## The `integration_branch` Declaration

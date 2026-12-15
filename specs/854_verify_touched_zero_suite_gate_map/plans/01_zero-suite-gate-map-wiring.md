@@ -306,16 +306,16 @@ did in fact provide real coverage — the exact false positive this ordering pre
 
 ---
 
-### Phase 3: Correct the two surfaces that assert the old behavior [NOT STARTED]
+### Phase 3: Correct the two surfaces that assert the old behavior [COMPLETED]
 
 **Goal**: The documentation and composed-prose surfaces that state `project_gates` is read only
 by the dispatch directive, and that a fully-OWED run is picked up silently by the once-per-batch
 close, match the behavior Phases 1 and 2 landed.
 
 **Tasks**:
-- [ ] Re-read each target file immediately before editing (sibling task 853 claims
-      `index-entries.json` this same cycle).
-- [ ] In `context/standards/repo-level-declarations.md`'s `## The verification_scope Entry
+- [x] Re-read each target file immediately before editing (sibling task 853 claims
+      `index-entries.json` this same cycle). *(completed)*
+- [x] In `context/standards/repo-level-declarations.md`'s `## The verification_scope Entry
       Schema` section: add `scripts/verify-touched.sh` to the consumer list for
       `verification_scope_project_gates`, and amend the `project_gates` bullet's closing
       sentence — which currently says an absent declaration "degrades to the existing
@@ -323,23 +323,27 @@ close, match the behavior Phases 1 and 2 landed.
       block" — to state the new refusal. Amend the fail-open table's `project_gates` rows the
       same way: a declaring repository now gets real mechanical coverage, and an undeclared one
       now gets a loud refusal when coverage reaches zero, while a repository declaring nothing
-      still sees no behavior change on any path that resolves.
-- [ ] Add the two-entry-point note the research's Context Extension Recommendation asks for, in
+      still sees no behavior change on any path that resolves. *(completed: field bullet names
+      both direct consumers; fail-open table gained two new rows for the matched-gate and
+      zero-coverage cases; Decisions Settled's own project_gates bullet also corrected, since it
+      carried the same now-false "no loud-failure exception" claim)*
+- [x] Add the two-entry-point note the research's Context Extension Recommendation asks for, in
       the same section: `verify-touched.sh` and `verify-deploy.sh --gate8-touched` are parallel
       mechanisms with diverging unmapped-path behavior, and only the former was upgraded to the
       classified OWED / NO-SUITE-BY-CLASS fallback — so a future "why did an unmapped path cause
       a full sweep" report is attributed to the right file on the first pass. State this without
       referencing any task number (this file lands under `agent-system/**`, where
       `rules/no-task-references-in-deliverables.md` applies) and without record-versioning
-      language.
-- [ ] In `scripts/orchestrate-build-dispatch.sh`'s `NO APPLICABLE NARROWING FORM` clause
+      language. *(completed: "Two entry points, diverging unmapped-path behavior" paragraph added;
+      both lints confirmed clean on the file)*
+- [x] In `scripts/orchestrate-build-dispatch.sh`'s `NO APPLICABLE NARROWING FORM` clause
       (`:1328-1340`), amend the sentence asserting that `verify-touched.sh`'s OWED-NOT-PAID
       classification "already covers this case" by recording the path as owed: state that a run
       reaching zero real coverage now refuses non-zero, so an agent reading that exit knows it is
       the expected signal rather than a suite failure. Leave the `UNMAPPABLE CRITERION` clause
       (`:1289-1292`) alone — its claim is about the suite side being "vanishingly rare" and stays
-      accurate.
-- [ ] Review both registration descriptions for `standards/repo-level-declarations.md` against
+      accurate. *(completed; UNMAPPABLE CRITERION clause left untouched)*
+- [x] Review both registration descriptions for `standards/repo-level-declarations.md` against
       the rewritten content and reach a stated conclusion about each, recorded in the phase's own
       notes: (a) its `index-entries.json` `summary` field, which currently enumerates
       `verification_scope (closing_gate, project_gates, project_suite_roots)` — decide whether
@@ -347,8 +351,13 @@ close, match the behavior Phases 1 and 2 landed.
       extending; (b) its row in `agent-system/extensions/core/README.md` — confirmed at authoring
       time that **no such row exists** (`grep -n "repo-level-declarations"
       agent-system/extensions/core/README.md` returns nothing), so nothing is owed there; if a
-      row has appeared by the time this phase runs, review it the same way as (a).
-- [ ] Run the phase's verification below and commit each green sub-step as it lands.
+      row has appeared by the time this phase runs, review it the same way as (a). *(completed:
+      (a) the enumeration needed extending — it named project_gates generically but said nothing
+      about the new direct-consumer split or the two-entry-point content, so the summary was
+      extended to name both; `line_count` was also measured at HEAD (934) and updated rather than
+      left at the stale starting-commit figure. (b) re-confirmed: still no row in README.md,
+      nothing owed)*
+- [x] Run the phase's verification below and commit each green sub-step as it lands. *(completed)*
 
 **Timing**: 1 hour
 
