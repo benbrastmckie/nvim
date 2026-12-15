@@ -593,14 +593,31 @@ the user performs the one step no agent may: a real cross-repository push.
 | The live, human-performed cross-repository push (`/please push origin <branch> --repo-dir <vendored-checkout>`) | Excluded by the operator's own decision, 2026-12-15, recorded in `.decisions.json`: the fixture-driven coverage is accepted as sufficient evidence in place of a live run. The step was never agent-performable -- `/please` is user-only, its mint hook fires only on a literal human prompt submission, and `rules/pr-prohibition.md` forbids an agent push regardless of what a task description asks. This repository additionally has no vendored dependency checkout to demonstrate against; the motivating incident's checkout lives in a different project. | `.decisions.json` (this task's entry, cycle 4); the blocking `user_decision` raised on `.orchestrator-handoff.json` and `handoffs/phase-7-handoff-20261215T033439Z.md`; `rules/pr-prohibition.md` (byte-unchanged, confirmed by this phase's own checked item above) |
 | The summary record of what the live demonstration showed | Depends entirely on the excluded item above; there is no observation to record. Every other Phase 7 finding is recorded in the implementation summary. | `summaries/01_please-grant-cross-repository-scope-summary.md` |
 
-Substituted evidence actually obtained: 15+ fixture-driven cross-repository cases across
-`test-guard-git-push.sh`, `test-please-grant.sh` and `test-guard-destructive-git.sh` -- including
-the discriminating case that two same-named branches at the SAME commit SHA in two repositories
-are separated by `TARGET_REPO` alone -- plus `pg_repo_contained`'s fail-closed behaviour at mint
-and consume, a clean redeploy (`RESULT=landed_verify_clean`), and Gate 5 restored to GREEN.
-What remains unverified by exclusion: that a real `git push` authorized this way lands in a
-vendored checkout's own remote. No test substitutes for that, and this record does not claim one
-does.
+Substituted evidence actually obtained, verified by direct inspection of the suites rather than
+inferred from their names: the fixtures do not stop at grant verification, they perform real
+pushes. `test-guard-git-push.sh` case (a) pushes through the real wrapper into an inner
+repository sited at `.lake/packages/veil` -- mirroring the motivating incident's own layout --
+and asserts the push landed by comparing `git ls-remote` against the local SHA. Case (d) proves
+two same-named branches at the SAME commit SHA in two repositories are separated by
+`TARGET_REPO` alone; cases (b), (c), (e) and (f) cover the wrong-target, missing-flag,
+outside-tree and non-repository refusals. The mint half runs through the hook's own prompt
+parsing: `test-please-grant.sh` drives the literal string
+`/please push origin feature-x --repo-dir <inner>` and asserts `TARGET_REPO` resolves to the
+absolute toplevel. Add `pg_repo_contained`'s fail-closed behaviour at both mint and consume, a
+clean redeploy (`RESULT=landed_verify_clean`), and Gate 5 restored to GREEN.
+
+What remains unverified by exclusion is therefore narrower than "the push is never exercised",
+and is stated precisely here because the broader phrasing would overstate the gap:
+
+| Uncovered | Why no suite reaches it |
+|-----------|-------------------------|
+| A **network** remote | Every fixture remote is a local bare repository, so credential handling and a real refspec round trip against a hosted remote are untested |
+| `commands/please.md`'s interactive confirmation gate, including the Please Summary naming the target repository | Command-body prose executed by a model; no shell suite can drive it |
+| The "literal human prompt submission" property itself | Asserted by the mint hook's anchored `startswith` code shape, not by a real keystroke |
+
+Cheapest future closure, recorded as a note rather than a task: one opportunistic report of the
+wrapper's output the next time a real cross-repository push is genuinely needed in a project that
+has a vendored checkout.
 
 **Timing**: 1.5 hours
 
