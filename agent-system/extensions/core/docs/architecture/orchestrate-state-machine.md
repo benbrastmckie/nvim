@@ -1632,6 +1632,45 @@ per dispatch: a second no-outcome return carrying the same `dispatch_seq` finds 
 present in `stall_reprompted[]` and falls straight through to the ordinary `failed_tasks` path on
 its next Move 3 pass, rather than being queued again.
 
+### Signal-Conditioned Remedy Text
+
+The five instructions above are the DEFAULT remedy text, correct for the signal this section
+introduced them against (`stall_suspected`, and — unchanged — `stranded_suspected` below). They
+are not the only remedy text this relay ever sends: the queued entry's own `signal` field (see
+"Routing is identical, labeling is not" below) is read before composition, and a future signal
+is free to extend this same pattern — read `signal`, override the one instruction that signal's
+own cause makes counterproductive, leave the rest alone — rather than inventing a new relay.
+
+**The one override that exists today**: when `signal` contains `context_exhaustion` (the
+Idle-Notice Variant's Context-Exhaustion Branch, below), instruction #1 — "re-run the
+verification it was waiting on in the foreground" — is actively wrong. That instruction is
+written for a dispatch that detached a build/test sweep and is waiting on a notification; a
+context-exhausted dispatch did no such thing; it ran out of context mid-phase after real,
+committed progress, and a full foreground verification re-run is the single most
+context-expensive operation available, exactly the pressure that caused the original failure.
+The override replaces instruction #1 with: resume at phase `phases_completed + 1` of
+`phases_total` (both carried on the queued entry, corroborated from the plan's own phase
+headings — never left to the lead to re-derive), and explicitly forbid re-verification of any
+phase already closed. Instructions #2–#5 are unchanged — they govern failure attribution,
+phase-closing discipline, and artifact writing, none of which depend on why the prior dispatch
+stopped.
+
+**Precedence when a dispatch carries more than one signal.** `signal` is a `"+"`-joined label
+(see "Routing is identical, labeling is not" below), so a single queued entry can legitimately
+read `"stall+context_exhaustion"` — the dispatch both committed real work AND ran out of
+context, which is in fact the measured shape this whole mechanism was built to handle. In that
+case `context_exhaustion`'s override wins: a foreground verification re-run is wrong whether or
+not a commit also landed, so the narrowed resume instruction applies regardless of which other
+signal(s) co-occur.
+
+**Fallback when the open phase cannot be named.** The override needs a concrete
+`phases_total` to resume against. When the queued entry's `phases_total` is `0` — no plan
+existed yet at the time `orchestrate-cycle-postflight.sh`'s phase-marker recovery grep ran, or
+the grep could not read a plan file — naming "phase `phases_completed + 1` of `0`" would be
+nonsense, worse than no narrowing at all. In that one case the override does not apply and the
+original, unnarrowed instruction #1 is used instead, exactly as it would be for a plain
+`stall_suspected`/`stranded_suspected` entry.
+
 ### The Strand Variant: `stranded_suspected`
 
 `stall_suspected` above requires at least one commit landing inside the dispatch window — the
@@ -1675,11 +1714,15 @@ into the single re-prompt predicate feeding `pending_stall_reprompt[]`/`stall_le
 the existing
 `stall_reprompted[]` `{task, dispatch_seq}` idempotency key completely unchanged — exactly one
 re-prompt per dispatch regardless of which signal (or both) fired. What changes is that each
-queued entry now carries a `signal` field (`"stall"`, `"strand"`, `"outer_bound"`, or
-`"idle_notice"`, `"+"`-joined when several fire on the same dispatch, e.g. `"stall+strand"` or
-`"strand+idle_notice"`) so an operator reading the ledger, or a future reader of
-`pending_stall_reprompt[]`, can always tell which detector(s) triggered a given entry — no
-signal is ever collapsed into another's undifferentiated label.
+queued entry now carries a `signal` field (`"stall"`, `"strand"`, `"outer_bound"`, `"idle_notice"`,
+or `"context_exhaustion"`, `"+"`-joined when several fire on the same dispatch, e.g.
+`"stall+strand"`, `"strand+idle_notice"`, or `"stall+context_exhaustion"`) so an operator reading
+the ledger, or a future reader of `pending_stall_reprompt[]`, can always tell which detector(s)
+triggered a given entry — no signal is ever collapsed into another's undifferentiated label. The
+entry also now carries `phases_completed`/`phases_total` alongside `signal` — corroborated from
+the plan's own phase headings, the same figures the phase-marker recovery grep already computes
+for every no-outcome path — which is what lets "Signal-Conditioned Remedy Text" above name the
+open phase mechanically rather than leaving that narrowing to the lead's own judgment.
 
 **No new recovery path.** The relay Move 4 drains for a `stranded_suspected` entry is the
 IDENTICAL batched relay already described above for `stall_suspected`: one fresh `Agent` call per
@@ -1802,6 +1845,31 @@ limit binds account-wide, so re-prompting would hit the identical wall), the tas
 pre-dispatch status is restored rather than left in-flight, and the whole run halts immediately
 via `quota_exhausted` rather than accumulating toward a per-occurrence cap. Full classification
 contract: `context/patterns/infra-failure-discrimination.md`'s quota-class section.
+
+**The Context-Exhaustion Branch: a second pre-trigger discrimination, opposite consequences from
+the Quota Branch.** A dispatch that ran out of context mid-phase can ALSO produce an idle
+notification carrying the same ambiguous shape — but, like the quota class, it is never routed
+into the three-term trigger, because `failureReason` already names the cause (text naming
+context/prompt-length exhaustion, e.g. "Prompt is too long", a context-window or token-limit
+message). When `failureReason` names context exhaustion rather than a usage/rate/quota limit,
+the lead sets `task_context_exhausted=true` (same narrated-judgment kind as
+`task_quota_exhausted`) and proceeds straight to Move 3, which passes it through to
+`orchestrate-cycle-postflight.sh`'s `--context-exhausted` flag. **Precedence on a conflict**: a
+`failureReason` naming BOTH a quota limit and context exhaustion (rare, but not impossible — a
+provider's own message text is not under this system's control) resolves to the Quota Branch,
+never this one — a usage limit binds account-wide and halts the run, which dominates a
+per-dispatch, this-run-recoverable context limit; `orchestrate-cycle-postflight.sh`'s own
+`CONTEXT_EXHAUSTED` arm is reached only as an `elif` after its `QUOTA_EXHAUSTED` arm's `if` has
+already been checked, mechanically enforcing the same ordering. This is a THIRD consequence
+class, distinct from both the ordinary three-term trigger and the Quota Branch: UNLIKE the quota
+class, a stall re-prompt IS still owed (the committed work is real and per-dispatch recoverable,
+not an account-wide wall), the task's pre-dispatch status is left exactly where it is rather than
+restored (nothing to roll back to — the phases already landed are genuine progress), and the run
+does NOT halt (this is per-dispatch, not account-wide). The one re-prompt this class owes gets
+its own narrowed remedy text — see "Signal-Conditioned Remedy Text" below — because the
+*default* Abandoned Wrap-Up instruction (re-run verification in the foreground) is actively
+counterproductive for a dispatch that just ran out of context. Full classification contract:
+`context/patterns/infra-failure-discrimination.md`'s Context-Exhaustion Class section.
 
 ---
 
@@ -2115,26 +2183,32 @@ durable `route_verdict_history` this mirrors (`specs/state.json`, trimmed to 10,
 eligibility, admission, or convergence check.
 
 Three fields back the **stall re-prompt relay** (see "Abandoned Wrap-Up" above for the full
-mechanism, including its "The Strand Variant: `stranded_suspected`" and "Idle-Notice Variant"
-subsections): entries in `pending_stall_reprompt[]` and `stall_ledger[]` can now originate from
-`stall_suspected`, `stranded_suspected`, a watchdog `outer_bound_reached` alert row, and/or an
-idle-notice observation — `orchestrate-cycle-postflight.sh`'s own folded-in
+mechanism, including its "The Strand Variant: `stranded_suspected`", "Idle-Notice Variant", and
+"Signal-Conditioned Remedy Text" subsections): entries in `pending_stall_reprompt[]` and
+`stall_ledger[]` can now originate from `stall_suspected`, `stranded_suspected`, a watchdog
+`outer_bound_reached` alert row, an idle-notice observation, and/or a context-exhausted dispatch
+(the Idle-Notice Variant's Context-Exhaustion Branch) — `orchestrate-cycle-postflight.sh`'s own
+folded-in
 `$susp or $strand or ($extra_signals != "")` predicate (folded in from `skill-orchestrate/
 SKILL.md`'s former Move 3 inline bash; see `orchestrate-cycle-postflight.md`'s "What The Script
 Owns vs. What The Callers Own" section), unchanged idempotency key. `pending_stall_reprompt: []`
-— written by `orchestrate-cycle-postflight.sh` on a first-occurrence of any of the four, entries
+— written by `orchestrate-cycle-postflight.sh` on a first-occurrence of any of the five, entries
 shaped `{"task": <int>, "dispatch_seq": <int>, "phase": <string>, "agent": <string>, "cycle":
-<int>, "signal": <string>}` (`agent` is the `subagent_type` the original dispatch used, so Move
-4's relay can re-dispatch to the same one; `signal` is `"stall"`, `"strand"`, `"outer_bound"`, or
-`"idle_notice"`, `"+"`-joined when several fire on the same dispatch, so a reader can always tell
-which detector(s) triggered this entry); read and drained by Move 4's batched relay.
-`stall_reprompted: []` — written by Move 4 once its relay call and follow-up postflight have run
-for an entry, shaped `{"task": <int>, "dispatch_seq": <int>}`; read by
-`orchestrate-cycle-postflight.sh`'s own folded-in suppression guard to bound the obligation to
-exactly one re-prompt per `dispatch_seq`, regardless of which signal(s) fired. `stall_ledger: []`
-— an
-append-only observation log of every occurrence of any of the four, entries shaped `{"task":
-<int>, "dispatch_seq": <int>, "phase": <string>, "cycle": <int>, "signal": <string>}`, following
+<int>, "signal": <string>, "phases_completed": <int>, "phases_total": <int>}` (`agent` is the
+`subagent_type` the original dispatch used, so Move 4's relay can re-dispatch to the same one;
+`signal` is `"stall"`, `"strand"`, `"outer_bound"`, `"idle_notice"`, or `"context_exhaustion"`,
+`"+"`-joined when several fire on the same dispatch, so a reader can always tell which
+detector(s) triggered this entry; `phases_completed`/`phases_total` are corroborated from the
+plan's own phase headings — the Context-Exhaustion Branch's own "Signal-Conditioned Remedy Text"
+reads these two to name the open phase, every other signal carries them unused); read and
+drained by Move 4's batched relay. `stall_reprompted: []` — written by Move 4 once its relay call
+and follow-up postflight have run for an entry, shaped `{"task": <int>, "dispatch_seq": <int>}`;
+read by `orchestrate-cycle-postflight.sh`'s own folded-in suppression guard to bound the
+obligation to exactly one re-prompt per `dispatch_seq`, regardless of which signal(s) fired.
+`stall_ledger: []` — an
+append-only observation log of every occurrence of any of the five, entries shaped `{"task":
+<int>, "dispatch_seq": <int>, "phase": <string>, "cycle": <int>, "signal": <string>,
+"phases_completed": <int>, "phases_total": <int>}`, following
 `defer_ledger`'s exact MUST NOT: never read by any eligibility, admission, all-terminal, circuit
 breaker, or convergence check, and never merged into `defer_ledger` or `idle_overlap_ledger`.
 

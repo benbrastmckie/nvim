@@ -1120,14 +1120,15 @@
       "path": "patterns/infra-failure-discrimination.md",
       "domain": "core",
       "subdomain": "patterns",
-      "summary": "Distinguishing Agent-tool transport failures from genuine orchestrate work cycles",
-      "line_count": 202,
+      "summary": "Distinguishing Agent-tool transport, quota, and context-exhaustion failures from genuine orchestrate work cycles",
+      "line_count": 267,
       "keywords": [
         "patterns",
         "orchestrate",
         "infra",
         "failure",
-        "cycles"
+        "cycles",
+        "context-exhaustion"
       ],
       "topics": [
         "recovery"
@@ -3197,7 +3198,7 @@
       "domain": "core",
       "subdomain": "patterns",
       "summary": "Detecting and responding to context window exhaustion signals during a task",
-      "line_count": 211,
+      "line_count": 240,
       "keywords": [
         "context-exhaustion",
         "handoff",

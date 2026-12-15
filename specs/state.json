@@ -840,6 +840,7 @@
         "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/core/scripts/orchestrate-cycle-postflight.sh",
         "agent-system/extensions/core/scripts/tests/test-orchestrate-cycle-postflight.sh",
+        "agent-system/extensions/core/scripts/tests/test-stall-reprompt-wiring.sh",
         "agent-system/extensions/core/skills/skill-orchestrate/SKILL.md"
       ]
     },

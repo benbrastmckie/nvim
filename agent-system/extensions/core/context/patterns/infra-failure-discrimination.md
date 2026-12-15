@@ -192,6 +192,66 @@ incremented for auditability, but the stop does not wait for that cap.
 no artifact-round advancement, and no read or write of any `rd_*` stall/strand corroboration
 variable. A quota death is infrastructure, not a defect to attribute to anyone.
 
+## The Context-Exhaustion Class: A Fourth, Independent Signal
+
+A dispatch running out of context mid-phase is a FOURTH, structurally distinct signal — never a
+widening of the two-signal conjunction above, never folded into `MAX_INFRA_FAILURES`'s
+per-occurrence cap, and never merged into the Quota Class above despite producing the identical
+idle-notification shape that class also classifies. Like a quota death, it legitimately has
+subagent-authored evidence (the Stage-0 `.return-meta.json` write, and very often several phase
+commits beyond it — the measured occurrence that motivated this class closed seven of eight
+plan phases, each with its own commit, before dying), so `dispatch_was_transport_error = false`
+is CORRECT for it too — exactly why nothing in the two-signal classification above, or in the
+Quota Class, ever catches it on its own. "Prompt is too long" is not a quota limit, and a
+context window is not a transport/API-layer failure; this class exists because both of those
+other classifications' own trigger text genuinely does not match.
+
+**Signal**: `dispatch_context_exhausted`, narrated LLM judgment, same kind as
+`dispatch_was_transport_error`/`dispatch_quota_exhausted` — set when an idle notification's
+`failureReason` itself names context or prompt-length exhaustion, never parsed by a bash regex
+(same Non-Goals posture as the quota signal).
+
+**Positive context-exhaustion indicators** (set `true`): `failureReason` naming a context-window
+limit, a prompt-length limit, or text to that effect (e.g. "Prompt is too long", "context window
+exceeded", a token-limit message) for the dispatch that ran.
+
+**Negative indicator** (set `false`): any `failureReason` that does not itself name context or
+prompt-length exhaustion — including a `failureReason` naming a usage/rate/quota limit instead
+(routes to the Quota Class — quota wins on a conflict, see that class's own precedence note and
+`orchestrate-cycle-postflight.sh`'s structural `elif` ordering), a stale/absent `dispatch_seq`
+alone with no context-length wording (routes through the ordinary Idle-Notice three-term trigger
+instead), and a lead-initiated stop (routes through `stranded_suspected` instead).
+
+**Differing consequences — a THIRD consequence class, distinct from both the two-signal
+conjunction and the Quota Class, not merely a differing trigger**: UNLIKE the quota class, a
+stall re-prompt IS still owed (the committed work is real and per-dispatch recoverable, not an
+account-wide wall that a re-prompt would hit again); the task's pre-dispatch status is left
+exactly where it is rather than restored (there is nothing to roll back to — the phases already
+landed are genuine progress, not a failed attempt); and the whole `/orchestrate` invocation does
+NOT halt (unlike a usage limit, context exhaustion is per-dispatch, not account-wide — a fresh
+dispatch at the same `dispatch_seq` can simply resume). The one owed re-prompt receives its own
+narrowed remedy text — see `docs/architecture/orchestrate-state-machine.md`'s "Signal-Conditioned
+Remedy Text" subsection — naming the open phase from the dispatch's own corroborated
+`phases_completed`/`phases_total` rather than prescribing a full foreground verification re-run,
+which would be the single most context-expensive thing available for a dispatch that just ran
+out of context. `infra_failures` is NOT incremented for this class (unlike the quota class) and
+`infra_exempt_cycle` stays `false` — see the Disposition note below.
+
+**Disposition — charged as a genuine work cycle, never infra-exempt.** Unlike a transport death
+(nothing ran at all) or a quota wall (account-wide, uncontrollable), a context-exhausted
+dispatch did real, committed work and consumed a real dispatch; it takes the identical
+"resume-and-finish" disposition `stall_suspected` already uses (charged as an ordinary work
+cycle, with one free re-prompt), not the quota class's infra-exempt disposition. Treating it as
+infra-exempt instead would let a dispatch that runs out of context on every attempt escape the
+cycle budget entirely, which is not the failure mode this class exists to excuse.
+
+**MUST NOT** (mirrors the Quota Class's own shape verbatim): no `system-defect-record.sh` call,
+no `skill_orchestrate_append_detected_defect` call, no `issue-record.sh` orchestration-defect
+call, no artifact-round advancement, and no read or write of any `rd_*` stall/strand
+corroboration variable. A context-exhausted dispatch has not malfunctioned — running out of
+context is an expected event, not a failure (`context/patterns/checkpoint-before-overflow.md`)
+— so there is no defect to attribute to anyone.
+
 ## Related Documentation
 
 - [Early Metadata Pattern](early-metadata-pattern.md) - the Stage 0 contract `meta_touched`
@@ -200,3 +260,8 @@ variable. A quota death is infrastructure, not a defect to attribute to anyone.
   failure surface (MCP tool calls observed mid-execution, not Agent-tool transport failures
   observed only at return)
 - [Error Handling Rule](../../rules/error-handling.md) - general error handling rules
+- [Context Exhaustion Detection](context-exhaustion-detection.md) - the agent-side detection
+  signals and handoff protocol the Context-Exhaustion Class's lead/postflight-side handling
+  complements (see that file's own cross-reference to here)
+- [Checkpoint Before Overflow](checkpoint-before-overflow.md) - the "exhaustion is an expected
+  event, not a failure" design principle the Context-Exhaustion Class's MUST NOT list rests on

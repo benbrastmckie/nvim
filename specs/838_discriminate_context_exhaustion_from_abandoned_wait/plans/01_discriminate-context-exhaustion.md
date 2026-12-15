@@ -203,38 +203,46 @@ by its surrounding text, never by line number.
 
 ---
 
-### Phase 3: Lead-Side Narration and Signal-Conditioned Remedy [NOT STARTED]
+### Phase 3: Lead-Side Narration and Signal-Conditioned Remedy [COMPLETED]
 
 **Goal**: The lead narrates the signal, threads the flag, and composes a remedy naming the open
 phase for this cause, leaving the background-wait remedy untouched.
 
 **Tasks**:
-- [ ] In `skills/skill-orchestrate/SKILL.md`'s idle-notice rule, add `task_context_exhausted`
+- [x] In `skills/skill-orchestrate/SKILL.md`'s idle-notice rule, add `task_context_exhausted`
       beside `task_quota_exhausted` as a narrated judgment, with positive indicators (a
       `failureReason` naming context/prompt-length exhaustion) and negative ones (a quota string
       routes to the quota branch; a stale `dispatch_seq` alone routes to the ordinary three-term
-      trigger). Thread `--context-exhausted` through the postflight invocation.
-- [ ] In Move 4's re-prompt composition, branch on `signal` containing `context_exhaustion`:
+      trigger). Thread `--context-exhausted` through the postflight invocation. *(completed)*
+- [x] In Move 4's re-prompt composition, branch on `signal` containing `context_exhaustion`:
       replace instruction #1 (re-run verification in the foreground) with a resume naming
       `phases_completed + 1` of `phases_total` and forbidding re-verification of closed phases;
       keep instructions #2–#5 unchanged. State the precedence rule (context exhaustion wins over
       a combined `stall+context_exhaustion` label) and the `phases_total=0` fallback to the
-      generic five explicitly.
-- [ ] In `docs/architecture/orchestrate-state-machine.md`, mirror the narration in the
+      generic five explicitly. *(completed; full prose lives in orchestrate-state-machine.md's
+      new "Signal-Conditioned Remedy Text" subsection, SKILL.md carries a pointer-dense summary)*
+- [x] In `docs/architecture/orchestrate-state-machine.md`, mirror the narration in the
       Idle-Notice Variant and add a short Abandoned Wrap-Up subsection stating that remedy text is
-      signal-conditioned, so a future fifth signal extends a documented pattern.
-- [ ] In `context/patterns/infra-failure-discrimination.md`, add the new signal as a fourth
-      independent signal, in the shape that file already uses for the quota class.
-- [ ] In `context/patterns/context-exhaustion-detection.md`, add the lead-side/postflight-side
-      cross-reference the file currently lacks entirely.
-- [ ] Review both edited notes' `index-entries.json` `summary` fields against the new content and
+      signal-conditioned, so a future fifth signal extends a documented pattern. *(completed)*
+- [x] In `context/patterns/infra-failure-discrimination.md`, add the new signal as a fourth
+      independent signal, in the shape that file already uses for the quota class. *(completed:
+      "The Context-Exhaustion Class" section)*
+- [x] In `context/patterns/context-exhaustion-detection.md`, add the lead-side/postflight-side
+      cross-reference the file currently lacks entirely. *(completed)*
+- [x] Review both edited notes' `index-entries.json` `summary` fields against the new content and
       reach a stated conclusion for each. Re-confirm the `README.md` review target (measured at
       plan time as carrying no row for either note) and state that conclusion rather than
-      assuming it.
-- [ ] Regenerate the two `line_count` values:
+      assuming it. *(completed: infra-failure-discrimination.md's summary updated to name the
+      quota/context-exhaustion classes it already covers; context-exhaustion-detection.md's
+      summary stays accurate, no edit needed; README.md confirmed to still carry no row for
+      either note, no edit made)*
+- [x] Regenerate the two `line_count` values:
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write --only <paths>`.
-- [ ] Use no task-number references and no record-versioning language in any file landing under
-      `agent-system/**`.
+      *(completed via the deployed `.claude/scripts/` copy, since the source-store copy refuses
+      to run outside a deployed tree; wrote to the source index-entries.json as designed)*
+- [x] Use no task-number references and no record-versioning language in any file landing under
+      `agent-system/**`. *(completed; verified via check-task-references.sh/check-record-
+      versioning.sh over agent-system/extensions/core: 0 unexempted occurrences)*
 
 **Timing**: 1 hour
 

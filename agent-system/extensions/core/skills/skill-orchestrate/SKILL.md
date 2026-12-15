@@ -205,8 +205,11 @@ awaiting) -- Move 4 drains the re-check via `dispatch-return-meta-probe.sh`. **Q
 `failureReason` naming a usage/rate/quota limit instead bypasses this relay entirely (no
 `idle_notice_observed`, no re-check wait) and sets
 `task_quota_exhausted=true` plus the narrated `task_quota_reset_hint`/`task_quota_model`/
-`task_quota_alternatives` (any may stay empty). Full rule: `orchestrate-state-machine.md`'s
-Idle-Notice Variant.
+`task_quota_alternatives` (any may stay empty). **Context-exhaustion branch**: a `failureReason`
+naming context/prompt-length exhaustion (never a quota string, which wins on a conflict) instead
+sets `task_context_exhausted=true`, threaded through as `--context-exhausted` below. Full rule:
+`orchestrate-state-machine.md`'s Idle-Notice Variant and
+`context/patterns/infra-failure-discrimination.md`'s Context-Exhaustion Class section.
 
 ### Move 3: Postflight
 
@@ -241,7 +244,9 @@ echo "$plan_json" | jq -c '.dispatch[]' | while IFS= read -r row; do
   plan_path_for_task=$(ls -1 "${task_dir_rel}/plans/"*.md 2>/dev/null | sort -V | tail -1)
   # task_transport_error: true only when THIS task's own Agent call returned a transport/API
   # error with no subagent-authored text at all (context/patterns/infra-failure-discrimination.md)
-  # task_quota_exhausted: set by the Idle-notice rule's quota branch above; same judgment class.
+  # task_quota_exhausted/task_context_exhausted: set by the Idle-notice rule's quota/
+  # context-exhaustion branches above; same judgment class, differing consequences (see those
+  # branches).
   dispatch_seq_for_row=$(jq -r --arg t "$t" '.dispatch_seq[$t] // empty' "$mt_state_file")
   postflight_json=$(bash .claude/scripts/orchestrate-cycle-postflight.sh "$t" \
     --session "$session_id" --state-file specs/state.json --phase "$phase" \
@@ -251,6 +256,7 @@ echo "$plan_json" | jq -c '.dispatch[]' | while IFS= read -r row; do
     --quota-exhausted "${task_quota_exhausted:-false}" \
     --quota-reset-hint "${task_quota_reset_hint:-}" --quota-model "${task_quota_model:-}" \
     --quota-alternatives "${task_quota_alternatives:-}" \
+    --context-exhausted "${task_context_exhausted:-false}" \
     $( [ -n "${alert_file:-}" ] && echo --alert-file "$alert_file" ) \
     $( [ -n "${MAX_INFRA_FAILURES:-}" ] && echo --max-infra-failures "$MAX_INFRA_FAILURES" ) \
     $( [ "${hard_mode:-false}" = "true" ] && echo --hard ))
@@ -336,6 +342,13 @@ orchestrate-state-machine.md's "Abandoned Wrap-Up"): one Agent call per
 `pending_stall_reprompt[]` entry (`subagent_type` = its `agent`; same `dispatch_seq`), batched
 with the calls above. Afterward, re-run postflight for that task, apply ordinary verdict
 handling, and move the entry to `stall_reprompted[]` keyed on `{task, dispatch_seq}`.
+
+**Remedy composition is signal-conditioned, not one fixed text**: when the queued entry's
+`signal` contains `context_exhaustion`, replace instruction #1 with a narrowed resume naming
+`phases_completed + 1` of `phases_total` (carried on the entry) rather than a foreground
+verification re-run -- wins on a conflict with `stall`/`strand`, falls back to instruction #1
+unnarrowed when `phases_total` is `0`. Full contract: orchestrate-state-machine.md's "Abandoned
+Wrap-Up" section, "Signal-Conditioned Remedy Text" subsection.
 
 **Batch gate stage** (before consolidated-output emission below; `exit_status` itself is
 resolved later in this Move, by the finalize-script call near the end -- the batch gate script

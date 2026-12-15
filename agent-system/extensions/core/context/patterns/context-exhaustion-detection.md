@@ -3,7 +3,9 @@
 **Created**: 2026-05-04
 **Purpose**: Provide agents with heuristics to self-monitor context pressure and trigger handoffs before hitting limits
 **Audience**: Agent developers, skill implementers
-**Related**: `subagent-continuation-loop.md`, `handoff-artifact.md`, `progress-file.md`
+**Related**: `subagent-continuation-loop.md`, `handoff-artifact.md`, `progress-file.md`,
+`infra-failure-discrimination.md` (what happens when self-detection below does NOT happen in
+time), `../../docs/architecture/orchestrate-state-machine.md` (the lead-side remedy)
 
 ---
 
@@ -12,6 +14,29 @@
 Context exhaustion is an **expected event**, not a failure. Agents should monitor their own context usage and proactively write handoff artifacts before reaching critical limits. This pattern provides concrete heuristics for detecting context pressure and deciding when to hand off.
 
 **Design Principle**: Plan FOR context exhaustion, not against it. Handoffs are normal boundaries in long-running tasks.
+
+**Scope of this file — agent-side only.** Every signal, threshold, and protocol below addresses
+one thing: an agent detecting its OWN approaching limit in time to write a checkpoint and hand
+off cleanly. It says nothing about what happens when that self-detection does NOT happen in
+time — when an agent simply dies mid-phase, with no handoff, no final `.return-meta.json`
+update, and (very often, if `checkpoint-before-overflow.md`'s per-sub-step commit discipline was
+followed) several phases' worth of real, committed work already landed. That is a DIFFERENT
+surface, owned elsewhere:
+
+- **`infra-failure-discrimination.md`'s "The Context-Exhaustion Class" section** — how the lead
+  and `orchestrate-cycle-postflight.sh` discriminate this exact shape (a `failureReason` naming
+  context/prompt-length exhaustion) from a genuine stranded/failed dispatch and from the
+  structurally similar Quota Class, including the `--context-exhausted` flag and why this class
+  is charged as a genuine work cycle rather than treated as infra-exempt.
+- **`../../docs/architecture/orchestrate-state-machine.md`'s "Signal-Conditioned Remedy Text"
+  subsection (under "Abandoned Wrap-Up")** — the one re-prompt this class still owes, and why its
+  remedy text replaces "re-run verification in the foreground" (actively counterproductive for a
+  dispatch that just ran out of context) with a narrowed resume naming the open phase from the
+  dispatch's own corroborated `phases_completed`/`phases_total`.
+
+A reader who lands here looking for "what does the lead do when an agent runs out of context and
+does not hand off" should follow those two pointers rather than reading further in this file —
+nothing below addresses that question.
 
 ---
 
@@ -209,3 +234,7 @@ The successor SHOULD:
 - [Handoff Artifact Schema](../formats/handoff-artifact.md) - Handoff document template and schema
 - [Progress File Schema](../formats/progress-file.md) - Progress tracking format
 - [Return Metadata Format](../formats/return-metadata-file.md) - Metadata with `handoff_path` and `partial_progress`
+- [Infra-Failure Discrimination](infra-failure-discrimination.md) - the lead/postflight-side
+  classification for a dispatch that did NOT self-detect in time (see "Scope of this file" above)
+- [Orchestrate State Machine](../../docs/architecture/orchestrate-state-machine.md) - the
+  Signal-Conditioned Remedy Text that composes this case's one owed re-prompt
