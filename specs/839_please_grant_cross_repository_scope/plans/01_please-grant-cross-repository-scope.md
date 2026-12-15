@@ -1,7 +1,7 @@
 # Implementation Plan: Task #839
 
 - **Task**: 839 - /please grant cross-repository scope
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 12.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/839_please_grant_cross_repository_scope/reports/01_please-grant-cross-repository-scope.md
@@ -25,6 +25,14 @@ settled second reading of the never-list's "outside this repository".
 Work lands in two source stores -- `agent-system/extensions/git` (mint hook, `commands/please.md`)
 and `agent-system/extensions/core` (`push-grant-lib.sh`, `git-push-granted.sh`) -- and is
 redeployed once, in the final phase, via `deploy-headless.sh`.
+
+All seven phases are now terminal. Phases 1-6 closed `[COMPLETED]`; Phase 7 closed
+`[COMPLETED WITH EXCLUSIONS]` after the operator decided, on 2026-12-15, to accept the
+fixture-driven cross-repository coverage in place of a live human-performed push. That decision
+is recorded in `.decisions.json` keyed to the obligation "Phase 7's live human-performed
+cross-repository push demonstration"; Phase 7's own `#### Reasoned Exclusions` record carries the
+two excluded items, the substituted evidence, and the precise residual gap. This plan's tier
+remains `phased`, matching the task's stored `route_verdict` of `implement`.
 
 ### Research Integration
 
@@ -51,6 +59,17 @@ Findings carried directly into this plan:
 vendored checkout*, which is precisely the siting Recommendation 4 rejects. This plan keeps
 `cd "$PROJECT_ROOT"` unconditional and reaches the target repository with `git -C "$target_repo"`
 on every repository-scoped git call instead.
+
+**Revision-round inputs: no new research report.** This plan was revised once after Phase 7
+closed. The revision integrated no new report -- `reports/01_please-grant-cross-repository-scope.md`
+remains the sole research input -- because the blocker it addresses was discharged by operator
+decision rather than by research. Its two inputs were instead: the `.decisions.json` entry
+recording that decision, and three facts established by direct inspection of the test suites
+rather than inferred from their names. Those three facts are what narrow the residual gap from
+"the cross-repository push is never exercised end to end" to the three specific rows Phase 7's
+uncovered-surface table names, and they are stated there rather than restated here: the fixtures
+perform real pushes and assert them landed, two same-named branches at the same commit SHA are
+separated by `TARGET_REPO` alone, and the mint half runs through the hook's own prompt parsing.
 
 ### Premise Re-Validation
 
@@ -115,6 +134,8 @@ Warning); this dispatch did not create them and no phase below stages them.
 | Same two, source-store, `CORE_TEST_SUBJECT_MODE=source-store` | as above with the env override | **RED** -- `test-please-grant.sh` fails 11 of 31; `test-guard-git-push.sh` passes |
 | The 13 further suites the selector returns for Phases 2, 3 and 5 | `agent-system/extensions/core/scripts/tests/run-all.sh --only <the 13>` | **GREEN** -- 13 passed, 0 failed |
 | The 9 further suites the selector returns for Phase 6 | `agent-system/extensions/core/scripts/tests/run-all.sh --only <the 9>` | **8 GREEN, 1 RED** -- `test-manifest-scripts-sync.sh` fails 2 of 37 |
+| Gate 2 (hook registrations) | `verify-deploy.sh --only-gate 2 .` | **GREEN** |
+| Gate 5 (declared-vs-deployed parity + content-hash equality -- the drift gate) | `verify-deploy.sh --only-gate 5 .` | **GREEN** |
 
 **The one red suite, and why it is not this task's to fix.** `test-manifest-scripts-sync.sh`'s
 two failures both trace to `sync-manifest-scripts.sh --check` exiting 1 on a single absent entry:
@@ -123,8 +144,6 @@ in the working tree but is **untracked** -- one of the pre-existing, unrelated m
 dispatch's Dirty Tree Warning names, created by another task's in-flight work. Phase 6's
 criterion for this suite is therefore phrased baseline-relative (2 FAIL, unchanged), not
 absolute, and this plan neither fixes nor stages that file.
-| Gate 2 (hook registrations) | `verify-deploy.sh --only-gate 2 .` | **GREEN** |
-| Gate 5 (declared-vs-deployed parity + content-hash equality -- the drift gate) | `verify-deploy.sh --only-gate 5 .` | **GREEN** |
 
 Gate 5 being green at the starting commit is what makes the pre-redeploy deferral below a real
 obligation rather than a formality: every phase that commits a source-store edit before Phase 7
@@ -545,8 +564,11 @@ durable place.
 ### Phase 7: Redeploy, full verification, and the live cross-repository demonstration [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: the source-store work reaches the deployed tree, every suite that could only be a true
-read post-redeploy is run, both tamper guards and the never-list are shown still in force, and
-the user performs the one step no agent may: a real cross-repository push.
+read post-redeploy is run, and both tamper guards and the never-list are shown still in force.
+The phase's final item -- a live cross-repository push performed by the user, the one step no
+agent may take -- is closed by reasoned exclusion rather than performed; the operator accepted
+the fixture-driven coverage in its place and the `#### Reasoned Exclusions` record below carries
+the decision, the substituted evidence, and the residual gap.
 
 **Tasks**:
 
@@ -575,16 +597,16 @@ the user performs the one step no agent may: a real cross-repository push.
       report the wrapper's output. The agent MUST NOT invoke `/please`, MUST NOT push, and MUST
       NOT attempt a workaround if the push fails -- `/please` is user-only, the mint hook fires
       only on a literal human prompt, and `rules/pr-prohibition.md` forbids an agent push
-      regardless of what any task description asks. *(deviation: deferred -- raised as a
-      blocking `user_decision` on this dispatch's return; this repository (nvim config) has no
-      vendored dependency checkout of its own, so the demonstration must be performed by the user
-      in whichever repository actually has one, e.g. the Lean/Veil project the motivating
-      incident occurred in. Pending the user's own action.)*
+      regardless of what any task description asks. *(EXCLUDED, not deferred -- see
+      `#### Reasoned Exclusions` below, item 1. Raised as a blocking `user_decision` on the
+      implement dispatch's return; the operator answered on 2026-12-15 by accepting the
+      fixture-driven coverage in its place. Nothing here is left for a future dispatch.)*
 - [ ] Record, in the implementation summary, what the live demonstration showed: the parent-sited
       grant, the target repository named in the Please Summary, and the push landing in the
-      vendored checkout's own remote. *(deviation: deferred -- pending the user-performed step
-      immediately above; the summary records every other finding and names this as the one
-      outstanding item.)*
+      vendored checkout's own remote. *(EXCLUDED, not deferred -- see
+      `#### Reasoned Exclusions` below, item 2. There is no observation to record, because the
+      item it depends on was excluded; the summary records every other Phase 7 finding and the
+      exclusion itself.)*
 
 #### Reasoned Exclusions
 
@@ -641,30 +663,49 @@ has a vendored checkout.
   `bash .claude/scripts/verify-deploy.sh` in full.
 - `bash .claude/scripts/tests/run-all.sh --only test-please-grant.sh,test-guard-git-push.sh,test-guard-destructive-git.sh` passes -- absolute, since the deployed-tree baseline for the first two was GREEN at the starting commit and this is now a true read of the new code.
 - `git diff 6b8504d4f -- agent-system/extensions/core/hooks/guard-git-push.sh agent-system/extensions/core/hooks/guard-destructive-git.sh` is empty, and `rules/pr-prohibition.md`'s source is likewise untouched.
-- The live cross-repository push is reported by the user, not performed by the agent.
+- The live cross-repository push is **not** performed by the agent under any circumstance. This
+  criterion is discharged by exclusion rather than by observation: see `#### Reasoned Exclusions`
+  above for the operator decision, the substituted fixture evidence (`test-guard-git-push.sh`
+  case (a)'s real push asserted landed by `git ls-remote`, case (d)'s same-SHA separation by
+  `TARGET_REPO` alone, and `test-please-grant.sh`'s prompt-parsed mint half), and the three
+  surfaces that remain uncovered by it.
 
 ---
 
 ## Testing & Validation
 
-- [ ] A grant minted with `--repo-dir` is consumed successfully against that repository's ref.
-- [ ] The same grant is refused against another repository's identically-named ref.
-- [ ] A `(same-repo)` sentinel grant is refused against a nested repository.
-- [ ] Same-named branches at the **same commit SHA** in two repositories are distinguished.
-- [ ] `--repo-dir` naming a path outside the invocation repository's working tree is refused at
+Every criterion below was discharged post-redeploy except the last, which is closed by the
+reasoned exclusion recorded in Phase 7. Evidence for each is in
+`summaries/01_please-grant-cross-repository-scope-summary.md`'s verification section; the three
+suites it rests on are `test-guard-git-push.sh` (65/65), `test-please-grant.sh` (39/39), and
+`test-guard-destructive-git.sh` (113/113), all green against the deployed tree.
+
+- [x] A grant minted with `--repo-dir` is consumed successfully against that repository's ref.
+- [x] The same grant is refused against another repository's identically-named ref.
+- [x] A `(same-repo)` sentinel grant is refused against a nested repository.
+- [x] Same-named branches at the **same commit SHA** in two repositories are distinguished.
+- [x] `--repo-dir` naming a path outside the invocation repository's working tree is refused at
       mint and again at consume.
-- [ ] `--repo-dir` naming a non-repository is refused at both.
-- [ ] `pg_repo_contained` fails closed on equality, a sibling path, a relative path, and empty
+- [x] `--repo-dir` naming a non-repository is refused at both.
+- [x] `pg_repo_contained` fails closed on equality, a sibling path, a relative path, and empty
       input.
-- [ ] A grant whose `TARGET_REPO` line is absent fails `pg_grant_verify`; a forged `TARGET_REPO`
+- [x] A grant whose `TARGET_REPO` line is absent fails `pg_grant_verify`; a forged `TARGET_REPO`
       invalidates the HMAC.
-- [ ] The no-flag path is behaviourally unchanged for every grant class, including the six
+- [x] The no-flag path is behaviourally unchanged for every grant class, including the six
       destructive classes and `gh_review`.
-- [ ] No agent reads the grant store or the key path at any point in the test suites.
-- [ ] Both tamper guards and `rules/pr-prohibition.md` are byte-unchanged.
-- [ ] The never-list retains its four categories, enforced before STEP 1.
-- [ ] Gate 5 restored to GREEN after the redeploy.
+- [x] No agent reads the grant store or the key path at any point in the test suites -- every
+      fixture store path is assigned inside a script, never in a typed command.
+- [x] Both tamper guards and `rules/pr-prohibition.md` are byte-unchanged against `6b8504d4f`.
+- [x] The never-list retains its four categories, enforced before STEP 1.
+- [x] Gate 5 restored to GREEN after the redeploy (`RESULT=landed_verify_clean`, 43/43 fast
+      gates).
 - [ ] The live end-to-end push, performed by the user, lands in the vendored checkout's remote.
+      *(EXCLUDED -- Phase 7's `#### Reasoned Exclusions`, item 1. Substituted by
+      `test-guard-git-push.sh` case (a), which performs a real push through the real wrapper into
+      an inner repository at `.lake/packages/veil` and asserts it landed by comparing
+      `git ls-remote` against the local SHA. What that substitution does not reach is a network
+      remote, the interactive confirmation gate, and the literal-keystroke property -- enumerated
+      in Phase 7's uncovered-surface table.)*
 
 ## Artifacts & Outputs
 
@@ -680,7 +721,11 @@ has a vendored checkout.
 - `push-consent-relay.md`, `git-safety.md` -- cross-repository narrative and the store-siting
   decision with its reasoning
 - Regenerated deployed tree and `.claude-extensions.json`
-- Implementation summary recording the live demonstration's outcome
+- `summaries/01_please-grant-cross-repository-scope-summary.md` -- records every Phase 7 finding
+  and, in place of the live demonstration's outcome, the operator decision excluding it together
+  with the fixture evidence substituted for it
+- `.decisions.json` -- the operator decision keyed to the obligation "Phase 7's live
+  human-performed cross-repository push demonstration"
 
 ## Rollback/Contingency
 
