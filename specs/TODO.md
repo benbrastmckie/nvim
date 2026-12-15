@@ -1,5 +1,5 @@
 ---
-next_project_number: 858
+next_project_number: 860
 ---
 
 # TODO
@@ -13,8 +13,8 @@ next_project_number: 858
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846,847,848,849,850,851,852,853,854,855 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845,856 | 480,530,533,552,559,593,670,718,745,747,833,840,855 | core-agent-system, extensions, neovim, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846,847,848,849,850,851,852,853,854,855,858 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845,856,859 | 480,530,533,552,559,593,670,718,745,747,833,840,855,858 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,755,798,817,857 | 561,566,594,719,728,754,797,815,856 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | core-agent-system, neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -37,6 +37,7 @@ next_project_number: 858
 854 [NOT STARTED] — Stop verify-touched.sh passing silently when it selects no suites
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
+859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
 ### Extensions
 
@@ -61,6 +62,10 @@ next_project_number: 858
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
         └─ 722 [NOT STARTED] — Port retained tests, verify, and retire the himalaya tree
   └─ 801 [NOT STARTED] — Consolidate the himalaya plugin docs tree so each document...
+
+### File Scope Lifecycle
+
+858 [NOT STARTED] — Let tasks be ordered by dependency or priority, and make...
 
 ### Orchestrator
 
@@ -143,6 +148,63 @@ next_project_number: 858
 824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
 
 ## Tasks
+
+### 859. Promote command for goals milestones and tasks
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #858 (not_started)
+- **Task Type**: meta
+- **Topic**: core-agent-system
+- **Dependencies**: Task 858
+
+**Description**: Add /promote: raise tasks, and the goals and milestones that hold them, to the level they merit, with reasons for what stays ahead
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/**. Redeploy with deploy-headless.sh.
+
+USAGE: `/promote 42`, `/promote 42,45-47`, `/promote "voice input in every chat"`, or numbers and a description together. The description says what matters and may match a goal, a milestone or tasks not named by number.
+
+BEHAVIOUR. (1) Resolve the target: the named tasks, the batches and milestones that hold them, and the goals those serve. A description that matches nothing says so and lists the nearest entries; it never creates one. (2) Decide the appropriate level, which is NOT NECESSARILY FIRST. (3) Name the candidates that should still come before it, each with its reason: an unmet dependency, work already under way, a higher declared priority, or a gate that everything else waits on. (4) Show the proposal (the order now, the order proposed, what moves, what stays ahead and why) and write only after one approval, in which the operator can overrule any candidate. (5) Write the new order of goals, milestones and batches and the tasks' `priority`, then regenerate the roadmap.
+
+RULES. A promotion never reorders against a dependency; it promotes the unmet predecessors too, and says so. It never changes a status, lifts a hold or adds work: a held task can be promoted, and the proposal says it is still held. It never demotes anything silently. If the target already sits where it belongs, it says that and writes nothing.
+
+BUILD ON WHAT EXISTS. Array order is already priority for goals, milestones and batches, and `roadmap-agent` already owns that judgment and its write path. `/promote` should be a scoped mode of that agent with the approval step it lacks, not a second agent. `/roadmap "<instruction>"` remains the general maintenance pass.
+
+LANDING TARGET: `commands/promote.md`, `agents/roadmap-agent.md`, the roadmap skill, and the command table in `merge-sources/claudemd.md`.
+
+DONE WHEN: on a fixture with a blocking predecessor, a task under way and a more urgent milestone, the target lands below them with a reason for each; overruling one candidate changes only its place; a declined proposal leaves state byte-identical; a target held by no milestone is handled and explained; and verify-deploy.sh passes.
+
+file_scope is empty on purpose: research proposes it (`proposed_file_scope`), the plan's `Files to modify` completes it, and a revision may change it.
+
+SEED: read specs/859_promote_command_for_goals_milestones_and_tasks/reports/00_seed-promote-design.md before research; its measurements were taken on 2026-12-14 in a tree with a release-line merge in progress, so re-measure them.
+
+---
+
+### 858. Optional task ordering and file scope lifecycle
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: file-scope-lifecycle
+- **Dependencies**: None
+
+**Description**: Let tasks be ordered by dependency or priority, and make file_scope start empty, fill in from research and planning, and change on revision
+
+SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/**. Redeploy with deploy-headless.sh.
+
+THE OPERATOR'S RULE: every task can optionally be ordered by dependency and by priority, and carries a file scope that always starts empty. An empty scope must never cause a problem. Research and planning supply it when `/orchestrate` runs them, and a task revision may revise it.
+
+PART ONE, ORDER. `priority` is in the schema (critical, high, medium, low; absent means unranked) and almost nothing uses it: `/review` calls `/task` with a `--priority` flag that `/task` never parses, no script sets it after creation, and `generate-task-order.sh` does not read it. (a) Parse `--priority` in `/task`, optional, never prompted for. (b) Add one sanctioned way to set or clear it on an existing task. (c) Let the Task Order section be rendered by dependency (the default, unchanged) or by priority. Priority never overrides a dependency.
+
+PART TWO, FILE SCOPE. Research (`proposed_file_scope`) and planning (`plan-file-scope-harvest.sh`) already fill it in, but only ever by adding. (a) Every creation surface (`/task`, `/meta`, `/review`, `/fix-it`, `/spawn`) writes an empty scope. Those that derive paths today keep using them for the backlog audit and for overlap edges, as `/task` already does for its audit, without storing them. (b) Show that an empty scope never blocks, fails or warns before implementation. Keep the guard that stops two tasks with unknown scopes being implemented side by side in one tree: it costs a cycle, not a failure, and it answers a recorded incident. (c) Let a revision replace a scope and not only widen it, refused while the task is being implemented. Cover the description-only revision path, which updates no scope today.
+
+RECONCILE, do not duplicate: `next_batch_command_and_priority_ranking` ranks candidates by priority inside the batch suggester and stays its own task; `fix_file_scope_deletion_rename_derivation` may choose an authoring-side fix, which this rule constrains.
+
+LANDING TARGET: `commands/task.md`, `scripts/generate-task-order.sh`, `scripts/update-task-status.sh`, `skills/skill-reviser/SKILL.md`, and the two standards that say otherwise today (`multi-task-creation-standard.md` Component 4a, `rules/state-management.md`).
+
+DONE WHEN: a task created on each surface has an empty scope and passes `validate-state.sh` without a new warning; the same task run through research and plan gains its scope untouched by hand; a revision that drops a file narrows it; the default Task Order output is byte-identical; a priority order is shown on a fixture where priority and dependency disagree; and verify-deploy.sh passes.
+
+file_scope is empty on purpose: research proposes it (`proposed_file_scope`), the plan's `Files to modify` completes it, and a revision may change it.
+
+SEED: read specs/858_optional_task_ordering_and_file_scope_lifecycle/reports/00_seed-task-order-and-scope.md before research; its measurements were taken on 2026-12-14 in a tree with a release-line merge in progress, so re-measure them.
+
+---
 
 ### 857. Add the pr-repair task type and propose one from a red CI tracker
 - **Status**: [BLOCKED]

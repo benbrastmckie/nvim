@@ -1,7 +1,73 @@
 {
   "version": "1.1.0",
-  "next_project_number": 858,
+  "next_project_number": 860,
   "active_projects": [
+    {
+      "project_number": 859,
+      "project_name": "promote_command_for_goals_milestones_and_tasks",
+      "status": "not_started",
+      "task_type": "meta",
+      "priority": "high",
+      "description": "Add /promote: raise tasks, and the goals and milestones that hold them, to the level they merit, with reasons for what stays ahead\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/**. Redeploy with deploy-headless.sh.\n\nUSAGE: `/promote 42`, `/promote 42,45-47`, `/promote \"voice input in every chat\"`, or numbers and a description together. The description says what matters and may match a goal, a milestone or tasks not named by number.\n\nBEHAVIOUR. (1) Resolve the target: the named tasks, the batches and milestones that hold them, and the goals those serve. A description that matches nothing says so and lists the nearest entries; it never creates one. (2) Decide the appropriate level, which is NOT NECESSARILY FIRST. (3) Name the candidates that should still come before it, each with its reason: an unmet dependency, work already under way, a higher declared priority, or a gate that everything else waits on. (4) Show the proposal (the order now, the order proposed, what moves, what stays ahead and why) and write only after one approval, in which the operator can overrule any candidate. (5) Write the new order of goals, milestones and batches and the tasks' `priority`, then regenerate the roadmap.\n\nRULES. A promotion never reorders against a dependency; it promotes the unmet predecessors too, and says so. It never changes a status, lifts a hold or adds work: a held task can be promoted, and the proposal says it is still held. It never demotes anything silently. If the target already sits where it belongs, it says that and writes nothing.\n\nBUILD ON WHAT EXISTS. Array order is already priority for goals, milestones and batches, and `roadmap-agent` already owns that judgment and its write path. `/promote` should be a scoped mode of that agent with the approval step it lacks, not a second agent. `/roadmap \"<instruction>\"` remains the general maintenance pass.\n\nLANDING TARGET: `commands/promote.md`, `agents/roadmap-agent.md`, the roadmap skill, and the command table in `merge-sources/claudemd.md`.\n\nDONE WHEN: on a fixture with a blocking predecessor, a task under way and a more urgent milestone, the target lands below them with a reason for each; overruling one candidate changes only its place; a declined proposal leaves state byte-identical; a target held by no milestone is handled and explained; and verify-deploy.sh passes.\n\nfile_scope is empty on purpose: research proposes it (`proposed_file_scope`), the plan's `Files to modify` completes it, and a revision may change it.\n\nSEED: read specs/859_promote_command_for_goals_milestones_and_tasks/reports/00_seed-promote-design.md before research; its measurements were taken on 2026-12-14 in a tree with a release-line merge in progress, so re-measure them.",
+      "topic": "core-agent-system",
+      "dependencies": [
+        858
+      ],
+      "dependency_rationale": {
+        "858": {
+          "kind": "semantic",
+          "consumes": "the sanctioned way to set a task's priority, which /promote writes through"
+        }
+      },
+      "file_scope": [],
+      "created": "2026-12-15T07:35:05Z",
+      "last_updated": "2026-12-15T07:35:05Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "promote_command_for_goals_milestones_and_tasks",
+          "project_number": null,
+          "title": "Add /promote: raise tasks, and the goals and milestones that hold them, to the level they merit, with reasons for what stays ahead"
+        },
+        "verdict_counts": {
+          "scope-blind": 52
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 52
+      }
+    },
+    {
+      "project_number": 858,
+      "project_name": "optional_task_ordering_and_file_scope_lifecycle",
+      "status": "not_started",
+      "task_type": "meta",
+      "priority": "high",
+      "description": "Let tasks be ordered by dependency or priority, and make file_scope start empty, fill in from research and planning, and change on revision\n\nSOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/**. Redeploy with deploy-headless.sh.\n\nTHE OPERATOR'S RULE: every task can optionally be ordered by dependency and by priority, and carries a file scope that always starts empty. An empty scope must never cause a problem. Research and planning supply it when `/orchestrate` runs them, and a task revision may revise it.\n\nPART ONE, ORDER. `priority` is in the schema (critical, high, medium, low; absent means unranked) and almost nothing uses it: `/review` calls `/task` with a `--priority` flag that `/task` never parses, no script sets it after creation, and `generate-task-order.sh` does not read it. (a) Parse `--priority` in `/task`, optional, never prompted for. (b) Add one sanctioned way to set or clear it on an existing task. (c) Let the Task Order section be rendered by dependency (the default, unchanged) or by priority. Priority never overrides a dependency.\n\nPART TWO, FILE SCOPE. Research (`proposed_file_scope`) and planning (`plan-file-scope-harvest.sh`) already fill it in, but only ever by adding. (a) Every creation surface (`/task`, `/meta`, `/review`, `/fix-it`, `/spawn`) writes an empty scope. Those that derive paths today keep using them for the backlog audit and for overlap edges, as `/task` already does for its audit, without storing them. (b) Show that an empty scope never blocks, fails or warns before implementation. Keep the guard that stops two tasks with unknown scopes being implemented side by side in one tree: it costs a cycle, not a failure, and it answers a recorded incident. (c) Let a revision replace a scope and not only widen it, refused while the task is being implemented. Cover the description-only revision path, which updates no scope today.\n\nRECONCILE, do not duplicate: `next_batch_command_and_priority_ranking` ranks candidates by priority inside the batch suggester and stays its own task; `fix_file_scope_deletion_rename_derivation` may choose an authoring-side fix, which this rule constrains.\n\nLANDING TARGET: `commands/task.md`, `scripts/generate-task-order.sh`, `scripts/update-task-status.sh`, `skills/skill-reviser/SKILL.md`, and the two standards that say otherwise today (`multi-task-creation-standard.md` Component 4a, `rules/state-management.md`).\n\nDONE WHEN: a task created on each surface has an empty scope and passes `validate-state.sh` without a new warning; the same task run through research and plan gains its scope untouched by hand; a revision that drops a file narrows it; the default Task Order output is byte-identical; a priority order is shown on a fixture where priority and dependency disagree; and verify-deploy.sh passes.\n\nfile_scope is empty on purpose: research proposes it (`proposed_file_scope`), the plan's `Files to modify` completes it, and a revision may change it.\n\nSEED: read specs/858_optional_task_ordering_and_file_scope_lifecycle/reports/00_seed-task-order-and-scope.md before research; its measurements were taken on 2026-12-14 in a tree with a release-line merge in progress, so re-measure them.",
+      "topic": "file-scope-lifecycle",
+      "dependencies": [],
+      "file_scope": [],
+      "created": "2026-12-15T07:35:05Z",
+      "last_updated": "2026-12-15T07:35:05Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "optional_task_ordering_and_file_scope_lifecycle",
+          "project_number": null,
+          "title": "Let tasks be ordered by dependency or priority, and make file_scope start empty, fill in from research and planning, and change on revision"
+        },
+        "verdict_counts": {
+          "scope-blind": 52
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 52
+      }
+    },
     {
       "project_number": 849,
       "project_name": "prune_orphaned_deployed_commands",
