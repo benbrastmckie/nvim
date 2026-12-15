@@ -1,7 +1,7 @@
 # Implementation Plan: Task #480
 
 - **Task**: 480 - Advisory detector for research tasks stranded at RESEARCHED with artifacts but no named landing target
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 3 hours
 - **Dependencies**: 479 (`task_landing_target_requirement`) — completed/archived, confirmed at plan time
 - **Research Inputs**: specs/480_stranded_research_task_detector/reports/01_stranded-research-task-detector.md

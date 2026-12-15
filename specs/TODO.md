@@ -13,9 +13,9 @@ next_project_number: 861
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,640,670,671,674,679,686,718,747,757,768,775,808,813,822,830,833,840,842,844,849,851,856,858,860 | -- | extensions, literature, neovim, ... |
-| 2 | 561,566,576,594,605,655,672,719,728,749,754,797,801,815,818,824,837,845,857,859 | 480,530,533,552,559,593,670,718,747,833,840,856,858 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,798,817 | 561,566,594,719,728,754,797,815 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,605,640,670,671,674,679,686,718,747,757,768,775,797,808,813,822,830,833,837,840,842,844,849,851,856,858,860 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,749,754,798,801,815,818,824,845,857,859 | 530,533,552,559,566,593,670,718,747,797,833,840,856,858 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,817 | 561,594,719,728,754,815 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
@@ -56,18 +56,15 @@ next_project_number: 861
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-655 [NOT STARTED] — Declare generated paths so they collapse in review
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
   └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
+837 [PLANNED] — Diagnose and contain relative-path writes that reach the...
+655 [NOT STARTED] — Declare generated paths so they collapse in review
 815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 817 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-837 [PLANNED] — Diagnose and contain relative-path writes that reach the...
 
 ### Agent System
 
-480 [IMPLEMENTING] — Advisory detector for research tasks stranded at RESEARCHED...
-  └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
-  └─ 605 [PLANNED] — Flag an advisory known-failures roster row whose named suite...
 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
@@ -83,11 +80,13 @@ next_project_number: 861
         └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
   └─ 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
+566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
   └─ 824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
+605 [PLANNED] — Flag an advisory known-failures roster row whose named suite...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 757 [PLANNED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [PLANNED] — Port the test-suite git guard into core common.sh
@@ -861,8 +860,7 @@ DONE WHEN a context-exhausted dispatch and an abandoned-wrap-up dispatch produce
 ---
 
 ### 837. Scratch write isolation relative path after cd
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is PLANNED, held by task #480 (implementing)
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 480
@@ -1571,8 +1569,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 797. A command that answers which batch to run next, scoped to a goal and ranked by priority
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #480 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 480, Task 745, Task 789
@@ -2851,8 +2848,7 @@ TERRITORY CONTENTION: none. No open record in this repository declares
 ---
 
 ### 605. Flag an advisory known-failures roster row whose named suite now passes
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is PLANNED, held by task #480 (implementing)
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 476, Task 480, Task 523, Task 586, Task 604
@@ -3687,8 +3683,7 @@ a blanket flag instruction. (5) No condition duplicates existing Condition 1 or 
 ---
 
 ### 566. Document that the validate-state.sh cycle check requires --deep at every call site that specifies it
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #480 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 452, Task 480
@@ -4940,12 +4935,13 @@ Whichever is chosen, preserve: the exact-key (not fuzzy) dedup semantics for the
 
 ### 480. Advisory detector for research tasks stranded at RESEARCHED with artifacts but no named landing target
 - **Effort**: low
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: Task 479
 - **Research**: [480_stranded_research_task_detector/reports/01_stranded-research-task-detector.md]
 - **Plan**: [480_stranded_research_task_detector/plans/01_stranded-research-task-detector.md]
+- **Summary**: [480_stranded_research_task_detector/summaries/01_stranded-research-task-detector-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. REDEPLOY AFTERWARDS via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000). The originating repo's .claude/ currently reports STALE against its source store, so do NOT read a deployed file as authoritative -- re-derive every line number and every quoted clause from the source store before citing it. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 

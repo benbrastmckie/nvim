@@ -1,12 +1,133 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
+  "dispatch_seq": 41,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/480_stranded_research_task_detector/summaries/01_stranded-research-task-detector-summary.md",
+      "summary": "All 3 phases completed: built check-stranded-research.sh plus its fixture test, wired it to assess-repo-health.sh alone with two new repository_health fields and the ruling recorded at the landing-target definition site, redeployed, and ran against the real backlog (2 of 2 researched tasks flagged, producer-gap cause named)."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Built an advisory, always-exit-0 detector for backlog tasks resting at [RESEARCHED] with vehicle-only artifacts and no usable landing target, wired it to assess-repo-health.sh's repository_health object (two new fields), recorded the wiring ruling and the located-obstruction reading in task-creation-standard.md, and redeployed. The real-backlog run flags both currently-researched tasks, a producer-gap finding named explicitly in the detector's own output rather than a defect in the check."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/core/context/reference/state-management-schema.md",
+    "agent-system/extensions/core/context/schemas/state-schema.json",
+    "agent-system/extensions/core/context/standards/task-creation-standard.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/manifest.json",
+    "agent-system/extensions/core/scripts/assess-repo-health.sh",
+    "agent-system/extensions/core/scripts/check-stranded-research.sh",
+    "agent-system/extensions/core/scripts/tests/test-assess-repo-health.sh",
+    "agent-system/extensions/core/scripts/tests/test-check-stranded-research.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "The __WHOLE_TREE__ file_scope sentinel (git-commit-scoped.sh's V10 containment logic) covers only a whole-DEPLOYED-tree (.claude/**) claim, never an arbitrary repo-root path or a source-store path. A root-level tracking file (.claude-extensions.json) or a source-store manifest (agent-system/extensions/<ext>/manifest.json) each needs its own explicit file_scope widening via `update-task-status.sh preflight <N> implement <session> --file-scope-add` even when __WHOLE_TREE__ is already declared in that task's file_scope.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/480_stranded_research_task_detector/summaries/01_stranded-research-task-detector-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "file_scope",
+        "__WHOLE_TREE__",
+        "git-commit-scoped",
+        "containment",
+        "widening"
+      ]
+    },
+    {
+      "content": "git-commit-phase.sh derives its per-phase stage list purely from the union of files_touched across that phase's progress-file objectives (plus a fixed task-directory pathspec) -- it does not re-scan the working tree. A file edited mid-phase but never appended to any objective's files_touched array is silently absent from that phase's closing commit, surfacing only via a git status --porcelain check run immediately after the commit. Always append every touched path to the current objective's files_touched the moment it is edited, not retroactively.",
+      "category": "PATTERN",
+      "source_artifact": "specs/480_stranded_research_task_detector/summaries/01_stranded-research-task-detector-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "git-commit-phase",
+        "files_touched",
+        "staging-gap",
+        "progress-file",
+        "phase-commit"
+      ]
+    },
+    {
+      "content": "Before verifying an edited source-store script/schema against this codebase's deploy-tree-first test-subject resolution (common_test_resolve_subject), export CORE_TEST_SUBJECT_MODE=source-store. Otherwise the resolver prints a WARNING but still silently returns the stale deployed copy, and a test run can pass or fail against code that was never actually edited -- always re-run with the override before trusting a pre-redeploy test result.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/480_stranded_research_task_detector/summaries/01_stranded-research-task-detector-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "CORE_TEST_SUBJECT_MODE",
+        "source-store",
+        "deploy-tree-first",
+        "test-resolution",
+        "stale-deploy"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "git-commit-scoped.sh __WHOLE_TREE__ file_scope sentinel",
+      "value": "Only admits a whole-DEPLOYED-tree (.claude/**) claim into the V10 containment predicate; it does not admit an arbitrary repo-root path (.claude-extensions.json) or a source-store path (agent-system/extensions/<ext>/manifest.json). Each needs its own explicit file_scope widening even when __WHOLE_TREE__ is already declared.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "git-commit-phase.sh staging derivation",
+      "value": "Stages exactly the union of files_touched across a phase's progress-file objectives plus a fixed task-directory pathspec, never a working-tree rescan. A file edited but not added to any objective's files_touched is silently dropped from that phase's closing commit.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/git-commit-phase.sh"
+    },
+    {
+      "subject": "repository_health schema in state-schema.json",
+      "value": "The repository_health object carries additionalProperties: false, so any new sub-field a producer script starts emitting (e.g. stranded_research_count/stranded_research_tasks) must be added to state-schema.json's repository_health.properties first or the object is structurally rejected.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/context/schemas/state-schema.json"
+    },
+    {
+      "subject": "landing_target producer gap (task_landing_target_requirement contract)",
+      "value": "As of this change, no research-agent definition (including general-research-agent.md) emits the landing_target field the Research-Phase Completion Contract requires. A live backlog check found both currently-[RESEARCHED] tasks lack it, both produced after the contract's own landing date -- the gap is in the producer agents, not old backlog debt.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9
+    },
+    {
+      "subject": "specs/archive/ gitignore status in this repository",
+      "value": "This repository's specs/archive/ is NOT gitignored (confirmed via git check-ignore and a real archived task directory), so an 'archiving removes this from version control' framing is false here specifically, even though it is true in a gitignored-archive repository. Any new advisory about archival loss must compute the gitignore condition live rather than assume it.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.9
+    },
+    {
+      "subject": "validate-state.sh repository_health validation depth",
+      "value": "validate-state.sh only checks that the top-level key name repository_health is a KNOWN field; it never validates that object's own sub-shape. A script wiring a new repository_health sub-field needs no edit to validate-state.sh for that reason alone.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/validate-state.sh"
+    },
+    {
+      "subject": "check-extension-docs.sh pre-redeploy drift reporting",
+      "value": "A source-store edit to a script or schema deliberately shows as 'deployed script content drift' FAIL in check-extension-docs.sh until the next redeploy; this is expected and resolves automatically post-redeploy, and is distinct from that same tool's separate Rule R line_count check.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.8
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797355291_160d2b",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "phases_completed": 0,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 3,
     "phases_total": 3
-  },
-  "dispatch_seq": 41
+  }
 }
