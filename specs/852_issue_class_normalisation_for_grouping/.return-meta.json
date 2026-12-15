@@ -1,0 +1,43 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "session_id": "sess_1797321344_ddafec_852",
+  "dispatch_seq": 3,
+  "findings_count": 5,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/852_issue_class_normalisation_for_grouping/reports/01_issue-class-normalisation-grouping.md",
+      "summary": "Finds the task's described defect (separator/case class fragmentation defeating cross-task grouping) already fixed by already-completed tasks 477 and 799; the deliverable (decide write-time vs. group-time normalisation) is already decided and recorded as group-time-only; recommends closing as duplicate or narrowing to an evidenced semantic-alias-curation follow-up."
+    }
+  ],
+  "claim_invalidations": [
+    {
+      "declaration_names": ["issue class separator/case grouping defect", "plan deviation / plan-deviation fragmentation", "orchestrate-conclusion-aggregate.sh class grouping"],
+      "kind": "refutation",
+      "claim": "Separator and case variants of one issue class (e.g. plan deviation / plan-deviation, scope drift / scope-drift) split a recurring class into two conclusion-stage proposals, defeating the Cross-Task Grouping Rule.",
+      "evidence_path": "agent-system/extensions/core/scripts/lib/class-fold.jq"
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "scripts/lib/class-fold.jq (introduced by task 799, built on task 477's grouping-time fold) is the single jq-side home for issue-log class normalisation: fold_class (mechanical case/separator fold) + class_aliases (curated semantic merge table) + canon_class, consumed by both orchestrate-conclusion-aggregate.sh (cross-task grouping) and conclusion-promotion-candidates.sh (cross-invocation channel-(b) grouping). Normalisation is read-time/group-time only -- issue-record.sh's write-time issue_fold_class() twin never rewrites or rejects the stored class value, only warns, preserving the open-enum Extensibility Rule. A live run of conclusion-promotion-candidates.sh against specs/events.jsonl is the fastest way to check whether a described class-fragmentation defect still reproduces before scoping a fix.",
+      "category": "PATTERN",
+      "source_artifact": "specs/852_issue_class_normalisation_for_grouping/reports/01_issue-class-normalisation-grouping.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["class-fold.jq", "issue-log", "class normalisation", "conclusion-stage grouping", "canon_class"]
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "The stated deliverable is already decided and implemented at group time (class-fold.jq); the only concretely-evidenced remaining work is a bounded, single-file semantic-alias-curation follow-up, or the task should simply be closed as duplicate -- both are small enough for a light plan rather than a phased one.",
+    "evidence": [
+      "Mechanism already exists and is tested (orchestrate-conclusion-aggregate.sh, conclusion-promotion-candidates.sh, class-fold.jq)",
+      "Live verification against this repo's own specs/events.jsonl shows no reproduction of the described fragmentation",
+      "Only remaining gap (semantic long-tail alias curation) is a single-file, evidence-gated edit per issue-log.md's Promoting a Class convention",
+      "No multi-phase dependency structure or shared territory involved"
+    ]
+  },
+  "next_steps": "Run /orchestrate 852 to create implementation plan"
+}

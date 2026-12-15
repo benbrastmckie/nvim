@@ -8837,7 +8837,7 @@
     {
       "project_number": 852,
       "project_name": "issue_class_normalisation_for_grouping",
-      "status": "researching",
+      "status": "researched",
       "task_type": "meta",
       "title": "Normalise issue-log class values so the conclusion stage's cross-task grouping is not split by spelling",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.\n\norchestrate-conclusion-aggregate.sh groups by class, so separator and case variants of one concept split a recurring class into two proposals and silently defeat the Cross-Task Grouping Rule, which conclusion-stage.md names as the central reason the derivation step is worth doing.\n\nMEASURED in ONE task's issue log: 34 classes outside the 18-class seed enum, including \"plan deviation\"/\"plan-deviation\" (12 occurrences) and \"scope drift\"/\"scope-drift\" (3).\n\nDELIVERABLE: decide and record whether normalisation belongs at write time in issue-record.sh, at group time in the aggregator, or both.\n\nCONSTRAINT: the class field is deliberately open per issue-log.md's Extensibility Rule, so normalisation must not become a closed enum by the back door.",
@@ -8848,10 +8848,16 @@
         "agent-system/extensions/core/scripts/orchestrate-conclusion-aggregate.sh",
         "agent-system/extensions/core/context/formats/issue-log.md"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/852_issue_class_normalisation_for_grouping/reports/01_issue-class-normalisation-grouping.md",
+          "type": "report",
+          "summary": "Finds the task's described defect (separator/case class fragmentation defeating cross-task grouping) already fixed by already-completed tasks 477 and 799; the deliverable (decide write-time vs. group-time normalisation) is already decided and recorded as group-time-only; recommends closing as duplicate or narrowing to an evidenced semantic-alias-curation follow-up."
+        }
+      ],
       "created": "2026-12-15T06:26:10Z",
-      "last_updated": "2026-12-15T07:56:55Z",
-      "session_id": "sess_1797321344_ddafec_852",
+      "last_updated": "2026-12-15T08:08:40Z",
+      "session_id": "sess_1797321344_ddafec",
       "audit_verdict": {
         "proposal": {
           "id": "issue_class_normalisation_for_grouping",
@@ -8868,12 +8874,32 @@
           "semantic": true
         },
         "degradations_count": 50
-      }
+      },
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "The stated deliverable is already decided and implemented at group time (class-fold.jq); the only concretely-evidenced remaining work is a bounded, single-file semantic-alias-curation follow-up, or the task should simply be closed as duplicate -- both are small enough for a light plan rather than a phased one.",
+        "evidence": [
+          "Mechanism already exists and is tested (orchestrate-conclusion-aggregate.sh, conclusion-promotion-candidates.sh, class-fold.jq)",
+          "Live verification against this repo's own specs/events.jsonl shows no reproduction of the described fragmentation",
+          "Only remaining gap (semantic long-tail alias curation) is a single-file, evidence-gated edit per issue-log.md's Promoting a Class convention",
+          "No multi-phase dependency structure or shared territory involved"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 3,
+          "timestamp": "2026-12-15T08:08:40Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 853,
       "project_name": "conclusion_stage_durability_in_gitignored_specs",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "State what durability the conclusion stage offers where specs is gitignored",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.\n\nEvery git-commit-scoped.sh call in conclusion-stage Steps 4b and 4c is a reported no-op in a repository that gitignores its specs tree (\"not committing -- every positive pathspec was gitignored\", Verified Finding V13).\n\nNothing is broken and the scripts report the condition honestly, but the durable evidence trail the stage exists to produce -- events.jsonl, .decisions.json, state.json -- is never committed in such a repository, while the contract reads as though the commit steps persist something and names /telemetry --meta as the later consumer of exactly that trail.\n\nDELIVERABLE: this is a contract-honesty change, NOT a behaviour change. State what the conclusion stage actually guarantees in a configuration where specs is gitignored.",
@@ -8890,8 +8916,8 @@
         }
       ],
       "created": "2026-12-15T06:26:11Z",
-      "last_updated": "2026-12-15T08:06:40Z",
-      "session_id": "sess_1797321344_ddafec",
+      "last_updated": "2026-12-15T08:07:20Z",
+      "session_id": "sess_1797321344_ddafec_853",
       "audit_verdict": {
         "proposal": {
           "id": "conclusion_stage_durability_in_gitignored_specs",
@@ -8927,7 +8953,12 @@
           "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 4
+      }
     },
     {
       "project_number": 854,
@@ -8978,7 +9009,7 @@
     {
       "project_number": 855,
       "project_name": "slice_local_greenness_opt_in",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "title": "Demote /slice's local greenness check from default to opt-in",
       "topic": "agent-system-git-surface",
@@ -8997,8 +9028,8 @@
         }
       ],
       "created": "2026-12-15T06:31:21Z",
-      "last_updated": "2026-12-15T08:06:04Z",
-      "session_id": "sess_1797321344_ddafec",
+      "last_updated": "2026-12-15T08:07:53Z",
+      "session_id": "sess_1797321344_ddafec_855",
       "audit_verdict": {
         "proposal": {
           "id": "slice_local_greenness_opt_in",
@@ -9035,7 +9066,12 @@
           "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 6
+      }
     },
     {
       "project_number": 856,

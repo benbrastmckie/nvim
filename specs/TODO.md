@@ -31,8 +31,8 @@ next_project_number: 861
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
-852 [RESEARCHING] — Normalise issue-log class values so the conclusion stage's...
-853 [RESEARCHED] — State what durability the conclusion stage offers where specs...
+852 [RESEARCHED] — Normalise issue-log class values so the conclusion stage's...
+853 [PLANNING] — State what durability the conclusion stage offers where specs...
 854 [RESEARCHING] — Stop verify-touched.sh passing silently when it selects no suites
   └─ 848 [NOT STARTED] — Add a verify-touched.sh suite mapping for .nix paths so a Nix...
 860 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
@@ -116,7 +116,7 @@ next_project_number: 861
 
 847 [RESEARCHING] — Capture deletions and rename pairs when a milestone's member...
 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
-855 [RESEARCHED] — Demote /slice's local greenness check from default to opt-in
+855 [PLANNING] — Demote /slice's local greenness check from default to opt-in
   └─ 856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
     └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
@@ -308,7 +308,7 @@ DONE WHEN
 
 ### 856. Record a CI tracker when a slice opens and reconcile its conclusion at the continue step
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #855 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #855 (planning)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 855
@@ -350,7 +350,7 @@ DONE WHEN
 ---
 
 ### 855. Demote /slice's local greenness check from default to opt-in
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
@@ -410,7 +410,7 @@ BATCH WITH THE NIX SUITE-MAPPING TASK, DO NOT RUN ALONE. That task and this one 
 ---
 
 ### 853. State what durability the conclusion stage offers where specs is gitignored
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -429,10 +429,11 @@ DELIVERABLE: this is a contract-honesty change, NOT a behaviour change. State wh
 ---
 
 ### 852. Normalise issue-log class values so the conclusion stage's cross-task grouping is not split by spelling
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
+- **Research**: [852_issue_class_normalisation_for_grouping/reports/01_issue-class-normalisation-grouping.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
