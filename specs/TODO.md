@@ -1,5 +1,5 @@
 ---
-next_project_number: 847
+next_project_number: 848
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 847
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,846,847 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845 | 480,530,533,552,559,593,670,718,745,747,833,840 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,755,798,817 | 561,566,594,719,728,754,797,815 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | core-agent-system, neovim, agent-system |
@@ -103,6 +103,7 @@ next_project_number: 847
 
 ### Agent System Git Surface
 
+847 [NOT STARTED] — Capture deletions and rename pairs when a milestone's member...
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
 
@@ -129,6 +130,87 @@ next_project_number: 847
 824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
 
 ## Tasks
+
+### 847. Capture deletions and rename pairs when a milestone's member file_scope is derived and validated
+- **Effort**: 3 hours
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: None
+
+**Description**: Fix how a milestone's member file_scope is derived and validated so that deletions and rename
+pairs are captured, instead of repairing the resulting stale declarations instance by instance.
+
+WHERE THINGS ARE
+The code is in this source store: agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh
+and agent-system/extensions/git/scripts/slice-series.sh. Every sighting below was made in the consumer
+repository /home/benjamin/Projects/Sapience/sf1-engine: its milestones K4, A1 and SS1, its task
+records, and its paths under sf1-v2/ and vision/. Read it for evidence only; after the fix is
+redeployed there, re-check the sightings with its deployed copy.
+
+WHY NOW -- THREE SIGHTINGS OF ONE CAUSE
+  1. The record `correct-k4-member-file-scope-staleness` corrected 19 stale file_scope entries
+     across milestone K4's three member tasks, all of them paths matching zero difference paths.
+     It closed on "check passes with no glob_empty refusal" and did not close the cause.
+  2. Milestone K4's slice was then built from the repaired declarations and still shipped red:
+     sf1-v2/kernel/test/kit/index.ts is DELETED between origin/main and the work ref but was
+     absent from the slice's declared paths, so the deletion never landed, the file survived
+     from origin/main on the slice ref, and the k2-testimports lint produced 36 findings against
+     a baseline of 0. The deliberate design decision behind those direct imports is recorded in
+     `kernel_test_kit_direct_imports_and_slice_by_layer` ("Tests import the kit file they use,
+     not test/kit/index.ts"), so the deletion is intended -- only its DECLARATION is missing.
+  3. Milestones A1 and SS1 declare vision/decisions/adaptive-tasks.md and
+     vision/decisions/shared-sessions.md, both of which git reports as RENAMES to
+     vision/design/... (R095 and R091). Only the new path appears in the difference, so the
+     declared old path matches nothing and the new path is claimed by no milestone. A separate
+     open task already declares the post-rename path, so two records disagree about one file.
+
+THE DEFECT
+`milestone_maturity_member_file_scope` returns the deduplicated union of member tasks' recorded
+file_scope. That declaration is authored against a path's state at task-creation time and is
+never reconciled against the difference it will later be cut over. Three consequences:
+  - a path whose change is a pure DELETION is never declared, so the deletion does not land and
+    the slice ships content inconsistent with the work ref;
+  - a path that has since been RENAMED is declared at its old location, which matches nothing,
+    while its new location goes unassigned;
+  - a path already landed by an earlier merged series stays declared, which is spent.
+`slice-series.sh check` catches only the second and third of these, and only as glob_empty --
+it cannot see a deletion that nobody declared, which is why a red slice passed check cleanly.
+
+SCOPE
+Decide and implement where the correction belongs. Candidates, to be weighed rather than assumed:
+  - derivation: have the member-file-scope union follow renames and include deletions found in
+    `git diff --find-renames --name-status <target> <work_ref>` over the member's territory;
+  - validation: add a check that refuses a candidate whose declared territory contains a
+    deletion or rename pair that the slice does not declare, so the k4 failure becomes a refusal
+    rather than a red pull request;
+  - authoring: change what is recorded as file_scope at task creation.
+A validation-side fix is the one that would have CAUGHT the k4 failure; a derivation-side fix is
+the one that would have PREVENTED it. Both may be warranted; neither is presumed here.
+
+OUT OF SCOPE
+Repairing the nine ready milestones' existing declarations, and dispositioning the 962
+unassigned difference paths, are each their own separate task in the consumer repository. This task
+changes the mechanism.
+
+DONE WHEN
+  - Deletions and rename pairs within a slice's declared territory are either captured by the
+    derivation or refused by validation, with the chosen seam stated and justified.
+  - A regression test reproduces the k4 case: a territory containing a deletion that the
+    candidate does not declare must not pass silently.
+  - The three sightings above are re-checked against the fix, and the rename disagreement
+    between milestone A1's declaration and the open task claiming the post-rename path is
+    resolved by the mechanism rather than by hand.
+  - `check`'s own exit-code contract is updated if a new refusal class is added, including its
+    documented code and message.
+  - verify-deploy.sh passes after the redeploy.
+
+PRIOR RULING TO READ FIRST
+The completed record `A goal-grain entry point for /slice, with the member file_scope union ruled on`
+settled that a milestone's territory is the union of its members' declarations. Extend that ruling or
+amend it explicitly; do not contradict it silently.
+
+---
 
 ### 846. Create a /fix command and skill that fixes what a run left open and files a task for what needs research
 - **Effort**: 3 hours

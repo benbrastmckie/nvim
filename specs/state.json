@@ -1,7 +1,43 @@
 {
   "version": "1.1.0",
-  "next_project_number": 847,
+  "next_project_number": 848,
   "active_projects": [
+    {
+      "project_number": 847,
+      "project_name": "fix_file_scope_deletion_rename_derivation",
+      "title": "Capture deletions and rename pairs when a milestone's member file_scope is derived and validated",
+      "status": "not_started",
+      "task_type": "meta",
+      "effort": "3 hours",
+      "topic": "agent-system-git-surface",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
+        "agent-system/extensions/git/scripts/slice-series.sh",
+        "agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh",
+        "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+      ],
+      "description": "Fix how a milestone's member file_scope is derived and validated so that deletions and rename\npairs are captured, instead of repairing the resulting stale declarations instance by instance.\n\nWHERE THINGS ARE\nThe code is in this source store: agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh\nand agent-system/extensions/git/scripts/slice-series.sh. Every sighting below was made in the consumer\nrepository /home/benjamin/Projects/Sapience/sf1-engine: its milestones K4, A1 and SS1, its task\nrecords, and its paths under sf1-v2/ and vision/. Read it for evidence only; after the fix is\nredeployed there, re-check the sightings with its deployed copy.\n\nWHY NOW -- THREE SIGHTINGS OF ONE CAUSE\n  1. The record `correct-k4-member-file-scope-staleness` corrected 19 stale file_scope entries\n     across milestone K4's three member tasks, all of them paths matching zero difference paths.\n     It closed on \"check passes with no glob_empty refusal\" and did not close the cause.\n  2. Milestone K4's slice was then built from the repaired declarations and still shipped red:\n     sf1-v2/kernel/test/kit/index.ts is DELETED between origin/main and the work ref but was\n     absent from the slice's declared paths, so the deletion never landed, the file survived\n     from origin/main on the slice ref, and the k2-testimports lint produced 36 findings against\n     a baseline of 0. The deliberate design decision behind those direct imports is recorded in\n     `kernel_test_kit_direct_imports_and_slice_by_layer` (\"Tests import the kit file they use,\n     not test/kit/index.ts\"), so the deletion is intended -- only its DECLARATION is missing.\n  3. Milestones A1 and SS1 declare vision/decisions/adaptive-tasks.md and\n     vision/decisions/shared-sessions.md, both of which git reports as RENAMES to\n     vision/design/... (R095 and R091). Only the new path appears in the difference, so the\n     declared old path matches nothing and the new path is claimed by no milestone. A separate\n     open task already declares the post-rename path, so two records disagree about one file.\n\nTHE DEFECT\n`milestone_maturity_member_file_scope` returns the deduplicated union of member tasks' recorded\nfile_scope. That declaration is authored against a path's state at task-creation time and is\nnever reconciled against the difference it will later be cut over. Three consequences:\n  - a path whose change is a pure DELETION is never declared, so the deletion does not land and\n    the slice ships content inconsistent with the work ref;\n  - a path that has since been RENAMED is declared at its old location, which matches nothing,\n    while its new location goes unassigned;\n  - a path already landed by an earlier merged series stays declared, which is spent.\n`slice-series.sh check` catches only the second and third of these, and only as glob_empty --\nit cannot see a deletion that nobody declared, which is why a red slice passed check cleanly.\n\nSCOPE\nDecide and implement where the correction belongs. Candidates, to be weighed rather than assumed:\n  - derivation: have the member-file-scope union follow renames and include deletions found in\n    `git diff --find-renames --name-status <target> <work_ref>` over the member's territory;\n  - validation: add a check that refuses a candidate whose declared territory contains a\n    deletion or rename pair that the slice does not declare, so the k4 failure becomes a refusal\n    rather than a red pull request;\n  - authoring: change what is recorded as file_scope at task creation.\nA validation-side fix is the one that would have CAUGHT the k4 failure; a derivation-side fix is\nthe one that would have PREVENTED it. Both may be warranted; neither is presumed here.\n\nOUT OF SCOPE\nRepairing the nine ready milestones' existing declarations, and dispositioning the 962\nunassigned difference paths, are each their own separate task in the consumer repository. This task\nchanges the mechanism.\n\nDONE WHEN\n  - Deletions and rename pairs within a slice's declared territory are either captured by the\n    derivation or refused by validation, with the chosen seam stated and justified.\n  - A regression test reproduces the k4 case: a territory containing a deletion that the\n    candidate does not declare must not pass silently.\n  - The three sightings above are re-checked against the fix, and the rename disagreement\n    between milestone A1's declaration and the open task claiming the post-rename path is\n    resolved by the mechanism rather than by hand.\n  - `check`'s own exit-code contract is updated if a new refusal class is added, including its\n    documented code and message.\n  - verify-deploy.sh passes after the redeploy.\n\nPRIOR RULING TO READ FIRST\nThe completed record `A goal-grain entry point for /slice, with the member file_scope union ruled on`\nsettled that a milestone's territory is the union of its members' declarations. Extend that ruling or\namend it explicitly; do not contradict it silently.",
+      "created": "2026-12-15T06:20:12Z",
+      "last_updated": "2026-12-15T06:20:12Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "fix_file_scope_deletion_rename_derivation",
+          "project_number": null,
+          "title": "Capture deletions and rename pairs when a milestone's member file_scope is derived and validated"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 24,
+          "scope-blind": 50
+        },
+        "verdicts_detail": [],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 50
+      }
+    },
     {
       "project_number": 846,
       "project_name": "fix_command_and_skill",
