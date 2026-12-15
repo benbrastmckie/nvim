@@ -2245,6 +2245,11 @@
           "path": "specs/745_topic_boundary_ruling_and_roster_docs/plans/01_topic-boundary-fold.md",
           "type": "plan",
           "summary": "Light-tier 3-phase plan: fold the topic and reconcile the roster; record the rule in two source-store docs; redeploy and close."
+        },
+        {
+          "path": "specs/745_topic_boundary_ruling_and_roster_docs/summaries/01_topic-boundary-fold-summary.md",
+          "type": "summary",
+          "summary": "Folded the stale agent-system/core-agent-system topic split into a single flat agent-system topic, reconciled active_topics to agree exactly with the live-entry set, recorded the flat-roster rule and worked example in the source store, and redeployed clean."
         }
       ],
       "next_artifact_number": 2,
@@ -2252,7 +2257,8 @@
         "research_rounds": 0,
         "overrides": 2,
         "consumed_seq": 26
-      }
+      },
+      "completion_summary": "Folded 14 task entries' topics (core-agent-system, agent-system-quality, mis-cased nix extension) into agent-system/nix-extension, reconciled active_topics from 17 to 12 values with exact bidirectional agreement, documented the flat-roster rule with a worked example in task-order-format.md and topic-assignment-pattern.md, and redeployed via deploy-headless.sh to RESULT=landed_verify_clean."
     },
     {
       "project_number": 679,

@@ -24,21 +24,38 @@
       "category": "PATTERN",
       "source_artifact": "specs/745_topic_boundary_ruling_and_roster_docs/summaries/01_topic-boundary-fold-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["batch-gate-deferral", "verify-touched", "orchestrate", "scoped-verification", "owed"]
+      "suggested_keywords": [
+        "batch-gate-deferral",
+        "verify-touched",
+        "orchestrate",
+        "scoped-verification",
+        "owed"
+      ]
     },
     {
       "content": "Under a multi-task /orchestrate batch with many concurrent sibling dispatches writing to the same specs/ and .claude/ trees, individual test suites and deploy-headless.sh's inline fast-gate check can time out from transient system load (sometimes self-flagged, e.g. lint-agent-contracts.sh's [CONTENTION] marker). The cheap, decisive way to distinguish load noise from a real regression is an immediate isolated re-run of just the failing suite/gate alone -- if it passes well within its own time bound, the original failure was load-correlated, not caused by the current dispatch's edits.",
       "category": "TECHNIQUE",
       "source_artifact": "specs/745_topic_boundary_ruling_and_roster_docs/summaries/01_topic-boundary-fold-summary.md",
       "confidence": 0.85,
-      "suggested_keywords": ["flaky-test", "concurrent-batch", "isolated-retry", "load-correlated-timeout", "deploy-headless"]
+      "suggested_keywords": [
+        "flaky-test",
+        "concurrent-batch",
+        "isolated-retry",
+        "load-correlated-timeout",
+        "deploy-headless"
+      ]
     },
     {
       "content": "manage-topics.sh's existing set/add/remove primitives are sufficient for a topic-roster fold (merging one topic into another across many task entries, reconciling active_topics) with zero script changes -- confirm this before assuming a topic-taxonomy change requires touching the management script itself.",
       "category": "INSIGHT",
       "source_artifact": "specs/745_topic_boundary_ruling_and_roster_docs/summaries/01_topic-boundary-fold-summary.md",
       "confidence": 0.7,
-      "suggested_keywords": ["manage-topics", "topic-fold", "active_topics", "state-json"]
+      "suggested_keywords": [
+        "manage-topics",
+        "topic-fold",
+        "active_topics",
+        "state-json"
+      ]
     }
   ],
   "sapience_notes": [
@@ -87,8 +104,14 @@
     "session_id": "sess_1797355291_160d2b",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
     "phases_completed": 3,
     "phases_total": 3
-  }
+  },
+  "deploy_pending": true,
+  "deploy_pending_reason": "postflight completion-deploy gate refused (exit 6): modified_files overlap agent-system/extensions/** and the deploy is stale"
 }

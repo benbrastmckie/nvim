@@ -1958,6 +1958,7 @@ Three closed records in this repository, cited by slug:
 - **Dependencies**: None
 - **Research**: [745_topic_boundary_ruling_and_roster_docs/reports/01_topic-boundary-ruling.md]
 - **Plan**: [745_topic_boundary_ruling_and_roster_docs/plans/01_topic-boundary-fold.md]
+- **Summary**: [745_topic_boundary_ruling_and_roster_docs/summaries/01_topic-boundary-fold-summary.md]
 
 **Description**: Rule on the agent-system / core-agent-system topic boundary and document it or fold the split
 
