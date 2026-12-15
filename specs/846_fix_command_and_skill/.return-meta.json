@@ -1,0 +1,52 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/846_fix_command_and_skill/reports/01_fix_command_and_skill_research.md",
+      "summary": "Settles /fix vs /fix-it coexistence, the conclusion-stage channel-(a) relationship, direct-execution-vs-dispatch threshold, and a scoped issue-disposition tracking mechanism, all within this cycle's territory limits."
+    }
+  ],
+  "next_steps": "Run /orchestrate 846 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1797321344_ddafec_846",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 9
+  },
+  "memory_candidates": [
+    {
+      "content": "Conclusion stage Move 5 (context/standards/postflight-tool-restrictions.md's own restriction table) gives the orchestrator lead NO Edit/Write surface at all in its own body -- Edit/Write on source files is allowed only inside a channel-(a)-dispatched agent's own turn. This is WHY channel (a) always dispatches general-implementation-agent regardless of fix size, not a size-based policy choice. A direct-execution skill (skill-fix-it, skill-telemetry, and by extension a new skill-fix) is a different actor with no such restriction and may execute small fixes inline, reserving dispatch for fixes crossing the existing H8 phase-sizing bound (~100-500 lines).",
+      "category": "PATTERN",
+      "source_artifact": "specs/846_fix_command_and_skill/reports/01_fix_command_and_skill_research.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["conclusion-stage", "move-5", "tool-restrictions", "channel-a", "general-implementation-agent", "direct-execution-skill"]
+    },
+    {
+      "content": "issue-record.sh is strictly append-only with no resolve/update mode -- scripts/conclusion-promotion-candidates.sh (a /telemetry --meta consumer) ranks channel (b) recurrence purely from specs/events.jsonl with zero cross-check against issues.jsonl resolution state. A future fix to an issue never durably silences its own recurrence signal unless a new convention is added. The open `tags` field on an issues.jsonl entry (already used for issue_record_dropped_flag/issue_record_refusal) is the established extension seam for annotating disposition (e.g. a later entry's tags.disposed_entry_ids citing an earlier entry_id) without needing a schema or CLI change to issue-record.sh itself.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/846_fix_command_and_skill/reports/01_fix_command_and_skill_research.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["issue-record.sh", "append-only", "disposition", "tags-seam", "conclusion-promotion-candidates", "telemetry-meta"]
+    },
+    {
+      "content": "meta-builder-agent.md hardcodes task_type: \"meta\" at its own task-creation call sites (lines ~402, ~446) -- fine for /telemetry --meta's own scope (agent-system changes only) but wrong for any other multi-task-creation caller (e.g. a /fix-style command) whose follow-up tasks can be any task_type. Such a caller should reuse the backlog-audit/matcher half of the /telemetry --meta pattern (audit-task-proposals.sh + backlog-prompt-filter.sh) but route actual creation through commands/task.md's own generic inline backlog-audit-escape-valve + landing-target-gate steps, not through meta-builder-agent.",
+      "category": "PATTERN",
+      "source_artifact": "specs/846_fix_command_and_skill/reports/01_fix_command_and_skill_research.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["meta-builder-agent", "task_type", "multi-task-creation", "backlog-audit", "task.md"]
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Self-contained, well-precedented command+skill addition (direct-execution skill matching skill-fix-it/skill-telemetry's existing shape) with no code premise left to re-verify; the plan mainly sequences file creation and registration, not novel design.",
+    "evidence": [
+      "strong existing precedent (skill-fix-it, skill-telemetry) for the exact shape needed",
+      "all four RESEARCH MUST SETTLE questions resolved with concrete, citable answers",
+      "no sibling-territory collision found on this task's own anticipated edit paths",
+      "one small new convention (tags.disposed_entry_ids) needs to be designed in the plan, but it's additive and self-contained"
+    ]
+  },
+  "dispatch_seq": 7
+}
