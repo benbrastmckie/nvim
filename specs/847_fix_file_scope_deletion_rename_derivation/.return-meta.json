@@ -1,0 +1,40 @@
+{
+  "status": "researched",
+  "dispatch_seq": 5,
+  "findings_count": 7,
+  "next_steps": "Run /orchestrate 847 to create implementation plan",
+  "metadata": {
+    "session_id": "sess_1797321344_ddafec_847",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/847_fix_file_scope_deletion_rename_derivation/reports/01_deletion-rename-derivation.md",
+      "summary": "Pins the K4/A1/SS1 sightings to commands/slice.md STEP 4's own documented defect-detector fold (which pre-empts path_unassigned by absorbing every unclaimed diff path into not_landing before check runs), and recommends a dual fix: a derivation-side rename-following extension to milestone_maturity_member_file_scope (optional target/work_ref args, backward-compatible), plus a new, status-aware validation refusal in slice-series.sh (proposed exit code 36, unclaimed_deletion_or_rename) for deletions/renames with no claiming slice, paired with a change to STEP 4's fold so such paths are no longer auto-absorbed into not_landing."
+    }
+  ],
+  "memory_candidates": [
+    {
+      "content": "In this repo's /slice pipeline, commands/slice.md STEP 4's own 'diff is a defect detector' drafting fold pre-absorbs every diff path unclaimed by a milestone's derived file_scope union into the candidate document's not_landing array BEFORE slice-series.sh check ever runs (commands/slice.md explicitly documents this: '23 path_unassigned is pre-empted by this step's own defect-detector fold... so no path can reach check unassigned', with a paired static test in test-slice-series.sh asserting path_unassigned is unreachable on the fresh-draft branch). This means slice-series.sh's own checks (ss_check_assignment_and_globs) never see an unclaimed path as unclaimed if it arrived via the fresh-draft STEP 4 path -- any fix intending to catch an unclaimed deletion/rename must change STEP 4's fold itself (and its paired static test), not just slice-series.sh, or the new check will never be reached.",
+      "category": "PATTERN",
+      "source_artifact": "specs/847_fix_file_scope_deletion_rename_derivation/reports/01_deletion-rename-derivation.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["slice-series.sh", "commands/slice.md", "not_landing", "path_unassigned", "defect-detector-fold"]
+    },
+    {
+      "content": "milestone_maturity_member_file_scope (agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh) is a pure, git-free JSON union over recorded file_scope strings -- it has no target/work_ref commit awareness and no rename/deletion reconciliation. Its only internal caller is goal_maturity_member_groups in the same file; no script in the repo calls it directly for validation purposes -- slice-series.sh's check/build never consult milestone-maturity-lib.sh at all, they only validate whatever paths/not_landing a candidate document already contains. This means milestone-grain and validation-grain fixes are fully decoupled seams with no shared call path to worry about breaking.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/847_fix_file_scope_deletion_rename_derivation/reports/01_deletion-rename-derivation.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["milestone-maturity-lib.sh", "file_scope", "slice-series.sh", "goal_maturity_member_groups", "derivation-validation-seam"]
+    }
+  ],
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "The fix spans two independent seams (a backward-compatible signature extension to milestone_maturity_member_file_scope/goal_maturity_member_groups, and a new independent validation check plus exit code in slice-series.sh), each with its own regression test, plus a documentation/static-test update in commands/slice.md and test-slice-series.sh's paired reachability assertion (currently outside this task's declared file_scope) -- explicit phase dependencies and waves are warranted rather than a single-phase patch.",
+    "evidence": ["root cause fully pinned to an exact, cited line range in commands/slice.md", "concrete, backward-compatible function-signature change specified for the derivation seam", "concrete new exit-code/check specified for the validation seam", "a declared file_scope gap (commands/slice.md) flagged for the plan phase to address", "regression test recipe specified against the existing make_repo fixture convention"]
+  }
+}

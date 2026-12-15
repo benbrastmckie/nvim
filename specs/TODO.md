@@ -114,7 +114,7 @@ next_project_number: 861
 
 ### Agent System Git Surface
 
-847 [RESEARCHING] — Capture deletions and rename pairs when a milestone's member...
+847 [RESEARCHED] — Capture deletions and rename pairs when a milestone's member...
 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
 855 [PLANNING] — Demote /slice's local greenness check from default to opt-in
   └─ 856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
@@ -411,7 +411,7 @@ BATCH WITH THE NIX SUITE-MAPPING TASK, DO NOT RUN ALONE. That task and this one 
 ---
 
 ### 853. State what durability the conclusion stage offers where specs is gitignored
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -522,10 +522,11 @@ Evidence: iss_1797223906791_QXzeEu (dependency-defect, blocking).
 
 ### 847. Capture deletions and rename pairs when a milestone's member file_scope is derived and validated
 - **Effort**: 3 hours
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
+- **Research**: [847_fix_file_scope_deletion_rename_derivation/reports/01_deletion-rename-derivation.md]
 
 **Description**: Fix how a milestone's member file_scope is derived and validated so that deletions and rename
 pairs are captured, instead of repairing the resulting stale declarations instance by instance.
