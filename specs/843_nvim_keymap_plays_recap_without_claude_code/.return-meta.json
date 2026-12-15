@@ -1,0 +1,30 @@
+{
+  "status": "researched",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/843_nvim_keymap_plays_recap_without_claude_code/reports/01_recap-keymap-research.md",
+      "summary": "Chooses <M-r> terminal-mode keymap scoped to the claude terminal label; resolves repo via the terminal buffer's own term:// cwd; shells out to orchestrate-recap.sh with TTS_ENABLED=0 for text, speaking it through a new tts.lua text seam; specifies the missing-script vim.notify path; and identifies the now-false BINDING CONSTRAINT header (plus two sibling doc claims) to amend."
+    }
+  ],
+  "next_steps": "Run /orchestrate 843 to create an implementation plan from this research.",
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "All open design questions (key choice, scoping, text-source mechanism with alternatives costed, tts.lua seam shape, repo resolution, doc-edit scope) are resolved to concrete decisions; remaining work is direct execution of a small, additive Lua diff plus one bash-comment edit.",
+    "evidence": [
+      "single small diff across 2 Lua files + 1 which-key entry (optional) + 1 script header comment",
+      "no unresolved alternative left open (both named alternatives costed and rejected)",
+      "no cross-task dependency",
+      "DONE WHEN criteria map 1:1 onto the Decisions section with no gap"
+    ]
+  },
+  "metadata": {
+    "session_id": "sess_1797302259_dc9baf_843",
+    "agent_type": "neovim-research-agent",
+    "duration_seconds": 2400,
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "research", "neovim-research-agent"],
+    "findings_count": 5
+  },
+  "dispatch_seq": 1
+}

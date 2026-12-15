@@ -58,7 +58,7 @@ next_project_number: 844
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
         └─ 722 [NOT STARTED] — Port retained tests, verify, and retire the himalaya tree
   └─ 801 [NOT STARTED] — Consolidate the himalaya plugin docs tree so each document...
-843 [RESEARCHING] — Add a Neovim terminal-mode keymap that plays the latest...
+843 [RESEARCHED] — Add a Neovim terminal-mode keymap that plays the latest...
 
 ### Orchestrator
 
@@ -132,10 +132,11 @@ next_project_number: 844
 ## Tasks
 
 ### 843. Nvim keymap plays recap without claude code
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: neovim
 - **Topic**: neovim
 - **Dependencies**: None
+- **Research**: [843_nvim_keymap_plays_recap_without_claude_code/reports/01_recap-keymap-research.md]
 
 **Description**: Add a Neovim terminal-mode keymap that plays the latest orchestration recap on demand, with no involvement from the Claude Code session it is pressed inside.
 
