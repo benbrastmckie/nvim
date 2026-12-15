@@ -249,33 +249,38 @@ path becoming OWED and getting only the generic fallback battery.
 
 ---
 
-### Phase 2: Make a zero-real-coverage selection a loud, non-zero refusal [NOT STARTED]
+### Phase 2: Make a zero-real-coverage selection a loud, non-zero refusal [COMPLETED]
 
 **Goal**: A run in which zero real covering suites were selected, zero project gates ran, and at
 least one path is owed exits non-zero with a `FINDING`-prefixed verdict that cannot be read as a
 pass.
 
 **Tasks**:
-- [ ] Re-read `verify-touched.sh` immediately before editing.
-- [ ] Add a zero-coverage predicate at the verdict block (`verify-touched.sh:~440`): true when
+- [x] Re-read `verify-touched.sh` immediately before editing. *(completed)*
+- [x] Add a zero-coverage predicate at the verdict block (`verify-touched.sh:~440`): true when
       `MAIN_SUITES` is empty AND no project gate ran this invocation (the state Phase 1
       introduces) AND `OWED_PATHS` is non-empty. `--full-sweep` mode is structurally exempt (it
-      skips resolution entirely) and must not reach this predicate.
-- [ ] On that predicate, emit a third verdict string, distinct from both existing ones and
+      skips resolution entirely) and must not reach this predicate. *(completed: also gated on
+      `overall_rc -eq 0`, so a genuine suite/gate failure is reported by the existing failure
+      verdict rather than relabeled)*
+- [x] On that predicate, emit a third verdict string, distinct from both existing ones and
       `FINDING`-prefixed per the convention `verify-touched.sh`'s own preflight already uses,
       naming the owed paths and stating explicitly that zero real coverage ran this invocation.
-- [ ] Set a non-zero exit for that condition, distinguishable from a genuine suite failure (the
+      *(completed)*
+- [x] Set a non-zero exit for that condition, distinguishable from a genuine suite failure (the
       existing `overall_rc=1`); confirm the chosen code does not collide with the preflight's
-      `exit 2`.
-- [ ] Update `verify-touched.sh`'s `VERDICT STRINGS` header paragraph to name all three verdicts.
-- [ ] Update `test-verify-touched.sh` Case G, which currently asserts `$? -eq 0` for a fully-OWED
+      `exit 2`. *(completed: exit 3, `ZERO_COVERAGE_REFUSAL_RC`)*
+- [x] Update `verify-touched.sh`'s `VERDICT STRINGS` header paragraph to name all three verdicts.
+      *(completed)*
+- [x] Update `test-verify-touched.sh` Case G, which currently asserts `$? -eq 0` for a fully-OWED
       run (`test-verify-touched.sh:249`) and is falsified by this change — change it to assert
       the new non-zero code and the `FINDING` verdict, keeping its owed-record and
-      `--cost-class`-invocation assertions intact.
-- [ ] Add a contrasting fixture case: a MIXED run (one resolvable path plus one owed path) still
+      `--cost-class`-invocation assertions intact. *(completed; Case O, this task's own Phase 1
+      addition reusing Case G's path, was updated the same way — see progress file deviations)*
+- [x] Add a contrasting fixture case: a MIXED run (one resolvable path plus one owed path) still
       exits 0 and prints the ordinary pass verdict, so the refusal is shown to be narrow rather
-      than firing on any owed path at all.
-- [ ] Run the phase's verification below and commit each green sub-step as it lands.
+      than firing on any owed path at all. *(completed: Case Q)*
+- [x] Run the phase's verification below and commit each green sub-step as it lands. *(completed)*
 
 **Timing**: 1.5 hours
 

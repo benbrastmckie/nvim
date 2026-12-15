@@ -241,15 +241,20 @@ fi
 # the --cost-class fallback set, writes exactly one owed record, and a re-classification of the
 # SAME path does not duplicate it or discharge it (owed survives until a discharge run clears
 # it -- that discharge mechanism belongs to scripts/orchestrate-batch-gate.sh, not this entry
-# point, so "survives" here means verify-touched.sh itself never clears discharged_ts).
+# point, so "survives" here means verify-touched.sh itself never clears discharged_ts). Since
+# this is ALSO a zero-real-coverage run (no suite, no project gate), it is refused loudly (exit
+# ZERO_COVERAGE_REFUSAL_RC, a FINDING verdict) rather than printed as a plain pass -- the
+# owed-record and --cost-class-invocation assertions below stay intact; only the exit code and
+# verdict-string expectation change.
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 rm -f "$stub_args_file"
 rm -rf "$TASKDIR/records"
 G_OUT="$(run_vt "totally/unmapped/unknown/path.sh" 2>&1)"
-if [ $? -eq 0 ] && printf '%s' "$G_OUT" | grep -qF "OWED"; then
-  common_test_pass "Case G: genuinely unmapped path classifies OWED"
+G_RC=$?
+if [ "$G_RC" -eq 3 ] && printf '%s' "$G_OUT" | grep -qF "FINDING" && printf '%s' "$G_OUT" | grep -qF "OWED"; then
+  common_test_pass "Case G: genuinely unmapped path classifies OWED, and the zero-coverage run refuses (exit 3, FINDING)"
 else
-  common_test_fail "Case G: expected OWED classification, got output=<<<$G_OUT>>>"
+  common_test_fail "Case G: expected OWED classification plus a non-zero FINDING refusal, got rc=$G_RC output=<<<$G_OUT>>>"
 fi
 if [ -f "$stub_args_file" ] && grep -qF -- "--cost-class" "$stub_args_file" && grep -qF -- "free" "$stub_args_file" && ! grep -qF -- "--only" "$stub_args_file"; then
   common_test_pass "Case G: stub's second invocation ran the --cost-class fallback set alone (never --only)"
@@ -364,6 +369,21 @@ if ! printf '%s' "$VT_NONCOMMENT" | grep -qF "all discovered suites passed" \
 else
   common_test_fail "Case L: verify-touched.sh's emitted lines unexpectedly contain a pre-existing pass string verbatim"
 fi
+# Extended (same case, not a parallel one): the script's own three verdict strings -- PASS,
+# FAILURE, and the ZERO-COVERAGE REFUSAL -- are each present verbatim and pairwise byte-distinct.
+VT_VERDICT_PASS="touched-path run complete --"
+VT_VERDICT_FAIL="touched-path run reported a failure --"
+VT_VERDICT_REFUSAL="zero real coverage ran this invocation --"
+if printf '%s' "$VT_NONCOMMENT" | grep -qF "$VT_VERDICT_PASS" \
+   && printf '%s' "$VT_NONCOMMENT" | grep -qF "$VT_VERDICT_FAIL" \
+   && printf '%s' "$VT_NONCOMMENT" | grep -qF "$VT_VERDICT_REFUSAL" \
+   && [ "$VT_VERDICT_PASS" != "$VT_VERDICT_FAIL" ] \
+   && [ "$VT_VERDICT_PASS" != "$VT_VERDICT_REFUSAL" ] \
+   && [ "$VT_VERDICT_FAIL" != "$VT_VERDICT_REFUSAL" ]; then
+  common_test_pass "Case L: all three of verify-touched.sh's own verdict strings (pass/failure/zero-coverage-refusal) are present and pairwise byte-distinct"
+else
+  common_test_fail "Case L: expected all three verdict strings present verbatim and pairwise distinct"
+fi
 
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Project-gates fixtures (Cases M-P). STUBBED gate script, same argv-to-marker-file precedent as
@@ -438,17 +458,21 @@ fi
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 # Case O: a declared entry whose input_corpus does NOT cover the touched path leaves Case G's
 # OWED behavior byte-for-byte intact -- the non-vacuousness contrast this suite's own header
-# requires (a declared-but-irrelevant gate must never swallow an unrelated owed path).
+# requires (a declared-but-irrelevant gate must never swallow an unrelated owed path). Like
+# Case G, this is also a zero-real-coverage run, so it refuses (exit 3, FINDING) rather than
+# passing; what this case isolates is that the OWED classification and the absence of a
+# PROJECT-GATE line are unaffected by the irrelevant gate's mere declaration.
 # ═══════════════════════════════════════════════════════════════════════════════════════════════
 rm -f "$stub_args_file"
 rm -rf "$TASKDIR/records"
 printf '{"verification_scope":{"project_gates":[{"name":"o-irrelevant","command":"bash %s/gate-stub.sh o-irrelevant","input_corpus":["totally/gated/"],"accepts_paths":false}]}}\n' "$SANDBOX" \
   > "$SANDBOX/.claude-extensions.json"
 O_OUT="$(run_vt "totally/unmapped/unknown/path.sh" 2>&1)"
-if [ $? -eq 0 ] && printf '%s' "$O_OUT" | grep -qF "OWED" && ! printf '%s' "$O_OUT" | grep -qF "PROJECT-GATE"; then
-  common_test_pass "Case O: a non-covering declared gate leaves the unrelated path's OWED classification intact"
+O_RC=$?
+if [ "$O_RC" -eq 3 ] && printf '%s' "$O_OUT" | grep -qF "OWED" && ! printf '%s' "$O_OUT" | grep -qF "PROJECT-GATE"; then
+  common_test_pass "Case O: a non-covering declared gate leaves the unrelated path's OWED classification (and the zero-coverage refusal) intact"
 else
-  common_test_fail "Case O: expected plain OWED with no PROJECT-GATE line, got output=<<<$O_OUT>>>"
+  common_test_fail "Case O: expected plain OWED with no PROJECT-GATE line and a non-zero refusal, got rc=$O_RC output=<<<$O_OUT>>>"
 fi
 if [ -f "$stub_args_file" ] && grep -qF -- "--cost-class" "$stub_args_file" && ! grep -qF -- "--only" "$stub_args_file"; then
   common_test_pass "Case O: stub's invocation still ran the --cost-class fallback set alone (byte-for-byte Case G behavior)"
@@ -477,6 +501,22 @@ if [ "$P_RC" -ne 0 ] && printf '%s' "$P_OUT" | grep -qF "touched-path run report
   common_test_pass "Case P: a failing project gate flips verify-touched.sh's own exit code and verdict wording"
 else
   common_test_fail "Case P: expected a nonzero exit and failure wording, got rc=$P_RC output=<<<$P_OUT>>>"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+# Case Q: a MIXED run (one resolvable path plus one owed path) still exits 0 and prints the
+# ordinary pass verdict -- the zero-coverage refusal (Cases G and O above) is narrow: it never
+# fires merely because SOME path is owed, only when NOTHING real covered this invocation at all.
+# ═══════════════════════════════════════════════════════════════════════════════════════════════
+rm -f "$stub_args_file"
+rm -rf "$TASKDIR/records"
+Q_OUT="$(run_vt "agent-system/extensions/core/scripts/lib/foo.sh" "totally/unmapped/unknown/path.sh" 2>&1)"
+Q_RC=$?
+if [ "$Q_RC" -eq 0 ] && printf '%s' "$Q_OUT" | grep -qF "test-foo.sh" && printf '%s' "$Q_OUT" | grep -qF "OWED" \
+   && printf '%s' "$Q_OUT" | grep -qF "touched-path run complete" && ! printf '%s' "$Q_OUT" | grep -qF "FINDING verify-touched.sh: zero real coverage"; then
+  common_test_pass "Case Q: a mixed resolvable-plus-owed run exits 0 with the ordinary pass verdict (refusal is narrow, not any-owed-path)"
+else
+  common_test_fail "Case Q: expected exit 0 and the ordinary pass verdict despite the owed path, got rc=$Q_RC output=<<<$Q_OUT>>>"
 fi
 
 echo ""

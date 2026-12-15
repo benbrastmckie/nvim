@@ -105,14 +105,24 @@
 # would silently corrupt the hints file's own measurement discipline. Do not "helpfully" change
 # this.
 #
-# VERDICT STRINGS (deliberately distinct from both of the two pre-existing pass strings: plain
-# run-all.sh's "all discovered suites passed", and verify-deploy.sh's --gate8-touched narrowed
-# "... (narrowed by --gate8-touched -- NOT a full-battery pass)") -- see the final verdict block
-# near the end of this file for the exact text; a subset pass is never rendered as a full pass,
-# in output or in any record. The `PROJECT-GATE` disposition introduced above is not itself a
-# distinct verdict string -- a matched path is folded into the ordinary pass verdict's composition
-# report (gate count alongside suite/owed/no-suite-by-class counts) and its gate's exit code folds
-# into the same `overall_rc` a suite failure would.
+# VERDICT STRINGS -- three, pairwise byte-distinct, and each distinct from both of the two
+# pre-existing pass strings: plain run-all.sh's "all discovered suites passed", and
+# verify-deploy.sh's --gate8-touched narrowed "... (narrowed by --gate8-touched -- NOT a
+# full-battery pass)") -- see the final verdict block near the end of this file for the exact
+# text; a subset pass is never rendered as a full pass, in output or in any record.
+#   1. PASS (exit 0): "touched-path run complete -- ..." -- at least one real covering suite,
+#      NO-SUITE-BY-CLASS lint, or project gate ran (or there was nothing to verify at all).
+#   2. FAILURE (exit 1): "touched-path run reported a failure -- ..." -- a genuine suite or
+#      project-gate command exited non-zero.
+#   3. ZERO-COVERAGE REFUSAL (exit 3, `FINDING`-prefixed, per the convention this script's own
+#      preflight already uses): zero real covering suites were selected, zero project gates ran,
+#      and at least one touched path is owed -- the exact selection a plain exit 0 would make
+#      indistinguishable from verdict 1 above. Never reached when a genuine failure (verdict 2)
+#      already applies, and never reached under `--full-sweep` (which exits via its own branch
+#      before resolution/classification ever run). The `PROJECT-GATE` disposition itself is not a
+#      distinct verdict string -- a matched path is folded into verdict 1's composition report
+#      (gate count alongside suite/owed/no-suite-by-class counts) and its gate's exit code folds
+#      into the same `overall_rc` a suite failure would, so a failing gate surfaces as verdict 2.
 
 set -uo pipefail
 
@@ -526,6 +536,22 @@ done
 if [ "$any_root_ran" = "false" ]; then
   echo "FINDING verify-touched.sh could not run: no declared root resolved either a deployed .claude/ mirror or an agent-system source-store tree." >&2
   exit 2
+fi
+
+# ─── Zero-coverage refusal (see header "VERDICT STRINGS"): a run that resolved zero real
+# covering suites, ran zero project gates, and still has at least one owed path is exactly the
+# selection a plain overall_rc==0 would render indistinguishable from a real pass -- the silent-
+# pass defect this stage closes. Gated on overall_rc still being 0 here: a GENUINE suite or gate
+# failure is already non-zero and already reported by the ordinary failure verdict below, so it is
+# never re-labeled as this refusal. --full-sweep is structurally exempt -- it exits via its own
+# branch near the top of this file, long before resolution/classification run at all, so it can
+# never reach this predicate. ───────────────────────────────────────────────────────────────────
+ZERO_COVERAGE_REFUSAL_RC=3
+if [ "$overall_rc" -eq 0 ] && [ "${#MAIN_SUITES[@]}" -eq 0 ] && [ "$PROJECT_GATE_COUNT" -eq 0 ] \
+   && [ "${#OWED_PATHS[@]}" -gt 0 ]; then
+  echo "FINDING verify-touched.sh: zero real coverage ran this invocation -- ${#OWED_PATHS[@]} owed path(s), no resolved suite, no NO-SUITE-BY-CLASS lint, and no project gate; refusing rather than printing a pass (touched-path narrowed via verify-touched.sh, NOT a full-battery pass):" >&2
+  printf '    %s\n' "${OWED_PATHS[@]}" >&2
+  exit "$ZERO_COVERAGE_REFUSAL_RC"
 fi
 
 # ─── Verdict (see header "VERDICT STRINGS") ─────────────────────────────────────────────────────
