@@ -139,25 +139,37 @@ the site is out of scope.
 
 ---
 
-### Phase 2: Assert Both Paths in the Test Suite [NOT STARTED]
+### Phase 2: Assert Both Paths in the Test Suite [COMPLETED]
 
 **Goal**: `test-slice-greenness.sh` mechanically asserts the default path takes no capture and the
 opt-in path behaves as before.
 
 **Tasks**:
-- [ ] Add a `CMD="$(common_test_resolve_subject "commands/slice.md" ...)"` resolution mirroring
-      the existing `SG` setup at lines 35-38 (this suite resolves only the script today).
-- [ ] Assert the flag is named in BOTH the `argument-hint` line and the argument-parsing
-      paragraph — the two-part shape `test-slice-series.sh`'s `--skip-review` assertion uses.
-- [ ] Assert each of STEP 5 item 4's and STEP 6's call sites is reachable only through text naming
+- [x] Add a `CMD="$(common_test_resolve_subject "commands/slice.md" ...)"` resolution mirroring
+      the existing `SG` setup at lines 35-38 (this suite resolves only the script today). *(completed)*
+- [x] Assert the flag is named in BOTH the `argument-hint` line and the argument-parsing
+      paragraph — the two-part shape `test-slice-series.sh`'s `--skip-review` assertion uses. *(completed)*
+- [x] Assert each of STEP 5 item 4's and STEP 6's call sites is reachable only through text naming
       the flag, and that each step block carries an explicit not-measured sentence. This is the
       mechanical proxy for "the default path takes no capture" available to a markdown-prose
-      command with no drivable control flow.
-- [ ] Assert the exit-20 phrase and its "no greenness claim was made" statement still appear, so a
-      future edit cannot silently let absence read as green.
-- [ ] Assert `allowed-tools` grants `Bash(.claude/scripts/slice-greenness.sh:*)`.
-- [ ] Leave every existing case untouched — CLI/refusal, memoization, classification, and the
-      exit-code-table cross-check at the tail. None exercises `commands/slice.md` today.
+      command with no drivable control flow. *(completed)*
+- [x] Assert the exit-20 phrase and its "no greenness claim was made" statement still appear, so a
+      future edit cannot silently let absence read as green. *(completed)*
+- [x] Assert `allowed-tools` grants `Bash(.claude/scripts/slice-greenness.sh:*)`. *(completed)*
+- [x] Leave every existing case untouched — CLI/refusal, memoization, classification, and the
+      exit-code-table cross-check at the tail. None exercises `commands/slice.md` today. *(completed:
+      all 43 pre-existing cases still pass; deviation recorded below for the GUARD/LIBDIR
+      resolution fix, which was bootstrapping-only and touched no existing assertion)*
+
+**Deviation (recorded, not in the original task list)**: `GUARD`/`LIBDIR` were resolved as
+siblings of wherever `SG` resolved to; under `CORE_TEST_SUBJECT_MODE=source-store` with
+`slice-greenness.sh` already deployed, this forced `SG` to the git extension's own source-store
+`scripts/` dir, where `deploy-root-guard.sh` and `lib/` do not exist pre-deploy (they are
+core-owned). This suite's own True-read declaration requires exactly that forced mode to pass,
+so the sibling derivation was replaced with an independent `deploy-tree-first` resolution against
+core's own candidates — see the suite's own updated comment at that call site for the full
+rationale. No existing assertion changed; `issue-record.sh` logged this as a pre-existing test
+infra gap.
 
 **Timing**: 1 hour
 

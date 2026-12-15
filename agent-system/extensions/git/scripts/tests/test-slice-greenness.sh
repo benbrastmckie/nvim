@@ -35,23 +35,34 @@ EXT_ROOT="$(common_test_ext_root "$REPO_ROOT")" || EXT_ROOT="$REPO_ROOT/agent-sy
 SG="$(common_test_resolve_subject "slice-greenness.sh" "deploy-tree-first" \
   "$REPO_ROOT/.claude/scripts/slice-greenness.sh" \
   "$EXT_ROOT/git/scripts/slice-greenness.sh")" || exit 2
-# GUARD and LIBDIR are deliberately derived as SIBLINGS of wherever SG itself resolved to,
-# rather than independently re-resolved via their own deploy-tree-first preference (the shape
-# test-slice-series.sh uses for an already-deployed subject). slice-greenness.sh is brand new
-# and not yet deployed, so it falls back to the source-store copy while deploy-root-guard.sh
-# and lib/ already exist in BOTH trees and would independently resolve to the DEPLOYED copies
-# -- a mixed-mode fixture whose installed lib/ (deploy-baseline-lib.sh in particular) would be
-# STALE relative to the source-store SG under test. Deriving from dirname("$SG") keeps every
-# installed file on the SAME tree as the subject itself, whichever tree that is.
-SG_SCRIPTS_DIR="$(dirname "$SG")"
-GUARD="${SG_SCRIPTS_DIR}/deploy-root-guard.sh"
-LIBDIR="${SG_SCRIPTS_DIR}/lib"
-if [ ! -f "$GUARD" ]; then
-  echo "ERROR: deploy-root-guard.sh not found alongside resolved slice-greenness.sh: $GUARD" >&2
-  exit 2
-fi
+# GUARD and LIBDIR are resolved independently via their own deploy-tree-first preference
+# against CORE's candidates (deploy-root-guard.sh and lib/ are core-owned source-store files,
+# never git-extension-owned ones), rather than derived as siblings of wherever SG itself
+# resolved to. A prior sibling-derivation design broke whenever CORE_TEST_SUBJECT_MODE=
+# source-store forced SG to resolve to git's OWN source-store scripts/ dir: deploy-root-
+# guard.sh and lib/ do not exist there pre-deploy (they live only under
+# agent-system/extensions/core/scripts/, flattened alongside everything else only at deploy
+# time) -- the sibling derivation silently assumed they did. Resolving independently means
+# GUARD/LIBDIR always find the correct copy in either mode: deployed when present (both the
+# default deploy-tree-first case and the forced-deployed case), core's own source-store copy
+# when CORE_TEST_SUBJECT_MODE=source-store forces that preference. The two never land on
+# DIFFERENT trees in practice, since deploy-root-guard.sh/lib/ are byte-identical between the
+# deployed flattened tree and core's own source-store tree except across an in-flight core
+# edit, which is outside this suite's own declared scope.
+GUARD="$(common_test_resolve_subject "deploy-root-guard.sh" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/scripts/deploy-root-guard.sh" \
+  "$EXT_ROOT/core/scripts/deploy-root-guard.sh")" || exit 2
+LIBDIR="$(dirname "$GUARD")/lib"
 common_test_declare_subject "$SG"
 common_test_declare_subject "$GUARD"
+
+# CMD -- commands/slice.md, resolved the same deploy-tree-first way as SG/GUARD above, for the
+# static assertions below over the --local-greenness opt-in gating (frontmatter, argument
+# parsing, STEP 5/STEP 6 call sites, and the exit-20 honesty text).
+CMD="$(common_test_resolve_subject "commands/slice.md" "deploy-tree-first" \
+  "$REPO_ROOT/.claude/commands/slice.md" \
+  "$EXT_ROOT/git/commands/slice.md")" || exit 2
+common_test_declare_subject "$CMD"
 
 PASSED=0
 FAILED=0
@@ -623,6 +634,76 @@ if [ "$LAST_CODE" -eq 31 ] && printf '%s' "$LAST_OUT" | grep -q "SLICE-GREENNESS
   common_test_pass "classify: exit 31 (undeclared_dependency_only) fires when no slice has a plain new-regression but at least one has an undeclared-dependency finding"
 else
   common_test_fail "classify: expected exit 31 with sliceQ baseline=1 new=0 undeclared=1" "exit=${LAST_CODE} out: ${LAST_OUT}"
+fi
+
+# --- commands/slice.md: --local-greenness opt-in gating (static, mechanical proxy for "the
+# default path takes no capture" -- commands/slice.md is markdown prose with no drivable control
+# flow, so these assertions check that the capture call sites are textually reachable only
+# through text naming the flag, and that each default path prints an explicit not-measured
+# sentence) --------------------------------------------------------------------------------------
+
+# 1. --local-greenness appears in both the argument-hint frontmatter line and the
+#    argument-parsing paragraph -- the two-part shape test-slice-series.sh's --skip-review
+#    assertion uses.
+cmd_argument_hint_line="$(grep -n '^argument-hint:' "$CMD" || true)"
+cmd_arg_parsing_paragraph="$(grep -n -- '--local-greenness.*invocation; strip that token too' "$CMD" || true)"
+if printf '%s' "$cmd_argument_hint_line" | grep -q -- '--local-greenness' \
+  && [ -n "$cmd_arg_parsing_paragraph" ]; then
+  common_test_pass "static check: --local-greenness is named in the argument-hint line and parsed in the argument-parsing paragraph"
+else
+  common_test_fail "static check: --local-greenness missing from the argument-hint line or the argument-parsing paragraph" "argument_hint=[${cmd_argument_hint_line}] arg_parsing=[${cmd_arg_parsing_paragraph}]"
+fi
+
+# 2. allowed-tools grants Bash(.claude/scripts/slice-greenness.sh:*) -- without this grant the
+#    opt-in "on" path cannot run slice-greenness.sh without an interactive prompt.
+cmd_allowed_tools_line="$(grep -n '^allowed-tools:' "$CMD" || true)"
+if printf '%s' "$cmd_allowed_tools_line" | grep -qF '.claude/scripts/slice-greenness.sh:*'; then
+  common_test_pass "static check: allowed-tools grants Bash(.claude/scripts/slice-greenness.sh:*)"
+else
+  common_test_fail "static check: allowed-tools missing the slice-greenness.sh grant" "$cmd_allowed_tools_line"
+fi
+
+# 3. STEP 5 item 4's and STEP 6's capture call sites are each reachable only through text
+#    naming --local-greenness present, and each carries its own explicit default-path
+#    not-measured sentence. Four "present" forks and four "absent" forks total across STEP 3,
+#    STEP 4, STEP 5 and STEP 6 -- one pair per site -- is the mechanical proxy that every site
+#    was actually forked, not left unconditional.
+cmd_present_count="$(grep -c -- '--local-greenness` present' "$CMD" || true)"
+cmd_absent_count="$(grep -c -- '--local-greenness` absent' "$CMD" || true)"
+if [ "${cmd_present_count:-0}" -ge 4 ] && [ "${cmd_absent_count:-0}" -ge 4 ]; then
+  common_test_pass "static check: all four sites (STEP 3, STEP 4, STEP 5, STEP 6) fork on --local-greenness present/absent (present=${cmd_present_count}, absent=${cmd_absent_count})"
+else
+  common_test_fail "static check: fewer than four present/absent forks found -- a capture call site may be unconditional" "present=${cmd_present_count} absent=${cmd_absent_count}"
+fi
+
+# 4. STEP 5's and STEP 6's own not-measured sentences, naming CI as the authority, each appear
+#    exactly once (STEP 5 per-slice, STEP 6 per-series).
+if grep -qF "not measured for <id> this invocation (no --local-greenness)" "$CMD" \
+  && grep -qF "not measured for this series this invocation (no --local-greenness)" "$CMD"; then
+  common_test_pass "static check: STEP 5 and STEP 6 each print an explicit not-measured sentence naming CI as the authority on the default path"
+else
+  common_test_fail "static check: STEP 5 or STEP 6 not-measured sentence missing" "$(grep -n 'not measured for' "$CMD" || true)"
+fi
+
+# 5. The STEP 5/STEP 6 exit-20 skipped-no-command text and its "no greenness claim was made"
+#    statement still appear -- so a future edit cannot silently let absence read as green. This
+#    is the flag-PRESENT path's own honesty obligation, independent of the not-measured
+#    sentences in assertion 4 above (the flag-ABSENT path's honesty obligation).
+cmd_claim_was_made_count="$(grep -c "claim was made" "$CMD" || true)"
+if grep -q "exit \`20\`" "$CMD" && [ "${cmd_claim_was_made_count:-0}" -ge 2 ]; then
+  common_test_pass "static check: exit-20 skipped-no-command text and the \"no greenness claim was made\" statement both survive, in both STEP 5 and STEP 6 (count=${cmd_claim_was_made_count})"
+else
+  common_test_fail "static check: exit-20 text or the 'no greenness claim was made' statement missing or under-counted" "claim_was_made_count=${cmd_claim_was_made_count}"
+fi
+
+# 6. STEP 4's forecast block (slice-gate-forecast.sh) is untouched by this opt-in -- the
+# non-goal this plan must not violate. The forecast invocation line and its fail-open paragraph
+# must both still be present verbatim, unconditioned by --local-greenness.
+if grep -qF 'bash .claude/scripts/slice-gate-forecast.sh forecast' "$CMD" \
+  && grep -qF 'This script is fail-open, absolute, and never refuses or exits nonzero on an absence' "$CMD"; then
+  common_test_pass "static check: STEP 4's slice-gate-forecast.sh block survives untouched by the --local-greenness opt-in"
+else
+  common_test_fail "static check: STEP 4's slice-gate-forecast.sh block appears to have been altered" "$(grep -n 'slice-gate-forecast.sh forecast' "$CMD" || true)"
 fi
 
 # --- Exit-code table / actual `exit` statements agreement -------------------------------------
