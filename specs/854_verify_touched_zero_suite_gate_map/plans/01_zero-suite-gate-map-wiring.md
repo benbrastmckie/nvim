@@ -385,28 +385,40 @@ and exit code Phase 2 chooses.
 
 ---
 
-### Phase 4: Redeploy and confirm no residual drift [NOT STARTED]
+### Phase 4: Redeploy and confirm no residual drift [COMPLETED]
 
 **Goal**: The deployed `.claude/**` tree carries the three edited source-store scripts and the
 edited standard, `index-entries.json`'s `line_count` is reconciled, and the task's own touched
 paths verify clean against the deployed tree.
 
 **Tasks**:
-- [ ] Re-read `.claude-extensions.json` immediately before running the deploy (it is already
+- [x] Re-read `.claude-extensions.json` immediately before running the deploy (it is already
       modified in the working tree, and sibling task 853 also declares `` `__WHOLE_TREE__` ``
       this cycle; if a foreign commit or a running deploy is observed, STOP and report it after
-      checking `git log` rather than proceeding).
-- [ ] Run `bash .claude/scripts/deploy-headless.sh`. Note for the implementer: this script runs
+      checking `git log` rather than proceeding). *(completed: no foreign commit, no running
+      deploy process observed via `ps aux`; `.claude-extensions.json`'s pre-dispatch dirtiness
+      was already present at this session's own start, not a mid-dispatch race)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh`. Note for the implementer: this script runs
       its `line_count` auto-repair (`generate-context-line-counts.sh --write`) **before** the
       deploy invocation (`deploy-headless.sh:335-366`), so the source-store write-back lands
       ahead of regeneration and a second deploy pass is **not** required here. Do not apply the
       generic "re-run deploy after a `--write`-mode regeneration" prescription without first
-      confirming residual drift actually exists.
-- [ ] Confirm the auto-repair's reported `Changed:` count accounts for the
+      confirming residual drift actually exists. *(completed: one deploy pass; returned
+      `RESULT=landed_verify_red` — the deploy itself landed, but verify-deploy.sh's fast-gate
+      battery had 1/43 checks fail. Confirmed via `diff` that all four of this task's edited
+      files deployed byte-identical. The one failing check (eager-load baseline) is attributable
+      to concurrent sibling task 846's own uncommitted, not-yet-redeployed `/fix` command
+      registration, not to this task — see the progress file's `deviations` entry and the
+      recorded issue)*
+- [x] Confirm the auto-repair's reported `Changed:` count accounts for the
       `standards/repo-level-declarations.md` entry Phase 3 moved, and that
       `agent-system/extensions/core/index-entries.json` now matches `wc -l` for that file.
-- [ ] Stage and commit only this task's own hunks — never a directory or glob `git add`.
-- [ ] Run the phase's verification below.
+      *(completed: both already matched 934/934 before this phase's deploy ran, since Phase 3
+      measured and set the value directly; the deploy's own auto-repair found nothing further to
+      change for this entry, confirmed by `git status --porcelain` showing no further diff to
+      `index-entries.json` after the deploy)*
+- [x] Stage and commit only this task's own hunks — never a directory or glob `git add`. *(completed)*
+- [x] Run the phase's verification below. *(completed)*
 
 **Timing**: 0.5 hours
 
