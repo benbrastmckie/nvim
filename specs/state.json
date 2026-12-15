@@ -9004,6 +9004,11 @@
           "path": "specs/853_conclusion_stage_durability_in_gitignored_specs/reports/01_conclusion-stage-gitignored-durability.md",
           "type": "report",
           "summary": "Confirms conclusion-stage.md Steps 4b/4c commit calls are a correctly-classified, benign V13 no-op under the whole-tree gitignored-specs opt-in, and that the real durability guarantee is the preceding unconditional events-append.sh disk write; recommends a documentation-only fix to conclusion-stage.md plus a related 'never gitignored' overclaim fix in issue-log.md/events-format.md."
+        },
+        {
+          "path": "specs/853_conclusion_stage_durability_in_gitignored_specs/plans/01_conclusion-stage-durability-honesty.md",
+          "type": "plan",
+          "summary": "Light-tier two-phase plan: correct the durability overclaims in conclusion-stage.md Steps 4b/4c plus three format files and repair the coupled index-entries.json line_count, then redeploy and close."
         }
       ],
       "created": "2026-12-15T06:26:11Z",

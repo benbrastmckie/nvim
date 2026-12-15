@@ -1,33 +1,40 @@
 {
-  "status": "researched",
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/853_conclusion_stage_durability_in_gitignored_specs/reports/01_conclusion-stage-gitignored-durability.md",
-      "summary": "Confirms conclusion-stage.md Steps 4b/4c commit calls are a correctly-classified, benign V13 no-op under the whole-tree gitignored-specs opt-in, and that the real durability guarantee is the preceding unconditional events-append.sh disk write; recommends a documentation-only fix to conclusion-stage.md plus a related 'never gitignored' overclaim fix in issue-log.md/events-format.md."
-    }
-  ],
-  "next_steps": "Run /orchestrate 853 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1797321344_ddafec_853",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 6
-  },
-  "memory_candidates": [
-    {
-      "content": "A contract document that issues a git-commit-scoped.sh call against specs/** should explicitly state what it guarantees under the documented whole-tree specs/ gitignore opt-in (V13 exit 8/9, a correctly-classified benign no-op per specs-ignore-lib.sh), rather than letting its prose imply the commit is the persistence step. The real persistence in that posture is the preceding events-append.sh/issue-record.sh disk write, which is unconditional and independent of the commit outcome; durability from that point on is local-disk-only (orchestrator-runtime-files.md's 'Durability of an ignored specs/ tree' section is the canonical cross-reference). A related overclaim pattern: format docs stating a file is 'never gitignored' must be posture-conditional, since a parent-directory exclusion (the whole-tree opt-in) cannot be re-included by a narrower nested rule, overriding any inner ephemeral-class carve-out.",
-      "category": "PATTERN",
-      "source_artifact": "specs/853_conclusion_stage_durability_in_gitignored_specs/reports/01_conclusion-stage-gitignored-durability.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["gitignored specs", "git-commit-scoped.sh", "V13", "durability", "conclusion-stage", "contract-honesty"]
+      "type": "plan",
+      "path": "specs/853_conclusion_stage_durability_in_gitignored_specs/plans/01_conclusion-stage-durability-honesty.md",
+      "summary": "Light-tier two-phase plan: correct the durability overclaims in conclusion-stage.md Steps 4b/4c plus three format files and repair the coupled index-entries.json line_count, then redeploy and close."
     }
   ],
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Self-contained, documentation-only fix to three already-identified markdown files with no behavior change and no code premise left to verify.",
-    "evidence": ["three named edit sites with exact text to change", "no script/test changes needed", "no shared territory with concurrent sibling tasks' file_scope"]
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report; every edit site was re-confirmed live at plan time and no further research, revision, or division is needed.",
+    "evidence": [
+      "all four edit sites re-read live at plan time; a third 'never gitignored' file (dispatch-metrics.md) found by grep and folded in",
+      "suite_selection_select run once over the whole declared path set, yielding the 15-suite Tier Justification list",
+      "plan-file-scope-harvest.sh returns all five real paths plus __WHOLE_TREE__ with no refusal warnings"
+    ]
   },
-  "dispatch_seq": 4
+  "research_path": "specs/853_conclusion_stage_durability_in_gitignored_specs/reports/01_conclusion-stage-gitignored-durability.md",
+  "phase_count": 2,
+  "estimated_hours": 1.5,
+  "dependency_waves": 2,
+  "next_steps": "Run /orchestrate 853 to execute the plan",
+  "memory_candidates": [
+    {
+      "content": "Editing any context document under agent-system/extensions/<ext>/context/ moves that entry's line_count in the extension's source index-entries.json, and check-extension-docs.sh Rule R treats a mismatch as a hard FAIL (INDEX_TRUTH_GATE_MODE defaults to 'hard'), so the repair belongs in the SAME phase as the edit, not a later reconciliation phase. generate-context-line-counts.sh provides a narrowed '--write --only PATH[,...]' form built for exactly the shared-working-tree concurrent-sibling case: the default full-corpus --write would sweep a sibling task's unrelated index drift into the same commit. Separately, deploy-headless.sh itself runs the FULL-corpus --write before every deploy, so any redeploy phase must review git status --short afterward and stage nothing outside its own declared paths.",
+      "category": "PATTERN",
+      "source_artifact": "specs/853_conclusion_stage_durability_in_gitignored_specs/plans/01_conclusion-stage-durability-honesty.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["line_count", "index-entries", "coupled-generated-surface", "deploy-headless", "concurrent-siblings", "narrowed-write"]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1797321344_ddafec_853",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 8
 }

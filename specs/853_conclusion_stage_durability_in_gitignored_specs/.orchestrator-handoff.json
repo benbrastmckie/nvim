@@ -1,0 +1,25 @@
+{
+  "status": "planned",
+  "phase": "plan",
+  "phases_completed": 0,
+  "phases_total": 2,
+  "summary": "Wrote a light-tier two-phase plan for the conclusion-stage contract-honesty fix. Phase 1 corrects conclusion-stage.md Steps 4b/4c plus its Evidence Base and Approval Ledger prose, makes the unconditional 'never gitignored' sentence posture-conditional in three format files, and repairs the coupled index-entries.json line_count with the narrowed --write --only form; Phase 2 redeploys and closes. Plan-time re-reads confirmed the edit target and found a third overclaiming file (dispatch-metrics.md) the research report missed, and corrected the dispatch description's wider evidence-trail file list (.decisions.json and state.json are not touched by Steps 4b/4c). The plan is 13.2KB, over the light tier's ~10KB advisory target; validate-artifact.sh passes with that one WARN, and further trimming would have cut obligation-bearing content (the measured 15-suite Tier Justification list and the declared task list).",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/853_conclusion_stage_durability_in_gitignored_specs/plans/01_conclusion-stage-durability-honesty.md",
+      "summary": "Light-tier two-phase plan: correct the durability overclaims in conclusion-stage.md Steps 4b/4c plus three format files and repair the coupled index-entries.json line_count, then redeploy and close."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report; every edit site was re-confirmed live at plan time and no further research, revision, or division is needed.",
+    "evidence": [
+      "all four edit sites re-read live at plan time; a third 'never gitignored' file (dispatch-metrics.md) found by grep and folded in",
+      "suite_selection_select run once over the whole declared path set, yielding the 15-suite Tier Justification list",
+      "plan-file-scope-harvest.sh returns all five real paths plus __WHOLE_TREE__ with no refusal warnings"
+    ]
+  },
+  "dispatch_seq": 8
+}
