@@ -212,24 +212,40 @@ rather than assuming this edit is the only delta.
 
 ---
 
-### Phase 3: Drive the Stuck Task to Completed Through an Ordinary Postflight [NOT STARTED]
+### Phase 3: Drive the Stuck Task to Completed Through an Ordinary Postflight [PARTIAL]
 
 **Goal**: The suite-and-gate wall-clock cost task reaches completed through the ordinary
 postflight path against the fixed, deployed predicate, recording a real landing proof.
 
 **Tasks**:
-- [ ] Re-run `bash .claude/scripts/task-landing-verify.sh 586 --session "$SESSION_ID" --check` and
+- [x] Re-run `bash .claude/scripts/task-landing-verify.sh 586 --session "$SESSION_ID" --check` and
       confirm it now passes with the exemption disposition, naming the same paths the pre-change
-      run reported.
-- [ ] Confirm a batch record under `specs/.orchestration/batch/` lists task number 586; if none
+      run reported. *(completed: exit 0, `LANDING-EXEMPT task 586 [V4 blob equality]`, same 2
+      paths -- run-all.sh and verify-deploy.sh -- and the same offending-commit lists as the
+      pre-fix baseline)*
+- [x] Confirm a batch record under `specs/.orchestration/batch/` lists task number 586; if none
       does, the predicate passes but records no proof — report that plainly rather than forging one.
+      *(completed: `specs/.orchestration/batch/sess_1797281682_e118fa.json` lists task number 586)*
 - [ ] Run the ordinary transition
       `bash .claude/scripts/update-task-status.sh postflight 586 implement "$SESSION_ID"` and
-      confirm the landing gate admits it. Never hand-write a status.
+      confirm the landing gate admits it. Never hand-write a status. *(deviation: blocked --
+      refused by the live lead-call-gate: "the finalizing postflight:implement write is
+      lead-owned ... this invocation did not carry the lead-side signal." UPDATE_TASK_STATUS_LEAD_CALL=1
+      is documented as set only by legitimate lead-side issuers (skill-base.sh,
+      command-gate-out.sh, reconcile-task-status.sh, orchestrator-postflight.sh Stage 7), never
+      by a dispatched implementer; this agent's own Critical Requirements independently forbid
+      invoking postflight directly or setting either escape-hatch env var. No state.json write
+      and no plan-file status stamp occurred -- clean refusal. Deferred to the orchestrator
+      lead's own legitimate postflight pipeline, which will now succeed on its next pass for
+      task 586 since the predicate itself is confirmed fixed.)*
 - [ ] Read the recorded proof back (`task-landing-verify.sh 586 --print-body`, or the batch record
-      directly) and confirm its `v4` object names the exemption and its reason.
-- [ ] Confirm unchanged behaviour where the carve-out does not apply: a task with no divergence
+      directly) and confirm its `v4` object names the exemption and its reason. *(deviation:
+      deferred -- depends on the status-write task immediately above, which did not occur in
+      this dispatch)*
+- [x] Confirm unchanged behaviour where the carve-out does not apply: a task with no divergence
       still takes the blob-equality path, recorded from the suite run rather than asserted.
+      *(completed: Phase 1's new positive-V4 fixture asserts "an undiverged task's proof still
+      records plain blob_equality" for the sibling task, observed PASS in the suite run)*
 
 **Timing**: 0.5 hours
 
