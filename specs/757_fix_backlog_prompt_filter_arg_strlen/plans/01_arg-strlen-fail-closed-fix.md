@@ -115,21 +115,25 @@ than assuming the count held.
 
 ---
 
-### Phase 2: Redeploy and close [NOT STARTED]
+### Phase 2: Redeploy and close [COMPLETED]
 
 **Goal**: The deployed `.claude/scripts/` tree carries both fixed scripts and the new case, so the
 next task creation runs the fixed filter.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
-- [ ] Confirm the deployed `.claude/scripts/backlog-prompt-filter.sh` now contains the
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
+      *(completed: RESULT=landed_verify_clean)*
+- [x] Confirm the deployed `.claude/scripts/backlog-prompt-filter.sh` now contains the
       `--slurpfile proposals_arr` form (a post-redeploy read, so it is a true read of the intended
-      content).
-- [ ] Re-run the Phase 1 suite set via
+      content). *(completed: confirmed in both deployed scripts)*
+- [x] Re-run the Phase 1 suite set via
       `bash .claude/scripts/verify-touched.sh agent-system/extensions/core/scripts/backlog-prompt-filter.sh agent-system/extensions/core/scripts/audit-task-proposals.sh agent-system/extensions/core/scripts/tests/test-backlog-prompt-filter.sh`,
-      now that the deployed mirror it reads is current.
-- [ ] Record in this phase's verification notes that the complete gate set is deferred to the
-      orchestration close rather than independently run here.
+      now that the deployed mirror it reads is current. *(completed: 3 passed, 0 failed against
+      the deployed tree)*
+- [x] Record in this phase's verification notes that the complete gate set is deferred to the
+      orchestration close rather than independently run here. *(completed: see progress file
+      phase-2-progress.json's verification_notes; the complete gate set is deferred to the
+      once-per-invocation orchestration close per the dispatch's Batch Gate Deferral directive)*
 
 **Timing**: 0.5 hours
 
