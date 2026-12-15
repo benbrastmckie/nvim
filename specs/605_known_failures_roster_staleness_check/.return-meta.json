@@ -1,10 +1,118 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 42,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/605_known_failures_roster_staleness_check/summaries/01_roster-staleness-check-summary.md",
+      "summary": "Added two advisory, non-blocking known-failures.txt roster-staleness checks (stale row now passing; dangling specs/ path citation) to run-all.sh, with 12 new regression cases, a documentation subsection, and a completed redeploy."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Added two advisory roster-staleness checks to run-all.sh (a stale row whose suite now passes; a dangling specs/ path citation in a row's reason field), with regression coverage, documentation, and a verified redeploy. The deployed check correctly reproduces the dispatch's own exact motivating finding against the real repo's live known-failures.txt."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/core/context/standards/shell-script-testing.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/tests/run-all.sh",
+    "agent-system/extensions/core/scripts/tests/test-run-all-failure-reporting.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "When a run-all.sh fixture test needs RUN_ALL_REPO_ROOT to resolve to a controlled, WORKDIR-scoped path (e.g. to test specs/-relative path checks in isolation), nest the fixture copy at <root>/agent-system/extensions/core/scripts/tests/run-all.sh with a manifest.json at <root>/agent-system/extensions/core/manifest.json -- mirroring the real repo's depth exactly. A shorter nesting (e.g. <root>/exts/core/scripts/tests/, as the pre-existing TESTS_DIR/GREEN_TESTS_DIR fixtures in test-run-all-failure-reporting.sh use) makes GATE_REPO_ROOT resolve two levels above WORKDIR -- landing at the mktemp base directory itself (e.g. /tmp), not inside the fixture -- which is unsafe to create specs/ subdirectories under.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/605_known_failures_roster_staleness_check/summaries/01_roster-staleness-check-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["run-all.sh", "fixture", "RUN_ALL_REPO_ROOT", "test-isolation", "shell-testing"]
+    },
+    {
+      "content": "verify-touched.sh resolving a single touched path that IS run-all.sh itself (the shared test harness) maps to a broad suite battery (~30-80 suites via --jobs auto), not a narrow one -- because touching the harness is treated as potentially affecting everything it runs. Under heavy concurrent-dispatch load this took ~10-15 minutes per invocation. When a plan phase's Tier Justification names verify-touched.sh against a file this central, budget for a multi-minute wait (poll via a backgrounded-and-kill-0 bounded loop, never an external `timeout` piped into `tail` -- the pipe buffers output until completion and the external timeout kills the process mid-run before anything is captured) rather than assuming 'local' tier implies a fast check.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/605_known_failures_roster_staleness_check/summaries/01_roster-staleness-check-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["verify-touched.sh", "run-all.sh", "batch-gate", "bounded-wait", "tier-justification"]
+    },
+    {
+      "content": "When a dispatch description states that an earlier ruling (e.g. 'PASSED-vs-NOT-RUN') 'applies unchanged' to a newly-amended second dimension, check whether the ORIGINAL predicate (PASSED-only) would defeat the amendment's own stated motivating example before reusing it verbatim. Here, gating a dangling-citation check on PASSED-only would have never caught the dispatch's own measured instance (a still-failing, load-sensitive known-failure row's dangling citation) -- the correct generalization was RAN (passed or failed), not PASSED, since citation staleness is orthogonal to pass/fail outcome while suite-passing staleness is not.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/605_known_failures_roster_staleness_check/summaries/01_roster-staleness-check-summary.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["advisory-check", "gating-predicate", "dispatch-interpretation", "ran-vs-passed"]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "run-all.sh roster-staleness dangling-citation check gating",
+      "predicate": "decision is",
+      "value": "Gated on RAN (passed or failed), not PASSED-only, unlike the sibling stale-row check which is PASSED-only. Rationale: citation staleness is a property of manifest text independent of this invocation's pass/fail outcome; the motivating real-world case (test-gate-cache-equivalence.sh, category load-sensitive) is a suite not expected to pass, so a PASSED-only gate would have silently defeated the whole amendment.",
+      "ko_type": "decision",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/run-all.sh"
+    },
+    {
+      "subject": "verify-touched.sh resolution breadth when run-all.sh itself is touched",
+      "predicate": "finding is",
+      "value": "A single touched path that is run-all.sh (the shared test harness) resolves to a broad suite battery (observed 31 and 80 suites in two separate invocations), not a narrow one, taking roughly 10-15 minutes under heavy concurrent-dispatch load. A plan phase's 'local' Verification Tier does not guarantee a fast check when the touched file is this central.",
+      "ko_type": "insight",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "test-gate-slow-bucket-split.sh deployed-copy discovery bug",
+      "predicate": "finding is",
+      "value": "Its own 'real discovery' replica walks $SRC_DIR/../../*/ for a scripts/ subdirectory; under bash's default non-dotglob behavior this silently excludes the hidden .claude/ directory when the suite is invoked via its deployed copy (.claude/scripts/tests/), yielding 0 discovered suites and a spurious failure. The source-store copy is unaffected (passes 9/9) because its own equivalent walk lands on agent-system/extensions/*, none of which are hidden. Pre-existing, unrelated to run-all.sh content.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-gate-slow-bucket-split.sh"
+    },
+    {
+      "subject": "test-lint-unit-integration-boundary.sh suite-classification.data gap",
+      "predicate": "finding is",
+      "value": "Pre-existing: 9 newly-added test-solver-offload-*.sh and test-validate-load-generator.sh suites have no row in suite-classification.data, producing 9 VIOLATION lines identically via both the source-store and deployed copies. Unrelated to run-all.sh content; reproduces independent of this task's edits.",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-lint-unit-integration-boundary.sh"
+    },
+    {
+      "subject": "test-notification-matcher-parity.sh deploy-mapping gap",
+      "predicate": "finding is",
+      "value": "Pre-existing: the deployed tree is missing .claude/merge-sources/settings-hooks.json even though the source-store counterpart (agent-system/extensions/core/merge-sources/settings-hooks.json) exists, causing this suite to fail with 'ERROR: expected file at .../merge-sources/settings-hooks.json' on both an isolated run and inside a scoped verify-touched.sh battery. Unrelated to run-all.sh, shell-script-testing.md, or index-entries.json.",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/tests/test-notification-matcher-parity.sh"
+    },
+    {
+      "subject": "known-failures.txt live roster row count at this task's completion",
+      "predicate": "finding is",
+      "value": "Exactly 2 live rows at completion time: test-run-all-parallel.sh (intermittent) and test-gate-cache-equivalence.sh (load-sensitive, needs-owner). This corrects the dispatch description's own stated counts (3, then corrected to 4) and the plan's research-measured count of 2 -- confirmed by a direct read of the file. Neither row was re-triaged or edited by this task, per its own Non-Goals.",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/tests/known-failures.txt"
+    },
+    {
+      "subject": "run-all.sh fixture nesting depth for RUN_ALL_REPO_ROOT-dependent tests",
+      "predicate": "finding is",
+      "value": "A fixture that needs RUN_ALL_REPO_ROOT to resolve to a controlled WORKDIR-scoped path must nest the copied run-all.sh at <root>/agent-system/extensions/core/scripts/tests/, mirroring the real repo's depth exactly. A shorter nesting (<root>/exts/core/scripts/tests/, used by the pre-existing TESTS_DIR/GREEN_TESTS_DIR fixtures) makes the computed repo root land one level above WORKDIR itself -- the mktemp base directory (e.g. /tmp) -- which is unsafe to create specs/ subdirectories under.",
+      "ko_type": "insight",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/tests/test-run-all-failure-reporting.sh"
+    },
+    {
+      "subject": "roster-staleness check validated against live production data",
+      "predicate": "finding is",
+      "value": "The deployed dangling-citation check, run against the real repo's live known-failures.txt, correctly reproduced the dispatch's own exact motivating discovery: test-gate-cache-equivalence.sh's reason field cites specs/170_isolate_shell_suites_from_host_state/reports/02_corpus-triage-ledger.md, which does not resolve because that task directory was archived; the check correctly named the resolved sibling at specs/archive/170_isolate_shell_suites_from_host_state/reports/02_corpus-triage-ledger.md.",
+      "ko_type": "finding",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/core/scripts/tests/known-failures.txt"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797355291_160d2b",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }

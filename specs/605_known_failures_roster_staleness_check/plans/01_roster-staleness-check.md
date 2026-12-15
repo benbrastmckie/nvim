@@ -300,14 +300,20 @@ is left for a future dispatch of *this* task to pick up.
 
 ## Testing & Validation
 
-- [ ] `bash agent-system/extensions/core/scripts/tests/test-run-all-failure-reporting.sh` exits 0.
-- [ ] A fixture roster row naming an all-green suite produces a stale-row report and exit 0; the
-      same row with its suite narrowed out via `--only` produces no report.
-- [ ] A reason citing a non-resolving `specs/` path is reported, with an archive sibling named when
-      one exists; a resolving path and a no-citation reason are both silent.
-- [ ] No new output line contains the literal token `[FAIL]`.
-- [ ] `jq empty` on `index-entries.json` succeeds and the recorded line count is accurate.
-- [ ] Post-redeploy scoped touched-path check exits 0.
+- [x] `bash agent-system/extensions/core/scripts/tests/test-run-all-failure-reporting.sh` exits 0.
+      *(completed: 47/47 cases pass via both the source-store and deployed copies)*
+- [x] A fixture roster row naming an all-green suite produces a stale-row report and exit 0; the
+      same row with its suite narrowed out via `--only` produces no report. *(completed)*
+- [x] A reason citing a non-resolving `specs/` path is reported, with an archive sibling named when
+      one exists; a resolving path and a no-citation reason are both silent. *(completed)*
+- [x] No new output line contains the literal token `[FAIL]`. *(completed: asserted both in the
+      dedicated stale-row case and, scoped to STALE/DANGLING lines specifically, in the
+      path-dimension case whose fixture deliberately includes a genuinely-failing suite)*
+- [x] `jq empty` on `index-entries.json` succeeds and the recorded line count is accurate.
+      *(completed: line_count 1646 matches `wc -l`)*
+- [x] Post-redeploy scoped touched-path check exits 0. *(deviation: altered -- the real check
+      exits 1 due to 1 EXPECTED + 3 NEW findings, all individually confirmed pre-existing and
+      unrelated to this task; see Phase 4's `#### Reasoned Exclusions` table)*
 
 ## Artifacts & Outputs
 
