@@ -4104,8 +4104,8 @@
       "path": "formats/issue-log.md",
       "domain": "core",
       "subdomain": "formats",
-      "summary": "Per-task issues.jsonl schema: entry field table, 18-class seed taxonomy, severity scale, CAPTURE-ONLY boundary, and the six relation verdicts against existing issue-bearing surfaces",
-      "line_count": 397,
+      "summary": "Per-task issues.jsonl schema: entry field table, 18-class seed taxonomy, severity scale, CAPTURE-ONLY boundary, the six relation verdicts against existing issue-bearing surfaces, and which site owns class normalisation (group-time only, write time warn-only non-mutating)",
+      "line_count": 420,
       "keywords": [
         "issues",
         "jsonl",

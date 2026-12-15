@@ -9074,7 +9074,7 @@
     {
       "project_number": 852,
       "project_name": "issue_class_normalisation_for_grouping",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Normalise issue-log class values so the conclusion stage's cross-task grouping is not split by spelling",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.\n\norchestrate-conclusion-aggregate.sh groups by class, so separator and case variants of one concept split a recurring class into two proposals and silently defeat the Cross-Task Grouping Rule, which conclusion-stage.md names as the central reason the derivation step is worth doing.\n\nMEASURED in ONE task's issue log: 34 classes outside the 18-class seed enum, including \"plan deviation\"/\"plan-deviation\" (12 occurrences) and \"scope drift\"/\"scope-drift\" (3).\n\nDELIVERABLE: decide and record whether normalisation belongs at write time in issue-record.sh, at group time in the aggregator, or both.\n\nCONSTRAINT: the class field is deliberately open per issue-log.md's Extensibility Rule, so normalisation must not become a closed enum by the back door.",
@@ -9103,7 +9103,7 @@
         }
       ],
       "created": "2026-12-15T06:26:10Z",
-      "last_updated": "2026-12-15T08:19:33Z",
+      "last_updated": "2026-12-15T12:23:05Z",
       "session_id": "sess_1797321344_ddafec",
       "audit_verdict": {
         "proposal": {
@@ -9353,7 +9353,8 @@
       "topic": "agent-system-git-surface",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nWHY NOW\n/slice currently pays for a local greenness verdict on every invocation, and that verdict is both slow and not authoritative for what the forge actually gates on.\n\n  Slow: scripts/slice-greenness.sh materializes each distinct commit via `git worktree add --detach` and runs the repository-declared verification_scope.closing_gate command inside it, bounded by SLICE_GREENNESS_CAPTURE_TIMEOUT_SEC (default 900s). A multi-slice series pays that capture once per distinct commit.\n\n  Not authoritative: in the consumer repository /home/benjamin/Projects/Sapience/sf1-engine, closing_gate is `bash integration/tools/close-battery.sh`, which does not run sf1-v2/diagnose.sh. slice-greenness.sh reported slice k4 clean (baseline=0 new=0 undeclared=0) while that slice's pull request #88 was red on the `diagnose` GitHub Actions check. A clean local verdict therefore does not mean the forge will accept the slice.\n\nThe resolution settled with the operator is DEMOTION, not removal: greenness should be discovered from CI rather than required locally, and the local facility stays available behind an explicit opt-in for anyone who wants it.\n\nSCOPE\n  1. Remove scripts/slice-greenness.sh from /slice's DEFAULT path at both call sites in commands/slice.md:\n       - STEP 5 item 4, which runs `bash .claude/scripts/slice-greenness.sh check --only <id> ...` after each `build --only` and before the `/please push` line;\n       - STEP 6's per-slice greenness bullet, which runs one `slice-greenness.sh check` over the whole series.\n     Put both behind one explicit opt-in flag. A default invocation must never pay a worktree capture.\n  2. The flag must compose with the existing --plan and --skip-review flags and follow the argument-parsing convention already stated in commands/slice.md's \"Argument parsing (before STEP 1)\" section. Do not introduce a second parsing shape.\n  3. STEP 3's greenness-verifiability line must keep telling the truth under the new default. With the check not run, that line must state explicitly that NO local verdict was taken and that CI is the authority. Silence must never read as green. The existing exit-20 skipped-no-command reporting must stay equally honest: a repository that declares no closing_gate command still reports that fact rather than passing.\n  4. STEP 4's predicted-gate forecast block (scripts/slice-gate-forecast.sh) stays EXACTLY as it is. It is cheap, it runs no worktree capture, and it is not part of this demotion.\n\nADJACENT RECORD TO READ FIRST\nThe completed record archived at specs/archive/756_slice_greenness_anticipated_at_proposal/ added STEP 3's greenness-verifiability line and STEP 4's per-slice predicted-gate forecast block. It did NOT demote the post-build check and did NOT touch CI. Read it before editing either STEP 3 or STEP 4, and do not break the forecast it added.\n\nDONE WHEN\n  - A default /slice run performs no `git worktree add` originating from the greenness facility, and prints an explicit not-measured statement rather than nothing.\n  - The opt-in flag reproduces today's behaviour exactly, including exit-20 skipped-no-command reporting.\n  - scripts/tests/test-slice-greenness.sh asserts both: the default path takes no capture, and the opt-in path behaves as before.\n  - verify-deploy.sh passes after the redeploy.",
       "dependencies": [
-        847
+        847,
+        852
       ],
       "file_scope": [
         ".claude-extensions.json",
@@ -9430,6 +9431,9 @@
       },
       "dependency_rationale": {
         "847": {
+          "kind": "serialization"
+        },
+        "852": {
           "kind": "serialization"
         }
       }

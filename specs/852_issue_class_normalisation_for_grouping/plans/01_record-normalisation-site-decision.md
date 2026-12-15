@@ -1,7 +1,7 @@
 # Implementation Plan: Task #852
 
 - **Task**: 852 - Issue class normalisation for grouping
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/852_issue_class_normalisation_for_grouping/reports/01_issue-class-normalisation-grouping.md
@@ -77,15 +77,16 @@ curation.
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Record the Normalisation-Site Decision in issue-log.md [NOT STARTED]
+### Phase 1: Record the Normalisation-Site Decision in issue-log.md [COMPLETED]
 
 **Goal**: `context/formats/issue-log.md` states where class normalisation lives, why the two
 rejected sites are rejected, and where a curated semantic alias is added — so the question is
 answerable from one file.
 
 **Tasks**:
-- [ ] Add a `### Where Normalisation Lives` subsection under `## Class Value Shape`, placed
+- [x] Add a `### Where Normalisation Lives` subsection under `## Class Value Shape`, placed
       after the existing case/separator-fold paragraph and before `### Promoting a Class`.
+      *(completed)*
       Content, stated as current design only:
       - Normalisation is **group-time (read-time) only**. `scripts/lib/class-fold.jq` is the
         single jq-side home (`fold_class`, `class_aliases`, `canon_class`,
@@ -104,15 +105,21 @@ answerable from one file.
         log unreproducible from its writer's input.
       - A semantic (not merely separator/case) merge is a one-line, evidenced edit to
         `class_aliases` in `class-fold.jq`, per that module's header.
-- [ ] Re-read the subsection against `### Extensibility Rule` and the existing fold paragraph;
-      confirm no sentence implies a closed enum and nothing contradicts either.
-- [ ] Read `index-entries.json`'s `summary` for `formats/issue-log.md` against the new content
+- [x] Re-read the subsection against `### Extensibility Rule` and the existing fold paragraph;
+      confirm no sentence implies a closed enum and nothing contradicts either. *(completed:
+      re-read both sections side-by-side; new subsection reaffirms the open enum via the
+      `class_aliases` one-line-edit path, no contradiction)*
+- [x] Read `index-entries.json`'s `summary` for `formats/issue-log.md` against the new content
       and reach an explicit conclusion — extend it, or record why the existing wording still
       covers it. Do not write "no registration change required" before the subsection exists.
-- [ ] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile the
+      *(completed: extended the summary with a clause naming the class-normalisation site
+      decision)*
+- [x] Run `bash .claude/scripts/generate-context-line-counts.sh --write` to reconcile the
       source-store `line_count` (fixable in this phase; needs only the already-deployed
-      `scripts/` tree, not a redeploy of this phase's own edit).
-- [ ] Confirm the diff carries no task-number reference and no record-versioning language.
+      `scripts/` tree, not a redeploy of this phase's own edit). *(completed: line_count
+      reconciled from 397 to 420)*
+- [x] Confirm the diff carries no task-number reference and no record-versioning language.
+      *(completed: grep over the added lines found no hits)*
 
 **Timing**: 1 hour
 

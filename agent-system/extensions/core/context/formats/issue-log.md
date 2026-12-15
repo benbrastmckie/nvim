@@ -378,6 +378,29 @@ separators before comparing `--class` against the seed list and warns naming the
 spelling, then appends the value exactly as given regardless. The shape convention above is
 about what belongs in the field at all, never about exact-string matching against the seed list.
 
+### Where Normalisation Lives
+
+Normalisation is **group-time (read-time) only**. `scripts/lib/class-fold.jq` is the single
+jq-side home (`fold_class`, `class_aliases`, `canon_class`, `most_frequent_raw`), consumed by
+`scripts/orchestrate-conclusion-aggregate.sh` for cross-task grouping and
+`scripts/conclusion-promotion-candidates.sh` for cross-invocation channel-(b) grouping. A stored
+`class` value is byte-identical before and after any reader folds it.
+
+Write time is **non-mutating and warn-only**: `scripts/issue-record.sh`'s `issue_fold_class()`
+folds only to choose which stderr warning to print, then appends the caller's `--class` value
+exactly as given and never refuses it.
+
+Why not write time: rewriting on write would close the open enum by the back door and destroy
+the raw spelling `class_variants` audit trails carry and any later alias-curation decision
+needs as evidence.
+
+Why not both: a second *mutating* site would have to stay in lockstep with the jq fold, whose
+bash twin is already a declared SHARED FRAGILITY pair, and would make a stored log
+unreproducible from its writer's input.
+
+A semantic (not merely separator/case) merge is a one-line, evidenced edit to `class_aliases` in
+`class-fold.jq`, per that module's header.
+
 ### Promoting a Class
 
 Promoting a recurring non-seed `class` into this document's seed enum touches exactly three

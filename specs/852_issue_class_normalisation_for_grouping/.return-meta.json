@@ -1,32 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/852_issue_class_normalisation_for_grouping/plans/01_record-normalisation-site-decision.md",
-      "summary": "Light-tier, 2-phase plan: record the group-time-only class-normalisation site decision as a new subsection in context/formats/issue-log.md plus the coupled index-entries.json line_count, then redeploy."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the deliverable is a bounded single-file prose record plus a redeploy, with no further research, revision, or division needed.",
-    "evidence": [
-      "Research round refuted the described defect against live data and confirmed the mechanism already exists (scripts/lib/class-fold.jq)",
-      "Remaining gap is the absent durable record of the site decision, which this plan's Phase 1 writes",
-      "Deferred semantic-alias curation is explicitly a Non-Goal, not a blocked dependency",
-      "validate-artifact.sh exits 0 (one light-tier size WARN only)"
-    ]
-  },
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 852 to execute the plan",
-  "phase_count": 2,
-  "estimated_hours": 1.5,
-  "dependency_waves": 2,
+  "status": "in_progress",
+  "dispatch_seq": 23,
   "metadata": {
-    "session_id": "sess_1797321344_ddafec_852",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
-  },
-  "dispatch_seq": 10
+    "session_id": "sess_1797321344_ddafec",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+  }
 }
