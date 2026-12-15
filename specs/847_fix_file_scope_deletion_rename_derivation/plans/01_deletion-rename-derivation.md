@@ -1,7 +1,7 @@
 # Implementation Plan: Capture deletions and rename pairs when a milestone's member file_scope is derived and validated
 
 - **Task**: 847 - Capture deletions and rename pairs when a milestone's member file_scope is derived and validated
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5.25 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/847_fix_file_scope_deletion_rename_derivation/reports/01_deletion-rename-derivation.md
@@ -504,14 +504,19 @@ take the deferred-verification branch above rather than assuming either.
 
 ## Testing & Validation
 
-- [ ] `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-milestone-maturity-lib.sh,test-migrate-roadmap-to-milestones.sh,test-orchestrate-conclusion-roadmap.sh,test-roadmap-generation.sh,test-slice-series.sh,test-slice-gate-forecast.sh,test-slice-greenness.sh,test-suite-selection-dual-copy.sh,test-batch-admission-lib.sh,test-orchestrate-build-dispatch.sh` passes 10 of 10 — the union of all four phases' selector outputs, measured green at starting commit `eb462f1ec` (`10 passed, 0 failed, 0 skipped`).
-- [ ] The K4 regression case is observed to pass silently (exit 0, `OK`) against the unmodified
+- [x] `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-milestone-maturity-lib.sh,test-migrate-roadmap-to-milestones.sh,test-orchestrate-conclusion-roadmap.sh,test-roadmap-generation.sh,test-slice-series.sh,test-slice-gate-forecast.sh,test-slice-greenness.sh,test-suite-selection-dual-copy.sh,test-batch-admission-lib.sh,test-orchestrate-build-dispatch.sh` passes 10 of 10 — the union of all four phases' selector outputs, measured green at starting commit `eb462f1ec` (`10 passed, 0 failed, 0 skipped`). *(completed: re-run after the Phase 4 redeploy, 10 passed, 0 failed, 0 skipped)*
+- [x] The K4 regression case is observed to pass silently (exit 0, `OK`) against the unmodified
       `slice-series.sh` and to refuse `36` against the modified one. A case that only ever passes
-      after the fix does not demonstrate it reproduces the defect.
-- [ ] The three-argument `milestone_maturity_member_file_scope` output is byte-for-byte identical
-      before and after Phase 1, verified by diff rather than by inspection.
-- [ ] `bash .claude/scripts/verify-deploy.sh --only-gate 3,5,13` passes after the Phase 4 redeploy.
-- [ ] The complete gate set is discharged at the orchestration close.
+      after the fix does not demonstrate it reproduces the defect. *(completed: measured in a
+      scratch sandbox -- see Phase 2's progress notes for the exact before/after transcript)*
+- [x] The three-argument `milestone_maturity_member_file_scope` output is byte-for-byte identical
+      before and after Phase 1, verified by diff rather than by inspection. *(completed: diffed,
+      empty)*
+- [x] `bash .claude/scripts/verify-deploy.sh --only-gate 3,5,13` passes after the Phase 4 redeploy.
+      *(completed: PASS, 4 checks, 0 failures)*
+- [x] The complete gate set is discharged at the orchestration close. *(deferred to the
+      once-per-invocation batch close per this dispatch's own Batch Gate Deferral directive --
+      not run independently here)*
 
 ## Artifacts & Outputs
 

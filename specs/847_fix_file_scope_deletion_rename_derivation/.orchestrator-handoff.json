@@ -1,29 +1,18 @@
 {
   "task_number": 847,
-  "phase": "plan",
-  "status": "planned",
-  "session_id": "sess_1797321344_ddafec_847",
-  "dispatch_seq": 13,
-  "phases_completed": 0,
+  "phase": "implement",
+  "status": "implemented",
+  "session_id": "sess_1797321344_ddafec",
+  "dispatch_seq": 21,
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a four-phase plan fixing both seams the research identified: Phase 1 teaches milestone_maturity_member_file_scope (and goal_maturity_member_groups) to resolve a declared path through the live rename map via two optional trailing commit arguments, byte-for-byte unchanged when omitted; Phase 2 adds ss_check_no_unclaimed_deletions and exit code 36 unclaimed_deletion_or_rename to slice-series.sh with the K4 deletion regression fixture; Phase 3 reconciles commands/slice.md STEP 4 (narrowed defect-detector fold, updated call sites, three-code reachability prose) and extends the paired static test; Phase 4 redeploys and re-checks the three sightings. Three research recommendations were corrected at plan time: the standing specs/** exclusion is exempted from the new refusal (otherwise check would refuse after any routine archival), the new check runs before rather than after ss_check_assignment_and_globs, and commands/slice.md is declared in Phase 3's Files to modify to close the recorded-file_scope gap mechanically. Baselines measured green at eb462f1ec: all ten selector-named suites, and drift gates 3/5/13.",
+  "summary": "Fixed milestone/goal file_scope derivation to resolve a declared path through the live target->work_ref rename map (two optional trailing commit arguments, byte-for-byte unchanged when omitted), and added slice-series.sh's ss_check_no_unclaimed_deletions (exit 36 unclaimed_deletion_or_rename) so an unclaimed deletion or rename refuses by name instead of passing silently. Reconciled commands/slice.md's STEP 4 fold and reachable-code prose to match, redeployed this repository and the consumer repository sf1-engine, and confirmed the K4 sighting now refuses live (sightings 1 and 3 could not be reproduced exactly as recorded because their milestones have since closed, reported as deferred findings rather than asserted).",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/847_fix_file_scope_deletion_rename_derivation/plans/01_deletion-rename-derivation.md",
-      "summary": "Four-phase plan: rename-following derivation, exit code 36 validation, commands/slice.md STEP 4 reconciliation, redeploy and sighting re-check."
+      "type": "summary",
+      "path": "specs/847_fix_file_scope_deletion_rename_derivation/summaries/01_deletion-rename-derivation-summary.md",
+      "summary": "Full implementation summary covering all four phases, decisions, deviations, and the three-sighting re-check."
     }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research, with both seams specified at exact call sites, baselines measured green at the starting commit, and the declared-scope gap closed via Phase 3's Files to modify; no further research, revision, or division needed.",
-    "evidence": [
-      "validate-artifact.sh PASS, 0 warnings",
-      "plan-file-scope-harvest.sh emits all five real paths plus __WHOLE_TREE__, including the previously-undeclared commands/slice.md",
-      "all ten selector-named suites green at eb462f1ec (10 passed, 0 failed)",
-      "drift gates 3/5/13 measured PASS at eb462f1ec and deferred by name to Phase 4",
-      "exit code 36 independently confirmed as the next free code in slice-series.sh's own table"
-    ]
-  }
+  ]
 }

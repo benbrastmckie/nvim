@@ -1,12 +1,111 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 21,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/847_fix_file_scope_deletion_rename_derivation/summaries/01_deletion-rename-derivation-summary.md",
+      "summary": "Four-phase implementation: rename-following derivation (optional trailing commit args, byte-for-byte unchanged when omitted), exit code 36 unclaimed_deletion_or_rename validation in slice-series.sh, commands/slice.md STEP 4 reconciliation, and a redeploy plus live re-check of the three original sightings (K4 reproduced and fixed; A1/SS1 and the 19-entry repair deferred as no-longer-live-state findings since those milestones have since closed)."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Fixed milestone/goal file_scope derivation to follow renames through an optional live rename map, and added slice-series.sh's ss_check_no_unclaimed_deletions (exit 36 unclaimed_deletion_or_rename) so an unclaimed deletion or rename is a named refusal instead of a silent pass; reconciled commands/slice.md's STEP 4 fold to stop pre-empting the new check, redeployed both this repository and the consumer repository sf1-engine, and confirmed the K4 sighting now refuses live."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh",
+    "agent-system/extensions/git/scripts/slice-series.sh",
+    "agent-system/extensions/git/scripts/tests/test-slice-series.sh",
+    "agent-system/extensions/git/commands/slice.md"
+  ],
+  "memory_candidates": [
+    {
+      "content": "The shared test harness's common_test_resolve_subject (scripts/lib/common.sh), called with mode 'deploy-tree-first' (the default many suites use), silently prefers the deployed .claude/** copy of a subject script over a just-edited source-store copy -- only an advisory stderr WARNING is printed ('resolved the DEPLOYED copy ... but the source-store copy is NEWER'), never a hard failure. Before a redeploy phase, any suite exercising an edited source-store subject must be re-run with CORE_TEST_SUBJECT_MODE=source-store to actually true-read the edit; running the whole suite set under that env var at once can break an unrelated suite whose peer-script resolution (e.g. deploy-root-guard.sh) assumes the deploy-tree layout, so force it per-suite rather than globally.",
+      "category": "PATTERN",
+      "source_artifact": "specs/847_fix_file_scope_deletion_rename_derivation/summaries/01_deletion-rename-derivation-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "common_test_resolve_subject",
+        "CORE_TEST_SUBJECT_MODE",
+        "deploy-tree-first",
+        "source-store",
+        "pre-redeploy verification"
+      ]
+    },
+    {
+      "content": "git diff --find-renames --name-status -z emits a FLAT NUL-separated token stream, not one NUL-delimited line per changed path: an ordinary status (M, A, D, ...) is followed by exactly one path token, while a rename/copy status (R###, C###) is followed by TWO path tokens (old, then new). Parsing it correctly requires sequential, position-based token consumption (read status, branch on its first character, consume 1 or 2 further tokens accordingly) rather than assuming a fixed per-record token count or splitting on newlines.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/847_fix_file_scope_deletion_rename_derivation/summaries/01_deletion-rename-derivation-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "git diff",
+        "find-renames",
+        "name-status",
+        "NUL-separated",
+        "rename parsing"
+      ]
+    },
+    {
+      "content": "guard-destructive-git.sh (this repo's PreToolUse Bash hook) blocks 'git add -A'/'.'/a directory pathspec unconditionally, with no snapshot exemption, even inside a throwaway scratch git repository under /tmp unrelated to the project repo -- the guard matches on the LITERAL COMMAND TEXT passed to the Bash tool, not on which repository it targets. When building a disposable test-fixture git repo for manual verification, stage explicit file lists (e.g. via `find <dirs> -type f`) rather than `git add -A`/a directory arg, even though the destination repo is throwaway.",
+      "category": "CONFIG",
+      "source_artifact": "specs/847_fix_file_scope_deletion_rename_derivation/summaries/01_deletion-rename-derivation-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "guard-destructive-git.sh",
+        "git add -A",
+        "scratch sandbox",
+        "PreToolUse hook",
+        "throwaway git repo"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "slice-series.sh ss_check_no_unclaimed_deletions ordering",
+      "predicate": "decision and rationale is",
+      "value": "ss_check_no_unclaimed_deletions (exit 36, unclaimed_deletion_or_rename) runs BEFORE ss_check_assignment_and_globs, from both ss_cmd_check and ss_cmd_build, immediately after ss_check_ancestor. This is deliberate, not incidental: once commands/slice.md's STEP 4 fold stops pre-absorbing a D/R path into not_landing, that ordering is what lets a D/R path reach the new, more informative 36 refusal instead of falling through to the generic 23 path_unassigned -- checking after would have inverted test-slice-series.sh's own dead-trigger guard, which asserts 23 is unreachable on the fresh-draft branch.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh"
+    },
+    {
+      "subject": "K4's own silent-pass reproduction requires not_landing coverage",
+      "predicate": "finding is",
+      "value": "Measured directly in a scratch sandbox: an unclaimed deletion with NO not_landing coverage at all already refused 23 path_unassigned against the PRE-FIX slice-series.sh (ss_check_assignment_and_globs's --name-only enumeration is status-blind and already lists a deleted path). The actual K4 silent-OK symptom (exit 0, OK) only reproduces when the deletion is ALSO covered by a document not_landing glob -- simulating commands/slice.md STEP 4's own defect-detector fold, which pre-absorbs every uncovered diff path into not_landing before check ever runs. The plan's two separate test cases (bare-uncovered vs not_landing-covered) map to two different pre-fix behaviors (23 vs silent-OK), not one.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+    },
+    {
+      "subject": "sf1-engine milestones A1, SS1, and K4's own roadmap entry",
+      "predicate": "finding is",
+      "value": "As of 2026-12-15, sf1-engine's roadmap_milestones entries A1, SS1, and K4 are all status=closed (A1 and SS1 closed 2026-12-14), each with batches: [] emptied by this codebase's own documented roadmap-closing convention ('the roadmap-closing convention drops a closed milestone's completed member ids', per milestone-maturity-lib.sh's own header comment). A slice-series document (e.g. specs/.orchestration/slices/integration-work-to-main-k4.json) can still be actively built/reviewed against a milestone whose roadmap record has since closed -- the slice and the roadmap-milestone lifecycle are decoupled once cut.",
+      "confidence": 0.85,
+      "source_loc": "sf1-engine specs/state.json"
+    },
+    {
+      "subject": "common_test_resolve_subject deploy-tree-first staleness guard",
+      "predicate": "measured fact is",
+      "value": "scripts/lib/common.sh's common_test_resolve_subject, called with mode 'deploy-tree-first' (unset default), compares mtimes and prints an advisory WARNING to stderr when the source-store copy of a subject is newer than the resolved deployed copy, but still RESOLVES the stale deployed copy and proceeds -- it never fails the suite. The documented escape hatch is CORE_TEST_SUBJECT_MODE=source-store, which forces resolution of the source-store copy regardless of mtime. This surfaced because test-slice-series.sh resolves BOTH its slice-series.sh subject and its commands/slice.md (CMD) subject this way, so a pre-redeploy phase editing either one needs this env var to get a true read.",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/common.sh"
+    },
+    {
+      "subject": "git diff --find-renames --name-status -z token stream shape",
+      "predicate": "measured fact is",
+      "value": "git diff --find-renames --name-status -z does not emit one NUL-delimited line per changed path. It emits a single flat NUL-separated token stream where an ordinary status (M, A, D) is followed by exactly one path token, and a rename/copy status (R###, C###) is followed by TWO path tokens (old path, then new path) before the next status token begins. Verified directly via `od -c` on a real git repo's output. A parser must consume tokens sequentially and branch on each status's first character to know how many path tokens follow, rather than assuming a fixed shape.",
+      "confidence": 0.95,
+      "source_loc": "agent-system/extensions/git/scripts/slice-series.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797321344_ddafec",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
-    "phases_completed": 0,
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
     "phases_total": 4
   }
 }

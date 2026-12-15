@@ -13,10 +13,10 @@ next_project_number: 861
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,847,848,849,851,852,858,860 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845,855,859 | 480,530,533,552,559,593,670,718,745,747,833,840,847,858 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,755,798,817,856 | 561,566,594,719,728,754,797,815,855 | core-agent-system, extensions, neovim, ... |
-| 4 | 596,641,721,769,857 | 454,595,720,755,856 | core-agent-system, neovim, agent-system, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,848,849,851,852,855,858,860 | -- | core-agent-system, extensions, literature, ... |
+| 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845,856,859 | 480,530,533,552,559,593,670,718,745,747,833,840,855,858 | core-agent-system, extensions, neovim, ... |
+| 3 | 454,595,720,729,755,798,817,857 | 561,566,594,719,728,754,797,815,856 | core-agent-system, extensions, neovim, ... |
+| 4 | 596,641,721,769 | 454,595,720,755 | core-agent-system, neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
@@ -111,11 +111,10 @@ next_project_number: 861
 
 ### Agent System Git Surface
 
-847 [IMPLEMENTING] — Capture deletions and rename pairs when a milestone's member...
-  └─ 855 [PLANNED] — Demote /slice's local greenness check from default to opt-in
-    └─ 856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
-      └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
+855 [PLANNED] — Demote /slice's local greenness check from default to opt-in
+  └─ 856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
+    └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
 
@@ -343,8 +342,7 @@ DONE WHEN
 ---
 
 ### 855. Demote /slice's local greenness check from default to opt-in
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is PLANNED, held by task #847 (implementing)
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 847
@@ -524,12 +522,13 @@ Evidence: iss_1797223906791_QXzeEu (dependency-defect, blocking).
 
 ### 847. Capture deletions and rename pairs when a milestone's member file_scope is derived and validated
 - **Effort**: 3 hours
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
 - **Research**: [847_fix_file_scope_deletion_rename_derivation/reports/01_deletion-rename-derivation.md]
 - **Plan**: [847_fix_file_scope_deletion_rename_derivation/plans/01_deletion-rename-derivation.md]
+- **Summary**: [847_fix_file_scope_deletion_rename_derivation/summaries/01_deletion-rename-derivation-summary.md]
 
 **Description**: Fix how a milestone's member file_scope is derived and validated so that deletions and rename
 pairs are captured, instead of repairing the resulting stale declarations instance by instance.
