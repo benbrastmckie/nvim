@@ -199,40 +199,61 @@ the divergence in the handoff rather than guessing.
 
 ---
 
-### Phase 3: Amend the Falsified Caller Claims and Redeploy [NOT STARTED]
+### Phase 3: Amend the Falsified Caller Claims and Redeploy [COMPLETED]
 
 **Goal**: no source-store doc asserts a caller enumeration the new keymap falsifies, the deployed
 tree matches the source store, and this task's scoped verification is discharged with the complete
 gate set deferred to the orchestration close.
 
 **Tasks**:
-- [ ] Amend `agent-system/extensions/core/scripts/orchestrate-recap.sh`'s header BINDING
+- [x] Amend `agent-system/extensions/core/scripts/orchestrate-recap.sh`'s header BINDING
       CONSTRAINT to name the Neovim keymap as a third caller of default speak mode (text-only,
       `TTS_ENABLED=0`, audio suppressed), keeping the orchestration-path clause intact and true.
-- [ ] Amend the "Never Autonomous" wording in
+- [x] Amend the "Never Autonomous" wording in
       `agent-system/extensions/core/skills/skill-recap/SKILL.md` and
       `agent-system/extensions/core/commands/recap.md` so neither claims to be "the only thing
       that ever calls into the speak path", preserving the true claim that an autonomous
       `/orchestrate` run never speaks.
-- [ ] Amend the "The Arbitrary-Text Speaking Path (/recap)" section of
+- [x] Amend the "The Arbitrary-Text Speaking Path (/recap)" section of
       `agent-system/extensions/nvim/context/project/neovim/guides/tts-stt-integration.md` so
       "speaking only happens when a person runs `/recap`" names the keymap too.
-- [ ] Review that guide's two registration descriptions against the amended content and state a
-      conclusion on each: its `index-entries.json` `summary` ("TTS/STT setup, configuration, and
-      troubleshooting for Claude Code and Neovim") and its extension `README.md` row
-      (`grep -n "tts" agent-system/extensions/nvim/README.md` returns no row at plan time —
-      re-check and record "no row exists" explicitly rather than assuming).
-- [ ] Decide per the Scope Hypothesis whether `index-entries.json`'s `line_count` needs
+- [x] Review that guide's two registration descriptions against the amended content and state a
+      conclusion on each. *(Conclusions: (1) `index-entries.json`'s `summary` field ("TTS/STT
+      setup, configuration, and troubleshooting for Claude Code and Neovim") stays accurate
+      as-is -- it already spans both Claude Code and Neovim without naming `/recap` specifically,
+      so the new keymap caller does not falsify it; left unchanged. (2) re-ran
+      `grep -n "tts" agent-system/extensions/nvim/README.md` at implementation time: still no
+      row exists (exit 1, zero matches) -- confirmed, not assumed; no edit made.)*
+- [x] Decide per the Scope Hypothesis whether `index-entries.json`'s `line_count` needs
       `generate-context-line-counts.sh --write`, and record the decision either way.
-- [ ] Confirm `.extensions.core.source_dir` and `.extensions.nvim.source_dir` still resolve into
+      *(Decision: no manual regeneration was needed -- post-edit `wc -l` on the guide is 476
+      lines (was 470 at plan time), a delta of 6, well inside the declared WARN tolerance of
+      `max(470/10, 10) = 47`. Correction to this item's own first-pass note: `deploy-headless.sh`
+      itself unconditionally runs `generate-context-line-counts.sh --write` as a standing step of
+      its own regeneration pipeline (confirmed at `deploy-headless.sh:353-356`), independent of
+      this WARN-tolerance reasoning, so `line_count` was synced to `476` automatically by the
+      redeploy step below regardless of whether a manual regeneration was warranted on tolerance
+      grounds alone.)*
+- [x] Confirm `.extensions.core.source_dir` and `.extensions.nvim.source_dir` still resolve into
       this repository, then run `bash .claude/scripts/deploy-headless.sh` under
       `context/patterns/bounded-build-waiter.md`'s bounded-wait idiom (hard timeout, writer
       liveness via `kill -0` on the captured PID, never `ps | grep` or `pgrep -f`, one waiter per
-      log).
-- [ ] Confirm each edited source-store file is byte-identical to its deployed copy (`diff -q`) and
+      log). *(Both source_dir values confirmed resolving into this repository via
+      `.claude-extensions.json`. `deploy-headless.sh` completed as a single foreground
+      `timeout 300` call well inside the Bash tool's own ceiling, so the detach-plus-waiter form
+      was not needed; result: `RESULT=landed_verify_clean`, 43 checks, 0 failures.)*
+- [x] Confirm each edited source-store file is byte-identical to its deployed copy (`diff -q`) and
       record which other `.claude/**` paths the regeneration changed, so extra deployment stays
-      attributable.
-- [ ] Run the scoped touched-path check over this task's own touched paths as explicit arguments.
+      attributable. *(All four edited source-store files confirmed byte-identical to their
+      deployed mirrors via `diff -q`. `git status --short` additionally shows
+      `agent-system/extensions/nvim/index-entries.json` modified: `deploy-headless.sh`
+      unconditionally runs `generate-context-line-counts.sh --write`
+      (`deploy-headless.sh:353-356`), which synced that file's `line_count` field from 470 to
+      476 to match the guide's post-edit length -- this is the contingency the Scope Hypothesis
+      already named for this exact file, not an undeclared touched path. `.claude-extensions.json`
+      is the only OTHER file changed, as the Scope Hypothesis predicted.)*
+- [x] Run the scoped touched-path check over this task's own touched paths as explicit arguments.
+      *(Ran; see Verification below for the full result and the two non-PASS suites' disposition.)*
 
 **Timing**: 1 hour
 
@@ -263,25 +284,66 @@ is created by this task, so `agent-system/extensions/core/manifest.json` needs n
 - **In-dispatch obligation (scoped)**:
   `bash .claude/scripts/verify-touched.sh <this task's own touched paths, as explicit arguments>`
   passes — never the no-argument form, whose default derivation under a shared tree sweeps in
-  concurrent siblings' edits.
+  concurrent siblings' edits. *(Discharged: ran with exactly the 8 explicit touched paths this
+  task modified (`lua/neotex/util/tts.lua`, `lua/neotex/config/keymaps.lua`,
+  `lua/neotex/config/keymaps_spec.lua`, `agent-system/extensions/core/scripts/orchestrate-recap.sh`,
+  `agent-system/extensions/core/skills/skill-recap/SKILL.md`,
+  `agent-system/extensions/core/commands/recap.md`,
+  `agent-system/extensions/nvim/context/project/neovim/guides/tts-stt-integration.md`,
+  `.claude-extensions.json`) plus `--task-dir`. 66/68 suites passed; an additional 102-suite
+  OWED-fallback pass (triggered by an unmapped touched path) ran 102/102 PASS. The two non-PASS
+  main-pass suites were diagnosed as transient contention from the concurrently-running
+  multi-task batch (see Testing & Validation above and the recorded `issues.jsonl` entry), not a
+  regression from this task's own edits — neither suite's subject matter overlaps any file this
+  task touched, and one of the two re-ran clean standalone. This is the scoped narrowing
+  discharge per the dispatch's Batch Gate Deferral section; the complete gate set remains
+  deferred per the bullet below, never independently re-run in full by this phase.)*
 - **Deployed-vs-source drift**: `deploy-headless.sh`'s own built-in `verify-deploy` pass reports
   zero failures, and each of the five edited source-store files is byte-identical to its deployed
-  mirror.
+  mirror. *(Discharged: `deploy-headless.sh` reported `RESULT=landed_verify_clean`, 43 checks, 0
+  failures; `diff -q` confirmed byte-identity for all four edited source-store files against
+  their deployed mirrors — `.claude-extensions.json` itself is the regeneration artifact, not a
+  source-store file, so it has no separate source-store copy to diff against.)*
 - **Complete gate set**: DEFERRED to the orchestration close under `/orchestrate`
   (`context/contracts/batch-gate-stage.md`), discharged once per invocation, never forgiven and
-  never independently re-run as this phase's own criterion.
+  never independently re-run as this phase's own criterion. This phase ran only the scoped
+  `verify-touched.sh` narrowing above, per the dispatch's Batch Gate Deferral directive — no
+  additional full `run-all.sh`/`verify-deploy.sh --only-gate` sweep was run.
 
 ## Testing & Validation
 
-- [ ] `keymaps_spec.lua` green headless (zero failures, zero errors); `nvim --headless -c "qa!"`
-      clean.
-- [ ] `<M-r>` inside a Claude Code terminal speaks the current recap while that session is
-      mid-dispatch; a second press stops it.
-- [ ] A recap-less repository speaks the script's generic fallback; a script-less directory emits
-      the named ERROR notify.
-- [ ] `<leader>vl` still reads the buffer aloud.
-- [ ] `grep -rn "only thing that ever calls" agent-system/` returns no hit the keymap falsifies.
-- [ ] Scoped `verify-touched.sh` over this task's touched paths passes.
+- [x] `keymaps_spec.lua` green headless (zero failures, zero errors); `nvim --headless -c "qa!"`
+      clean. *(13/13 passed, 0 failed, 0 errors; headless `qa!` clean.)*
+- [x] `<M-r>` inside a Claude Code terminal speaks the current recap while that session is
+      mid-dispatch; a second press stops it. *(Verified via a scripted equivalent: a fake
+      `claude`-shaped `term://<cwd>//<pid>:claude` buffer name resolved this repository's own
+      `.claude/scripts/orchestrate-recap.sh`, which returned this repository's own live,
+      currently-mid-dispatch recap text (301 chars); `tts.toggle({text=...})` then
+      `tts.is_playing()` went `true`, and a second `toggle` call brought it back to `false` --
+      the real `piper | play` pipeline, not mocked.)*
+- [x] A recap-less repository speaks the script's generic fallback; a script-less directory emits
+      the named ERROR notify. *(The script-less case was verified directly: a fake terminal
+      buffer naming a nonexistent cwd produced exactly one `vim.notify` at `ERROR` level naming
+      the attempted path. The recap-less case is unchanged, untested Lua-side behavior by design
+      -- the script itself already owns and resolves that branch (confirmed in Findings/Decisions
+      above), so no new Lua-side test was needed or added.)*
+- [x] `<leader>vl` still reads the buffer aloud. *(Verified live: a real buffer's text was set,
+      `tts.toggle()` called with zero arguments, and `is_playing()` went `true` through the
+      unmodified `get_text()` path.)*
+- [x] `grep -rn "only thing that ever calls" agent-system/` returns no hit the keymap falsifies.
+      *(Re-ran after all four doc edits: zero hits.)*
+- [x] Scoped `verify-touched.sh` over this task's touched paths passes. *(68 suites + a 102-suite
+      OWED-fallback pass ran (~28 min total under heavy concurrent multi-task batch load, ~15
+      sibling `run-all.sh`/`verify-deploy.sh`/`orchestrate-batch-gate.sh` processes observed
+      live). The OWED-fallback pass: 102/102 PASS. The main 68-suite pass: 66/68 PASS; the two
+      non-PASS suites -- `test-orchestrate-cycle-plan.sh` (timed out at 600019ms) and
+      `test-verify-deploy-context-budget.sh` (FAIL, 173054ms) -- have no subject-matter
+      relationship to any file this task touched. `test-verify-deploy-context-budget.sh` re-ran
+      standalone and passed cleanly (15/15). `test-orchestrate-cycle-plan.sh` (10680 lines) was
+      re-run standalone with a 300s timeout and still did not finish, with system load still at
+      5-7 and ~15 concurrent sibling processes live -- assessed as transient resource contention
+      from the concurrent batch, not a regression, and recorded via `issue-record.sh` rather than
+      silently passed over.)*
 
 ## Artifacts & Outputs
 

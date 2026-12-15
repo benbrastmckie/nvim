@@ -17,8 +17,11 @@ action, wasting no words.
 ## Never Autonomous
 
 An orchestration never plays audio by itself. The conclusion stage only WRITES a recap file and
-RECOMMENDS this command by name in its final written output; speaking is always this separate,
-explicitly user-invoked step. `/recap` is the only thing that ever calls into the speak path.
+RECOMMENDS this command by name in its final written output; speaking is always a separate,
+directly-invoked step — this command's own explicitly user-invoked call, or the Neovim `<M-r>`
+terminal-mode keymap (scoped to Claude Code terminals; see `lua/neotex/config/keymaps.lua`),
+which shells out to `orchestrate-recap.sh` with `TTS_ENABLED=0` and speaks the captured text
+through Neovim's own `tts.lua` pipeline — never anything the orchestration itself triggers.
 
 ---
 

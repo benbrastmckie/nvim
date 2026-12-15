@@ -5,11 +5,14 @@
 # recap back, prints it, and speaks it through piper. Mirrors the existing one-script-two-modes
 # shape of orchestrate-suggest-next-batch.sh.
 #
-# BINDING CONSTRAINT: this script is never invoked except by (a) the conclusion stage's
-# `--write` call (non-fatal: a failure there warns on stderr and the stage proceeds unchanged),
-# and (b) the user-only `/recap` command's default speak-mode call. Nothing on the orchestration
-# path ever reaches the speak branch below -- speaking is always the separate, user-invoked `/recap`
-# step.
+# BINDING CONSTRAINT: this script is invoked by (a) the conclusion stage's `--write` call
+# (non-fatal: a failure there warns on stderr and the stage proceeds unchanged), (b) the
+# user-only `/recap` command's default speak-mode call, and (c) the Neovim `<M-r>` terminal-mode
+# keymap scoped to Claude Code terminals (lua/neotex/config/keymaps.lua), which invokes this
+# script's default mode with `TTS_ENABLED=0` -- text-only, audio suppressed -- so the resolved
+# recap text can be spoken through Neovim's own tts.lua pipeline instead. Nothing on the
+# orchestration path ever reaches the speak branch below -- speaking is always one of these
+# separate, directly-invoked callers, never anything the orchestration itself triggers.
 #
 # Modes:
 #   orchestrate-recap.sh --write --session <session_id>
