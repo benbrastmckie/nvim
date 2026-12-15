@@ -1,7 +1,7 @@
 # Implementation Plan: Task #854
 
 - **Task**: 854 - Stop verify-touched.sh passing silently when it selects no suites
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 5 hours
 - **Dependencies**: None (task 848 depends on this task, not the reverse)
 - **Research Inputs**: specs/854_verify_touched_zero_suite_gate_map/reports/01_zero_suite_gate_map_research.md

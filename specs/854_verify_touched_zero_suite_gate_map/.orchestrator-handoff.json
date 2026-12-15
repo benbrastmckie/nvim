@@ -1,26 +1,21 @@
 {
-  "status": "planned",
-  "phase": "plan",
-  "phases_completed": 0,
+  "status": "implemented",
+  "phase": "implement",
+  "phases_completed": 4,
   "phases_total": 4,
-  "summary": "Wrote a four-phase plan: wire verification_scope.project_gates into verify-touched.sh as a real classification-and-invocation stage ahead of OWED (Phase 1), make a zero-real-coverage selection a loud non-zero FINDING refusal (Phase 2), correct repo-level-declarations.md and orchestrate-build-dispatch.sh's NO APPLICABLE NARROWING FORM prose (Phase 3), redeploy and reconcile index-entries.json line_count (Phase 4). Research's deferred overall_rc decision was settled here: verify-touched.sh has zero mechanical executing callers, so the exit-code flip carries no automated-consumer risk. The dispatch's mandatory-batching premise is NOT confirmed - the __FULL_SWEEP__ sentinel is absent from verify-touched.sh's call chain, so this task does not contend with the nix suite-mapping task on that file; planned without a co-dispatched sibling.",
+  "summary": "All four phases landed and committed independently. verify-touched.sh now reads a declaring repository's verification_scope.project_gates directly, classifying and invoking a matched gate ahead of its OWED-NOT-PAID fallback, and refuses loudly (exit 3, FINDING verdict) when a run resolves zero real coverage while at least one path is owed. The two documentation surfaces asserting the old silent-pass/directive-only behavior were corrected, and the source-store edits were redeployed: all four edited files deployed byte-identical, and this task's own scoped verify-touched.sh invocation over its 6 touched paths passed cleanly (24 suites, 0 owed) against the deployed tree. One unrelated verify-deploy.sh fast-gate failure (eager-load baseline) was observed during the redeploy, attributed to a concurrently-dispatched sibling task's own in-progress command registration, not to this task, and deferred to the once-per-batch close per the dispatch's own directive.",
   "blockers": [],
   "artifacts": [
     {
       "type": "plan",
       "path": "specs/854_verify_touched_zero_suite_gate_map/plans/01_zero-suite-gate-map-wiring.md",
       "summary": "Four-phase plan wiring verification_scope.project_gates into verify-touched.sh ahead of OWED, then making a zero-real-coverage selection a loud non-zero refusal, then correcting the two surfaces asserting the old behavior, then redeploying."
+    },
+    {
+      "type": "summary",
+      "path": "specs/854_verify_touched_zero_suite_gate_map/summaries/01_zero-suite-gate-map-wiring-summary.md",
+      "summary": "Implementation summary covering all four phases: project-gates wiring, zero-coverage refusal, documentation corrections, and redeploy verification."
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; the one decision research deferred to planning (whether to flip overall_rc) was settled this dispatch by a completed caller enumeration, and no further research, revision, or division is needed.",
-    "evidence": [
-      "zero mechanical executing callers of verify-touched.sh across agent-system/ outside its own fixture suite",
-      "baseline measured green at eb462f1ec for the five directly-relevant suites",
-      "Tier Justification selector output measured once per phase over each phase's whole declared path set; no __FULL_SWEEP__ sentinel anywhere",
-      "validate-artifact.sh reports PASS with 0 warnings; plan-file-scope-harvest.sh harvests all 8 declared entries with no drops"
-    ]
-  },
-  "dispatch_seq": 15
+  "dispatch_seq": 18
 }

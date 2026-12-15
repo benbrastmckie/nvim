@@ -1,10 +1,124 @@
 {
-  "status": "in_progress",
+  "status": "implemented",
   "dispatch_seq": 18,
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/854_verify_touched_zero_suite_gate_map/summaries/01_zero-suite-gate-map-wiring-summary.md",
+      "summary": "Wired verification_scope.project_gates into verify-touched.sh ahead of OWED, made a zero-real-coverage selection a loud non-zero refusal, corrected the two documentation surfaces asserting the old behavior, and redeployed with no residual drift on this task's own touched paths."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "verify-touched.sh now reads a declaring repository's own verification_scope.project_gates directly (classifying and invoking a matched gate ahead of OWED-NOT-PAID) and refuses loudly, non-zero, with a FINDING verdict when a run resolves zero real coverage while at least one path is owed -- replacing the prior silent pass. Both documentation surfaces asserting the old behavior were corrected, and the source-store edits were redeployed with the task's own scoped verify-touched.sh check passing cleanly against the deployed tree."
+  },
+  "modified_files": [
+    "agent-system/extensions/core/scripts/verify-touched.sh",
+    "agent-system/extensions/core/scripts/lib/verification-scope-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-verify-touched.sh",
+    "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+    "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+    "agent-system/extensions/core/index-entries.json",
+    ".claude-extensions.json"
+  ],
+  "memory_candidates": [
+    {
+      "content": "Pattern for closing a 'silent pass on zero real coverage' defect class in a touched-path verification narrowing tool: (1) wire a repo-declared per-project gate map into the resolver chain AHEAD OF the generic fallback, so a declaring repository gets real mechanical coverage automatically rather than only through composed dispatch prose; (2) separately add a loud, non-zero, distinctly-worded refusal for the case where the narrowing still resolves zero real coverage (no suite, no lint-class fallback, no project gate) despite at least one owed path. The two are complementary, not either/or: wiring alone does nothing for the (commonly universal) undeclared case; the refusal alone gives a declaring repository no real coverage.",
+      "category": "PATTERN",
+      "source_artifact": "specs/854_verify_touched_zero_suite_gate_map/summaries/01_zero-suite-gate-map-wiring-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "silent-pass-defect",
+        "zero-coverage-refusal",
+        "gate-map-wiring",
+        "verify-touched",
+        "narrowing-tool"
+      ]
+    },
+    {
+      "content": "To invoke a declared, free-form shell command string and append CLI arguments onto its tail without requiring the command's author to write $@ themselves, use: `bash -c \"${cmd} \\\"\\$@\\\"\" bash \"${args[@]}\"`. This differs from the sibling pattern of piping content via stdin plus a single fixed positional argument (`printf '%s\\n' \"${items[@]}\" | bash -c \"${cmd}\" -- \"${fixed_arg}\"`, used when the command is expected to read $1 itself) -- pick the $@-forwarding form when the declared command's own CLI shape is unknown and extra arguments must simply land at its end.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/854_verify_touched_zero_suite_gate_map/summaries/01_zero-suite-gate-map-wiring-summary.md",
+      "confidence": 0.75,
+      "suggested_keywords": [
+        "bash-c-arg-forwarding",
+        "declared-command-invocation",
+        "shell-quoting",
+        "positional-parameters"
+      ]
+    },
+    {
+      "content": "A deploy-tree-first test-subject resolution mode (common_test_resolve_subject in lib/common.sh) silently resolves the DEPLOYED copy of a script when it exists, even if the source-store copy is newer -- it only emits a stderr WARNING, never a hard failure. Verifying a source-store edit before its own redeploy phase REQUIRES explicitly exporting CORE_TEST_SUBJECT_MODE=source-store; omitting it can make a fixture suite report a clean pass while actually testing the stale, unedited deployed script, masking a completely broken change.",
+      "category": "CONFIG",
+      "source_artifact": "specs/854_verify_touched_zero_suite_gate_map/summaries/01_zero-suite-gate-map-wiring-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "CORE_TEST_SUBJECT_MODE",
+        "source-store-testing",
+        "pre-redeploy-verification",
+        "deploy-tree-first"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "verify-touched.sh zero-coverage behavior",
+      "value": "A verify-touched.sh invocation that resolves zero real covering suites, runs zero project gates, and still has at least one owed path now exits 3 with a FINDING-prefixed verdict, rather than exit 0 as before -- gated on overall_rc already being 0 so a genuine suite/gate failure is never relabeled.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "verify-touched.sh project_gates consumption",
+      "value": "verify-touched.sh reads verification_scope.project_gates directly as a classification-and-invocation stage ahead of its OWED-NOT-PAID fallback; previously this field was consumed only by orchestrate-build-dispatch.sh's composed dispatch prose, so a declaring repository got coverage only when a dispatch read that prose by hand.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "CORE_TEST_SUBJECT_MODE default hazard",
+      "value": "The fixture suite's default deploy-tree-first subject-resolution mode silently tests the deployed (possibly stale) copy of a script ahead of a newer source-store edit, emitting only a stderr warning. CORE_TEST_SUBJECT_MODE=source-store must be exported explicitly to validate a pre-redeploy source-store edit; this was required throughout this task's own phase verification.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.9,
+      "source_loc": "agent-system/extensions/core/scripts/lib/common.sh"
+    },
+    {
+      "subject": "verify-touched.sh vs verify-deploy.sh --gate8-touched entry points",
+      "value": "verify-touched.sh's call chain never produces the __FULL_SWEEP__ sentinel; that sentinel's full-sweep collapse on an unmapped path arises only in the separate entry point verify-deploy.sh --gate8-touched. A sibling task's premise that the two entry points shared a file-level contention on verify-touched.sh was checked this task and found NOT confirmed -- the task proceeded without its originally-assumed co-dispatched sibling.",
+      "predicate": "decision and rationale is",
+      "ko_type": "decision",
+      "confidence": 0.85,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    },
+    {
+      "subject": "deploy-headless.sh RESULT=landed_verify_red",
+      "value": "deploy-headless.sh can report RESULT=landed_verify_red (the deploy itself lands correctly -- files write byte-identical to source) while verify-deploy.sh's own fast-gate battery separately reports a failure. The two outcomes are decoupled: a single unrelated gate failure (e.g. an eager-load context-size baseline grown by a concurrently-dispatched sibling's own in-progress work) does not mean the deploy itself is broken, and should be attributed to its actual cause before being treated as a regression.",
+      "predicate": "finding is",
+      "ko_type": "finding",
+      "confidence": 0.85,
+      "source_loc": ".claude/scripts/deploy-headless.sh"
+    },
+    {
+      "subject": "bash -c positional-argument forwarding for a declared command string",
+      "value": "Appending a literal \"$@\" to a free-form, caller-declared shell command string and invoking it as `bash -c \"${cmd} \\\"\\$@\\\"\" bash \"${args[@]}\"` forwards extra CLI arguments onto the command's tail without requiring the command's own author to reference $@ -- useful when a repo-declared command field (e.g. verification_scope.project_gates[].command) must optionally accept appended touched-path arguments.",
+      "predicate": "finding is",
+      "ko_type": "insight",
+      "confidence": 0.75,
+      "source_loc": "agent-system/extensions/core/scripts/verify-touched.sh"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797321344_ddafec",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ],
+    "phases_completed": 4,
+    "phases_total": 4
   }
 }
