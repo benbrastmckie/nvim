@@ -249,7 +249,7 @@ authorizes, with every existing caller and every other grant class behaviourally
 
 ---
 
-### Phase 2: Repository-aware mint path [NOT STARTED]
+### Phase 2: Repository-aware mint path [COMPLETED]
 
 **Goal**: `/please push <remote> <branch> --repo-dir <path>` mints a grant bound to the resolved
 target repository, and refuses to mint at all when that path is not a git repository nested
@@ -257,29 +257,29 @@ inside the invocation repository's working tree.
 
 **Tasks**:
 
-- [ ] Add a `--repo-dir <path>` clause to the `/please` grammar by **stripping it out of `TEXT`
+- [x] Add a `--repo-dir <path>` clause to the `/please` grammar by **stripping it out of `TEXT`
       before the three push regexes run**, mirroring how the bare `force ` prefix is already
       stripped at `please-grant.sh:99-105`. None of the three push regexes changes. Accept the
       clause in either order relative to `--force-with-lease`.
-- [ ] Refuse (print a message, mint nothing, `exit_ok`) when the clause appears more than once,
+- [x] Refuse (print a message, mint nothing, `exit_ok`) when the clause appears more than once,
       or appears with no following path token -- the "refuse ambiguous input" posture the file
       already takes for an unparseable request.
-- [ ] Refuse when the clause is combined with any non-`push_branch` form: `push tag`,
+- [x] Refuse when the clause is combined with any non-`push_branch` form: `push tag`,
       `review <owner/repo> <number>`, and the six destructive forms have no target-repository
       meaning. State that in the refusal text.
-- [ ] Resolve the invocation toplevel once (`git rev-parse --show-toplevel`) and the target
+- [x] Resolve the invocation toplevel once (`git rev-parse --show-toplevel`) and the target
       toplevel via `pg_target_repo_resolve`. Refuse to mint if either fails.
-- [ ] Refuse to mint unless `pg_repo_contained "$TARGET_REPO_RESOLVED" "$INVOCATION_TOPLEVEL"`
+- [x] Refuse to mint unless `pg_repo_contained "$TARGET_REPO_RESOLVED" "$INVOCATION_TOPLEVEL"`
       succeeds. Refusal text must name the boundary explicitly, e.g. `--repo-dir must name a git
       repository nested inside this repository's working tree`.
-- [ ] Compute `HEAD_SHA` via `git -C "$TARGET_REPO_RESOLVED" rev-parse --verify --quiet
+- [x] Compute `HEAD_SHA` via `git -C "$TARGET_REPO_RESOLVED" rev-parse --verify --quiet
       "refs/heads/${REF}"` when a target repository was given, and leave the existing bare form
       untouched otherwise.
-- [ ] Pass the resolved absolute toplevel (never the raw typed string) as `pg_grant_mint`'s 8th
+- [x] Pass the resolved absolute toplevel (never the raw typed string) as `pg_grant_mint`'s 8th
       argument; pass nothing extra when no clause was given, so the default path is byte-identical.
-- [ ] Extend the `push_branch` success line to name the target repository and to include
+- [x] Extend the `push_branch` success line to name the target repository and to include
       `--repo-dir <path>` in the wrapper invocation it prints, whenever a target was given.
-- [ ] Extend the grammar-refusal "Accepted push forms" message to document the clause.
+- [x] Extend the grammar-refusal "Accepted push forms" message to document the clause.
 
 **Timing**: 2 hours
 
@@ -301,7 +301,7 @@ inside the invocation repository's working tree.
   command line** (the Bash tamper guard refuses any command whose text names the real store).
   Confirm: each refusal path prints its message and emits `{}`; a well-formed clause mints
   exactly one grant whose `TARGET_REPO` is the resolved absolute toplevel.
-- `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-deploy-propagation.sh,test-guard-git-push.sh,test-lint-hook-registration-paths.sh,test-orchestrate-build-dispatch.sh,test-record-stash-provenance.sh,test-solver-offload-provider-seam.sh` passes -- absolute, since every one of these six was measured GREEN source-store at the starting commit.
+- `bash agent-system/extensions/core/scripts/tests/run-all.sh --only test-deploy-propagation.sh,test-guard-git-push.sh,test-lint-hook-registration-paths.sh,test-orchestrate-build-dispatch.sh,test-record-stash-provenance.sh,test-solver-offload-provider-seam.sh` passes at 380/381 for `test-orchestrate-build-dispatch.sh` and absolute for the other five. **Sharpened finding, recorded in the issue log**: `test-orchestrate-build-dispatch.sh`'s Group 16 (two-cycle push-consent non-inheritance) non-vacuity sub-check resolves its `MINT_HOOK` deployed-tree-first (the deployed `.claude/hooks/please-grant.sh` exists, so it is used ahead of the git extension's source-store copy) while its `GUARD_HOOK` resolves source-store-only (`SCRIPT_DIR`-relative). Pre-redeploy this mints via the STALE deployed hook+lib (no `TARGET_REPO` field) and consumes via the current source-store guard+lib (`TARGET_REPO` required), so `pg_grant_verify` correctly fails closed and the sub-check gets exit 2 instead of the expected exit 0 -- the same deploy-tree-first/source-store-only asymmetry already identified for `test-please-grant.sh` (Sharpened Finding 3), now found in a second suite via direct reproduction (mint+consume both via current-schema code measured EXIT=0, confirming this is staleness, not a logic defect). This one sub-check is **deferred by name to Phase 7**, same precedent as `test-please-grant.sh`.
 - `test-please-grant.sh`, the seventh suite the selector returns for this path, is **deferred by name to Phase 7**, not asserted here. Measured reason:
   it resolves the hook `deploy-tree-first`, so pre-redeploy it tests the stale deployed copy; and
   `CORE_TEST_SUBJECT_MODE=source-store` is structurally unusable for this hook, failing 11 of 31

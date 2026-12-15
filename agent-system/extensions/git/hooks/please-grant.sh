@@ -55,6 +55,9 @@ REF=""
 FORCE="0"
 ACTION_CLASS=""
 REST=""
+TARGET_REPO_GIVEN=0
+TARGET_REPO_RAW=""
+TARGET_REPO_RESOLVED=""
 
 case "$STRIPPED" in
   /please[[:space:]]*|/please)
@@ -103,6 +106,36 @@ if [ "$MINT_SOURCE" = "please" ]; then
       TEXT="${TEXT#"${TEXT%%[![:space:]]*}"}"
       ;;
   esac
+
+  # --- --repo-dir <path>: strip it out of TEXT before any grammar regex below runs, mirroring
+  # the bare "force " prefix strip above. None of the push/review/destructive grammars below
+  # changes because of this -- they all see TEXT with the clause already removed. Accepted in
+  # either order relative to --force-with-lease (both sit after the push/branch/remote tokens).
+  TARGET_REPO_AMBIGUOUS=0
+  REPO_DIR_OCCURRENCES="$(printf '%s' "$TEXT" | grep -o -- '--repo-dir' | wc -l | tr -d '[:space:]')"
+  case "$REPO_DIR_OCCURRENCES" in
+    0) ;;
+    1)
+      if [[ "$TEXT" =~ (^|[[:space:]])--repo-dir[[:space:]]+([^[:space:]]+) ]]; then
+        TARGET_REPO_GIVEN=1
+        TARGET_REPO_RAW="${BASH_REMATCH[2]}"
+        TEXT="${TEXT/${BASH_REMATCH[0]}/ }"
+        TEXT="${TEXT#"${TEXT%%[![:space:]]*}"}"
+        TEXT="${TEXT%"${TEXT##*[![:space:]]}"}"
+      else
+        # "--repo-dir" present with no following path token -- refuse rather than guess one.
+        TARGET_REPO_AMBIGUOUS=1
+      fi
+      ;;
+    *)
+      TARGET_REPO_AMBIGUOUS=1
+      ;;
+  esac
+  if [ "$TARGET_REPO_AMBIGUOUS" -eq 1 ]; then
+    echo "please-grant: refused -- --repo-dir must appear at most once and must be followed by" \
+      "a path. No grant minted."
+    exit_ok
+  fi
 
   IS_LEASE=0
   MATCHED=0
@@ -203,13 +236,22 @@ if [ "$MINT_SOURCE" = "please" ]; then
   if [ "$MATCHED" -ne 1 ]; then
     echo "please-grant: could not parse exactly one request from \"$TEXT\". Accepted push forms:" \
       "'push <remote> <branch>', 'push <branch> to <remote>', 'push tag <name> to <remote>'" \
-      "(each with an optional trailing --force-with-lease). Accepted destructive forms:" \
+      "(each with an optional trailing --force-with-lease, and 'push <remote> <branch>'/" \
+      "'push <branch> to <remote>' also accept an optional --repo-dir <path> naming a git" \
+      "repository nested inside this repository's working tree). Accepted destructive forms:" \
       "'git reset --hard', 'git clean -fd', 'git checkout -- <path>', 'git restore <path>'," \
       "'git stash drop', 'git stash clear', 'git stash'/'git stash push' (stash_revert)," \
       "'git stash pop'/'git stash apply' (stash_pop_foreign)," \
       "'git checkout -f'/'git switch -f'. Accepted GitHub form:" \
       "'review <owner/repo> <number>' (one review or comment submission; editing an" \
       "already-published one is never grant-authorizable). No grant minted."
+    exit_ok
+  fi
+
+  if [ "$TARGET_REPO_GIVEN" -eq 1 ] && [ "$ACTION_CLASS" != "push_branch" ]; then
+    echo "please-grant: refused -- --repo-dir is only meaningful for a push_branch request" \
+      "('push <remote> <branch>' or 'push <branch> to <remote>'); push tag, review, and every" \
+      "destructive form have no target-repository meaning. No grant minted."
     exit_ok
   fi
 
@@ -227,11 +269,37 @@ fi
 
 [ -n "$MINT_SOURCE" ] && [ -n "$ACTION_CLASS" ] && [ -n "$REMOTE" ] && [ -n "$REF" ] || exit_ok
 
+# --- --repo-dir: resolve both toplevels and enforce containment BEFORE any mint ----------------
+# By this point TARGET_REPO_GIVEN=1 implies ACTION_CLASS="push_branch" -- every other form was
+# already refused above. Never trusts TARGET_REPO_RAW itself as a path to store; only
+# pg_target_repo_resolve's own resolved, absolute toplevel output is ever passed to pg_grant_mint.
+if [ "$TARGET_REPO_GIVEN" -eq 1 ]; then
+  INVOCATION_TOPLEVEL="$(git rev-parse --show-toplevel 2>/dev/null)" || INVOCATION_TOPLEVEL=""
+  TARGET_REPO_RESOLVED="$(pg_target_repo_resolve "$TARGET_REPO_RAW")" || TARGET_REPO_RESOLVED=""
+  if [ -z "$INVOCATION_TOPLEVEL" ] || [ -z "$TARGET_REPO_RESOLVED" ]; then
+    echo "please-grant: refused -- --repo-dir '${TARGET_REPO_RAW}' could not be resolved to a" \
+      "git repository. No grant minted."
+    exit_ok
+  fi
+  if ! pg_repo_contained "$TARGET_REPO_RESOLVED" "$INVOCATION_TOPLEVEL"; then
+    echo "please-grant: refused -- --repo-dir must name a git repository nested inside this" \
+      "repository's working tree. No grant minted."
+    exit_ok
+  fi
+fi
+
 # HEAD_SHA holds the named ref's own commit for push_branch (REF is always a bare branch name
 # here, never a full ref path, for every grammar form above that can reach this branch), and
-# HEAD's commit for every other action class.
+# HEAD's commit for every other action class. When --repo-dir named a target repository,
+# resolve the named ref's commit IN that repository (git -C), mirroring pg_grant_find_match's
+# own binding; otherwise resolve against the bare, unqualified repository exactly as before
+# this field existed.
 if [ "$ACTION_CLASS" = "push_branch" ]; then
-  HEAD_SHA="$(git rev-parse --verify --quiet "refs/heads/${REF}" 2>/dev/null)" || HEAD_SHA=""
+  if [ -n "$TARGET_REPO_RESOLVED" ]; then
+    HEAD_SHA="$(git -C "$TARGET_REPO_RESOLVED" rev-parse --verify --quiet "refs/heads/${REF}" 2>/dev/null)" || HEAD_SHA=""
+  else
+    HEAD_SHA="$(git rev-parse --verify --quiet "refs/heads/${REF}" 2>/dev/null)" || HEAD_SHA=""
+  fi
 else
   HEAD_SHA="$(git rev-parse HEAD 2>/dev/null)" || HEAD_SHA=""
 fi
@@ -256,7 +324,11 @@ fi
 # At most one grant is ever live.
 pg_grant_revoke || true
 
-GRANT_PATH="$(pg_grant_mint "$ACTION_CLASS" "$REMOTE" "$REF" "$FORCE" "$HEAD_SHA" "$REQUEST_TEXT" "$MINT_SOURCE")"
+if [ -n "$TARGET_REPO_RESOLVED" ]; then
+  GRANT_PATH="$(pg_grant_mint "$ACTION_CLASS" "$REMOTE" "$REF" "$FORCE" "$HEAD_SHA" "$REQUEST_TEXT" "$MINT_SOURCE" "$TARGET_REPO_RESOLVED")"
+else
+  GRANT_PATH="$(pg_grant_mint "$ACTION_CLASS" "$REMOTE" "$REF" "$FORCE" "$HEAD_SHA" "$REQUEST_TEXT" "$MINT_SOURCE")"
+fi
 if [ -z "$GRANT_PATH" ]; then
   echo "please-grant: failed to mint a grant (internal error). No grant minted."
   exit_ok
@@ -265,9 +337,16 @@ fi
 SHORT_SHA="${HEAD_SHA:0:7}"
 case "$ACTION_CLASS" in
   push_branch|push_tag)
-    echo "please-grant: granted ${ACTION_CLASS} to ${REMOTE} ${REF} (${SHORT_SHA}, force=${FORCE})," \
-      "expires in ${PG_EXPIRY_WINDOW}s. Push via: bash .claude/scripts/git-push-granted.sh" \
-      "--remote ${REMOTE} --ref ${REF}$( [ "$FORCE" = lease ] && echo ' --force-with-lease' )"
+    if [ -n "$TARGET_REPO_RESOLVED" ]; then
+      echo "please-grant: granted ${ACTION_CLASS} to ${REMOTE} ${REF} (${SHORT_SHA}, force=${FORCE})," \
+        "target repository ${TARGET_REPO_RESOLVED}, expires in ${PG_EXPIRY_WINDOW}s. Push via:" \
+        "bash .claude/scripts/git-push-granted.sh --remote ${REMOTE} --ref ${REF}" \
+        "--repo-dir ${TARGET_REPO_RESOLVED}$( [ "$FORCE" = lease ] && echo ' --force-with-lease' )"
+    else
+      echo "please-grant: granted ${ACTION_CLASS} to ${REMOTE} ${REF} (${SHORT_SHA}, force=${FORCE})," \
+        "expires in ${PG_EXPIRY_WINDOW}s. Push via: bash .claude/scripts/git-push-granted.sh" \
+        "--remote ${REMOTE} --ref ${REF}$( [ "$FORCE" = lease ] && echo ' --force-with-lease' )"
+    fi
     ;;
   gh_review)
     echo "please-grant: granted one submission to ${REMOTE}#${REF} (${SHORT_SHA})," \
