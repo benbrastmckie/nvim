@@ -1,10 +1,10 @@
 # Implementation Summary: Task #764
 
 - **Task**: 764 - Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 attribution and V4 blob-equality predicates
-- **Status**: [IN PROGRESS]
+- **Status**: [COMPLETED]
 - **Started**: 2026-12-14T16:19:00-08:00
-- **Completed**: (not yet -- Phase 3's status write is deferred to the orchestrator lead)
-- **Effort**: ~2.5 hours
+- **Completed**: 2026-12-15T01:14:00-08:00
+- **Effort**: ~3.25 hours
 - **Dependencies**: None
 - **Artifacts**: plans/02_v4-blob-equality-exemption.md
 - **Standards**: summary-format.md, status-markers.md, artifact-management.md, tasks.md
@@ -16,9 +16,17 @@ equality* from *satisfied by exemption*: a mismatched path now passes when every
 of the task's own diff over that path survives verbatim at the branch tip, so the divergence is
 attributable entirely to other tasks' non-conflicting edits. DEFECT 1 (the V2 gitignored-specs
 exemption) was out of scope per this cycle's recorded user decision and was not touched. Phases
-1 and 2 (predicate carve-out plus controls, and redeploy) are complete and verified. Phase 3
-(driving task 586 to completed) verified the fix works for that task but could not perform the
-actual status-write step itself -- see Follow-ups.
+1 and 2 (predicate carve-out plus controls, and redeploy) are complete and verified. The original
+Phase 3 instructed a dispatched implementer to issue the consumer task's (586) own finalizing
+`postflight implement` write directly -- an instruction that turned out to be structurally
+unexecutable (refused unconditionally by `update-task-status.sh`'s lead-call gate for any
+non-lead caller), not blocked by a code defect. A plan revision (landed mid-cycle, before this
+dispatch's own final sub-step) replaced that instruction with a read-only precondition audit
+(Phase 3, closed `[COMPLETED WITH EXCLUSIONS]`) plus a new terminating read-back phase (Phase 4,
+closed `[COMPLETED WITH EXCLUSIONS]` under Arm B, since task 586 was still `implementing` as of
+this dispatch). The predicate fix itself -- this task's actual deliverable -- is complete,
+deployed, and independently verified; task 586's own completion is correctly left to the
+orchestrator's ordinary reconcile pass, never forced from a dispatch of this task.
 
 ## What Changed
 
@@ -60,21 +68,24 @@ actual status-write step itself -- see Follow-ups.
 
 ## Plan Deviations
 
-- **Phase 3, task 3** (`update-task-status.sh postflight 586 implement "$SESSION_ID"`) was
-  **blocked**, not completed: the live script refuses this exact call with the lead-call-gate
-  ("the finalizing postflight:implement write is lead-owned ... this invocation did not carry
-  the lead-side signal"). `UPDATE_TASK_STATUS_LEAD_CALL=1` is documented as set only by
-  legitimate lead-side issuers (`skill-base.sh`, `command-gate-out.sh`,
-  `reconcile-task-status.sh`, `orchestrator-postflight.sh` Stage 7) -- never by a dispatched
-  implementer -- and this agent's own operating contract independently forbids invoking
-  postflight directly or setting either escape-hatch environment variable
-  (`UPDATE_TASK_STATUS_LEAD_CALL=1` or the operator-only `UPDATE_TASK_STATUS_ALLOW_DIRECT=1`).
-  The refusal was clean: no `state.json` write, no plan-file status stamp. `specs/events.jsonl`
-  shows this identical refusal shape has fired before for other tasks (e.g. task 730, which
-  later reached `completed` through the lead's own normal pipeline), so this is expected,
-  general behavior, not specific to this task.
-- **Phase 3, task 4** (read the recorded proof back) was deferred as a direct consequence of the
-  task above not having run.
+- **Phase 3 was revised**, not merely deviated from: the original task 3 literally instructed
+  `update-task-status.sh postflight 586 implement "$SESSION_ID"`, which the live script refuses
+  unconditionally with the lead-call-gate ("the finalizing postflight:implement write is
+  lead-owned ... this invocation did not carry the lead-side signal"). `UPDATE_TASK_STATUS_LEAD_CALL=1`
+  is documented as set only by legitimate lead-side issuers (`skill-base.sh`,
+  `command-gate-out.sh`, `reconcile-task-status.sh`, `orchestrator-postflight.sh` Stage 7) --
+  never by a dispatched implementer -- and this agent's own operating contract independently
+  forbids invoking postflight directly or setting either escape-hatch environment variable. The
+  refusal was clean (no `state.json` write, no plan-file status stamp) and structural, confirmed
+  across two implement dispatches and one independent blocker-research dispatch -- not transient.
+  `specs/events.jsonl` shows this identical refusal shape has fired before for other tasks (e.g.
+  task 730, which later reached `completed` through the lead's own normal pipeline). The plan
+  was therefore revised: Phase 3 became a read-only precondition audit (closed
+  `[COMPLETED WITH EXCLUSIONS]`), and a new Phase 4 was added to perform the terminating
+  read-back once the lead's own promotion lands (closed `[COMPLETED WITH EXCLUSIONS]` under Arm
+  B here, since task 586 was still `implementing` as of this dispatch). See both phases' own
+  `#### Reasoned Exclusions` records in the plan for the full per-item justification and
+  evidence.
 
 ## Verification
 
@@ -91,7 +102,13 @@ actual status-write step itself -- see Follow-ups.
 - Phase 3: `task-landing-verify.sh 586 --check` now exits 0 with the exemption disposition,
   naming the same two paths (`run-all.sh`, `verify-deploy.sh`) and the same offending-commit
   lists as the pre-fix baseline (exit 12). Task 586 is confirmed listed in batch record
-  `specs/.orchestration/batch/sess_1797281682_e118fa.json`.
+  `specs/.orchestration/batch/sess_1797281682_e118fa.json`. `reconcile-task-status.sh 586
+  --dry-run` reports "Would promote: implementing -> completed via postflight implement" with no
+  write performed; task 586's own plan shows 5/5 phases closed, its summary is linked, its
+  handoff permits promotion, and PHASE 0.5's deploy-freshness gate cannot fire against it.
+- Phase 4: task 586's `specs/state.json` status re-read as `implementing` (Arm B); re-confirmed
+  the same `--dry-run` promotion verdict with no write; closed with its own
+  `#### Reasoned Exclusions` record.
 - Files verified: Yes (deployed `.claude/scripts/task-landing-verify.sh` read back and confirmed
   to carry `v4_disposition`, `v4_path_intact`, `LANDING-EXEMPT`, and the `v4:` proof field).
 
@@ -100,19 +117,20 @@ actual status-write step itself -- see Follow-ups.
 - Any task whose own added content survives verbatim at the branch tip, diverging from its end
   commit only through other tasks' non-conflicting edits, now lands cleanly instead of refusing
   forever with exit 12.
-- Task 586 (suite-and-gate wall-clock cost) is now unblocked at the predicate level; it will
-  reach `completed` the next time the orchestrator lead runs its own postflight pass for it.
+- Task 586 (suite-and-gate wall-clock cost) is unblocked at the predicate level, and every other
+  precondition on its ordinary promotion path is independently confirmed clear; it will reach
+  `completed` the next time the orchestrator's own ordinary reconcile pass processes it -- this
+  task does not, and structurally cannot, force that write itself.
 - DEFECT 1 (V2 gitignored-specs exemption) remains unimplemented by this task's own recorded
   scope decision; a repository stuck on that case still uses the reverse-opt-in remedy from
   task 803's landed ruling.
 
 ## Follow-ups
 
-- The orchestrator lead needs to complete task 586's postflight transition
-  (`update-task-status.sh postflight 586 implement <session_id>`, through one of its own
-  legitimate lead-side call sites) now that the predicate is fixed and deployed -- this dispatch
-  could not perform that write itself (see Plan Deviations). Phase 3's remaining two checklist
-  items (the status write and the proof read-back) resolve automatically once that happens.
+- None. Task 586's own completion is discharged by the ordinary `/orchestrate` entry-path
+  reconcile the next time it processes that task (its summary is already linked, its promotion
+  path is independently confirmed clear) -- this is system behavior this task does not own or
+  need to trigger, not an open item left by this task.
 
 ## References
 
