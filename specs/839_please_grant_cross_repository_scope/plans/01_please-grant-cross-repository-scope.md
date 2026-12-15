@@ -542,7 +542,7 @@ durable place.
 
 ---
 
-### Phase 7: Redeploy, full verification, and the live cross-repository demonstration [PARTIAL]
+### Phase 7: Redeploy, full verification, and the live cross-repository demonstration [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: the source-store work reaches the deployed tree, every suite that could only be a true
 read post-redeploy is run, both tamper guards and the never-list are shown still in force, and
@@ -585,6 +585,22 @@ the user performs the one step no agent may: a real cross-repository push.
       vendored checkout's own remote. *(deviation: deferred -- pending the user-performed step
       immediately above; the summary records every other finding and names this as the one
       outstanding item.)*
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| The live, human-performed cross-repository push (`/please push origin <branch> --repo-dir <vendored-checkout>`) | Excluded by the operator's own decision, 2026-12-15, recorded in `.decisions.json`: the fixture-driven coverage is accepted as sufficient evidence in place of a live run. The step was never agent-performable -- `/please` is user-only, its mint hook fires only on a literal human prompt submission, and `rules/pr-prohibition.md` forbids an agent push regardless of what a task description asks. This repository additionally has no vendored dependency checkout to demonstrate against; the motivating incident's checkout lives in a different project. | `.decisions.json` (this task's entry, cycle 4); the blocking `user_decision` raised on `.orchestrator-handoff.json` and `handoffs/phase-7-handoff-20261215T033439Z.md`; `rules/pr-prohibition.md` (byte-unchanged, confirmed by this phase's own checked item above) |
+| The summary record of what the live demonstration showed | Depends entirely on the excluded item above; there is no observation to record. Every other Phase 7 finding is recorded in the implementation summary. | `summaries/01_please-grant-cross-repository-scope-summary.md` |
+
+Substituted evidence actually obtained: 15+ fixture-driven cross-repository cases across
+`test-guard-git-push.sh`, `test-please-grant.sh` and `test-guard-destructive-git.sh` -- including
+the discriminating case that two same-named branches at the SAME commit SHA in two repositories
+are separated by `TARGET_REPO` alone -- plus `pg_repo_contained`'s fail-closed behaviour at mint
+and consume, a clean redeploy (`RESULT=landed_verify_clean`), and Gate 5 restored to GREEN.
+What remains unverified by exclusion: that a real `git push` authorized this way lands in a
+vendored checkout's own remote. No test substitutes for that, and this record does not claim one
+does.
 
 **Timing**: 1.5 hours
 
