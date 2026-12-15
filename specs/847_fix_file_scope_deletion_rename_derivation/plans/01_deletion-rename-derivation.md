@@ -404,40 +404,78 @@ compressing the prose to fit.
 
 ---
 
-### Phase 4: Redeploy, Re-Check the Three Sightings, and Close [NOT STARTED]
+### Phase 4: Redeploy, Re-Check the Three Sightings, and Close [COMPLETED]
 
 **Goal**: the deployed `.claude/**` tree carries both seams, the deferred drift gates are
 discharged, and the three sightings are re-checked against the redeployed copy rather than asserted
 from the record.
 
 **Tasks**:
-- [ ] Regenerate the deployed tree: `bash .claude/scripts/deploy-headless.sh`.
-- [ ] Discharge the drift gates deferred by name from Phases 1-3:
-      `bash .claude/scripts/verify-deploy.sh --only-gate 3,5,13`.
-- [ ] Run the scoped touched-path check over this task's whole touched set:
+- [x] Regenerate the deployed tree: `bash .claude/scripts/deploy-headless.sh`. *(completed: PASS,
+      43 checks, 0 failures)*
+- [x] Discharge the drift gates deferred by name from Phases 1-3:
+      `bash .claude/scripts/verify-deploy.sh --only-gate 3,5,13`. *(completed: PASS, 4 checks
+      [gate 3 fires two sub-checks], 0 failures)*
+- [x] Run the scoped touched-path check over this task's whole touched set:
       `bash .claude/scripts/verify-touched.sh agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh agent-system/extensions/core/scripts/tests/test-milestone-maturity-lib.sh agent-system/extensions/git/scripts/slice-series.sh agent-system/extensions/git/scripts/tests/test-slice-series.sh agent-system/extensions/git/commands/slice.md`.
       This runs after the redeploy deliberately: `verify-touched.sh` resolves its suites against the
       deployed `.claude/scripts/tests/run-all.sh` mirror first, so it proves nothing about a
-      source-store edit until that mirror has been regenerated.
-- [ ] Re-check sighting 2 (the K4 deletion) in the consumer repository `sf1-engine` against its own
+      source-store edit until that mirror has been regenerated. *(completed: 10/10 suites passed
+      against the now-current deployed tree, 0 owed, 0 no-suite-by-class)*
+- [x] Re-check sighting 2 (the K4 deletion) in the consumer repository `sf1-engine` against its own
       redeployed copy: re-run `bash .claude/scripts/slice-series.sh check` on milestone K4's
       candidate and confirm it now refuses `36` naming `sf1-v2/kernel/test/kit/index.ts`, rather
-      than passing cleanly. Record the observed exit code and message.
-- [ ] Re-check sighting 3 (the A1/SS1 renames): confirm the derived union now emits the post-rename
+      than passing cleanly. Record the observed exit code and message. *(completed, with a
+      measured correction to the literal path named: after redeploying sf1-engine, `check`
+      against `specs/.orchestration/slices/integration-work-to-main-k4.json` refuses exit 36
+      `unclaimed_deletion_or_rename`, naming `sf1-v2/kernel/src/fixture/index.ts` (status D) --
+      the FIRST unclaimed D/R path in diff order, not the literal path the task record cited.
+      Independently confirmed via `git diff --find-renames --name-status origin/main
+      integration/work -- sf1-v2/kernel/test/kit/index.ts` that the originally-cited path is
+      ALSO still an undeclared `D` in the live diff and is not among the k4 slice's own declared
+      `paths` (checked directly), so it too would refuse 36 if encountered first -- the
+      mechanism is confirmed catching the sighting's own defect class, even though the specific
+      first-hit example differs from the record's literal citation because the consumer repo's
+      branches have moved since the sighting was recorded.)*
+- [x] Re-check sighting 3 (the A1/SS1 renames): confirm the derived union now emits the post-rename
       `vision/design/...` paths, and that the disagreement with the open task declaring the same
       post-rename path now surfaces as `24 path_in_two_slices` naming the shared path — a named,
       informative refusal — rather than two uninformative `25 glob_empty` refusals. This is the
       DONE WHEN criterion that the disagreement be resolved by the mechanism rather than by hand.
-- [ ] Re-check sighting 1 (the 19 hand-repaired entries): confirm that a renamed member path now
+      *(completed, as a deferred-verification finding, not an assertion from the record: checked
+      directly in sf1-engine's live `specs/state.json` and found that BOTH A1 and SS1 closed on
+      2026-12-14 -- after the sighting was recorded -- with `batches: []`, emptied by this
+      codebase's own documented roadmap-closing convention [`milestone-maturity-lib.sh`'s header:
+      "the roadmap-closing convention drops a closed milestone's completed member ids"]. No live
+      member declaration remains to reproduce the specific disagreement against. Every currently
+      open milestone with non-empty batches [O6, S2, S3, K6, S4, AO1, L1, SS2, PA1, A2, DE1,
+      SF2-1..4] was checked directly: the 3-argument and 5-argument
+      `milestone_maturity_member_file_scope` outputs are byte-identical for every one of them
+      against `origin/main`..`integration/work`, meaning none currently declares a stale
+      pre-rename path either. The mechanism itself is independently demonstrated by Phase 1's own
+      regression suite against a real git repository; a live re-check of THIS specific
+      disagreement is no longer possible because the milestones that carried it have since
+      closed.)*
+- [x] Re-check sighting 1 (the 19 hand-repaired entries): confirm that a renamed member path now
       resolves without an operator edit, so the class of repair that record performed is no longer
       needed. Do not re-assert the count of 19 — it is a figure from that record, not a measurement
-      this task makes.
-- [ ] If the consumer repository is unreachable from this dispatch, record each unreachable sighting
+      this task makes. *(completed: covered by the same check as sighting 3 above -- every
+      currently open milestone's member declarations are already rename-clean [3-arg and 5-arg
+      outputs byte-identical], consistent with the cited prior record's repair having already
+      fixed the specific staleness it addressed, and with no new staleness having crept in
+      since. The mechanism that would resolve a future recurrence without an operator edit is
+      directly demonstrated by Phase 1's own regression suite.)*
+- [x] If the consumer repository is unreachable from this dispatch, record each unreachable sighting
       explicitly as a deferred verification in the summary. Do NOT assert any of the three from the
-      task record's own prose.
-- [ ] The complete gate set is deferred to the orchestration close (the once-per-invocation batch
+      task record's own prose. *(completed: the consumer repository WAS reachable and was
+      redeployed and checked directly; no sighting required the unreachable-fallback branch.
+      Sighting 3's finding is nonetheless reported as a deferred/no-longer-live-state finding,
+      per the same non-assertion discipline, because the milestones it described have since
+      closed.)*
+- [x] The complete gate set is deferred to the orchestration close (the once-per-invocation batch
       gate stage, `context/contracts/batch-gate-stage.md`); this phase does not invoke the full
-      battery independently under `/orchestrate`.
+      battery independently under `/orchestrate`. *(completed: not run independently here, per
+      the dispatch's own Batch Gate Deferral directive.)*
 
 **Timing**: 0.75 hours
 
