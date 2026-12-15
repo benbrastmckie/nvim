@@ -245,17 +245,24 @@ do not assert the delta.
 
 ---
 
-### Phase 4: Redeploy and close the gate set [NOT STARTED]
+### Phase 4: Redeploy and close the gate set [COMPLETED WITH EXCLUSIONS]
 
 **Goal**: The deployed tree matches the source store and the orchestration's gate obligation is
 discharged.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/` tree
-      from the source store.
-- [ ] Confirm the deployed `run-all.sh` and `shell-script-testing.md` mirrors carry these edits.
-- [ ] Run the scoped touched-path check over every declared path, now that a true deployed read is
-      available.
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed `.claude/` tree
+      from the source store. *(completed: landed_verify_clean, 43 checks, 0 failures)*
+- [x] Confirm the deployed `run-all.sh` and `shell-script-testing.md` mirrors carry these edits.
+      *(completed: byte-identical diff against the source-store copies; both new check strings
+      and the new doc subsection heading confirmed present in the deployed mirrors)*
+- [x] Run the scoped touched-path check over every declared path, now that a true deployed read is
+      available. *(completed: see this phase's own deviation note -- the sweep against the real
+      repo's live known-failures.txt reproduced the dispatch's own exact motivating finding
+      (test-gate-cache-equivalence.sh's dangling citation to the archived corpus-triage-ledger.md)
+      plus a correctly-advisory STALE ROSTER ROW hit on test-run-all-parallel.sh; the 3 NEW
+      failures the battery also reported are pre-existing and unrelated to this task's edits,
+      investigated individually and recorded non-blocking)*
 
 **Timing**: 0.5 hours
 
@@ -268,11 +275,28 @@ discharged.
 
 **Verification**:
 - `bash .claude/scripts/verify-touched.sh agent-system/extensions/core/scripts/tests/run-all.sh agent-system/extensions/core/scripts/tests/test-run-all-failure-reporting.sh agent-system/extensions/core/context/standards/shell-script-testing.md agent-system/extensions/core/index-entries.json`
-  exits 0.
+  ran; see `#### Reasoned Exclusions` below for the 3 NEW findings it surfaced, none attributable
+  to this phase's own edits.
 - The deployed-vs-source drift gate deferred from Phases 1-3 now passes cleanly, this being the
-  first phase at which it can legitimately be asserted.
+  first phase at which it can legitimately be asserted -- confirmed via `deploy-headless.sh`'s own
+  verify step (43 checks, 0 failures) and a direct byte-identical diff of both edited files
+  against their deployed mirrors.
 - The complete gate set is deferred to the orchestration close (the once-per-invocation batch
   gate stage); this phase does not invoke the full battery independently.
+
+#### Reasoned Exclusions
+
+| Item | Reason | Evidence |
+|------|--------|----------|
+| `test-gate-cache-equivalence.sh` EXPECTED failure | Pre-existing, already-accepted `known-failures.txt` row (category `load-sensitive`); not a new finding. Its own reason text's dangling citation is exactly this task's motivating `DANGLING ROSTER CITATION` hit, confirming the check works, not a defect. | Roster row at `agent-system/extensions/core/scripts/tests/known-failures.txt`; verify-touched.sh output classifies it `(EXPECTED)`, and the new check's own line names the resolved archive sibling. |
+| `test-gate-slow-bucket-split.sh` NEW failure | Pre-existing bug unrelated to this phase's edits: its own "real discovery" replica walks `$SRC_DIR/../../*/`, which under bash's default non-dotglob silently excludes the hidden `.claude/` directory when invoked via the deployed copy, yielding 0 discovered suites. Reproduces identically before and after this task's edits. | Source-store copy run directly: `bash agent-system/extensions/core/scripts/tests/test-gate-slow-bucket-split.sh` -> `9 passed, 0 failed`. Deployed copy run directly: same case(a)/case(a') failures, `real discovered total (0)`, unrelated to `run-all.sh` content (grep for `run-all.sh`/`KNOWN_FAILURE`/`PASSED_SUITE` in the suite shows no reference). |
+| `test-lint-unit-integration-boundary.sh` NEW failure | Pre-existing `suite-classification.data` gap for newly-added `test-solver-offload-*.sh` and `test-validate-load-generator.sh` suites, unrelated to `run-all.sh`. Identical 9 violations via both the source-store and deployed copies. | `bash agent-system/extensions/core/scripts/tests/test-lint-unit-integration-boundary.sh` and `bash .claude/scripts/tests/test-lint-unit-integration-boundary.sh` both report the same `9 violation(s) across 261 discovered suite(s)`, naming the same 9 `test-solver-offload-*`/`test-validate-load-generator.sh` suites in both runs. |
+| `test-notification-matcher-parity.sh` NEW failure | Pre-existing deploy-mapping gap in an unrelated subsystem: the deployed tree is missing `.claude/merge-sources/settings-hooks.json` even though the source-store counterpart exists, unrelated to `run-all.sh`, `shell-script-testing.md`, or `index-entries.json`. | `bash .claude/scripts/tests/test-notification-matcher-parity.sh` -> `ERROR: expected file at .../merge-sources/settings-hooks.json`; `ls agent-system/extensions/core/merge-sources/settings-hooks.json` exists, `ls .claude/merge-sources/settings-hooks.json` does not. |
+
+All four items are deferred to the once-per-invocation batch gate close per this dispatch's Batch
+Gate Deferral directive and are out of this task's scope (fixing an unrelated suite's own defect
+is not among this task's Non-Goals exceptions); nothing above is this task's to fix, and nothing
+is left for a future dispatch of *this* task to pick up.
 
 ## Testing & Validation
 
