@@ -157,8 +157,8 @@
       "next_artifact_number": 2,
       "route_verdict_usage": {
         "research_rounds": 0,
-        "overrides": 1,
-        "consumed_seq": 1
+        "overrides": 2,
+        "consumed_seq": 2
       },
       "file_scope": [
         ".claude-extensions.json",
@@ -9288,12 +9288,18 @@
     }
   ],
   "roadmap_previous_batch": {
-    "session_id": "sess_1797292372_cc5551",
-    "recorded_at": "2026-12-15T01:17:27Z",
+    "session_id": "sess_1797299369_3ca411",
+    "recorded_at": "2026-12-15T03:50:42Z",
     "tasks": [
       {
-        "number": 764,
-        "title": "Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 attribution and V4 blob-equality predicates",
+        "number": 839,
+        "title": "Thread a target-repository argument through both halves of the /please grant mechanism, so a grant can authorize an action in a repository other than the one it was minted from",
+        "outcome": "completed",
+        "milestone": null
+      },
+      {
+        "number": 841,
+        "title": "update_task_status_no_op_branch_silent_write_failure",
         "outcome": "completed",
         "milestone": null
       }
@@ -9301,7 +9307,7 @@
     "milestones": [],
     "route_verdicts": [
       {
-        "task": 764,
+        "task": 841,
         "verdict": "light_plan",
         "phase": "research",
         "from_group": "plan",
@@ -9309,7 +9315,7 @@
         "disposition": "accepted"
       },
       {
-        "task": 764,
+        "task": 841,
         "verdict": "implement",
         "phase": "plan",
         "from_group": "implement",
