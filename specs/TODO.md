@@ -103,7 +103,7 @@ next_project_number: 861
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 833 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-846 [RESEARCHED] — Create a /fix command and skill that fixes what a run left...
+846 [PLANNING] — Create a /fix command and skill that fixes what a run left...
 641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
   └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
 
@@ -114,9 +114,9 @@ next_project_number: 861
 
 ### Agent System Git Surface
 
-847 [RESEARCHED] — Capture deletions and rename pairs when a milestone's member...
+847 [PLANNING] — Capture deletions and rename pairs when a milestone's member...
 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
-855 [PLANNING] — Demote /slice's local greenness check from default to opt-in
+855 [PLANNED] — Demote /slice's local greenness check from default to opt-in
   └─ 856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
     └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
@@ -308,7 +308,7 @@ DONE WHEN
 
 ### 856. Record a CI tracker when a slice opens and reconcile its conclusion at the continue step
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #855 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #855 (planned)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 855
@@ -350,11 +350,12 @@ DONE WHEN
 ---
 
 ### 855. Demote /slice's local greenness check from default to opt-in
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
 - **Research**: [855_slice_local_greenness_opt_in/reports/01_slice-local-greenness-opt-in.md]
+- **Plan**: [855_slice_local_greenness_opt_in/plans/01_slice-local-greenness-opt-in.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
@@ -479,7 +480,7 @@ Evidence: iss_1797007569283_iLgXGg (operator intervention, costly).
 ---
 
 ### 850. Give a human-discharged blocker a route back to dispatch that is not a forcing flag
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: orchestrate-triage
 - **Dependencies**: None
@@ -524,7 +525,7 @@ Evidence: iss_1797223906791_QXzeEu (dependency-defect, blocking).
 
 ### 847. Capture deletions and rename pairs when a milestone's member file_scope is derived and validated
 - **Effort**: 3 hours
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None

@@ -1,0 +1,27 @@
+{
+  "task_number": 855,
+  "phase": "plan",
+  "status": "planned",
+  "phases_completed": 0,
+  "phases_total": 4,
+  "summary": "Authored a light-tier 4-phase plan demoting /slice's local greenness verdict behind a --local-greenness opt-in flag. Phase 1 covers six edit sites in agent-system/extensions/git/commands/slice.md (frontmatter grant + argument-hint, the argument-parsing strip step, and four text/control-flow sites); Phase 2 extends test-slice-greenness.sh with static assertions over the command file under a declared source-store true-read; Phase 3 corrects the contract doc and reviews its two registration descriptions; Phase 4 redeploys and defers the full gate set to the orchestration close. Plan-time re-read found a third stale greenness promise the research report did not enumerate, at commands/slice.md:619-621, and scoped it in with an explicit ruling that it is separate from the STEP 4 forecast block the dispatch protects.",
+  "blockers": [],
+  "artifacts": [
+    {
+      "type": "plan",
+      "path": "specs/855_slice_local_greenness_opt_in/plans/01_slice-local-greenness-opt-in.md",
+      "summary": "Light-tier 4-phase plan: command-file flag gating, test-suite assertions, contract-doc and registration review, redeploy and verify."
+    }
+  ],
+  "next": {
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report whose every line citation re-verified at plan time; no further research, revision, or division needed.",
+    "evidence": [
+      "all research line citations re-verified exact at a3b2674d8 with zero drift",
+      "a third stale greenness promise the report missed (commands/slice.md:619-621) was found and scoped in with an explicit in/out ruling against the protected STEP 4 forecast block",
+      "validate-artifact.sh passes with one advisory light-tier size warning",
+      "plan-file-scope-harvest.sh harvests all six real paths plus the __WHOLE_TREE__ sentinel cleanly"
+    ]
+  },
+  "dispatch_seq": 9
+}

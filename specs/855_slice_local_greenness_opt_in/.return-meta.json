@@ -1,39 +1,32 @@
 {
-  "status": "researched",
-  "dispatch_seq": 6,
+  "status": "planned",
   "artifacts": [
     {
-      "type": "report",
-      "path": "specs/855_slice_local_greenness_opt_in/reports/01_slice-local-greenness-opt-in.md",
-      "summary": "Confirms the two slice-greenness.sh call sites in commands/slice.md (STEP 5 item 4, STEP 6 bullet), the --plan/--skip-review argument-parsing convention to extend, the STEP 3 text fork needed, a pre-existing allowed-tools grant gap, and the slice-greenness-check.md contract doc that will go stale alongside."
-    }
-  ],
-  "next_steps": "Run /orchestrate 855 to create implementation plan",
-  "metadata": {
-    "session_id": "sess_1797321344_ddafec_855",
-    "agent_type": "general-research-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "research", "general-research-agent"]
-  },
-  "memory_candidates": [
-    {
-      "content": "In this repo's git extension, commands/slice.md's own allowed-tools frontmatter can silently omit a script the command's own STEP prose already calls unconditionally (confirmed: slice-greenness.sh was never granted despite STEP 5/STEP 6 calling it) -- worth a quick allowed-tools-vs-call-site cross-check whenever touching a command file that gains or keeps a scripted call site.",
-      "category": "PATTERN",
-      "source_artifact": "specs/855_slice_local_greenness_opt_in/reports/01_slice-local-greenness-opt-in.md",
-      "confidence": 0.7,
-      "suggested_keywords": ["allowed-tools", "slice.md", "frontmatter", "tool-grant-gap", "slice-greenness"]
-    },
-    {
-      "content": "commands/slice.md's established pattern for adding a new opt-in CLI flag: extend the single 'Argument parsing (before STEP 1)' paragraph with one more as-its-own-word strip step (ordered after the prior flags, before the free-text fallback), and add the token to the argument-hint frontmatter string -- this is the one sanctioned parsing shape; a second parsing mechanism is explicitly disallowed by the command's own convention.",
-      "category": "PATTERN",
-      "source_artifact": "specs/855_slice_local_greenness_opt_in/reports/01_slice-local-greenness-opt-in.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["slice.md", "argument-parsing", "flag-convention", "command-design"]
+      "type": "plan",
+      "path": "specs/855_slice_local_greenness_opt_in/plans/01_slice-local-greenness-opt-in.md",
+      "summary": "Light-tier 4-phase plan demoting /slice's local greenness verdict behind a --local-greenness opt-in flag: one command-file phase covering six edit sites, a test-suite phase, a contract-doc/registration-review phase, and a redeploy-and-verify phase."
     }
   ],
   "next": {
-    "verdict": "light_plan",
-    "rationale": "Self-contained prose/control-flow edit confined to one command file, one test file, and one contract doc, with the behavioral script itself confirmed untouched -- no deep architectural uncertainty left to resolve, but several concrete call-site/text-fork decisions (STEP 3 branch fork, STEP 5/STEP 6 gating, flag name, allowed-tools fix, contract-doc scope) are worth a short plan to sequence rather than skipping straight to implementation.",
-    "evidence": ["two call sites fully located and quoted", "argument-parsing convention identified and confirmed reusable with no second shape needed", "slice-greenness.sh confirmed to need zero code changes", "one pre-existing out-of-description-scope defect (allowed-tools gap) and one adjacent doc (contract) surfaced that the plan should explicitly scope in or out"]
-  }
+    "verdict": "implement",
+    "rationale": "Plan is fully scoped against a stable research report whose every line citation re-verified at plan time; no further research, revision, or division needed.",
+    "evidence": [
+      "all research line citations re-verified exact at a3b2674d8 with zero drift",
+      "a third stale greenness promise the report missed (commands/slice.md:619-621) was found and scoped in with an explicit in/out ruling against the protected STEP 4 forecast block",
+      "validate-artifact.sh passes with one advisory light-tier size warning",
+      "plan-file-scope-harvest.sh harvests all six real paths plus the __WHOLE_TREE__ sentinel cleanly"
+    ]
+  },
+  "next_steps": "Run /orchestrate 855 to execute the plan",
+  "phase_count": 4,
+  "estimated_hours": 4,
+  "dependency_waves": [[1], [2, 3], [4]],
+  "memory_candidates": [],
+  "metadata": {
+    "session_id": "sess_1797321344_ddafec_855",
+    "agent_type": "planner-agent",
+    "delegation_depth": 1,
+    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+  },
+  "dispatch_seq": 9
 }
