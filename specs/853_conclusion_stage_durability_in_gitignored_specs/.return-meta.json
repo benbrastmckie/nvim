@@ -1,40 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/853_conclusion_stage_durability_in_gitignored_specs/plans/01_conclusion-stage-durability-honesty.md",
-      "summary": "Light-tier two-phase plan: correct the durability overclaims in conclusion-stage.md Steps 4b/4c plus three format files and repair the coupled index-entries.json line_count, then redeploy and close."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a stable research report; every edit site was re-confirmed live at plan time and no further research, revision, or division is needed.",
-    "evidence": [
-      "all four edit sites re-read live at plan time; a third 'never gitignored' file (dispatch-metrics.md) found by grep and folded in",
-      "suite_selection_select run once over the whole declared path set, yielding the 15-suite Tier Justification list",
-      "plan-file-scope-harvest.sh returns all five real paths plus __WHOLE_TREE__ with no refusal warnings"
-    ]
-  },
-  "research_path": "specs/853_conclusion_stage_durability_in_gitignored_specs/reports/01_conclusion-stage-gitignored-durability.md",
-  "phase_count": 2,
-  "estimated_hours": 1.5,
-  "dependency_waves": 2,
-  "next_steps": "Run /orchestrate 853 to execute the plan",
-  "memory_candidates": [
-    {
-      "content": "Editing any context document under agent-system/extensions/<ext>/context/ moves that entry's line_count in the extension's source index-entries.json, and check-extension-docs.sh Rule R treats a mismatch as a hard FAIL (INDEX_TRUTH_GATE_MODE defaults to 'hard'), so the repair belongs in the SAME phase as the edit, not a later reconciliation phase. generate-context-line-counts.sh provides a narrowed '--write --only PATH[,...]' form built for exactly the shared-working-tree concurrent-sibling case: the default full-corpus --write would sweep a sibling task's unrelated index drift into the same commit. Separately, deploy-headless.sh itself runs the FULL-corpus --write before every deploy, so any redeploy phase must review git status --short afterward and stage nothing outside its own declared paths.",
-      "category": "PATTERN",
-      "source_artifact": "specs/853_conclusion_stage_durability_in_gitignored_specs/plans/01_conclusion-stage-durability-honesty.md",
-      "confidence": 0.85,
-      "suggested_keywords": ["line_count", "index-entries", "coupled-generated-surface", "deploy-headless", "concurrent-siblings", "narrowed-write"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1797321344_ddafec_853",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1797321344_ddafec",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 8
+  "dispatch_seq": 11
 }

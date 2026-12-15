@@ -19,12 +19,19 @@ specs/events.jsonl
 
 Repo-root-relative, sibling to `specs/state.json` and `specs/TODO.md`.
 
-## Lazy Creation and Never-Gitignored
+## Lazy Creation and Gitignore Posture
 
 - The file is **not** pre-created. It comes into existence the first time
   `scripts/events-append.sh` is invoked.
-- Once created, it is a normal tracked file and is **never gitignored**. It accumulates for the
-  lifetime of the repository.
+- Once created, it is a normal tracked file under the default and ephemeral-class-only postures,
+  and is **never gitignored** in either of those. It accumulates for the lifetime of the
+  repository under those postures. Under the whole-tree `specs/` gitignore opt-in, however,
+  `events.jsonl` itself is gitignored too — a parent-directory exclusion at the repo root cannot
+  be re-included by this file's own, narrower nested status, so the "never gitignored" claim does
+  not hold there; the line is still appended to disk, but git preserves none of it. See
+  `context/standards/orchestrator-runtime-files.md`'s "Ignore Posture for `specs/`" and
+  "Durability of an ignored `specs/` tree" sections for the full posture split and its durability
+  consequence.
 - Both helper scripts (`events-append.sh`, `events-query.sh`) must tolerate the file's absence:
   the append helper creates it lazily; the query helper returns an empty result set and exits 0
   (never an error) when the file does not exist yet.

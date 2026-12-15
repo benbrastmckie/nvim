@@ -19,8 +19,11 @@ from the orchestrator's own recollection of the run:
   as task directories by this stage.
 
 Only channel (a) executes anything. Channels (b) and (c) append their classified proposals,
-with citations, to the durable evidence store (see "The Executable Stage Body" below) and do
-nothing else — no dispatch, no task creation, no `specs/state.json` write. Channel (a) fires
+with citations, to the evidence store under `specs/` (see "The Executable Stage Body" below) and
+do nothing else — no dispatch, no task creation, no `specs/state.json` write. That store is
+durable in the git-history-backed sense under the default tracked posture, and local-disk-only
+under the whole-tree `specs/` gitignore opt-in; see Steps 4b/4c below for the exact guarantee
+each posture provides. Channel (a) fires
 **only** on its own separate, explicit user approval, and no channel may fire on another
 channel's approval. This invariant is the stage's load-bearing acceptance claim and is proven
 mechanically, not only stated in prose — see "The Approval Ledger" below and
@@ -196,9 +199,12 @@ Executable Stage Body") is that contract's documented conclusion-stage caller.
 
 ## Relationship to the Approval Ledger
 
-The per-channel approval gate described above is backed by a durable ledger, written and read by
+The per-channel approval gate described above is backed by a ledger, written and read by
 `scripts/orchestrate-conclusion-aggregate.sh`'s `--record-approval` / `--check-approval` pair: one
-record per channel per invocation, under `specs/.orchestration/`. `--check-approval` is the one
+record per channel per invocation, under `specs/.orchestration/`. That path is itself under
+`specs/`, so the ledger carries the same two-class durability split as the evidence store above:
+git-history-backed under the default tracked posture, local-disk-only under the whole-tree
+`specs/` gitignore opt-in. Either way, within this working copy, `--check-approval` is the one
 deliberate fail-closed guard in this codebase's otherwise fail-open posture — an absent record, a
 `no`, or a malformed ledger all read as **not approved**, never as approved by default. See that
 script's own header comment for the full CLI contract; this section exists only to state that the
@@ -346,6 +352,19 @@ a proposal's `suggested_channel_hints` (the Hint-Versus-Decision Rule above). Th
 consumed later, deliberately and in batches, by `/telemetry --meta` — never dispatched or acted on
 by this stage itself.
 
+**What the `git-commit-scoped.sh` call above actually guarantees.** In a repository that keeps
+`specs/` tracked (the default posture), that call lands a real commit and the evidence is
+git-history-backed from that point on. In a repository that applies the whole-tree `specs/`
+gitignore opt-in, the call above reliably exits 8 or 9 — every positive pathspec under `specs/`
+is gitignored, so there is nothing to stage — and reports a correctly-classified no-op rather
+than landing a commit. This is expected and benign, a direct consequence of that repository's
+own posture choice, never a defect in this step. In that posture, the persistence this step
+actually provides is the immediately-preceding, unconditional `events-append.sh` disk write:
+the line is on disk and discoverable by `/telemetry --meta` from this same working copy, but it
+is not preserved by git and does not survive the loss of this working copy. See
+`context/standards/orchestrator-runtime-files.md`'s "Durability of an ignored `specs/` tree"
+section for the full posture/durability account this paragraph summarizes.
+
 ### Step 4c — Channel (c) recording: follow-up-task evidence
 
 No gate: recording has no consequence to approve. When channel (c) ended up with at least one
@@ -375,6 +394,19 @@ A channel (c) with zero classified proposals is skipped entirely — no event li
 task is created, no task directory is populated, and `specs/state.json` is not written. This
 evidence is consumed later, deliberately and in batches, by `/telemetry --meta` — never created as
 a child task by this stage itself.
+
+**What the `git-commit-scoped.sh` call above actually guarantees.** In a repository that keeps
+`specs/` tracked (the default posture), that call lands a real commit and the evidence is
+git-history-backed from that point on. In a repository that applies the whole-tree `specs/`
+gitignore opt-in, the call above reliably exits 8 or 9 — every positive pathspec under `specs/`
+is gitignored, so there is nothing to stage — and reports a correctly-classified no-op rather
+than landing a commit. This is expected and benign, a direct consequence of that repository's
+own posture choice, never a defect in this step. In that posture, the persistence this step
+actually provides is the immediately-preceding, unconditional `events-append.sh` disk write:
+the line is on disk and discoverable by `/telemetry --meta` from this same working copy, but it
+is not preserved by git and does not survive the loss of this working copy. See
+`context/standards/orchestrator-runtime-files.md`'s "Durability of an ignored `specs/` tree"
+section for the full posture/durability account this paragraph summarizes.
 
 ### Step 5 — Roadmap update
 

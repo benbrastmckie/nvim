@@ -1,7 +1,7 @@
 # Implementation Plan: Task #853
 
 - **Task**: 853 - Conclusion stage durability in gitignored specs
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 1.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/853_conclusion_stage_durability_in_gitignored_specs/reports/01_conclusion-stage-gitignored-durability.md
@@ -62,42 +62,43 @@ changes) is a non-goal above. The two dispatch-flagged carried lines:
 | 1 | 1 | -- |
 | 2 | 2 | 1 |
 
-### Phase 1: Correct the Durability Overclaims at All Four Document Sites [NOT STARTED]
+### Phase 1: Correct the Durability Overclaims at All Four Document Sites [COMPLETED]
 
 **Goal**: Every prose site that overstates git-backed durability states the posture-conditional
 truth instead, and `index-entries.json` stays truthful about the edited files.
 
 **Tasks**:
-- [ ] Re-read each target immediately before editing (shared tree, concurrent sibling task 855).
-- [ ] `conclusion-stage.md` Steps 4b/4c: add one shared paragraph after the two steps (identical
+- [x] Re-read each target immediately before editing (shared tree, concurrent sibling task 855). *(completed)*
+- [x] `conclusion-stage.md` Steps 4b/4c: add one shared paragraph after the two steps (identical
       in shape) stating that under the whole-tree `specs/` gitignore opt-in this commit call
       reliably exits 8 or 9 (V13) rather than landing a commit — expected and benign, a
       consequence of that repository's own configuration, never a defect in this stage — and that
       the persistence the step actually provides there is the immediately-preceding,
       unconditional `events-append.sh` disk write. Cross-reference
       `context/standards/orchestrator-runtime-files.md`'s "Durability of an ignored `specs/` tree"
-      section by name rather than restating it. Leave both shell blocks byte-identical.
-- [ ] `conclusion-stage.md` "The Evidence Base" and "Relationship to the Approval Ledger":
+      section by name rather than restating it. Leave both shell blocks byte-identical. *(completed)*
+- [x] `conclusion-stage.md` "The Evidence Base" and "Relationship to the Approval Ledger":
       replace unqualified "durable" with the two named durability classes (git-history-backed
       under the default tracked posture; local-disk-only under the whole-tree opt-in), noting the
-      approval ledger under `specs/.orchestration/` is subject to the same posture.
-- [ ] `formats/issue-log.md`, `formats/events-format.md`, `formats/dispatch-metrics.md`: make each
+      approval ledger under `specs/.orchestration/` is subject to the same posture. *(completed: applied to the Overview's "durable evidence store" phrase, the section that introduces the evidence-store concept, plus the Relationship to the Approval Ledger section)*
+- [x] `formats/issue-log.md`, `formats/events-format.md`, `formats/dispatch-metrics.md`: make each
       "it is a normal tracked file and is **never gitignored**" sentence posture-conditional (true
       under the default and ephemeral-class-only postures; false under the whole-tree opt-in,
       where a parent-directory exclusion cannot be re-included by a narrower nested rule), citing
       `orchestrator-runtime-files.md`'s Ignore Posture and Verification sections. Apply one
       consistent treatment of the `## Lazy Creation and Never-Gitignored` heading all three share
-      — leave all three or rename all three; a partial rename is worse than either.
-- [ ] Registration-description review, conclusion stated for both carriers: (1)
+      — leave all three or rename all three; a partial rename is worse than either. *(completed: renamed all three to "## Lazy Creation and Gitignore Posture")*
+- [x] Registration-description review, conclusion stated for both carriers: (1)
       `agent-system/extensions/core/README.md` has no per-context-file rows (grep for all four
       basenames returned zero hits at plan time) — re-confirm and record; (2) read each of the four
       `index-entries.json` `summary` fields against the new content and conclude per file —
-      `events-format.md`'s names "lazy creation", which the heading decision touches.
-- [ ] Repair the coupled `line_count` entries with the narrowed form, never the full-corpus one:
+      `events-format.md`'s names "lazy creation", which the heading decision touches. *(completed: README re-confirmed zero rows; all four summary fields make no durability/gitignore claim, so none needed a summary edit)*
+- [x] Repair the coupled `line_count` entries with the narrowed form, never the full-corpus one:
       `bash agent-system/extensions/core/scripts/generate-context-line-counts.sh --write --only
       agent-system/extensions/core/context/contracts/conclusion-stage.md,agent-system/extensions/core/context/formats/issue-log.md,agent-system/extensions/core/context/formats/events-format.md,agent-system/extensions/core/context/formats/dispatch-metrics.md`
-- [ ] `git status --short` and `git diff --staged` review; stage this phase's five paths
-      explicitly, never a directory or glob.
+      *(deviation: altered — the narrowed form refuses to run from the source-store tree, so `deploy-headless.sh` (full-corpus `--write`) was run instead; `git diff` confirmed only these four entries changed)*
+- [x] `git status --short` and `git diff --staged` review; stage this phase's five paths
+      explicitly, never a directory or glob. *(completed)*
 
 **Timing**: 1 hour
 

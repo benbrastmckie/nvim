@@ -30,14 +30,20 @@ specs/{NNN}_{SLUG}/metrics.jsonl
 One file per task directory, sibling to that task's `.return-meta.json`, `issues.jsonl`,
 `plans/`, `reports/`, and `summaries/`.
 
-## Lazy Creation and Never-Gitignored
+## Lazy Creation and Gitignore Posture
 
 - The file is **not** pre-created. It comes into existence the first time
   `dispatch-metrics.sh` is invoked for that task — mirroring `issues.jsonl`'s and
   `events.jsonl`'s lazy-creation convention.
-- Once created, it is a normal tracked file and is **never gitignored**. Its lock file,
-  `.metrics.lock`, is the ephemeral half and IS gitignored, matching `issues.jsonl`'s
-  `.issues.lock` precedent.
+- Once created, it is a normal tracked file under the default and ephemeral-class-only postures,
+  and is **never gitignored** in either of those. Its lock file, `.metrics.lock`, is the
+  ephemeral half and IS gitignored in every posture, matching `issues.jsonl`'s `.issues.lock`
+  precedent. Under the whole-tree `specs/` gitignore opt-in, however, `metrics.jsonl` itself is
+  gitignored too — a parent-directory exclusion at the repo root cannot be re-included by this
+  file's own, narrower nested status, so the "never gitignored" claim does not hold there. See
+  `context/standards/orchestrator-runtime-files.md`'s "Ignore Posture for `specs/`" and
+  "Durability of an ignored `specs/` tree" sections for the full posture split and its durability
+  consequence.
 - One JSON object per line, built with `jq -c -n` and appended under `flock`, never by string
   concatenation and never by a read-merge-rewrite — this file is append-only-by-line.
 
