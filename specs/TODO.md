@@ -1206,7 +1206,7 @@ VERIFY: REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/measure-eager
 
 ---
 
-### 764. Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 attribution and V4 blob-equality predicates
+### 764. Carve out the V4 blob-equality unprovable-landing case in task-landing-verify.sh
 - **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
@@ -1215,7 +1215,9 @@ VERIFY: REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/measure-eager
 - **Plan**: [764_landing_verify_gitignored_specs_exemption/plans/02_v4-blob-equality-exemption.md]
 - **Summary**: [764_landing_verify_gitignored_specs_exemption/summaries/02_v4-blob-equality-exemption-summary.md]
 
-**Description**: Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 attribution and V4 blob-equality predicates
+**Description**: DISPOSITION NOTE (recorded after the fact): the V2 attribution half of this record -- a gitignored-specs exemption inside task-landing-verify.sh -- was NOT built, by ruling. The posture ruling that this task depended on selected the narrow-the-ignore-default disposition instead, which leaves V2 untouched by design and treats a checker-side exemption as the wrong shape. Only the V4 blob-equality exemption below was implemented, and it is live in the core extension source store. Nothing further is owed on the V2 half; a future reader should not revive it from this description.
+
+Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 attribution and V4 blob-equality predicates
 
 META TASK. ONE mechanism, TWO entry points.
 
