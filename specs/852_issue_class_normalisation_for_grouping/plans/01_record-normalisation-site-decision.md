@@ -157,19 +157,28 @@ would reach.
 
 ---
 
-### Phase 2: Redeploy and Close the Gate Set [NOT STARTED]
+### Phase 2: Redeploy and Close the Gate Set [COMPLETED]
 
 **Goal**: the deployed `.claude/` tree carries Phase 1's record, and the drift gate Phase 1
 deferred is discharged.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
-- [ ] Confirm the deployed `.claude/context/formats/issue-log.md` carries the subsection and
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree. *(completed:
+      deploy-headless.sh's own internal verify-deploy pass ran 43 checks, 0 failures,
+      RESULT=landed_verify_clean)*
+- [x] Confirm the deployed `.claude/context/formats/issue-log.md` carries the subsection and
       that `.claude/context/index.json`'s `line_count` for it matches the source store.
-- [ ] Run the scoped touched-path check over this task's touched paths; record the verdict.
+      *(completed: both the source and deployed copies are 420 lines, the subsection is present
+      at the same location in both, and `.claude/context/index.json`'s entry for
+      `formats/issue-log.md` reports `line_count: 420`)*
+- [x] Run the scoped touched-path check over this task's touched paths; record the verdict.
+      *(completed: `bash .claude/scripts/verify-touched.sh --task-dir <task-dir> .claude-extensions.json`
+      resolved 43 suites, all passed, 0 owed, 0 no-suite-by-class)*
 - [ ] If a post-deploy fast gate FAILs, attribute it first via `git log`/`git status`: if the
       failing path lies outside this task's `file_scope`, record a `gate collision` issue-log
-      entry rather than repairing a sibling task's drift inside this task.
+      entry rather than repairing a sibling task's drift inside this task. *(deviation: skipped
+      — no post-deploy fast gate FAILed; the deploy's own internal verify-deploy pass and the
+      scoped verify-touched.sh pass were both green, so this task's conditional never fires)*
 
 **Timing**: 0.5 hours
 
@@ -198,13 +207,16 @@ already-landed sibling commits with nothing uncommitted in the tree.
 
 ## Testing & Validation
 
-- [ ] The nine selector-named suites pass against the source store before redeploy, and against
-      the deployed tree after.
-- [ ] `index-entries.json`'s `line_count` for `formats/issue-log.md` matches the file.
-- [ ] A reader can answer "where does class normalisation live, and may I add one at write
+- [x] The nine selector-named suites pass against the source store before redeploy, and against
+      the deployed tree after. *(completed: 9/9 passed in source-store mode, then 9/9 passed
+      again in deployed mode)*
+- [x] `index-entries.json`'s `line_count` for `formats/issue-log.md` matches the file.
+      *(completed: both report 420)*
+- [x] A reader can answer "where does class normalisation live, and may I add one at write
       time?" from `context/formats/issue-log.md` alone, with no sentence there implying a
-      closed enum.
-- [ ] No task-number reference and no record-versioning language under `agent-system/**`.
+      closed enum. *(completed: `### Where Normalisation Lives` subsection answers both halves)*
+- [x] No task-number reference and no record-versioning language under `agent-system/**`.
+      *(completed: grep over the added lines found no hits)*
 
 ## Artifacts & Outputs
 
