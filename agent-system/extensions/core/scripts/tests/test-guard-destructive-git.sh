@@ -675,6 +675,22 @@ else
   common_test_fail "grant: expected exit=0 and grant consumed, got exit=$first_code remaining=$remaining"
 fi
 
+# --- Regression: mint_destructive_grant_in's 7-argument pg_grant_mint call (unchanged by the
+#     cross-repository TARGET_REPO field) still writes the (same-repo) sentinel, and the
+#     destructive-guard's own 5-argument pg_grant_consume call site still matches it -- the six
+#     destructive classes and gh_review behave exactly as before this field existed. ---
+target_repo_regress_repo="$(make_dirty_repo)"
+mint_destructive_grant_in "$target_repo_regress_repo" reset_hard
+target_repo_regress_file="$(find "${target_repo_regress_repo}/specs/.push-grant" -maxdepth 1 -name 'grant-*.kv' | head -n1)"
+target_repo_regress_field="$(grep -m1 '^TARGET_REPO=' "$target_repo_regress_file" 2>/dev/null | cut -d= -f2-)"
+target_repo_regress_code="$(run_hook_in "$target_repo_regress_repo" "git reset --hard")"
+rm -rf "$target_repo_regress_repo"
+if [ "$target_repo_regress_field" = "(same-repo)" ] && [ "$target_repo_regress_code" -eq 0 ]; then
+  common_test_pass "regression: a 7-argument pg_grant_mint call for reset_hard still writes the (same-repo) TARGET_REPO sentinel, and the unmodified 5-argument pg_grant_consume call site still matches it"
+else
+  common_test_fail "regression: expected TARGET_REPO=(same-repo) and exit=0, got TARGET_REPO=$target_repo_regress_field exit=$target_repo_regress_code"
+fi
+
 # --- A second attempt, with the grant already consumed, is blocked exactly as before ---
 grant_repo2="$(make_dirty_repo)"
 mint_destructive_grant_in "$grant_repo2" reset_hard

@@ -414,7 +414,7 @@ the confirmation, and the never-list's "outside this repository" has one explici
 
 ---
 
-### Phase 5: Two-repository test fixtures [NOT STARTED]
+### Phase 5: Two-repository test fixtures [COMPLETED]
 
 **Goal**: the cross-repository binding is demonstrated mechanically -- a grant minted for one
 repository is refused against another repository's identically-named ref -- without any agent
@@ -422,14 +422,14 @@ reading the grant store.
 
 **Tasks**:
 
-- [ ] Add a `make_nested_fixture` helper constructing two throwaway git repositories, the inner
+- [x] Add a `make_nested_fixture` helper constructing two throwaway git repositories, the inner
       one inside the outer one's working tree (mirroring a vendored checkout), each with a branch
       of the **same name**, and -- as a separate case -- the same name at the **same commit SHA**,
       which is the indistinguishable-today hazard.
-- [ ] Point `PUSH_GRANT_DIR`/`PUSH_GRANT_KEY_PATH` at the **outer** fixture's store in every case,
+- [x] Point `PUSH_GRANT_DIR`/`PUSH_GRANT_KEY_PATH` at the **outer** fixture's store in every case,
       matching the store-siting decision. Set them inside the script, never in a typed command
       line.
-- [ ] `test-guard-git-push.sh`: extend `deployify` so the outer fixture's `.claude/scripts/` tree
+- [x] `test-guard-git-push.sh`: extend `deployify` so the outer fixture's `.claude/scripts/` tree
       is what the wrapper is invoked from while the push target is the inner repository. Add
       cases: (a) a `--repo-dir`-minted grant consumed successfully against the inner repository;
       (b) the same grant refused against the outer repository's identically-named ref; (c) a
@@ -437,14 +437,14 @@ reading the grant store.
       same-SHA branches in both repositories distinguished correctly; (e) `--repo-dir` naming a
       path outside the outer repository's working tree refused; (f) `--repo-dir` naming a
       non-repository refused; (g) the no-flag path unchanged.
-- [ ] `test-please-grant.sh`: add mint-side cases -- a well-formed clause mints exactly one grant
+- [x] `test-please-grant.sh`: add mint-side cases -- a well-formed clause mints exactly one grant
       whose `TARGET_REPO` is the resolved absolute toplevel; a non-nested path mints nothing; a
       non-repository path mints nothing; the clause on a `push tag`/`review`/destructive form
       mints nothing; the clause twice mints nothing; the no-clause path still mints a
       `(same-repo)` grant.
-- [ ] Add a lib-level case asserting `pg_grant_verify` rejects a grant whose `TARGET_REPO` line is
+- [x] Add a lib-level case asserting `pg_grant_verify` rejects a grant whose `TARGET_REPO` line is
       absent, and that a forged `TARGET_REPO` edit invalidates the HMAC.
-- [ ] Add a case asserting `pg_repo_contained` returns non-zero for equality, for a sibling path,
+- [x] Add a case asserting `pg_repo_contained` returns non-zero for equality, for a sibling path,
       for a relative path, and for empty input -- the fail-closed posture.
 
 **Timing**: 2.5 hours
@@ -468,7 +468,14 @@ reading the grant store.
   the stale deployed hook under its default mode, and its `CORE_TEST_SUBJECT_MODE=source-store`
   baseline is RED at 11 failures for a reason unrelated to this task (the git extension's source
   store has no `scripts/lib/push-grant-lib.sh`). Neither mode would be evidence about this phase's
-  new cases.
+  new cases. **Measured**: under default mode, 2 of the 8 new mint-side cases FAIL pre-redeploy
+  (the well-formed-clause mint and the no-clause `TARGET_REPO=(same-repo)` assertion -- the stale
+  deployed hook/lib predate the `--repo-dir`/`TARGET_REPO` schema entirely); the other 6 pass
+  coincidentally (each asserts "mints nothing", true under both old and new code). Independently
+  verified all 8 pass against a deploy-like fixture built from current source (the git
+  extension's `hooks/please-grant.sh` plus core's `push-grant-lib.sh` flattened, mirroring the
+  deployed shape), confirming the test logic itself is sound and will go green once Phase 7
+  redeploys.
 - No agent reads the grant store at any point: confirm by checking that every fixture store path
   is assigned inside a script and appears in no command the agent types.
 - Gate 5 deferred by name to **Phase 7**.

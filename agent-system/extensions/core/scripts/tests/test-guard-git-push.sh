@@ -99,6 +99,63 @@ mint_grant_in() {
   )
 }
 
+# mint_grant_in_target <repo> <action_class> <remote> <ref> <force> <request> <mint_source> \
+#   <target_repo> -- same as mint_grant_in, but mints with an explicit TARGET_REPO (resolved
+# HEAD_SHA against <target_repo> via `git -C`, mirroring please-grant.sh's own binding).
+mint_grant_in_target() {
+  local repo="$1" action="$2" remote="$3" ref="$4" force="$5" request="$6" mint_source="$7" target_repo="$8" sha
+  (
+    cd "$repo" || exit 1
+    # shellcheck source=../lib/push-grant-lib.sh
+    source "$LIB"
+    pg_grant_revoke
+    if [ "$action" = "push_branch" ]; then
+      sha="$(git -C "$target_repo" rev-parse --verify --quiet "refs/heads/${ref}" 2>/dev/null)" || sha=""
+    else
+      sha="$(git -C "$target_repo" rev-parse HEAD 2>/dev/null)" || sha=""
+    fi
+    [ -n "$sha" ] || exit 0
+    pg_grant_mint "$action" "$remote" "$ref" "$force" "$sha" "$request" "$mint_source" "$target_repo" >/dev/null 2>&1
+  )
+}
+
+# make_nested_fixture [same_sha] -- creates an OUTER push fixture (via make_push_fixture --
+# origin remote, feature-x checked out) and an INNER git repository nested inside it under
+# .lake/packages/veil (mirroring a vendored dependency checkout), with its own bare remote and
+# a branch of the SAME name (feature-x). When same_sha=1, the inner repository's feature-x is
+# made to resolve to the EXACT same commit SHA as the outer's (fetched by object transfer, so
+# it is literally the same commit object, not merely an equal-looking one) -- the
+# indistinguishable-by-SHA-alone hazard the plan names explicitly. Echoes two lines: the outer
+# repo path, then the inner repo path.
+make_nested_fixture() {
+  local same_sha="${1:-0}" outer inner inner_bare_base inner_bare same_commit
+  outer="$(make_push_fixture)"
+  inner="${outer}/.lake/packages/veil"
+  mkdir -p "$inner"
+  inner_bare_base="$(mktemp -d -p "$WORKDIR")"
+  inner_bare="${inner_bare_base}/inner-bare.git"
+  git init -q --bare "$inner_bare"
+  git init -q "$inner"
+  git -C "$inner" config user.email "test@example.com"
+  git -C "$inner" config user.name "Test Suite"
+  git -C "$inner" remote add origin "$inner_bare"
+  if [ "$same_sha" = "1" ]; then
+    git -C "$inner" fetch -q "$outer" "feature-x:refs/heads/__outer_copy__" 2>/dev/null
+    same_commit="$(git -C "$inner" rev-parse refs/heads/__outer_copy__)"
+    git -C "$inner" update-ref refs/heads/feature-x "$same_commit"
+    git -C "$inner" branch -D __outer_copy__ >/dev/null 2>&1
+    git -C "$inner" checkout -q feature-x
+  else
+    echo "inner line one" > "${inner}/inner-tracked.txt"
+    git -C "$inner" add inner-tracked.txt
+    git -C "$inner" commit -q -m "inner initial commit"
+    git -C "$inner" branch -f feature-x >/dev/null 2>&1
+    git -C "$inner" checkout -q feature-x
+  fi
+  echo "$outer"
+  echo "$inner"
+}
+
 # make_plumbing_branch <repo> <name> -- creates refs/heads/<name> at a brand-new commit
 # (parented on the repo's current HEAD, same tree), using plumbing only (commit-tree +
 # update-ref) so the branch is NEVER checked out -- the same shape a plumbing-built ref (e.g.
@@ -690,6 +747,155 @@ if [ "$merge_code" -eq 0 ] && [ "$merge_remaining" -eq 0 ]; then
   common_test_pass "branch-name-REF call site: 'git push -u origin HEAD' matches the grant via HEAD resolution"
 else
   common_test_fail "branch-name-REF call site: expected exit=0 and grant consumed, got exit=$merge_code remaining=$merge_remaining"
+fi
+
+# =====================================================================
+# Cross-repository binding: a grant minted for one repository (TARGET_REPO) is consumed only
+# against that repository, never against a parent/sibling repository's identically-named ref,
+# even when the ref resolves to the EXACT same commit SHA in both. The wrapper is invoked from
+# the OUTER fixture's own .claude/scripts/ tree throughout (deployify "$outer"), while the push
+# TARGET varies via --repo-dir -- this is the actual shape the motivating incident took (a
+# vendored checkout under .lake/packages/, invoked from the parent repository's deployed tree).
+# =====================================================================
+
+# (a) a --repo-dir-minted grant is consumed successfully against the INNER repository.
+read -r case_a_outer case_a_inner < <(make_nested_fixture | tr '\n' ' ')
+deployify "$case_a_outer"
+mint_grant_in_target "$case_a_outer" push_branch origin feature-x 0 "x" please "$case_a_inner"
+case_a_out="$( cd "$case_a_outer" && bash .claude/scripts/git-push-granted.sh --remote origin --ref feature-x --repo-dir "$case_a_inner" 2>&1 )"
+case_a_code=$?
+case_a_inner_remote_sha="$(git -C "$case_a_inner" ls-remote origin feature-x 2>/dev/null | cut -f1)"
+case_a_inner_local_sha="$(git -C "$case_a_inner" rev-parse feature-x)"
+rm -rf "$case_a_outer"
+if [ "$case_a_code" -eq 0 ] && [ "$case_a_inner_remote_sha" = "$case_a_inner_local_sha" ]; then
+  common_test_pass "cross-repo (a): --repo-dir-minted grant consumed successfully against the inner repository, push landed on its own remote"
+else
+  common_test_fail "cross-repo (a): expected exit 0 + inner remote moved, got exit=$case_a_code inner_remote=$case_a_inner_remote_sha inner_local=$case_a_inner_local_sha (out: $case_a_out)"
+fi
+
+# (b) the SAME shape of grant (minted for inner) is refused against the OUTER repository's
+# identically-named ref when consumed with NO --repo-dir.
+read -r case_b_outer case_b_inner < <(make_nested_fixture | tr '\n' ' ')
+deployify "$case_b_outer"
+mint_grant_in_target "$case_b_outer" push_branch origin feature-x 0 "x" please "$case_b_inner"
+case_b_code="$( ( cd "$case_b_outer" && bash .claude/scripts/git-push-granted.sh --remote origin --ref feature-x ) >/dev/null 2>&1; echo $? )"
+rm -rf "$case_b_outer"
+[ "$case_b_code" -eq 2 ] && common_test_pass "cross-repo (b): a grant minted for the inner repository is refused against the outer's identically-named ref (no --repo-dir)" \
+  || common_test_fail "cross-repo (b): expected exit 2, got $case_b_code"
+
+# (c) a sentinel ((same-repo)) grant is refused against the inner repository when --repo-dir IS
+# given.
+read -r case_c_outer case_c_inner < <(make_nested_fixture | tr '\n' ' ')
+deployify "$case_c_outer"
+mint_grant_in "$case_c_outer" push_branch origin feature-x 0 "x" please
+case_c_code="$( ( cd "$case_c_outer" && bash .claude/scripts/git-push-granted.sh --remote origin --ref feature-x --repo-dir "$case_c_inner" ) >/dev/null 2>&1; echo $? )"
+rm -rf "$case_c_outer"
+[ "$case_c_code" -eq 2 ] && common_test_pass "cross-repo (c): a sentinel (same-repo) grant is refused against the inner repository" \
+  || common_test_fail "cross-repo (c): expected exit 2, got $case_c_code"
+
+# (d) same-named branches at the SAME commit SHA in both repositories are still distinguished --
+# TARGET_REPO, not HEAD_SHA/REF alone, is what the match predicate relies on.
+read -r case_d_outer case_d_inner < <(make_nested_fixture 1 | tr '\n' ' ')
+deployify "$case_d_outer"
+mint_grant_in_target "$case_d_outer" push_branch origin feature-x 0 "x" please "$case_d_inner"
+case_d_wrong_code="$( ( cd "$case_d_outer" && bash .claude/scripts/git-push-granted.sh --remote origin --ref feature-x ) >/dev/null 2>&1; echo $? )"
+case_d_right_code="$( ( cd "$case_d_outer" && bash .claude/scripts/git-push-granted.sh --remote origin --ref feature-x --repo-dir "$case_d_inner" ) >/dev/null 2>&1; echo $? )"
+rm -rf "$case_d_outer"
+if [ "$case_d_wrong_code" -eq 2 ] && [ "$case_d_right_code" -eq 0 ]; then
+  common_test_pass "cross-repo (d): same-named, same-SHA branches in two repositories are distinguished by TARGET_REPO (wrong target refused, right target succeeds)"
+else
+  common_test_fail "cross-repo (d): expected wrong-target exit 2 and right-target exit 0, got wrong=$case_d_wrong_code right=$case_d_right_code"
+fi
+
+# (e) --repo-dir naming a path OUTSIDE the outer repository's working tree is refused.
+read -r case_e_outer case_e_inner < <(make_nested_fixture | tr '\n' ' ')
+deployify "$case_e_outer"
+case_e_sibling="$(mktemp -d -p "$WORKDIR")"
+git init -q "$case_e_sibling"
+git -C "$case_e_sibling" config user.email "test@example.com"; git -C "$case_e_sibling" config user.name "Test Suite"
+git -C "$case_e_sibling" commit -q --allow-empty -m "sibling init"
+mint_grant_in "$case_e_outer" push_branch origin feature-x 0 "x" please
+case_e_code="$( ( cd "$case_e_outer" && bash .claude/scripts/git-push-granted.sh --remote origin --ref feature-x --repo-dir "$case_e_sibling" ) >/dev/null 2>&1; echo $? )"
+rm -rf "$case_e_outer" "$case_e_sibling"
+[ "$case_e_code" -eq 2 ] && common_test_pass "cross-repo (e): --repo-dir naming a path outside the outer repository's working tree is refused" \
+  || common_test_fail "cross-repo (e): expected exit 2, got $case_e_code"
+
+# (f) --repo-dir naming a non-repository is refused.
+read -r case_f_outer case_f_inner < <(make_nested_fixture | tr '\n' ' ')
+deployify "$case_f_outer"
+mint_grant_in "$case_f_outer" push_branch origin feature-x 0 "x" please
+case_f_code="$( ( cd "$case_f_outer" && bash .claude/scripts/git-push-granted.sh --remote origin --ref feature-x --repo-dir "${case_f_outer}/nonexistent-path-xyz" ) >/dev/null 2>&1; echo $? )"
+rm -rf "$case_f_outer"
+[ "$case_f_code" -eq 2 ] && common_test_pass "cross-repo (f): --repo-dir naming a non-repository is refused" \
+  || common_test_fail "cross-repo (f): expected exit 2, got $case_f_code"
+
+# (g) the no-flag path is unchanged in the nested-fixture context: a sentinel grant still
+# authorizes a push against the outer repository itself with no --repo-dir involved at all.
+read -r case_g_outer case_g_inner < <(make_nested_fixture | tr '\n' ' ')
+deployify "$case_g_outer"
+mint_grant_in "$case_g_outer" push_branch origin feature-x 0 "x" please
+case_g_out="$( cd "$case_g_outer" && bash .claude/scripts/git-push-granted.sh --remote origin --ref feature-x 2>&1 )"
+case_g_code=$?
+case_g_remote_sha="$(git -C "$case_g_outer" ls-remote origin feature-x 2>/dev/null | cut -f1)"
+case_g_local_sha="$(git -C "$case_g_outer" rev-parse feature-x)"
+rm -rf "$case_g_outer"
+if [ "$case_g_code" -eq 0 ] && [ "$case_g_remote_sha" = "$case_g_local_sha" ]; then
+  common_test_pass "cross-repo (g): the no-flag path is unchanged -- a sentinel grant still pushes the outer repository itself"
+else
+  common_test_fail "cross-repo (g): expected exit 0 + outer remote moved, got exit=$case_g_code remote=$case_g_remote_sha local=$case_g_local_sha (out: $case_g_out)"
+fi
+
+# =====================================================================
+# Lib-level: pg_grant_verify rejects a grant whose TARGET_REPO line is absent, and a forged
+# TARGET_REPO edit invalidates the HMAC.
+# =====================================================================
+repo="$(make_push_fixture)"
+mint_grant_in "$repo" push_branch origin feature-x 0 "x" please
+grant_file="$(find "${repo}/specs/.push-grant" -maxdepth 1 -name 'grant-*.kv' | head -n1)"
+sed -i '/^TARGET_REPO=/d' "$grant_file"
+code="$(run_hook_in "$repo" "git push origin feature-x")"
+rm -rf "$repo"
+[ "$code" -eq 2 ] && common_test_pass "lib-level: a grant whose TARGET_REPO line is absent fails pg_grant_verify, blocking the push" \
+  || common_test_fail "lib-level: expected exit 2 for an absent TARGET_REPO line, got $code"
+
+repo="$(make_push_fixture)"
+mint_grant_in "$repo" push_branch origin feature-x 0 "x" please
+grant_file="$(find "${repo}/specs/.push-grant" -maxdepth 1 -name 'grant-*.kv' | head -n1)"
+sed -i 's|^TARGET_REPO=.*|TARGET_REPO=/forged/path|' "$grant_file"
+code="$(run_hook_in "$repo" "git push origin feature-x")"
+rm -rf "$repo"
+[ "$code" -eq 2 ] && common_test_pass "lib-level: forging TARGET_REPO invalidates the HMAC, blocking the push" \
+  || common_test_fail "lib-level: expected exit 2 for a forged TARGET_REPO, got $code"
+
+# =====================================================================
+# Lib-level: pg_repo_contained fails closed on equality, a sibling path, a relative path, and
+# empty input.
+# =====================================================================
+pg_contained_probe_repo="$(make_push_fixture)"
+(
+  cd "$pg_contained_probe_repo"
+  # shellcheck source=../lib/push-grant-lib.sh
+  source "$LIB"
+  pg_repo_contained "/a/b" "/a/b"; echo "equality:$?"
+  pg_repo_contained "/a/c" "/a/b"; echo "sibling:$?"
+  pg_repo_contained "relative/path" "/a/b"; echo "relative:$?"
+  pg_repo_contained "" "/a/b"; echo "empty-candidate:$?"
+  pg_repo_contained "/a/b" ""; echo "empty-invocation:$?"
+  pg_repo_contained "/a/b/c" "/a/b"; echo "nested:$?"
+) > "${WORKDIR}/pg-contained-probe.out" 2>&1
+pg_contained_results="$(cat "${WORKDIR}/pg-contained-probe.out")"
+rm -rf "$pg_contained_probe_repo"
+pg_contained_ok=1
+case "$pg_contained_results" in *"equality:0"*) pg_contained_ok=0 ;; esac
+case "$pg_contained_results" in *"sibling:0"*) pg_contained_ok=0 ;; esac
+case "$pg_contained_results" in *"relative:0"*) pg_contained_ok=0 ;; esac
+case "$pg_contained_results" in *"empty-candidate:0"*) pg_contained_ok=0 ;; esac
+case "$pg_contained_results" in *"empty-invocation:0"*) pg_contained_ok=0 ;; esac
+case "$pg_contained_results" in *"nested:0"*) ;; *) pg_contained_ok=0 ;; esac
+if [ "$pg_contained_ok" -eq 1 ]; then
+  common_test_pass "lib-level: pg_repo_contained fails closed on equality, a sibling path, a relative path, and empty input (and succeeds on a genuine nested path)"
+else
+  common_test_fail "lib-level: pg_repo_contained fail-closed probe got unexpected results: $pg_contained_results"
 fi
 
 # =====================================================================

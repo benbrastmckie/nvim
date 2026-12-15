@@ -414,6 +414,113 @@ rm -rf "$repo"
 [ "$code" -eq 2 ] && common_test_pass "forged grant: a syntactically perfect file with an invalid HMAC is refused" || common_test_fail "forged grant: expected exit 2, got $code"
 
 # =====================================================================
+# Cross-repository mint-side cases: --repo-dir <path> binds TARGET_REPO into the minted grant.
+# NOTE: PHOOK resolves deploy-tree-first (see this file's own header), so -- exactly like every
+# other case in this suite -- these cases become a true read of the --repo-dir mint path only
+# AFTER the redeploy phase regenerates the deployed hook; pre-redeploy they exercise the stale
+# deployed copy, same as the rest of this file. Deferred by name to Phase 7, same precedent.
+# =====================================================================
+
+# make_nested_repo <outer> -- creates a git repository nested inside <outer>'s own working
+# tree (mirroring a vendored checkout), with a checked-out "feature-x" branch (the SAME name
+# the mint hook's HEAD_SHA resolution needs to succeed against), and echoes its path.
+make_nested_repo() {
+  local outer="$1" inner
+  inner="${outer}/vendored/inner"
+  mkdir -p "$inner"
+  git init -q "$inner"
+  git -C "$inner" config user.email "test@example.com"
+  git -C "$inner" config user.name "Test Suite"
+  git -C "$inner" commit -q --allow-empty -m "inner init"
+  git -C "$inner" checkout -q -b feature-x
+  echo "$inner"
+}
+
+# (1) a well-formed --repo-dir clause mints exactly one grant whose TARGET_REPO is the resolved
+# absolute toplevel of the named path.
+repo="$(make_fixture)"
+inner="$(make_nested_repo "$repo")"
+run_mint_in "$repo" "/please push origin feature-x --repo-dir ${inner}" >/dev/null
+n="$(grant_count_in "$repo")"
+grant_file="$(grant_files_in "$repo" | head -n1)"
+target_repo_field="$(field_in "$grant_file" TARGET_REPO)"
+rm -rf "$repo"
+if [ "$n" -eq 1 ] && [ "$target_repo_field" = "$inner" ]; then
+  common_test_pass "cross-repo mint: a well-formed --repo-dir clause mints exactly one grant whose TARGET_REPO is the resolved absolute toplevel"
+else
+  common_test_fail "cross-repo mint: expected n=1 TARGET_REPO=$inner, got n=$n TARGET_REPO=$target_repo_field"
+fi
+
+# (2) --repo-dir naming a path that is NOT nested inside the invocation repository's working
+# tree mints nothing.
+repo="$(make_fixture)"
+sibling="$(mktemp -d -p "$WORKDIR")"
+git init -q "$sibling"
+git -C "$sibling" config user.email "test@example.com"; git -C "$sibling" config user.name "Test Suite"
+git -C "$sibling" commit -q --allow-empty -m "sibling init"
+run_mint_in "$repo" "/please push origin feature-x --repo-dir ${sibling}" >/dev/null
+n="$(grant_count_in "$repo")"
+rm -rf "$repo" "$sibling"
+[ "$n" -eq 0 ] && common_test_pass "cross-repo mint: --repo-dir naming a non-nested path mints nothing" \
+  || common_test_fail "cross-repo mint: non-nested path expected 0 grants, got $n"
+
+# (3) --repo-dir naming a non-repository mints nothing.
+repo="$(make_fixture)"
+run_mint_in "$repo" "/please push origin feature-x --repo-dir ${repo}/nonexistent-path-xyz" >/dev/null
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+[ "$n" -eq 0 ] && common_test_pass "cross-repo mint: --repo-dir naming a non-repository mints nothing" \
+  || common_test_fail "cross-repo mint: non-repository path expected 0 grants, got $n"
+
+# (4) the clause combined with push tag / review / a destructive form mints nothing.
+repo="$(make_fixture)"
+inner="$(make_nested_repo "$repo")"
+run_mint_in "$repo" "/please push tag v1.0.0 to origin --repo-dir ${inner}" >/dev/null
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+[ "$n" -eq 0 ] && common_test_pass "cross-repo mint: --repo-dir combined with 'push tag' mints nothing" \
+  || common_test_fail "cross-repo mint: push-tag+repo-dir expected 0 grants, got $n"
+
+repo="$(make_fixture)"
+inner="$(make_nested_repo "$repo")"
+run_mint_in "$repo" "/please review foo/bar 1 --repo-dir ${inner}" >/dev/null
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+[ "$n" -eq 0 ] && common_test_pass "cross-repo mint: --repo-dir combined with 'review' mints nothing" \
+  || common_test_fail "cross-repo mint: review+repo-dir expected 0 grants, got $n"
+
+repo="$(make_fixture)"
+inner="$(make_nested_repo "$repo")"
+run_mint_in "$repo" "/please git reset --hard --repo-dir ${inner}" >/dev/null
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+[ "$n" -eq 0 ] && common_test_pass "cross-repo mint: --repo-dir combined with a destructive form mints nothing" \
+  || common_test_fail "cross-repo mint: destructive+repo-dir expected 0 grants, got $n"
+
+# (5) the clause given twice mints nothing (ambiguous).
+repo="$(make_fixture)"
+inner="$(make_nested_repo "$repo")"
+run_mint_in "$repo" "/please push origin feature-x --repo-dir ${inner} --repo-dir ${inner}" >/dev/null
+n="$(grant_count_in "$repo")"
+rm -rf "$repo"
+[ "$n" -eq 0 ] && common_test_pass "cross-repo mint: --repo-dir given twice mints nothing" \
+  || common_test_fail "cross-repo mint: duplicate --repo-dir expected 0 grants, got $n"
+
+# (6) the no-clause path still mints a (same-repo) sentinel grant -- regression against the
+# default path.
+repo="$(make_fixture)"
+run_mint_in "$repo" "/please push origin feature-x" >/dev/null
+n="$(grant_count_in "$repo")"
+grant_file="$(grant_files_in "$repo" | head -n1)"
+target_repo_field="$(field_in "$grant_file" TARGET_REPO)"
+rm -rf "$repo"
+if [ "$n" -eq 1 ] && [ "$target_repo_field" = "(same-repo)" ]; then
+  common_test_pass "cross-repo mint: the no-clause path still mints a (same-repo) sentinel grant"
+else
+  common_test_fail "cross-repo mint: no-clause path expected n=1 TARGET_REPO=(same-repo), got n=$n TARGET_REPO=$target_repo_field"
+fi
+
+# =====================================================================
 # Summary
 # =====================================================================
 echo ""
