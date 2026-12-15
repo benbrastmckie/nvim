@@ -127,26 +127,31 @@ since a sibling may have moved a line number.
 
 ---
 
-### Phase 2: Sanctioned Human-Invoked Blocker-Discharge Writer [NOT STARTED]
+### Phase 2: Sanctioned Human-Invoked Blocker-Discharge Writer [COMPLETED]
 
 **Goal**: `scripts/discharge-blocker.sh <task_number> <blocker_identity>` creates the sentinel
 `path_exists` reads, but only after re-deriving the identity from the live handoff.
 
 **Tasks**:
-- [ ] Write `scripts/discharge-blocker.sh`: recompute the `partial_blocker_identity` digest
+- [x] Write `scripts/discharge-blocker.sh`: recompute the `partial_blocker_identity` digest
       (reuse `orchestrate-cycle-postflight.sh`'s existing 16-hex `sha256sum` prefix over sorted
       `phase|target-or-description` strings — do not reinvent it), refuse loudly on no match,
       else create `specs/{NNN}_{SLUG}/.blocker-discharged-<identity>` and log a `kind: win` via
       `issue-record.sh`. Header states human-invoked-only, mirroring `/please`'s posture.
-- [ ] Add `scripts/tests/test-discharge-blocker.sh` (identity match, mismatch refusal,
+      *(completed)*
+- [x] Add `scripts/tests/test-discharge-blocker.sh` (identity match, mismatch refusal,
       missing-handoff refusal, sentinel at the expected path); register it in `run-all.sh`.
-- [ ] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` so both new files land in
+      *(deviation: altered — run-all.sh needed no edit; its suite discovery is dynamic
+      glob-based test-*.sh, confirmed via a passing `run-all.sh --only test-discharge-blocker.sh`
+      with no run-all.sh change)*
+- [x] Run `bash .claude/scripts/sync-manifest-scripts.sh --write` so both new files land in
       `manifest.json`'s `provides.scripts` (Rule Q / Rule E: the doc edit below references the
-      script by name, which makes declaration mandatory, not optional).
-- [ ] Add the writer to `docs/architecture/handoff-schema.md`'s `clears_when` subsection as the
+      script by name, which makes declaration mandatory, not optional). *(completed)*
+- [x] Add the writer to `docs/architecture/handoff-schema.md`'s `clears_when` subsection as the
       sanctioned way to satisfy a `path_exists` sentinel for a human-verified external fact.
-- [ ] Add a `docs/reference/utility-scripts-inventory.md` entry and update `README.md`'s
-      component-count row `| Scripts | 200 |` to the post-change count.
+      *(completed)*
+- [x] Add a `docs/reference/utility-scripts-inventory.md` entry and update `README.md`'s
+      component-count row `| Scripts | 200 |` to the post-change count. *(completed: 200 -> 202)*
 
 **Timing**: 2 hours
 

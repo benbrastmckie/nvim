@@ -406,6 +406,19 @@ evaluates true. An empty array, an unrecognized `kind`, a missing required field
 path, an unparseable handoff, or any evaluation error means *not discharged* — i.e. today's
 routing.
 
+**The sanctioned way to satisfy a `path_exists` sentinel: `scripts/discharge-blocker.sh`.**
+`<task_number> <blocker_identity>` is human-invoked only — mirroring `/please`'s posture — and is
+never called by an agent inside an ordinary dispatch, because the fact it records (a human
+having verified some external-world condition) is by construction something only a human can
+attest to. It re-derives the blocker's identity from the task's LIVE `.orchestrator-handoff.json`
+using the same digest `scripts/orchestrate-cycle-postflight.sh`'s blocker-bearing-partial arm
+already attaches to an `issues.jsonl` entry as `tags.blocker_identity` (sorted
+`"<phase>|<target-or-description>"` strings, joined, `sha256sum`, first 16 hex characters), and
+refuses loudly on any mismatch rather than trusting the caller's say-so. On a match it creates
+`specs/{NNN}_{SLUG}/.blocker-discharged-<blocker_identity>` — the path a `path_exists` predicate
+on that same identity should name — and logs a `kind: win` via `issue-record.sh`. See that
+script's own header for the full exit-code contract.
+
 **Deliberately excluded, so a later reader does not mistake the gap for an oversight:**
 
 - Any shell/command string, ever. The classifier's own header states a read-only, no-mutation,

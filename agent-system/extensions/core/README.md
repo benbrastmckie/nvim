@@ -10,7 +10,7 @@ Foundational system payload providing the base agent infrastructure for Claude C
 | Agents | 8 | Research, implementation, planning, review, meta, revision, spawn |
 | Skills | 16 | Orchestration, team mode, utilities, and domain routing |
 | Rules | 6 | Auto-applied rules for state, git, artifacts, workflows, errors |
-| Scripts | 200 | Validation, memory, extension management, hooks, linting |
+| Scripts | 202 | Validation, memory, extension management, hooks, linting |
 | Hooks | 26 | Session logging, notifications, validation |
 | Context | 15+ dirs | Architecture, patterns, guides, schemas, workflows, reference |
 | Docs | 23+ files | Standards documentation, architecture guides, templates |
