@@ -183,6 +183,21 @@
 #   not from invocation_modified_files) -- see context/standards/shell-script-testing.md's
 #   suite-selection section for why the gate cache cannot supply a touched-path list.
 #
+#   Project-gate awareness: before the full-sweep sentinel fallback above actually fires, the
+#   exact unmapped-path remainder (lib/suite-selection-lib.sh's suite_selection_unmapped) is
+#   checked against this repository's own declared verification_scope.project_gates entries via
+#   lib/verification-scope-lib.sh's verification_scope_classify_by_project_gates -- the same
+#   shared helper scripts/verify-touched.sh consults for its own, already-existing project-gate
+#   classification. Suppression is all-or-nothing on that remainder: the sentinel fallback is
+#   suppressed only when EVERY otherwise-unmapped path is covered by a declared gate; one
+#   uncovered path among several preserves today's unnarrowed fallback unchanged. Each matched
+#   gate is invoked once (never once per path) from TARGET, honoring its own accepts_paths field
+#   exactly as verify-touched.sh's own per-gate invoker does, and a non-zero exit fails gate8 via
+#   a dedicated fail() call rather than being discarded. See
+#   context/standards/repo-level-declarations.md's "The verification_scope Entry Schema" section
+#   and agent-system/extensions/nix/rules/nix.md for the declaration pattern a consumer
+#   repository uses to opt in.
+#
 # Standing corpus-size probe suppression (--corpus-probe, additive-only, defaults off):
 #   The standing corpus-size probe (near the end of this file, immediately before the PASS/FAIL
 #   summary) shells out to script-inventory.sh --size-line, measured live at 2.2-2.4s of a 4.07s
@@ -1534,6 +1549,7 @@ else
   # second, never-again-read --only-args variable for the touched case alone was dead code).
   GATE8_NARROWED=false
   GATE8_SUITES=()
+  GATE8_PROJECT_GATE_RC=0
   if [ -n "$GATE8_TOUCHED" ]; then
     # Lazy, degrade-safe source of the TARGET copy -- deliberately NOT _VD_SCRIPT_DIR/lib/, which
     # is the DEPLOYED copy when this script is itself invoked from .claude/scripts/ and would
@@ -1565,8 +1581,86 @@ else
       done
       unset _gate8_s
       if [ "$GATE8_HAS_SENTINEL" = "true" ]; then
-        say "  Note: --gate8-touched resolved output contains the full-sweep sentinel (at least one given path has no covering suite); falling back to the full, unnarrowed battery."
-        GATE8_SUITES=()
+        # Project-gate awareness (see this file's header "Gate 8 touched-paths narrowing"
+        # section): before collapsing to the full, unnarrowed battery, check whether a declared
+        # verification_scope.project_gates entry covers every path that actually contributed the
+        # sentinel. suite_selection_unmapped names that exact subset -- suite_selection_select's
+        # own union output says only THAT some path was unmappable, never WHICH one.
+        # Suppression is all-or-nothing on that remainder, mirroring verify-touched.sh's own
+        # mixed-remainder rule exactly: one uncovered path among several unmapped ones preserves
+        # today's full-sweep fallback unchanged.
+        declare -a GATE8_UNMAPPED_PATHS=()
+        mapfile -t GATE8_UNMAPPED_PATHS < <(suite_selection_unmapped "${GATE8_TOUCHED_PATHS[@]}")
+        GATE8_VSL_LIB="$TARGET/agent-system/extensions/core/scripts/lib/verification-scope-lib.sh"
+        GATE8_ALL_COVERED=false
+        declare -a GATE8_GATE_CLASSIFY=()
+        if [ "${#GATE8_UNMAPPED_PATHS[@]}" -gt 0 ] && [ -f "$GATE8_VSL_LIB" ]; then
+          # shellcheck source=lib/verification-scope-lib.sh
+          . "$GATE8_VSL_LIB"
+          mapfile -t GATE8_GATE_CLASSIFY < <(verification_scope_classify_by_project_gates "$TARGET" "${GATE8_UNMAPPED_PATHS[@]}")
+          if [ "${#GATE8_GATE_CLASSIFY[@]}" -eq "${#GATE8_UNMAPPED_PATHS[@]}" ]; then
+            GATE8_ALL_COVERED=true
+          fi
+        fi
+        if [ "$GATE8_ALL_COVERED" = "true" ]; then
+          declare -a GATE8_ALL_GATES=()
+          mapfile -t GATE8_ALL_GATES < <(verification_scope_project_gates "$TARGET")
+          declare -A GATE8_GATE_PATHS=()   # gate index -> newline-joined matched touched paths
+          declare -A GATE8_SEEN_NAME=()
+          declare -a GATE8_UNIQ_NAMES=()
+          for _gate8_cline in "${GATE8_GATE_CLASSIFY[@]}"; do
+            [ -n "$_gate8_cline" ] || continue
+            IFS=$'\t' read -r _gate8_cp _gate8_cgi _gate8_cgn <<< "$_gate8_cline"
+            GATE8_GATE_PATHS[$_gate8_cgi]="${GATE8_GATE_PATHS[$_gate8_cgi]:-}"$'\n'"${_gate8_cp}"
+            if [ -z "${GATE8_SEEN_NAME[$_gate8_cgn]:-}" ]; then
+              GATE8_SEEN_NAME[$_gate8_cgn]=1
+              GATE8_UNIQ_NAMES+=("$_gate8_cgn")
+            fi
+          done
+          unset _gate8_cline _gate8_cp _gate8_cgi _gate8_cgn
+          say "  Note: --gate8-touched full-sweep sentinel suppressed -- declared project gate(s) $(IFS=,; echo "${GATE8_UNIQ_NAMES[*]}") cover every otherwise-unmapped touched path (project-gate coverage, NOT a full-battery fallback)."
+          # Invoke each matched gate once (never once per path), from TARGET, honoring
+          # accepts_paths exactly as verify-touched.sh's own per-gate invoker does. A non-zero
+          # exit is folded into GATE8_PROJECT_GATE_RC and surfaces via a fail() call in the
+          # verdict section below -- never silently discarded.
+          for _gate8_gi in "${!GATE8_GATE_PATHS[@]}"; do
+            _gate8_gjson="${GATE8_ALL_GATES[$_gate8_gi]}"
+            _gate8_gname="$(printf '%s' "$_gate8_gjson" | jq -r '.name')"
+            _gate8_gcmd="$(printf '%s' "$_gate8_gjson" | jq -r '.command')"
+            _gate8_gaccepts="$(printf '%s' "$_gate8_gjson" | jq -r '.accepts_paths')"
+            declare -a _gate8_gp=()
+            while IFS= read -r _gate8_p; do
+              [ -n "$_gate8_p" ] && _gate8_gp+=("$_gate8_p")
+            done <<< "${GATE8_GATE_PATHS[$_gate8_gi]}"
+            say "  --gate8-touched project-gate '${_gate8_gname}' matched ${#_gate8_gp[@]} path(s) -- invoking: ${_gate8_gcmd}"
+            if [ "$_gate8_gaccepts" = "true" ]; then
+              ( cd "$TARGET" && bash -c "${_gate8_gcmd} \"\$@\"" bash "${_gate8_gp[@]}" ) || GATE8_PROJECT_GATE_RC=1
+            else
+              ( cd "$TARGET" && bash -c "$_gate8_gcmd" ) || GATE8_PROJECT_GATE_RC=1
+            fi
+          done
+          unset _gate8_gi _gate8_gjson _gate8_gname _gate8_gcmd _gate8_gaccepts _gate8_gp _gate8_p
+          unset GATE8_GATE_PATHS GATE8_SEEN_NAME GATE8_UNIQ_NAMES GATE8_ALL_GATES
+          # Suites: drop the sentinel, keep whatever real suites the mapped (non-sentinel)
+          # remainder of the touched set already resolved to -- GATE8_SUITES still holds them
+          # from the suite_selection_select call above.
+          declare -a GATE8_REAL_SUITES=()
+          for _gate8_s in "${GATE8_SUITES[@]}"; do
+            [ "$_gate8_s" = "${SUITE_SELECTION_FULL_SWEEP_SENTINEL:-__FULL_SWEEP__}" ] && continue
+            GATE8_REAL_SUITES+=("$_gate8_s")
+          done
+          unset _gate8_s
+          GATE8_SUITES=("${GATE8_REAL_SUITES[@]}")
+          unset GATE8_REAL_SUITES
+          if [ "${#GATE8_SUITES[@]}" -eq 0 ]; then
+            say "  Note: --gate8-touched resolved to zero real suites after project-gate suppression; the matched project gate(s) above are this run's entire narrowed coverage."
+          fi
+          GATE8_NARROWED=true
+        else
+          say "  Note: --gate8-touched resolved output contains the full-sweep sentinel (at least one given path has no covering suite, and no declared project gate covers every unmapped path either); falling back to the full, unnarrowed battery."
+          GATE8_SUITES=()
+        fi
+        unset GATE8_UNMAPPED_PATHS GATE8_VSL_LIB GATE8_ALL_COVERED GATE8_GATE_CLASSIFY
       elif [ "${#GATE8_SUITES[@]}" -eq 0 ]; then
         say "  Note: --gate8-touched resolved to zero suites; falling back to the full, unnarrowed battery."
       else
@@ -1779,6 +1873,17 @@ else
         FINDINGS_LIST+=("FINDING gate8 $run_all_line")
       done < <(verify_deploy_extract_verdict_lines '[FAIL]' "$run_all_output")
     fi
+  fi
+
+  # Project-gate failure fold (see this file's header "Gate 8 touched-paths narrowing" section):
+  # independent of the run-all.sh verdict just reported above -- a declared
+  # verification_scope.project_gates command that covered an otherwise-unmapped touched path and
+  # exited non-zero fails gate8 too, rather than being silently discarded. fail() increments
+  # CHECKS/FAILURES and forces GATE_DIRTY_LIST, exactly the failure accounting a genuine suite
+  # failure already gets.
+  if [ "${GATE8_PROJECT_GATE_RC:-0}" -ne 0 ]; then
+    fail "a declared verification_scope.project_gates command failed while covering an otherwise-unmapped --gate8-touched path" \
+         "re-run the named project-gate command(s) above directly for detail (narrowed by --gate8-touched; this was not a full-battery run)" ""
   fi
 
   # Contention-detected annotation (see the header comment above _gate8_load_1min() for the full

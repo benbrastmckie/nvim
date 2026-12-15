@@ -385,37 +385,31 @@ unset _vt_line _vt_tok _vt_suite_seen
 # ─── project-gates classification (ahead of OWED): a touched path falling under a declared
 # gate's input_corpus prefix is removed from UNRESOLVED_PATHS -- it never reaches
 # unmapped_fallback_classify / OWED -- and recorded as a PROJECT-GATE <path> <gate-name> line.
-# input_corpus entries are matched as repo-root-relative path PREFIXES (a prefix/substring test,
-# not a glob); the first declared gate, in declaration order, that matches any of its
-# input_corpus entries wins. ─────────────────────────────────────────────────────────────────────
+# The prefix-matching loop itself now lives in verification-scope-lib.sh's
+# verification_scope_classify_by_project_gates (function (g)), shared with verify-deploy.sh's
+# --gate8-touched block, rather than duplicated inline here -- behavior unchanged: input_corpus
+# entries are matched as repo-root-relative path PREFIXES (a prefix/substring test, not a glob);
+# the first declared gate, in declaration order, that matches any of its input_corpus entries
+# wins. ──────────────────────────────────────────────────────────────────────────────────────────
 declare -a PROJECT_GATE_SUMMARY=()
 declare -A _vt_gate_paths=()   # gate index -> newline-joined matched touched paths
 if [ "${#PROJECT_GATES[@]}" -gt 0 ] && [ "${#UNRESOLVED_PATHS[@]}" -gt 0 ]; then
+  declare -A _vt_matched_set=()
+  declare -a _vt_classify_out=()
+  mapfile -t _vt_classify_out < <(verification_scope_classify_by_project_gates "$INVOCATION_ROOT" "${UNRESOLVED_PATHS[@]}")
+  for _vt_line in "${_vt_classify_out[@]:-}"; do
+    [ -n "$_vt_line" ] || continue
+    IFS=$'\t' read -r _vt_path _vt_gi _vt_gate_name <<< "$_vt_line"
+    PROJECT_GATE_SUMMARY+=("PROJECT-GATE ${_vt_path} ${_vt_gate_name}")
+    _vt_gate_paths[$_vt_gi]="${_vt_gate_paths[$_vt_gi]:-}"$'\n'"${_vt_path}"
+    _vt_matched_set[$_vt_path]=1
+  done
   declare -a _vt_still_unresolved=()
   for _vt_path in "${UNRESOLVED_PATHS[@]}"; do
-    _vt_matched_gi=""
-    for _vt_gi in "${!PROJECT_GATES[@]}"; do
-      declare -a _vt_corpus=()
-      mapfile -t _vt_corpus < <(printf '%s' "${PROJECT_GATES[$_vt_gi]}" | jq -r '.input_corpus[]' 2>/dev/null)
-      for _vt_prefix in "${_vt_corpus[@]}"; do
-        [ -n "$_vt_prefix" ] || continue
-        case "$_vt_path" in
-          "${_vt_prefix}"*) _vt_matched_gi="$_vt_gi" ;;
-        esac
-        [ -n "$_vt_matched_gi" ] && break
-      done
-      [ -n "$_vt_matched_gi" ] && break
-    done
-    if [ -n "$_vt_matched_gi" ]; then
-      _vt_gate_name="$(printf '%s' "${PROJECT_GATES[$_vt_matched_gi]}" | jq -r '.name')"
-      PROJECT_GATE_SUMMARY+=("PROJECT-GATE ${_vt_path} ${_vt_gate_name}")
-      _vt_gate_paths[$_vt_matched_gi]="${_vt_gate_paths[$_vt_matched_gi]:-}"$'\n'"${_vt_path}"
-    else
-      _vt_still_unresolved+=("$_vt_path")
-    fi
+    [ -n "${_vt_matched_set[$_vt_path]:-}" ] || _vt_still_unresolved+=("$_vt_path")
   done
   UNRESOLVED_PATHS=("${_vt_still_unresolved[@]}")
-  unset _vt_still_unresolved _vt_path _vt_gi _vt_corpus _vt_prefix _vt_matched_gi _vt_gate_name
+  unset _vt_still_unresolved _vt_path _vt_gi _vt_gate_name _vt_line _vt_matched_set _vt_classify_out
 fi
 
 # ─── project-gates invocation: once per matched gate (never once per path), honoring

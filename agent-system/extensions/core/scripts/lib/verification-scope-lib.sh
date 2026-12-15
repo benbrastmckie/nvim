@@ -44,7 +44,7 @@
 # system: function (f) below. `closing_gate` has its own reader: function (e) below (see
 # repo-level-declarations.md's "Decisions Settled" section for both fields' resolution).
 #
-# Six exported functions:
+# Seven exported functions:
 #
 #   (a) verification_scope_tree_roots <repo_root> - prints one repo-root-relative tree root per
 #       line. Default (undeclared/malformed): the single resolved repository root (today's
@@ -79,6 +79,22 @@
 #       `verify-touched.sh` OWED-NOT-PAID classification plus the once-per-batch close, never a
 #       block.
 #
+#   (g) verification_scope_classify_by_project_gates <repo_root> <path...> - the shared
+#       input_corpus prefix-matching loop, promoted out of verify-touched.sh so both touched-path
+#       entry points (that script, and verify-deploy.sh's --gate8-touched block) consult one
+#       implementation rather than two copies that can drift. Stdout: one TAB-separated
+#       "<path>\t<gate_index>\t<gate_name>" line per given path that a declared `project_gates`
+#       entry covers -- `gate_index` is the 0-based declaration-order position in function (f)'s
+#       own output, so a caller already holding that array (as verify-touched.sh does) indexes
+#       directly into it rather than re-parsing JSON here. `input_corpus` entries are matched as
+#       repo-root-relative path PREFIXES (a prefix/substring test, never a glob); the first
+#       declared gate, in declaration order, whose `input_corpus` matches any prefix of the given
+#       path wins -- identical semantics to the loop this promotes. A path covered by nothing
+#       contributes no output line at all: absence IS the "uncovered" signal; a caller computes
+#       its own uncovered remainder by diffing the given path set against the paths that appear
+#       in this function's output. Default (no declared `project_gates`, or no given path
+#       covered): no output, rc 0.
+#
 # Fail-open posture (absolute, no exceptions -- same table shape as
 # derived-artifact-probe-lib.sh's own): a missing .claude-extensions.json, a missing `jq`, an
 # absent `verification_scope` key, or a malformed entry all yield the stated defaults above, NEVER
@@ -90,12 +106,13 @@
 # string or not", never to validating the command's own runtime behavior.
 #
 # Consumers:
-#   - scripts/verify-touched.sh (the entry point; reads (a)-(d) and (f))
+#   - scripts/verify-touched.sh (the entry point; reads (a)-(d), (f), and (g))
 #   - scripts/lib/suite-resolver-lib.sh (the declared-backend invocation; reads (c) and (d))
 #   - scripts/report-suite-coverage.sh (the coverage report; reads (a))
 #   - scripts/orchestrate-batch-gate.sh (the orchestration-close stage; reads (e))
 #   - scripts/orchestrate-build-dispatch.sh (the composed `## Batch Gate Deferral` directive's
 #     third narrowing form; reads (f))
+#   - scripts/verify-deploy.sh (--gate8-touched project-gate awareness; reads (f) and (g))
 
 # _vsl_load_scope_json <repo_root> -- stdout: the raw (unvalidated) `verification_scope` object
 # from <repo_root>/.claude-extensions.json, or "{}" for every absence/cannot-parse case. Never
@@ -244,5 +261,50 @@ verification_scope_project_gates() {
       accepts_paths: (if .accepts_paths == true then true else false end)
     }
   ' 2>/dev/null
+  return 0
+}
+
+# verification_scope_classify_by_project_gates <repo_root> <path...>
+# See function (g) in the header comment above for the full contract. Promotes the
+# input_corpus prefix-matching loop that verify-touched.sh used to carry inline (now a thin call
+# into this function instead) so verify-deploy.sh's --gate8-touched block can consult the exact
+# same matching semantics without duplicating the loop.
+verification_scope_classify_by_project_gates() {
+  local repo_root="${1:?verification_scope_classify_by_project_gates: repo_root required}"
+  shift
+  [ "$#" -gt 0 ] || return 0
+
+  local gates_json
+  gates_json="$(verification_scope_project_gates "$repo_root")"
+  [ -n "$gates_json" ] || return 0
+
+  local -a _vsl_gates=()
+  local _vsl_g
+  while IFS= read -r _vsl_g; do
+    [ -n "$_vsl_g" ] && _vsl_gates+=("$_vsl_g")
+  done <<< "$gates_json"
+  [ "${#_vsl_gates[@]}" -gt 0 ] || return 0
+
+  local _vsl_path _vsl_gi _vsl_prefix _vsl_matched_gi _vsl_name
+  local -a _vsl_corpus
+  for _vsl_path in "$@"; do
+    _vsl_matched_gi=""
+    for _vsl_gi in "${!_vsl_gates[@]}"; do
+      _vsl_corpus=()
+      mapfile -t _vsl_corpus < <(printf '%s' "${_vsl_gates[$_vsl_gi]}" | jq -r '.input_corpus[]' 2>/dev/null)
+      for _vsl_prefix in "${_vsl_corpus[@]}"; do
+        [ -n "$_vsl_prefix" ] || continue
+        case "$_vsl_path" in
+          "${_vsl_prefix}"*) _vsl_matched_gi="$_vsl_gi" ;;
+        esac
+        [ -n "$_vsl_matched_gi" ] && break
+      done
+      [ -n "$_vsl_matched_gi" ] && break
+    done
+    if [ -n "$_vsl_matched_gi" ]; then
+      _vsl_name="$(printf '%s' "${_vsl_gates[$_vsl_matched_gi]}" | jq -r '.name')"
+      printf '%s\t%s\t%s\n' "$_vsl_path" "$_vsl_matched_gi" "$_vsl_name"
+    fi
+  done
   return 0
 }

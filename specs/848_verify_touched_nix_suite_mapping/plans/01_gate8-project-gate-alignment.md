@@ -1,7 +1,7 @@
 # Implementation Plan: Task #848
 
 - **Task**: 848 - Verify touched nix suite mapping
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 4 hours
 - **Dependencies**: task 854 (satisfied — landed and deployed before this round)
 - **Research Inputs**: specs/848_verify_touched_nix_suite_mapping/reports/01_nix-project-gates-mapping.md
@@ -125,7 +125,7 @@ roadmap consultation was performed and no roadmap phases are added.
 
 Phases within the same wave can execute in parallel.
 
-### Phase 1: Share the project-gate corpus matcher and wire it into Gate 8 [NOT STARTED]
+### Phase 1: Share the project-gate corpus matcher and wire it into Gate 8 [COMPLETED]
 
 **Goal**: One shared `project_gates` corpus-matching helper, consumed by both touched-path entry
 points, with `verify-deploy.sh --gate8-touched` suppressing its sentinel escalation for a
@@ -133,41 +133,41 @@ project-gate-covered path and invoking the covering gate instead.
 
 **Tasks**:
 
-- [ ] Re-read the current post-854 state of `verify-touched.sh` lines ~385-445 (the inline
+- [x] Re-read the current post-854 state of `verify-touched.sh` lines ~385-445 (the inline
       `input_corpus` prefix-matching loop and the per-gate invoker) before editing; do not assume
-      the pre-854 shape this task's description was written against.
-- [ ] Add a public helper to `agent-system/extensions/core/scripts/lib/verification-scope-lib.sh`
+      the pre-854 shape this task's description was written against. *(completed)*
+- [x] Add a public helper to `agent-system/extensions/core/scripts/lib/verification-scope-lib.sh`
       that takes a repo root and a path set and reports, per path, which declared gate (by
       declaration-order index and name) covers it — preserving the existing semantics exactly:
       `input_corpus` entries matched as repo-root-relative path PREFIXES (not globs), first
       declared matching gate wins. Name it in the established `verification_scope_*` style and
       document its output shape in the function's own header comment, as every sibling reader in
-      that file already does.
-- [ ] Rewire `verify-touched.sh`'s inline loop to call the new helper, deleting the duplicated
+      that file already does. *(completed: function (g) verification_scope_classify_by_project_gates)*
+- [x] Rewire `verify-touched.sh`'s inline loop to call the new helper, deleting the duplicated
       matching logic while leaving its `PROJECT-GATE` summary lines, its `UNRESOLVED_PATHS`
-      pruning, and its per-gate invoker behaviorally identical.
-- [ ] In `verify-deploy.sh`'s `--gate8-touched` block, after `suite_selection_select` returns and
+      pruning, and its per-gate invoker behaviorally identical. *(completed)*
+- [x] In `verify-deploy.sh`'s `--gate8-touched` block, after `suite_selection_select` returns and
       before the sentinel branch decides, lazily source `verification-scope-lib.sh` from the same
       `$TARGET/agent-system/extensions/core/scripts/lib/` root the block already uses for
       `suite-selection-lib.sh`, degrading to today's behavior on a missing library exactly as
       that existing source does (a missing coordination library is never a reason to skip
-      verification).
-- [ ] Partition the touched set: for each touched path, determine whether a declared gate covers
+      verification). *(completed)*
+- [x] Partition the touched set: for each touched path, determine whether a declared gate covers
       it via the new helper. Suppress the sentinel escalation only when every path that would
       have contributed the sentinel is project-gate-covered; if any uncovered path remains,
-      preserve today's full-sweep fallback unchanged.
-- [ ] Invoke each matched gate once (never once per path) from `$TARGET`, honoring its
+      preserve today's full-sweep fallback unchanged. *(completed: via suite_selection_unmapped's exact remainder, all-or-nothing)*
+- [x] Invoke each matched gate once (never once per path) from `$TARGET`, honoring its
       `accepts_paths` field the same way `verify-touched.sh` does, and fold a non-zero exit into
-      Gate 8's own failure accounting rather than discarding it.
-- [ ] Emit a `Note:` line naming the covering gate(s) and the suppressed escalation, distinct in
+      Gate 8's own failure accounting rather than discarding it. *(completed: GATE8_PROJECT_GATE_RC folded via a dedicated fail() call)*
+- [x] Emit a `Note:` line naming the covering gate(s) and the suppressed escalation, distinct in
       wording from the existing sentinel-fallback Note so a reader (and a test) can tell the two
-      outcomes apart.
-- [ ] Verify the narrowed run is still forced onto `GATE_DIRTY_LIST` (the existing
+      outcomes apart. *(completed)*
+- [x] Verify the narrowed run is still forced onto `GATE_DIRTY_LIST` (the existing
       cache-write-ineligibility guard immediately below the block) in the new suppression path,
-      not only in the pre-existing `GATE8_NARROWED=true` path.
-- [ ] Update `verify-deploy.sh`'s own "Gate 8 touched-paths narrowing" header section to
+      not only in the pre-existing `GATE8_NARROWED=true` path. *(completed: confirmed the existing force is keyed on GATE8_NARROWED alone, already true in the new branch)*
+- [x] Update `verify-deploy.sh`'s own "Gate 8 touched-paths narrowing" header section to
       cross-reference `verify-touched.sh` and `lib/suite-resolver-lib.sh` by name, so the two
-      surfaces stop being discoverable only by reading a third file.
+      surfaces stop being discoverable only by reading a third file. *(completed)*
 
 **Timing**: 1.5 hours
 
