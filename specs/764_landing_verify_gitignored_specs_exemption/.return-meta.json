@@ -1,44 +1,61 @@
 {
   "status": "researched",
   "metadata": {
-    "session_id": "sess_1796791373_ff113b_764",
+    "session_id": "sess_1797292372_cc5551_764",
     "agent_type": "general-research-agent",
     "delegation_depth": 2,
     "delegation_path": ["orchestrator", "research", "general-research-agent"],
-    "findings_count": 9
+    "findings_count": 11
   },
-  "dispatch_seq": 24,
+  "dispatch_seq": 36,
   "artifacts": [
     {
       "type": "report",
-      "path": "specs/764_landing_verify_gitignored_specs_exemption/reports/01_gitignored-specs-exemption.md",
-      "summary": "Confirms the V2 attribution predicate in task-landing-verify.sh refuses forever when a task's entire attributable work lies under gitignored paths (no commit can ever exist, mirroring git-commit-scoped.sh's V13 skip), and recommends a scoped exemption keyed primarily on the self-reported modified_files list (--modified-files-from), with file_scope/specs_tree_is_gitignored as fallbacks, reusing lib/specs-ignore-lib.sh's path_is_gitignored, recorded as a new attribution/exemption_reason field on the landing proof."
+      "path": "specs/764_landing_verify_gitignored_specs_exemption/reports/02_v4-blob-equality-exemption-and-v2-scope-conflict.md",
+      "summary": "Live-reproduces the V4 blob-equality refusal (exit 12) against task 586 and independently re-derives its carried 49-added-line claim (all present verbatim at tip, working tree clean, no prior landing proof); designs a per-path net-added-line presence check as the mechanical basis for a V4 satisfied-by-exemption disposition on the landing proof. Separately finds that DEFECT 1 (V2 gitignored-specs exemption), carried forward unedited when 764 was recovered and widened, reopens the exact scenario task 803's landed ruling assigned to disposition (d) (rest below completed until the consumer reverses its opt-in) rather than a permanent checker-side tolerance, and recommends narrowing this task's implementation to V4 only pending the user's answer to the accompanying user_decision."
     }
   ],
   "memory_candidates": [
     {
-      "content": "task-landing-verify.sh's V2 attribution check tests only commit SUBJECT (regex on `git log --grep`), never paths. When a repository's .gitignore wholly covers a task's attributable paths, git-commit-scoped.sh's own V13 gate silently drops them (exit 8/9, documented non-failure) so NO commit is ever created -- V2 then refuses with exit 11 forever, not because a qualifying commit lacks the right paths but because none exists. The fix belongs at V2 (commit existence), not at V3/V4/V5 (commit content), since BATCH_ADMISSION_STATE_TERRITORY already covers the whole specs/ tree and makes V3-V5 pass vacuously once V2 is satisfied for a pure task-creation task.",
+      "content": "task-landing-verify.sh's V4 blob-equality check (`git diff --name-only $end_commit $tip -- paths`) is a pure two-endpoint comparison: it refuses whenever a path's blob at tip differs at all from its blob at the task's end commit, even when every line the task itself added is still present verbatim and the divergence is purely additive content from sibling tasks editing the same shared-territory file afterward. The named remedy ('reconcile in a new commit') is not merely inconvenient in this case -- it is unexecutable, because the working tree is already clean and there is nothing to commit. Live-reproduced against a real stuck task (`task-landing-verify.sh <N> --check` -> exit 12) rather than inferred from the script alone.",
       "category": "PATTERN",
-      "source_artifact": "specs/764_landing_verify_gitignored_specs_exemption/reports/01_gitignored-specs-exemption.md",
+      "source_artifact": "specs/764_landing_verify_gitignored_specs_exemption/reports/02_v4-blob-equality-exemption-and-v2-scope-conflict.md",
       "confidence": 0.85,
-      "suggested_keywords": ["task-landing-verify", "gitignore", "V2 attribution", "landing proof", "specs-ignore-lib"]
+      "suggested_keywords": ["task-landing-verify", "V4 blob equality", "landing proof", "shared territory", "exit 12"]
     },
     {
-      "content": "lib/specs-ignore-lib.sh exports path_is_gitignored <repo_root> <path> and specs_tree_is_gitignored <repo_root>, both rc-based, fail-open toward 'not ignored' on any indeterminate case, and INDEX-AWARE (a path already tracked reports 'not ignored' even if a .gitignore rule matches it, so a repo that tracked-then-ignored a path is unaffected -- only genuinely untracked+ignored paths trigger). git-commit-scoped.sh's V13 gate is the only current consumer; its guarded-source pattern (`if source lib/specs-ignore-lib.sh 2>/dev/null; then available=1; fi`, falling through unchanged on failure) is the template any second consumer should copy, and on sourcing failure the safe direction is always toward the EXISTING/conservative behavior, never toward granting an unverifiable exemption.",
+      "content": "Mechanical design for proving a task's own content survives intact at tip despite a blob divergence: for each diverged path, take a single two-dot diff from the parent of the task's own first attributed commit touching that path through the task's end_commit (restricted to that path), collect the `+`-only non-blank lines (this nets out any same-task add-then-remove churn on that path, unlike unioning each individual commit's added lines), and require every one present as an exact full-line match (`grep -qxF`, not substring) in the tip's current content of that path. Deliberately conservative: a pure whitespace reflow of an untouched line reads as 'lost' and forces a safe refusal rather than a possibly-wrong grant.",
       "category": "TECHNIQUE",
-      "source_artifact": "specs/764_landing_verify_gitignored_specs_exemption/reports/01_gitignored-specs-exemption.md",
-      "confidence": 0.8,
-      "suggested_keywords": ["specs-ignore-lib", "path_is_gitignored", "gitignore", "guarded source", "fail-open"]
+      "source_artifact": "specs/764_landing_verify_gitignored_specs_exemption/reports/02_v4-blob-equality-exemption-and-v2-scope-conflict.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["content-presence check", "blob equality", "net diff", "grep -qxF", "landing proof exemption"]
+    },
+    {
+      "content": "When a recovered/widened task's description carries forward a sub-scope that an earlier, now-archived dependency task's landed ruling explicitly rejected (by name, with reasoning, not merely by omission), carrying that sub-scope forward unedited through an archive-recovery action is not itself evidence the rejection was re-adjudicated -- a recovery driven by matching on an unrelated, newly-discovered defect can silently resurrect an already-settled-against premise as a side effect of restoring the whole archived description verbatim. This is the user-decision contract's 'informed adjudication that a route does not discharge its stated obligation' working case, not a false positive: raise a non-blocking user_decision naming the conflict and proceed on the narrower, ruling-consistent scope rather than silently rebuilding or silently dropping the contested half.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/764_landing_verify_gitignored_specs_exemption/reports/02_v4-blob-equality-exemption-and-v2-scope-conflict.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["task recovery", "archived ruling conflict", "user_decision", "route discharge", "scope widening"]
     }
   ],
+  "user_decision": {
+    "question": "This task's own DEFECT 1 (a V2 gitignored-specs exemption in task-landing-verify.sh) was carried forward unedited when the task was recovered from the archive and widened to add DEFECT 2 (the V4 blob-equality case). DEFECT 1's exact reproduction scenario -- a consumer repository whose .gitignore carries a whole-tree /specs/ entry -- is the precise case task 803's landed, reasoned ruling assigned to disposition (d) (rest below completed until the consumer reverses its own opt-in) rather than a permanent checker-side exemption, explicitly rejecting the exemption-declaration design this task's own prior report proposed. Should this task (a) proceed with only DEFECT 2 (V4), leaving DEFECT 1 unimplemented and pointing any stuck repository at 803's own already-documented reverse-opt-in remedy, or (b) override 803's ruling and build DEFECT 1's V2 exemption too, per this task's current literal DONE WHEN wording?",
+    "options": [
+      "(a) Scope to DEFECT 2 (V4) only; apply 803's existing remedy for any DEFECT-1-shaped repository",
+      "(b) Override 803's ruling and build DEFECT 1's V2 exemption as well, per the current description's literal DONE WHEN"
+    ],
+    "recommended": "(a) Scope to DEFECT 2 (V4) only; apply 803's existing remedy for any DEFECT-1-shaped repository",
+    "blocking": false,
+    "obligation": "Avoid silently re-implementing a checker-side design task 803's landed ruling explicitly considered (crediting this task's own prior research by name) and rejected, while still fully resolving DEFECT 2, which is unconflicted and is actively blocking task 586's completion today."
+  },
   "next": {
     "verdict": "light_plan",
-    "rationale": "Single source-store script plus its matching test file, a few independent edit sites (guarded library source, reordered meta-file parse, one new exemption branch, one new proof field), no cross-file dependency ordering or wave structure needed.",
+    "rationale": "Narrowed to DEFECT 2: one source-store script plus its one sibling test file, a single new edit site (the V4 mismatch branch) plus one new proof field, with a fully mechanical per-path check already specified; no cross-file dependency ordering or wave structure needed.",
     "evidence": [
-      "one primary edit file (task-landing-verify.sh) plus its one sibling test file",
-      "no other consumer needs a schema change (batch_admission_append_landing_proof is schema-free; milestone-review-handoff.sh already degrades gracefully on unknown/absent fields)",
-      "precedent mechanism (specs-ignore-lib.sh + git-commit-scoped.sh's V13 guarded-source pattern) already exists and is directly reusable, eliminating most design risk",
-      "DONE WHEN's own items (exemption vs commit distinction, positive case, proof record, negative control, no-op in a normal repo, survives redeploy) map onto edit sites within one script, not a multi-wave sequence"
+      "one primary edit file (task-landing-verify.sh) plus its one sibling test file, same pair as the prior round",
+      "V4's own existing per-commit diff-tree loop (already present for V3) is directly reusable for the new net-added-line computation, no new library needed",
+      "no other consumer needs a schema change (batch_admission_append_landing_proof is schema-free; milestone-review-handoff.sh already degrades gracefully on unknown/absent fields, re-confirmed this round)",
+      "the live reproduction against task 586 gives the implementation phase a ready-made real-world fixture to verify against, beyond the synthetic test suite"
     ]
   },
   "next_steps": "Run /orchestrate 764 to create implementation plan"

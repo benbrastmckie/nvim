@@ -5,7 +5,7 @@
     {
       "project_number": 764,
       "project_name": "landing_verify_gitignored_specs_exemption",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "topic": "agent-system-git-surface",
       "title": "Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 attribution and V4 blob-equality predicates",
@@ -17,24 +17,24 @@
         "agent-system/extensions/core/scripts/task-landing-verify.sh"
       ],
       "created": "2026-12-05T03:22:26-08:00",
-      "last_updated": "2026-12-14T23:46:33Z",
-      "session_id": "sess_1796944557_fabd21",
+      "last_updated": "2026-12-15T00:04:35Z",
+      "session_id": "sess_1797292372_cc5551",
       "artifacts": [
         {
-          "path": "specs/764_landing_verify_gitignored_specs_exemption/reports/01_gitignored-specs-exemption.md",
+          "path": "specs/764_landing_verify_gitignored_specs_exemption/reports/02_v4-blob-equality-exemption-and-v2-scope-conflict.md",
           "type": "report",
-          "summary": "Confirms the V2 attribution predicate in task-landing-verify.sh refuses forever when a task's entire attributable work lies under gitignored paths (no commit can ever exist, mirroring git-commit-scoped.sh's V13 skip), and recommends a scoped exemption keyed primarily on the self-reported modified_files list (--modified-files-from), with file_scope/specs_tree_is_gitignored as fallbacks, reusing lib/specs-ignore-lib.sh's path_is_gitignored, recorded as a new attribution/exemption_reason field on the landing proof."
+          "summary": "Live-reproduces the V4 blob-equality refusal (exit 12) against task 586 and independently re-derives its carried 49-added-line claim (all present verbatim at tip, working tree clean, no prior landing proof); designs a per-path net-added-line presence check as the mechanical basis for a V4 satisfied-by-exemption disposition on the landing proof. Separately finds that DEFECT 1 (V2 gitignored-specs exemption), carried forward unedited when 764 was recovered and widened, reopens the exact scenario task 803's landed ruling assigned to disposition (d) (rest below completed until the consumer reverses its opt-in) rather than a permanent checker-side tolerance, and recommends narrowing this task's implementation to V4 only pending the user's answer to the accompanying user_decision."
         }
       ],
       "audit_override": "recover mode: task 764 is being restored from the archive, not newly proposed; the user chose recovery over filing a new task after the backlog audit named 764 itself as the corroborated match",
       "route_verdict": {
         "verdict": "light_plan",
-        "rationale": "Single source-store script plus its matching test file, a few independent edit sites (guarded library source, reordered meta-file parse, one new exemption branch, one new proof field), no cross-file dependency ordering or wave structure needed.",
+        "rationale": "Narrowed to DEFECT 2: one source-store script plus its one sibling test file, a single new edit site (the V4 mismatch branch) plus one new proof field, with a fully mechanical per-path check already specified; no cross-file dependency ordering or wave structure needed.",
         "evidence": [
-          "one primary edit file (task-landing-verify.sh) plus its one sibling test file",
-          "no other consumer needs a schema change (batch_admission_append_landing_proof is schema-free; milestone-review-handoff.sh already degrades gracefully on unknown/absent fields)",
-          "precedent mechanism (specs-ignore-lib.sh + git-commit-scoped.sh's V13 guarded-source pattern) already exists and is directly reusable, eliminating most design risk",
-          "DONE WHEN's own items (exemption vs commit distinction, positive case, proof record, negative control, no-op in a normal repo, survives redeploy) map onto edit sites within one script, not a multi-wave sequence"
+          "one primary edit file (task-landing-verify.sh) plus its one sibling test file, same pair as the prior round",
+          "V4's own existing per-commit diff-tree loop (already present for V3) is directly reusable for the new net-added-line computation, no new library needed",
+          "no other consumer needs a schema change (batch_admission_append_landing_proof is schema-free; milestone-review-handoff.sh already degrades gracefully on unknown/absent fields, re-confirmed this round)",
+          "the live reproduction against task 586 gives the implementation phase a ready-made real-world fixture to verify against, beyond the synthetic test suite"
         ]
       },
       "route_verdict_history": [
@@ -44,9 +44,16 @@
           "dispatch_seq": 24,
           "timestamp": "2026-12-09T04:51:28Z",
           "disposition": "accepted"
+        },
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 36,
+          "timestamp": "2026-12-15T00:04:35Z",
+          "disposition": "accepted"
         }
       ],
-      "next_artifact_number": 2,
+      "next_artifact_number": 3,
       "dependency_rationale": {
         "803": {
           "kind": "serialization"
