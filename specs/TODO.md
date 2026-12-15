@@ -33,7 +33,7 @@ next_project_number: 861
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
 852 [PLANNED] — Normalise issue-log class values so the conclusion stage's...
 853 [IMPLEMENTING] — State what durability the conclusion stage offers where specs...
-854 [PLANNING] — Stop verify-touched.sh passing silently when it selects no suites
+854 [PLANNED] — Stop verify-touched.sh passing silently when it selects no suites
   └─ 848 [NOT STARTED] — Add a verify-touched.sh suite mapping for .nix paths so a Nix...
 860 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
@@ -389,11 +389,12 @@ DONE WHEN
 ---
 
 ### 854. Stop verify-touched.sh passing silently when it selects no suites
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
 - **Research**: [854_verify_touched_zero_suite_gate_map/reports/01_zero_suite_gate_map_research.md]
+- **Plan**: [854_verify_touched_zero_suite_gate_map/plans/01_zero-suite-gate-map-wiring.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
@@ -515,7 +516,7 @@ Evidence: iss_1797223906791_QXzeEu (dependency-defect, blocking).
 
 ### 848. Verify touched nix suite mapping
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #854 (planning)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #854 (planned)
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 854

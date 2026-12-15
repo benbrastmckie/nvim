@@ -9137,13 +9137,20 @@
     {
       "project_number": 854,
       "project_name": "verify_touched_zero_suite_gate_map",
-      "status": "planning",
+      "status": "planned",
       "task_type": "meta",
       "title": "Stop verify-touched.sh passing silently when it selects no suites",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.\n\nMEASURED: one dispatch had verify-touched.sh select 0 suites and record all 5 touched paths as OWED-NOT-PAID (no map row, no class row), because the covering checks were that project's own gate scripts, which no suite map references. A zero-suite selection therefore reads as a pass.\n\nA separate entry records its OWED fallback set returning an unstable failing set across repeated runs over the same paths.\n\nDELIVERABLE: either a declared per-project gate map, or make a zero-suite selection a loud refusal rather than a silent pass.\n\nEvidence: iss_1797170088160_WEoMN3 (gate-coverage), iss_1797023351757_BDJ3eO (concurrency).\n\nBATCH WITH THE NIX SUITE-MAPPING TASK, DO NOT RUN ALONE. That task and this one are the SAME defect in verify-touched.sh from opposite directions: there a .nix path matches no suite-map entry and falls through to the __FULL_SWEEP__ sentinel (90 suites to verify three files, so the signal is noise and operators hand-name a covering check instead); here a project's own gate scripts match no entry and the selection comes back EMPTY, which reads as a pass. One root cause -- the suite map does not cover these path classes -- and one shared edit target, scripts/verify-touched.sh, so the two contend if dispatched separately. Fixing either alone also risks a map change that masks the other's symptom rather than resolving it. Per context/patterns/batch-orchestration-guardrails.md's \"Batching Is the Default\", shared file territory is a reason to batch and never to separate.",
       "topic": "core-agent-system",
       "dependencies": [],
       "file_scope": [
+        ".claude-extensions.json",
+        "__WHOLE_TREE__",
+        "agent-system/extensions/core/context/standards/repo-level-declarations.md",
+        "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/scripts/lib/verification-scope-lib.sh",
+        "agent-system/extensions/core/scripts/orchestrate-build-dispatch.sh",
+        "agent-system/extensions/core/scripts/tests/test-verify-touched.sh",
         "agent-system/extensions/core/scripts/verify-touched.sh"
       ],
       "artifacts": [
@@ -9151,11 +9158,16 @@
           "path": "specs/854_verify_touched_zero_suite_gate_map/reports/01_zero_suite_gate_map_research.md",
           "type": "report",
           "summary": "Confirms the zero-suite OWED-NOT-PAID silent-pass defect in verify-touched.sh, traces it to project_gates being read by orchestrate-build-dispatch.sh's prose directive but never by verify-touched.sh itself, finds the owed-ledger discharge condition does not actually re-verify owed paths, and finds task 848's own __FULL_SWEEP__ symptom attributes to the wrong entry point (verify-deploy.sh --gate8-touched, not verify-touched.sh)."
+        },
+        {
+          "path": "specs/854_verify_touched_zero_suite_gate_map/plans/01_zero-suite-gate-map-wiring.md",
+          "type": "plan",
+          "summary": "Four-phase plan wiring verification_scope.project_gates into verify-touched.sh ahead of OWED, then making a zero-real-coverage selection a loud non-zero refusal, then correcting the two surfaces asserting the old behavior, then redeploying."
         }
       ],
       "created": "2026-12-15T06:26:11Z",
-      "last_updated": "2026-12-15T08:23:22Z",
-      "session_id": "sess_1797321344_ddafec_854",
+      "last_updated": "2026-12-15T08:35:05Z",
+      "session_id": "sess_1797321344_ddafec",
       "audit_verdict": {
         "proposal": {
           "id": "verify_touched_zero_suite_gate_map",
@@ -9186,13 +9198,13 @@
         "degradations_count": 50
       },
       "route_verdict": {
-        "verdict": "phased_plan",
-        "rationale": "Multi-file change with a real dependency order (wire project_gates into the resolver before changing verdict semantics, then add test fixtures, then the loud-refusal backstop) plus a mandatory batching relationship with task 848 whose own premise this round partially corrected, raising coordination risk beyond a single-phase edit.",
+        "verdict": "implement",
+        "rationale": "Plan is fully scoped against stable research; the one decision research deferred to planning (whether to flip overall_rc) was settled this dispatch by a completed caller enumeration, and no further research, revision, or division is needed.",
         "evidence": [
-          "touches verify-touched.sh, suite-resolver-lib.sh/unmapped-fallback-lib.sh, test-verify-touched.sh, and repo-level-declarations.md documentation",
-          "natural ordering: resolver wiring before verdict-text/exit-code change before new test fixtures",
-          "BATCH WITH THE NIX SUITE-MAPPING TASK (848) requirement in the dispatch, now revised by this round's finding that 848's own symptom was mis-attributed",
-          "no existing project_gates declarer anywhere in the corpus to validate against, so new test fixtures are part of the work, not incidental"
+          "zero mechanical executing callers of verify-touched.sh across agent-system/ outside its own fixture suite",
+          "baseline measured green at eb462f1ec for the five directly-relevant suites",
+          "Tier Justification selector output measured once per phase over each phase's whole declared path set; no __FULL_SWEEP__ sentinel anywhere",
+          "validate-artifact.sh reports PASS with 0 warnings; plan-file-scope-harvest.sh harvests all 8 declared entries with no drops"
         ]
       },
       "route_verdict_history": [
@@ -9201,6 +9213,13 @@
           "phase": "research",
           "dispatch_seq": 2,
           "timestamp": "2026-12-15T08:15:41Z",
+          "disposition": "accepted"
+        },
+        {
+          "verdict": "implement",
+          "phase": "plan",
+          "dispatch_seq": 15,
+          "timestamp": "2026-12-15T08:35:05Z",
           "disposition": "accepted"
         }
       ],
