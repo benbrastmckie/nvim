@@ -13,8 +13,8 @@ next_project_number: 861
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,840,842,844,849,851,856,858,860 | -- | extensions, literature, neovim, ... |
-| 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845,857,859 | 480,530,533,552,559,593,670,718,745,747,833,840,856,858 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,747,757,768,775,797,808,813,822,830,833,837,840,842,844,849,851,856,858,860 | -- | extensions, literature, neovim, ... |
+| 2 | 561,566,576,594,655,672,719,728,749,754,801,815,818,824,845,857,859 | 480,530,533,552,559,593,670,718,747,833,840,856,858 | extensions, neovim, orchestrator, ... |
 | 3 | 454,595,720,729,755,798,817 | 561,566,594,719,728,754,797,815 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
@@ -56,10 +56,10 @@ next_project_number: 861
 671 [HOLD] — Make the write-time and git-guard hooks two-root aware
 674 [HOLD] — Build batch worktree cleanup, retention on partial batches,...
 686 [HOLD] — Create the per-batch worktree and batch branch when isolation...
-837 [PLANNED] — Diagnose and contain relative-path writes that reach the...
-655 [NOT STARTED] — Declare generated paths so they collapse in review
 797 [NOT STARTED] — A command that answers which batch to run next, scoped to a...
   └─ 798 [NOT STARTED] — A task can name a prerequisite in another repository,...
+837 [PLANNED] — Diagnose and contain relative-path writes that reach the...
+655 [NOT STARTED] — Declare generated paths so they collapse in review
 815 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
   └─ 817 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
 
@@ -89,7 +89,6 @@ next_project_number: 861
   └─ 824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
 605 [PLANNED] — Flag an advisory known-failures roster row whose named suite...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
-745 [IMPLEMENTING] — Rule on the agent-system / core-agent-system topic boundary...
 757 [PLANNED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [PLANNED] — Port the test-suite git guard into core common.sh
 833 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
@@ -1571,8 +1570,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 ---
 
 ### 797. A command that answers which batch to run next, scoped to a goal and ranked by priority
-- **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #745 (implementing)
+- **Status**: [NOT STARTED]
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 745, Task 789
@@ -1952,7 +1950,7 @@ Three closed records in this repository, cited by slug:
 ---
 
 ### 745. Rule on the agent-system / core-agent-system topic boundary and document it or fold the split
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None

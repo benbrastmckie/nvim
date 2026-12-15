@@ -1,7 +1,7 @@
 # Implementation Plan: Task #745
 
 - **Task**: 745 - Rule on the agent-system / core-agent-system topic boundary and document it or fold the split
-- **Status**: [IMPLEMENTING]
+- **Status**: [COMPLETED]
 - **Effort**: 2 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/745_topic_boundary_ruling_and_roster_docs/reports/01_topic-boundary-ruling.md

@@ -2183,7 +2183,7 @@
     {
       "project_number": 745,
       "project_name": "topic_boundary_ruling_and_roster_docs",
-      "status": "implementing",
+      "status": "completed",
       "task_type": "meta",
       "topic": "agent-system",
       "title": "Rule on the agent-system / core-agent-system topic boundary and document it or fold the split",
@@ -2198,7 +2198,7 @@
       ],
       "dependencies": [],
       "created": "2026-11-29T22:06:25Z",
-      "last_updated": "2026-12-15T17:35:23Z",
+      "last_updated": "2026-12-15T19:54:40Z",
       "session_id": "sess_1797355291_160d2b",
       "audit_verdict": {
         "proposal": {
