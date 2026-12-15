@@ -5,7 +5,7 @@
     {
       "project_number": 764,
       "project_name": "landing_verify_gitignored_specs_exemption",
-      "status": "implementing",
+      "status": "partial",
       "task_type": "meta",
       "topic": "agent-system-git-surface",
       "title": "Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 attribution and V4 blob-equality predicates",
@@ -24,7 +24,7 @@
         "specs/state.json"
       ],
       "created": "2026-12-05T03:22:26-08:00",
-      "last_updated": "2026-12-15T00:18:38Z",
+      "last_updated": "2026-12-15T01:01:28Z",
       "session_id": "sess_1797292372_cc5551",
       "artifacts": [
         {
@@ -36,6 +36,11 @@
           "path": "specs/764_landing_verify_gitignored_specs_exemption/plans/02_v4-blob-equality-exemption.md",
           "type": "plan",
           "summary": "Three-phase light-tier plan: V4 exemption plus v4 proof disposition and controls, redeploy, then driving the stuck task to completed via ordinary postflight."
+        },
+        {
+          "path": "specs/764_landing_verify_gitignored_specs_exemption/summaries/02_v4-blob-equality-exemption-summary.md",
+          "type": "summary",
+          "summary": "Implementation summary covering Phases 1-3; Phases 1-2 complete, Phase 3 partial pending the lead's own postflight run for task 586."
         }
       ],
       "audit_override": "recover mode: task 764 is being restored from the archive, not newly proposed; the user chose recovery over filing a new task after the backlog audit named 764 itself as the corroborated match",

@@ -105,7 +105,7 @@ next_project_number: 843
 
 ### Agent System Git Surface
 
-764 [IMPLEMENTING] — Carve out the two unprovable-landing cases in...
+764 [PARTIAL] — Carve out the two unprovable-landing cases in...
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
 
@@ -1111,12 +1111,13 @@ VERIFY: REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/measure-eager
 ---
 
 ### 764. Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 attribution and V4 blob-equality predicates
-- **Status**: [IMPLEMENTING]
+- **Status**: [PARTIAL]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 803
 - **Research**: [764_landing_verify_gitignored_specs_exemption/reports/02_v4-blob-equality-exemption-and-v2-scope-conflict.md]
 - **Plan**: [764_landing_verify_gitignored_specs_exemption/plans/02_v4-blob-equality-exemption.md]
+- **Summary**: [764_landing_verify_gitignored_specs_exemption/summaries/02_v4-blob-equality-exemption-summary.md]
 
 **Description**: Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 attribution and V4 blob-equality predicates
 
@@ -2889,7 +2890,7 @@ not be carried across.
 
 ### 586. Stand up the suite and gate wall-clock cost consumer: delete, optimize, or demote every suite the probe indicts
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is IMPLEMENTING, held by task #764 (implementing)
+- **Dependency-blocked**: resting status is IMPLEMENTING, held by task #764 (partial)
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 476, Task 764, Task 776
