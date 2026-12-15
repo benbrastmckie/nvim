@@ -52,10 +52,10 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-14T21:01:42Z -- session sess_1797281682_e118fa
+Recorded 2026-12-15T01:17:27Z -- session sess_1797292372_cc5551
 
 ```
-586 implementing    Stand up the suite and gate wall-clock cost consumer: delete, optimize, or de...
+764 completed       Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 att...
 ```
 
 ### Dispatch order
