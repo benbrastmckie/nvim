@@ -2084,15 +2084,18 @@ else
 fi
 
 # 7. Trigger (A)'s definition does not name path_unassigned as a reachable fresh-draft refusal
-#    (the dead-trigger guard).
+#    (the dead-trigger guard), and (since the unclaimed-deletion-or-rename fix) DOES name
+#    unclaimed_deletion_or_rename as reachable, pinned exactly as path_in_two_slices and
+#    glob_empty already are.
 trigger_a_reachable_line="$(grep -n 'reachable refusal set here is exactly' "$CMD" || true)"
 if [ -n "$trigger_a_reachable_line" ]; then
   trigger_a_window_start="$(printf '%s' "$trigger_a_reachable_line" | head -1 | cut -d: -f1)"
   trigger_a_window="$(sed -n "${trigger_a_window_start},$((trigger_a_window_start + 2))p" "$CMD")"
   if printf '%s' "$trigger_a_window" | grep -q 'path_in_two_slices' \
     && printf '%s' "$trigger_a_window" | grep -q 'glob_empty' \
+    && printf '%s' "$trigger_a_window" | grep -q 'unclaimed_deletion_or_rename' \
     && ! printf '%s' "$trigger_a_window" | grep -q 'path_unassigned'; then
-    common_test_pass "static check: trigger (A)'s reachable-set definition names path_in_two_slices and glob_empty, and does not name path_unassigned as reachable (dead-trigger guard)"
+    common_test_pass "static check: trigger (A)'s reachable-set definition names path_in_two_slices, glob_empty, and unclaimed_deletion_or_rename, and does not name path_unassigned as reachable (dead-trigger guard)"
   else
     common_test_fail "static check: trigger (A)'s reachable-set definition is missing expected codes, or wrongly names path_unassigned as reachable" "$trigger_a_window"
   fi

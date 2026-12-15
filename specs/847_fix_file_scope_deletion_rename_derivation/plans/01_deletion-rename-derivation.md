@@ -331,39 +331,39 @@ and by the suite run itself, before relying on it.
 
 ---
 
-### Phase 3: Reconcile commands/slice.md's STEP 4 Contract with Both Seams [NOT STARTED]
+### Phase 3: Reconcile commands/slice.md's STEP 4 Contract with Both Seams [COMPLETED]
 
 **Goal**: STEP 4 passes the resolved commits into the derivation, stops pre-empting the new
 refusal by folding `D`/`R` paths into `not_landing`, and documents `36` in its reachable-code set
 and remedy prose — with the static test that pins that prose updated in the same change.
 
 **Tasks**:
-- [ ] STEP 4's milestone-grain bullet (`commands/slice.md:452-459`): pass STEP 2's already-resolved
+- [x] STEP 4's milestone-grain bullet (`commands/slice.md:452-459`): pass STEP 2's already-resolved
       target and work_ref commits as the new fourth and fifth arguments to
-      `milestone_maturity_member_file_scope`.
-- [ ] STEP 4's goal-grain bullet (`commands/slice.md:464-479`): pass the same two arguments to
-      `goal_maturity_member_groups`.
-- [ ] STEP 4's defect-detector fold (`commands/slice.md:491-500`): restrict the fold to paths whose
+      `milestone_maturity_member_file_scope`. *(completed)*
+- [x] STEP 4's goal-grain bullet (`commands/slice.md:464-479`): pass the same two arguments to
+      `goal_maturity_member_groups`. *(completed)*
+- [x] STEP 4's defect-detector fold (`commands/slice.md:491-500`): restrict the fold to paths whose
       status is neither `D` nor `R`. A `D`-status path, and the old half of an `R###` pair, are left
       genuinely unclaimed so the new check fires instead of being pre-empted. Leave the `specs/**`
       sentence unchanged — the standing holdback still applies, and Decision D3 keeps it exempt
-      from the new check too.
-- [ ] STEP 4's reachable-refusal-set sentence (`commands/slice.md:518-520`): add
+      from the new check too. *(completed)*
+- [x] STEP 4's reachable-refusal-set sentence (`commands/slice.md:518-520`): add
       `36 unclaimed_deletion_or_rename` to the set. Keep `23 path_unassigned` out of that sentence —
-      Decision D2's ordering means `23` stays unreachable on this branch.
-- [ ] Rewrite the `23 path_unassigned` pre-emption bullet (`commands/slice.md:522-524`) to state the
+      Decision D2's ordering means `23` stays unreachable on this branch. *(completed)*
+- [x] Rewrite the `23 path_unassigned` pre-emption bullet (`commands/slice.md:522-524`) to state the
       narrowed fold accurately: a modified or added path matched by no slice is still folded into
-      `not_landing` before `check` runs, while a `D`/`R` path no longer is.
-- [ ] Extend the "Both reachable codes" paragraph (`commands/slice.md:529-537`) to three codes,
+      `not_landing` before `check` runs, while a `D`/`R` path no longer is. *(completed)*
+- [x] Extend the "Both reachable codes" paragraph (`commands/slice.md:529-537`) to three codes,
       giving `36` its own remedy sentence parallel to `24`'s and `25`'s: the remedy is to declare the
       deletion in the owning slice's own `paths` so it lands with the content it belongs to, never a
-      `not_landing` entry.
-- [ ] Add `36` to the `check`-refusal bullet list at `commands/slice.md:511-517`.
-- [ ] Extend the dead-trigger guard in `test-slice-series.sh` (the assertion over the
+      `not_landing` entry. *(completed)*
+- [x] Add `36` to the `check`-refusal bullet list at `commands/slice.md:511-517`. *(completed)*
+- [x] Extend the dead-trigger guard in `test-slice-series.sh` (the assertion over the
       `reachable refusal set here is exactly` window, around line 1943) to also require
       `unclaimed_deletion_or_rename` within that window, so the new code is pinned exactly as
       `path_in_two_slices` and `glob_empty` already are, and the `path_unassigned`-absence assertion
-      is preserved unchanged.
+      is preserved unchanged. *(completed)*
 
 **Timing**: 1 hour
 
@@ -391,10 +391,16 @@ compressing the prose to fit.
 - The dead-trigger guard is observed to pin `unclaimed_deletion_or_rename` and to still assert
   `path_unassigned`'s absence — both read from the suite's own PASS line, not inferred.
 - Gates 3, 5 and 13 are deferred by name to **Phase 4**, same reason as Phases 1 and 2.
-- No step in this phase reads its subject from the deployed `.claude/**` tree: every edit target and
-  every assertion runs against the source store directly (`run-all.sh` is invoked at its
-  source-store path, which discovers suites under `agent-system/extensions`), so no pre-redeploy
-  true-read mechanism is needed.
+- ~~No step in this phase reads its subject from the deployed `.claude/**` tree...~~ *(deviation:
+  altered — checked at implement time and found NOT accurate. `test-slice-series.sh`, one of
+  this phase's own six Tier Justification suites, resolves both `slice-series.sh` and
+  `commands/slice.md` via `common_test_resolve_subject`'s deploy-tree-first default, which
+  prefers the not-yet-redeployed deployed copy over the edited source-store file, with only an
+  advisory stderr WARNING (same hazard already recorded in Phase 2). Verified instead via the
+  same dual-mode strategy as Phase 2: the other 5 suites ran in default mode, and
+  `test-slice-series.sh` was re-run with `CORE_TEST_SUBJECT_MODE=source-store` to true-read the
+  edited `slice.md`/`slice-series.sh` pre-redeploy — 141 of 141 cases passed, including the
+  updated dead-trigger guard. See `progress/phase-3-progress.json`'s deviations entry.)*
 
 ---
 
