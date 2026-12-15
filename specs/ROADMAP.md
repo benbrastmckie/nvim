@@ -20,7 +20,7 @@
 | [M28: A value the system was handed, silently discarded](#milestone-m28) | closed 2026-12-14 | - | prepared |
 | [M30: What a dispatch reports about itself, and what each phase costs](#milestone-m30) | closed 2026-12-14 | - | prepared |
 | [M17: The bounded wait: no stranded dispatch, no self-refusing contract](#milestone-m17) | active | 0/5 | none |
-| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 0/3 | none |
+| [M12: The verification battery means what it says, and narrows to what an edit touched](#milestone-m12) | active | 1/3 | none |
 | [M4: Close the commit-layer and detector chain the slice size bar waits on](#milestone-m4) | active | 0/2 | none |
 | [M27: One warm machine solves many targets, and a plan declares what it pays for](#milestone-m27) | active | 1/2 | none |
 | [M2: Sapience linked projects, capture activation and collaborator access](#milestone-m2) | active | 1/2 | none |
@@ -67,8 +67,8 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 586, 593, 640, 670, 671, 674, 679, 686, 718, 745, 747, 757, 768, 775, 808, 813, 822, 830, 833, 837, 838, 841, 842
-2. 561, 566, 576, 594, 605, 655, 672, 719, 728, 749, 797, 801, 815, 818, 824, 839
+1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 593, 605, 640, 670, 671, 674, 679, 686, 718, 745, 747, 757, 768, 775, 808, 813, 822, 830, 833, 837, 838, 841, 842
+2. 561, 566, 576, 594, 655, 672, 719, 728, 749, 797, 801, 815, 818, 824, 839
 3. 454, 595, 720, 729, 798, 817, 840
 4. 596, 641, 721, 754
 5. 642, 722, 755
@@ -128,17 +128,17 @@ Make a bounded wait survive: stop the hook refusing a write that documents the a
 
 Make a green battery informative: clear the standing verify-deploy reds, settle the suites the cost probe indicts, repair the enforcement that silently never runs, and make narrowing resolve to a suite set the edit actually touched.
 
-- **Progress**: active -- 0/1 batches, 0/3 tasks done -- 586 is PARTIAL so this is underway; 605 follows it inside the batch. Narrowing is miscalibrated and no task is filed.
+- **Progress**: active -- 0/1 batches, 1/3 tasks done -- 586 is PARTIAL so this is underway; 605 follows it inside the batch. Narrowing is miscalibrated and no task is filed.
 - **Review**: none
 - **Gate**: verify-deploy reports no standing red and keys its skip-unchanged cache correctly; every known-failing suite carries a declared roster row and no passing suite keeps one; each repaired gate is shown to fire on a case it previously missed; no deployed test can write a fixture identity into a real repository; and a narrow edit resolves to a stated, materially smaller suite set.
 
-**Batch 1** -- Battery truth in one dispatch: the cost verdict, the stale roster row, the fixture-identity guard
+**Batch 1** -- Battery truth in one dispatch: the cost verdict, the stale roster row, the fixture-identity guard (1/3 done)
 
 ```
-/orchestrate 586, 605, 768
-586 IN FLIGHT       Stand up the suite and gate wall-clock cost consumer: delete, optimize, or de...
-605 blocked:586     Flag an advisory known-failures roster row whose named suite now passes
+/orchestrate 605, 768
+605 ready           Flag an advisory known-failures roster row whose named suite now passes
 768 ready           Port the test-suite git guard into core common.sh
+586 done            Stand up the suite and gate wall-clock cost consumer: delete, optimize, or de...
 ```
 
 <a id="milestone-m4"></a>
