@@ -116,7 +116,7 @@ next_project_number: 846
 
 ### Git
 
-839 [IMPLEMENTING] — Thread a target-repository argument through both halves of...
+839 [PARTIAL] — Thread a target-repository argument through both halves of...
   └─ 840 [NOT STARTED] — Replace /please's closed grant grammar with an open...
     └─ 845 [NOT STARTED] — Give /please a privileged-operation grant class so any...
 
@@ -261,7 +261,7 @@ WHY THIS TASK EXISTS: the operator's direction, 2026-12-14, after the bug cost a
 
 ### 840. Replace /please's closed grant grammar with an open any-git-command class, gated by a verbatim-command echo and confirmation with the never-list enforced before mint
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #839 (implementing)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #839 (partial)
 - **Task Type**: meta
 - **Topic**: git
 - **Dependencies**: Task 839
@@ -300,12 +300,13 @@ SCOPE BOUNDARY against an open sibling, added after creation: the record named p
 ---
 
 ### 839. Thread a target-repository argument through both halves of the /please grant mechanism, so a grant can authorize an action in a repository other than the one it was minted from
-- **Status**: [IMPLEMENTING]
+- **Status**: [PARTIAL]
 - **Task Type**: meta
 - **Topic**: git
 - **Dependencies**: Task 841
 - **Research**: [839_please_grant_cross_repository_scope/reports/01_please-grant-cross-repository-scope.md]
 - **Plan**: [839_please_grant_cross_repository_scope/plans/01_please-grant-cross-repository-scope.md]
+- **Summary**: [839_please_grant_cross_repository_scope/summaries/01_please-grant-cross-repository-scope-summary.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. The targets span TWO extensions -- git (agent-system/extensions/git) and core (agent-system/extensions/core) -- so do not assume a single source_dir; resolve each via .claude-extensions.json's source_dir. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 

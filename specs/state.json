@@ -8236,7 +8236,7 @@
       "project_number": 839,
       "project_name": "please_grant_cross_repository_scope",
       "title": "Thread a target-repository argument through both halves of the /please grant mechanism, so a grant can authorize an action in a repository other than the one it was minted from",
-      "status": "implementing",
+      "status": "partial",
       "task_type": "meta",
       "priority": "high",
       "topic": "git",
@@ -8260,7 +8260,7 @@
         "agent-system/extensions/git/scripts/tests/test-please-grant.sh"
       ],
       "created": "2026-12-14T16:35:12Z",
-      "last_updated": "2026-12-15T02:52:12Z",
+      "last_updated": "2026-12-15T03:37:59Z",
       "session_id": "sess_1797299369_3ca411",
       "artifacts": [
         {
@@ -8272,6 +8272,11 @@
           "path": "specs/839_please_grant_cross_repository_scope/plans/01_please-grant-cross-repository-scope.md",
           "type": "plan",
           "summary": "Seven-phase plan for cross-repository /please grant scope across the git and core source stores, with measured baselines and a single final redeploy phase."
+        },
+        {
+          "path": "specs/839_please_grant_cross_repository_scope/summaries/01_please-grant-cross-repository-scope-summary.md",
+          "type": "summary",
+          "summary": "Full implementation summary: all 7 phases, the store-siting and containment-predicate decisions with their reasoning, measured verification results, and the one outstanding user-performed demonstration."
         }
       ],
       "next_artifact_number": 2,
