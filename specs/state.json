@@ -127,12 +127,12 @@
     {
       "project_number": 848,
       "project_name": "verify_touched_nix_suite_mapping",
-      "status": "researched",
+      "status": "planning",
       "task_type": "meta",
       "description": "Add a verify-touched.sh suite mapping for .nix paths so a Nix edit resolves a scoped suite set instead of falling through to the __FULL_SWEEP__ sentinel. Measured on two separate consuming repositories: every Nix-only phase (three home-manager module files in one case, flake.nix plus three hosts/ files in another) returned __FULL_SWEEP__ because no entry in the suite map matches a .nix path, firing a 90-suite battery to verify three module files. Each sweep then surfaces the same pre-existing unrelated failure, so the signal is noise and phases fall back to a hand-named covering check (verify-deploy.sh --only-gate 4) instead. Landing target: suite-map entries covering .nix paths in the verify-touched.sh suite-selection source, plus a stated rule for what a Nix-only edit should actually verify.",
       "topic": "core-agent-system",
       "created": "2026-12-15T06:22:29Z",
-      "last_updated": "2026-12-15T10:53:35Z",
+      "last_updated": "2026-12-15T10:54:09Z",
       "audit_override": "no mechanical or semantic match in this repository's backlog",
       "dependencies": [
         854
@@ -142,7 +142,7 @@
           "kind": "serialization"
         }
       },
-      "session_id": "sess_1797321344_ddafec",
+      "session_id": "sess_1797321344_ddafec_848",
       "route_verdict": {
         "verdict": "phased_plan",
         "rationale": "The re-scoped fix spans a documentation-only change (nix extension rule file) and a behavior change to verify-deploy.sh --gate8-touched requiring new test fixtures and a redeploy, with a clear dependency order (wire/test the gate8-touched alignment, document the project_gates pattern, redeploy and confirm no drift) mirroring task 854's own four-phase shape.",
@@ -170,7 +170,12 @@
           "summary": "Confirms the task's original __FULL_SWEEP__/suite-map premise is stale (closed by task 854 for verify-touched.sh) but the symptom still reproduces through the separate, unchanged verify-deploy.sh --gate8-touched sentinel-fallback path; recommends re-scoping the landing target to (1) documenting the verification_scope.project_gates declaration pattern in the nix extension's rule file and (2) aligning --gate8-touched's unmapped-path handling with verify-touched.sh's project_gates-aware classification, rather than adding suite-map rows for .nix paths."
         }
       ],
-      "next_artifact_number": 2
+      "next_artifact_number": 2,
+      "route_verdict_usage": {
+        "research_rounds": 0,
+        "overrides": 1,
+        "consumed_seq": 19
+      }
     },
     {
       "project_number": 847,

@@ -130,28 +130,31 @@ referenced context file, not grounds to split this phase.
 
 ---
 
-### Phase 2: Register the command and skill [NOT STARTED]
+### Phase 2: Register the command and skill [COMPLETED]
 
 **Goal**: `/fix` and `skill-fix` are declared everywhere the command conventions and the
 `check-extension-docs.sh` gate require.
 
 **Tasks**:
-- [ ] Add `"fix.md"` to `manifest.json`'s `provides.commands` and `"skill-fix"` to
-      `provides.skills`.
-- [ ] Add a `/fix` row to the extension `README.md`'s Command Reference table, adjacent to
+- [x] Add `"fix.md"` to `manifest.json`'s `provides.commands` and `"skill-fix"` to
+      `provides.skills`. *(completed)*
+- [x] Add a `/fix` row to the extension `README.md`'s Command Reference table, adjacent to
       `/fix-it` and cross-referencing it, and update the two directory-tree listings in the same
       file that enumerate command files and skill directories. This file is **gate-required**:
-      `check-extension-docs.sh` fails on a manifest command not mentioned in `README.md`.
-- [ ] Add a `/fix` row to `merge-sources/claudemd.md`'s Command Reference table (next to `/fix-it`,
+      `check-extension-docs.sh` fails on a manifest command not mentioned in `README.md`. *(completed)*
+- [x] Add a `/fix` row to `merge-sources/claudemd.md`'s Command Reference table (next to `/fix-it`,
       each naming the other) and a `skill-fix | (direct execution)` row to its Skill-to-Agent
-      Mapping table.
-- [ ] Add `"/fix"` to `load_when.commands` on three existing `index-entries.json` entries:
+      Mapping table. *(completed)*
+- [x] Add `"/fix"` to `load_when.commands` on three existing `index-entries.json` entries:
       `formats/issue-log.md` (currently empty), `standards/interactive-selection.md`, and
       `standards/task-creation-standard.md`. Use a targeted `Edit` on each array -- never a jq
       whole-file rewrite, which reflows every unrelated record and risks stomping a concurrent
-      sibling's `line_count` update to the `formats/issue-log.md` entry.
-- [ ] Touch `README.md` at or after `manifest.json` so the gate's README-older-than-manifest drift
-      warning does not fire.
+      sibling's `line_count` update to the `formats/issue-log.md` entry. *(deviation: altered — this
+      edit was made but landed via sibling task 854's own commit 68bba2391 to this same
+      shared-file_scope path before this task's own Phase 2 commit point; content verified
+      byte-identical and correct at HEAD, so it was not re-applied)*
+- [x] Touch `README.md` at or after `manifest.json` so the gate's README-older-than-manifest drift
+      warning does not fire. *(completed)*
 
 **Timing**: 1 hour
 

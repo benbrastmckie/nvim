@@ -40,6 +40,7 @@
     ],
     "commands": [
       "fix-it.md",
+      "fix.md",
       "meta.md",
       "orchestrate.md",
       "recap.md",
@@ -69,6 +70,7 @@
       "source-store-deploy-boundary.md"
     ],
     "skills": [
+      "skill-fix",
       "skill-fix-it",
       "skill-git-workflow",
       "skill-meta",

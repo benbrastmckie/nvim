@@ -36,6 +36,7 @@ All 20 commands use checkpoint-based execution: GATE IN (preflight) -> DELEGATE 
 | `/review` | `/review` | Analyze codebase and create analysis reports |
 | `/revise` | `/revise N` | Create new plan version or update description |
 | `/fix-it` | `/fix-it [PATH...]` | Scan for FIX:/NOTE:/TODO:/QUESTION: tags |
+| `/fix` | `/fix [free-text filter]` | Fix a run's still-open items directly, filing a task for anything that needs research first (see `/fix-it` for source comment tags instead) |
 | `/refresh` | `/refresh` | Clean orphaned processes and old files |
 | `/spawn` | `/spawn N` | Spawn new tasks to unblock a blocked task |
 | `/roadmap` | `/roadmap [instruction]` | Maintain the milestone, batch and context entries specs/ROADMAP.md renders from |
@@ -84,14 +85,14 @@ core/
 │   ├── scout-agent.md
 │   └── README.md
 │
-├── commands/                  # 17 slash command definitions
+├── commands/                  # 18 slash command definitions
 │   ├── task.md, orchestrate.md, revise.md, review.md
 │   ├── todo.md, meta.md, roadmap.md, telemetry.md
-│   ├── fix-it.md, refresh.md, zulip.md, recap.md
+│   ├── fix-it.md, fix.md, refresh.md, zulip.md, recap.md
 │   ├── spawn.md, slice.md, please.md, project-overview.md, tag.md
 │   └── (each defines preflight, delegation, postflight)
 │
-├── skills/                    # 14 skill wrappers
+├── skills/                    # 15 skill wrappers
 │   ├── skill-orchestrate/     # Autonomous lifecycle state machine (/orchestrate command)
 │   ├── skill-meta/            # System building
 │   ├── skill-status-sync/     # Atomic status updates
@@ -101,6 +102,7 @@ core/
 │   ├── skill-spawn/           # Blocker decomposition
 │   ├── skill-git-workflow/    # Scoped git commits
 │   ├── skill-fix-it/          # Tag scanning
+│   ├── skill-fix/             # Run-issue disposition
 │   ├── skill-roadmap/         # Milestone entry maintenance
 │   ├── skill-telemetry/       # Cross-repo improvement proposals
 │   ├── skill-project-overview/ # Repository analysis
