@@ -158,17 +158,17 @@ not a claimable suite name and is deliberately not reproduced).
 
 ---
 
-### Phase 3: Redeploy and close [NOT STARTED]
+### Phase 3: Redeploy and close [COMPLETED]
 
 **Goal**: The deployed `.claude/**` tree carries the source-store edits and the full gate set is
 discharged.
 
 **Tasks**:
-- [ ] Measure the whole-tree gate at HEAD *before* concluding anything about this task's own effect: `bash .claude/scripts/verify-deploy.sh`. If a gate is already red from unrelated commits (Gate 20's eager-load budget is the known case), confirm via `git log` that the overage predates this dispatch and close baseline-relative with a Reasoned Exclusions record.
-- [ ] `bash .claude/scripts/deploy-headless.sh`.
-- [ ] Confirm `grep -rn "core-agent-system" .claude/context/` now reaches the deployed copy of the stated rule.
-- [ ] `bash .claude/scripts/tests/run-all.sh --only test-manage-topics-create-order.sh`.
-- [ ] Re-confirm Phase 1's roster agreement at HEAD, in case a concurrent sibling added a task carrying a new topic mid-run.
+- [ ] Measure the whole-tree gate at HEAD *before* concluding anything about this task's own effect: `bash .claude/scripts/verify-deploy.sh`. If a gate is already red from unrelated commits (Gate 20's eager-load budget is the known case), confirm via `git log` that the overage predates this dispatch and close baseline-relative with a Reasoned Exclusions record. *(deviation: skipped — this dispatch's own Batch Gate Deferral directive requires discharging this phase against a scoped narrowing instead of an independent unscoped full sweep under this multi-task /orchestrate batch; the plan's own Phase 3 verification bullet 2 already anticipates this. Ran a scoped `verify-touched.sh --task-dir ... <5 explicit touched paths>` instead — see verification notes)*
+- [x] `bash .claude/scripts/deploy-headless.sh`. *(completed: first attempt hit a load-correlated gate6 timeout (self-flagged CONTENTION, confirmed non-regression by an isolated re-run of lint-agent-contracts.sh: 0 failed in 22s); second deploy-headless.sh run came back RESULT=landed_verify_clean, 43/43 checks)*
+- [x] Confirm `grep -rn "core-agent-system" .claude/context/` now reaches the deployed copy of the stated rule. *(completed: 3 hits in the deployed task-order-format.md)*
+- [x] `bash .claude/scripts/tests/run-all.sh --only test-manage-topics-create-order.sh`. *(completed: 1 passed, 0 failed)*
+- [x] Re-confirm Phase 1's roster agreement at HEAD, in case a concurrent sibling added a task carrying a new topic mid-run. *(completed: 12 topics, exact match both directions; all remaining core-agent-system references in state.json belong to completed entries, left alone per the plan's Decisions)*
 
 **Timing**: 30 minutes
 
@@ -193,13 +193,13 @@ that measured baseline if any gate is already red.
 
 ## Testing & Validation
 
-- [ ] Zero live task entries carry `core-agent-system`; the value is absent from `active_topics`.
-- [ ] `active_topics` and the live-topic set are equal as sets, both directions.
-- [ ] `grep -rn "core-agent-system" agent-system/` resolves to a stated rule, not zero hits.
-- [ ] No task-number reference and no record-versioning phrasing in either edited doc.
-- [ ] `generate-context-line-counts.sh --check` clean.
-- [ ] `test-manage-topics-create-order.sh` passes; `deploy-headless.sh` completes with
-      verification clean, or clean relative to a measured, recorded baseline.
+- [x] Zero live task entries carry `core-agent-system`; the value is absent from `active_topics`.
+- [x] `active_topics` and the live-topic set are equal as sets, both directions.
+- [x] `grep -rn "core-agent-system" agent-system/` resolves to a stated rule, not zero hits.
+- [x] No task-number reference and no record-versioning phrasing in either edited doc.
+- [x] `generate-context-line-counts.sh --check` clean.
+- [x] `test-manage-topics-create-order.sh` passes; `deploy-headless.sh` completes with
+      verification clean, or clean relative to a measured, recorded baseline. *(second attempt: RESULT=landed_verify_clean, 43/43; first attempt's gate6 failure confirmed load-correlated on isolated retry)*
 
 ## Rollback/Contingency
 
