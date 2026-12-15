@@ -13,28 +13,13 @@ next_project_number: 861
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,849,851,856,858,860 | -- | core-agent-system, extensions, literature, ... |
-| 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845,857,859 | 480,530,533,552,559,593,670,718,745,747,833,840,856,858 | core-agent-system, extensions, neovim, ... |
-| 3 | 454,595,720,729,755,798,817 | 561,566,594,719,728,754,797,815 | core-agent-system, extensions, neovim, ... |
-| 4 | 596,641,721,769 | 454,595,720,755 | core-agent-system, neovim, agent-system |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,840,842,844,849,851,856,858,860 | -- | extensions, literature, neovim, ... |
+| 2 | 561,566,576,594,655,672,719,728,749,754,797,801,815,818,824,845,857,859 | 480,530,533,552,559,593,670,718,745,747,833,840,856,858 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,798,817 | 561,566,594,719,728,754,797,815 | extensions, neovim, orchestrator, ... |
+| 4 | 596,641,721,769 | 454,595,720,755 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
 **Grouped by Topic** (indented = depends on parent):
-
-### Core Agent System
-
-480 [RESEARCHED] — Advisory detector for research tasks stranded at RESEARCHED...
-  └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
-605 [PLANNING] — Flag an advisory known-failures roster row whose named suite...
-745 [IMPLEMENTING] — Rule on the agent-system / core-agent-system topic boundary...
-757 [PLANNING] — Fix backlog-prompt-filter.sh passing its proposals document...
-768 [PLANNING] — Port the test-suite git guard into core common.sh
-842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
-849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
-860 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
-454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
-769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
-859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
 ### Extensions
 
@@ -81,6 +66,8 @@ next_project_number: 861
 
 ### Agent System
 
+480 [PLANNING] — Advisory detector for research tasks stranded at RESEARCHED...
+  └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 529 [NOT STARTED] — Evaluate whether formal:logic implement routing should...
 530 [NOT STARTED] — Land the three agent-system context extensions recorded by...
 533 [NOT STARTED] — lake-build-guard replays stale result for env lean FILE
@@ -91,16 +78,27 @@ next_project_number: 861
 550 [NOT STARTED] — Probe the Lean LSP index state at dispatch start and...
 552 [NOT STARTED] — Extend the bounded-waiter lint beyond Rule 2 to the...
   └─ 561 [NOT STARTED] — Record the load-sized bound and the diagnostic-preserving...
+    └─ 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
+      └─ 641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
+        └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
 559 [NOT STARTED] — Stop one low-specificity shared path from producing...
   └─ 818 [NOT STARTED] — Evaluate and narrowly integrate the Jev decision model into...
 593 [NOT STARTED] — Require pinned Lean Challenge signatures to be measured at...
   └─ 594 [NOT STARTED] — Size symmetric-pair phases and iteration obligations separately
     └─ 595 [NOT STARTED] — Define Goal Polarity semantics for decision-gate plans
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
+  └─ 824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
+605 [PLANNING] — Flag an advisory known-failures roster row whose named suite...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
+745 [IMPLEMENTING] — Rule on the agent-system / core-agent-system topic boundary...
+757 [PLANNED] — Fix backlog-prompt-filter.sh passing its proposals document...
+768 [PLANNING] — Port the test-suite git guard into core common.sh
 833 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
-  └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
+842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
+849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
+860 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
+769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
+859 [NOT STARTED] — Add /promote: raise tasks, and the goals and milestones that...
 
 ### Sapience
 
@@ -119,10 +117,6 @@ next_project_number: 861
 
 822 [NOT STARTED] — Add declaration-side enforcement for a plan phase's solving...
 
-### Nix Extension
-
-813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
-
 ### Git
 
 840 [NOT STARTED] — Replace /please's closed grant grammar with an open...
@@ -133,16 +127,16 @@ next_project_number: 861
 808 [PARTIAL] — Account for the rented machine solving one control nearly...
 844 [NOT STARTED] — Add a non-Lake offload target shape to the solver transport...
 
-### Agent System Quality
+### Nix Extension
 
-824 [NOT STARTED] — Reconcile the light-tier plan size target with the one plan...
+813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
 ## Tasks
 
 ### 860. Offload first batch spend gate
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
-- **Topic**: core-agent-system
+- **Topic**: agent-system
 - **Dependencies**: None
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/solver/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.solver.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
@@ -193,7 +187,7 @@ That behaviour and this gate meet, and the meeting point must be decided rather 
 - **Status**: [BLOCKED]
 - **Dependency-blocked**: resting status is NOT STARTED, held by task #858 (not_started)
 - **Task Type**: meta
-- **Topic**: core-agent-system
+- **Topic**: agent-system
 - **Dependencies**: Task 858
 
 **Description**: Add /promote: raise tasks, and the goals and milestones that hold them, to the level they merit, with reasons for what stays ahead
@@ -499,7 +493,7 @@ Evidence: iss_1797223906791_QXzeEu (dependency-defect, blocking).
 ### 849. Prune orphaned deployed commands
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
-- **Topic**: core-agent-system
+- **Topic**: agent-system
 - **Dependencies**: None
 
 **Description**: Teach the deploy to prune orphaned command files that no extension owns, and decide whether implement.md, plan.md and research.md should still exist at all. In a consuming repository, .claude/commands/implement.md, plan.md and research.md are dated 2026-07-27 and appear in no extension commands/ directory in the source store; deploy-headless.sh adds and overwrites but never removes a deployed file that has stopped being owned, so they survive every redeploy. They are the sole cause of the standing test-common-lib.sh single-source failure (inline sess_$(date generation outside lib/common.sh), which reds every scoped verification sweep in that repository and is routinely dismissed as a known unrelated failure. A redeploy does not clear it, because the files have no source to redeploy from. Research first whether anything still invokes these three commands -- the documented lifecycle now runs through /orchestrate -- then propose retire-or-keep with evidence. Landing target: either their removal plus a prune step in deploy-headless.sh for unowned deployed files, or, if they are to be kept, their reinstatement in the core extension source store with session-id generation sourced from lib/common.sh.
@@ -703,7 +697,7 @@ DONE WHEN: pressing the chosen key inside a Claude Code terminal buffer in nvim 
 ### 842. Remeasure cost artifacts confirmed idle host
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
-- **Topic**: core-agent-system
+- **Topic**: agent-system
 - **Dependencies**: None
 
 **Description**: Re-measure the two suite/gate cost artifacts under a confirmed-idle host. SINGLE PRECONDITION, and the reason this is its own record: all three /proc/loadavg windows at or below the 2.0 threshold, confirmed sustained by re-reading after a settle, with load sampled DURING the run and not only before it. The predecessor work closed its own re-measurement phase [COMPLETED WITH EXCLUSIONS] because this host carries persistent, un-quiesceable third-party load that no change inside this repository can clear; its one attempt read 1.49-1.77 beforehand and found 3.26-3.86 immediately after. WORK. (1) Regenerate the suite-level hints: `bash agent-system/extensions/core/scripts/measure-gate-costs.sh --regen-hints --skip-gate-measure`. (2) Regenerate the gate cost model: `bash agent-system/extensions/core/scripts/measure-gate-costs.sh`. For each, read the written file own `# ALL_VALID=` header to decide whether the sample is trustworthy, never stderr alone, per that script own header. (3) Re-time `test-gate-cache-equivalence.sh` cleanly, treating the earlier 576.6s reading as VOID rather than as a baseline: a delta computed against it is not a result. Its only trustworthy figure is the stale 543.0s hint row dated 2026-10-16. (4) Record the realized total saving: the regenerated hints file new sum against the 1,406,493 ms baseline, plus the per-suite delta against `test-verify-deploy-gate-selection-crash-net.sh` at 78.68s, which was measured clean and is citable as-is. (5) State in the commit message whether `gate-cost-model.csv` still covers only gate8 or now carries rows for the other registered gates; the current file is a 1-of-~26 model dated 2026-10-19. If the regeneration still produces one row, say so explicitly rather than leaving the reader to infer the model real coverage. NON-REMEDIES, none of which may be used to get past the gate: raising `--load-threshold` or setting `MEASURE_GATE_COSTS_LOAD_THRESHOLD` above 2.0; passing `--skip-gate-measure` to avoid the guard while still writing a cost artifact; hand-editing either artifact or hand-patching a single row in place of a measured run; killing, renicing or otherwise interfering with another session processes to lower the load. If the idleness gate fails, record the three observed figures and STOP for that dispatch -- do not block, poll, or sleep-wait, which burns budget without making the host quieter. A contaminated artifact is worse than a stale one, because `--max-cost` and `run-all.sh` own scheduler both act on these files; staying stale and openly recorded as stale costs nothing new. LANDING TARGET: both regenerated artifacts under `agent-system/extensions/core/scripts/` (the source store, never a deployed `.claude/**` copy), plus an appended realized-state paragraph in `specs/decisions/suite-cost-delete-keep-verdict.md`. DONE WHEN both artifacts carry `ALL_VALID=true` figures taken under confirmed-sustained idleness, the cache-equivalence suite has one clean timing, and the realized saving is stated against the 1,406,493 ms baseline.
@@ -1037,7 +1031,7 @@ WHAT THIS TASK OWES. A declared-uncommittable input the script can actually read
 - **Status**: [BLOCKED]
 - **Dependency-blocked**: resting status is NOT STARTED, held by task #593 (not_started)
 - **Task Type**: meta
-- **Topic**: agent-system-quality
+- **Topic**: agent-system
 - **Dependencies**: Task 593
 
 **Description**: Reconcile the light-tier plan size target with the one plan shape that legitimately exceeds it: a plan whose body is an enumerated per-site edit list.
@@ -1433,7 +1427,7 @@ DONE WHEN a revision against a task with a live dispatch has a defined, tested o
 ### 813. Recommend a clean git tree before a NixOS rebuild in the nix extension
 - **Status**: [NOT STARTED]
 - **Task Type**: nix
-- **Topic**: nix extension
+- **Topic**: nix-extension
 - **Dependencies**: None
 
 **Description**: Improve the nix extension so a clean git tree is recommended before a NixOS rebuild, so the user does not have to ask for a commit each time.
@@ -1649,7 +1643,7 @@ Done when a fresh sf1-dev launch from nvim (<leader>as) shows no banner lines, n
 - **Status**: [BLOCKED]
 - **Dependency-blocked**: resting status is NOT STARTED, held by task #755 (not_started)
 - **Task Type**: meta
-- **Topic**: core-agent-system
+- **Topic**: agent-system
 - **Dependencies**: Task 755
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every file this task modifies lives under agent-system/extensions/core/ (never a deployed .claude/** tree, which is a gitignored disposable deploy artifact regenerated by deploy-headless.sh; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
@@ -1677,7 +1671,7 @@ VERIFY: REPO_ROOT=$(pwd) bash agent-system/extensions/core/scripts/measure-eager
 ### 768. Port the test-suite git guard into core common.sh
 - **Status**: [PLANNING]
 - **Task Type**: meta
-- **Topic**: core-agent-system
+- **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [768_port_test_git_guard_to_core_common_lib/reports/01_port-test-git-guard.md]
 
@@ -1738,11 +1732,12 @@ DONE WHEN
 ---
 
 ### 757. Fix backlog prompt filter arg strlen
-- **Status**: [PLANNING]
+- **Status**: [PLANNED]
 - **Task Type**: meta
-- **Topic**: core-agent-system
+- **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [757_fix_backlog_prompt_filter_arg_strlen/reports/01_arg-strlen-fail-closed-fix.md]
+- **Plan**: [757_fix_backlog_prompt_filter_arg_strlen/plans/01_arg-strlen-fail-closed-fix.md]
 
 **Description**: Fix backlog-prompt-filter.sh passing its proposals document as a command-line argument, which exceeds MAX_ARG_STRLEN and fails the filter closed on any mature backlog
 
@@ -1956,7 +1951,7 @@ Three closed records in this repository, cited by slug:
 ### 745. Rule on the agent-system / core-agent-system topic boundary and document it or fold the split
 - **Status**: [IMPLEMENTING]
 - **Task Type**: meta
-- **Topic**: core-agent-system
+- **Topic**: agent-system
 - **Dependencies**: None
 - **Research**: [745_topic_boundary_ruling_and_roster_docs/reports/01_topic-boundary-ruling.md]
 - **Plan**: [745_topic_boundary_ruling_and_roster_docs/plans/01_topic-boundary-fold.md]
@@ -2854,7 +2849,7 @@ TERRITORY CONTENTION: none. No open record in this repository declares
 ### 605. Flag an advisory known-failures roster row whose named suite now passes
 - **Status**: [PLANNING]
 - **Task Type**: meta
-- **Topic**: core-agent-system
+- **Topic**: agent-system
 - **Dependencies**: Task 476, Task 523, Task 586, Task 604
 - **Research**: [605_known_failures_roster_staleness_check/reports/01_known-failures-staleness-check.md]
 
@@ -3687,9 +3682,9 @@ a blanket flag instruction. (5) No condition duplicates existing Condition 1 or 
 
 ### 566. Document that the validate-state.sh cycle check requires --deep at every call site that specifies it
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #480 (researched)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #480 (planning)
 - **Task Type**: meta
-- **Topic**: core-agent-system
+- **Topic**: agent-system
 - **Dependencies**: Task 452, Task 480
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
@@ -4939,9 +4934,9 @@ Whichever is chosen, preserve: the exact-key (not fuzzy) dedup semantics for the
 
 ### 480. Advisory detector for research tasks stranded at RESEARCHED with artifacts but no named landing target
 - **Effort**: low
-- **Status**: [RESEARCHED]
+- **Status**: [PLANNING]
 - **Task Type**: meta
-- **Topic**: core-agent-system
+- **Topic**: agent-system
 - **Dependencies**: Task 479
 - **Research**: [480_stranded_research_task_detector/reports/01_stranded-research-task-detector.md]
 
@@ -4991,7 +4986,7 @@ Note the natural adjacency to /todo: archival is the moment the loss becomes rea
 - **Status**: [BLOCKED]
 - **Dependency-blocked**: resting status is NOT STARTED, held by task #561 (not_started)
 - **Task Type**: meta
-- **Topic**: core-agent-system
+- **Topic**: agent-system
 - **Dependencies**: Task 328, Task 435, Task 439, Task 515, Task 561
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Edit at the path mirroring the deployed one, then REDEPLOY via deploy-headless.sh. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
