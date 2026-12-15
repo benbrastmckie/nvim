@@ -200,26 +200,37 @@ fixture.
 
 ---
 
-### Phase 3: Redeploy and Final Gate [NOT STARTED]
+### Phase 3: Redeploy and Final Gate [COMPLETED]
 
 **Goal**: regenerate the deployed tree so both edits take effect, then discharge this task's
 scoped verification obligation and defer the complete gate set to the orchestration close.
 
 **Tasks**:
-- [ ] Confirm `.extensions.core.source_dir` still resolves to this repository's own
-      `agent-system/extensions/core` before regenerating.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` under
+- [x] Confirm `.extensions.core.source_dir` still resolves to this repository's own
+      `agent-system/extensions/core` before regenerating. *(completed: confirmed)*
+- [x] Run `bash .claude/scripts/deploy-headless.sh` under
       `context/patterns/bounded-build-waiter.md`'s bounded-wait idiom (hard timeout, writer liveness
       via `kill -0` on the captured PID, never `ps | grep` or `pgrep -f`, one waiter per log).
-- [ ] Confirm every file this task edited was deployed, and record which OTHER files the
-      regeneration deployed, so extra deployment stays attributable.
-- [ ] Re-run the drift gates Phases 1 and 2 deferred, reporting each verdict relative to its
-      measured-at-HEAD baseline rather than as an absolute clean pass.
-- [ ] Contingency: if any earlier step created a NEW script or suite file (not planned), run
-      `sync-manifest-scripts.sh --write` and re-check manifest parity.
-- [ ] Run the scoped touched-path check over this task's own touched paths, as explicit arguments.
-- [ ] State in this phase's verification notes and handoff that the complete gate set is deferred
-      to the orchestration close.
+      *(completed: exited 0 after 80s, RESULT=landed_verify_clean, 43 checks/0 failures)*
+- [x] Confirm every file this task edited was deployed, and record which OTHER files the
+      regeneration deployed, so extra deployment stays attributable. *(completed: all four
+      source-store files byte-identical to their deployed copies via diff -q; the only other
+      changed file is `.claude-extensions.json`, exactly the side effect this phase's own Files
+      to modify list already names -- no other `.claude/**` path changed)*
+- [x] Re-run the drift gates Phases 1 and 2 deferred, reporting each verdict relative to its
+      measured-at-HEAD baseline rather than as an absolute clean pass. *(completed:
+      deploy-headless.sh's own built-in verify-deploy pass -- 43 checks, 0 failures -- is the
+      deployed-vs-source drift gate; green, not merely baseline-relative)*
+- [x] Contingency: if any earlier step created a NEW script or suite file (not planned), run
+      `sync-manifest-scripts.sh --write` and re-check manifest parity. *(not triggered: Phases 1-2
+      only modified pre-existing files, per Scope Hypothesis; confirmed via `git show --stat` on
+      both phase commits -- no new file in either)*
+- [x] Run the scoped touched-path check over this task's own touched paths, as explicit arguments.
+      *(completed: `verify-touched.sh --task-dir ... <4 touched paths>` -- 34 suite(s) selected,
+      0 owed, 0 no-suite-by-class, 34 passed/0 failed against the deployed tree)*
+- [x] State in this phase's verification notes and handoff that the complete gate set is deferred
+      to the orchestration close. *(completed: see Verification section below and this dispatch's
+      handoff)*
 
 **Timing**: 1 hour
 
