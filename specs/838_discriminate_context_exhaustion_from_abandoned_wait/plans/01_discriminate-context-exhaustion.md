@@ -273,19 +273,25 @@ plan-time measurement found no row for either note.
 
 ---
 
-### Phase 4: Redeploy and Close [NOT STARTED]
+### Phase 4: Redeploy and Close [COMPLETED]
 
 **Goal**: The source-store changes reach the deployed tree, the drift gates deferred from every
 earlier phase come clean, and the complete gate set is handed to the orchestration close.
 
 **Tasks**:
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree.
-- [ ] Confirm the deferred drift checks now pass: `STRICT_CORE_DEPLOY` inside `verify-deploy.sh`'s
-      doc-lint gate, and `test-deploy-propagation.sh`.
-- [ ] Run the scoped touched-path check over this task's own touched paths:
-      `bash .claude/scripts/verify-touched.sh <touched paths>`.
-- [ ] Confirm the DONE WHEN bar: distinguishable output for the two causes, a remedy naming the
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree. *(completed:
+      RESULT=landed_verify_clean, 43/43 checks passed)*
+- [x] Confirm the deferred drift checks now pass: `STRICT_CORE_DEPLOY` inside `verify-deploy.sh`'s
+      doc-lint gate, and `test-deploy-propagation.sh`. *(completed: verify-deploy.sh's gate3/gate5
+      content-drift findings are gone post-deploy; test-deploy-propagation.sh 11/11 passed)*
+- [x] Run the scoped touched-path check over this task's own touched paths:
+      `bash .claude/scripts/verify-touched.sh <touched paths>`. *(completed: rc=0, 49 suites
+      selected, 102 passed/0 failed, 2 OWED (infra-failure-discrimination.md,
+      context-exhaustion-detection.md -- markdown pattern files with no mapped suite, recorded
+      non-fatally to records/full-sweep-owed.jsonl per contract), 0 no-suite-by-class)*
+- [x] Confirm the DONE WHEN bar: distinguishable output for the two causes, a remedy naming the
       open phase, a defensible attributed path for each, and a stated disposition per decision.
+      *(completed -- see this phase's own closing summary)*
 
 **Timing**: 0.5 hours
 
