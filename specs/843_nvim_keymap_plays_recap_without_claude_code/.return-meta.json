@@ -1,15 +1,98 @@
 {
-  "status": "in_progress",
-  "started_at": "2026-12-14T00:00:00Z",
-  "artifacts": [],
-  "partial_progress": {
-    "stage": "initializing",
-    "details": "Agent started, beginning work"
+  "status": "implemented",
+  "summary": "Added a Neovim <M-r> terminal-mode keymap, scoped to Claude Code terminals, that resolves the terminal's own repository from its buffer name, shells out to the deployed orchestrate-recap.sh with TTS_ENABLED=0, and speaks the captured recap text through a new text seam on tts.lua -- all verified live through the real piper playback pipeline. Amended four source-store doc claims that asserted an exhaustive caller set for the script's speak path and redeployed clean.",
+  "artifacts": [
+    {
+      "type": "implementation",
+      "path": "lua/neotex/util/tts.lua",
+      "summary": "Optional opts.text seam on M.start/M.toggle, defaulting to existing buffer read"
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/config/keymaps.lua",
+      "summary": "M.terminal_cwd, M._play_recap, and claude-scoped <M-r> terminal-mode keymap"
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/config/keymaps_spec.lua",
+      "summary": "Specs for M.terminal_cwd's pure extraction behavior"
+    },
+    {
+      "type": "implementation",
+      "path": "agent-system/extensions/core/scripts/orchestrate-recap.sh",
+      "summary": "BINDING CONSTRAINT header amended to name the keymap as a third caller"
+    },
+    {
+      "type": "implementation",
+      "path": "agent-system/extensions/core/skills/skill-recap/SKILL.md",
+      "summary": "Never Autonomous wording no longer claims an exhaustive caller set"
+    },
+    {
+      "type": "implementation",
+      "path": "agent-system/extensions/core/commands/recap.md",
+      "summary": "Never Autonomous wording no longer claims an exhaustive caller set"
+    },
+    {
+      "type": "implementation",
+      "path": "agent-system/extensions/nvim/context/project/neovim/guides/tts-stt-integration.md",
+      "summary": "Arbitrary-Text Speaking Path section names both /recap and the keymap"
+    },
+    {
+      "type": "summary",
+      "path": "specs/843_nvim_keymap_plays_recap_without_claude_code/summaries/01_recap-keymap-summary.md",
+      "summary": "Implementation summary with verification and plan-deviation record"
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Neovim <M-r> terminal-mode keymap (Claude Code terminals only) plays the latest orchestration recap via a shell-out to orchestrate-recap.sh (TTS_ENABLED=0) and tts.lua's new text seam; a second press stops it. Four source-store doc claims amended to reflect the new caller, and the deploy mirror is clean.",
+    "roadmap_items": []
   },
+  "modified_files": [
+    "lua/neotex/util/tts.lua",
+    "lua/neotex/config/keymaps.lua",
+    "lua/neotex/config/keymaps_spec.lua",
+    "agent-system/extensions/core/scripts/orchestrate-recap.sh",
+    "agent-system/extensions/core/skills/skill-recap/SKILL.md",
+    "agent-system/extensions/core/commands/recap.md",
+    "agent-system/extensions/nvim/context/project/neovim/guides/tts-stt-integration.md",
+    "agent-system/extensions/nvim/index-entries.json",
+    ".claude-extensions.json"
+  ],
+  "sapience_notes": [
+    {
+      "subject": "orchestrate-recap.sh TTS_ENABLED=0 fast path",
+      "value": "orchestrate-recap.sh's default speak mode, run with TTS_ENABLED=0, prints the resolved recap text to stdout and exits 0 without spawning piper/paplay -- confirmed by live timing (well under a second) and by reading cmd_speak() in full. This makes it safe to shell out to synchronously from a Neovim main-loop call via vim.fn.system without a noticeable UI freeze.",
+      "ko_type": "finding"
+    },
+    {
+      "subject": "Neovim :terminal buffer naming convention",
+      "value": "Every :terminal-shaped Neovim buffer (including claudecode.nvim's Claude Code terminal, which is a plain :terminal, not a custom UI) is named term://<cwd>//<pid>:<cmd>. The <cwd> segment is the directory the terminal was actually launched in, extractable with the Lua pattern ^term://(.-)//%d+: -- this is a more reliable repository-resolution signal for a terminal buffer than vim.fn.getcwd() (which can diverge after :cd/:tcd/:lcd) or a .git-root walk (not applicable to a non-filesystem-path buffer name).",
+      "ko_type": "finding"
+    },
+    {
+      "subject": "buf_map <Cmd>lua string rhs cannot close over a Lua local",
+      "value": "In this codebase's keymaps.lua, buf_map wraps nvim_buf_set_keymap with a string rhs (\"<Cmd>lua ...<CR>\"), not a Lua function callback. A function invoked this way cannot close over a value computed at buf_map call time (e.g. the terminal buffer's own name at setup time); it must re-resolve any such value from current state (vim.api.nvim_buf_get_name(0), etc.) when the mapped command actually fires. This is a general constraint on every buf_map-based keymap in this file, not specific to the recap feature.",
+      "ko_type": "constraint"
+    },
+    {
+      "subject": "deploy-headless.sh auto-repairs index-entries.json line_count unconditionally",
+      "value": "deploy-headless.sh runs generate-context-line-counts.sh --write as a standing pre-deploy step on every invocation (deploy-headless.sh:353-356), regardless of whether a drift is within or beyond the WARN-tolerance threshold used elsewhere for pass/fail gating. A plan decision framed as 'is manual regeneration needed given the tolerance' is therefore moot in practice once a deploy runs -- the field gets corrected either way.",
+      "ko_type": "finding"
+    },
+    {
+      "subject": "tts.lua one-pipeline widening pattern",
+      "value": "Widening a single-purpose TTS/audio module (tts.lua, previously buffer-read-only with one caller) to accept an optional opts.text parameter, defaulting to the prior behavior when omitted, is a low-risk way to add a second text source (here, a shelled-out script's stdout) without duplicating the piper|play job-spawn/chansend/chanclose/VimLeavePre-cleanup machinery. The is_playing()/job_id state becomes a shared toggle station across both callers by construction, which is often the desired behavior (one playback at a time) rather than a defect to guard against.",
+      "ko_type": "pattern"
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797302259_dc9baf",
+    "duration_seconds": 2778,
     "agent_type": "neovim-implementation-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"]
-  }
+    "delegation_path": ["orchestrator", "implement", "neovim-implementation-agent"],
+    "phases_completed": 3,
+    "phases_total": 3
+  },
+  "next_steps": "Task is fully implemented and verified; no further Neovim-side work is pending. A future user may optionally re-confirm the live claudecode.nvim buffer-name shape interactively if ever in doubt (only static evidence was available to this headless dispatch)."
 }

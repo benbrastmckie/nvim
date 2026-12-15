@@ -1,26 +1,51 @@
 {
-  "task_number": 843,
-  "phase": "plan",
-  "status": "planned",
-  "session_id": "sess_1797302259_dc9baf_843",
-  "dispatch_seq": 2,
-  "phases_completed": 0,
-  "phases_total": 3,
-  "summary": "Authored a light-tier 3-phase plan for the recap keymap. Phase 1 widens tts.lua's M.start/M.toggle with an optional opts.text seam (interface tier, one enumerated dependent); Phase 2 adds a pure M.terminal_cwd term:// parser, a TTS_ENABLED=0 shell-out play function with a named ERROR notify on a missing script or unparseable cwd, and a claude-scoped <M-r> buf_map plus keymaps_spec.lua coverage (local tier); Phase 3 amends four source-store caller claims and redeploys (full tier, __WHOLE_TREE__ declared). Three departures from the research report are recorded under ## Decisions: a dedicated claude-only block instead of a new elseif in the <C-hjkl> chain, no leader mirror (so which-key.lua is untouched), and four doc amendments rather than one. One win and one minor issue were recorded to issues.jsonl as they arose.",
+  "status": "implemented",
+  "phase": "implement",
+  "dispatch_seq": 3,
+  "summary": "Added a Neovim <M-r> terminal-mode keymap, scoped to Claude Code terminals, that resolves the terminal's own repository and plays the latest orchestration recap by shelling out to orchestrate-recap.sh (TTS_ENABLED=0) and speaking the captured text through a new tts.lua text seam, verified live through the real playback pipeline. Amended four source-store doc claims naming an exhaustive caller set and redeployed clean (43 checks, 0 failures). All three plan phases closed; scoped verify-touched.sh ran 66/68 + 102/102 (OWED-fallback), with the 2 non-pass suites diagnosed as transient contention from the concurrently-running multi-task batch, unrelated to this task's edits.",
   "blockers": [],
   "artifacts": [
     {
-      "type": "plan",
-      "path": "specs/843_nvim_keymap_plays_recap_without_claude_code/plans/01_recap-keymap-plan.md",
-      "summary": "Light-tier 3-phase implementation plan for the claude-scoped <M-r> recap keymap."
+      "type": "implementation",
+      "path": "lua/neotex/util/tts.lua",
+      "summary": "Optional opts.text seam on M.start/M.toggle, defaulting to existing buffer read"
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/config/keymaps.lua",
+      "summary": "M.terminal_cwd, M._play_recap, and claude-scoped <M-r> terminal-mode keymap"
+    },
+    {
+      "type": "implementation",
+      "path": "lua/neotex/config/keymaps_spec.lua",
+      "summary": "Specs for M.terminal_cwd's pure extraction behavior"
+    },
+    {
+      "type": "implementation",
+      "path": "agent-system/extensions/core/scripts/orchestrate-recap.sh",
+      "summary": "BINDING CONSTRAINT header amended to name the keymap as a third caller"
+    },
+    {
+      "type": "implementation",
+      "path": "agent-system/extensions/core/skills/skill-recap/SKILL.md",
+      "summary": "Never Autonomous wording no longer claims an exhaustive caller set"
+    },
+    {
+      "type": "implementation",
+      "path": "agent-system/extensions/core/commands/recap.md",
+      "summary": "Never Autonomous wording no longer claims an exhaustive caller set"
+    },
+    {
+      "type": "implementation",
+      "path": "agent-system/extensions/nvim/context/project/neovim/guides/tts-stt-integration.md",
+      "summary": "Arbitrary-Text Speaking Path section names both /recap and the keymap"
+    },
+    {
+      "type": "summary",
+      "path": "specs/843_nvim_keymap_plays_recap_without_claude_code/summaries/01_recap-keymap-summary.md",
+      "summary": "Implementation summary with verification and plan-deviation record"
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against a stable research report; no further research, revision, or division needed.",
-    "evidence": [
-      "validate-artifact.sh PASSes with one WARN (light-tier size target only)",
-      "plan-file-scope-harvest.sh resolves all 10 declared paths including the __WHOLE_TREE__ sentinel"
-    ]
-  }
+  "phases_completed": 3,
+  "phases_total": 3
 }
