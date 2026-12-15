@@ -1,27 +1,39 @@
 {
-  "task_number": 839,
-  "phase": "plan",
-  "status": "planned",
-  "phases_completed": 0,
-  "phases_total": 7,
-  "summary": "Wrote a seven-phase plan threading one --repo-dir target-repository argument through both halves of the /please push-grant mechanism and binding TARGET_REPO into the HMAC-signed grant body and pg_grant_find_match's predicate. Re-verified every trigger-class premise claim live and sharpened three; resolved a direct contradiction between the research report's Recommendations 1 and 4 (cd $PROJECT_ROOT must stay unconditional so the parent-sited store resolves, with git -C reaching the target). Measured all gate and suite baselines at the starting commit, including the discovery that the mint hook has no pre-redeploy true-read mechanism, which set the phase ordering. Both required decisions -- store siting and the never-list's second reading -- are settled with reasoning in the plan.",
-  "blockers": [],
-  "artifacts": [
+  "status": "partial",
+  "phase": "implement",
+  "dispatch_seq": 6,
+  "summary": "All 7 plan phases implemented, tested, and deployed: a --repo-dir target-repository argument now threads through both halves of the /please push-grant mechanism, with a new TARGET_REPO field binding each grant to its target repository. Every agent-performable verification step (15+ new cross-repository test cases, both tamper guards and pr-prohibition.md confirmed byte-unchanged, Gates 3/4/5 green post-redeploy) is complete. The sole outstanding item is a real, user-performed live push demonstration, which no agent may perform.",
+  "blockers": [
     {
-      "type": "plan",
-      "path": "specs/839_please_grant_cross_repository_scope/plans/01_please-grant-cross-repository-scope.md",
-      "summary": "Seven-phase plan for cross-repository /please grant scope across the git and core source stores, with measured baselines and a single final redeploy phase."
+      "phase": "implement",
+      "target": "Live end-to-end cross-repository push demonstration (user-performed `/please push origin <branch> --repo-dir <vendored-checkout>`; this repository has no vendored checkout of its own)",
+      "verbatim_goal": "DONE WHEN the cross-repository case is demonstrated end to end by a real push authorized from a parent repository into a vendored checkout",
+      "what_was_tried": "Every agent-performable implementation, test, and verification step across all 7 plan phases is complete and green, including 15+ fixture-driven mechanical cross-repository test cases",
+      "why_it_failed": "The task's own acceptance criterion requires a REAL human-performed push; /please's mint path fires only on a literal human prompt submission and rules/pr-prohibition.md forbids an agent push unconditionally"
     }
   ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research; every premise claim re-verified live, both open decisions settled with reasoning, and all gate/suite baselines measured at the starting commit.",
-    "evidence": [
-      "All 12 trigger-class premise claims re-verified against live source; three sharpened, none refuted",
-      "Research Recommendations 1 and 4 found mutually contradictory and resolved in the plan",
-      "Baselines measured; test-manifest-scripts-sync.sh RED at 2/37 from a pre-existing untracked file, phrased baseline-relative",
-      "validate-artifact.sh passes with 0 warnings; file-scope harvest yields 12 clean paths"
-    ]
-  },
-  "dispatch_seq": 2
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/839_please_grant_cross_repository_scope/summaries/01_please-grant-cross-repository-scope-summary.md",
+      "summary": "Full implementation summary: all 7 phases, the store-siting and containment-predicate decisions with their reasoning, measured verification results, and the one outstanding user-performed demonstration."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/839_please_grant_cross_repository_scope/handoffs/phase-7-handoff-20261215T033439Z.md",
+      "summary": "Phase 7 handoff naming the single pending action and confirming no further implementation work is needed."
+    }
+  ],
+  "phases_completed": 6,
+  "phases_total": 7,
+  "continuation_path": "specs/839_please_grant_cross_repository_scope/handoffs/phase-7-handoff-20261215T033439Z.md",
+  "user_decision": {
+    "question": "This task's remaining acceptance criterion is a real cross-repository push, authorized from a parent repository into a vendored dependency checkout, performed by you. The mechanism is fully implemented, tested (15+ fixture-driven cases), and deployed. This repository (the Neovim config) has no vendored checkout of its own -- please perform this in whichever repository actually has one (the motivating incident's own case was a Lean project with a `.lake/packages/veil` checkout). May I ask you to run this demonstration and report the result?",
+    "options": [
+      "Yes -- I will type `/please push origin <branch> --repo-dir <path-to-vendored-checkout>` in the relevant repository, confirm through its AskUserQuestion gate, and report the wrapper's output",
+      "Not now -- leave the task at its current state; the implementation is complete and verified, only the live demonstration is pending"
+    ],
+    "recommended": "Yes -- I will type `/please push origin <branch> --repo-dir <path-to-vendored-checkout>` in the relevant repository, confirm through its AskUserQuestion gate, and report the wrapper's output",
+    "blocking": true
+  }
 }

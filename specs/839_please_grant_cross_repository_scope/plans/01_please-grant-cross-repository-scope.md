@@ -542,7 +542,7 @@ durable place.
 
 ---
 
-### Phase 7: Redeploy, full verification, and the live cross-repository demonstration [NOT STARTED]
+### Phase 7: Redeploy, full verification, and the live cross-repository demonstration [PARTIAL]
 
 **Goal**: the source-store work reaches the deployed tree, every suite that could only be a true
 read post-redeploy is run, both tamper guards and the never-list are shown still in force, and
@@ -550,23 +550,23 @@ the user performs the one step no agent may: a real cross-repository push.
 
 **Tasks**:
 
-- [ ] Revoke any live grant before redeploying, so no grant minted by the pre-upgrade hook
+- [x] Revoke any live grant before redeploying, so no grant minted by the pre-upgrade hook
       survives into the new schema: `bash .claude/scripts/git-push-granted.sh --revoke`.
-- [ ] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from both
+- [x] Run `bash .claude/scripts/deploy-headless.sh` to regenerate the deployed tree from both
       source stores.
-- [ ] Run the previously-deferred mint-path evidence, now a true read:
+- [x] Run the previously-deferred mint-path evidence, now a true read:
       `bash .claude/scripts/tests/run-all.sh --only test-please-grant.sh,test-guard-git-push.sh,test-guard-destructive-git.sh`.
-- [ ] Discharge the Gate 5 deferral accumulated from Phases 1-6:
+- [x] Discharge the Gate 5 deferral accumulated from Phases 1-6:
       `bash .claude/scripts/verify-deploy.sh --only-gate 5 .` exits 0, i.e. declared-vs-deployed
       parity and content-hash equality are restored.
-- [ ] Demonstrate both tamper guards still in force, without weakening either. Confirm that
+- [x] Demonstrate both tamper guards still in force, without weakening either. Confirm that
       `guard-git-push.sh`'s Write/Edit branch and its Bash-command branch are byte-unchanged by
       this task (`git diff` against the starting commit shows the file untouched), and that a
       Write to the grant store is still refused with `exit 2`.
-- [ ] Confirm `rules/pr-prohibition.md` is byte-unchanged, and that the mint path is still
+- [x] Confirm `rules/pr-prohibition.md` is byte-unchanged, and that the mint path is still
       reachable only from a literal human prompt submission -- the anchored `startswith` `case`
       at `please-grant.sh:60-77` is unchanged in shape.
-- [ ] Confirm the never-list still has its four categories and is still enforced before STEP 1,
+- [x] Confirm the never-list still has its four categories and is still enforced before STEP 1,
       with exactly one sentence added to one item.
 - [ ] **User-performed step.** Raise a blocking `user_decision` per
       `context/standards/push-consent-relay.md` asking the user to perform the end-to-end
@@ -575,10 +575,16 @@ the user performs the one step no agent may: a real cross-repository push.
       report the wrapper's output. The agent MUST NOT invoke `/please`, MUST NOT push, and MUST
       NOT attempt a workaround if the push fails -- `/please` is user-only, the mint hook fires
       only on a literal human prompt, and `rules/pr-prohibition.md` forbids an agent push
-      regardless of what any task description asks.
+      regardless of what any task description asks. *(deviation: deferred -- raised as a
+      blocking `user_decision` on this dispatch's return; this repository (nvim config) has no
+      vendored dependency checkout of its own, so the demonstration must be performed by the user
+      in whichever repository actually has one, e.g. the Lean/Veil project the motivating
+      incident occurred in. Pending the user's own action.)*
 - [ ] Record, in the implementation summary, what the live demonstration showed: the parent-sited
       grant, the target repository named in the Please Summary, and the push landing in the
-      vendored checkout's own remote.
+      vendored checkout's own remote. *(deviation: deferred -- pending the user-performed step
+      immediately above; the summary records every other finding and names this as the one
+      outstanding item.)*
 
 **Timing**: 1.5 hours
 

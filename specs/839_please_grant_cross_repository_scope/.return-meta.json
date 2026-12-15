@@ -1,9 +1,153 @@
 {
-  "status": "in_progress",
+  "status": "partial",
+  "dispatch_seq": 6,
+  "partial_progress": {
+    "stage": "phase_7_pending_user_action",
+    "details": "All 7 plan phases implemented, tested, and deployed. Phases 1-6 [COMPLETED]; Phase 7 [PARTIAL] -- every agent-performable task done and verified green (deploy-headless.sh RESULT=landed_verify_clean; all previously-deferred suites and gates now green post-redeploy; both tamper guards and pr-prohibition.md confirmed byte-unchanged; never-list's four categories confirmed intact). The sole outstanding item is the plan's own DONE WHEN criterion: a real cross-repository push performed and reported by the user -- no agent may perform this (rules/pr-prohibition.md; /please is user-only).",
+    "handoff_path": "specs/839_please_grant_cross_repository_scope/handoffs/phase-7-handoff-20261215T033439Z.md",
+    "phases_completed": 6,
+    "phases_total": 7
+  },
+  "continuation_path": "specs/839_please_grant_cross_repository_scope/handoffs/phase-7-handoff-20261215T033439Z.md",
+  "blockers": [
+    {
+      "phase": "implement",
+      "target": "Live end-to-end cross-repository push demonstration (user-performed `/please push origin <branch> --repo-dir <vendored-checkout>` in a repository with an actual vendored dependency checkout; this repository has none)",
+      "verbatim_goal": "DONE WHEN the cross-repository case is demonstrated end to end by a real push authorized from a parent repository into a vendored checkout",
+      "what_was_tried": "Every agent-performable implementation, test, and verification step across all 7 plan phases is complete and green, including 15+ fixture-driven mechanical cross-repository test cases",
+      "why_it_failed": "The task's own acceptance criterion requires a REAL human-performed push, not a further test fixture; /please's mint path fires only on a literal human prompt submission and rules/pr-prohibition.md forbids an agent push unconditionally"
+    }
+  ],
+  "user_decision": {
+    "question": "This task's remaining acceptance criterion is a real cross-repository push, authorized from a parent repository into a vendored dependency checkout, performed by you. The mechanism is fully implemented, tested (15+ fixture-driven cases), and deployed. This repository (the Neovim config) has no vendored checkout of its own -- please perform this in whichever repository actually has one (the motivating incident's own case was a Lean project with a `.lake/packages/veil` checkout). May I ask you to run this demonstration and report the result?",
+    "options": [
+      "Yes -- I will type `/please push origin <branch> --repo-dir <path-to-vendored-checkout>` in the relevant repository, confirm through its AskUserQuestion gate, and report the wrapper's output",
+      "Not now -- leave the task at its current state; the implementation is complete and verified, only the live demonstration is pending"
+    ],
+    "recommended": "Yes -- I will type `/please push origin <branch> --repo-dir <path-to-vendored-checkout>` in the relevant repository, confirm through its AskUserQuestion gate, and report the wrapper's output",
+    "blocking": true
+  },
+  "artifacts": [
+    {
+      "type": "summary",
+      "path": "specs/839_please_grant_cross_repository_scope/summaries/01_please-grant-cross-repository-scope-summary.md",
+      "summary": "Full implementation summary: all 7 phases, the store-siting and containment-predicate decisions with their reasoning, measured verification results, and the one outstanding user-performed demonstration."
+    },
+    {
+      "type": "handoff",
+      "path": "specs/839_please_grant_cross_repository_scope/handoffs/phase-7-handoff-20261215T033439Z.md",
+      "summary": "Phase 7 handoff naming the single pending action (the user-performed live demonstration) and confirming no further implementation work is needed."
+    }
+  ],
+  "completion_data": {
+    "completion_summary": "Threaded a --repo-dir target-repository argument through both halves of the /please push-grant mechanism and bound a new TARGET_REPO field into the HMAC-signed grant and its match predicate, across push-grant-lib.sh, please-grant.sh, git-push-granted.sh, and commands/please.md. Added 15+ fixture-driven cross-repository test cases, documented the store-siting decision with its reasoning in push-consent-relay.md, and redeployed clean. The only remaining item is a user-performed live push demonstration, raised as a blocking decision."
+  },
+  "modified_files": [
+    ".claude-extensions.json",
+    "agent-system/extensions/core/context/standards/git-safety.md",
+    "agent-system/extensions/core/context/standards/push-consent-relay.md",
+    "agent-system/extensions/core/index-entries.json",
+    "agent-system/extensions/core/scripts/git-push-granted.sh",
+    "agent-system/extensions/core/scripts/lib/push-grant-lib.sh",
+    "agent-system/extensions/core/scripts/tests/test-guard-destructive-git.sh",
+    "agent-system/extensions/core/scripts/tests/test-guard-git-push.sh",
+    "agent-system/extensions/git/commands/please.md",
+    "agent-system/extensions/git/hooks/please-grant.sh",
+    "agent-system/extensions/git/scripts/tests/test-please-grant.sh"
+  ],
+  "memory_candidates": [
+    {
+      "content": "A security-boundary containment check (which filesystem/repository paths a privileged operation may ever target) must never reuse a fail-OPEN containment predicate designed for a different, lower-stakes purpose (e.g. file_scope's Containment rule, used for drop-and-warn scope reconciliation). Build a purpose-built, fail-CLOSED predicate instead, even if it duplicates a few lines of path-prefix logic -- the postures are incompatible and conflating them silently weakens the security boundary to match the weaker rule's intent.",
+      "category": "PATTERN",
+      "source_artifact": "specs/839_please_grant_cross_repository_scope/summaries/01_please-grant-cross-repository-scope-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "fail-closed",
+        "containment",
+        "security-boundary",
+        "pg_repo_contained",
+        "file_scope"
+      ]
+    },
+    {
+      "content": "To build a test fixture where two independent git repositories must resolve the SAME branch name to the EXACT same commit SHA (the 'indistinguishable by SHA alone' hazard class), use `git -C <inner> fetch -q <outer-path> <branch>:refs/heads/<tmp>` then `git -C <inner> update-ref refs/heads/<branch> $(git -C <inner> rev-parse <tmp>)` -- this transfers the actual commit object, so the SHA is byte-identical by construction, not merely equal-looking. Cheaper and more reliable than trying to replay matching author/committer/tree/timestamp metadata by hand.",
+      "category": "TECHNIQUE",
+      "source_artifact": "specs/839_please_grant_cross_repository_scope/summaries/01_please-grant-cross-repository-scope-summary.md",
+      "confidence": 0.9,
+      "suggested_keywords": [
+        "git-fetch",
+        "same-sha-fixture",
+        "test-fixture",
+        "cross-repository",
+        "commit-object-transfer"
+      ]
+    },
+    {
+      "content": "Extending a security-critical function's grant/match-key schema with a new field is safe to do via a TRAILING, OPTIONAL positional argument across every function in the call chain (write/verify/find_match/mint/consume): every existing call site stays byte-identical (grep-confirmed, never edited), and a 7-or-5-argument legacy call transparently gets the schema's own sentinel default. This is the mechanism that let a repository-binding field join an existing 9-call-site grant primitive with zero call-site edits.",
+      "category": "PATTERN",
+      "source_artifact": "specs/839_please_grant_cross_repository_scope/summaries/01_please-grant-cross-repository-scope-summary.md",
+      "confidence": 0.85,
+      "suggested_keywords": [
+        "trailing-optional-positional",
+        "schema-extension",
+        "backward-compatible",
+        "grant-primitive",
+        "call-site-preservation"
+      ]
+    }
+  ],
+  "sapience_notes": [
+    {
+      "subject": "test-orchestrate-build-dispatch.sh's Group 16 non-vacuity sub-check",
+      "predicate": "finding is",
+      "value": "Resolves its MINT_HOOK deployed-tree-first (uses the deployed copy when it exists) while its GUARD_HOOK resolves source-store-only (SCRIPT_DIR-relative). Any source-store edit to the shared push-grant-lib.sh schema makes this one sub-check fail pre-redeploy with exit 2 instead of 0, because the stale deployed mint writes a grant the current source-store consume can no longer verify. This is a second, independently-discovered instance of the deploy-tree-first/source-store-only mint/consume asymmetry hazard, in a suite that is not primarily about the push-grant mechanism at all -- confirmed via direct reproduction that matched-schema mint+consume succeeds, isolating the cause to staleness, not logic.",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "check-extension-docs.sh's doc-lint (verify-deploy.sh Gate 3)",
+      "predicate": "finding is",
+      "value": "Performs its OWN 'deployed script content drift' check over every provides.scripts entry, independent of Gate 5's declared-vs-deployed parity + content-hash check. A source-store-only edit phase (before the plan's own redeploy phase) turns Gate 3 red on exactly the edited provides.scripts files, not merely Gate 5 -- a hook file (provides.hooks, not provides.scripts) is NOT covered by this specific check, which is why an extension whose edited files are all hooks stays Gate-3-clean while one with edited provides.scripts files does not.",
+      "ko_type": "finding",
+      "confidence": 0.9
+    },
+    {
+      "subject": "Cross-repository /please push-grant store-siting decision",
+      "predicate": "decision is",
+      "value": "The grant store for a --repo-dir-targeted push stays in the INVOCATION (parent) repository, keyed by a new TARGET_REPO field, never relocated to the target repository. Reasoning: a vendored checkout typically lacks the specs/ layout, .claude/ deploy, and key convention the grant mechanism assumes; it is routinely gitignored and can be silently wiped by a dependency update, destroying an in-flight grant's audit trail; and the parent store already has the self-ignoring .gitignore, buffer-then-flush audit plumbing, and externally-sited key path. The mechanism that keeps this executable (not merely documented) is keeping `cd \"$PROJECT_ROOT\"` unconditional in git-push-granted.sh and using `git -C \"$target_repo\"` for every repository-scoped call instead -- a conditional cd into the target would relocate the CWD-relative grant store into it, silently defeating the decision.",
+      "ko_type": "decision",
+      "confidence": 0.9
+    },
+    {
+      "subject": "push-grant-lib.sh's single-repository pin, pre-cross-repository-scope",
+      "predicate": "correction is",
+      "value": "What looked like one single-repository pin was actually TWO independent pins that had to be addressed separately: pg_grant_dir()/pg_key_path() are CWD-relative at the library level (so the grant store resolves wherever the CALLER's CWD happens to be), and git-push-granted.sh additionally forced cd \"$PROJECT_ROOT\" (derived from the script's own on-disk location) before any pg_grant_* call ran. A fix touching only one of the two would not have closed the gap.",
+      "ko_type": "finding",
+      "confidence": 0.85
+    },
+    {
+      "subject": "Fail-closed vs. fail-open containment predicates in this codebase",
+      "predicate": "constraint is",
+      "value": "containment-predicate-lib.sh's existing predicate is deliberately fail-OPEN (used for file_scope's drop-and-warn scope reconciliation, where the worst case is a dropped path getting a warning, not a security breach). It must never be reused for a security boundary (which filesystem paths a privileged grant mechanism may ever target) -- a purpose-built, fail-CLOSED predicate (pg_repo_contained) was required instead, refusing on any ambiguous or unresolvable input rather than defaulting to permit.",
+      "ko_type": "insight",
+      "confidence": 0.85
+    },
+    {
+      "subject": "git-based same-SHA cross-repository test fixtures",
+      "predicate": "technique is",
+      "value": "To construct two independent git repositories whose same-named branch resolves to the EXACT same commit SHA (needed to prove a security check distinguishes repositories by an explicit binding field, not merely by SHA), fetch the commit object directly between the two local repos (`git -C <inner> fetch -q <outer> <branch>:refs/heads/<tmp>` then retarget the real branch ref to that fetched commit) rather than trying to replay identical author/committer/tree/timestamp metadata by hand. The transferred object is byte-identical by construction.",
+      "ko_type": "technique",
+      "confidence": 0.85
+    }
+  ],
   "metadata": {
     "session_id": "sess_1797299369_3ca411",
     "agent_type": "general-implementation-agent",
     "delegation_depth": 2,
-    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
+    "delegation_path": [
+      "orchestrator",
+      "implement",
+      "general-implementation-agent"
+    ]
   }
 }
