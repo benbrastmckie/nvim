@@ -893,11 +893,38 @@ if [ "$artifact_type" = "plan" ]; then
           # `verify-touched.sh test-lint-state-writer-boundary.sh\`` invocation drops only
           # that one path argument and leaves a later, separately-quoted real suite list (a
           # third surface form, each name individually backtick-wrapped) fully intact.
-          _tj_claim_scan_text=$(echo "$_tier_just_block" | sed -E 's/(verify-touched\.sh)[^`]*/\1/g')
+          #
+          # Anchoring (DEFECT fix): the literal substring "verify-touched.sh" also occurs as
+          # the TAIL of the unrelated SUITE NAME `test-verify-touched.sh` when that suite
+          # appears inside a `--only SUITE[,SUITE,...]` CSV. A bare substring match fired on
+          # that tail and then ate everything up to the next backtick -- silently dropping
+          # every suite listed after it in the CSV, which this check then misreported as
+          # "under-verifies" against a justification that was in fact complete. The leading
+          # `(^|[^[:alnum:]_-])` alternative requires the character immediately before
+          # "verify-touched.sh" to be the start of the block or something other than a letter,
+          # digit, underscore, or hyphen -- exactly the set of characters a suite-name token
+          # (`test-...-verify-touched.sh`) could use to extend leftward -- so `test-` plus any
+          # other `*-verify-touched.sh` suite-name tail never matches, while a genuine
+          # invocation (preceded by `/`, whitespace, or a backtick, e.g.
+          # ".../verify-touched.sh" or "`verify-touched.sh") still does. The matched leading
+          # character is preserved via \1 so no other text is altered.
+          _tj_claim_scan_text=$(echo "$_tier_just_block" | sed -E 's/(^|[^[:alnum:]_-])(verify-touched\.sh)[^`]*/\1\2/g')
           mapfile -t _tj_claimed < <(echo "$_tj_claim_scan_text" | grep -oE 'test-[A-Za-z0-9_-]+\.sh' | sort -u)
           if [ "${#_tj_claimed[@]}" -gt 0 ]; then
             _tj_claim_kind="suitelist"
-          elif echo "$_tier_just_block" | grep -qF "$SUITE_SELECTION_FULL_SWEEP_SENTINEL"; then
+          elif echo "$_tier_just_block" | grep -qF "$SUITE_SELECTION_FULL_SWEEP_SENTINEL" && \
+               ! echo "$_tier_just_block" | grep -qiE "\\b(no|not|never|isn't|doesn't|didn't|won't|wasn't|aren't|cannot|can't)\\b.{0,40}${SUITE_SELECTION_FULL_SWEEP_SENTINEL}"; then
+            # DEFECT fix: a literal occurrence of the sentinel token was previously read as an
+            # affirmative claim unconditionally, so a NEGATED mention (e.g. "resolves 13 real
+            # suites with no __FULL_SWEEP__") was misread as "this phase claims the sentinel"
+            # and warned as unmeasured/false. The second grep above excludes exactly that case:
+            # a negation word within 40 characters immediately before the sentinel token, on
+            # the same line, suppresses the claim. A DESCRIPTIVE mention with no such negation
+            # (e.g. explaining that no suite list was assembled because the touched paths map
+            # to the sentinel) is NOT suppressed -- it still reads as an affirmative sentinel
+            # claim, which is deliberate: this check exists to catch exactly that shape of
+            # claim against the selector's real output, and narrowing it must not disable the
+            # case it is designed to catch.
             _tj_claim_kind="sentinel"
           else
             _tj_claim_kind=""

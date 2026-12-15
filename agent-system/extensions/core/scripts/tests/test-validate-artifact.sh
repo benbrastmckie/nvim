@@ -993,6 +993,38 @@ out=$("$VALIDATE_SRC" "$f" plan 2>&1)
 if echo "$out" | grep -qF "Tier Justification"; then common_test_fail "TJ(verify-touched path-arg): verify-touched.sh PATH argument incorrectly misread as a suite claim: $out"; else common_test_pass "TJ(verify-touched path-arg): verify-touched.sh PATH argument draws no Tier Justification finding"; fi
 if echo "$out" | grep -qF "[PASS]"; then common_test_pass "TJ(verify-touched path-arg): overall [PASS]"; else common_test_fail "TJ(verify-touched path-arg) did not PASS overall: $out"; fi
 
+# ─── Tier Justification (verify-touched.sh substring collision, defect regression): the claim
+# extraction's old anchoring stripped everything after the literal substring "verify-touched.sh"
+# up to the next backtick, which also fires on the TAIL of the real suite name
+# `test-verify-touched.sh` itself when that suite appears inside a `--only` CSV -- silently
+# dropping every suite named after it in the list. Reproduced with the corpus's own actual
+# mapping (never hardcoded): touching verify-touched.sh itself maps to a real suite set that
+# includes test-verify-touched.sh plus at least one more suite; the claim below places
+# test-verify-touched.sh FIRST in the CSV, deliberately followed by the remaining real suites,
+# so a regression of the substring-collision defect would drop them and misreport
+# "under-verifies" ──────────────────────────────────────────────────────────────────────────
+TJ_VT_SELF_PATH="agent-system/extensions/core/scripts/verify-touched.sh"
+mapfile -t TJ_VT_REAL_NAMES < <(suite_selection_select "$TJ_VT_SELF_PATH")
+TJ_VT_HAS_TARGET=false
+for _tj_vt_n in "${TJ_VT_REAL_NAMES[@]}"; do
+  [[ "$_tj_vt_n" == "test-verify-touched.sh" ]] && TJ_VT_HAS_TARGET=true
+done
+if [[ "$TJ_VT_HAS_TARGET" == true && "${#TJ_VT_REAL_NAMES[@]}" -ge 2 ]]; then
+  TJ_VT_REORDERED=("test-verify-touched.sh")
+  for _tj_vt_n in "${TJ_VT_REAL_NAMES[@]}"; do
+    [[ "$_tj_vt_n" == "test-verify-touched.sh" ]] && continue
+    TJ_VT_REORDERED+=("$_tj_vt_n")
+  done
+  TJ_VT_CSV="$(IFS=,; echo "${TJ_VT_REORDERED[*]}")"
+  f=$(make_tj_fixture "**Files to modify**:
+- \`${TJ_VT_SELF_PATH}\`" "\`suite_selection_select ${TJ_VT_SELF_PATH}\` returns \`${TJ_VT_REAL_NAMES[*]}\`, so the covering check is \`bash .claude/scripts/tests/run-all.sh --only ${TJ_VT_CSV}\`.")
+  out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+  if echo "$out" | grep -qF "Tier Justification"; then common_test_fail "TJ(verify-touched substring collision): test-verify-touched.sh placed non-last in the CSV incorrectly drew a Tier Justification finding (suites after it were dropped): $out"; else common_test_pass "TJ(verify-touched substring collision): test-verify-touched.sh placed non-last in the CSV, with suites following it, draws no Tier Justification finding"; fi
+  if echo "$out" | grep -qF "under-verifies"; then common_test_fail "TJ(verify-touched substring collision): suites following test-verify-touched.sh in the CSV were dropped from the claim (under-verifies fired): $out"; else common_test_pass "TJ(verify-touched substring collision): no suite following test-verify-touched.sh in the CSV was dropped from the claim"; fi
+else
+  common_test_fail "TJ(verify-touched substring collision): corpus assumption broke -- verify-touched.sh no longer maps to test-verify-touched.sh plus at least one other real suite (got: ${TJ_VT_REAL_NAMES[*]:-<none>}); fixture needs updating"
+fi
+
 # ─── Tier Justification (negative/fabrication): claim includes the real suite(s) PLUS a
 # fabricated one that suite_selection_select never returns -- exactly one mismatch warning
 # (fabrication only; the real suites' presence in the claim means no under-verification
@@ -1022,6 +1054,28 @@ f=$(make_tj_fixture "**Files to modify**:
 - \`${TJ_UNMAPPED_PATH}\`" "\`suite_selection_select ${TJ_UNMAPPED_PATH}\` returns the \`__FULL_SWEEP__\` sentinel, so the covering check is \`bash <repo_root>/.claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 <repo_root>\`.")
 out=$("$VALIDATE_SRC" "$f" plan 2>&1)
 if echo "$out" | grep -qF "Tier Justification"; then common_test_fail "TJ-sentinel(ii): measured sentinel claim incorrectly drew a finding: $out"; else common_test_pass "TJ-sentinel(ii): measured sentinel claim draws no finding"; fi
+
+# ─── Tier Justification sentinel (iii), defect regression -- NEGATED mention: the old check
+# read ANY literal occurrence of __FULL_SWEEP__ as an affirmative sentinel claim, including a
+# negated phrase explicitly stating the sentinel does NOT apply (observed real-world phrasing:
+# "resolves 13 real suites with no __FULL_SWEEP__"). TJ_REAL_SUITE_PATH maps to real suite(s),
+# so the old unconditional read would have misfired "unmeasured/false sentinel claim" against
+# an honest justification. No `test-*.sh` token is named (mirroring the original phrasing, which
+# names suites only by count), so this exercises the sentinel branch, not the suitelist branch ─
+f=$(make_tj_fixture "**Files to modify**:
+- \`${TJ_REAL_SUITE_PATH}\`" "\`suite_selection_select ${TJ_REAL_SUITE_PATH}\` resolves ${#TJ_REAL_SUITE_NAMES[@]} real suite(s) and does not return the \`__FULL_SWEEP__\` sentinel, so the covering check runs the locally-selected suite set.")
+out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+if echo "$out" | grep -qF "Tier Justification"; then common_test_fail "TJ-sentinel(iii) negated mention: a negated __FULL_SWEEP__ mention incorrectly drew a Tier Justification finding: $out"; else common_test_pass "TJ-sentinel(iii) negated mention: a negated __FULL_SWEEP__ mention draws no Tier Justification finding"; fi
+
+# ─── Tier Justification sentinel (iv), defect-fix non-regression -- genuine AFFIRMATIVE
+# sentinel claim must still be caught: narrowing the check for the negated case above must not
+# disable the shape it exists to catch. Reuses TJ-sentinel(i)'s exact fixture shape (claims the
+# sentinel with no negation word nearby, for a path that actually maps to a real suite) as an
+# explicit, independently-labeled regression guard for this fix specifically ─────────────────
+f=$(make_tj_fixture "**Files to modify**:
+- \`${TJ_REAL_SUITE_PATH}\`" "\`suite_selection_select ${TJ_REAL_SUITE_PATH}\` returns the \`__FULL_SWEEP__\` sentinel, so the covering check is \`bash <repo_root>/.claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 <repo_root>\`.")
+out=$("$VALIDATE_SRC" "$f" plan 2>&1)
+if echo "$out" | grep -qF "unmeasured/false sentinel claim"; then common_test_pass "TJ-sentinel(iv) affirmative claim: a genuine (non-negated) sentinel claim still WARNS after the negation-narrowing fix"; else common_test_fail "TJ-sentinel(iv) affirmative claim: the negation-narrowing fix over-suppressed a genuine affirmative sentinel claim: $out"; fi
 
 # ─── Tier Justification mixed-set (honest suitelist): Files to modify mixes a genuinely
 # unmapped path with a real suite-covered path -- suite_selection_select's output for the
