@@ -147,7 +147,7 @@
       "project_number": 847,
       "project_name": "fix_file_scope_deletion_rename_derivation",
       "title": "Capture deletions and rename pairs when a milestone's member file_scope is derived and validated",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "effort": "3 hours",
       "topic": "agent-system-git-surface",
@@ -160,7 +160,7 @@
       ],
       "description": "Fix how a milestone's member file_scope is derived and validated so that deletions and rename\npairs are captured, instead of repairing the resulting stale declarations instance by instance.\n\nWHERE THINGS ARE\nThe code is in this source store: agent-system/extensions/core/scripts/lib/milestone-maturity-lib.sh\nand agent-system/extensions/git/scripts/slice-series.sh. Every sighting below was made in the consumer\nrepository /home/benjamin/Projects/Sapience/sf1-engine: its milestones K4, A1 and SS1, its task\nrecords, and its paths under sf1-v2/ and vision/. Read it for evidence only; after the fix is\nredeployed there, re-check the sightings with its deployed copy.\n\nWHY NOW -- THREE SIGHTINGS OF ONE CAUSE\n  1. The record `correct-k4-member-file-scope-staleness` corrected 19 stale file_scope entries\n     across milestone K4's three member tasks, all of them paths matching zero difference paths.\n     It closed on \"check passes with no glob_empty refusal\" and did not close the cause.\n  2. Milestone K4's slice was then built from the repaired declarations and still shipped red:\n     sf1-v2/kernel/test/kit/index.ts is DELETED between origin/main and the work ref but was\n     absent from the slice's declared paths, so the deletion never landed, the file survived\n     from origin/main on the slice ref, and the k2-testimports lint produced 36 findings against\n     a baseline of 0. The deliberate design decision behind those direct imports is recorded in\n     `kernel_test_kit_direct_imports_and_slice_by_layer` (\"Tests import the kit file they use,\n     not test/kit/index.ts\"), so the deletion is intended -- only its DECLARATION is missing.\n  3. Milestones A1 and SS1 declare vision/decisions/adaptive-tasks.md and\n     vision/decisions/shared-sessions.md, both of which git reports as RENAMES to\n     vision/design/... (R095 and R091). Only the new path appears in the difference, so the\n     declared old path matches nothing and the new path is claimed by no milestone. A separate\n     open task already declares the post-rename path, so two records disagree about one file.\n\nTHE DEFECT\n`milestone_maturity_member_file_scope` returns the deduplicated union of member tasks' recorded\nfile_scope. That declaration is authored against a path's state at task-creation time and is\nnever reconciled against the difference it will later be cut over. Three consequences:\n  - a path whose change is a pure DELETION is never declared, so the deletion does not land and\n    the slice ships content inconsistent with the work ref;\n  - a path that has since been RENAMED is declared at its old location, which matches nothing,\n    while its new location goes unassigned;\n  - a path already landed by an earlier merged series stays declared, which is spent.\n`slice-series.sh check` catches only the second and third of these, and only as glob_empty --\nit cannot see a deletion that nobody declared, which is why a red slice passed check cleanly.\n\nSCOPE\nDecide and implement where the correction belongs. Candidates, to be weighed rather than assumed:\n  - derivation: have the member-file-scope union follow renames and include deletions found in\n    `git diff --find-renames --name-status <target> <work_ref>` over the member's territory;\n  - validation: add a check that refuses a candidate whose declared territory contains a\n    deletion or rename pair that the slice does not declare, so the k4 failure becomes a refusal\n    rather than a red pull request;\n  - authoring: change what is recorded as file_scope at task creation.\nA validation-side fix is the one that would have CAUGHT the k4 failure; a derivation-side fix is\nthe one that would have PREVENTED it. Both may be warranted; neither is presumed here.\n\nOUT OF SCOPE\nRepairing the nine ready milestones' existing declarations, and dispositioning the 962\nunassigned difference paths, are each their own separate task in the consumer repository. This task\nchanges the mechanism.\n\nDONE WHEN\n  - Deletions and rename pairs within a slice's declared territory are either captured by the\n    derivation or refused by validation, with the chosen seam stated and justified.\n  - A regression test reproduces the k4 case: a territory containing a deletion that the\n    candidate does not declare must not pass silently.\n  - The three sightings above are re-checked against the fix, and the rename disagreement\n    between milestone A1's declaration and the open task claiming the post-rename path is\n    resolved by the mechanism rather than by hand.\n  - `check`'s own exit-code contract is updated if a new refusal class is added, including its\n    documented code and message.\n  - verify-deploy.sh passes after the redeploy.\n\nPRIOR RULING TO READ FIRST\nThe completed record `A goal-grain entry point for /slice, with the member file_scope union ruled on`\nsettled that a milestone's territory is the union of its members' declarations. Extend that ruling or\namend it explicitly; do not contradict it silently.",
       "created": "2026-12-15T06:20:12Z",
-      "last_updated": "2026-12-15T06:20:12Z",
+      "last_updated": "2026-12-15T07:57:35Z",
       "audit_verdict": {
         "proposal": {
           "id": "fix_file_scope_deletion_rename_derivation",
@@ -177,13 +177,14 @@
           "semantic": true
         },
         "degradations_count": 50
-      }
+      },
+      "session_id": "sess_1797321344_ddafec_847"
     },
     {
       "project_number": 846,
       "project_name": "fix_command_and_skill",
       "title": "Create a /fix command and skill that fixes what a run left open and files a task for what needs research",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "effort": "3 hours",
       "topic": "agent-system",
@@ -197,7 +198,7 @@
       ],
       "description": "Create a `/fix` command and the `skill-fix` skill it runs, for use at the end of a run: fix directly everything the run left open that can be fixed directly, and create a task for anything that needs research first. The user's own words for it: \"fix anything you can directly creating a task if further research is needed\". GROUND: the `/orchestrate` conclusion stage already classifies a run's issue-log entries into direct fixes (a), agent-system changes (b) and follow-up tasks (c), but by contract (agent-system/extensions/core/context/contracts/conclusion-stage.md, Overview) only (a) executes, and (b) and (c) are appended to specs/events.jsonl for a later /telemetry --meta. So the operator reads a `### Needs Attention` list and then types the same instruction by hand each time. This command is that instruction. WORKED EXAMPLE (2026-12-14, after a two-task batch in a consumer repository), which the skill should be able to reproduce: it re-ran a skipped knowledge-note write; fixed a status-script bug in this source store with a regression case shown failing first; redeployed; found that the redeploy's one red gate was a false positive from a check scanning test fixtures, and fixed the check rather than applying its suggested `git rm --cached`, which would have broken the fixtures; caught and repaired a lint failure its own edit had introduced; found that one gap was already covered by an open task and filed nothing for it; left another live session's uncommitted files alone; and created a task only for measurements that had not been made. WORK: (1) agent-system/extensions/core/commands/fix.md, a thin command that delegates to the skill, taking an optional free-text argument that narrows what to fix. (2) agent-system/extensions/core/skills/skill-fix/SKILL.md, whose procedure is: GATHER the open items from what the current conversation reported and from durable state (the run's per-task issues.jsonl through scripts/orchestrate-conclusion-aggregate.sh --aggregate, its .return-meta-multi file, its conclusion_proposal_recorded events), so that it also works from a fresh session; SORT each item into fix now, task, already covered by an open task, or needs no action, with one stated reason; FIX, VERIFY and COMMIT each direct fix by explicit path; CREATE tasks for the rest through the `/task` creation path, with its backlog audit and landing-target gate; REPORT what was fixed with its evidence, what was filed, and what was left and why. (3) Registration in agent-system/extensions/core/manifest.json, the command and skill tables of agent-system/extensions/core/merge-sources/claudemd.md, and whichever index and README rows the command conventions require. RULES THE SKILL MUST CARRY: an item is fixed now only when its cause is established and the remedy is local and verifiable, and otherwise it becomes a task; a check is never weakened merely to make it pass, so a change to a gate needs a case showing that it still catches the real defect; an edit to the agent system lands in the source store and is then redeployed, never hand-written under .claude/; a task is created in the repository that holds its edit target; files another session has modified are neither edited nor committed; nothing is pushed and no pull request is opened; anything destructive or outward-facing is still confirmed first. RESEARCH MUST SETTLE: (i) how the name coexists with the existing `/fix-it`, which scans source comments for FIX:/NOTE:/TODO:/QUESTION: tags and is one token away (keep both with each naming the other, or rename one, and whether prefix completion makes the pair error-prone); (ii) whether `### Needs Attention` needs a durable carrier, since it is rendered on screen only and a fresh session cannot read it; (iii) how `/fix` relates to the conclusion stage's channel (a), which asks for approval before it executes: typing `/fix` is itself the approval for direct fixes, so state whether channel (a) should defer to it, and keep /telemetry --meta from re-proposing items `/fix` has already disposed of; (iv) whether the skill executes directly or dispatches general-implementation-agent for larger fixes, and the size at which a direct fix becomes a task. LEFT OUT: running `/fix` automatically at the end of `/orchestrate`, and any change to what the conclusion stage records. DONE WHEN: `/fix` run after a batch that left at least one directly fixable item and one needing research fixes and commits the first with its verification shown and creates the second as a task; an item an open task already covers produces no duplicate; a run with nothing open says so and changes nothing; and verify-deploy.sh passes after the redeploy",
       "created": "2026-12-15T06:08:39Z",
-      "last_updated": "2026-12-15T06:08:39Z",
+      "last_updated": "2026-12-15T08:00:14Z",
       "audit_verdict": {
         "proposal": {
           "id": "fix_command_and_skill",
@@ -237,7 +238,8 @@
           "semantic": true
         },
         "degradations_count": 50
-      }
+      },
+      "session_id": "sess_1797321344_ddafec_846"
     },
     {
       "project_number": 845,
@@ -8722,7 +8724,7 @@
     {
       "project_number": 850,
       "project_name": "blocker_discharge_external_condition",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "title": "Give a human-discharged blocker a route back to dispatch that is not a forcing flag",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.\n\nscripts/lib/transient-blocker-lib.sh's clears_when vocabulary is exactly two predicate kinds (task_status_is, path_absent), neither of which can state an external-world condition such as \"a remote ref now points at sha X\".\n\nMEASURED: after the owner pushed a dependency fix to a fork, orchestrate-triage-classify.sh still read the handoff's non-empty blockers[] as needs_human; one whole cycle produced only an aux blocker-research row for a blocker that was already discharged. The only route through was --force-phases implement, which carries a second, separable defect: it also terminates the task for the rest of the run (\"forced round complete\"), so the next phase could not follow in the same invocation.\n\nTWO DELIVERABLES, to be treated as separable:\n1. A third clears_when predicate kind capable of stating an external-world condition -- or, as an alternative to be weighed against it, a sanctioned blocker-discharge writer by which a human records a blocker as discharged.\n2. Decoupling forced admission from run-termination, so that --force-phases admits a phase for dispatch without also ending that task's participation in the remainder of the run.\n\nEvidence: iss_1797223906791_QXzeEu (dependency-defect, blocking).",
@@ -8735,8 +8737,8 @@
       ],
       "artifacts": [],
       "created": "2026-12-15T06:26:09Z",
-      "last_updated": "2026-12-15T06:26:09Z",
-      "session_id": "sess_1797268398_482e41_meta",
+      "last_updated": "2026-12-15T07:56:21Z",
+      "session_id": "sess_1797321344_ddafec_850",
       "audit_verdict": {
         "proposal": {
           "id": "blocker_discharge_external_condition",
@@ -8835,7 +8837,7 @@
     {
       "project_number": 852,
       "project_name": "issue_class_normalisation_for_grouping",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "title": "Normalise issue-log class values so the conclusion stage's cross-task grouping is not split by spelling",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.\n\norchestrate-conclusion-aggregate.sh groups by class, so separator and case variants of one concept split a recurring class into two proposals and silently defeat the Cross-Task Grouping Rule, which conclusion-stage.md names as the central reason the derivation step is worth doing.\n\nMEASURED in ONE task's issue log: 34 classes outside the 18-class seed enum, including \"plan deviation\"/\"plan-deviation\" (12 occurrences) and \"scope drift\"/\"scope-drift\" (3).\n\nDELIVERABLE: decide and record whether normalisation belongs at write time in issue-record.sh, at group time in the aggregator, or both.\n\nCONSTRAINT: the class field is deliberately open per issue-log.md's Extensibility Rule, so normalisation must not become a closed enum by the back door.",
@@ -8848,8 +8850,8 @@
       ],
       "artifacts": [],
       "created": "2026-12-15T06:26:10Z",
-      "last_updated": "2026-12-15T06:26:10Z",
-      "session_id": "sess_1797268398_482e41_meta",
+      "last_updated": "2026-12-15T07:56:55Z",
+      "session_id": "sess_1797321344_ddafec_852",
       "audit_verdict": {
         "proposal": {
           "id": "issue_class_normalisation_for_grouping",
@@ -8871,7 +8873,7 @@
     {
       "project_number": 853,
       "project_name": "conclusion_stage_durability_in_gitignored_specs",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "title": "State what durability the conclusion stage offers where specs is gitignored",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.\n\nEvery git-commit-scoped.sh call in conclusion-stage Steps 4b and 4c is a reported no-op in a repository that gitignores its specs tree (\"not committing -- every positive pathspec was gitignored\", Verified Finding V13).\n\nNothing is broken and the scripts report the condition honestly, but the durable evidence trail the stage exists to produce -- events.jsonl, .decisions.json, state.json -- is never committed in such a repository, while the contract reads as though the commit steps persist something and names /telemetry --meta as the later consumer of exactly that trail.\n\nDELIVERABLE: this is a contract-honesty change, NOT a behaviour change. State what the conclusion stage actually guarantees in a configuration where specs is gitignored.",
@@ -8882,8 +8884,8 @@
       ],
       "artifacts": [],
       "created": "2026-12-15T06:26:11Z",
-      "last_updated": "2026-12-15T06:26:11Z",
-      "session_id": "sess_1797268398_482e41_meta",
+      "last_updated": "2026-12-15T07:57:11Z",
+      "session_id": "sess_1797321344_ddafec_853",
       "audit_verdict": {
         "proposal": {
           "id": "conclusion_stage_durability_in_gitignored_specs",
@@ -8905,7 +8907,7 @@
     {
       "project_number": 854,
       "project_name": "verify_touched_zero_suite_gate_map",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "title": "Stop verify-touched.sh passing silently when it selects no suites",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/core/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve it via .claude-extensions.json's .extensions.core.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nMEASURED during one /orchestrate run (four cycles, ~12 h wall) in ~/Projects/Sapience/sapience-hackathon under session sess_1797268398_482e41. Recorded there as a channel (b) conclusion proposal in specs/events.jsonl, with citations into specs/028_row_settlement_verdict_charge_freshness_questions/issues.jsonl.\n\nMEASURED: one dispatch had verify-touched.sh select 0 suites and record all 5 touched paths as OWED-NOT-PAID (no map row, no class row), because the covering checks were that project's own gate scripts, which no suite map references. A zero-suite selection therefore reads as a pass.\n\nA separate entry records its OWED fallback set returning an unstable failing set across repeated runs over the same paths.\n\nDELIVERABLE: either a declared per-project gate map, or make a zero-suite selection a loud refusal rather than a silent pass.\n\nEvidence: iss_1797170088160_WEoMN3 (gate-coverage), iss_1797023351757_BDJ3eO (concurrency).\n\nBATCH WITH THE NIX SUITE-MAPPING TASK, DO NOT RUN ALONE. That task and this one are the SAME defect in verify-touched.sh from opposite directions: there a .nix path matches no suite-map entry and falls through to the __FULL_SWEEP__ sentinel (90 suites to verify three files, so the signal is noise and operators hand-name a covering check instead); here a project's own gate scripts match no entry and the selection comes back EMPTY, which reads as a pass. One root cause -- the suite map does not cover these path classes -- and one shared edit target, scripts/verify-touched.sh, so the two contend if dispatched separately. Fixing either alone also risks a map change that masks the other's symptom rather than resolving it. Per context/patterns/batch-orchestration-guardrails.md's \"Batching Is the Default\", shared file territory is a reason to batch and never to separate.",
@@ -8916,8 +8918,8 @@
       ],
       "artifacts": [],
       "created": "2026-12-15T06:26:11Z",
-      "last_updated": "2026-12-15T07:38:37Z",
-      "session_id": "sess_1797268398_482e41_meta",
+      "last_updated": "2026-12-15T07:56:38Z",
+      "session_id": "sess_1797321344_ddafec_854",
       "audit_verdict": {
         "proposal": {
           "id": "verify_touched_zero_suite_gate_map",
@@ -8951,7 +8953,7 @@
     {
       "project_number": 855,
       "project_name": "slice_local_greenness_opt_in",
-      "status": "not_started",
+      "status": "researched",
       "task_type": "meta",
       "title": "Demote /slice's local greenness check from default to opt-in",
       "topic": "agent-system-git-surface",
@@ -8962,10 +8964,16 @@
         "agent-system/extensions/git/context/contracts/slice-greenness-check.md",
         "agent-system/extensions/git/scripts/tests/test-slice-greenness.sh"
       ],
-      "artifacts": [],
+      "artifacts": [
+        {
+          "path": "specs/855_slice_local_greenness_opt_in/reports/01_slice-local-greenness-opt-in.md",
+          "type": "report",
+          "summary": "Confirms the two slice-greenness.sh call sites in commands/slice.md (STEP 5 item 4, STEP 6 bullet), the --plan/--skip-review argument-parsing convention to extend, the STEP 3 text fork needed, a pre-existing allowed-tools grant gap, and the slice-greenness-check.md contract doc that will go stale alongside."
+        }
+      ],
       "created": "2026-12-15T06:31:21Z",
-      "last_updated": "2026-12-15T06:31:21Z",
-      "session_id": "sess_1797320000_m3t4a1",
+      "last_updated": "2026-12-15T08:06:04Z",
+      "session_id": "sess_1797321344_ddafec",
       "audit_verdict": {
         "proposal": {
           "id": "slice_local_greenness_opt_in",
@@ -8982,7 +8990,27 @@
           "semantic": true
         },
         "degradations_count": 52
-      }
+      },
+      "route_verdict": {
+        "verdict": "light_plan",
+        "rationale": "Self-contained prose/control-flow edit confined to one command file, one test file, and one contract doc, with the behavioral script itself confirmed untouched -- no deep architectural uncertainty left to resolve, but several concrete call-site/text-fork decisions (STEP 3 branch fork, STEP 5/STEP 6 gating, flag name, allowed-tools fix, contract-doc scope) are worth a short plan to sequence rather than skipping straight to implementation.",
+        "evidence": [
+          "two call sites fully located and quoted",
+          "argument-parsing convention identified and confirmed reusable with no second shape needed",
+          "slice-greenness.sh confirmed to need zero code changes",
+          "one pre-existing out-of-description-scope defect (allowed-tools gap) and one adjacent doc (contract) surfaced that the plan should explicitly scope in or out"
+        ]
+      },
+      "route_verdict_history": [
+        {
+          "verdict": "light_plan",
+          "phase": "research",
+          "dispatch_seq": 6,
+          "timestamp": "2026-12-15T08:06:04Z",
+          "disposition": "accepted"
+        }
+      ],
+      "next_artifact_number": 2
     },
     {
       "project_number": 856,

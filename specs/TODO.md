@@ -31,9 +31,9 @@ next_project_number: 861
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 849 [NOT STARTED] — Teach the deploy to prune orphaned command files that no...
-852 [NOT STARTED] — Normalise issue-log class values so the conclusion stage's...
-853 [NOT STARTED] — State what durability the conclusion stage offers where specs...
-854 [NOT STARTED] — Stop verify-touched.sh passing silently when it selects no suites
+852 [RESEARCHING] — Normalise issue-log class values so the conclusion stage's...
+853 [RESEARCHING] — State what durability the conclusion stage offers where specs...
+854 [RESEARCHING] — Stop verify-touched.sh passing silently when it selects no suites
   └─ 848 [NOT STARTED] — Add a verify-touched.sh suite mapping for .nix paths so a Nix...
 860 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET: every edit target below is a...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
@@ -103,7 +103,7 @@ next_project_number: 861
       └─ 596 [NOT STARTED] — Separate generator-written files from hand-edited read-only...
 640 [RESEARCHED] — Add a derived-percentage bug class to the census methodology...
 833 [NOT STARTED] — SOURCE STORE IS THE EDIT TARGET:...
-846 [NOT STARTED] — Create a /fix command and skill that fixes what a run left...
+846 [RESEARCHING] — Create a /fix command and skill that fixes what a run left...
 641 [NOT STARTED] — Re-ground the documented foreground-wait cap and make the...
   └─ 642 [NOT STARTED] — Re-propagate the amended bounded-wait contract bullets to the...
 
@@ -114,9 +114,9 @@ next_project_number: 861
 
 ### Agent System Git Surface
 
-847 [NOT STARTED] — Capture deletions and rename pairs when a milestone's member...
+847 [RESEARCHING] — Capture deletions and rename pairs when a milestone's member...
 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
-855 [NOT STARTED] — Demote /slice's local greenness check from default to opt-in
+855 [RESEARCHED] — Demote /slice's local greenness check from default to opt-in
   └─ 856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
     └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
@@ -128,7 +128,7 @@ next_project_number: 861
 
 ### Orchestrate Triage
 
-850 [NOT STARTED] — Give a human-discharged blocker a route back to dispatch that...
+850 [RESEARCHING] — Give a human-discharged blocker a route back to dispatch that...
 
 ### Nix Extension
 
@@ -308,7 +308,7 @@ DONE WHEN
 
 ### 856. Record a CI tracker when a slice opens and reconcile its conclusion at the continue step
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #855 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #855 (researched)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: Task 855
@@ -350,10 +350,11 @@ DONE WHEN
 ---
 
 ### 855. Demote /slice's local greenness check from default to opt-in
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
+- **Research**: [855_slice_local_greenness_opt_in/reports/01_slice-local-greenness-opt-in.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 
@@ -387,7 +388,7 @@ DONE WHEN
 ---
 
 ### 854. Stop verify-touched.sh passing silently when it selects no suites
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -409,7 +410,7 @@ BATCH WITH THE NIX SUITE-MAPPING TASK, DO NOT RUN ALONE. That task and this one 
 ---
 
 ### 853. State what durability the conclusion stage offers where specs is gitignored
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -427,7 +428,7 @@ DELIVERABLE: this is a contract-honesty change, NOT a behaviour change. State wh
 ---
 
 ### 852. Normalise issue-log class values so the conclusion stage's cross-task grouping is not split by spelling
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -473,7 +474,7 @@ Evidence: iss_1797007569283_iLgXGg (operator intervention, costly).
 ---
 
 ### 850. Give a human-discharged blocker a route back to dispatch that is not a forcing flag
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: orchestrate-triage
 - **Dependencies**: None
@@ -506,7 +507,7 @@ Evidence: iss_1797223906791_QXzeEu (dependency-defect, blocking).
 
 ### 848. Verify touched nix suite mapping
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #854 (not_started)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #854 (researching)
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 854
@@ -517,7 +518,7 @@ Evidence: iss_1797223906791_QXzeEu (dependency-defect, blocking).
 
 ### 847. Capture deletions and rename pairs when a milestone's member file_scope is derived and validated
 - **Effort**: 3 hours
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
 - **Dependencies**: None
@@ -598,7 +599,7 @@ amend it explicitly; do not contradict it silently.
 
 ### 846. Create a /fix command and skill that fixes what a run left open and files a task for what needs research
 - **Effort**: 3 hours
-- **Status**: [NOT STARTED]
+- **Status**: [RESEARCHING]
 - **Task Type**: meta
 - **Topic**: agent-system
 - **Dependencies**: None

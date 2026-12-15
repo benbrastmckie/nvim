@@ -1,48 +1,39 @@
 {
-  "status": "tasks_created",
-  "summary": "Created 3 chained tasks (855 -> 856 -> 857) in /home/benjamin/.config/nvim for the /slice CI-greenness rework: demote the local greenness check to opt-in, record-and-reconcile a CI tracker, and add the pr-repair task type with a red-tracker proposal arm.",
+  "status": "researched",
+  "dispatch_seq": 6,
   "artifacts": [
     {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/state.json",
-      "summary": "Three active_projects entries added: 855, 856, 857 (task_type meta, topic agent-system-git-surface)"
-    },
-    {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/TODO.md",
-      "summary": "Regenerated via --regen-todo; renders the 855 -> 856 -> 857 chain and Task Order waves 1/2/3"
-    },
-    {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/855_slice_local_greenness_opt_in/",
-      "summary": "Task directory for Demote /slice's local greenness check from default to opt-in"
-    },
-    {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/856_slice_ci_tracker_record_and_reconcile/",
-      "summary": "Task directory for Record a CI tracker when a slice opens and reconcile its conclusion at the continue step"
-    },
-    {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/857_pr_repair_task_type_and_proposal/",
-      "summary": "Task directory for Add the pr-repair task type and propose one from a red CI tracker"
+      "type": "report",
+      "path": "specs/855_slice_local_greenness_opt_in/reports/01_slice-local-greenness-opt-in.md",
+      "summary": "Confirms the two slice-greenness.sh call sites in commands/slice.md (STEP 5 item 4, STEP 6 bullet), the --plan/--skip-review argument-parsing convention to extend, the STEP 3 text fork needed, a pre-existing allowed-tools grant gap, and the slice-greenness-check.md contract doc that will go stale alongside."
     }
   ],
+  "next_steps": "Run /orchestrate 855 to create implementation plan",
   "metadata": {
-    "session_id": "sess_1797320000_m3t4a1",
-    "duration_seconds": 420,
-    "agent_type": "meta-builder-agent",
+    "session_id": "sess_1797321344_ddafec_855",
+    "agent_type": "general-research-agent",
     "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "meta", "meta-builder-agent"],
-    "mode": "prompt",
-    "mode_target": "global",
-    "target_root": "/home/benjamin/.config/nvim",
-    "tasks_created": 3,
-    "task_numbers": [855, 856, 857],
-    "dependency_edges": {"855": [], "856": [855], "857": [856]},
-    "topic": "agent-system-git-surface",
-    "route_verdict_creation": "omitted for all three (each description asserts checkable facts about current code; all start at research)",
-    "audit_evidence": "audit-task-proposals.sh was run here in set mode over all three proposals because the delegation context carried no backlog_audit_result; the resulting NDJSON was passed verbatim to every state-write.sh call as --audit-verdict, and each entry carries its own audit_verdict field. No duplicate-of-open verdict was returned; every non-scope-blind verdict was covered-by-closed against prior slice-workflow records sharing commands/slice.md territory (750, 752, 756, 748, 766, 767, 727, 48, 50, 135)."
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
   },
-  "next_steps": "Run /orchestrate 855 to begin work on the foundational task. Commit is owned by skill-meta's postflight; this agent committed nothing."
+  "memory_candidates": [
+    {
+      "content": "In this repo's git extension, commands/slice.md's own allowed-tools frontmatter can silently omit a script the command's own STEP prose already calls unconditionally (confirmed: slice-greenness.sh was never granted despite STEP 5/STEP 6 calling it) -- worth a quick allowed-tools-vs-call-site cross-check whenever touching a command file that gains or keeps a scripted call site.",
+      "category": "PATTERN",
+      "source_artifact": "specs/855_slice_local_greenness_opt_in/reports/01_slice-local-greenness-opt-in.md",
+      "confidence": 0.7,
+      "suggested_keywords": ["allowed-tools", "slice.md", "frontmatter", "tool-grant-gap", "slice-greenness"]
+    },
+    {
+      "content": "commands/slice.md's established pattern for adding a new opt-in CLI flag: extend the single 'Argument parsing (before STEP 1)' paragraph with one more as-its-own-word strip step (ordered after the prior flags, before the free-text fallback), and add the token to the argument-hint frontmatter string -- this is the one sanctioned parsing shape; a second parsing mechanism is explicitly disallowed by the command's own convention.",
+      "category": "PATTERN",
+      "source_artifact": "specs/855_slice_local_greenness_opt_in/reports/01_slice-local-greenness-opt-in.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["slice.md", "argument-parsing", "flag-convention", "command-design"]
+    }
+  ],
+  "next": {
+    "verdict": "light_plan",
+    "rationale": "Self-contained prose/control-flow edit confined to one command file, one test file, and one contract doc, with the behavioral script itself confirmed untouched -- no deep architectural uncertainty left to resolve, but several concrete call-site/text-fork decisions (STEP 3 branch fork, STEP 5/STEP 6 gating, flag name, allowed-tools fix, contract-doc scope) are worth a short plan to sequence rather than skipping straight to implementation.",
+    "evidence": ["two call sites fully located and quoted", "argument-parsing convention identified and confirmed reusable with no second shape needed", "slice-greenness.sh confirmed to need zero code changes", "one pre-existing out-of-description-scope defect (allowed-tools gap) and one adjacent doc (contract) surfaced that the plan should explicitly scope in or out"]
+  }
 }
