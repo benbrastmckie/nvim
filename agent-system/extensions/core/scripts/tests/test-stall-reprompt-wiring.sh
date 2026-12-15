@@ -209,6 +209,12 @@ common_test_info "=== End-to-end routing proof (re-extracted jq program) ==="
 jq_program="$(sed -n "/^        'def reprompted:/,/^         else \.failed_tasks/p" "$POSTFLIGHT_SCRIPT_PATH" \
   | sed "1s/^        '//" | sed "\$s/ end' \\\\\$/ end/")"
 
+# The extracted program now ALSO references $pc/$pt (phases_completed/phases_total, added to the
+# entry object alongside `signal`) -- every call site below binds them via `--argjson pc 0
+# --argjson pt 0` so the re-extracted program (which this suite never hand-transcribes) still
+# evaluates; the four passes below assert routing/signal-labeling only, not these two fields'
+# values, so 0/0 is an arbitrary-but-valid binding, not a claim about real phase counts.
+
 # ── Assertion 6a: the alert fold-in discriminates on .verdict (never a verdict-blind match) ────
 if echo "$bookkeeping_region_text" | grep -qE '\.verdict'; then
   common_test_pass "discrimination anchor: the bookkeeping region discriminates the alert row on .verdict"
@@ -226,7 +232,7 @@ else
   # stall_reprompted entry for this dispatch_seq.
   echo '{"pending_stall_reprompt":[],"stall_ledger":[],"failed_tasks":[],"stall_reprompted":[]}' > "$MT_TMP"
   jq --argjson tn 999 --argjson ds 7 --arg ph "implement" --arg ag "general-implementation-agent" \
-    --argjson c 1 --argjson susp false --argjson strand true --arg extra_signals "" \
+    --argjson c 1 --argjson susp false --argjson strand true --argjson pc 0 --argjson pt 0 --arg extra_signals "" \
     "$jq_program" "$MT_TMP" > "${MT_TMP}.out" 2>"${MT_TMP}.err"
   jq_rc=$?
   if [ "$jq_rc" -eq 0 ] && [ -s "${MT_TMP}.out" ]; then
@@ -252,7 +258,7 @@ else
   # carrying that key (the re-prompt has been spent) -- must now charge failed_tasks.
   echo '{"pending_stall_reprompt":[],"stall_ledger":[],"failed_tasks":[],"stall_reprompted":[{"task":999,"dispatch_seq":7}]}' > "$MT_TMP"
   jq --argjson tn 999 --argjson ds 7 --arg ph "implement" --arg ag "general-implementation-agent" \
-    --argjson c 2 --argjson susp false --argjson strand true --arg extra_signals "" \
+    --argjson c 2 --argjson susp false --argjson strand true --argjson pc 0 --argjson pt 0 --arg extra_signals "" \
     "$jq_program" "$MT_TMP" > "${MT_TMP}.out" 2>"${MT_TMP}.err"
   jq_rc=$?
   if [ "$jq_rc" -eq 0 ] && [ -s "${MT_TMP}.out" ]; then
@@ -272,7 +278,7 @@ else
   # mistaken for a stall or a strand.
   echo '{"pending_stall_reprompt":[],"stall_ledger":[],"failed_tasks":[],"stall_reprompted":[]}' > "$MT_TMP"
   jq --argjson tn 998 --argjson ds 3 --arg ph "implement" --arg ag "general-implementation-agent" \
-    --argjson c 1 --argjson susp false --argjson strand false --arg extra_signals "outer_bound" \
+    --argjson c 1 --argjson susp false --argjson strand false --argjson pc 0 --argjson pt 0 --arg extra_signals "outer_bound" \
     "$jq_program" "$MT_TMP" > "${MT_TMP}.out" 2>"${MT_TMP}.err"
   jq_rc=$?
   if [ "$jq_rc" -eq 0 ] && [ -s "${MT_TMP}.out" ]; then
@@ -292,7 +298,7 @@ else
   # naming BOTH detectors, never collapsing to either one alone.
   echo '{"pending_stall_reprompt":[],"stall_ledger":[],"failed_tasks":[],"stall_reprompted":[]}' > "$MT_TMP"
   jq --argjson tn 997 --argjson ds 4 --arg ph "implement" --arg ag "general-implementation-agent" \
-    --argjson c 1 --argjson susp false --argjson strand true --arg extra_signals "idle_notice" \
+    --argjson c 1 --argjson susp false --argjson strand true --argjson pc 0 --argjson pt 0 --arg extra_signals "idle_notice" \
     "$jq_program" "$MT_TMP" > "${MT_TMP}.out" 2>"${MT_TMP}.err"
   jq_rc=$?
   if [ "$jq_rc" -eq 0 ] && [ -s "${MT_TMP}.out" ]; then
