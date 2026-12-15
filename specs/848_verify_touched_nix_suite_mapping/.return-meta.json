@@ -1,0 +1,58 @@
+{
+  "status": "researched",
+  "agent_type": "general-research-agent",
+  "delegation_path": ["orchestrator", "research", "general-research-agent"],
+  "task_number": 848,
+  "session_id": "sess_1797321344_ddafec_848",
+  "dispatch_seq": 19,
+  "findings_count": 6,
+  "next_steps": "Run /orchestrate 848 to create implementation plan",
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/848_verify_touched_nix_suite_mapping/reports/01_nix-project-gates-mapping.md",
+      "summary": "Confirms the task's original __FULL_SWEEP__/suite-map premise is stale (closed by task 854 for verify-touched.sh) but the symptom still reproduces through the separate, unchanged verify-deploy.sh --gate8-touched sentinel-fallback path; recommends re-scoping the landing target to (1) documenting the verification_scope.project_gates declaration pattern in the nix extension's rule file and (2) aligning --gate8-touched's unmapped-path handling with verify-touched.sh's project_gates-aware classification, rather than adding suite-map rows for .nix paths."
+    }
+  ],
+  "claim_invalidations": [
+    {
+      "declaration_names": ["task-848-full-sweep-premise", "task-848-suite-map-landing-target"],
+      "kind": "refutation",
+      "claim": "Task 848's description asserts that an unmapped .nix path drives verify-touched.sh to collapse to the __FULL_SWEEP__ sentinel and a 90-suite battery, and that the fix is adding .nix rows to tests/suite-selection-map.data/suite-selection-noclass.data; this round's direct reading of post-task-854 verify-touched.sh/suite-resolver-lib.sh confirms the sentinel no longer reaches that entry point at all (it now classifies OWED/PROJECT-GATE/zero-coverage-refusal), and both map-data files' own headers forecloses any .nix row as dishonest coverage since no suite in this corpus can validate a consuming repository's own Nix content.",
+      "evidence_path": "specs/848_verify_touched_nix_suite_mapping/reports/01_nix-project-gates-mapping.md"
+    },
+    {
+      "declaration_names": ["task-848-actual-reproducing-mechanism"],
+      "kind": "supersession",
+      "claim": "The actual still-live reproducing mechanism for an unmapped .nix path collapsing to a full, unnarrowed battery is verify-deploy.sh --gate8-touched's direct suite_selection_select call and __FULL_SWEEP__ sentinel detection (verify-deploy.sh:1520-1578), confirmed unchanged by task 854's commits and independently re-confirmed against live code this round, superseding the task description's attribution of the symptom to verify-touched.sh.",
+      "evidence_path": "specs/854_verify_touched_zero_suite_gate_map/reports/01_zero_suite_gate_map_research.md"
+    }
+  ],
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "The re-scoped fix spans a documentation-only change (nix extension rule file) and a behavior change to verify-deploy.sh --gate8-touched requiring new test fixtures and a redeploy, with a clear dependency order (wire/test the gate8-touched alignment, document the project_gates pattern, redeploy and confirm no drift) mirroring task 854's own four-phase shape.",
+    "evidence": [
+      "premise refuted: __FULL_SWEEP__ already closed in verify-touched.sh by task 854",
+      "symptom reattributed to a different, unchanged entry point (verify-deploy.sh --gate8-touched)",
+      "landing target re-scoped from suite-map rows to project_gates documentation + gate8-touched alignment",
+      "multi-file change with a natural phase order (behavior change + tests before redeploy)",
+      "risk: caller enumeration needed before changing verify-deploy.sh Gate 8's default behavior"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "verify-touched.sh and verify-deploy.sh --gate8-touched are parallel, independently-maintained entry points over the same touched-path-narrowing problem and diverge on unmapped-path handling: verify-touched.sh (post task-854) classifies via unmapped-fallback-lib.sh/project_gates and refuses loudly on zero coverage, while verify-deploy.sh --gate8-touched still calls suite_selection_select directly and falls back to a full unnarrowed battery on detecting the __FULL_SWEEP__ sentinel. A 'full sweep from one unmapped path' symptom must be attributed to whichever entry point actually produced it before proposing a fix, since the correct fix differs by entry point.",
+      "category": "PATTERN",
+      "source_artifact": "specs/848_verify_touched_nix_suite_mapping/reports/01_nix-project-gates-mapping.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["verify-touched", "verify-deploy", "gate8-touched", "full-sweep-sentinel", "project_gates"]
+    },
+    {
+      "content": "tests/suite-selection-map.data and suite-selection-noclass.data (verify-touched.sh's suite-selection corpus) are explicitly self-scoped to this repository's own shipped agent-system/extensions suite corpus; a row naming a suite not genuinely sensitive to the touched path's content is 'dishonest coverage' per the files' own headers. A consuming repository's own domain-specific content (e.g. Nix flake/home-manager files) can never be validated by a row here -- the correct mechanism is a per-repository verification_scope.project_gates declaration in that repository's own .claude-extensions.json, by design never hardcoded into the shared corpus.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/848_verify_touched_nix_suite_mapping/reports/01_nix-project-gates-mapping.md",
+      "confidence": 0.9,
+      "suggested_keywords": ["suite-selection-map", "project_gates", "verification_scope", "dishonest-coverage", "nix"]
+    }
+  ]
+}
