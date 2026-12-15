@@ -1,5 +1,5 @@
 ---
-next_project_number: 843
+next_project_number: 844
 ---
 
 # TODO
@@ -13,7 +13,7 @@ next_project_number: 843
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,841,842 | -- | core-agent-system, extensions, literature, ... |
+| 1 | 342,384,437,480,498,529,530,533,540,544,546,550,552,559,593,605,640,670,671,674,679,686,718,745,747,757,768,775,808,813,822,830,833,837,838,841,842,843 | -- | core-agent-system, extensions, literature, ... |
 | 2 | 561,566,576,594,655,672,719,728,749,797,801,815,818,824,839 | 480,530,533,552,559,593,670,718,745,747,833,841 | core-agent-system, extensions, neovim, ... |
 | 3 | 454,595,720,729,798,817,840 | 561,566,594,719,728,797,815,839 | core-agent-system, extensions, neovim, ... |
 | 4 | 596,641,721,754 | 454,595,720,840 | neovim, agent-system, agent-system-git-surface |
@@ -30,7 +30,7 @@ next_project_number: 843
 745 [RESEARCHED] — Rule on the agent-system / core-agent-system topic boundary...
 757 [NOT STARTED] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [NOT STARTED] — Port the test-suite git guard into core common.sh
-841 [PLANNED] — Make update-task-status.sh's no-op branch report a failed...
+841 [IMPLEMENTING] — Make update-task-status.sh's no-op branch report a failed...
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
 454 [NOT STARTED] — State the result-needed-this-turn criterion for choosing the...
 769 [NOT STARTED] — Bring the orchestrator eager-load budget back under baseline,...
@@ -58,6 +58,7 @@ next_project_number: 843
       └─ 721 [NOT STARTED] — Rewire the leader-m email keymaps and which-key surface
         └─ 722 [NOT STARTED] — Port retained tests, verify, and retire the himalaya tree
   └─ 801 [NOT STARTED] — Consolidate the himalaya plugin docs tree so each document...
+843 [NOT STARTED] — Add a Neovim terminal-mode keymap that plays the latest...
 
 ### Orchestrator
 
@@ -130,6 +131,24 @@ next_project_number: 843
 
 ## Tasks
 
+### 843. Nvim keymap plays recap without claude code
+- **Status**: [NOT STARTED]
+- **Task Type**: neovim
+- **Topic**: neovim
+- **Dependencies**: None
+
+**Description**: Add a Neovim terminal-mode keymap that plays the latest orchestration recap on demand, with no involvement from the Claude Code session it is pressed inside.
+
+GROUND (measured 2026-12-14 in this repository): the spoken recap already exists and works -- `agent-system/extensions/core/commands/recap.md`, `skills/skill-recap/SKILL.md` and `scripts/orchestrate-recap.sh` (11,065 B) -- but it is user-only and reachable ONLY by typing `/recap` at a Claude Code prompt, so the recap is playable only through the session itself, and never while that session is mid-dispatch. The script's default speak mode already resolves the newest recap through a three-branch ladder (newest `specs/.orchestration/.recap-*.json` by mtime, else newest `.return-meta-multi-*.json`, else one fixed generic sentence), always prints the resolved text to stdout FIRST, and exits 0 on every branch including every fallback. Verified live: `TTS_ENABLED=0 bash .claude/scripts/orchestrate-recap.sh` printed the current recap text and exited 0 with no audio, so the script is already usable as a pure text source with playback suppressed. The precedent the operator names is real and is the model to follow: `lua/neotex/config/keymaps.lua:352-353` maps `<C-t>` in BOTH `n` and `t` modes to `<cmd>ToggleTerm<CR>`, and the `t`-mode half is exactly what makes it fire inside a Claude Code terminal buffer -- nvim consumes the key and Claude Code never sees it. The config already carries the hook point for a Claude-scoped variant: `keymaps.lua:114-143`'s `M.classify_terminal()` returns `"claude"` for a buffer whose name matches `claude`/`ClaudeCode`, and `set_terminal_keymaps` (keymaps.lua:~180-258) already branches per label issuing `buf_map(0, "t", ...)` calls. The playback stack also already exists nvim-side: `lua/neotex/util/tts.lua` (252 lines) runs a `piper | play`/`pw-play` pipeline as ONE shell job, feeds text via `chansend` then `chanclose`, and carries `is_playing()`/`stop()`/`toggle()`/`health()` plus idempotent `VimLeavePre` cleanup -- but it derives its text from the CURRENT BUFFER at the cursor and has exactly one caller, `<leader>vl` at `lua/neotex/plugins/editor/which-key.lua:909`. Note one divergence research must not leave unremarked: `tts.lua` resolves `play` (sox) then `pw-play`, while `orchestrate-recap.sh` uses `paplay`.
+
+WORK. (1) A Neovim keymap, in terminal mode (`t`) at minimum, that plays the latest recap. Research must CHOOSE the key from the config's own live terminal-mode mapping population rather than accept one asserted here, and must state which keys Claude Code itself binds that the choice would shadow; `<C-t>` is taken by ToggleTerm, and `<C-h>`/`<C-j>`/`<C-k>`/`<C-l>`, `<C-u>`/`<C-d>`, `<C-g>`, `<C-CR>` and the `<M-Left>`/`<M-Right>`/`<M-h>`/`<M-l>` resize pairs are already bound per label. Research must also settle whether the mapping is global across every terminal (as `<C-t>` is) or scoped to the `claude` label inside `set_terminal_keymaps` -- the stated need is "inside Claude Code", which the existing label branch already expresses -- and whether a matching `n`-mode and/or `<leader>` form is added alongside it. (2) TEXT SOURCE: shell out once to the resolved repository's deployed `.claude/scripts/orchestrate-recap.sh` with `TTS_ENABLED=0` and read its stdout, then speak that text through `tts.lua`. This keeps the three-branch resolution ladder single-sourced in the script, where it already lives, while keeping playback under nvim's own job control so `stop()`, the toggle and the `VimLeavePre` cleanup all apply. Research must cost the two alternatives this displaces and state why each loses: invoking the script in its ordinary speaking form (no nvim-side stop, no cleanup, a second player stack), and resolving the recap JSON in Lua (a duplicate ladder that will drift from the script's). (3) `tts.lua` needs an arbitrary-text entry point: it derives its text internally today, so expose a text seam that the existing buffer path also routes through, leaving one pipeline rather than two. (4) REPOSITORY RESOLUTION: the recap lives under the Claude Code session's own repository (`specs/.orchestration/`), which is not necessarily nvim's cwd. Research must settle how the keymap picks that repository -- the terminal buffer's own cwd, nvim's cwd, or the git root -- and what happens when the resolved directory holds no `.claude/scripts/orchestrate-recap.sh`: a named `vim.notify`, never silence. (5) `orchestrate-recap.sh`'s header carries a BINDING CONSTRAINT naming exactly two callers (the conclusion stage's `--write` call and the user-only `/recap` command's speak-mode call) and asserting that nothing on the orchestration path reaches the speak branch. A third, non-Claude-Code caller makes the first half of that header false while the orchestration-path clause stays true; amend it accordingly in the source store.
+
+CONSTRAINTS. Strictly additive: no change to the script's resolution ladder, its exit codes or its `--write` mode; no change to `/recap`'s behaviour; `<leader>vl` keeps reading the buffer aloud unchanged. Nothing may require the Claude Code session to be running, idle or cooperative -- the whole point is that the key works while an orchestration is mid-flight, or with no session attached at all. No new TTS engine and no second player-resolution ladder. Register any leader form in `lua/neotex/plugins/editor/which-key.lua` and extend `lua/neotex/config/keymaps_spec.lua` rather than adding a new harness. Source-store boundary: the script header edit lands in `agent-system/extensions/core/scripts/orchestrate-recap.sh`, never the `.claude/scripts/` deploy mirror; the `lua/` edits are ordinary repository deliverables.
+
+DONE WHEN: pressing the chosen key inside a Claude Code terminal buffer in nvim speaks the current recap with no Claude Code involvement, demonstrated while a Claude Code session is busy; pressing it again stops playback; a repository holding no recap file speaks the script's own generic fallback rather than failing; a directory holding no deployed script produces a named notify; `<leader>vl` still reads the buffer aloud; and the script header no longer names its callers exhaustively in a way the new caller falsifies.
+
+---
+
 ### 842. Remeasure cost artifacts confirmed idle host
 - **Status**: [NOT STARTED]
 - **Task Type**: meta
@@ -141,7 +160,7 @@ next_project_number: 843
 ---
 
 ### 841. Update task status no op branch silent write failure
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: general
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -215,7 +234,7 @@ DONE WHEN the open class mints and consumes an argv-bound grant for a git comman
 
 ### 839. Thread a target-repository argument through both halves of the /please grant mechanism, so a grant can authorize an action in a repository other than the one it was minted from
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is PLANNED, held by task #841 (planned)
+- **Dependency-blocked**: resting status is PLANNED, held by task #841 (implementing)
 - **Task Type**: meta
 - **Topic**: git
 - **Dependencies**: Task 841
