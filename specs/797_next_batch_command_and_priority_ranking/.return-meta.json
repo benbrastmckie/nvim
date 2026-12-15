@@ -1,0 +1,51 @@
+{
+  "status": "researched",
+  "dispatch_seq": 43,
+  "artifacts": [
+    {
+      "type": "report",
+      "path": "specs/797_next_batch_command_and_priority_ranking/reports/01_next-batch-command-ranking.md",
+      "summary": "Resolves command naming (/next, skill-next direct-execution), goal-argument matching (active_topics or roadmap_milestones[].id, exact match, explicit zero-candidate line on no match), and priority ranking placement/order (READY_PRIORITY_RANK added inside task-readiness-lib.sh's build_ready_set(), rank order critical>high>medium>unset>low), plus the one state-management-schema.md staleness this work creates."
+    }
+  ],
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "The change spans a library (task-readiness-lib.sh), the suggester script (orchestrate-suggest-next-batch.sh), a new command+direct-execution skill pair, two test files, three registration surfaces (manifest.json, index-entries.json line_count regen, merge-sources/claudemd.md), one correction to state-management-schema.md, and ends in a redeploy -- a clear dependency order (library change before script change before command/skill before registration before redeploy) that a phased plan should make explicit.",
+    "evidence": [
+      "10+ files across source-store library, script, command, skill, test, and registration surfaces",
+      "ordering constraint: READY_PRIORITY_RANK must land before select_candidates_for_criterion() can consume it, and registration/redeploy must land last",
+      "every premise claim in the task description was checked and confirmed true at HEAD (command count, zero priority consumers, topic taxonomy now settled by task 745)",
+      "no remaining unknown blocks planning: command name, goal-matching rosters, and priority rank order are all decided with rationale"
+    ]
+  },
+  "memory_candidates": [
+    {
+      "content": "In agent-system/extensions/core, scripts/lib/task-readiness-lib.sh's build_ready_set() is the established place to add a new per-task derived fact sourced from specs/state.json's active_projects (READY_REASON was added this way, additively, inside the existing single jq call/loop -- 'no second jq pass'). A new field like task priority should follow the same pattern: extend the one jq @tsv emission, add one more associative array, export one accessor -- never a second jq pass or a new jq call inside the consuming script (orchestrate-suggest-next-batch.sh).",
+      "category": "PATTERN",
+      "source_artifact": "specs/797_next_batch_command_and_priority_ranking/reports/01_next-batch-command-ranking.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["task-readiness-lib", "build_ready_set", "jq single-pass", "orchestrate-suggest-next-batch", "additive extraction pattern"]
+    },
+    {
+      "content": "index-entries.json in agent-system/extensions/core only indexes context/**/*.md files (confirmed: zero entries with a commands/ path prefix). A dispatch instruction to 'register the new command in manifest.json and index-entries.json' resolves to two different actions: manifest.json's provides.commands/provides.skills gain the new entries (plain registration); index-entries.json is touched only if an existing *context* doc also edited in the same task needs its line_count regenerated via scripts/generate-context-line-counts.sh -- there is no separate 'index the command' step.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/797_next_batch_command_and_priority_ranking/reports/01_next-batch-command-ranking.md",
+      "confidence": 0.8,
+      "suggested_keywords": ["index-entries.json", "manifest.json", "command registration", "generate-context-line-counts"]
+    },
+    {
+      "content": "state-management-schema.md's priority field row documents 'absent means unranked, NOT low' as a guard against code conflating unset with the lowest declared tier. When a feature first makes priority actually consumed for ordering, read that row's exact wording before inventing a rank order -- the guard already answers the unset-vs-low question (unset must rank above low), and the row's own trailing claim about zero consumers will go stale and need a one-line correction.",
+      "category": "INSIGHT",
+      "source_artifact": "specs/797_next_batch_command_and_priority_ranking/reports/01_next-batch-command-ranking.md",
+      "confidence": 0.75,
+      "suggested_keywords": ["priority field", "state-management-schema", "unset ranking", "documentation staleness"]
+    }
+  ],
+  "metadata": {
+    "session_id": "sess_1797355291_160d2b_797",
+    "agent_type": "general-research-agent",
+    "delegation_path": ["orchestrator", "research", "general-research-agent"],
+    "findings_count": 9
+  },
+  "next_steps": "Run /orchestrate 797 to create an implementation plan"
+}
