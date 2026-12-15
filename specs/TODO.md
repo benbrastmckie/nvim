@@ -23,10 +23,10 @@ next_project_number: 861
 
 ### Core Agent System
 
-480 [RESEARCHING] — Advisory detector for research tasks stranded at RESEARCHED...
+480 [RESEARCHED] — Advisory detector for research tasks stranded at RESEARCHED...
   └─ 566 [NOT STARTED] — Document that the validate-state.sh cycle check requires...
 605 [PLANNING] — Flag an advisory known-failures roster row whose named suite...
-745 [PLANNED] — Rule on the agent-system / core-agent-system topic boundary...
+745 [IMPLEMENTING] — Rule on the agent-system / core-agent-system topic boundary...
 757 [PLANNING] — Fix backlog-prompt-filter.sh passing its proposals document...
 768 [PLANNING] — Port the test-suite git guard into core common.sh
 842 [NOT STARTED] — Re-measure the two suite/gate cost artifacts under a...
@@ -1576,7 +1576,7 @@ DELIVERABLE RULE: files written outside specs/ must not cite task numbers and mu
 
 ### 797. A command that answers which batch to run next, scoped to a goal and ranked by priority
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #745 (planned)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #745 (implementing)
 - **Task Type**: meta
 - **Topic**: orchestrator
 - **Dependencies**: Task 745, Task 789
@@ -1954,7 +1954,7 @@ Three closed records in this repository, cited by slug:
 ---
 
 ### 745. Rule on the agent-system / core-agent-system topic boundary and document it or fold the split
-- **Status**: [PLANNED]
+- **Status**: [IMPLEMENTING]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: None
@@ -3687,7 +3687,7 @@ a blanket flag instruction. (5) No condition duplicates existing Condition 1 or 
 
 ### 566. Document that the validate-state.sh cycle check requires --deep at every call site that specifies it
 - **Status**: [BLOCKED]
-- **Dependency-blocked**: resting status is NOT STARTED, held by task #480 (researching)
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #480 (researched)
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 452, Task 480
@@ -4939,10 +4939,11 @@ Whichever is chosen, preserve: the exact-key (not fuzzy) dedup semantics for the
 
 ### 480. Advisory detector for research tasks stranded at RESEARCHED with artifacts but no named landing target
 - **Effort**: low
-- **Status**: [RESEARCHING]
+- **Status**: [RESEARCHED]
 - **Task Type**: meta
 - **Topic**: core-agent-system
 - **Dependencies**: Task 479
+- **Research**: [480_stranded_research_task_detector/reports/01_stranded-research-task-detector.md]
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. REDEPLOY AFTERWARDS via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000). The originating repo's .claude/ currently reports STALE against its source store, so do NOT read a deployed file as authoritative -- re-derive every line number and every quoted clause from the source store before citing it. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.
 
