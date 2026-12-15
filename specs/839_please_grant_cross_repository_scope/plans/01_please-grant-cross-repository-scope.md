@@ -1,7 +1,7 @@
 # Implementation Plan: Task #839
 
 - **Task**: 839 - /please grant cross-repository scope
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 12.5 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/839_please_grant_cross_repository_scope/reports/01_please-grant-cross-repository-scope.md
@@ -187,41 +187,41 @@ phases 5 and 6 likewise.
 
 ---
 
-### Phase 1: Bind the target repository into the grant schema [NOT STARTED]
+### Phase 1: Bind the target repository into the grant schema [COMPLETED]
 
 **Goal**: `push-grant-lib.sh` can write, verify, and match a grant that names the repository it
 authorizes, with every existing caller and every other grant class behaviourally unchanged.
 
 **Tasks**:
 
-- [ ] Add `pg_repo_contained <candidate_toplevel> <invocation_toplevel>` to `push-grant-lib.sh`:
+- [x] Add `pg_repo_contained <candidate_toplevel> <invocation_toplevel>` to `push-grant-lib.sh`:
       a purpose-built, **fail-closed** containment predicate. Returns 0 only when both arguments
       are non-empty absolute paths and `candidate` is a strict descendant of `invocation` after
       trailing-slash normalization; returns non-zero on anything else, including equality and any
       unresolvable input. Do **not** source or reuse `containment-predicate-lib.sh` -- its
       documented fail-open posture is wrong for a security boundary.
-- [ ] Add `pg_target_repo_resolve <path>`: echoes `git -C "$path" rev-parse --show-toplevel`'s
+- [x] Add `pg_target_repo_resolve <path>`: echoes `git -C "$path" rev-parse --show-toplevel`'s
       output on success, echoes nothing and returns non-zero on any failure. Never trusts the
       raw argument as a path to store.
-- [ ] Define the sentinel `PG_TARGET_REPO_SAME="(same-repo)"` as a named constant beside
+- [x] Define the sentinel `PG_TARGET_REPO_SAME="(same-repo)"` as a named constant beside
       `PG_ACTION_CLASSES`, with a comment stating that an empty value is never written.
-- [ ] `pg_grant_write`: accept `target_repo` as an **8th, trailing, optional** positional;
+- [x] `pg_grant_write`: accept `target_repo` as an **8th, trailing, optional** positional;
       default it to `$PG_TARGET_REPO_SAME` when unset or empty; emit
       `printf 'TARGET_REPO=%s\n'` into the signed body, positioned after `MINT_SOURCE=` and
       before the appended `HMAC=` line.
-- [ ] `pg_grant_verify`: add `TARGET_REPO` to the field loop and reset/populate a new
+- [x] `pg_grant_verify`: add `TARGET_REPO` to the field loop and reset/populate a new
       `PG_F_TARGET_REPO` global alongside the existing `PG_F_*` set. Update the function's own
       header comment to list it.
-- [ ] `pg_grant_find_match`: accept `target_repo` as a **5th, trailing, optional** positional,
+- [x] `pg_grant_find_match`: accept `target_repo` as a **5th, trailing, optional** positional,
       defaulting to the sentinel. Add `[ "$PG_F_TARGET_REPO" = "$target_repo" ] || continue` to
       the matching loop. Resolve `head_sha` via `git -C "$target_repo" rev-parse ...` when
       `target_repo` is not the sentinel, and via the existing bare `git rev-parse` when it is --
       mirroring `pg_grant_mint`'s own binding, as that function's comment already requires.
-- [ ] `pg_grant_mint`: accept `target_repo` as an 8th trailing optional positional, forward it to
+- [x] `pg_grant_mint`: accept `target_repo` as an 8th trailing optional positional, forward it to
       `pg_grant_write`, and add it to the `push_grant_issued` audit `detail` JSON.
-- [ ] `pg_grant_consume`: accept `target_repo` as a 6th trailing optional positional, forward it
+- [x] `pg_grant_consume`: accept `target_repo` as a 6th trailing optional positional, forward it
       to `pg_grant_find_match`, and add it to the `push_grant_consumed` audit `detail` JSON.
-- [ ] Confirm by `grep` -- not by editing -- that all seven existing call sites still pass the
+- [x] Confirm by `grep` -- not by editing -- that all seven existing call sites still pass the
       argument counts they pass today: `guard-git-push.sh:218`, `guard-destructive-git.sh:418`,
       `guard-destructive-git.sh:725`, `guard-gh-write.sh:122`, `git-push-granted.sh:107`,
       `test-guard-git-push.sh:98`, `test-guard-destructive-git.sh:658`, plus
