@@ -167,17 +167,22 @@ two-mismatched-path / forty-nine-added-line figures are carried from
 
 ---
 
-### Phase 2: Redeploy and Confirm the Deployed Predicate Carries the Carve-Out [NOT STARTED]
+### Phase 2: Redeploy and Confirm the Deployed Predicate Carries the Carve-Out [COMPLETED]
 
 **Goal**: The deployed `.claude/scripts/task-landing-verify.sh` is regenerated from the edited
 source store, so the postflight gate's own call site sees the carve-out.
 
 **Tasks**:
-- [ ] Run `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout` raised to
-      600000, per `context/patterns/external-process-wait.md` Rule 1).
-- [ ] Read the deployed file and confirm it carries the exemption branch and the `v4` proof field
-      — never assume the deploy succeeded.
-- [ ] Enumerate which other pending core changes the redeploy carried alongside this one.
+- [x] Run `timeout 540 bash .claude/scripts/deploy-headless.sh` (Bash tool `timeout` raised to
+      600000, per `context/patterns/external-process-wait.md` Rule 1). *(completed:
+      RESULT=landed_verify_clean, verify-deploy 43 check(s), 0 failure(s))*
+- [x] Read the deployed file and confirm it carries the exemption branch and the `v4` proof field
+      — never assume the deploy succeeded. *(completed: grep on `.claude/scripts/task-landing-verify.sh`
+      confirms `v4_disposition`, `v4_path_intact`, `LANDING-EXEMPT`, and the `v4:` proof field)*
+- [x] Enumerate which other pending core changes the redeploy carried alongside this one.
+      *(completed: `.claude-extensions.json`'s core `source_git_head` moved from `8344e278d`
+      to `54cbbd2ff` (this task's own Phase 1 commit); the only other core commit in that range
+      is `4abf3486c core: add load-generator guard hook, tests, and pattern doc`)*
 
 **Timing**: 0.5 hours
 
