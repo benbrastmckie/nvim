@@ -1,28 +1,46 @@
 {
-  "status": "tasks_created",
-  "summary": "Created 1 task for porting the test-suite git guard into core common.sh.",
+  "status": "researched",
+  "summary": "Researched the fixture-identity git guard already implemented in sf1-engine (commit 13521526) and the port needed into this repository's own agent-system/extensions/core/scripts/lib/common.sh. Found the port is additive (append-only at end of file, no collision with this repo's own prior divergence from sf1-engine's common.sh), identified a 5-suite coverage gap (suites that never source common.sh and so remain unguarded), and found the manifest.json registration step for the new test file should go through sync-manifest-scripts.sh --write rather than a hand-edit.",
   "artifacts": [
     {
-      "type": "task_entry",
-      "path": "/home/benjamin/.config/nvim/specs/TODO.md",
-      "summary": "Task #768 added to TODO.md"
-    },
-    {
-      "type": "task_directory",
-      "path": "/home/benjamin/.config/nvim/specs/768_port_test_git_guard_to_core_common_lib/",
-      "summary": "Task directory for #768"
+      "type": "report",
+      "path": "specs/768_port_test_git_guard_to_core_common_lib/reports/01_port-test-git-guard.md",
+      "summary": "Research report: reference-fix analysis, port-adaptation plan, 69-suite fixture-identity audit (64 covered / 5 not), manifest/deploy mechanics, and risk list."
     }
   ],
-  "metadata": {
-    "session_id": "sess_1796501200_m768a1",
-    "agent_type": "meta-builder-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "meta", "skill-meta", "meta-builder-agent"],
-    "mode": "prompt",
-    "mode_target": "global",
-    "target_root": "/home/benjamin/.config/nvim",
-    "tasks_created": 1,
-    "task_numbers": [768]
+  "findings_count": 7,
+  "memory_candidates": [
+    {
+      "content": "This codebase's test-suite git guard (ported from sf1-engine commit 13521526 into agent-system/extensions/core/scripts/lib/common.sh) activates only inside a shell whose top-level BASH_SOURCE basename matches test-*.sh AND that sources common.sh. A test suite that sets a fixture git identity without sourcing common.sh (5 found in this repo: approvals x2, books x1, lean x2) is structurally unprotected by the guard regardless of how it builds its scratch repo.",
+      "category": "PATTERN",
+      "source_artifact": "specs/768_port_test_git_guard_to_core_common_lib/reports/01_port-test-git-guard.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["git guard", "fixture identity", "common.sh", "test-*.sh", "coverage gap"]
+    },
+    {
+      "content": "A new agent-system/extensions/core/scripts/tests/test-*.sh file needs a hand-maintained entry in that extension's manifest.json provides.scripts array (checked by check-extension-docs.sh's undeclared-scripts rule, NOT by run-all.sh which glob-discovers suites). The sanctioned way to add it is `sync-manifest-scripts.sh --write`, which re-derives the whole array from disk -- never hand-edit the JSON array directly.",
+      "category": "WORKFLOW",
+      "source_artifact": "specs/768_port_test_git_guard_to_core_common_lib/reports/01_port-test-git-guard.md",
+      "confidence": 0.85,
+      "suggested_keywords": ["manifest.json", "provides.scripts", "sync-manifest-scripts.sh", "deploy", "core extension"]
+    }
+  ],
+  "next_steps": "Run /orchestrate 768 to create implementation plan",
+  "next": {
+    "verdict": "phased_plan",
+    "rationale": "The change has a strict dependency order (port the guard+test first, prove red-then-green, sweep ~64 existing suites for false refusals, register the manifest entry, redeploy last) and touches shared, widely-sourced infrastructure (common.sh) where getting the ordering wrong carries real regression risk, even though the direct edit itself is only two files.",
+    "evidence": [
+      "clear dependency order: edit -> red/green proof -> regression sweep -> manifest sync -> redeploy",
+      "common.sh is sourced by 64+ test suites across multiple extensions -- high blast radius for a mistake",
+      "verification sweep includes a documented >300s suite (test-git-commit-scoped.sh), a real time cost needing explicit sequencing",
+      "no premise claims in the description were found stale -- the reference fix and root cause both checked out exactly as described"
+    ]
   },
-  "next_steps": "Run /orchestrate 768 to begin work on the task"
+  "metadata": {
+    "session_id": "sess_1797355291_160d2b_768",
+    "agent_type": "general-research-agent",
+    "delegation_depth": 3,
+    "delegation_path": ["orchestrator", "research", "general-research-agent"]
+  },
+  "dispatch_seq": 32
 }
