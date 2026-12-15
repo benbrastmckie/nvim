@@ -301,6 +301,7 @@
         "agent-system/extensions/core/README.md",
         "agent-system/extensions/core/commands/fix-it.md",
         "agent-system/extensions/core/commands/fix.md",
+        "agent-system/extensions/core/context/config/orchestrator-context-budget.json",
         "agent-system/extensions/core/index-entries.json",
         "agent-system/extensions/core/manifest.json",
         "agent-system/extensions/core/merge-sources/claudemd.md",
