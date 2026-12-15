@@ -1,5 +1,5 @@
 ---
-next_project_number: 861
+next_project_number: 862
 ---
 
 # TODO
@@ -13,9 +13,9 @@ next_project_number: 861
 **Dependency Waves**:
 | Wave | Tasks | Blocked by | Topics |
 |------|-------|------------|--------|
-| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,768,775,808,813,822,830,833,837,840,842,844,849,851,856,858,860 | -- | extensions, literature, neovim, ... |
-| 2 | 561,576,594,655,672,719,728,749,754,797,801,815,818,824,845,857,859 | 530,533,552,559,593,670,718,747,768,833,840,856,858 | extensions, neovim, orchestrator, ... |
-| 3 | 454,595,720,729,755,798,817 | 561,566,594,719,728,754,797,815 | extensions, neovim, orchestrator, ... |
+| 1 | 342,384,437,498,529,530,533,540,544,546,550,552,559,566,593,640,670,671,674,679,686,718,747,768,775,808,813,822,830,833,837,840,842,844,849,851,858,860,861 | -- | extensions, literature, neovim, ... |
+| 2 | 561,576,594,655,672,719,728,749,754,797,801,815,818,824,845,856,859 | 530,533,552,559,593,670,718,747,768,833,840,858,861 | extensions, neovim, orchestrator, ... |
+| 3 | 454,595,720,729,755,798,817,857 | 561,566,594,719,728,754,797,815,856 | extensions, neovim, orchestrator, ... |
 | 4 | 596,641,721,769 | 454,595,720,755 | neovim, agent-system |
 | 5 | 642,722 | 641,721 | neovim, agent-system |
 
@@ -103,8 +103,9 @@ next_project_number: 861
 ### Agent System Git Surface
 
 851 [NOT STARTED] — Resolve the push-grant store from one root and let the...
-856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
-  └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
+861 [NOT STARTED] — Scope the milestone and goal maturity gate to the fresh-cut...
+  └─ 856 [NOT STARTED] — Record a CI tracker when a slice opens and reconcile its...
+    └─ 857 [NOT STARTED] — Add the pr-repair task type and propose one from a red CI tracker
 754 [NOT STARTED] — Extend the /please grant mechanism to authorize pull-request...
   └─ 755 [NOT STARTED] — State merging explicitly in pr-prohibition.md instead of...
 
@@ -127,6 +128,53 @@ next_project_number: 861
 813 [NOT STARTED] — Recommend a clean git tree before a NixOS rebuild in the nix...
 
 ## Tasks
+
+### 861. Scope the milestone and goal maturity gate to the fresh-cut path so an in-flight series stays continuable
+- **Status**: [NOT STARTED]
+- **Task Type**: meta
+- **Topic**: agent-system-git-surface
+- **Dependencies**: None
+
+**Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
+
+THE DEFECT, MEASURED LIVE
+/slice's STEP 1 milestone-maturity gate refuses before STEP 2's in-flight-series detection is ever reached, so a series that is ALREADY CUT cannot be pushed, opened, marked merged, or retargeted whenever the first non-closed roadmap_milestone happens to be immature. The continue step needs no milestone candidate at all -- it operates on already-built refs using the series document's own recorded target -- so gating it on milestone maturity is a step-ordering defect, not a safety property.
+
+EVIDENCE CHAIN (read directly, not inferred)
+  - commands/slice.md, STEP 1's milestone refuse branch: "Still STOP -- no partial proposal, no continuation to STEP 2." The STOP is unconditional on this branch.
+  - commands/slice.md, STEP 2 item 1: the in-flight-series detection that offers "continue <series_id>" and routes to STEP 6 lives INSIDE STEP 2, strictly downstream of that STOP.
+  - scripts/lib/milestone-maturity-lib.sh, milestone_maturity_candidate(): the body is
+      jq -r '(.roadmap_milestones // [])[] | select((.progress.status // "") != "closed") | (.id | tostring)' "$state_file" | head -1
+    The `head -1` means the gate is whichever milestone is FIRST IN ARRAY ORDER among the non-closed ones -- never the milestone the operator intends to cut, and with no fall-through to a later mature milestone.
+
+OBSERVED IN A CONSUMER REPOSITORY
+In /home/benjamin/Projects/Sapience/sf1-engine on branch integration/work: milestone O6 is first in roadmap_milestones with progress.status active, and its member task is partial, so milestone_maturity_evaluate returns refuse with clause member_partial_or_blocked. That refusal blocked every /slice path, including the continue step for series integration-work-to-main-k4 -- whose single slice k4 was already built, already pushed to origin at its recorded commit, carried an empty request_url, and had an empty close-battery findings set. Nothing about that slice needed a milestone verdict; the operator could not reach the step that would open it.
+
+A second consequence of the same head -1: closing the obstructing milestone does not reliably clear the gate, it only moves it to whichever milestone is next in array order, which then has to pass its own maturity check.
+
+SCOPE
+  1. SEPARATE THE TWO PATHS. The milestone-maturity gate governs drafting a NEW division (the fresh-cut path that reaches STEP 2.5 -> STEP 3 -> STEP 4 -> STEP 5). It must not govern continuing an EXISTING series (the path that reaches STEP 6). Implement by either moving the in-flight-series detection ahead of the milestone gate, or scoping the gate to STEP 2's "Otherwise" branch only. Pick one and state the choice in the plan; do not implement both.
+
+  2. PRESERVE EVERY OTHER ADMISSION HALF. The integration-branch half of STEP 1 (declared integration_branch vs current branch, including its undeclared fail-open advisory), the remote resolution, the fetch attempt, and the printed resolution block all keep running on BOTH paths, unchanged and in the same order. Only the milestone/goal maturity verdict changes which path it binds.
+
+  3. THE GOAL BRANCH TOO. STEP 1's goal-grain branch (goal_maturity_evaluate, reached when a free-text token resolves to a primary_goals id) is the same class of gate as the milestone branch and must be scoped the same way -- a goal refusal must not block the continue step either.
+
+  4. NO NEW BYPASS. Continuing an existing series must still refuse on everything that genuinely protects it: a target that is no longer an ancestor of the work ref, a missing or unresolvable remote, and the locked-paths rule for a pushed/open/merged slice. The change narrows exactly one gate's reach; it adds no new escape from any other.
+
+  5. NO SILENT PATH SELECTION. When the milestone gate would have refused but a continue path is available, the operator must see BOTH facts: the refusal that no longer stops them, and the series they are continuing. Never suppress the refusal text just because it is no longer blocking.
+
+  6. TESTS. Extend scripts/tests/test-slice-series.sh, or add a sibling test, asserting that an immature first milestone does NOT prevent reaching the continue step, and that it DOES still prevent a fresh cut. Assert the ordering property statically where the existing suite's style allows it, not only behaviourally.
+
+DONE WHEN
+  - An immature first non-closed milestone no longer prevents pushing, opening, marking merged, or retargeting a slice in an already-cut series.
+  - The same immature milestone still refuses a fresh cut, with its existing message, per-member report, and route line all unchanged.
+  - A goal-grain refusal is scoped identically to a milestone-grain refusal.
+  - The integration-branch admission half, remote resolution, and the printed resolution block behave identically on both paths.
+  - A non-ancestor target, an absent remote, and the pushed/open/merged locked-paths rule all still refuse on the continue path.
+  - The test suite asserts both halves of the new boundary.
+  - verify-deploy.sh passes after the redeploy.
+
+---
 
 ### 860. Offload first batch spend gate
 - **Status**: [NOT STARTED]
@@ -285,10 +333,11 @@ DONE WHEN
 ---
 
 ### 856. Record a CI tracker when a slice opens and reconcile its conclusion at the continue step
-- **Status**: [NOT STARTED]
+- **Status**: [BLOCKED]
+- **Dependency-blocked**: resting status is NOT STARTED, held by task #861 (not_started)
 - **Task Type**: meta
 - **Topic**: agent-system-git-surface
-- **Dependencies**: Task 855
+- **Dependencies**: Task 855, Task 861
 
 **Description**: SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.
 

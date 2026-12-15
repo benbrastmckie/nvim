@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "next_project_number": 861,
+  "next_project_number": 862,
   "active_projects": [
     {
       "project_number": 860,
@@ -9910,7 +9910,8 @@
       "topic": "agent-system-git-surface",
       "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nWHY NOW\nOnce /slice stops taking a local greenness verdict by default, nothing in the slice workflow learns whether an opened slice actually passed CI. The settled shape is RECORD NOW, RECONCILE LATER: /slice records what it opened and reads the conclusion back on a LATER invocation. There is no blocking wait anywhere in this design. `gh event listen --resource <pr-url> --event ...` exists as a blocking waiter and is explicitly NOT wanted.\n\nThe authority gap this closes was measured in the consumer repository /home/benjamin/Projects/Sapience/sf1-engine: its verification_scope.closing_gate is `bash integration/tools/close-battery.sh`, which does not run sf1-v2/diagnose.sh, so scripts/slice-greenness.sh reported slice k4 clean (baseline=0 new=0 undeclared=0) while that slice's pull request #88 was red on the `diagnose` GitHub Actions check. The forge is the authority; this task is how the workflow reads it.\n\nSCOPE\n  1. NEW SCRIPT, not a subcommand. Build scripts/slice-ci-tracker.sh as a repo-agnostic sibling of scripts/slice-series.sh and scripts/slice-greenness.sh. It must NOT become a subcommand of either: slice-series.sh's own header reserves exactly five subcommands and scripts/tests/test-slice-series.sh asserts its unknown-subcommand refusal.\n\n  2. RECORD. When STEP 7's open action succeeds for a slice, record a tracker carrying that slice's id, its request_url, and the EXACT head sha that was opened. The head sha is load-bearing: a tracker whose recorded sha no longer matches the slice's current built commit is STALE, and must be reported as stale rather than as a verdict about the current commit.\n\n  3. RECONCILE. STEP 6's continue step reads each tracker's current CI conclusion read-only via the forge CLI (`gh pr checks <n>`, and `gh run view <id> --log-failed` for the failing detail) and prints ONE line per tracked slice, in one of four dispositions: green, red (naming the failing check(s)), still running, or stale.\n\n  4. PLATFORM DETECTION. Detect the platform exactly as STEP 2's candidate-set step already does: remote URL host, falling back to `gh auth status` / `glab auth status`. Do not invent a second detection path.\n\n  5. NO WAITING. No blocking wait, no polling loop, no background process, no `gh event listen`. The operator's next /slice invocation is the ONLY reconciliation trigger.\n\n  6. FAIL OPEN, ABSOLUTELY. A forge CLI that is absent, unauthenticated, rate-limited, or returns unparseable output degrades to ONE named line, never blocks the continue step, and never reports a conclusion it did not actually read. An unread conclusion is reported as unread, never as green.\n\n  7. READ-ONLY AGAINST THE FORGE. No push, no pull-request write, no review submission, per rules/pr-prohibition.md. Only the operator's own user-typed /slice invocation reaches STEP 7's forge calls.\n\n  8. SITING. Store the tracker under the existing gitignored specs/.orchestration/slices/<series_id>/ runtime tree, following the greenness cache's own siting precedent. Do not add a new runtime-file-pattern class.\n\n  9. MANIFEST. Add the new script to manifest.json's provides.scripts (which today lists slice-series.sh, slice-greenness.sh, slice-gate-forecast.sh and four tests/ entries) and the new contract to provides.context (which today lists only contracts/slice-greenness-check.md). A file absent from these arrays is not deployed.\n\nDONE WHEN\n  - Opening a slice records a tracker carrying slice id, request_url and head sha.\n  - A later /slice invocation reports that slice's real CI conclusion, read from the forge.\n  - A tracker whose recorded sha no longer matches the current built commit is reported as stale, not as a verdict.\n  - Every forge-unavailable path (absent CLI, unauthenticated, rate-limited, unparseable) degrades to one named line and does not block the continue step.\n  - scripts/tests/test-slice-ci-tracker.sh asserts the no-blocking-wait and read-only properties STATICALLY, not only behaviourally.\n  - verify-deploy.sh passes after the redeploy.",
       "dependencies": [
-        855
+        855,
+        861
       ],
       "file_scope": [
         "agent-system/extensions/git/scripts/slice-ci-tracker.sh",
@@ -9939,6 +9940,11 @@
           "semantic": true
         },
         "degradations_count": 52
+      },
+      "dependency_rationale": {
+        "861": {
+          "kind": "serialization"
+        }
       }
     },
     {
@@ -9978,6 +9984,62 @@
           "semantic": true
         },
         "degradations_count": 52
+      }
+    },
+    {
+      "project_number": 861,
+      "project_name": "scope_milestone_gate_to_fresh_cut_path",
+      "status": "not_started",
+      "task_type": "meta",
+      "title": "Scope the milestone and goal maturity gate to the fresh-cut path so an in-flight series stays continuable",
+      "topic": "agent-system-git-surface",
+      "description": "SOURCE STORE IS THE EDIT TARGET: every edit target below is a source-store path under agent-system/extensions/git/ (never a deployed .claude/** tree; see rules/source-store-deploy-boundary.md), then redeploy via deploy-headless.sh. Resolve the directory via .claude-extensions.json's .extensions.git.source_dir, never as a top-level key. No task-number references and no record-versioning language in any file landing under agent-system/**; both are permitted here in specs/**.\n\nTHE DEFECT, MEASURED LIVE\n/slice's STEP 1 milestone-maturity gate refuses before STEP 2's in-flight-series detection is ever reached, so a series that is ALREADY CUT cannot be pushed, opened, marked merged, or retargeted whenever the first non-closed roadmap_milestone happens to be immature. The continue step needs no milestone candidate at all -- it operates on already-built refs using the series document's own recorded target -- so gating it on milestone maturity is a step-ordering defect, not a safety property.\n\nEVIDENCE CHAIN (read directly, not inferred)\n  - commands/slice.md, STEP 1's milestone refuse branch: \"Still STOP -- no partial proposal, no continuation to STEP 2.\" The STOP is unconditional on this branch.\n  - commands/slice.md, STEP 2 item 1: the in-flight-series detection that offers \"continue <series_id>\" and routes to STEP 6 lives INSIDE STEP 2, strictly downstream of that STOP.\n  - scripts/lib/milestone-maturity-lib.sh, milestone_maturity_candidate(): the body is\n      jq -r '(.roadmap_milestones // [])[] | select((.progress.status // \"\") != \"closed\") | (.id | tostring)' \"$state_file\" | head -1\n    The `head -1` means the gate is whichever milestone is FIRST IN ARRAY ORDER among the non-closed ones -- never the milestone the operator intends to cut, and with no fall-through to a later mature milestone.\n\nOBSERVED IN A CONSUMER REPOSITORY\nIn /home/benjamin/Projects/Sapience/sf1-engine on branch integration/work: milestone O6 is first in roadmap_milestones with progress.status active, and its member task is partial, so milestone_maturity_evaluate returns refuse with clause member_partial_or_blocked. That refusal blocked every /slice path, including the continue step for series integration-work-to-main-k4 -- whose single slice k4 was already built, already pushed to origin at its recorded commit, carried an empty request_url, and had an empty close-battery findings set. Nothing about that slice needed a milestone verdict; the operator could not reach the step that would open it.\n\nA second consequence of the same head -1: closing the obstructing milestone does not reliably clear the gate, it only moves it to whichever milestone is next in array order, which then has to pass its own maturity check.\n\nSCOPE\n  1. SEPARATE THE TWO PATHS. The milestone-maturity gate governs drafting a NEW division (the fresh-cut path that reaches STEP 2.5 -> STEP 3 -> STEP 4 -> STEP 5). It must not govern continuing an EXISTING series (the path that reaches STEP 6). Implement by either moving the in-flight-series detection ahead of the milestone gate, or scoping the gate to STEP 2's \"Otherwise\" branch only. Pick one and state the choice in the plan; do not implement both.\n\n  2. PRESERVE EVERY OTHER ADMISSION HALF. The integration-branch half of STEP 1 (declared integration_branch vs current branch, including its undeclared fail-open advisory), the remote resolution, the fetch attempt, and the printed resolution block all keep running on BOTH paths, unchanged and in the same order. Only the milestone/goal maturity verdict changes which path it binds.\n\n  3. THE GOAL BRANCH TOO. STEP 1's goal-grain branch (goal_maturity_evaluate, reached when a free-text token resolves to a primary_goals id) is the same class of gate as the milestone branch and must be scoped the same way -- a goal refusal must not block the continue step either.\n\n  4. NO NEW BYPASS. Continuing an existing series must still refuse on everything that genuinely protects it: a target that is no longer an ancestor of the work ref, a missing or unresolvable remote, and the locked-paths rule for a pushed/open/merged slice. The change narrows exactly one gate's reach; it adds no new escape from any other.\n\n  5. NO SILENT PATH SELECTION. When the milestone gate would have refused but a continue path is available, the operator must see BOTH facts: the refusal that no longer stops them, and the series they are continuing. Never suppress the refusal text just because it is no longer blocking.\n\n  6. TESTS. Extend scripts/tests/test-slice-series.sh, or add a sibling test, asserting that an immature first milestone does NOT prevent reaching the continue step, and that it DOES still prevent a fresh cut. Assert the ordering property statically where the existing suite's style allows it, not only behaviourally.\n\nDONE WHEN\n  - An immature first non-closed milestone no longer prevents pushing, opening, marking merged, or retargeting a slice in an already-cut series.\n  - The same immature milestone still refuses a fresh cut, with its existing message, per-member report, and route line all unchanged.\n  - A goal-grain refusal is scoped identically to a milestone-grain refusal.\n  - The integration-branch admission half, remote resolution, and the printed resolution block behave identically on both paths.\n  - A non-ancestor target, an absent remote, and the pushed/open/merged locked-paths rule all still refuse on the continue path.\n  - The test suite asserts both halves of the new boundary.\n  - verify-deploy.sh passes after the redeploy.",
+      "dependencies": [],
+      "file_scope": [
+        "agent-system/extensions/git/commands/slice.md",
+        "agent-system/extensions/git/scripts/tests/test-slice-series.sh"
+      ],
+      "artifacts": [],
+      "created": "2026-12-15T23:13:11Z",
+      "last_updated": "2026-12-15T23:13:11Z",
+      "audit_verdict": {
+        "proposal": {
+          "id": "scope_milestone_gate_to_fresh_cut_path",
+          "project_number": null,
+          "title": "Scope the milestone and goal maturity gate to the fresh-cut path so an in-flight series stays continuable"
+        },
+        "verdict_counts": {
+          "covered-by-closed": 12,
+          "overlaps-open": 2,
+          "scope-blind": 49
+        },
+        "verdicts_detail": [
+          {
+            "verdict": "overlaps-open",
+            "project_number": 856,
+            "project_name": "slice_ci_tracker_record_and_reconcile",
+            "shared_paths": [
+              "agent-system/extensions/git/commands/slice.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.18788340047518615
+          },
+          {
+            "verdict": "overlaps-open",
+            "project_number": 857,
+            "project_name": "pr_repair_task_type_and_proposal",
+            "shared_paths": [
+              "agent-system/extensions/git/commands/slice.md"
+            ],
+            "mechanical_class": "overlap",
+            "semantic_score": 0.1416412122538659
+          }
+        ],
+        "passes": {
+          "mechanical": true,
+          "semantic": true
+        },
+        "degradations_count": 49
       }
     }
   ],
