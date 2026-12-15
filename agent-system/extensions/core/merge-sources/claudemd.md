@@ -109,7 +109,7 @@ All commands use checkpoint-based execution: GATE IN (preflight) -> DELEGATE (sk
 | `/todo` | `/todo` | Archive completed/abandoned tasks, sync repository metrics |
 | `/meta` | `/meta` | System builder for .claude/ changes |
 | `/fix-it` | `/fix-it [PATH...]` | Scan for FIX:/NOTE:/TODO:/QUESTION: tags |
-| `/fix` | `/fix [free-text filter]` | Fix a run's still-open items directly, filing a task for anything that needs research first (see `/fix-it` for source comment tags instead) |
+| `/fix` | `/fix [filter]` | Fix a run's open items directly, filing a task for the rest (see `/fix-it` for source comment tags) |
 | `/zulip` | `/zulip <zulip-url> [output-path]` | Fetch a Zulip thread via API and write formatted JSON to a file |
 | `/refresh` | `/refresh [--dry-run] [--force]` | Clean orphaned processes and old files |
 | `/orchestrate` | `/orchestrate N[,N-N] [--lit] [--research] [--plan] [--implement]` | Drive task(s) autonomously through full lifecycle (no confirmation gates). See `.claude/docs/architecture/orchestrate-state-machine.md` for forcing-flag and cycle-budget semantics. |
