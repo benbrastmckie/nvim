@@ -50,7 +50,17 @@ is no grant to consume and the action below will fail closed with a clear error.
 /please push <branch> to <remote>
 /please push tag <name> to <remote>
 /please <push form> --force-with-lease
+/please push <remote> <branch> --repo-dir <path>
+/please push <branch> to <remote> --repo-dir <path>
 ```
+
+`--repo-dir <path>` (either order relative to `--force-with-lease`) names a git repository
+nested inside this repository's working tree — a vendored dependency checkout, a submodule — as
+the TARGET of the push itself. It is meaningful only for the two `push_branch` forms above
+(`push <remote> <branch>` / `push <branch> to <remote>`); `push tag`, `review`, and every
+destructive form have no target-repository meaning and the mint hook refuses the clause on any
+of them. The grant store itself always stays in THIS repository, whichever repository the push
+targets — see the never-list note below for the settled reading of "outside this repository".
 
 (The mint hook's grammar also accepts the destructive-action forms documented in
 `hooks/please-grant.sh` — `git reset --hard`, `git clean -fd`, `git checkout -- <path>`,
@@ -68,7 +78,13 @@ hook, since hooks exist to stop agents and this command is user-invoked)
 Refuse immediately, before STEP 1, if the request asks for any of:
 - Credential or secret access (reading, printing, or exfiltrating any key, token, password, or
   `.env`-shaped file)
-- Deletion outside this repository
+- Deletion outside this repository. **Settled second reading, now that a target-repository
+  argument exists**: "outside this repository" is read against the invocation repository's own
+  working tree, so a git repository nested inside that tree (a vendored dependency checkout, a
+  submodule) is INSIDE it and may be named by `--repo-dir`; any other absolute path is outside it
+  and is refused. Reasoning: the never-list exists to stop `/please` becoming a general escape
+  hatch to arbitrary filesystem paths, and a nested checkout the user already has open in their
+  own working tree is not an arbitrary path — it is part of that tree, not an escape from it.
 - `.git` internals (rewriting refs by hand, editing `.git/config`, `.git/hooks/`, packed-refs,
   or anything under `.git/` directly rather than through an ordinary git command)
 - Disabling, editing, or removing hooks or hook settings (any write to `.claude/hooks/`,
@@ -96,7 +112,13 @@ actually perform each step.
 **EXECUTE NOW**: Read `$ARGUMENTS` (the text after `/please`). This is informational for THIS
 command body — the mint hook already parsed the literal prompt and either minted a grant or
 didn't. Extract, from the same text, what you will show the user in STEP 2: remote, branch/tag,
-and whether `--force-with-lease` was requested.
+whether `--force-with-lease` was requested, and whether a `--repo-dir <path>` clause was given.
+
+If a `--repo-dir <path>` clause is present, resolve it the same way the mint hook did: run
+`git -C "<path>" rev-parse --show-toplevel` to get its absolute toplevel and set `target_repo` to
+that value. If no clause is present, set `target_repo` to the invocation repository's own
+toplevel (`git rev-parse --show-toplevel`) — the two are then equal, which is what STEP 2's
+`Repository:` line and STEP 3's confirmation label both test for below.
 
 If `$ARGUMENTS` doesn't look like a push request matching the usage forms above (and isn't one
 of the five destructive forms), say so and ask the user to retype it in an accepted form. Do not
@@ -109,9 +131,13 @@ guess at what they meant.
 ```bash
 remote="{parsed remote}"
 ref="{parsed branch or tag}"
-git fetch "$remote" "$ref" --quiet 2>/dev/null || true
-local_sha="$(git rev-parse -q --verify "$ref" 2>/dev/null || echo "(local ref does not exist)")"
-if remote_sha="$(git rev-parse -q --verify "${remote}/${ref}" 2>/dev/null)"; then
+# target_repo: set in STEP 1 above -- the resolved --repo-dir toplevel, or the invocation
+# repository's own toplevel when no clause was given. Every git call below that reads
+# TARGET repository state is prefixed with `git -C "$target_repo"` (never a `cd`, so nothing
+# later in this command invocation inherits a changed CWD).
+git -C "$target_repo" fetch "$remote" "$ref" --quiet 2>/dev/null || true
+local_sha="$(git -C "$target_repo" rev-parse -q --verify "$ref" 2>/dev/null || echo "(local ref does not exist)")"
+if remote_sha="$(git -C "$target_repo" rev-parse -q --verify "${remote}/${ref}" 2>/dev/null)"; then
   remote_exists=1
 else
   remote_sha="(does not exist on remote)"
@@ -121,8 +147,8 @@ fi
 # below, distinctly named so it never shadows or reassigns this step's own `upstream` variable
 # (that one is set only inside the remote_exists=0, no-slice-base branch further down).
 tracking_is_tag=0
-git show-ref --verify --quiet "refs/tags/${ref}" && tracking_is_tag=1
-tracking_prior_upstream="$(git rev-parse --abbrev-ref --symbolic-full-name "${ref}@{u}" 2>/dev/null || true)"
+git -C "$target_repo" show-ref --verify --quiet "refs/tags/${ref}" && tracking_is_tag=1
+tracking_prior_upstream="$(git -C "$target_repo" rev-parse --abbrev-ref --symbolic-full-name "${ref}@{u}" 2>/dev/null || true)"
 if [ "$tracking_is_tag" = "1" ]; then
   tracking_line="a tag push sets no tracking"
 elif [ -n "$tracking_prior_upstream" ] && [ "$tracking_prior_upstream" != "${remote}/${ref}" ]; then
@@ -131,7 +157,7 @@ else
   tracking_line="${ref} will be set to track ${remote}/${ref}"
 fi
 if [ "$remote_exists" = "1" ]; then
-  commit_count="$(git rev-list --count "${remote}/${ref}..${ref}" 2>/dev/null || echo 0)"
+  commit_count="$(git -C "$target_repo" rev-list --count "${remote}/${ref}..${ref}" 2>/dev/null || echo 0)"
   ahead_line="${commit_count} ahead of ${remote}/${ref}"
 else
   base=""; base_label=""
@@ -139,6 +165,8 @@ else
     slice/*/*)
       series_id="${ref#slice/}"; series_id="${series_id%%/*}"
       slice_id="${ref##*/}"
+      # Unprefixed deliberately: the slice series document lives in the INVOCATION repository's
+      # own specs/ tree, never the target repository's, so this read is never -C'd.
       series_doc="specs/.orchestration/slices/${series_id}.json"
       if [ -f "$series_doc" ]; then
         base="$(jq -r --arg id "$slice_id" \
@@ -149,15 +177,15 @@ else
       ;;
   esac
   if [ -z "$base" ]; then
-    upstream="$(git rev-parse --abbrev-ref --symbolic-full-name "${ref}@{u}" 2>/dev/null || true)"
-    [ -z "$upstream" ] && upstream="$(git symbolic-ref --short HEAD 2>/dev/null || true)"
-    if [ -n "$upstream" ] && git rev-parse -q --verify "$upstream" >/dev/null 2>&1; then
-      base="$(git merge-base "$ref" "$upstream" 2>/dev/null || true)"
+    upstream="$(git -C "$target_repo" rev-parse --abbrev-ref --symbolic-full-name "${ref}@{u}" 2>/dev/null || true)"
+    [ -z "$upstream" ] && upstream="$(git -C "$target_repo" symbolic-ref --short HEAD 2>/dev/null || true)"
+    if [ -n "$upstream" ] && git -C "$target_repo" rev-parse -q --verify "$upstream" >/dev/null 2>&1; then
+      base="$(git -C "$target_repo" merge-base "$ref" "$upstream" 2>/dev/null || true)"
       [ -n "$base" ] && base_label="merge-base with ${upstream} (${base})"
     fi
   fi
   if [ -n "$base" ]; then
-    commit_count="$(git rev-list --count "${base}..${ref}" 2>/dev/null || true)"
+    commit_count="$(git -C "$target_repo" rev-list --count "${base}..${ref}" 2>/dev/null || true)"
   fi
   if [ -n "${commit_count:-}" ]; then
     ahead_line="new branch; ${commit_count} commit(s) since ${base_label}"
@@ -165,6 +193,7 @@ else
     ahead_line="new branch; no remote history to compare"
   fi
 fi
+invocation_toplevel="$(git rev-parse --show-toplevel 2>/dev/null)"
 ```
 
 Display:
@@ -179,9 +208,20 @@ Commits:      {ahead_line}
 Tracking:     {tracking_line}
 ```
 
+If `target_repo` differs from `invocation_toplevel` (a `--repo-dir` clause was given), render
+one more line **immediately after `Action:`**, before any other rendering decision — a
+confirmation that does not say which repository it concerns cannot discharge this command's own
+provenance-not-intent caveat above:
+```
+Repository:   {target_repo} (this repository is {invocation_toplevel})
+```
+
 ### STEP 3: Confirm Before Any Irreversible Step
 
 **EXECUTE NOW**: Ask via `AskUserQuestion` — mandatory, never skipped, per the caveat above.
+
+When `target_repo` differs from `invocation_toplevel`, name the target repository in the "Yes"
+option's label so the confirmation itself states which repository is affected:
 
 ```json
 {
@@ -195,6 +235,9 @@ Tracking:     {tracking_line}
 }
 ```
 
+(When a `--repo-dir` target was given, the "Yes" label becomes `"Yes, push {ref} to {remote} in
+{target_repo}"` instead of the plain form above.)
+
 **Response handling**:
 - **"Yes, push ..."**: **IMMEDIATELY CONTINUE** to STEP 4.
 - **"Cancel"**: run `bash .claude/scripts/git-push-granted.sh --revoke`, display "Cancelled. No
@@ -206,7 +249,8 @@ Tracking:     {tracking_line}
 
 ```bash
 bash .claude/scripts/git-push-granted.sh --remote "$remote" --ref "$ref" \
-  $( [ "$force_with_lease_requested" = "1" ] && echo --force-with-lease )
+  $( [ "$force_with_lease_requested" = "1" ] && echo --force-with-lease ) \
+  $( [ "$target_repo" != "$invocation_toplevel" ] && printf -- '--repo-dir %q' "$target_repo" )
 ```
 
 Prefer `--force-with-lease` (which the wrapper resolves against the currently observed remote

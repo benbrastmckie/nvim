@@ -360,30 +360,30 @@ inside that target repository.
 
 ---
 
-### Phase 4: `/please` command body -- STEP 2, never-list, and the Please Summary [NOT STARTED]
+### Phase 4: `/please` command body -- STEP 2, never-list, and the Please Summary [COMPLETED]
 
 **Goal**: the command body computes state in the target repository and names that repository in
 the confirmation, and the never-list's "outside this repository" has one explicit stated reading.
 
 **Tasks**:
 
-- [ ] STEP 1: extract `--repo-dir <path>` from `$ARGUMENTS` alongside remote, ref, and the force
+- [x] STEP 1: extract `--repo-dir <path>` from `$ARGUMENTS` alongside remote, ref, and the force
       form, and set `target_repo` to the resolved toplevel or to the invocation toplevel.
-- [ ] STEP 2: prefix every `git` call in the state-computation block with `git -C "$target_repo"`
+- [x] STEP 2: prefix every `git` call in the state-computation block with `git -C "$target_repo"`
       -- `git fetch`, both `git rev-parse -q --verify`, `git rev-list --count`, `git merge-base`,
       `git show-ref --verify`, `git symbolic-ref --short HEAD`, and the `@{u}` probe. Use the
       `-C` prefix rather than a `cd`, so nothing later in the command invocation inherits a
       changed CWD.
-- [ ] Leave the `slice/*/*` branch's `specs/.orchestration/slices/${series_id}.json` read
+- [x] Leave the `slice/*/*` branch's `specs/.orchestration/slices/${series_id}.json` read
       **unprefixed**: the slice series document lives in the invocation repository, not the target.
       Add a one-line comment saying so.
-- [ ] Add a `Repository:` line to the Please Summary, rendered **only** when `target_repo`
+- [x] Add a `Repository:` line to the Please Summary, rendered **only** when `target_repo`
       differs from the invocation toplevel, showing both. A confirmation that does not say which
       repository it concerns cannot discharge this command's own provenance-not-intent caveat.
-- [ ] Name the target repository in the `AskUserQuestion` "Yes, push ..." option label whenever it
+- [x] Name the target repository in the `AskUserQuestion` "Yes, push ..." option label whenever it
       differs from the invocation repository.
-- [ ] STEP 4: append `--repo-dir "$target_repo"` to the wrapper invocation when one was given.
-- [ ] Never-list: extend the "Deletion outside this repository" item with one explicit sentence
+- [x] STEP 4: append `--repo-dir "$target_repo"` to the wrapper invocation when one was given.
+- [x] Never-list: extend the "Deletion outside this repository" item with one explicit sentence
       settling its second reading -- *"outside this repository" is read against the invocation
       repository's working tree, so a git repository nested inside that tree (a vendored
       dependency checkout, a submodule) is inside it and may be named by `--repo-dir`; any other
@@ -391,7 +391,7 @@ the confirmation, and the never-list's "outside this repository" has one explici
       never-list exists to stop `/please` becoming a general escape hatch to arbitrary filesystem
       paths, and a nested checkout is not an arbitrary path -- it is part of the working tree the
       user already has open.
-- [ ] Document the new grammar form in the command's usage forms section.
+- [x] Document the new grammar form in the command's usage forms section.
 
 **Timing**: 1.5 hours
 
@@ -407,7 +407,7 @@ the confirmation, and the never-list's "outside this repository" has one explici
 **Verification**:
 - Diff read-through confirming every changed hunk is prose or a fenced example block, and that
   every `git` call in STEP 2 is either `-C`-prefixed or has the stated comment explaining why not.
-- `bash /home/benjamin/.config/nvim/.claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 /home/benjamin/.config/nvim` exits 0. Both gates are real here: the repository root holds a deployed `.claude/` tree and `agent-system/extensions` simultaneously, so neither skips.
+- `bash /home/benjamin/.config/nvim/.claude/scripts/verify-deploy.sh --skip-slow --only-gate 3,4 /home/benjamin/.config/nvim`: Gate 4 (task-reference lint) exits 0 absolutely. **Sharpened finding, recorded in the issue log**: Gate 3 (`check-extension-docs.sh`) FAILS pre-redeploy on exactly the two core-provided `provides.scripts` files Phases 1 and 3 edited (`scripts/git-push-granted.sh`, `scripts/lib/push-grant-lib.sh`) via its own "deployed script content drift" check -- a check distinct from, but the same underlying hazard as, Gate 5's declared-vs-deployed parity check. `please-grant.sh` (git-provided, `provides.hooks` not `provides.scripts`) is not covered by this check, which is why the git extension itself stays Gate-3-clean. This Gate-3 drift finding is **deferred by name to Phase 7**, same precedent as Gate 5.
 - The never-list's four categories are still present and still enforced before STEP 1 -- the
   edit adds a sentence to one item and removes nothing. Confirm by diff, not by assertion.
 - Gate 5 deferred by name to **Phase 7**.
