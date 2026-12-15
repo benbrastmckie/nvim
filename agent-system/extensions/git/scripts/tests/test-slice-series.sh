@@ -1483,6 +1483,75 @@ fi
 rm -rf "$repo"
 
 # -----------------------------------------------------------------------
+# (4b) Overlay fidelity when a slice's OWN diff contains a git-detected rename.
+#
+# The overlay primitive (ss_overlay_slice_tree) consumes ss_slice_diff_entries two
+# NUL-delimited tokens at a time, which is that function's own documented contract. Rename
+# detection is git's default (diff.renames, on since 2.9) and emits a THREE-token record
+# (`R###`\0old\0new), so without `--no-renames` on the enumerating `git diff` a single rename
+# desynchronizes every record after it: the built tree silently loses paths the slice declares.
+#
+# make_repo_with_overlay_rename below puts BOTH halves of the rename inside one slice's own
+# glob -- required, because a pathspec matching only the new half makes git report a plain `A`
+# and the three-token record never appears. `sliceA/zz-after.txt` sorts after the rename
+# record and is the path the desync drops; `sliceA/f1.txt` sorts before it and survives either
+# way, so asserting both discriminates a desync from a wholesale build failure.
+#
+# Measured against the pre-fix script during implementation: sliceA's built tree contained
+# f1.txt and renamed-to.txt but was MISSING zz-after.txt, and additionally retained the
+# renamed-FROM path (the `R###` record takes the overlay's non-`D` branch, which runs
+# `git ls-tree` against the old path -- absent at the work commit -- so it no-ops instead of
+# removing it). Both halves of that are asserted here.
+# -----------------------------------------------------------------------
+make_repo_with_overlay_rename() {
+  local d
+  d="$(mktemp -d -p "$WORKDIR")"
+  git init -q -b "$BRANCH_TARGET" "$d"
+  git -C "$d" config user.email "test@example.com"
+  git -C "$d" config user.name "Test Suite"
+  install_scripts "$d"
+  echo base >"$d/README.md"
+  mkdir -p "$d/sliceA"
+  # Long enough, and similar enough across the move, that git scores it a rename rather than
+  # an unrelated delete/add pair.
+  printf 'alpha bravo charlie delta echo foxtrot\ngolf hotel india juliett kilo\nlima mike november oscar papa\n' \
+    >"$d/sliceA/renamed-from.txt"
+  echo one >"$d/sliceA/f1.txt"
+  git -C "$d" add README.md sliceA >/dev/null 2>&1
+  git -C "$d" commit -q -m base >/dev/null 2>&1
+  git -C "$d" branch "$BRANCH_WORK"
+  git -C "$d" checkout -q "$BRANCH_WORK"
+  mkdir -p "$d/sliceB" "$d/notland"
+  git -C "$d" mv sliceA/renamed-from.txt sliceA/renamed-to.txt
+  echo changed >>"$d/sliceA/f1.txt"
+  echo after >"$d/sliceA/zz-after.txt"
+  echo one >"$d/sliceB/f1.txt"
+  echo one >"$d/notland/ignored.txt"
+  git -C "$d" add sliceA sliceB notland >/dev/null 2>&1
+  git -C "$d" commit -q -m work >/dev/null 2>&1
+  git -C "$d" checkout -q "$BRANCH_TARGET"
+  printf '%s' "$d"
+}
+
+repo="$(make_repo_with_overlay_rename)"
+doc="$(base_doc | jq '.slices[1].depends_on = []')"
+printf '%s' "$doc" >"$repo/candidate.json"
+run_ss "$repo" build --only sliceA candidate.json
+sliceA_ref="$(doc_field "$repo/candidate.json" sliceA ref)"
+overlay_tree="$(cd "$repo" && git ls-tree -r --name-only "$sliceA_ref" 2>/dev/null)"
+if [ "$LAST_CODE" -eq 0 ] \
+  && printf '%s\n' "$overlay_tree" | grep -qx 'sliceA/f1.txt' \
+  && printf '%s\n' "$overlay_tree" | grep -qx 'sliceA/renamed-to.txt' \
+  && printf '%s\n' "$overlay_tree" | grep -qx 'sliceA/zz-after.txt' \
+  && ! printf '%s\n' "$overlay_tree" | grep -qx 'sliceA/renamed-from.txt'; then
+  common_test_pass "a rename inside a slice's own diff does not desynchronize the overlay: every declared path after the rename record is present and the renamed-from path is removed"
+else
+  common_test_fail "overlay rename desync regression" \
+    "exit=${LAST_CODE} ref=${sliceA_ref} tree=[$(printf '%s' "$overlay_tree" | tr '\n' ' ')] out=${LAST_OUT}"
+fi
+rm -rf "$repo"
+
+# -----------------------------------------------------------------------
 # (5) build --only with no id value exits 2 (usage_error).
 # -----------------------------------------------------------------------
 repo="$(make_repo)"

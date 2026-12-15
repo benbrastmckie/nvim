@@ -711,6 +711,19 @@ ss_cmd_check() {
 # ss_slice_diff_entries <id> -- NUL-delimited "<status>\0<path>\0..." pairs: this slice's own
 # subset of the target->work_ref difference (git diff --name-status over the slice's own
 # glob pathspecs). Caller reads two NUL-delimited tokens at a time.
+#
+# `--no-renames` is load-bearing, not incidental: rename detection is git's own default
+# (diff.renames, on since git 2.9), and a detected rename emits a THREE-token record
+# (`R###`\0old\0new) into a stream this function's one consumer, ss_overlay_slice_tree, reads
+# two tokens at a time. Without the flag a single rename desynchronizes every subsequent record
+# for that slice -- and the rename record itself silently no-ops, because `R###` is not `D`, so
+# the overlay's else branch runs `git ls-tree` against the OLD path, which does not exist at the
+# work commit: the old path is never removed and the new path is never added. Suppressing
+# detection instead decomposes each rename into the ordinary `D` old / `A` new pair this
+# function's own documented two-token contract above already describes, which is exactly what
+# the overlay wants to apply. Do NOT reuse this enumeration for a caller that needs rename
+# identity -- ss_check_no_unclaimed_deletions deliberately runs its own `--find-renames`
+# invocation for that reason.
 ss_slice_diff_entries() {
   local id="$1"
   local -a globs pathspecs
@@ -723,7 +736,7 @@ ss_slice_diff_entries() {
     pathspecs+=(":(glob)${g}")
   done
   [ "${#pathspecs[@]}" -gt 0 ] || return 0
-  git diff --name-status -z "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT" -- "${pathspecs[@]}" 2>/dev/null
+  git diff --no-renames --name-status -z "$SS_TARGET_COMMIT" "$SS_WORK_COMMIT" -- "${pathspecs[@]}" 2>/dev/null
 }
 
 # ss_overlay_slice_tree <id> <base-treeish> -- the overlay primitive, written fresh and
