@@ -52,10 +52,11 @@ The last dispatching `/orchestrate` invocation and its batch. Exactly one batch 
 kept at a time -- each dispatching invocation replaces it entirely, never appends.
 Titles below are a write-time snapshot and do not track a later retitle.
 
-Recorded 2026-12-15T01:17:27Z -- session sess_1797292372_cc5551
+Recorded 2026-12-15T03:50:42Z -- session sess_1797299369_3ca411
 
 ```
-764 completed       Carve out the two unprovable-landing cases in task-landing-verify.sh's V2 att...
+839 completed       Thread a target-repository argument through both halves of the /please grant ...
+841 completed       update_task_status_no_op_branch_silent_write_failure
 ```
 
 ### Dispatch order
@@ -67,12 +68,11 @@ waits behind should not be read top-down as the next thing to run; this ordered
 queue is what overrides that reading, placed here so a reader meets it before any
 per-milestone `/orchestrate` line below.
 
-1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 593, 605, 640, 670, 671, 674, 679, 686, 718, 745, 747, 757, 768, 775, 808, 813, 822, 830, 833, 837, 838, 841, 842
-2. 561, 566, 576, 594, 655, 672, 719, 728, 749, 797, 801, 815, 818, 824, 839
-3. 454, 595, 720, 729, 798, 817, 840
-4. 596, 641, 721, 754
-5. 642, 722, 755
-6. 769
+1. 342, 384, 437, 480, 498, 529, 530, 533, 540, 544, 546, 550, 552, 559, 593, 605, 640, 670, 671, 674, 679, 686, 718, 745, 747, 757, 768, 775, 808, 813, 822, 830, 833, 837, 838, 840, 842, 843, 844
+2. 561, 566, 576, 594, 655, 672, 719, 728, 749, 754, 797, 801, 815, 818, 824, 845
+3. 454, 595, 720, 729, 755, 798, 817
+4. 596, 641, 721, 769
+5. 642, 722
 
 See also: [Rules, conventions and repo context](#roadmap-context)
 
@@ -496,9 +496,10 @@ Closed 2026-11-25 -- review: prepared on `refs/heads/master` (updated 2026-11-26
 817 blocked:533,815 halted_dispatch_is_resumable_not_terminal   <- waits on the same build-guard repair and is serialized behind 815 on lake-build-guard.sh and task-lock.md
 818 blocked:559     Evaluate and narrowly integrate the Jev decision model into the agent harness   <- shares 559's audit-task-proposals territory and follows it by edge; left out of that batch because a decision-model integration is not a self-description defect
 824 blocked:593     reconcile_light_tier_plan_size_target_with_per_site_edit_lists   <- waits on 593 and shares plan-format.md with the whole Challenge chain, a declared hub path, so nothing admissible can batch with it until that chain lands
-839 blocked:841     Thread a target-repository argument through both halves of the /please grant ...
-840 blocked:839     Replace /please's closed grant grammar with an open any-git-command class, ga...
+845 blocked:840     Give /please a privileged-operation grant class so any agent-system operation...
 775 ready           Quiet sf1-dev presentation: remove the tab-title text, SF-1 footer row, brief...   <- edit targets are the sf1-engine TUI and the dotfiles service defaults, outside this repository, so no batch here can carry it
-841 ready           update_task_status_no_op_branch_silent_write_failure
+840 ready           Replace /please's closed grant grammar with an open any-git-command class, ga...
 842 ready           remeasure_cost_artifacts_confirmed_idle_host
+843 ready           nvim_keymap_plays_recap_without_claude_code
+844 ready           non_lake_offload_target_and_solver_cloud_gate
 ```
