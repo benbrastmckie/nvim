@@ -232,21 +232,29 @@ inaccurate. No README.md row exists for any of the three (re-confirmed live), so
 
 ---
 
-### Phase 3: Redeploy, run against the real backlog, verify [NOT STARTED]
+### Phase 3: Redeploy, run against the real backlog, verify [COMPLETED]
 
 **Goal**: The tree is redeployed and fresh, and the detector's real-backlog finding is reported
 honestly.
 
 **Tasks**:
-- [ ] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` under the bounded-wait
+- [x] Redeploy: `timeout 540 bash .claude/scripts/deploy-headless.sh` under the bounded-wait
       idiom (Bash tool timeout 600000), per `context/patterns/bounded-build-waiter.md`.
-- [ ] `bash .claude/scripts/check-deploy-freshness.sh` reports `core` fresh. (It emitted nothing
+      *(completed: RESULT=landed_verify_clean, internal verify-deploy.sh pass: 43 checks, 0
+      failures)*
+- [x] `bash .claude/scripts/check-deploy-freshness.sh` reports `core` fresh. (It emitted nothing
       at plan time, i.e. `core` was already fresh then; this plan's own edits make it stale by
-      construction, so the post-redeploy run is the one that counts.)
-- [ ] Run the detector against the real backlog in human mode; report the flag count with R5's
-      cause named alongside it.
-- [ ] Confirm no task-number reference and no record-versioning language landed under
-      `agent-system/**`.
+      construction, so the post-redeploy run is the one that counts.) *(completed: exit 0, no
+      output at all post-redeploy -- the documented silent-on-fresh contract)*
+- [x] Run the detector against the real backlog in human mode; report the flag count with R5's
+      cause named alongside it. *(completed: 2 of 2 researched tasks flagged -- project_number
+      679 sapience_collaborator_setup_for_plain_claude_code and 640
+      guard_derived_percentage_claims, cross-checked against a direct jq count over
+      specs/state.json; R5's producer-gap cause named in the detector's own output)*
+- [x] Confirm no task-number reference and no record-versioning language landed under
+      `agent-system/**`. *(completed: check-task-references.sh --quiet agent-system -> 0
+      occurrences; check-record-versioning.sh --quiet agent-system -> 0 BLOCKING, 872 ADVISORY
+      (all pre-existing, unrelated to this change))*
 
 **Timing**: 0.5 hours
 
@@ -275,13 +283,16 @@ plus the detector's own output, and report what this run actually finds.
 
 Acceptance-level checks, over and above each phase's own `Verification` block:
 
-- [ ] Both directions demonstrated in fixtures with exit 0 asserted in each: a fires-direction
+- [x] Both directions demonstrated in fixtures with exit 0 asserted in each: a fires-direction
       case reporting the task by number and name with its concrete vehicle-only artifact paths
       and conditional archival-loss phrasing; and non-firing cases for a located obstruction
-      (R1), a declared abandonment (R2), and a non-`researched` status.
-- [ ] Wired to exactly one surface: `grep -n check-stranded-research
-      agent-system/extensions/core/scripts/validate-state.sh` returns nothing.
-- [ ] The real-backlog count is reported with R5's cause named.
+      (R1), a declared abandonment (R2), and a non-`researched` status. *(completed: 19/19
+      assertions pass in test-check-stranded-research.sh)*
+- [x] Wired to exactly one surface: `grep -n check-stranded-research
+      agent-system/extensions/core/scripts/validate-state.sh` returns nothing. *(completed:
+      confirmed, no hit, exit 1)*
+- [x] The real-backlog count is reported with R5's cause named. *(completed: 2/2 flagged,
+      cause named in the detector's own human-mode output)*
 
 ## Rollback/Contingency
 

@@ -3754,11 +3754,13 @@
         479
       ],
       "file_scope": [
+        ".claude-extensions.json",
         "__WHOLE_TREE__",
         "agent-system/extensions/core/context/reference/state-management-schema.md",
         "agent-system/extensions/core/context/schemas/state-schema.json",
         "agent-system/extensions/core/context/standards/task-creation-standard.md",
         "agent-system/extensions/core/index-entries.json",
+        "agent-system/extensions/core/manifest.json",
         "agent-system/extensions/core/scripts/assess-repo-health.sh",
         "agent-system/extensions/core/scripts/check-stranded-research.sh",
         "agent-system/extensions/core/scripts/tests/test-assess-repo-health.sh",

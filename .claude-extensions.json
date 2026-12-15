@@ -1,366 +1,10 @@
 {
-  "integration_branch": "master",
-  "version": "1.0.0",
   "extensions": {
-    "literature": {
-      "loaded_at": "2026-12-15T13:40:41Z",
-      "installed_files": [
-        ".claude/agents/literature-agent.md",
-        ".claude/commands/literature.md",
-        ".claude/commands/cite.md",
-        ".claude/skills/skill-literature/SKILL.md",
-        ".claude/skills/skill-cite/SKILL.md",
-        ".claude/context/project/literature/domain/corpus-directory-conventions.md",
-        ".claude/context/project/literature/domain/extension-dependencies.md",
-        ".claude/context/project/literature/domain/format-decision.md",
-        ".claude/context/project/literature/domain/fts5-query-semantics.md",
-        ".claude/context/project/literature/domain/literature-index.md",
-        ".claude/context/project/literature/domain/pymupdf4llm-fragmentation.md",
-        ".claude/context/project/literature/domain/sparse-coverage.md",
-        ".claude/context/project/literature/domain/tier3-provider-fallback.md",
-        ".claude/context/project/literature/domain/zotero-integration.md",
-        ".claude/context/project/literature/patterns/adhoc-navigation-directive.md",
-        ".claude/context/project/literature/patterns/agent-exploration.md",
-        ".claude/context/project/literature/patterns/chunk-file-conventions.md",
-        ".claude/context/project/literature/patterns/cite-workflow.md",
-        ".claude/context/project/literature/patterns/literature-command-modes.md",
-        ".claude/context/project/literature/patterns/literature-convert-mode.md",
-        ".claude/context/project/literature/patterns/literature-import-pipeline-mode.md",
-        ".claude/context/project/literature/patterns/literature-index-mode.md",
-        ".claude/context/project/literature/patterns/literature-ingest-mode.md",
-        ".claude/context/project/literature/patterns/literature-rebuild-mode.md",
-        ".claude/context/project/literature/patterns/literature-search-mode.md",
-        ".claude/context/project/literature/patterns/literature-validate-mode.md",
-        ".claude/context/project/literature/patterns/provenance-fidelity.md",
-        ".claude/context/project/literature/patterns/shared-module-extraction-for-gate-checks.md",
-        ".claude/context/project/literature/patterns/zotero-item-creation.md",
-        ".claude/context/project/literature/patterns/zotero-pdf-resolution.md",
-        ".claude/context/project/literature/tools/literature-dir-config.md",
-        ".claude/context/project/literature/tools/zotero-scripts.md",
-        ".claude/context/guides/literature-organization.md",
-        ".claude/scripts/zotero-search.sh",
-        ".claude/scripts/zotero-generate-export.sh",
-        ".claude/scripts/zotero-export-status.sh",
-        ".claude/scripts/zotero-export-freshness.sh",
-        ".claude/scripts/zotero-resolve-sqlite-path.sh",
-        ".claude/scripts/cite-extract.sh",
-        ".claude/scripts/zotero-read.sh",
-        ".claude/scripts/zotero-write.sh",
-        ".claude/scripts/zotero-setup.sh",
-        ".claude/scripts/zotero-chunk.sh",
-        ".claude/scripts/zotero-attach-chunks.sh",
-        ".claude/scripts/literature-briefing.sh",
-        ".claude/scripts/literature-create-setup-task.sh",
-        ".claude/scripts/test-lit-pipeline.sh",
-        ".claude/scripts/literature-discover.sh",
-        ".claude/scripts/literature-ingest.sh",
-        ".claude/scripts/literature-ingest-online.sh",
-        ".claude/scripts/literature-search.sh",
-        ".claude/scripts/literature-fidelity-audit.sh",
-        ".claude/scripts/literature-doc-key.sh",
-        ".claude/scripts/literature-build-index.sh",
-        ".claude/scripts/literature-convert.sh",
-        ".claude/scripts/literature_combining_overlay.py",
-        ".claude/scripts/literature_quality_gate.py",
-        ".claude/scripts/literature_combining_detect.py",
-        ".claude/scripts/literature-combining-audit.sh",
-        ".claude/scripts/literature-repair-combining.sh",
-        ".claude/scripts/literature-chunk.sh",
-        ".claude/scripts/literature-normalize-authors.sh",
-        ".claude/scripts/literature-schema.sql",
-        ".claude/scripts/literature-briefing-invoke.sh",
-        ".claude/scripts/literature-lit-flag-resolve.sh",
-        ".claude/scripts/literature-coverage-delta.sh",
-        ".claude/scripts/literature-term-match.sh",
-        ".claude/scripts/literature-audit.sh",
-        ".claude/scripts/literature-pyenv-provision.sh",
-        ".claude/scripts/zotero-resolve-pdf.sh",
-        ".claude/scripts/.zotero-title-sim.py",
-        ".claude/scripts/lib/literature_search_pylib.py",
-        ".claude/scripts/tests/generate-test-fixtures.py",
-        ".claude/scripts/tests/test-literature-search.sh",
-        ".claude/scripts/tests/test-literature-convert.sh",
-        ".claude/scripts/tests/test-literature-build-index.sh",
-        ".claude/scripts/tests/test-quality-gate-notation.sh",
-        ".claude/scripts/tests/curl-stub.sh",
-        ".claude/scripts/tests/test-literature-discover-tier3.sh",
-        ".claude/scripts/tests/test-title-sim-dedup.sh",
-        ".claude/scripts/tests/generate-zotero-page-fixtures.sh",
-        ".claude/scripts/tests/generate-zotero-sqlite-fixture.sh",
-        ".claude/scripts/tests/test-zotero-generate-export.sh",
-        ".claude/scripts/tests/fixtures/tier3-crossref-200.json",
-        ".claude/scripts/tests/fixtures/tier3-golden-baseline.json",
-        ".claude/scripts/tests/fixtures/tier3-openalex-200.json",
-        ".claude/scripts/tests/fixtures/tier3-semanticscholar-200.json",
-        ".claude/scripts/tests/fixtures/tier3-semanticscholar-empty-200.json",
-        ".claude/scripts/tests/fixtures/tier3-unpaywall-200.json",
-        ".claude/extensions/literature/manifest.json"
-      ],
-      "status": "active",
-      "source_git_head": "3ffa840fbeb2867d37c60e978e1ea48e22131bbc",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/literature",
-      "version": "2.0.0",
-      "data_skeleton_files": [],
-      "merged_sections": {
-        "index": {
-          "paths": [
-            "project/literature/domain/literature-index.md",
-            "project/literature/patterns/agent-exploration.md",
-            "project/literature/patterns/adhoc-navigation-directive.md",
-            "project/literature/patterns/zotero-pdf-resolution.md",
-            "project/literature/domain/format-decision.md",
-            "project/literature/patterns/zotero-item-creation.md",
-            "project/literature/domain/extension-dependencies.md",
-            "project/literature/domain/sparse-coverage.md",
-            "project/literature/domain/zotero-integration.md",
-            "project/literature/patterns/literature-command-modes.md",
-            "project/literature/patterns/cite-workflow.md",
-            "project/literature/tools/literature-dir-config.md",
-            "project/literature/tools/zotero-scripts.md",
-            "guides/literature-organization.md",
-            "project/literature/patterns/chunk-file-conventions.md",
-            "project/literature/domain/pymupdf4llm-fragmentation.md",
-            "project/literature/domain/corpus-directory-conventions.md",
-            "project/literature/patterns/shared-module-extraction-for-gate-checks.md",
-            "project/literature/patterns/provenance-fidelity.md",
-            "project/literature/domain/fts5-query-semantics.md",
-            "project/literature/domain/tier3-provider-fallback.md",
-            "project/literature/patterns/literature-rebuild-mode.md",
-            "project/literature/patterns/literature-import-pipeline-mode.md",
-            "project/literature/patterns/literature-search-mode.md",
-            "project/literature/patterns/literature-index-mode.md",
-            "project/literature/patterns/literature-convert-mode.md",
-            "project/literature/patterns/literature-validate-mode.md",
-            "project/literature/patterns/literature-ingest-mode.md"
-          ]
-        }
-      },
-      "installed_dirs": [],
-      "source_content_digest": "v1:81a73b350d3ff8bb1bc68b6f7fb7780f9cf279fddd00b9eeb0954283fa991e98"
-    },
-    "nvim": {
-      "loaded_at": "2026-12-15T13:40:41Z",
-      "installed_files": [
-        ".claude/agents/neovim-research-agent.md",
-        ".claude/agents/neovim-implementation-agent.md",
-        ".claude/rules/neovim-lua.md",
-        ".claude/skills/skill-neovim-research/SKILL.md",
-        ".claude/skills/skill-neovim-implementation/SKILL.md",
-        ".claude/context/project/neovim/README.md",
-        ".claude/context/project/neovim/domain/extension-deploy-modes.md",
-        ".claude/context/project/neovim/domain/lsp-overview.md",
-        ".claude/context/project/neovim/domain/lua-patterns.md",
-        ".claude/context/project/neovim/domain/neovim-api.md",
-        ".claude/context/project/neovim/domain/plugin-ecosystem.md",
-        ".claude/context/project/neovim/guides/neovim-integration.md",
-        ".claude/context/project/neovim/guides/tts-stt-integration.md",
-        ".claude/context/project/neovim/hooks/wezterm-integration.md",
-        ".claude/context/project/neovim/patterns/autocommand-patterns.md",
-        ".claude/context/project/neovim/patterns/ftplugin-patterns.md",
-        ".claude/context/project/neovim/patterns/keymap-patterns.md",
-        ".claude/context/project/neovim/patterns/merge-tracking-contract.md",
-        ".claude/context/project/neovim/patterns/plugin-spec.md",
-        ".claude/context/project/neovim/standards/box-drawing-guide.md",
-        ".claude/context/project/neovim/standards/documentation-policy.md",
-        ".claude/context/project/neovim/standards/emoji-policy.md",
-        ".claude/context/project/neovim/standards/lua-assertion-patterns.md",
-        ".claude/context/project/neovim/standards/lua-style-guide.md",
-        ".claude/context/project/neovim/standards/testing-patterns.md",
-        ".claude/context/project/neovim/templates/ftplugin-template.md",
-        ".claude/context/project/neovim/templates/plugin-template.md",
-        ".claude/context/project/neovim/tools/lazy-nvim-guide.md",
-        ".claude/context/project/neovim/tools/telescope-guide.md",
-        ".claude/context/project/neovim/tools/treesitter-guide.md",
-        ".claude/scripts/nvim-context.sh",
-        ".claude/extensions/nvim/manifest.json"
-      ],
-      "status": "active",
-      "source_git_head": "5275bf6d7e1fc2cbd261ef482e9d8ce98a672059",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nvim",
-      "version": "1.0.0",
-      "data_skeleton_files": [],
-      "merged_sections": {
-        "index": {
-          "paths": [
-            "project/neovim/README.md",
-            "project/neovim/domain/lua-patterns.md",
-            "project/neovim/domain/neovim-api.md",
-            "project/neovim/domain/plugin-ecosystem.md",
-            "project/neovim/domain/lsp-overview.md",
-            "project/neovim/patterns/autocommand-patterns.md",
-            "project/neovim/patterns/ftplugin-patterns.md",
-            "project/neovim/patterns/keymap-patterns.md",
-            "project/neovim/patterns/plugin-spec.md",
-            "project/neovim/patterns/merge-tracking-contract.md",
-            "project/neovim/standards/lua-style-guide.md",
-            "project/neovim/standards/testing-patterns.md",
-            "project/neovim/templates/ftplugin-template.md",
-            "project/neovim/templates/plugin-template.md",
-            "project/neovim/tools/lazy-nvim-guide.md",
-            "project/neovim/tools/telescope-guide.md",
-            "project/neovim/tools/treesitter-guide.md",
-            "project/neovim/standards/box-drawing-guide.md",
-            "project/neovim/standards/documentation-policy.md",
-            "project/neovim/standards/emoji-policy.md",
-            "project/neovim/standards/lua-assertion-patterns.md",
-            "project/neovim/hooks/wezterm-integration.md",
-            "project/neovim/guides/neovim-integration.md",
-            "project/neovim/guides/tts-stt-integration.md",
-            "project/neovim/domain/extension-deploy-modes.md"
-          ]
-        }
-      },
-      "installed_dirs": [],
-      "source_content_digest": "v1:221ffd29655dbb7e9b935328caa52bb3701d88248e8da1f7241946ee11be08ab"
-    },
-    "sapience": {
-      "source_git_head": "6a2990f944ef6651fc85dde5adcc9c7f9f40914d",
-      "installed_files": [
-        ".claude/commands/sapience.md",
-        ".claude/rules/sapience-write-path.md",
-        ".claude/skills/skill-sapience/SKILL.md",
-        ".claude/context/project/sapience/README.md",
-        ".claude/context/project/sapience/domain/command-draft-and-picker.md",
-        ".claude/context/project/sapience/domain/injection-site-scoping.md",
-        ".claude/context/project/sapience/domain/linked-repo-write-policy.md",
-        ".claude/context/project/sapience/domain/per-repo-scoping.md",
-        ".claude/context/project/sapience/domain/review-gate-boundary.md",
-        ".claude/context/project/sapience/domain/subagent-orientation.md",
-        ".claude/context/project/sapience/domain/transcript-filter-ceiling.md",
-        ".claude/context/project/sapience/domain/vault-model.md",
-        ".claude/scripts/install-sapience-mcp-session-hook.sh",
-        ".claude/scripts/lib/sapience-api-lib.sh",
-        ".claude/scripts/postflight-sapience-notes.sh",
-        ".claude/scripts/sapience-project-bind.sh",
-        ".claude/scripts/sapience-publish.sh",
-        ".claude/scripts/sapience-remember.sh",
-        ".claude/scripts/sapience-retrieve.sh",
-        ".claude/scripts/sapience-tag-pending.sh",
-        ".claude/scripts/sapience-vault-read.sh",
-        ".claude/scripts/setup-sapience-mcp.sh",
-        ".claude/scripts/tests/test-postflight-sapience-notes.sh",
-        ".claude/scripts/tests/test-sapience-capture.sh",
-        ".claude/scripts/tests/test-sapience-context-scoping.sh",
-        ".claude/scripts/tests/test-sapience-mcp-registration.sh",
-        ".claude/scripts/tests/test-sapience-project-bind.sh",
-        ".claude/scripts/tests/test-sapience-publish.sh",
-        ".claude/scripts/tests/test-sapience-remember.sh",
-        ".claude/scripts/tests/test-sapience-tag-pending.sh",
-        ".claude/scripts/tests/test-sapience-vault-read.sh",
-        ".claude/scripts/verify-sapience-context-scoping.sh",
-        ".claude/scripts/verify-sapience-mcp.sh",
-        ".claude/hooks/sapience-mcp-register-project.sh",
-        ".claude/extensions/sapience/manifest.json"
-      ],
-      "status": "active",
-      "loaded_at": "2026-12-15T13:40:41Z",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/sapience",
-      "version": "1.0.0",
-      "data_skeleton_files": [],
-      "merged_sections": {
-        "index": {
-          "paths": [
-            "project/sapience/README.md",
-            "project/sapience/domain/vault-model.md",
-            "project/sapience/domain/review-gate-boundary.md",
-            "project/sapience/domain/per-repo-scoping.md",
-            "project/sapience/domain/injection-site-scoping.md",
-            "project/sapience/domain/transcript-filter-ceiling.md",
-            "project/sapience/domain/command-draft-and-picker.md",
-            "project/sapience/domain/subagent-orientation.md",
-            "project/sapience/domain/linked-repo-write-policy.md"
-          ]
-        },
-        "settings": {
-          "permissions": {
-            "type": "merged",
-            "children": {
-              "allow": {
-                "type": "appended",
-                "items": [
-                  "mcp__sapience__sapience",
-                  "mcp__sapience__sapience_search",
-                  "mcp__sapience__sapience_briefing",
-                  "mcp__sapience__sapience_context",
-                  "mcp__sapience__sapience_ask",
-                  "mcp__sapience__sapience_outstanding",
-                  "mcp__sapience__sapience_papers"
-                ]
-              }
-            }
-          },
-          "hooks": {
-            "type": "merged",
-            "children": {
-              "PreToolUse": {
-                "type": "hook_merged",
-                "items": [],
-                "hook_items": []
-              },
-              "SessionEnd": {
-                "type": "appended",
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "async": true,
-                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --receipt 2>/dev/null || true"
-                      }
-                    ]
-                  }
-                ]
-              },
-              "SessionStart": {
-                "type": "appended",
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --briefing-text 2>/dev/null || true"
-                      }
-                    ]
-                  }
-                ]
-              },
-              "UserPromptSubmit": {
-                "type": "appended",
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "timeout": 3,
-                        "command": "[ -f \"$HOME/.sapience/sapience_cli.py\" ] && python3 \"$HOME/.sapience/sapience_cli.py\" hook prompt 2>/dev/null || true"
-                      }
-                    ]
-                  }
-                ]
-              },
-              "Stop": {
-                "type": "appended",
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "timeout": 10,
-                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && OUT=$(timeout 8 python3 \"$HOME/.sapience/mcp.py\" --effect-line 2>/dev/null) && { printf '%s' \"$OUT\" | jq -e . >/dev/null 2>&1 && printf '%s\\n' \"$OUT\"; }; true"
-                      }
-                    ]
-                  }
-                ]
-              }
-            }
-          }
-        }
-      },
-      "installed_dirs": [],
-      "source_content_digest": "v1:b8b27acec79af9f08a57886067cc3f7d5db721bb480943a6e043780547391fba"
-    },
     "core": {
-      "loaded_at": "2026-12-15T13:40:40Z",
+      "source_git_head": "df2d8785d89f782c0e16b7cb8018b1766bef25da",
+      "version": "1.0.0",
+      "loaded_at": "2026-12-15T20:44:24Z",
+      "status": "active",
       "installed_files": [
         ".claude/agents/code-reviewer-agent.md",
         ".claude/agents/general-implementation-agent.md",
@@ -618,6 +262,7 @@
         ".claude/scripts/check-gate-evidence.sh",
         ".claude/scripts/check-record-versioning.sh",
         ".claude/scripts/check-runtime-file-tracking.sh",
+        ".claude/scripts/check-stranded-research.sh",
         ".claude/scripts/check-task-references.sh",
         ".claude/scripts/check-working-tree-residue.sh",
         ".claude/scripts/claude-cleanup.sh",
@@ -902,6 +547,7 @@
         ".claude/scripts/tests/test-central-log-lib.sh",
         ".claude/scripts/tests/test-check-gate-evidence.sh",
         ".claude/scripts/tests/test-check-record-versioning.sh",
+        ".claude/scripts/tests/test-check-stranded-research.sh",
         ".claude/scripts/tests/test-check-task-references.sh",
         ".claude/scripts/tests/test-check-working-tree-residue.sh",
         ".claude/scripts/tests/test-claude-refresh-matcher.sh",
@@ -1185,25 +831,105 @@
         ".claude/.gitignore",
         ".claude/extensions/core/manifest.json"
       ],
-      "status": "active",
-      "source_git_head": "243e944435505c03d6416e2a67e2b86890eee3e8",
       "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/core",
-      "version": "1.0.0",
       "data_skeleton_files": [],
       "merged_sections": {
         "settings": {
           "hooks": {
             "type": "merged",
             "children": {
-              "SubagentStop": {
+              "UserPromptSubmit": {
+                "items": [],
                 "type": "hook_merged",
+                "hook_items": [
+                  {
+                    "hook": {
+                      "type": "command",
+                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-task-number.sh 2>/dev/null || echo '{}'"
+                    },
+                    "matcher": "*"
+                  },
+                  {
+                    "hook": {
+                      "type": "command",
+                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-preflight-status.sh 2>/dev/null || echo '{}'"
+                    },
+                    "matcher": "*"
+                  }
+                ]
+              },
+              "Notification": {
                 "items": [
                   {
                     "hooks": [
                       {
                         "type": "command",
-                        "timeout": 30000,
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/subagent-postflight.sh 2>/dev/null || echo '{}'"
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/tts-notify.sh 2>/dev/null || echo '{}'"
+                      }
+                    ],
+                    "matcher": "permission_prompt|idle_prompt|elicitation_dialog"
+                  }
+                ],
+                "type": "hook_merged",
+                "hook_items": []
+              },
+              "PostToolUse": {
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash -c 'FILE=$(echo \"$CLAUDE_TOOL_INPUT\" | jq -r \".file_path // empty\" 2>/dev/null); if [[ \"$FILE\" == *\"specs/state.json\"* ]]; then bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-state-sync.sh 2>/dev/null || echo \"{}\"; else echo \"{}\"; fi'"
+                      }
+                    ],
+                    "matcher": "Write"
+                  },
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-handoff-location.sh"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-meta-write.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-plan-write.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-artifact.sh 2>/dev/null || echo '{}'"
+                      }
+                    ],
+                    "matcher": "Write|Edit"
+                  },
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/detect-noop-bash.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/record-stash-provenance.sh 2>/dev/null || echo '{}'"
+                      }
+                    ],
+                    "matcher": "Bash"
+                  }
+                ],
+                "type": "hook_merged",
+                "hook_items": []
+              },
+              "SubagentStop": {
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/subagent-postflight.sh 2>/dev/null || echo '{}'",
+                        "type": "command",
+                        "timeout": 30000
                       },
                       {
                         "type": "command",
@@ -1213,10 +939,10 @@
                     "matcher": "*"
                   }
                 ],
+                "type": "hook_merged",
                 "hook_items": []
               },
               "PreToolUse": {
-                "type": "hook_merged",
                 "items": [
                   {
                     "hooks": [
@@ -1270,74 +996,38 @@
                     "matcher": "Bash|Write|Edit"
                   }
                 ],
+                "type": "hook_merged",
                 "hook_items": []
               },
-              "Notification": {
-                "type": "hook_merged",
+              "Stop": {
                 "items": [
                   {
                     "hooks": [
                       {
                         "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/tts-notify.sh 2>/dev/null || echo '{}'"
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post-command.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/claude-stop-notify.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "type": "command",
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null || echo '{}'"
+                      },
+                      {
+                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/orchestrate-conclusion-backstop.sh 2>/dev/null || echo '{}'",
+                        "type": "command",
+                        "timeout": 30000
                       }
                     ],
-                    "matcher": "permission_prompt|idle_prompt|elicitation_dialog"
+                    "matcher": "*"
                   }
                 ],
-                "hook_items": []
-              },
-              "PostToolUse": {
                 "type": "hook_merged",
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash -c 'FILE=$(echo \"$CLAUDE_TOOL_INPUT\" | jq -r \".file_path // empty\" 2>/dev/null); if [[ \"$FILE\" == *\"specs/state.json\"* ]]; then bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-state-sync.sh 2>/dev/null || echo \"{}\"; else echo \"{}\"; fi'"
-                      }
-                    ],
-                    "matcher": "Write"
-                  },
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-handoff-location.sh"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-meta-write.sh 2>/dev/null || echo '{}'"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/validate-plan-write.sh 2>/dev/null || echo '{}'"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-artifact.sh 2>/dev/null || echo '{}'"
-                      }
-                    ],
-                    "matcher": "Write|Edit"
-                  },
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/detect-noop-bash.sh 2>/dev/null || echo '{}'"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/record-stash-provenance.sh 2>/dev/null || echo '{}'"
-                      }
-                    ],
-                    "matcher": "Bash"
-                  }
-                ],
                 "hook_items": []
               },
               "SessionStart": {
-                "type": "hook_merged",
                 "items": [
                   {
                     "hooks": [
@@ -1358,54 +1048,7 @@
                     "matcher": "startup"
                   }
                 ],
-                "hook_items": []
-              },
-              "UserPromptSubmit": {
                 "type": "hook_merged",
-                "items": [],
-                "hook_items": [
-                  {
-                    "hook": {
-                      "type": "command",
-                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-task-number.sh 2>/dev/null || echo '{}'"
-                    },
-                    "matcher": "*"
-                  },
-                  {
-                    "hook": {
-                      "type": "command",
-                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/wezterm-preflight-status.sh 2>/dev/null || echo '{}'"
-                    },
-                    "matcher": "*"
-                  }
-                ]
-              },
-              "Stop": {
-                "type": "hook_merged",
-                "items": [
-                  {
-                    "hooks": [
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post-command.sh 2>/dev/null || echo '{}'"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/claude-stop-notify.sh 2>/dev/null || echo '{}'"
-                      },
-                      {
-                        "type": "command",
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/events-log-lifecycle.sh 2>/dev/null || echo '{}'"
-                      },
-                      {
-                        "type": "command",
-                        "timeout": 30000,
-                        "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/orchestrate-conclusion-backstop.sh 2>/dev/null || echo '{}'"
-                      }
-                    ],
-                    "matcher": "*"
-                  }
-                ],
                 "hook_items": []
               }
             }
@@ -1608,10 +1251,609 @@
         }
       },
       "installed_dirs": [],
-      "source_content_digest": "v1:36880a770eaaf793dce8728a0ce6af103bc4a23980a4c5fc92299d7920291334"
+      "source_content_digest": "v1:56e9ab860caa9c1f9194566bdc82fb8516610674d2f7a5e7e119d6ab85c1f831"
+    },
+    "nix": {
+      "source_git_head": "7253d44a98816b09b2b4a39dd7a2a153ee767ff4",
+      "version": "1.0.0",
+      "loaded_at": "2026-12-15T20:44:25Z",
+      "status": "active",
+      "installed_files": [
+        ".claude/agents/nix-research-agent.md",
+        ".claude/agents/nix-implementation-agent.md",
+        ".claude/rules/nix.md",
+        ".claude/skills/skill-nix-research/SKILL.md",
+        ".claude/skills/skill-nix-implementation/SKILL.md",
+        ".claude/context/project/nix/README.md",
+        ".claude/context/project/nix/domain/flakes.md",
+        ".claude/context/project/nix/domain/home-manager.md",
+        ".claude/context/project/nix/domain/nix-language.md",
+        ".claude/context/project/nix/domain/nixos-modules.md",
+        ".claude/context/project/nix/patterns/derivation-patterns.md",
+        ".claude/context/project/nix/patterns/module-patterns.md",
+        ".claude/context/project/nix/patterns/overlay-patterns.md",
+        ".claude/context/project/nix/standards/nix-style-guide.md",
+        ".claude/context/project/nix/tools/home-manager-guide.md",
+        ".claude/context/project/nix/tools/mcp-nixos-integration.md",
+        ".claude/context/project/nix/tools/nixos-rebuild-guide.md",
+        ".claude/scripts/nix-preflight.sh",
+        ".claude/scripts/nix-context.sh",
+        ".claude/extensions/nix/manifest.json"
+      ],
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nix",
+      "data_skeleton_files": [],
+      "merged_sections": {
+        "index": {
+          "paths": [
+            "project/nix/README.md",
+            "project/nix/domain/nix-language.md",
+            "project/nix/domain/flakes.md",
+            "project/nix/domain/nixos-modules.md",
+            "project/nix/domain/home-manager.md",
+            "project/nix/patterns/module-patterns.md",
+            "project/nix/patterns/overlay-patterns.md",
+            "project/nix/patterns/derivation-patterns.md",
+            "project/nix/standards/nix-style-guide.md",
+            "project/nix/tools/nixos-rebuild-guide.md",
+            "project/nix/tools/home-manager-guide.md",
+            "project/nix/tools/mcp-nixos-integration.md"
+          ]
+        },
+        "settings": {
+          "permissions": {
+            "type": "merged",
+            "children": {
+              "allow": {
+                "type": "appended",
+                "items": [
+                  "mcp__nixos__nix",
+                  "mcp__nixos__nix_versions"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "installed_dirs": [],
+      "source_content_digest": "v1:6ccf46cb3d461bf197e6812ee0fbf76b4b1a9fdf80445630442a8bad18208ccb"
+    },
+    "approvals": {
+      "source_git_head": "b037359c699758af60819e5f5b30af81ccbe5ab3",
+      "version": "1.0.0",
+      "loaded_at": "2026-12-15T20:44:25Z",
+      "status": "active",
+      "installed_files": [
+        ".claude/commands/approve.md",
+        ".claude/skills/skill-approve/SKILL.md",
+        ".claude/context/project/approvals/README.md",
+        ".claude/context/project/approvals/patterns/approve-interaction-design.md",
+        ".claude/context/project/approvals/standards/approval-artifact-convention.md",
+        ".claude/context/project/approvals/standards/confidence-vocabulary.md",
+        ".claude/scripts/approve-classify.sh",
+        ".claude/scripts/approve-guard.sh",
+        ".claude/scripts/approve-paths.sh",
+        ".claude/scripts/tests/test-approve-classify.sh",
+        ".claude/scripts/tests/test-approve-paths.sh",
+        ".claude/scripts/tests/test-approve-refusals.sh",
+        ".claude/scripts/tests/test-approve-structural.sh",
+        ".claude/extensions/approvals/manifest.json"
+      ],
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/approvals",
+      "data_skeleton_files": [],
+      "merged_sections": {
+        "index": {
+          "paths": [
+            "project/approvals/README.md",
+            "project/approvals/standards/approval-artifact-convention.md",
+            "project/approvals/standards/confidence-vocabulary.md",
+            "project/approvals/patterns/approve-interaction-design.md"
+          ]
+        }
+      },
+      "installed_dirs": [],
+      "source_content_digest": "v1:238639cc8b29a264d5c9512935c258ceff89f26dcdd4c551ed401f76d2436f97"
+    },
+    "git": {
+      "source_git_head": "f1fa6008b67de3fe7624c944591606d9b30d6f7b",
+      "version": "1.0.0",
+      "loaded_at": "2026-12-15T20:44:25Z",
+      "status": "active",
+      "installed_files": [
+        ".claude/commands/slice.md",
+        ".claude/commands/please.md",
+        ".claude/commands/tag.md",
+        ".claude/skills/skill-tag/SKILL.md",
+        ".claude/context/contracts/slice-greenness-check.md",
+        ".claude/scripts/slice-series.sh",
+        ".claude/scripts/slice-greenness.sh",
+        ".claude/scripts/slice-gate-forecast.sh",
+        ".claude/scripts/tests/test-slice-series.sh",
+        ".claude/scripts/tests/test-slice-greenness.sh",
+        ".claude/scripts/tests/test-slice-gate-forecast.sh",
+        ".claude/scripts/tests/test-please-grant.sh",
+        ".claude/hooks/please-grant.sh",
+        ".claude/extensions/git/manifest.json"
+      ],
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/git",
+      "data_skeleton_files": [],
+      "merged_sections": {
+        "index": {
+          "paths": [
+            "contracts/slice-greenness-check.md"
+          ]
+        },
+        "settings": {
+          "hooks": {
+            "type": "merged",
+            "children": {
+              "UserPromptSubmit": {
+                "hook_items": [
+                  {
+                    "matcher": "*",
+                    "hook": {
+                      "type": "command",
+                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/please-grant.sh"
+                    }
+                  }
+                ],
+                "type": "hook_merged",
+                "items": []
+              }
+            }
+          }
+        }
+      },
+      "installed_dirs": [],
+      "source_content_digest": "v1:17d1e5760fdc500823d971799ed9b12f9a4556fa2306d73e256a0d74d12f2ccb"
+    },
+    "nvim": {
+      "source_git_head": "5275bf6d7e1fc2cbd261ef482e9d8ce98a672059",
+      "version": "1.0.0",
+      "loaded_at": "2026-12-15T20:44:26Z",
+      "status": "active",
+      "installed_files": [
+        ".claude/agents/neovim-research-agent.md",
+        ".claude/agents/neovim-implementation-agent.md",
+        ".claude/rules/neovim-lua.md",
+        ".claude/skills/skill-neovim-research/SKILL.md",
+        ".claude/skills/skill-neovim-implementation/SKILL.md",
+        ".claude/context/project/neovim/README.md",
+        ".claude/context/project/neovim/domain/extension-deploy-modes.md",
+        ".claude/context/project/neovim/domain/lsp-overview.md",
+        ".claude/context/project/neovim/domain/lua-patterns.md",
+        ".claude/context/project/neovim/domain/neovim-api.md",
+        ".claude/context/project/neovim/domain/plugin-ecosystem.md",
+        ".claude/context/project/neovim/guides/neovim-integration.md",
+        ".claude/context/project/neovim/guides/tts-stt-integration.md",
+        ".claude/context/project/neovim/hooks/wezterm-integration.md",
+        ".claude/context/project/neovim/patterns/autocommand-patterns.md",
+        ".claude/context/project/neovim/patterns/ftplugin-patterns.md",
+        ".claude/context/project/neovim/patterns/keymap-patterns.md",
+        ".claude/context/project/neovim/patterns/merge-tracking-contract.md",
+        ".claude/context/project/neovim/patterns/plugin-spec.md",
+        ".claude/context/project/neovim/standards/box-drawing-guide.md",
+        ".claude/context/project/neovim/standards/documentation-policy.md",
+        ".claude/context/project/neovim/standards/emoji-policy.md",
+        ".claude/context/project/neovim/standards/lua-assertion-patterns.md",
+        ".claude/context/project/neovim/standards/lua-style-guide.md",
+        ".claude/context/project/neovim/standards/testing-patterns.md",
+        ".claude/context/project/neovim/templates/ftplugin-template.md",
+        ".claude/context/project/neovim/templates/plugin-template.md",
+        ".claude/context/project/neovim/tools/lazy-nvim-guide.md",
+        ".claude/context/project/neovim/tools/telescope-guide.md",
+        ".claude/context/project/neovim/tools/treesitter-guide.md",
+        ".claude/scripts/nvim-context.sh",
+        ".claude/extensions/nvim/manifest.json"
+      ],
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nvim",
+      "data_skeleton_files": [],
+      "merged_sections": {
+        "index": {
+          "paths": [
+            "project/neovim/README.md",
+            "project/neovim/domain/lua-patterns.md",
+            "project/neovim/domain/neovim-api.md",
+            "project/neovim/domain/plugin-ecosystem.md",
+            "project/neovim/domain/lsp-overview.md",
+            "project/neovim/patterns/autocommand-patterns.md",
+            "project/neovim/patterns/ftplugin-patterns.md",
+            "project/neovim/patterns/keymap-patterns.md",
+            "project/neovim/patterns/plugin-spec.md",
+            "project/neovim/patterns/merge-tracking-contract.md",
+            "project/neovim/standards/lua-style-guide.md",
+            "project/neovim/standards/testing-patterns.md",
+            "project/neovim/templates/ftplugin-template.md",
+            "project/neovim/templates/plugin-template.md",
+            "project/neovim/tools/lazy-nvim-guide.md",
+            "project/neovim/tools/telescope-guide.md",
+            "project/neovim/tools/treesitter-guide.md",
+            "project/neovim/standards/box-drawing-guide.md",
+            "project/neovim/standards/documentation-policy.md",
+            "project/neovim/standards/emoji-policy.md",
+            "project/neovim/standards/lua-assertion-patterns.md",
+            "project/neovim/hooks/wezterm-integration.md",
+            "project/neovim/guides/neovim-integration.md",
+            "project/neovim/guides/tts-stt-integration.md",
+            "project/neovim/domain/extension-deploy-modes.md"
+          ]
+        }
+      },
+      "installed_dirs": [],
+      "source_content_digest": "v1:221ffd29655dbb7e9b935328caa52bb3701d88248e8da1f7241946ee11be08ab"
+    },
+    "literature": {
+      "source_git_head": "3ffa840fbeb2867d37c60e978e1ea48e22131bbc",
+      "version": "2.0.0",
+      "loaded_at": "2026-12-15T20:44:25Z",
+      "status": "active",
+      "installed_files": [
+        ".claude/agents/literature-agent.md",
+        ".claude/commands/literature.md",
+        ".claude/commands/cite.md",
+        ".claude/skills/skill-literature/SKILL.md",
+        ".claude/skills/skill-cite/SKILL.md",
+        ".claude/context/project/literature/domain/corpus-directory-conventions.md",
+        ".claude/context/project/literature/domain/extension-dependencies.md",
+        ".claude/context/project/literature/domain/format-decision.md",
+        ".claude/context/project/literature/domain/fts5-query-semantics.md",
+        ".claude/context/project/literature/domain/literature-index.md",
+        ".claude/context/project/literature/domain/pymupdf4llm-fragmentation.md",
+        ".claude/context/project/literature/domain/sparse-coverage.md",
+        ".claude/context/project/literature/domain/tier3-provider-fallback.md",
+        ".claude/context/project/literature/domain/zotero-integration.md",
+        ".claude/context/project/literature/patterns/adhoc-navigation-directive.md",
+        ".claude/context/project/literature/patterns/agent-exploration.md",
+        ".claude/context/project/literature/patterns/chunk-file-conventions.md",
+        ".claude/context/project/literature/patterns/cite-workflow.md",
+        ".claude/context/project/literature/patterns/literature-command-modes.md",
+        ".claude/context/project/literature/patterns/literature-convert-mode.md",
+        ".claude/context/project/literature/patterns/literature-import-pipeline-mode.md",
+        ".claude/context/project/literature/patterns/literature-index-mode.md",
+        ".claude/context/project/literature/patterns/literature-ingest-mode.md",
+        ".claude/context/project/literature/patterns/literature-rebuild-mode.md",
+        ".claude/context/project/literature/patterns/literature-search-mode.md",
+        ".claude/context/project/literature/patterns/literature-validate-mode.md",
+        ".claude/context/project/literature/patterns/provenance-fidelity.md",
+        ".claude/context/project/literature/patterns/shared-module-extraction-for-gate-checks.md",
+        ".claude/context/project/literature/patterns/zotero-item-creation.md",
+        ".claude/context/project/literature/patterns/zotero-pdf-resolution.md",
+        ".claude/context/project/literature/tools/literature-dir-config.md",
+        ".claude/context/project/literature/tools/zotero-scripts.md",
+        ".claude/context/guides/literature-organization.md",
+        ".claude/scripts/zotero-search.sh",
+        ".claude/scripts/zotero-generate-export.sh",
+        ".claude/scripts/zotero-export-status.sh",
+        ".claude/scripts/zotero-export-freshness.sh",
+        ".claude/scripts/zotero-resolve-sqlite-path.sh",
+        ".claude/scripts/cite-extract.sh",
+        ".claude/scripts/zotero-read.sh",
+        ".claude/scripts/zotero-write.sh",
+        ".claude/scripts/zotero-setup.sh",
+        ".claude/scripts/zotero-chunk.sh",
+        ".claude/scripts/zotero-attach-chunks.sh",
+        ".claude/scripts/literature-briefing.sh",
+        ".claude/scripts/literature-create-setup-task.sh",
+        ".claude/scripts/test-lit-pipeline.sh",
+        ".claude/scripts/literature-discover.sh",
+        ".claude/scripts/literature-ingest.sh",
+        ".claude/scripts/literature-ingest-online.sh",
+        ".claude/scripts/literature-search.sh",
+        ".claude/scripts/literature-fidelity-audit.sh",
+        ".claude/scripts/literature-doc-key.sh",
+        ".claude/scripts/literature-build-index.sh",
+        ".claude/scripts/literature-convert.sh",
+        ".claude/scripts/literature_combining_overlay.py",
+        ".claude/scripts/literature_quality_gate.py",
+        ".claude/scripts/literature_combining_detect.py",
+        ".claude/scripts/literature-combining-audit.sh",
+        ".claude/scripts/literature-repair-combining.sh",
+        ".claude/scripts/literature-chunk.sh",
+        ".claude/scripts/literature-normalize-authors.sh",
+        ".claude/scripts/literature-schema.sql",
+        ".claude/scripts/literature-briefing-invoke.sh",
+        ".claude/scripts/literature-lit-flag-resolve.sh",
+        ".claude/scripts/literature-coverage-delta.sh",
+        ".claude/scripts/literature-term-match.sh",
+        ".claude/scripts/literature-audit.sh",
+        ".claude/scripts/literature-pyenv-provision.sh",
+        ".claude/scripts/zotero-resolve-pdf.sh",
+        ".claude/scripts/.zotero-title-sim.py",
+        ".claude/scripts/lib/literature_search_pylib.py",
+        ".claude/scripts/tests/generate-test-fixtures.py",
+        ".claude/scripts/tests/test-literature-search.sh",
+        ".claude/scripts/tests/test-literature-convert.sh",
+        ".claude/scripts/tests/test-literature-build-index.sh",
+        ".claude/scripts/tests/test-quality-gate-notation.sh",
+        ".claude/scripts/tests/curl-stub.sh",
+        ".claude/scripts/tests/test-literature-discover-tier3.sh",
+        ".claude/scripts/tests/test-title-sim-dedup.sh",
+        ".claude/scripts/tests/generate-zotero-page-fixtures.sh",
+        ".claude/scripts/tests/generate-zotero-sqlite-fixture.sh",
+        ".claude/scripts/tests/test-zotero-generate-export.sh",
+        ".claude/scripts/tests/fixtures/tier3-crossref-200.json",
+        ".claude/scripts/tests/fixtures/tier3-golden-baseline.json",
+        ".claude/scripts/tests/fixtures/tier3-openalex-200.json",
+        ".claude/scripts/tests/fixtures/tier3-semanticscholar-200.json",
+        ".claude/scripts/tests/fixtures/tier3-semanticscholar-empty-200.json",
+        ".claude/scripts/tests/fixtures/tier3-unpaywall-200.json",
+        ".claude/extensions/literature/manifest.json"
+      ],
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/literature",
+      "data_skeleton_files": [],
+      "merged_sections": {
+        "index": {
+          "paths": [
+            "project/literature/domain/literature-index.md",
+            "project/literature/patterns/agent-exploration.md",
+            "project/literature/patterns/adhoc-navigation-directive.md",
+            "project/literature/patterns/zotero-pdf-resolution.md",
+            "project/literature/domain/format-decision.md",
+            "project/literature/patterns/zotero-item-creation.md",
+            "project/literature/domain/extension-dependencies.md",
+            "project/literature/domain/sparse-coverage.md",
+            "project/literature/domain/zotero-integration.md",
+            "project/literature/patterns/literature-command-modes.md",
+            "project/literature/patterns/cite-workflow.md",
+            "project/literature/tools/literature-dir-config.md",
+            "project/literature/tools/zotero-scripts.md",
+            "guides/literature-organization.md",
+            "project/literature/patterns/chunk-file-conventions.md",
+            "project/literature/domain/pymupdf4llm-fragmentation.md",
+            "project/literature/domain/corpus-directory-conventions.md",
+            "project/literature/patterns/shared-module-extraction-for-gate-checks.md",
+            "project/literature/patterns/provenance-fidelity.md",
+            "project/literature/domain/fts5-query-semantics.md",
+            "project/literature/domain/tier3-provider-fallback.md",
+            "project/literature/patterns/literature-rebuild-mode.md",
+            "project/literature/patterns/literature-import-pipeline-mode.md",
+            "project/literature/patterns/literature-search-mode.md",
+            "project/literature/patterns/literature-index-mode.md",
+            "project/literature/patterns/literature-convert-mode.md",
+            "project/literature/patterns/literature-validate-mode.md",
+            "project/literature/patterns/literature-ingest-mode.md"
+          ]
+        }
+      },
+      "installed_dirs": [],
+      "source_content_digest": "v1:81a73b350d3ff8bb1bc68b6f7fb7780f9cf279fddd00b9eeb0954283fa991e98"
+    },
+    "sapience": {
+      "source_git_head": "6a2990f944ef6651fc85dde5adcc9c7f9f40914d",
+      "version": "1.0.0",
+      "loaded_at": "2026-12-15T20:44:26Z",
+      "status": "active",
+      "installed_files": [
+        ".claude/commands/sapience.md",
+        ".claude/rules/sapience-write-path.md",
+        ".claude/skills/skill-sapience/SKILL.md",
+        ".claude/context/project/sapience/README.md",
+        ".claude/context/project/sapience/domain/command-draft-and-picker.md",
+        ".claude/context/project/sapience/domain/injection-site-scoping.md",
+        ".claude/context/project/sapience/domain/linked-repo-write-policy.md",
+        ".claude/context/project/sapience/domain/per-repo-scoping.md",
+        ".claude/context/project/sapience/domain/review-gate-boundary.md",
+        ".claude/context/project/sapience/domain/subagent-orientation.md",
+        ".claude/context/project/sapience/domain/transcript-filter-ceiling.md",
+        ".claude/context/project/sapience/domain/vault-model.md",
+        ".claude/scripts/install-sapience-mcp-session-hook.sh",
+        ".claude/scripts/lib/sapience-api-lib.sh",
+        ".claude/scripts/postflight-sapience-notes.sh",
+        ".claude/scripts/sapience-project-bind.sh",
+        ".claude/scripts/sapience-publish.sh",
+        ".claude/scripts/sapience-remember.sh",
+        ".claude/scripts/sapience-retrieve.sh",
+        ".claude/scripts/sapience-tag-pending.sh",
+        ".claude/scripts/sapience-vault-read.sh",
+        ".claude/scripts/setup-sapience-mcp.sh",
+        ".claude/scripts/tests/test-postflight-sapience-notes.sh",
+        ".claude/scripts/tests/test-sapience-capture.sh",
+        ".claude/scripts/tests/test-sapience-context-scoping.sh",
+        ".claude/scripts/tests/test-sapience-mcp-registration.sh",
+        ".claude/scripts/tests/test-sapience-project-bind.sh",
+        ".claude/scripts/tests/test-sapience-publish.sh",
+        ".claude/scripts/tests/test-sapience-remember.sh",
+        ".claude/scripts/tests/test-sapience-tag-pending.sh",
+        ".claude/scripts/tests/test-sapience-vault-read.sh",
+        ".claude/scripts/verify-sapience-context-scoping.sh",
+        ".claude/scripts/verify-sapience-mcp.sh",
+        ".claude/hooks/sapience-mcp-register-project.sh",
+        ".claude/extensions/sapience/manifest.json"
+      ],
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/sapience",
+      "data_skeleton_files": [],
+      "merged_sections": {
+        "index": {
+          "paths": [
+            "project/sapience/README.md",
+            "project/sapience/domain/vault-model.md",
+            "project/sapience/domain/review-gate-boundary.md",
+            "project/sapience/domain/per-repo-scoping.md",
+            "project/sapience/domain/injection-site-scoping.md",
+            "project/sapience/domain/transcript-filter-ceiling.md",
+            "project/sapience/domain/command-draft-and-picker.md",
+            "project/sapience/domain/subagent-orientation.md",
+            "project/sapience/domain/linked-repo-write-policy.md"
+          ]
+        },
+        "settings": {
+          "permissions": {
+            "type": "merged",
+            "children": {
+              "allow": {
+                "type": "appended",
+                "items": [
+                  "mcp__sapience__sapience",
+                  "mcp__sapience__sapience_search",
+                  "mcp__sapience__sapience_briefing",
+                  "mcp__sapience__sapience_context",
+                  "mcp__sapience__sapience_ask",
+                  "mcp__sapience__sapience_outstanding",
+                  "mcp__sapience__sapience_papers"
+                ]
+              }
+            }
+          },
+          "hooks": {
+            "type": "merged",
+            "children": {
+              "UserPromptSubmit": {
+                "type": "appended",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "command": "[ -f \"$HOME/.sapience/sapience_cli.py\" ] && python3 \"$HOME/.sapience/sapience_cli.py\" hook prompt 2>/dev/null || true",
+                        "type": "command",
+                        "timeout": 3
+                      }
+                    ]
+                  }
+                ]
+              },
+              "SessionEnd": {
+                "type": "appended",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --receipt 2>/dev/null || true",
+                        "type": "command",
+                        "async": true
+                      }
+                    ]
+                  }
+                ]
+              },
+              "PreToolUse": {
+                "hook_items": [],
+                "type": "hook_merged",
+                "items": []
+              },
+              "Stop": {
+                "type": "appended",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && OUT=$(timeout 8 python3 \"$HOME/.sapience/mcp.py\" --effect-line 2>/dev/null) && { printf '%s' \"$OUT\" | jq -e . >/dev/null 2>&1 && printf '%s\\n' \"$OUT\"; }; true",
+                        "type": "command",
+                        "timeout": 10
+                      }
+                    ]
+                  }
+                ]
+              },
+              "SessionStart": {
+                "type": "appended",
+                "items": [
+                  {
+                    "hooks": [
+                      {
+                        "type": "command",
+                        "command": "[ -f \"$HOME/.sapience/mcp.py\" ] && python3 \"$HOME/.sapience/mcp.py\" --briefing-text 2>/dev/null || true"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "installed_dirs": [],
+      "source_content_digest": "v1:b8b27acec79af9f08a57886067cc3f7d5db721bb480943a6e043780547391fba"
+    },
+    "solver": {
+      "source_git_head": "b10d5f6d71a7351593ad620666a40f4ba41735ab",
+      "version": "1.0.0",
+      "loaded_at": "2026-12-15T20:44:26Z",
+      "status": "active",
+      "installed_files": [
+        ".claude/agents/solver-research-agent.md",
+        ".claude/agents/solver-implementation-agent.md",
+        ".claude/skills/skill-solver-research/SKILL.md",
+        ".claude/skills/skill-solver-implementation/SKILL.md",
+        ".claude/context/project/solver/README.md",
+        ".claude/context/project/solver/domain/backend-selection.md",
+        ".claude/context/project/solver/domain/cloud-offload.md",
+        ".claude/context/project/solver/domain/no-offload-command-decision.md",
+        ".claude/context/project/solver/domain/offload-authorization.md",
+        ".claude/context/project/solver/domain/offload-policy.json",
+        ".claude/context/project/solver/domain/offload-pricing.json",
+        ".claude/context/project/solver/domain/offload-pricing.md",
+        ".claude/context/project/solver/domain/smt-patterns.md",
+        ".claude/context/project/solver/domain/solver-apis.md",
+        ".claude/context/project/solver/domain/warm-queue-collection-decision.md",
+        ".claude/context/project/solver/patterns/bitvector-operations.md",
+        ".claude/context/project/solver/patterns/constraint-generation.md",
+        ".claude/context/project/solver/patterns/quantifier-instantiation.md",
+        ".claude/context/project/solver/patterns/resource-limits.md",
+        ".claude/scripts/lib/solver-offload-census-lib.sh",
+        ".claude/scripts/lib/solver-offload-cost-lib.sh",
+        ".claude/scripts/lib/solver-offload-dispose-lib.sh",
+        ".claude/scripts/lib/solver-offload-fingerprint-lib.sh",
+        ".claude/scripts/lib/solver-offload-guard-lib.sh",
+        ".claude/scripts/lib/solver-offload-policy-lib.sh",
+        ".claude/scripts/lib/solver-offload-provider-hetzner.sh",
+        ".claude/scripts/lib/solver-offload-provider.sh",
+        ".claude/scripts/lib/solver-offload-remote-probe.sh",
+        ".claude/scripts/lib/solver-offload-runstate-lib.sh",
+        ".claude/scripts/lib/solver-offload-toolchain-lib.sh",
+        ".claude/scripts/solver-offload-candidate-check.sh",
+        ".claude/scripts/solver-offload-estimate.sh",
+        ".claude/scripts/solver-offload-ledger.sh",
+        ".claude/scripts/solver-offload-preflight.sh",
+        ".claude/scripts/solver-offload-reap.sh",
+        ".claude/scripts/solver-offload-run.sh",
+        ".claude/scripts/solver-offload-snapshot.sh",
+        ".claude/scripts/tests/fixtures/offload/map-dependency-artifact.jsonl",
+        ".claude/scripts/tests/fixtures/offload/map-root-only.jsonl",
+        ".claude/scripts/tests/fixtures/offload/pricing-fixture.json",
+        ".claude/scripts/tests/test-solver-offload-candidate-check.sh",
+        ".claude/scripts/tests/test-solver-offload-census.sh",
+        ".claude/scripts/tests/test-solver-offload-cost.sh",
+        ".claude/scripts/tests/test-solver-offload-dispose.sh",
+        ".claude/scripts/tests/test-solver-offload-estimate.sh",
+        ".claude/scripts/tests/test-solver-offload-fingerprint.sh",
+        ".claude/scripts/tests/test-solver-offload-guard.sh",
+        ".claude/scripts/tests/test-solver-offload-ledger.sh",
+        ".claude/scripts/tests/test-solver-offload-policy.sh",
+        ".claude/scripts/tests/test-solver-offload-preflight-shape.sh",
+        ".claude/scripts/tests/test-solver-offload-provider-seam.sh",
+        ".claude/scripts/tests/test-solver-offload-replay-gate.sh",
+        ".claude/scripts/tests/test-solver-offload-run-dryrun.sh",
+        ".claude/scripts/tests/test-solver-offload-runstate.sh",
+        ".claude/extensions/solver/manifest.json"
+      ],
+      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/solver",
+      "data_skeleton_files": [],
+      "merged_sections": {
+        "index": {
+          "paths": [
+            "project/solver/domain/solver-apis.md",
+            "project/solver/domain/smt-patterns.md",
+            "project/solver/domain/backend-selection.md",
+            "project/solver/patterns/constraint-generation.md",
+            "project/solver/patterns/bitvector-operations.md",
+            "project/solver/patterns/quantifier-instantiation.md",
+            "project/solver/patterns/resource-limits.md",
+            "project/solver/domain/cloud-offload.md",
+            "project/solver/domain/offload-pricing.md",
+            "project/solver/domain/offload-authorization.md",
+            "project/solver/domain/no-offload-command-decision.md",
+            "project/solver/domain/warm-queue-collection-decision.md",
+            "project/solver/README.md"
+          ]
+        }
+      },
+      "installed_dirs": [],
+      "source_content_digest": "v1:3558161abddb206a8925a8a3f687e14da05d6980e916183afab19751449894bd"
     },
     "lean": {
       "source_git_head": "b89b95271cfe4e542ff788f5da150165fbbd6918",
+      "version": "1.0.0",
+      "loaded_at": "2026-12-15T20:44:26Z",
+      "status": "active",
       "installed_files": [
         ".claude/agents/lean-research-agent.md",
         ".claude/agents/lean-implementation-agent.md",
@@ -1728,10 +1970,7 @@
         ".claude/hooks/lean-lsp-register-project.sh",
         ".claude/extensions/lean/manifest.json"
       ],
-      "status": "active",
-      "loaded_at": "2026-12-15T13:40:42Z",
       "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/lean",
-      "version": "1.0.0",
       "data_skeleton_files": [],
       "merged_sections": {
         "index": {
@@ -1801,44 +2040,11 @@
       "installed_dirs": [],
       "source_content_digest": "v1:bb1d232cc7e79b7fb097ff307521f020c090cff4ba815e2261bc12fb465dfa1b"
     },
-    "approvals": {
-      "source_git_head": "b037359c699758af60819e5f5b30af81ccbe5ab3",
-      "installed_files": [
-        ".claude/commands/approve.md",
-        ".claude/skills/skill-approve/SKILL.md",
-        ".claude/context/project/approvals/README.md",
-        ".claude/context/project/approvals/patterns/approve-interaction-design.md",
-        ".claude/context/project/approvals/standards/approval-artifact-convention.md",
-        ".claude/context/project/approvals/standards/confidence-vocabulary.md",
-        ".claude/scripts/approve-classify.sh",
-        ".claude/scripts/approve-guard.sh",
-        ".claude/scripts/approve-paths.sh",
-        ".claude/scripts/tests/test-approve-classify.sh",
-        ".claude/scripts/tests/test-approve-paths.sh",
-        ".claude/scripts/tests/test-approve-refusals.sh",
-        ".claude/scripts/tests/test-approve-structural.sh",
-        ".claude/extensions/approvals/manifest.json"
-      ],
-      "status": "active",
-      "loaded_at": "2026-12-15T13:40:40Z",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/approvals",
-      "version": "1.0.0",
-      "data_skeleton_files": [],
-      "merged_sections": {
-        "index": {
-          "paths": [
-            "project/approvals/README.md",
-            "project/approvals/standards/approval-artifact-convention.md",
-            "project/approvals/standards/confidence-vocabulary.md",
-            "project/approvals/patterns/approve-interaction-design.md"
-          ]
-        }
-      },
-      "installed_dirs": [],
-      "source_content_digest": "v1:238639cc8b29a264d5c9512935c258ceff89f26dcdd4c551ed401f76d2436f97"
-    },
     "email": {
-      "loaded_at": "2026-12-15T13:40:41Z",
+      "source_git_head": "bbee588d09d601ec148d084d77c35cd79654931d",
+      "version": "1.0.0",
+      "loaded_at": "2026-12-15T20:44:25Z",
+      "status": "active",
       "installed_files": [
         ".claude/agents/email-implementation-agent.md",
         ".claude/commands/email.md",
@@ -1860,10 +2066,7 @@
         ".claude/hooks/mail-guard.sh",
         ".claude/extensions/email/manifest.json"
       ],
-      "status": "active",
-      "source_git_head": "bbee588d09d601ec148d084d77c35cd79654931d",
       "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/email",
-      "version": "1.0.0",
       "data_skeleton_files": [],
       "merged_sections": {
         "settings": {
@@ -1871,7 +2074,6 @@
             "type": "merged",
             "children": {
               "PreToolUse": {
-                "type": "hook_merged",
                 "items": [
                   {
                     "hooks": [
@@ -1883,6 +2085,7 @@
                     "matcher": "Bash"
                   }
                 ],
+                "type": "hook_merged",
                 "hook_items": []
               }
             }
@@ -1923,209 +2126,8 @@
       },
       "installed_dirs": [],
       "source_content_digest": "v1:91d4ce8c4095080c757be95f60016dbf85d70aefb22728e168cd37a930711fd7"
-    },
-    "git": {
-      "source_git_head": "3c6c769fd4565f4e8bce120fe03d6a16e271bffe",
-      "installed_files": [
-        ".claude/commands/slice.md",
-        ".claude/commands/please.md",
-        ".claude/commands/tag.md",
-        ".claude/skills/skill-tag/SKILL.md",
-        ".claude/context/contracts/slice-greenness-check.md",
-        ".claude/scripts/slice-series.sh",
-        ".claude/scripts/slice-greenness.sh",
-        ".claude/scripts/slice-gate-forecast.sh",
-        ".claude/scripts/tests/test-slice-series.sh",
-        ".claude/scripts/tests/test-slice-greenness.sh",
-        ".claude/scripts/tests/test-slice-gate-forecast.sh",
-        ".claude/scripts/tests/test-please-grant.sh",
-        ".claude/hooks/please-grant.sh",
-        ".claude/extensions/git/manifest.json"
-      ],
-      "status": "active",
-      "loaded_at": "2026-12-15T13:40:41Z",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/git",
-      "version": "1.0.0",
-      "data_skeleton_files": [],
-      "merged_sections": {
-        "index": {
-          "paths": [
-            "contracts/slice-greenness-check.md"
-          ]
-        },
-        "settings": {
-          "hooks": {
-            "type": "merged",
-            "children": {
-              "UserPromptSubmit": {
-                "type": "hook_merged",
-                "items": [],
-                "hook_items": [
-                  {
-                    "hook": {
-                      "type": "command",
-                      "command": "bash \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/please-grant.sh"
-                    },
-                    "matcher": "*"
-                  }
-                ]
-              }
-            }
-          }
-        }
-      },
-      "installed_dirs": [],
-      "source_content_digest": "v1:fe36c7f0028240ea442d6d2d2b586dc6da07304463df5ed5bb9cf955b1faa8e8"
-    },
-    "nix": {
-      "source_git_head": "7253d44a98816b09b2b4a39dd7a2a153ee767ff4",
-      "installed_files": [
-        ".claude/agents/nix-research-agent.md",
-        ".claude/agents/nix-implementation-agent.md",
-        ".claude/rules/nix.md",
-        ".claude/skills/skill-nix-research/SKILL.md",
-        ".claude/skills/skill-nix-implementation/SKILL.md",
-        ".claude/context/project/nix/README.md",
-        ".claude/context/project/nix/domain/flakes.md",
-        ".claude/context/project/nix/domain/home-manager.md",
-        ".claude/context/project/nix/domain/nix-language.md",
-        ".claude/context/project/nix/domain/nixos-modules.md",
-        ".claude/context/project/nix/patterns/derivation-patterns.md",
-        ".claude/context/project/nix/patterns/module-patterns.md",
-        ".claude/context/project/nix/patterns/overlay-patterns.md",
-        ".claude/context/project/nix/standards/nix-style-guide.md",
-        ".claude/context/project/nix/tools/home-manager-guide.md",
-        ".claude/context/project/nix/tools/mcp-nixos-integration.md",
-        ".claude/context/project/nix/tools/nixos-rebuild-guide.md",
-        ".claude/scripts/nix-preflight.sh",
-        ".claude/scripts/nix-context.sh",
-        ".claude/extensions/nix/manifest.json"
-      ],
-      "status": "active",
-      "loaded_at": "2026-12-15T13:40:41Z",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/nix",
-      "version": "1.0.0",
-      "data_skeleton_files": [],
-      "merged_sections": {
-        "index": {
-          "paths": [
-            "project/nix/README.md",
-            "project/nix/domain/nix-language.md",
-            "project/nix/domain/flakes.md",
-            "project/nix/domain/nixos-modules.md",
-            "project/nix/domain/home-manager.md",
-            "project/nix/patterns/module-patterns.md",
-            "project/nix/patterns/overlay-patterns.md",
-            "project/nix/patterns/derivation-patterns.md",
-            "project/nix/standards/nix-style-guide.md",
-            "project/nix/tools/nixos-rebuild-guide.md",
-            "project/nix/tools/home-manager-guide.md",
-            "project/nix/tools/mcp-nixos-integration.md"
-          ]
-        },
-        "settings": {
-          "permissions": {
-            "type": "merged",
-            "children": {
-              "allow": {
-                "type": "appended",
-                "items": [
-                  "mcp__nixos__nix",
-                  "mcp__nixos__nix_versions"
-                ]
-              }
-            }
-          }
-        }
-      },
-      "installed_dirs": [],
-      "source_content_digest": "v1:6ccf46cb3d461bf197e6812ee0fbf76b4b1a9fdf80445630442a8bad18208ccb"
-    },
-    "solver": {
-      "loaded_at": "2026-12-15T13:40:41Z",
-      "installed_files": [
-        ".claude/agents/solver-research-agent.md",
-        ".claude/agents/solver-implementation-agent.md",
-        ".claude/skills/skill-solver-research/SKILL.md",
-        ".claude/skills/skill-solver-implementation/SKILL.md",
-        ".claude/context/project/solver/README.md",
-        ".claude/context/project/solver/domain/backend-selection.md",
-        ".claude/context/project/solver/domain/cloud-offload.md",
-        ".claude/context/project/solver/domain/no-offload-command-decision.md",
-        ".claude/context/project/solver/domain/offload-authorization.md",
-        ".claude/context/project/solver/domain/offload-policy.json",
-        ".claude/context/project/solver/domain/offload-pricing.json",
-        ".claude/context/project/solver/domain/offload-pricing.md",
-        ".claude/context/project/solver/domain/smt-patterns.md",
-        ".claude/context/project/solver/domain/solver-apis.md",
-        ".claude/context/project/solver/domain/warm-queue-collection-decision.md",
-        ".claude/context/project/solver/patterns/bitvector-operations.md",
-        ".claude/context/project/solver/patterns/constraint-generation.md",
-        ".claude/context/project/solver/patterns/quantifier-instantiation.md",
-        ".claude/context/project/solver/patterns/resource-limits.md",
-        ".claude/scripts/lib/solver-offload-census-lib.sh",
-        ".claude/scripts/lib/solver-offload-cost-lib.sh",
-        ".claude/scripts/lib/solver-offload-dispose-lib.sh",
-        ".claude/scripts/lib/solver-offload-fingerprint-lib.sh",
-        ".claude/scripts/lib/solver-offload-guard-lib.sh",
-        ".claude/scripts/lib/solver-offload-policy-lib.sh",
-        ".claude/scripts/lib/solver-offload-provider-hetzner.sh",
-        ".claude/scripts/lib/solver-offload-provider.sh",
-        ".claude/scripts/lib/solver-offload-remote-probe.sh",
-        ".claude/scripts/lib/solver-offload-runstate-lib.sh",
-        ".claude/scripts/lib/solver-offload-toolchain-lib.sh",
-        ".claude/scripts/solver-offload-candidate-check.sh",
-        ".claude/scripts/solver-offload-estimate.sh",
-        ".claude/scripts/solver-offload-ledger.sh",
-        ".claude/scripts/solver-offload-preflight.sh",
-        ".claude/scripts/solver-offload-reap.sh",
-        ".claude/scripts/solver-offload-run.sh",
-        ".claude/scripts/solver-offload-snapshot.sh",
-        ".claude/scripts/tests/fixtures/offload/map-dependency-artifact.jsonl",
-        ".claude/scripts/tests/fixtures/offload/map-root-only.jsonl",
-        ".claude/scripts/tests/fixtures/offload/pricing-fixture.json",
-        ".claude/scripts/tests/test-solver-offload-candidate-check.sh",
-        ".claude/scripts/tests/test-solver-offload-census.sh",
-        ".claude/scripts/tests/test-solver-offload-cost.sh",
-        ".claude/scripts/tests/test-solver-offload-dispose.sh",
-        ".claude/scripts/tests/test-solver-offload-estimate.sh",
-        ".claude/scripts/tests/test-solver-offload-fingerprint.sh",
-        ".claude/scripts/tests/test-solver-offload-guard.sh",
-        ".claude/scripts/tests/test-solver-offload-ledger.sh",
-        ".claude/scripts/tests/test-solver-offload-policy.sh",
-        ".claude/scripts/tests/test-solver-offload-preflight-shape.sh",
-        ".claude/scripts/tests/test-solver-offload-provider-seam.sh",
-        ".claude/scripts/tests/test-solver-offload-replay-gate.sh",
-        ".claude/scripts/tests/test-solver-offload-run-dryrun.sh",
-        ".claude/scripts/tests/test-solver-offload-runstate.sh",
-        ".claude/extensions/solver/manifest.json"
-      ],
-      "status": "active",
-      "source_git_head": "b10d5f6d71a7351593ad620666a40f4ba41735ab",
-      "source_dir": "/home/benjamin/.config/nvim/agent-system/extensions/solver",
-      "version": "1.0.0",
-      "data_skeleton_files": [],
-      "merged_sections": {
-        "index": {
-          "paths": [
-            "project/solver/domain/solver-apis.md",
-            "project/solver/domain/smt-patterns.md",
-            "project/solver/domain/backend-selection.md",
-            "project/solver/patterns/constraint-generation.md",
-            "project/solver/patterns/bitvector-operations.md",
-            "project/solver/patterns/quantifier-instantiation.md",
-            "project/solver/patterns/resource-limits.md",
-            "project/solver/domain/cloud-offload.md",
-            "project/solver/domain/offload-pricing.md",
-            "project/solver/domain/offload-authorization.md",
-            "project/solver/domain/no-offload-command-decision.md",
-            "project/solver/domain/warm-queue-collection-decision.md",
-            "project/solver/README.md"
-          ]
-        }
-      },
-      "installed_dirs": [],
-      "source_content_digest": "v1:3558161abddb206a8925a8a3f687e14da05d6980e916183afab19751449894bd"
     }
-  }
+  },
+  "version": "1.0.0",
+  "integration_branch": "master"
 }
