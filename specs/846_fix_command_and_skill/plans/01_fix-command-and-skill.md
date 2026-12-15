@@ -1,7 +1,7 @@
 # Implementation Plan: Task #846
 
 - **Task**: 846 - Create a `/fix` command and the `skill-fix` skill it runs
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/846_fix_command_and_skill/reports/01_fix_command_and_skill_research.md
@@ -71,17 +71,17 @@ conclusion stage records or to channel (a)'s own gate; editing `issue-record.sh`
 | 2 | 2 | 1 |
 | 3 | 3 | 2 |
 
-### Phase 1: Author the `/fix` command and `skill-fix` skill [NOT STARTED]
+### Phase 1: Author the `/fix` command and `skill-fix` skill [COMPLETED]
 
 **Goal**: The two new source-store files exist with their full procedure and rules, and `/fix-it`
 names `/fix` in its own description.
 
 **Tasks**:
-- [ ] Write `commands/fix.md` as a thin delegator mirroring `commands/fix-it.md`'s shape:
+- [x] Write `commands/fix.md` as a thin delegator mirroring `commands/fix-it.md`'s shape:
       `allowed-tools: Skill`, an `argument-hint` for the optional free-text narrowing filter, and a
       description naming `/fix-it` explicitly ("disposes of a run's open issues; see `/fix-it` to
-      scan source FIX:/NOTE:/TODO:/QUESTION: comment tags instead").
-- [ ] Write `skills/skill-fix/SKILL.md` with `allowed-tools: Bash, Grep, Read, Write, Edit,
+      scan source FIX:/NOTE:/TODO:/QUESTION: comment tags instead"). *(completed)*
+- [x] Write `skills/skill-fix/SKILL.md` with `allowed-tools: Bash, Grep, Read, Write, Edit,
       AskUserQuestion, Agent` (the `skill-telemetry` template) and the five-step GATHER / SORT /
       FIX-VERIFY-COMMIT / CREATE / REPORT procedure exactly as the research report's Recommendation 2
       specifies it. Two points easy to get wrong: `$ARGUMENTS` narrows the gathered set by substring
@@ -89,15 +89,15 @@ names `/fix` in its own description.
       `backlog_audit` via `audit-task-proposals.sh` + `backlog-prompt-filter.sh`, then enters
       `commands/task.md`'s own procedure through its pre-set-`backlog_audit` escape valve so the
       landing-target gate still runs -- never `meta-builder-agent`, whose hardcoded
-      `task_type: "meta"` would mis-type every non-meta follow-up.
-- [ ] Carry all seven RULES THE SKILL MUST CARRY from the task description into the skill body,
-      each as its own stated rule (they are not restated here -- read them from the task record).
-- [ ] Document the `tags.disposed_entry_ids` closing-entry convention in the skill body (append a new
+      `task_type: "meta"` would mis-type every non-meta follow-up. *(completed)*
+- [x] Carry all seven RULES THE SKILL MUST CARRY from the task description into the skill body,
+      each as its own stated rule (they are not restated here -- read them from the task record). *(completed)*
+- [x] Document the `tags.disposed_entry_ids` closing-entry convention in the skill body (append a new
       `issue-record.sh` entry with `--resolution fixed_inline` citing the original `entry_id`, and
       have GATHER filter on it so repeated runs are idempotent) -- this lives in the skill alone,
       since `issue-record.sh`, `orchestrate-conclusion-aggregate.sh` and `context/formats/issue-log.md`
-      are sibling territory this cycle.
-- [ ] Add a one-line pointer to `/fix` in `commands/fix-it.md`'s own description.
+      are sibling territory this cycle. *(completed)*
+- [x] Add a one-line pointer to `/fix` in `commands/fix-it.md`'s own description. *(completed)*
 
 **Timing**: 1.5 hours
 

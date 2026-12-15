@@ -1,32 +1,10 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/846_fix_command_and_skill/plans/01_fix-command-and-skill.md",
-      "summary": "Three-phase light-tier plan: author commands/fix.md plus skills/skill-fix/SKILL.md (and the /fix-it back-pointer), register across manifest.json / extension README.md / merge-sources/claudemd.md / index-entries.json, then redeploy and verify."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable research, every premise re-validated against live state, and the one research omission (the gate-required extension README.md row) is corrected in the plan itself; no further research, revision, or division needed.",
-    "evidence": [
-      "validate-artifact.sh PASSes (one light-tier size WARN only)",
-      "plan-file-scope-harvest.sh resolves all 8 declared entries including the __WHOLE_TREE__ sentinel",
-      "suite_selection_select run once per non-final phase over its whole Files-to-modify set; both returned real suite basenames, not sentinel-only",
-      "all five description premises re-checked against live source-store state and found unchanged"
-    ]
-  },
-  "phase_count": 3,
-  "estimated_hours": 3,
-  "dependency_waves": 3,
-  "memory_candidates": [],
-  "next_steps": "Run /orchestrate 846 to execute the plan",
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1797321344_ddafec_846",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1797321344_ddafec",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"]
   },
-  "dispatch_seq": 12
+  "dispatch_seq": 17
 }

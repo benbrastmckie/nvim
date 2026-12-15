@@ -1,5 +1,5 @@
 ---
-description: Scan files for FIX:, NOTE:, TODO:, QUESTION: tags and create structured tasks interactively
+description: Scan files for FIX:, NOTE:, TODO:, QUESTION: tags and create structured tasks interactively; see /fix to dispose of a run's own open issues instead
 allowed-tools: Skill
 argument-hint: "[PATH...]"
 ---
@@ -7,6 +7,10 @@ argument-hint: "[PATH...]"
 # /fix-it Command
 
 Scans codebase files for embedded tags (`FIX:`, `NOTE:`, `TODO:`, `QUESTION:`) and creates structured tasks based on user selection. This command helps capture work items embedded in source code comments.
+
+**Not the same job as `/fix`**: `/fix-it` scans source comment tags; `/fix` instead gathers a
+run's still-open issues from durable state and fixes what it can directly, filing a task for
+the rest.
 
 ## Arguments
 

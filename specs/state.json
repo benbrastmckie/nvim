@@ -127,12 +127,12 @@
     {
       "project_number": 848,
       "project_name": "verify_touched_nix_suite_mapping",
-      "status": "not_started",
+      "status": "researching",
       "task_type": "meta",
       "description": "Add a verify-touched.sh suite mapping for .nix paths so a Nix edit resolves a scoped suite set instead of falling through to the __FULL_SWEEP__ sentinel. Measured on two separate consuming repositories: every Nix-only phase (three home-manager module files in one case, flake.nix plus three hosts/ files in another) returned __FULL_SWEEP__ because no entry in the suite map matches a .nix path, firing a 90-suite battery to verify three module files. Each sweep then surfaces the same pre-existing unrelated failure, so the signal is noise and phases fall back to a hand-named covering check (verify-deploy.sh --only-gate 4) instead. Landing target: suite-map entries covering .nix paths in the verify-touched.sh suite-selection source, plus a stated rule for what a Nix-only edit should actually verify.",
       "topic": "core-agent-system",
       "created": "2026-12-15T06:22:29Z",
-      "last_updated": "2026-12-15T06:22:29Z",
+      "last_updated": "2026-12-15T10:46:57Z",
       "audit_override": "no mechanical or semantic match in this repository's backlog",
       "dependencies": [
         854
@@ -141,7 +141,8 @@
         "854": {
           "kind": "serialization"
         }
-      }
+      },
+      "session_id": "sess_1797321344_ddafec_848"
     },
     {
       "project_number": 847,
