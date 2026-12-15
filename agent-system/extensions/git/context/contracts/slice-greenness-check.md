@@ -151,14 +151,20 @@ for the full two-consumer account.
 
 ## Integration Points
 
-`commands/slice.md`'s STEP 5 (on approval, immediately after a successful `build --only`) runs
-`slice-greenness.sh check --only <id>` for the slice just built and prints its outcome,
-**printed, never gating** — the `/please push` line is printed regardless of the verdict, so the
-operator decides whether to push a known-red slice, now knowing rather than not knowing. STEP 6
-(the continue step, on a later `/slice` while a series is in flight) runs ONE
-`slice-greenness.sh check` over the whole series (never one invocation per slice, which would
-re-pay every shared base's capture) and prints each slice's line, including the
-undeclared-dependency outcome as its own named line distinct from a plain red.
+Running this check at either call site below requires the explicit `--local-greenness` flag on
+the `/slice` invocation. A default invocation (no flag) runs neither call: it prints an explicit
+not-measured statement at each site instead, naming CI as the sole authority for that slice's or
+series' greenness — silence never reads as green. The flag reproduces today's behavior exactly,
+exit-20 skipped-no-command reporting included.
+
+With `--local-greenness` present, `commands/slice.md`'s STEP 5 (on approval, immediately after a
+successful `build --only`) runs `slice-greenness.sh check --only <id>` for the slice just built
+and prints its outcome, **printed, never gating** — the `/please push` line is printed
+regardless of the verdict, so the operator decides whether to push a known-red slice, now
+knowing rather than not knowing. STEP 6 (the continue step, on a later `/slice` while a series is
+in flight) runs ONE `slice-greenness.sh check` over the whole series (never one invocation per
+slice, which would re-pay every shared base's capture) and prints each slice's line, including
+the undeclared-dependency outcome as its own named line distinct from a plain red.
 
 ## Evidence Base
 

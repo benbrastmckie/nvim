@@ -201,28 +201,32 @@ making the suite pass and the resolution needs re-checking.
 
 ---
 
-### Phase 3: Correct the Contract Doc and Review Its Registration Descriptions [NOT STARTED]
+### Phase 3: Correct the Contract Doc and Review Its Registration Descriptions [COMPLETED]
 
 **Goal**: `slice-greenness-check.md`'s "Integration Points" section describes the new conditional
 behavior, and a stated conclusion is recorded for each of its two registration descriptions.
 
 **Tasks**:
-- [ ] Rewrite the two sentences of `context/contracts/slice-greenness-check.md`'s "Integration
+- [x] Rewrite the two sentences of `context/contracts/slice-greenness-check.md`'s "Integration
       Points" section (152-161) asserting STEP 5/STEP 6 run the check unconditionally: state the
       flag requirement and that the default prints a not-measured statement instead. Leave the
-      "printed, never gating" and undeclared-dependency clauses intact — neither changes.
-- [ ] Read `index-entries.json`'s `summary` for `contracts/slice-greenness-check.md` against the
+      "printed, never gating" and undeclared-dependency clauses intact — neither changes. *(completed)*
+- [x] Read `index-entries.json`'s `summary` for `contracts/slice-greenness-check.md` against the
       rewritten content and reach a stated conclusion: amend it, or record "no registration change
       required" having actually compared the two. That summary enumerates the file's sections and
       Integration Points is not currently among them, so an amendment may genuinely not be owed —
-      but that is a conclusion, not an assumption written up front.
-- [ ] Read `README.md`'s membership listing for the same note and reach the same kind of stated
+      but that is a conclusion, not an assumption written up front. *(completed: compared directly —
+      the summary covers memoization, three-way classification, skipped-no-command posture, cache,
+      worktree-teardown/timeout; Integration Points/STEP 5/STEP 6 is not and was not among them.
+      Conclusion: no registration change required.)*
+- [x] Read `README.md`'s membership listing for the same note and reach the same kind of stated
       conclusion. It is a bare bullet with no behavior claim, so no change is expected — confirm
-      rather than assume.
-- [ ] Reconcile the contract doc's `line_count` in `index-entries.json` via
+      rather than assume. *(completed: confirmed — the bullet is a bare path reference with no
+      behavior claim. Conclusion: no change required.)*
+- [x] Reconcile the contract doc's `line_count` in `index-entries.json` via
       `bash .claude/scripts/generate-context-line-counts.sh --write`, which writes to the source
       store and needs only the already-deployed `scripts/` tree, not a redeploy of this task's own
-      edits.
+      edits. *(completed: 170 -> 176; a second run confirms zero residual diff)*
 
 **Timing**: 45 minutes
 
