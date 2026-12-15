@@ -1,7 +1,7 @@
 # Implementation Plan: Task #480
 
 - **Task**: 480 - Advisory detector for research tasks stranded at RESEARCHED with artifacts but no named landing target
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: 479 (`task_landing_target_requirement`) — completed/archived, confirmed at plan time
 - **Research Inputs**: specs/480_stranded_research_task_detector/reports/01_stranded-research-task-detector.md
@@ -78,30 +78,33 @@ with no `specs/state.json`, so the detector must degrade to `0`/`[]` and exit 0 
 | 2 | 2 | 1 |
 | 3 | 3 | 1, 2 |
 
-### Phase 1: Build the detector and its fixture test [NOT STARTED]
+### Phase 1: Build the detector and its fixture test [COMPLETED]
 
 **Goal**: A standalone, shellcheck-clean detector with a fixture test proving exit-code
 independence in the fires and does-not-fire directions alike.
 
 **Tasks**:
-- [ ] Write `scripts/check-stranded-research.sh`: Class B (`set -uo pipefail`, no `-e`), modeled
+- [x] Write `scripts/check-stranded-research.sh`: Class B (`set -uo pipefail`, no `-e`), modeled
       structurally on `check-deploy-freshness.sh`'s always-exit-0 invariant. Accept `--root`
-      (matching `assess-repo-health.sh`'s own flag) and `--json`.
-- [ ] Eligibility predicate: `status == "researched"`, NOT `declared_abandon_on_completion` (R2),
+      (matching `assess-repo-health.sh`'s own flag) and `--json`. *(completed)*
+- [x] Eligibility predicate: `status == "researched"`, NOT `declared_abandon_on_completion` (R2),
       at least one artifact of type `report` or `probe`, zero artifacts of any other type, and
-      `landing_target` absent or malformed per R1.
-- [ ] Resolve each candidate's `.return-meta.json` from `project_number`/`project_name` using the
+      `landing_target` absent or malformed per R1. *(completed)*
+- [x] Resolve each candidate's `.return-meta.json` from `project_number`/`project_name` using the
       codebase's zero-padding idiom; a malformed or unreadable file is accumulated as a finding,
-      never aborting the sweep.
-- [ ] Compute the archival-loss condition live (`git check-ignore -q specs/archive` or
+      never aborting the sweep. *(completed)*
+- [x] Compute the archival-loss condition live (`git check-ignore -q specs/archive` or
       equivalent) and phrase the advisory conditionally; never assert the loss unconditionally.
-- [ ] Return `0`/`[]` and exit 0 when `specs/state.json` is absent, so a `mktemp -d` fixture tree
-      works — a prerequisite for Phase 2's fixtures.
-- [ ] Header states the always-exit-0 invariant, R4 and R5.
-- [ ] Write `scripts/tests/test-check-stranded-research.sh` (auto-discovered by `run-all.sh`, no
+      *(completed)*
+- [x] Return `0`/`[]` and exit 0 when `specs/state.json` is absent, so a `mktemp -d` fixture tree
+      works — a prerequisite for Phase 2's fixtures. *(completed)*
+- [x] Header states the always-exit-0 invariant, R4 and R5. *(completed)*
+- [x] Write `scripts/tests/test-check-stranded-research.sh` (auto-discovered by `run-all.sh`, no
       registration needed): a clean control, a fires-direction fixture, a located-obstruction
       fixture that must NOT fire (R1), a declared-abandonment fixture that must NOT fire (R2), a
       non-`researched`-status fixture, and an explicit assertion that `$?` is 0 in every one.
+      *(completed: 19 assertions, all passing; also added malformed-obstruction, non-vehicle-only,
+      and named-target fixtures beyond the minimum set)*
 
 **Timing**: 1.5 hours
 

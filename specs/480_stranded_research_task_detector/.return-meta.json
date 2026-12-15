@@ -1,40 +1,12 @@
 {
-  "status": "planned",
-  "artifacts": [
-    {
-      "type": "plan",
-      "path": "specs/480_stranded_research_task_detector/plans/01_stranded-research-task-detector.md",
-      "summary": "Light-tier 3-phase plan for an advisory-only stranded-research detector: build the detector plus fixture test, wire it to assess-repo-health.sh alone with two new repository_health sub-fields and the ruling recorded at the landing-target definition site, then redeploy and run against the real backlog."
-    }
-  ],
-  "next": {
-    "verdict": "implement",
-    "rationale": "Plan is fully scoped against stable, re-verified research; the definition dependency has landed and no further research, revision, or division is needed.",
-    "evidence": [
-      "Dependency 479 (task_landing_target_requirement) is completed and archived, confirmed at plan time",
-      "Every structural claim the research report makes was re-verified against the source store (validate-state.sh:1937-1940 strict promotion, line 879 known-top-level-field check, repository_health additionalProperties:false, assess-repo-health.sh exit-code invariant)",
-      "The one question research left open for the planner (located obstruction) is resolved as R1 against task-creation-standard.md:100-101",
-      "plan-file-scope-harvest.sh resolves all 9 declared paths including the __WHOLE_TREE__ sentinel"
-    ]
-  },
-  "next_steps": "Run /orchestrate 480 to execute the plan",
-  "phase_count": 3,
-  "estimated_hours": 3,
-  "dependency_waves": 3,
-  "memory_candidates": [
-    {
-      "content": "When choosing which existing surface should host a check that must be GUARANTEED advisory (never changing an exit code any caller consumes), the disqualifying property is a global strictness flag that promotes an entire warnings counter into the exit-blocking total with no per-check carve-out. Such a surface (scripts/validate-state.sh, via --strict folding WARNINGS into total_issues) makes the guarantee hold only by the convention that no caller passes the flag -- a latent trap for the first adopter. Prefer a surface whose exit code is structurally never a function of content findings (scripts/assess-repo-health.sh, scripts/check-deploy-freshness.sh), where the guarantee holds by construction for every present and future caller. Applies to any advisory probe, repo-health metric, or backlog-hygiene signal.",
-      "category": "PATTERN",
-      "source_artifact": "specs/480_stranded_research_task_detector/plans/01_stranded-research-task-detector.md",
-      "confidence": 0.75,
-      "suggested_keywords": ["advisory-check", "exit-code-invariant", "strict-mode-promotion", "wiring-surface-selection", "repo-health"]
-    }
-  ],
+  "status": "in_progress",
   "metadata": {
-    "session_id": "sess_1797355291_160d2b_480",
-    "agent_type": "planner-agent",
-    "delegation_depth": 1,
-    "delegation_path": ["orchestrator", "plan", "planner-agent"]
+    "session_id": "sess_1797355291_160d2b",
+    "agent_type": "general-implementation-agent",
+    "delegation_depth": 2,
+    "delegation_path": ["orchestrator", "implement", "general-implementation-agent"],
+    "phases_completed": 0,
+    "phases_total": 3
   },
-  "dispatch_seq": 39
+  "dispatch_seq": 41
 }

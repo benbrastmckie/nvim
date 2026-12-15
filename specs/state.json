@@ -1054,6 +1054,14 @@
         "research_rounds": 0,
         "overrides": 1,
         "consumed_seq": 36
+      },
+      "dependencies": [
+        480
+      ],
+      "dependency_rationale": {
+        "480": {
+          "kind": "serialization"
+        }
       }
     },
     {
@@ -3736,7 +3744,7 @@
     {
       "project_number": 480,
       "project_name": "stranded_research_task_detector",
-      "status": "planned",
+      "status": "implementing",
       "task_type": "meta",
       "title": "Advisory detector for research tasks stranded at RESEARCHED with artifacts but no named landing target",
       "description": "SOURCE STORE IS THE EDIT TARGET: agent-system/extensions/core/** (never a deployed .claude/** tree, which is a gitignored, disposable deploy artifact regenerated from the source store -- see rules/source-store-deploy-boundary.md). Resolve source_dir from <project-root>/.claude-extensions.json and edit at the path mirroring the deployed one. REDEPLOY AFTERWARDS via deploy-headless.sh using the bounded-wait idiom (timeout 540, Bash tool timeout 600000). The originating repo's .claude/ currently reports STALE against its source store, so do NOT read a deployed file as authoritative -- re-derive every line number and every quoted clause from the source store before citing it. No task-number references and no record-versioning language in any file landing under agent-system/** (rules/no-task-references-in-deliverables.md, rules/no-record-versioning-in-deliverables.md); both are permitted in this description and elsewhere in specs/**.\n\n=== WHAT THIS BUILDS ===\n\nA periodic check that flags any task resting at [RESEARCHED] which carries report or probe artifacts but names NO LANDING TARGET -- surfaced the way the backlog audit surfaces duplicate proposals: advisory and loud, listing each stranded task together with WHAT IT WOULD LOSE ON ARCHIVAL (the specific report and probe paths that leave version control when /todo moves the task directory into the gitignored specs/archive/).\n\nThe output's job is to make the loss concrete before it happens. \"Task X is stranded\" is a line nobody acts on; \"Task X is stranded; archiving it removes these 3 files from version control, including a probe no Lake target reaches\" is.\n\n=== ADVISORY, NEVER BLOCKING -- THIS IS A HARD CONSTRAINT ===\n\nA stranded task is an OBSERVATION ABOUT THE BACKLOG, not a failure of any build. The check must never fail a build, never block an admission, never gate a commit, and never change an exit code that something else consumes. Ship it advisory, state the promotion criterion if one is even conceivable, and say explicitly in the deliverable that promotion to blocking is NOT part of this change. A loud advisory that an operator reads is worth more than a gate an operator disables.\n\n=== DEFINITION DEPENDENCY ===\n\n\"Names no landing target\" is defined by the task_landing_target_requirement record, not here. That record defines a landing target as a durable artifact outside specs/ -- a library module, a theorem-index or ledger row, a document or manual section, or a tracked probe under specs/evidence/ -- and establishes both where a task records one and what a research dispatch must emit. This detector DETECTS AGAINST THAT DEFINITION, so it cannot be specified before that record lands. The dependency edge is a genuine content dependency, not a serialization edge: building the detector first would mean inventing a second, drifting definition of the thing being detected.\n\n=== WIRING ===\n\nWire the check where the other repo-health probes are wired, rather than inventing a new invocation surface. Candidates to evaluate, in writing, before choosing:\n  - scripts/validate-state.sh, which already carries a numbered sequence of state.json-level checks and already distinguishes advisory findings from failures. Its per-check conventions are the ones to follow.\n  - scripts/assess-repo-health.sh, which emits the repository_health object consumed by /todo's \"Sync Repository Metrics\" stage. A stranded-task count is plausibly a repository_health metric; note that assess-repo-health.sh's header records `manageable` and `concerning` as deliberately-reserved status values for a future graded metric, so decide whether a stranded count is that metric or a separate advisory entirely.\nRule on which surface owns the check and why; do not wire it into both.\n\nNote the natural adjacency to /todo: archival is the moment the loss becomes real, so an advisory surfaced at /todo time has the best chance of being acted on. The task-abandon-mode.md pattern already states the related obligation for abandonment -- that a guard citing a file by its task-directory path \"must be re-pointed, or the file promoted into specs/evidence/, before the task is archived\". Re-read that section and make the new check consistent with it rather than duplicating it.\n\n=== FILE SCOPE (re-derive before editing; the planner may narrow or widen with cause) ===\n\n  agent-system/extensions/core/scripts/check-stranded-research.sh   -- new: the detector itself\n  agent-system/extensions/core/scripts/validate-state.sh            -- candidate wiring site\n  agent-system/extensions/core/context/standards/task-creation-standard.md  -- where the detector's relationship to the landing-target definition is recorded\n\n=== ACCEPTANCE ===\n\n- A task at [RESEARCHED] with report or probe artifacts and no landing target is flagged, by number and name, with the concrete list of paths it would lose on archival.\n- A task at [RESEARCHED] that names a landing target is NOT flagged; a task at any other status is not flagged.\n- The check's exit code is unaffected by any finding it emits, demonstrated by a fixture test in both the fires and does-not-fire directions.\n- The wiring-site decision is recorded with its reasoning, and the check is wired to exactly one surface.\n- Run against the real backlog and report the flag count; if it is large, that is a finding about the backlog, not a defect in the check.\n- The new script is shellcheck clean per context/standards/shell-strict-mode.md, no task-number references and no record-versioning language land under agent-system/**, and the tree is redeployed and no longer STALE.",
@@ -3770,7 +3778,7 @@
         }
       ],
       "created": "2026-11-04T22:46:59Z",
-      "last_updated": "2026-12-15T17:48:25Z",
+      "last_updated": "2026-12-15T19:55:42Z",
       "audit_verdict": {
         "proposal": {
           "id": "stranded_research_task_detector",
@@ -6080,6 +6088,7 @@
       "topic": "agent-system",
       "dependencies": [
         476,
+        480,
         523,
         586,
         604
@@ -6335,6 +6344,9 @@
       "last_updated": "2026-12-15T17:38:14Z",
       "dependency_rationale": {
         "523": {
+          "kind": "serialization"
+        },
+        "480": {
           "kind": "serialization"
         }
       },
@@ -8018,6 +8030,7 @@
       "topic": "orchestrator",
       "priority": "high",
       "dependencies": [
+        480,
         745,
         789
       ],
@@ -8042,6 +8055,9 @@
         "789": {
           "kind": "territory",
           "consumes": "serialization over context/patterns/batch-orchestration-guardrails.md, which both records write; a narrow shared edit target, not a logical prerequisite"
+        },
+        "480": {
+          "kind": "serialization"
         }
       },
       "audit_verdict": {
