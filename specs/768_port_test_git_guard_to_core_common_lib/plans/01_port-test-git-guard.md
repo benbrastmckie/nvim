@@ -1,7 +1,7 @@
 # Implementation Plan: Port test git guard to core common lib
 
 - **Task**: 768 - Port test git guard to core common lib
-- **Status**: [NOT STARTED]
+- **Status**: [IMPLEMENTING]
 - **Effort**: 3 hours
 - **Dependencies**: None
 - **Research Inputs**: specs/768_port_test_git_guard_to_core_common_lib/reports/01_port-test-git-guard.md
@@ -124,33 +124,44 @@ No `roadmap_path` was provided in this dispatch's context; no roadmap consultati
 Phases within the same wave can execute in parallel. Phases 2 and 3 have disjoint file territory
 (`lib/common.sh` vs. `manifest.json`) and both depend only on Phase 1.
 
-### Phase 1: Port the regression suite and prove RED against the pre-change library [NOT STARTED]
+### Phase 1: Port the regression suite and prove RED against the pre-change library [COMPLETED]
 
 **Goal**: `test-common-git-guard.sh` exists in the source store, is discovered and classified, and
 is observed FAILING against the unmodified `common.sh` — establishing that the suite actually
 tests the guard rather than passing vacuously.
 
 **Tasks**:
-- [ ] Read `/home/benjamin/Projects/Sapience/sf1-engine`'s
+- [x] Read `/home/benjamin/Projects/Sapience/sf1-engine`'s
       `git show 13521526:extensions/core/scripts/tests/test-common-git-guard.sh` in full (115
       lines) and write it to
       `agent-system/extensions/core/scripts/tests/test-common-git-guard.sh`, verbatim except for
-      whatever this repository's own suite conventions require.
-- [ ] Confirm the suite resolves its subject-under-test from the **source store**, not the
+      whatever this repository's own suite conventions require. *(completed: ported verbatim,
+      115 lines confirmed by wc -l, no convention changes needed)*
+- [x] Confirm the suite resolves its subject-under-test from the **source store**, not the
       deployed mirror: it must source `common.sh` by a relative path from its own location
       (`../lib/common.sh`), never `.claude/scripts/lib/common.sh`, and never a deploy-tree-first
       resolution. This is true-read mechanism (ii) and is load-bearing — the red and green proofs
       are both about the source-store copy, which Phase 4 has not yet deployed. Add an explicit
       `common_test_declare_subject` declaration if `lint-subject-resolution-declaration.sh` asks
-      for one.
-- [ ] Confirm the suite isolates by pointing `TMPDIR` inside its own `WORKDIR`, so a broken guard
-      can only ever touch scratch repositories.
-- [ ] `chmod +x` the new suite.
-- [ ] Add the classification row for `test-common-git-guard.sh` to
+      for one. *(completed: uses `SCRIPT_DIR/../lib/common.sh`, identical pattern to
+      test-common-lib.sh; lint-subject-resolution-declaration.sh (gate 27) passes with no
+      declaration needed)*
+- [x] Confirm the suite isolates by pointing `TMPDIR` inside its own `WORKDIR`, so a broken guard
+      can only ever touch scratch repositories. *(completed: `export TMPDIR="$WORKDIR/tmp"`)*
+- [x] `chmod +x` the new suite. *(completed)*
+- [x] Add the classification row for `test-common-git-guard.sh` to
       `agent-system/extensions/core/scripts/tests/suite-classification.data`, mirroring the
-      `test-common-lib.sh` row's shape.
-- [ ] Run the suite against the still-unmodified `common.sh` and record the RED result (expected:
+      `test-common-lib.sh` row's shape. *(completed: added as `unit` class, reason `-` -- the
+      suite never invokes deploy-headless.sh/verify-deploy.sh/run-all.sh, unlike
+      test-common-lib.sh)*
+- [x] Run the suite against the still-unmodified `common.sh` and record the RED result (expected:
       failures, because the guard does not exist yet). Capture the failing case names.
+      *(completed: 4 passed / 4 failed, exit 1. Failing (as expected, guard absent): case 1
+      "guard installed", case 2 "empty -C from mktemp failure", case 3 "identity write outside
+      the temp root", case 4 "identity --unset outside the temp root". Passing (as expected,
+      ordinary git passthrough with no guard installed): case 5 "identity read", case 6 "identity
+      write under temp root", case 7 "non-identity command", case 8 "non-test script keeps real
+      git")*
 
 **Timing**: 45 minutes
 

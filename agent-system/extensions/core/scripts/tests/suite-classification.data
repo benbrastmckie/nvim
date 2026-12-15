@@ -65,6 +65,7 @@ test-claude-refresh-matcher.sh	integration	invokes:verify-deploy.sh
 test-claude-stop-notify.sh	unit	-
 test-commit-attribution-lib.sh	unit	-
 test-commit-source-store-path.sh	unit	-
+test-common-git-guard.sh	unit	-
 test-common-lib.sh	integration	invokes:run-all.sh
 test-consumer-freshness.sh	unit	-
 test-containment-predicate-lib.sh	unit	-
